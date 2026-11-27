@@ -36,6 +36,6 @@ For every failing field, save old control value, old engine value, upgraded engi
 
 Regenerate/check the V8 fork, prove its SDK/bindings/source identity, run its default and feature variants, browser-env adapter and snapshot tests, Rust workspace and all-feature gates, npm native/WASM tests, conformance, parity manifests, coverage, Clippy, format, complexity and version/single-V8 guards. Save exact command, commit, toolchain, target, environment, exit status and artifact hash for each gate. A source build of V8 requires rebuilt SDK archives for every supported platform/variant and Deno compatibility evidence before claiming the migration complete.
 
-Review current wreq source, its upstream version and any local patch against the newly captured Chrome network/TLS/HTTP2 profile. Keep a patch only if an independently reproduced failing contract still requires it. Update the consumer pin and regenerate its lock/artifacts only in its coordinated lane; preserve the old profile and receipts.
+The turbo-surf agent owns wreq and its network profile. Share the exact Stable Chrome receipt and compare consumer evidence only after that agent's own tests and artifact rebuild.
 
 Integrate validated producer commits into local `release/0.8.8` only after its active performance edits are coordinated. Do not push, tag, publish, switch the default npm CSS backend, or claim consumer acceptance from producer gates.
