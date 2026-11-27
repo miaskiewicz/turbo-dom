@@ -1,32 +1,31 @@
 #!/usr/bin/env bash
-# Run a Chrome 156 control probe and write the fixture.
+# Run a control probe against the explicitly pinned current Stable Chrome.
 #
 # All in-repo controls live at scripts/*-chrome-control.mjs and share the same
 # contract:
 #   node scripts/FOO-chrome-control.mjs [--chrome PATH] [--out FILE]
-# with --chrome defaulting to the cached headless-shell and --out defaulting to
-# the fixture path the Rust test reads.
+# with the executable and exact expected version set in the environment.
 #
 # This wrapper:
 #   1. biome-formats the probe first (CI's lint runs on repo files too, so a
 #      hand-edited probe needs formatting before the commit lands),
-#   2. ensures the cached Chrome 156 is on disk,
+#   2. checks the selected Chrome binary's exact Stable version,
 #   3. launches the probe with the locked `--use-mock-keychain --password-store=basic`
 #      flags (the probe reads these from its own chromium.launch args; this wrapper
 #      only sets the executable path),
-#   4. writes to OUT or the probe's default.
+#   4. writes only to an explicit versioned OUT, preserving historical controls.
 #
-# Usage: scripts/agent/record-chrome-control.sh PROBE.mjs [OUT.json]
+# Usage: CHROME_EXECUTABLE=... scripts/agent/record-chrome-control.sh PROBE.mjs OUT.json
 #   PROBE   a scripts/*-chrome-control.mjs file or short name (its basename
 #           without the `-chrome-control.mjs` suffix).
-#   OUT     optional output path (overrides the probe's default).
+#   OUT     required new output path (the historical default is never overwritten).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/lib.sh"
 
-[ $# -ge 1 ] || { sed -n '1,/^set -euo/p' "$0" | sed '$d'; exit 1; }
-probe="$1"; out="${2-}"
+[ $# -eq 2 ] || { sed -n '1,/^set -euo/p' "$0" | sed '$d'; exit 1; }
+probe="$1"; out="$2"
 
 # Resolve the probe path.
 case "$probe" in
@@ -35,7 +34,13 @@ case "$probe" in
 esac
 [ -f "$REPO/$probe" ] || die "probe not found: $probe"
 
-need_path "CHROME156" "$CHROME156"
+chrome="${CHROME_EXECUTABLE:-}"
+[ -n "$chrome" ] || die "set CHROME_EXECUTABLE to the reviewed Stable Chrome binary"
+need_path "CHROME_EXECUTABLE" "$chrome"
+expected="${EXPECTED_CHROME_VERSION:-158.0.8127.88}"
+actual="$("$chrome" --version | sed 's/[[:space:]]*$//')"
+[ "$actual" = "Google Chrome for Testing $expected" ] || die "expected Chrome for Testing $expected, got $actual"
+[ ! -e "$out" ] || die "refusing to overwrite existing control: $out"
 
 cd "$REPO"
 
@@ -45,8 +50,7 @@ if command -v npx >/dev/null 2>&1 && [ -f node_modules/@biomejs/biome/package.js
   npx --no-install biome format --write "$probe" >/dev/null || true
 fi
 
-args=(--chrome "$CHROME156")
-[ -n "$out" ] && args+=(--out "$out")
+args=(--chrome "$chrome" --out "$out")
 
 set -x
 exec node "$probe" "${args[@]}"

@@ -13,7 +13,7 @@ All in `scripts/agent/`. Each supports `--help`.
 | [`build-napi.sh`](../scripts/agent/build-napi.sh) | Build the native html5ever addon with the shared cache env. Needed before any `npm test` / commit that touches `src/` or `test/`. |
 | [`test-crate.sh CRATE [TEST]`](../scripts/agent/test-crate.sh) | `cargo test -p CRATE` with the right features and `CARGO_TARGET_DIR`. |
 | [`coverage-crate.sh CRATE [VARIANT]`](../scripts/agent/coverage-crate.sh) | Tarpaulin against the ci.yml floor for that crate. |
-| [`record-chrome-control.sh PROBE [OUT]`](../scripts/agent/record-chrome-control.sh) | Biome-format, then run a `scripts/*-chrome-control.mjs` probe against the cached Chrome 156. |
+| [`record-chrome-control.sh PROBE OUT`](../scripts/agent/record-chrome-control.sh) | Verify the explicit Stable Chrome binary, format the probe, and write a new versioned control without overwriting history. |
 | [`check-versions.sh`](../scripts/agent/check-versions.sh) | The version-sync guard (every manifest + lockfile + WASM pkg). |
 | [`verify-copied.sh`](../scripts/agent/verify-copied.sh) | Run all three S1/S5 "verify copied" guards. |
 | [`release-prep.sh X.Y.Z`](../scripts/agent/release-prep.sh) | Bump every manifest, re-lock, rebuild WASM, run the guards. Does **not** tag or publish. |
@@ -31,14 +31,15 @@ env var of the same name.
 | name | default | what |
 |---|---|---|
 | `CACHE_ROOT` | `~/.cache/turbo-consolidation` | parent dir |
-| `CHROME156` | `$CACHE_ROOT/chrome156/chrome-headless-shell-mac-arm64/chrome-headless-shell` | Chrome for Testing 156 (oracle for every control) |
+| `CHROME156` | `$CACHE_ROOT/chrome156/chrome-headless-shell-mac-arm64/chrome-headless-shell` | Historical Chrome 156 controls only |
+| `CHROME_EXECUTABLE` | Explicit reviewed path | Current Chrome Stable control binary; exact version checked by the recording helper |
 | `V8_ARCHIVE` → `RUSTY_V8_ARCHIVE` | `$CACHE_ROOT/v8cache/librusty_v8_simdutf_release_aarch64-apple-darwin.a.gz` | prebuilt rusty_v8 150.4 static lib (for turbo-dom-browser-env / turbo-dom-v8) |
 | `TARGET_DIR` → `CARGO_TARGET_DIR` | `$CACHE_ROOT/target/turbo-dom` | one shared cargo target across every helper |
 | scratchpad target | your agent session's `/private/tmp/.../scratchpad/target` | use this only if you need an isolated target for one experiment; the default shared one caches across sessions |
 
 Run `bash scripts/agent/lib.sh --help` to verify each path exists on the host.
 
-## Chrome 156 control probes
+## Chrome Stable control probes
 
 All probes live at `scripts/*-chrome-control.mjs` and share one contract:
 
@@ -56,10 +57,10 @@ A new probe copies the top of an existing one (e.g. `scripts/paint-chrome-contro
 for the chromePath / playwright-core resolution. Then record with:
 
 ```bash
-scripts/agent/record-chrome-control.sh my-new-probe
+CHROME_EXECUTABLE=/path/to/reviewed/chrome scripts/agent/record-chrome-control.sh my-new-probe crates/turbo-dom/tests/fixtures/my_new_probe_chrome158.json
 ```
 
-The wrapper biome-formats the probe first, so the commit stays lint-clean.
+The wrapper requires a fresh output path, verifies Chrome for Testing 158.0.8127.88 by default, and biome-formats the probe first. Set `EXPECTED_CHROME_VERSION` only after reviewing a new Stable release. See [CHROME-UPDATE-ORACLE.md](CHROME-UPDATE-ORACLE.md) for the full source, binary, runtime and parity process.
 
 ## Coverage floors (ci.yml, blocking)
 
