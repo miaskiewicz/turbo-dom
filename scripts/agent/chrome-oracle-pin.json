@@ -1,0 +1,14 @@
+{
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "announcement_url": "https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html",
+  "channel_metadata_url": "https://googlechromelabs.github.io/chrome-for-testing/",
+  "source_url": "https://storage.googleapis.com/chrome-for-testing-public/158.0.8127.88/mac-arm64/chrome-mac-arm64.zip",
+  "archive_sha256": "6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6",
+  "executable_sha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "chromium_deps_url": "https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/DEPS",
+  "v8_revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+  "v8_header_url": "https://chromium.googlesource.com/v8/v8/+/b601a2347f005e8bfadd32f285df97ffba5cf1bd/include/v8-version.h",
+  "v8_version": "15.8.62.31"
+}

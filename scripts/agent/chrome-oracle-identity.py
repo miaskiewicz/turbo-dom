@@ -62,6 +62,7 @@ def main():
     parser.add_argument("--platform", required=True, help="For example mac-arm64")
     parser.add_argument("--source-url", required=True, help="Official immutable binary URL")
     parser.add_argument("--archive", type=pathlib.Path)
+    parser.add_argument("--pin", type=pathlib.Path, help="Approved channel/source/binary/V8 pin to enforce")
     parser.add_argument("--out", required=True, type=pathlib.Path)
     args = parser.parse_args()
 
@@ -89,6 +90,15 @@ def main():
         archive = args.archive.resolve(strict=True)
         receipt["archive"] = str(archive)
         receipt["archive_sha256"] = sha256(archive)
+    if args.pin:
+        pin = json.loads(args.pin.read_text())
+        for key in ("channel", "platform", "version", "source_url", "archive_sha256", "executable_sha256"):
+            if receipt.get(key) != pin.get(key):
+                parser.error(f"approved pin mismatch for {key}: {receipt.get(key)!r}")
+        if runtime.get("V8-Version") != pin.get("v8_version"):
+            parser.error(f"approved V8 version mismatch: {runtime.get('V8-Version')!r}")
+        receipt["pin"] = str(args.pin.resolve(strict=True))
+        receipt["pin_sha256"] = sha256(args.pin)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
     print(args.out)
