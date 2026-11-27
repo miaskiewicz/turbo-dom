@@ -1,0 +1,41 @@
+# Chrome Stable update and parity runbook
+
+Use this process for every Chrome baseline change. Keep each historical control under its original versioned name. A new browser result is evidence, not permission to accept a producer failure.
+
+## 1. Select and pin the browser
+
+1. Read the latest **Stable Channel Update for Desktop** announcement for the target platform and the Chrome for Testing Stable channel metadata. Note the UTC check time, platform, rollout distinction, exact four-part version, download URL and revision. Beta, Dev, Canary and an installed Chromium build are not substitutes.
+2. Fetch the immutable Chromium `DEPS` at the chosen Chrome tag. Record its `v8_revision`; read `include/v8-version.h` at that exact V8 commit. Keep the announcement, channel metadata, DEPS and header URLs in the receipt.
+3. Download the exact platform binary from the official Chrome for Testing URL. Hash the archive and executable. Run `scripts/agent/chrome-oracle-identity.py` with the expected version, platform and URL; it fails if `--version` disagrees. Archive the receipt with each recording batch.
+4. Launch the binary with the probe's existing flags. Capture `Browser.getVersion` or equivalent runtime identity as well as the executable hash; record launch flags, viewport, DPR, locale, timezone, fonts, OS and headless mode. A version string alone does not prove the environment.
+
+For the 2026-11-27 mac-arm64 selection: the [desktop Stable announcement](https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html) lists 158.0.8127.88/.89 for Mac; [Chrome for Testing Stable](https://googlechromelabs.github.io/chrome-for-testing/) supplies 158.0.8127.88 for mac-arm64. Its [immutable DEPS](https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/DEPS) pins V8 `b601a2347f005e8bfadd32f285df97ffba5cf1bd`, whose [version header](https://chromium.googlesource.com/v8/v8/+/b601a2347f005e8bfadd32f285df97ffba5cf1bd/include/v8-version.h) says 15.8.62.31. The mac-arm64 ZIP SHA256 is `6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6`; executable SHA256 is `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`. Reverify the channel at the next roll.
+
+## 2. Preserve baseline and run old assertions first
+
+Record the source commit, engine runtime version, old control filenames and hashes, probe source hashes, test inventory and gate limits before editing. Run the upgraded engine against unchanged assertions. Save raw output and classify every failure before recording a replacement control. The generated V8 fork's source of truth is `crates/turbo-dom-v8/pins.json` plus patches and generator; never relabel an old archive or binding.
+
+## 3. Reuse the parity surfaces
+
+| Surface | Existing entry point and evidence |
+| --- | --- |
+| Chrome DOM, CSS, layout, paint and parser controls | `scripts/*-chrome-control.mjs`, `crates/turbo-dom-browser-env/scripts/*-chrome-control.mjs`, and `scripts/agent/record-chrome-control.sh`. The wrapper currently defaults to historical Chrome 156; pass an explicitly reviewed binary to probes that support `--chrome` or `CHROME_EXECUTABLE`, and write a new versioned fixture. Format edited probes before capture. |
+| HTML and UTF-16 parser | `npm run conformance`, `npm run conformance:rtdom`, `src/core/conformance_tests.rs`, `crates/turbo-dom/tests/parser_positions.rs`, `crates/turbo-dom-browser-env/src/dom_parser.rs` and their source-hashed Chrome controls. Compare tree structure, namespaces, attributes and text across native, WASM, rtdom and DOMParser, not serialization alone. |
+| JavaScript and Wasm engine | V8 fork tests, browser-env tests, startup snapshot and native adapter tests. Distinguish V8 syntax and runtime results from Blink/html5ever HTML parsing. |
+| Render parity and mutation resistance | `tools/parity/README.md` and `tools/parity/` manifests, inputs, expected deltas and evidence; `scripts/mutation_sweep.py` and `scripts/mutation-sweep-plan.json`. Keep the original negative controls and mutation survivors. Do not widen output tolerances or budgets to make a new engine pass. |
+| Navigator and UA surfaces | `crates/turbo-dom-browser-env/src/browser_env.js` navigator defaults, browser-env navigator/key-order controls, and `tools/release/npm-css-user-agent-profile-hook-0.8.7.md`. Capture the real browser's UA, UA Client Hints, platform, languages and related navigator shape for the chosen launch mode. Keep deliberate consumer overrides distinct from the canonical browser identity. |
+| Network/TLS/HTTP2 profile | The downstream network parity and fingerprint harnesses referenced in `tools/parity/manifests/*/tests/turbo-surf-ws.tsv` (`impersonate`, `upload_streams`, `fingerprint`). Re-run them against a local isolated test endpoint and the exact Chrome profile before accepting a wreq or profile update. This producer repository does not own those consumer fixtures or services. |
+
+No Surf application, service or fixture is needed to run the producer's local controls. Coordinate consumer acceptance separately after a coherent single-V8 rebuild; a producer pass is not a downstream pass.
+
+## 4. Decide each delta
+
+For every failing field, save old control value, old engine value, upgraded engine value and actual pinned Chrome value with matching probe/environment hashes. Change an expectation only when Chrome demonstrates a browser behavior change. If Chrome agrees with the old expectation, fix the implementation and add a regression test. Keep versioned historical controls, negative cases, exact coverage floors, complexity cap, allocations and execution limits.
+
+## 5. Release gates and handoff
+
+Regenerate/check the V8 fork, prove its SDK/bindings/source identity, run its default and feature variants, browser-env adapter and snapshot tests, Rust workspace and all-feature gates, npm native/WASM tests, conformance, parity manifests, coverage, Clippy, format, complexity and version/single-V8 guards. Save exact command, commit, toolchain, target, environment, exit status and artifact hash for each gate. A source build of V8 requires rebuilt SDK archives for every supported platform/variant and Deno compatibility evidence before claiming the migration complete.
+
+Review current wreq source, its upstream version and any local patch against the newly captured Chrome network/TLS/HTTP2 profile. Keep a patch only if an independently reproduced failing contract still requires it. Update the consumer pin and regenerate its lock/artifacts only in its coordinated lane; preserve the old profile and receipts.
+
+Integrate validated producer commits into local `release/0.8.8` only after its active performance edits are coordinated. Do not push, tag, publish, switch the default npm CSS backend, or claim consumer acceptance from producer gates.
