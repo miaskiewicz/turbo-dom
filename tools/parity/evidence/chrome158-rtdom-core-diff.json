@@ -1,0 +1,67 @@
+{
+  "old": {
+    "path": "crates/turbo-dom/tests/fixtures/rtdom_core_chrome156.json",
+    "sha256": "2ff9bf8ebb1509356099646eff3131ada1f46ee1593378051ea7d32aaf72460c"
+  },
+  "new": {
+    "path": "crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json",
+    "sha256": "83b75c741fbe54a5e0af34aa824c133218c1d8d826d4c55b6ab16f4591eb11e3"
+  },
+  "ignored_metadata_paths": [
+    "/chrome",
+    "/playwright_core"
+  ],
+  "difference_count": 10,
+  "differences": [
+    {
+      "path": "/selectors/2/selectors/223/matches",
+      "old": "",
+      "new": "0000"
+    },
+    {
+      "path": "/selectors/2/selectors/223/valid",
+      "old": false,
+      "new": true
+    },
+    {
+      "path": "/selectors/2/selectors/248/matches",
+      "old": "",
+      "new": "0000"
+    },
+    {
+      "path": "/selectors/2/selectors/248/valid",
+      "old": false,
+      "new": true
+    },
+    {
+      "path": "/selectors/2/selectors/273/matches",
+      "old": "",
+      "new": "0000"
+    },
+    {
+      "path": "/selectors/2/selectors/273/valid",
+      "old": false,
+      "new": true
+    },
+    {
+      "path": "/selectors/2/selectors/292/matches",
+      "old": "",
+      "new": "0000"
+    },
+    {
+      "path": "/selectors/2/selectors/292/valid",
+      "old": false,
+      "new": true
+    },
+    {
+      "path": "/selectors/2/selectors/293/matches",
+      "old": "",
+      "new": "0000"
+    },
+    {
+      "path": "/selectors/2/selectors/293/valid",
+      "old": false,
+      "new": true
+    }
+  ]
+}

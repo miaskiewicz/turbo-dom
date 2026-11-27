@@ -9,3 +9,5 @@ Captured 2026-11-27 UTC from official mac-arm64 Chrome for Testing Stable 158.0.
 - New control: `crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json`, SHA256 `83b75c741fbe54a5e0af34aa824c133218c1d8d826d4c55b6ab16f4591eb11e3`. Historical Chrome 156 control SHA256 `2ff9bf8ebb1509356099646eff3131ada1f46ee1593378051ea7d32aaf72460c` remains untouched.
 
 The 198 parsed document results and 14 DOM API probes are identical between controls. Of 833 selectors, exactly five acceptance fields changed from invalid to valid (all still match no elements): `::details-content:playing`, `::picker(select):playing`, `::part(x):playing`, `::slotted(x):is(a)`, and `::slotted(x):where(:hover)`. This comparison excludes only recording metadata (`chrome`, `playwright_core`). No producer assertion changed. Recheck each changed selector against the actual upgraded engine before an expectation update.
+
+The full source-hashed [field diff](chrome158-rtdom-core-diff.json) contains ten changed JSON fields (validity and match result for each of the five selectors), with no array-length or missing-field changes.

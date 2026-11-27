@@ -32,6 +32,8 @@ No Surf application, service or fixture is needed to run the producer's local co
 
 For every failing field, save old control value, old engine value, upgraded engine value and actual pinned Chrome value with matching probe/environment hashes. Change an expectation only when Chrome demonstrates a browser behavior change. If Chrome agrees with the old expectation, fix the implementation and add a regression test. Keep versioned historical controls, negative cases, exact coverage floors, complexity cap, allocations and execution limits.
 
+Use `scripts/agent/compare-chrome-control.py OLD.json NEW.json --ignore /chrome --ignore /playwright_core --out DIFF.json` for complete source-hashed JSON-pointer diffs. Ignore only explicitly listed recording metadata; array-length and missing-field changes remain visible. Review the generated diff before changing a producer assertion.
+
 ## 5. Release gates and handoff
 
 Regenerate/check the V8 fork, prove its SDK/bindings/source identity, run its default and feature variants, browser-env adapter and snapshot tests, Rust workspace and all-feature gates, npm native/WASM tests, conformance, parity manifests, coverage, Clippy, format, complexity and version/single-V8 guards. Save exact command, commit, toolchain, target, environment, exit status and artifact hash for each gate. A source build of V8 requires rebuilt SDK archives for every supported platform/variant and Deno compatibility evidence before claiming the migration complete.
