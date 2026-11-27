@@ -1,0 +1,54 @@
+{
+  "generator": "scripts/timezone-chrome-control.mjs",
+  "chrome": "158.0.8127.88",
+  "playwright_core": "1.58.2",
+  "zones": [
+    {
+      "zone": "Pacific/Auckland",
+      "resolved": "Pacific/Auckland",
+      "instants": [
+        {
+          "instant": "2026-01-01T00:00:00Z",
+          "hours": 13,
+          "offset": -780,
+          "string": "Thu Jan 01 2026 13:00:00 GMT+1300 (New Zealand Daylight Time)",
+          "defaultFormat": "1 PM GMT+13",
+          "explicitUtc": "12 AM"
+        },
+        {
+          "instant": "2026-07-01T00:00:00Z",
+          "hours": 12,
+          "offset": -720,
+          "string": "Wed Jul 01 2026 12:00:00 GMT+1200 (New Zealand Standard Time)",
+          "defaultFormat": "12 PM GMT+12",
+          "explicitUtc": "12 AM"
+        }
+      ]
+    },
+    {
+      "zone": "America/Los_Angeles",
+      "resolved": "America/Los_Angeles",
+      "instants": [
+        {
+          "instant": "2026-01-01T00:00:00Z",
+          "hours": 16,
+          "offset": 480,
+          "string": "Wed Dec 31 2025 16:00:00 GMT-0800 (Pacific Standard Time)",
+          "defaultFormat": "4 PM PST",
+          "explicitUtc": "12 AM"
+        },
+        {
+          "instant": "2026-07-01T00:00:00Z",
+          "hours": 17,
+          "offset": 420,
+          "string": "Tue Jun 30 2026 17:00:00 GMT-0700 (Pacific Daylight Time)",
+          "defaultFormat": "5 PM PDT",
+          "explicitUtc": "12 AM"
+        }
+      ]
+    }
+  ],
+  "invalidZoneRejected": true,
+  "hostOffsetBefore": 0,
+  "hostOffsetAfter": 0
+}
