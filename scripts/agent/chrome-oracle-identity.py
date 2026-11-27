@@ -12,6 +12,9 @@ import json
 import pathlib
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.request
 from datetime import datetime, timezone
 
 
@@ -21,6 +24,35 @@ def sha256(path):
         for chunk in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def runtime_identity(chrome):
+    flags = ["--headless=new", "--no-first-run", "--no-default-browser-check",
+             "--use-mock-keychain", "--password-store=basic",
+             "--remote-debugging-port=0"]
+    with tempfile.TemporaryDirectory(prefix="chrome-oracle-") as profile:
+        process = subprocess.Popen([str(chrome), *flags, f"--user-data-dir={profile}",
+                                    "about:blank"], stdout=subprocess.DEVNULL,
+                                   stderr=subprocess.DEVNULL)
+        try:
+            active_port = pathlib.Path(profile) / "DevToolsActivePort"
+            deadline = time.monotonic() + 20
+            while not active_port.exists():
+                if process.poll() is not None:
+                    raise RuntimeError(f"Chrome exited before DevTools startup: {process.returncode}")
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("Chrome DevTools startup exceeded 20 seconds")
+                time.sleep(0.1)
+            port = int(active_port.read_text().splitlines()[0])
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=5) as response:
+                return flags, json.load(response)
+        finally:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
 
 
 def main():
@@ -37,6 +69,9 @@ def main():
     version_output = subprocess.check_output([str(chrome), "--version"], text=True).strip()
     if version_output != f"Google Chrome for Testing {args.version}":
         parser.error(f"unexpected browser identity: {version_output!r}")
+    flags, runtime = runtime_identity(chrome)
+    if runtime.get("Browser") != f"Chrome/{args.version}":
+        parser.error(f"unexpected DevTools browser identity: {runtime.get('Browser')!r}")
     receipt = {
         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
         "channel": "Stable",
@@ -46,6 +81,9 @@ def main():
         "source_url": args.source_url,
         "executable": str(chrome),
         "executable_sha256": sha256(chrome),
+        "launch_flags": flags,
+        "runtime": {key: runtime[key] for key in ("Browser", "Protocol-Version", "User-Agent",
+                                                   "V8-Version", "WebKit-Version") if key in runtime},
     }
     if args.archive:
         archive = args.archive.resolve(strict=True)
