@@ -37,9 +37,13 @@
       "297f7771e10071f09a77a53b3d1955957e4ceca5"
     ],
     "rebased_deno_revision": "aa99174649f6e5297ed5caed9c13fcbd39be2122",
+    "rebased_deno_tree": "cc8f20e0e3c899d4d773b5adb7714c1ad3b36bf5",
+    "deno_patch": "deno-v8-chrome158.patch",
+    "deno_patch_sha256": "206f6c8ccc5f5fce252df59829b27f0dd10f47187c05fe6d1f176ae19055911b",
     "timezone_patch": "timezone-override-v8-158.patch",
     "timezone_patch_sha256": "067ff29be3dc09efb99c28643d3d156ae71d8f91f2005b006ede12ad16e7cd9c",
     "patched_revision": "3e75a277554f2ec4a0a045aafe8d14afe6127709",
+    "patched_tree": "3a0add6a0ed0fada885aed9a094329eb37b47967",
     "clt_build_patch": "clt-mac-build.patch",
     "clt_build_patch_sha256": "8573e31048485b50cbf62c2740a8d837b3e9fffd25887953f9679f89af871a44"
   },

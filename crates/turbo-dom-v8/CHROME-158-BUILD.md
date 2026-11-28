@@ -55,6 +55,24 @@ the generated `src_binding.rs` SHA256 is
 runtime reports `15.8.62.31-rusty` (V8 15.8.62.31 plus rusty_v8's embedder
 suffix). These hashes are recorded in `pins-158.json`; verify local build
 output with `generate_158.py --native-source SOURCE --mac-sdk GN_OUT --check`.
+
+For a fresh checkout, run `generate_158.py --download --write` before any
+root Cargo command, including `cargo metadata`; the root `[patch]` points to
+the generated, gitignored crate. `scripts/build_158_sdk.sh SOURCE TARGET
+[default|simdutf]` clones the pinned rusty_v8 commit, prepares the exact
+Chrome/Deno/timezone source tree and native binding shim, then builds and
+prints the archive/binding paths and archive hash for the caller to export.
+CI calls this script per native target and variant. The source preparation
+script verifies immutable tree, patch, ICU, and C++ binding hashes.
+
+Only the macOS arm64 default SDK has a recorded successful build and runtime
+gate so far. Linux x64/arm64, Windows x64, and `simdutf` require their own
+source builds, generated bindings, runtime identity, fork suite, and
+browser-env gates. The CI matrix now attempts those source builds and fails
+on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
+is substituted. The standalone V8 DEPS ICU commit differs from Chromium's
+top-level ICU override, so Date/Intl parity still needs the actual Chrome
+oracle controls.
 The standalone release tests `chrome_158_identity`, `task_callbacks`, and
 `timezone_override` passed against that exact archive and binding with
 `cargo test --offline --release -j1` (four tests total).

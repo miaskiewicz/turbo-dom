@@ -45,6 +45,10 @@ jobs:
           python-version: '3.12'
       - name: Tag matches every manifest version
         run: python scripts/check-versions.py --tag "${{ github.ref_name }}"
+      - name: Require a verified 158 release SDK and packaging route
+        run: |
+          echo 'Chrome 158 uses a patched native SDK. The crates release job still packages the historical 150 fork and must be migrated and validated before a release tag.' >&2
+          exit 1
       - name: The retired dual selector-engine gate is not in the tagged tree
         run: sh scripts/check-no-selector-dual.sh
 

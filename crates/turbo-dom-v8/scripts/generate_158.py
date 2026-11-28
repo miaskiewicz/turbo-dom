@@ -75,6 +75,7 @@ def source_archive(pins, supplied=None, download=False):
 
 def verify_native_patches(pins):
     for field, digest_field in (
+        ("deno_patch", "deno_patch_sha256"),
         ("timezone_patch", "timezone_patch_sha256"),
         ("clt_build_patch", "clt_build_patch_sha256"),
     ):
@@ -210,11 +211,11 @@ def main():
             if sha256(native_binding.read_bytes()) != sha256(generated["src/binding.cc"]):
                 raise GenerationError("native source C++ binding differs from generated crate")
             revision = subprocess.check_output(
-                ["git", "-C", str(args.native_source / "v8"), "rev-parse", "HEAD"],
+                ["git", "-C", str(args.native_source / "v8"), "rev-parse", "HEAD^{tree}"],
                 text=True,
             ).strip()
-            if revision != pins["v8"]["patched_revision"]:
-                raise GenerationError("native source V8 revision differs from pins")
+            if revision != pins["v8"]["patched_tree"]:
+                raise GenerationError("native source V8 tree differs from pins")
             icu_revision = subprocess.check_output(
                 ["git", "-C", str(args.native_source / "third_party" / "icu"),
                  "rev-parse", "HEAD"], text=True,

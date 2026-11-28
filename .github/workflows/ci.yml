@@ -37,7 +37,6 @@ permissions:
 
 env:
   RUST_TOOLCHAIN: 1.98.0
-  RUSTY_V8_VERSION: 150.4.0
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: 0
@@ -60,6 +59,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -137,6 +138,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -209,6 +212,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -228,6 +233,8 @@ jobs:
         os: ${{ fromJSON(inputs.darwin && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -278,6 +285,8 @@ jobs:
         os: ${{ fromJSON(inputs.darwin && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -350,36 +359,20 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
-      - name: Generate turbo-dom-v8 (pinned upstream crate + patches -> crates/turbo-dom-v8/crate)
-        run: python crates/turbo-dom-v8/scripts/generate.py --download --write
-      - name: Prebuilt rusty_v8 ${{ env.RUSTY_V8_VERSION }} archive (cache)
-        id: v8-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/rusty_v8
-          key: rusty-v8-${{ env.RUSTY_V8_VERSION }}-${{ matrix.platform.target }}-${{ matrix.variant }}
-      - name: Prebuilt rusty_v8 archive (download + RUSTY_V8_ARCHIVE)
+      - name: Generate pinned Chrome 158 Rust crate
+        run: python crates/turbo-dom-v8/scripts/generate_158.py --download --write
+      - name: Build patched Chrome 158 native SDK
         run: |
-          suffix=$([ "${{ matrix.variant }}" = simdutf ] && echo _simdutf || true)
-          case "${{ matrix.platform.target }}" in
-            *windows*) name="rusty_v8${suffix}_release_${{ matrix.platform.target }}.lib" ;;
-            *) name="librusty_v8${suffix}_release_${{ matrix.platform.target }}.a" ;;
-          esac
-          dir="${{ runner.temp }}/rusty_v8"
-          if [ ! -f "$dir/$name" ]; then
-            mkdir -p "$dir"
-            curl -fsSL --retry 3 -o "$dir/$name.gz" \
-              "https://github.com/denoland/rusty_v8/releases/download/v${RUSTY_V8_VERSION}/$name.gz"
-            gunzip -f "$dir/$name.gz"
-          fi
-          echo "RUSTY_V8_ARCHIVE=$dir/$name" >> "$GITHUB_ENV"
+          bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
+            "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" \
+            "${{ matrix.variant }}" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
         with:
           key: v8-${{ matrix.variant }}
           workspaces: . -> target-browser-env-${{ matrix.variant }}
           cache-directories: target-v8-${{ matrix.variant }}
       # Upstream rusty_v8 runs its suite with cargo-nextest (one process per test,
-      # `nextest run --all-targets`, ci.yml at v150.4.0); its tests are not safe to share a
+      # `nextest run --all-targets`; its tests are not safe to share a
       # process: in-process parallel `cargo test` aborts nondeterministically (libc++
       # hardening `vector[] index out of bounds` / SIGSEGV in slots.rs, release_v8_teardown)
       # on the unpatched upstream crate too. Same runner as upstream, same targets. nextest does
@@ -422,6 +415,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.89'
@@ -442,6 +437,8 @@ jobs:
         with:
           # verify-copied*.sh locate the verbatim-copy commits (and VERIFY_REF) in history.
           fetch-depth: 0
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -459,8 +456,10 @@ jobs:
         run: sh scripts/check-no-selector-dual.sh
       - name: turbo-dom-v8 generator + release script self-tests
         run: python -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_*.py'
-      - name: turbo-dom-v8 regenerates to the pinned tree
-        run: python crates/turbo-dom-v8/scripts/generate.py --download --check
+      - name: turbo-dom-v8 158 regenerates to the pinned tree
+        run: python crates/turbo-dom-v8/scripts/generate_158.py --download --check
+      - name: Historical turbo-dom-v8 150 tree remains reproducible
+        run: python crates/turbo-dom-v8/scripts/generate.py --download --check --output "$RUNNER_TEMP/unwritten-v8-150"
       - name: turbo-dom-rav1d generator self-tests
         run: python -m unittest discover -s crates/turbo-dom-rav1d/scripts -p 'test_*.py'
       - name: turbo-dom-rav1d regenerates to the pinned tree
@@ -503,6 +502,8 @@ jobs:
       CC_CHECK_REV: 923c89f791f3a89cb089a59626a25cef0a9cbd5f
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -580,6 +581,8 @@ jobs:
           - { crate: turbo-dom-browser-env, floor: 97.6, features: '--features host-internals,test-support', timeout: 2400 }
     steps:
       - uses: actions/checkout@v4
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -590,16 +593,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: coverage-${{ matrix.label || matrix.crate }}
-      - name: Prebuilt rusty_v8 archive for turbo-dom-browser-env
-        # The binding resolves turbo-dom-v8 through the root manifest's pre-publish
-        # [patch] (the v8 job tests the freshly generated fork).
+      - name: Build patched Chrome 158 native SDK for browser-env coverage
         if: matrix.crate == 'turbo-dom-browser-env'
         run: |
-          mkdir -p "$RUNNER_TEMP/rusty_v8"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rusty_v8/v8.a.gz" \
-            "https://github.com/denoland/rusty_v8/releases/download/v${RUSTY_V8_VERSION}/librusty_v8_release_x86_64-unknown-linux-gnu.a.gz"
-          gunzip -f "$RUNNER_TEMP/rusty_v8/v8.a.gz"
-          echo "RUSTY_V8_ARCHIVE=$RUNNER_TEMP/rusty_v8/v8.a" >> "$GITHUB_ENV"
+          bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
+            "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" default >> "$GITHUB_ENV"
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
         run: >-
           cargo tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}
