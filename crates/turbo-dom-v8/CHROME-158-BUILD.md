@@ -97,9 +97,9 @@ the resulting binary SHA256 `239b0cad1b93a04e669e3b0c7af3f77ae0fd048fc79094e31c3
 is identical to the binary that passed the full payroll and UI design suites
 recorded in `tools/parity/evidence/fast-api-300-feasibility.md`. The rebuild
 log SHA256 is `59c6fa925814a48fe1a73b75d521c5965ecfd4116fb00d9e553f3ec6130b3d03`.
-Other downstream consumer gates remain separate. Linux x64/arm64 and Windows x64 require their own
-source builds, generated bindings, runtime identity, fork suite, and
-browser-env gates. The CI matrix now attempts those source builds and fails
+Other downstream consumer gates remain separate. Linux x64 and Windows x64
+still require source builds and runtime gates; Linux arm64 browser-env and
+downstream gates remain open. The CI matrix attempts those source builds and fails
 on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
 is substituted. The standalone V8 DEPS ICU commit differs from Chromium's
 top-level ICU override, so Date/Intl parity still needs the actual Chrome
@@ -118,7 +118,7 @@ GN generated 917 targets with `--fail-on-unused-args` using `host_cpu` and
 and `v8_metagen_libclang_bindings_dir="/usr/lib/python3/dist-packages"`.
 Without the version override GN selected Chromium's default version 24. A
 temporary `python` link to `python3` was needed for GN. V8 compilation and
-runtime tests with this compiler remain unverified. Preserve the pinned upstream
+runtime tests with this compiler were not part of that preliminary check. Preserve the pinned upstream
 archives and use the explicit native-libclang GN options when investigating;
 do not relabel the x86-64 binaries as arm64 artifacts.
 The `rusty_v8` Ninja graph subsequently passed a no-execution dry run of 2,476
@@ -126,6 +126,28 @@ steps after installing `llvm-22` and `libclang-rt-22-dev` and linking GN's
 expected `lib/clang/22/lib/aarch64-unknown-linux-gnu/libclang_rt.builtins.a`
 to Debian's native `lib/linux/libclang_rt.builtins-aarch64.a`. This verifies
 dependency paths only; it does not execute the compiler or validate the SDK.
-The standalone release tests `chrome_158_identity`, `task_callbacks`, and
-`timezone_override` passed against that exact archive and binding with
-`cargo test --offline --release -j1` (four tests total).
+The subsequent Linux build used the preserved
+`.download/linux-arm64-tools/Dockerfile` and local image
+`turbo-dom-v8-158-linux-arm64-builder:local`, upgraded to native LLVM 24 after
+LLVM 22 rejected Chromium's sanitizer flags. Its separate source copy has a
+one-line `build/rust/std/BUILD.gn` workaround for an empty custom-toolchain
+revision argument; the pinned V8 and ICU trees remain clean. The exact workaround
+is preserved in `.evidence/chrome158/linux-arm64-build-gn.patch` (SHA256
+`2e0bb36b7dcfe18f5ac37bb9c2155d702fe41a03c7195693dfee3501e1a5befb`). GN uses the native
+Rust 1.99 sysroot, native bindgen 0.72, LLVM 24 libclang and matching Python
+bindings, with `RUSTC_BOOTSTRAP=1`, `NUM_JOBS=1`, `CARGO_BUILD_JOBS=1`, and
+`added_rust_stdlib_libs=["addr2line","gimli","miniz_oxide","adler2"]` for the
+native Rust 1.99 sysroot.
+The source, tool cache and Cargo cache are host bind mounts under `.download/`;
+raw attempt logs are under `.evidence/chrome158/linux-arm64-*`. The resulting
+archive SHA256 is `773d3cf48c615ca0ce48a1154cc245fb037993b6a85e335a92e2e11e15c55946`,
+and the binding SHA256 is `b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149`.
+The runtime reported `15.8.62.31-rusty`; the identity, callback and timezone
+smoke tests passed 4/4, and the fork `cargo nextest run --release --all-targets`
+passed 55/55. The fork suite log SHA256 is
+`683af6fd16689b5e6d4b98afe85ca0634a04ece608b73ded8eaf54f56057d189`.
+The browser environment library suite with `host-internals,test-support` then
+passed 913 tests with six ignored against this exact SDK (953.24 seconds); the
+retained `.evidence/chrome158/linux-arm64-browser-env.log` SHA256 is
+`049db42f3023a284ebf0711bb5ce6fd1b705961b55d83089e3bd4c640a72751e`.
+Linux downstream consumer and release distribution gates remain separate.

@@ -47,6 +47,15 @@
     "clt_build_patch": "clt-mac-build.patch",
     "clt_build_patch_sha256": "8573e31048485b50cbf62c2740a8d837b3e9fffd25887953f9679f89af871a44"
   },
+  "sdk_linux_arm64": {
+    "recorded_at_utc": "2026-11-28 15:48:22 UTC",
+    "target": "aarch64-unknown-linux-gnu",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "773d3cf48c615ca0ce48a1154cc245fb037993b6a85e335a92e2e11e15c55946",
+    "src_binding_sha256": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+    "build_log_sha256": "ae9a253b1755f22355881174cbf3210fc834a378b24960a776076023f2952d3f",
+    "fork_nextest_log_sha256": "683af6fd16689b5e6d4b98afe85ca0634a04ece608b73ded8eaf54f56057d189"
+  },
   "sdk_mac_arm64": {
     "recorded_at_utc": "2026-11-28 02:39:25 UTC",
     "target": "aarch64-apple-darwin",
