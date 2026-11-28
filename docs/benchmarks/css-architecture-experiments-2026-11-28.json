@@ -1,0 +1,669 @@
+{
+  "baselineCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+  "defaultCssBackend": "js",
+  "method": "Seven independent ABBA blocks per candidate, two packed warmups,29tests required everyrun. Native replay sixfreshmodels/118requests repeated100times perrun. Matching and assembly carrydistinct opt-inprotocols; assemblybaseline wire, othersnative-state. Gainsnotadditive.",
+  "qualification": "Ownedheavyjobsheld; initialhostcheck nootherNode/compilerworkers butDocker/VMbackgroundremaining; loadrecordedperrun. Endsnapshotquiet. Notcontinuoushostmonitoring; rawoutliersretained, especiallyfusednative+29.51%block. No freshJScomparisoninthisbatch.",
+  "experiments": {
+    "metadata-serialization-v11": {
+      "packed": {
+        "wallMs": {
+          "matchedMedianDeltaPct": -0.5883196887527364,
+          "blockDeltasPct": [
+            0.21483892586728892,
+            -1.6653217525104957,
+            -1.3010743814196535,
+            -0.5883196887527364,
+            -0.3088835221767616,
+            -0.03329587913804,
+            -2.437394350401001
+          ],
+          "wins": 6,
+          "leftMedian": 1505.9950829891022,
+          "rightMedian": 1492.9083329916466
+        },
+        "callbackMs": {
+          "matchedMedianDeltaPct": -0.5158512617728372,
+          "blockDeltasPct": [
+            0.2526467183383341,
+            -0.6445009939120006,
+            -1.4244967517619833,
+            -0.5158512617728372,
+            0.4940390284939644,
+            -0.5124555798032615,
+            -3.770101963383987
+          ],
+          "wins": 5,
+          "leftMedian": 262.0872485,
+          "rightMedian": 261.3203925
+        },
+        "childCpuMs": {
+          "matchedMedianDeltaPct": -0.87088849330903,
+          "blockDeltasPct": [
+            0.27844544992574605,
+            -1.6184436081181586,
+            -1.1525805339257622,
+            -0.87088849330903,
+            -0.27619557540268236,
+            -0.25587145328807015,
+            -2.2386659320326907
+          ],
+          "wins": 6,
+          "leftMedian": 1735.3424999999988,
+          "rightMedian": 1725.7470000000003
+        }
+      },
+      "blocks": 7,
+      "fixtureHashes": {
+        "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+        "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+        "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+        "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+        "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+        "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+        "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+        "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+      },
+      "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+      "arms": {
+        "baseline": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "4471a11648079ec38bb340f958862431c6d8d4d13ce0397a2ffd080aaf52d848",
+          "tarballSHA256": "4974afc1b7e794761749ebc104c8f868fa5b9346135d4c37b61fb020a03b4fb3",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1"
+          }
+        },
+        "candidate": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "01f398e88a836b40064b3fc10eabb4e742a44bd245c77f3ec029d61f4031c945",
+          "tarballSHA256": "75dc035ac88dc2e2d1aba56e6595dc9f8cdd022caa8f9afbf9802004483b6a81",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1"
+          }
+        }
+      },
+      "nativeReplay": {
+        "cpuUs": {
+          "matchedMedianDeltaPct": -11.812987789673723,
+          "blockDeltasPct": [
+            -13.723263692171583,
+            -13.294053986153187,
+            -11.812987789673723,
+            -8.185967805128968,
+            -10.4425783771812,
+            -13.142556666442806,
+            -10.704852372689766
+          ],
+          "wins": 7,
+          "baselineMedian": 1041523.0,
+          "candidateMedian": 911796.0
+        },
+        "nsPerCorpus": {
+          "matchedMedianDeltaPct": -11.774080674093934,
+          "blockDeltasPct": [
+            -13.742416494643116,
+            -13.190528758383346,
+            -11.774080674093934,
+            -7.943402918669551,
+            -10.477026946808543,
+            -13.5335953046273,
+            -10.627735431866947
+          ],
+          "wins": 7,
+          "baselineMedian": 10422655.215,
+          "candidateMedian": 9108971.875
+        }
+      }
+    },
+    "fused-operations": {
+      "packed": {
+        "wallMs": {
+          "matchedMedianDeltaPct": -0.37974256870563217,
+          "blockDeltasPct": [
+            1.3014343064896794,
+            -0.8803371075016719,
+            -1.5292245354947887,
+            -0.37974256870563217,
+            0.05632339429972877,
+            0.6597307973354782,
+            -0.6526007969727576
+          ],
+          "wins": 4,
+          "leftMedian": 1496.285021014046,
+          "rightMedian": 1491.5706664905883
+        },
+        "callbackMs": {
+          "matchedMedianDeltaPct": -0.2943761406252188,
+          "blockDeltasPct": [
+            0.5347799961319843,
+            -0.3937771590237338,
+            -0.2943761406252188,
+            -1.6355012437035632,
+            -1.1735715144043923,
+            0.21805719277663282,
+            -0.01757482572102287
+          ],
+          "wins": 5,
+          "leftMedian": 261.74472949999995,
+          "rightMedian": 261.1077695
+        },
+        "childCpuMs": {
+          "matchedMedianDeltaPct": -0.6288864822064477,
+          "blockDeltasPct": [
+            1.5145384311756604,
+            -0.9028155516577874,
+            -1.8861664077872264,
+            -0.6288864822064477,
+            -0.06666626280358301,
+            0.5913107363846981,
+            -0.6460651756471925
+          ],
+          "wins": 5,
+          "leftMedian": 1737.6960000000004,
+          "rightMedian": 1734.2064999999993
+        }
+      },
+      "blocks": 7,
+      "fixtureHashes": {
+        "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+        "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+        "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+        "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+        "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+        "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+        "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+        "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+      },
+      "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+      "arms": {
+        "baseline": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "4471a11648079ec38bb340f958862431c6d8d4d13ce0397a2ffd080aaf52d848",
+          "tarballSHA256": "4974afc1b7e794761749ebc104c8f868fa5b9346135d4c37b61fb020a03b4fb3",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1"
+          }
+        },
+        "candidate": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "86852fce7d9109dd61f4128d71907209d91186e799a5c01595eb6358a67408eb",
+          "tarballSHA256": "219e641a8dce12cd1ce3cdb939bc7f0c2ddba21084e6a9f704f31b8f82aaa319",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+            "CONSUMER_CSS_SETUP_PROTOCOL": "fused-v1"
+          }
+        }
+      },
+      "nativeReplay": {
+        "cpuUs": {
+          "matchedMedianDeltaPct": 0.8328041226126182,
+          "blockDeltasPct": [
+            -3.497686963243596,
+            8.081984165361899,
+            29.51171437411315,
+            1.5131816002817544,
+            0.8328041226126182,
+            -0.054237054775496674,
+            -0.8676216820022731
+          ],
+          "wins": 3,
+          "baselineMedian": 1062841.5,
+          "candidateMedian": 1067091.0
+        },
+        "nsPerCorpus": {
+          "matchedMedianDeltaPct": 0.9624153124240475,
+          "blockDeltasPct": [
+            -4.189846358471905,
+            7.598844383778847,
+            29.157067880977337,
+            2.422618902536322,
+            0.9624153124240475,
+            -0.08588012623444996,
+            -0.9543485751507874
+          ],
+          "wins": 3,
+          "baselineMedian": 10623474.585,
+          "candidateMedian": 10690402.915
+        }
+      },
+      "nativeReplayQualification": "Post-run audit found candidate-only metadata Map set/get bookkeeping in native replay; delta includes this harness work. Packed benchmark unaffected. Preserve raw data and repeat balanced replay before causal attribution."
+    },
+    "native-matching": {
+      "packed": {
+        "wallMs": {
+          "matchedMedianDeltaPct": -0.15801672298608738,
+          "blockDeltasPct": [
+            1.2804053537407212,
+            -0.15801672298608738,
+            0.1819454667988385,
+            0.9198623085137303,
+            -3.0722279343403214,
+            -3.784239160627767,
+            -0.48989127065429683
+          ],
+          "wins": 4,
+          "leftMedian": 1506.7426669993438,
+          "rightMedian": 1516.7612289951649
+        },
+        "callbackMs": {
+          "matchedMedianDeltaPct": 0.8194468341384376,
+          "blockDeltasPct": [
+            1.6291350857172704,
+            0.8194468341384376,
+            1.4687362016681194,
+            0.8029858647850663,
+            -2.1501638721432736,
+            -0.3516390333131114,
+            2.870543127830927
+          ],
+          "wins": 2,
+          "leftMedian": 264.323183,
+          "rightMedian": 269.73841600000003
+        },
+        "childCpuMs": {
+          "matchedMedianDeltaPct": -0.36648696910107637,
+          "blockDeltasPct": [
+            1.2345480764901717,
+            -0.49319798142528626,
+            0.5785240221909627,
+            1.292378228923985,
+            -2.440191107137901,
+            -3.9099946037304267,
+            -0.36648696910107637
+          ],
+          "wins": 4,
+          "leftMedian": 1746.0649999999976,
+          "rightMedian": 1757.9755000000018
+        }
+      },
+      "blocks": 7,
+      "fixtureHashes": {
+        "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+        "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+        "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+        "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+        "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+        "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+        "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+        "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+      },
+      "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+      "arms": {
+        "baseline": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "4471a11648079ec38bb340f958862431c6d8d4d13ce0397a2ffd080aaf52d848",
+          "tarballSHA256": "4974afc1b7e794761749ebc104c8f868fa5b9346135d4c37b61fb020a03b4fb3",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1"
+          }
+        },
+        "candidate": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "d7bf5139d952e6d9ebe3350bb79b8219684a174f7089094cdc14cd2880014c98",
+          "tarballSHA256": "e132d126230ba534ede0c934f8da4aafb2128d3fefdec63b70d695e12b3b70a1",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+            "CONSUMER_CSS_MATCHING_PROTOCOL": "native-structural-v1"
+          }
+        }
+      }
+    },
+    "native-assembly": {
+      "packed": {
+        "wallMs": {
+          "matchedMedianDeltaPct": -1.0536947300730626,
+          "blockDeltasPct": [
+            1.2938526812478646,
+            -1.5164806886632354,
+            -1.0536947300730626,
+            -4.161628533869921,
+            0.4079284550089879,
+            -0.8957462203238342,
+            -2.8387413547251716
+          ],
+          "wins": 5,
+          "leftMedian": 1602.2957710083574,
+          "rightMedian": 1577.915333036799
+        },
+        "callbackMs": {
+          "matchedMedianDeltaPct": -1.1865208862092635,
+          "blockDeltasPct": [
+            1.214726766561558,
+            -4.455066855255985,
+            -2.9875199189878465,
+            -5.513969762605841,
+            0.04205797474634565,
+            -0.54824449153551,
+            -1.1865208862092635
+          ],
+          "wins": 5,
+          "leftMedian": 278.879417,
+          "rightMedian": 271.50804200000005
+        },
+        "childCpuMs": {
+          "matchedMedianDeltaPct": -1.4381607919813244,
+          "blockDeltasPct": [
+            1.7359976561794221,
+            -1.4381607919813244,
+            -1.5270905631899367,
+            -4.675760260191941,
+            1.129898831970455,
+            -0.9381402398390026,
+            -2.4023912291632588
+          ],
+          "wins": 5,
+          "leftMedian": 1881.732,
+          "rightMedian": 1816.618000000001
+        }
+      },
+      "blocks": 7,
+      "fixtureHashes": {
+        "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+        "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+        "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+        "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+        "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+        "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+        "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+        "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+      },
+      "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+      "arms": {
+        "baseline": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "4471a11648079ec38bb340f958862431c6d8d4d13ce0397a2ffd080aaf52d848",
+          "tarballSHA256": "4974afc1b7e794761749ebc104c8f868fa5b9346135d4c37b61fb020a03b4fb3",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1"
+          }
+        },
+        "candidate": {
+          "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+          "nativeSHA256": "74eb8735eb6ff9a7382168b69b3c9fdedba86bf8b93b482799250d95f4db18b5",
+          "tarballSHA256": "bf493c877b74d013357217078775f3f9b57097f436f681f21e875fe2abdffecc",
+          "env": {
+            "CONSUMER_ENV": "turbo-dom",
+            "TURBO_DOM_PARSER": "native",
+            "CONSUMER_CSS_BACKEND": "rust",
+            "CONSUMER_CSS_RESULT_PROTOCOL": "wire-v1",
+            "CONSUMER_CSS_REQUEST_PROTOCOL": "native-assembly-v1"
+          }
+        }
+      }
+    }
+  },
+  "allocation": {
+    "qualification": "Allocation-only binary with counting allocator. No timing claim. Exact six model outputs verified. Compilation outside allocation interval; candidate first call includes map-order OnceLock initialization. Requested bytes include reallocations, not retained/peak heap.",
+    "binary": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-15/combined/target/release/metadata-allocation",
+    "binarySHA256": "3a030a9dd696a49f7c31f8da44df604dc2bfccf44da47cf9d18a9f27521ad992",
+    "corpusSHA256": "124532ba598128de982eb08c5516addf06295f5c788882ae8201cddf6a9ed107",
+    "sourceFiles": {
+      "src/css_backend.rs": "70e6433f7066c1d49077905ff471a5015b5141b55029e167f72b3c1e732317d2",
+      "src/css_metadata.rs": "cd6c61902dd485c31766fb14553a87f5557ac58fb28e20a72f296c30c631d425"
+    },
+    "rows": [
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3930,
+          "requestedBytes": 597088
+        },
+        "index": 0,
+        "outputBytes": 46623
+      },
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3926,
+          "requestedBytes": 596342
+        },
+        "index": 1,
+        "outputBytes": 46623
+      },
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3926,
+          "requestedBytes": 596342
+        },
+        "index": 2,
+        "outputBytes": 46623
+      },
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3926,
+          "requestedBytes": 596342
+        },
+        "index": 3,
+        "outputBytes": 46623
+      },
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3926,
+          "requestedBytes": 596342
+        },
+        "index": 4,
+        "outputBytes": 46623
+      },
+      {
+        "baseline": {
+          "allocationCalls": 11233,
+          "requestedBytes": 1551247
+        },
+        "byteIdentical": true,
+        "candidate": {
+          "allocationCalls": 3926,
+          "requestedBytes": 596342
+        },
+        "index": 5,
+        "outputBytes": 46623
+      }
+    ],
+    "total": {
+      "baseline": {
+        "allocationCalls": 67398,
+        "requestedBytes": 9307482
+      },
+      "candidate": {
+        "allocationCalls": 23560,
+        "requestedBytes": 3578798
+      }
+    },
+    "reductionPercent": {
+      "allocationCalls": 65.043473100092,
+      "requestedBytes": 61.54923533561494
+    }
+  },
+  "fusedCalls": {
+    "qualification": "Diagnostic wrappers count existing native calls only; no timing inference. Same29packedtests, exact metadata length retained.",
+    "runs": [
+      {
+        "arm": "baseline",
+        "passed": 29,
+        "methods": {
+          "compile": {
+            "calls": 6,
+            "metadataUtf16": 0
+          },
+          "compiled.metadata": {
+            "calls": 6,
+            "metadataUtf16": 279738
+          },
+          "compiled.prepare": {
+            "calls": 6,
+            "metadataUtf16": 0
+          },
+          "prepared.metadata": {
+            "calls": 6,
+            "metadataUtf16": 39696
+          }
+        },
+        "setupCrossings": 24,
+        "metadataUtf16": 319434
+      },
+      {
+        "arm": "candidate",
+        "passed": 29,
+        "methods": {
+          "compile.fused": {
+            "calls": 6,
+            "metadataUtf16": 279738
+          },
+          "compiled.prepareWithMetadataV1": {
+            "calls": 6,
+            "metadataUtf16": 39696
+          }
+        },
+        "setupCrossings": 12,
+        "metadataUtf16": 319434
+      }
+    ]
+  },
+  "matchingAnswers": {
+    "passed": 29,
+    "counts": {
+      "prepared": 6,
+      "support": 14,
+      "eligible": 14,
+      "batches": 14,
+      "queries": 2548,
+      "candidates": 1653,
+      "wireBytes": 143153,
+      "convertedNodes": 214,
+      "originalJsChecks": 4201
+    },
+    "qualification": "Diagnostic only: each actual native answer array compared to original JS matching before returning; no timing claim."
+  },
+  "assemblyTransfer": {
+    "runs": [
+      {
+        "arm": "baseline",
+        "passed": 29,
+        "methods": {
+          "storeMatchingV1": {
+            "calls": 14,
+            "failures": 0,
+            "requestUnits": 214958,
+            "totalArgumentUnits": 220138,
+            "targetObjects": 0,
+            "contextObjects": 0,
+            "graphUnits": 0,
+            "graphNodes": 0
+          },
+          "resolveMatchingV1": {
+            "calls": 118,
+            "failures": 0,
+            "requestUnits": 177716,
+            "totalArgumentUnits": 177834,
+            "targetObjects": 352,
+            "contextObjects": 352,
+            "graphUnits": 0,
+            "graphNodes": 0
+          }
+        },
+        "totals": {
+          "calls": 132,
+          "failures": 0,
+          "requestUnits": 392674,
+          "totalArgumentUnits": 397972,
+          "targetObjects": 352,
+          "contextObjects": 352,
+          "graphUnits": 0,
+          "graphNodes": 0
+        }
+      },
+      {
+        "arm": "candidate",
+        "passed": 29,
+        "methods": {
+          "storeAssemblyMatchingV1": {
+            "calls": 14,
+            "failures": 0,
+            "requestUnits": 214958,
+            "totalArgumentUnits": 226423,
+            "targetObjects": 0,
+            "contextObjects": 0,
+            "graphUnits": 6285,
+            "graphNodes": 157
+          },
+          "resolveAssembledV1": {
+            "calls": 118,
+            "failures": 0,
+            "requestUnits": 72023,
+            "totalArgumentUnits": 72141,
+            "targetObjects": 0,
+            "contextObjects": 118,
+            "graphUnits": 0,
+            "graphNodes": 0
+          }
+        },
+        "totals": {
+          "calls": 132,
+          "failures": 0,
+          "requestUnits": 286981,
+          "totalArgumentUnits": 298564,
+          "targetObjects": 0,
+          "contextObjects": 118,
+          "graphUnits": 6285,
+          "graphNodes": 157
+        }
+      }
+    ],
+    "qualification": "Counters only; installation + resolution include all string arguments, graphUnits already included; no performance claim"
+  },
+  "decisions": {
+    "metadata": "Integrate after normalhook; coverage301/301,137native,5featurecontrols,parser575/575",
+    "fused": "Unmerged; mixedtimings, investigate needlessreceiptfinalizers",
+    "matching": "Unmerged; flatpacked, reviserepeatedprogramconstruction",
+    "assembly": "Unmergedpromising wirecandidate; extendacceptednative-state resultpath andvalidate independently"
+  },
+  "optionalFeatureLimitation": "Fullpreserve_order native-stategoldenfailure reproducedonunchangedbaseline; scopedmetadataexact-byte featurecontrols5/5green; nogoldenrewrites."
+}

@@ -1,0 +1,103 @@
+# CSS architecture experiments — 2026-11-28
+
+Four independent candidates were compared with accepted commit `82b9a26f`
+(production implementation `b2eed4ed`). Only metadata streaming is selected for
+integration. JavaScript remains the default CSS backend.
+
+## Measurements
+
+Each packed comparison used seven ABBA blocks, two warmup runs, and the same
+29-test React/DOM fixture. Every run passed. Percentages below are matched median
+deltas; negative values mean less time or CPU. The
+[machine-readable receipt](css-architecture-experiments-2026-11-28.json) includes
+every block, package/artifact hashes, fixture hashes, and structural counters.
+
+| Independent candidate | Packed wall | Packed child CPU | Wall wins | Native replay CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Stream compiled metadata | −0.59% | −0.87% | 6/7 | −11.81%, 7/7 wins |
+| Fuse setup calls | −0.38% | −0.63% | 4/7 | +0.83%, 3/7 wins |
+| Native structural selector evaluation | −0.16% | −0.37% | 4/7 | Not separately measured |
+| Native request assembly | −1.05% | −1.44% | 5/7 | Not separately measured |
+
+Assembly uses wire results in both arms. The other comparisons use native-state
+results in both arms. These are independent comparisons, not a ranking of modes
+or additive gains. A fresh comparison against JavaScript is separate work.
+
+Owned compilers and tests were held during measurement. Initial process checks
+showed no other Node/compiler workers, but Docker/VM background activity remained.
+Per-run load and all outliers were retained. The native fused replay contains a
+29.51% slower block; its mixed results do not establish a reliable improvement.
+Host process checks were snapshots, not continuous monitoring.
+
+A subsequent audit found candidate-only metadata `Map` bookkeeping in the fused
+native replay harness. Its native delta therefore includes that harness work;
+the packed comparison does not use this harness. A balanced replay is required
+before attributing the native difference to the fused implementation.
+
+The native replay recreates six captured models and resolves 118 captured requests
+per iteration, with 100 iterations per measured run. It includes the N-API bridge
+and Rust work, and excludes DOM capture and JavaScript request preparation.
+
+## Selected: streamed metadata
+
+Borrowed serialization views replace the outer metadata JSON value tree. Raw
+UTF-16 units, null fields, field order, selector policies, and scope metadata
+remain identical. Nested selector/policy helpers remain unchanged. A private
+one-time map-order check retains the original encoder for builds using
+`serde_json` insertion ordering. No result cache or invalidation rule is added.
+
+The allocation-only control compares the same six metadata outputs:
+
+| Metric | Accepted implementation | Candidate |
+| --- | ---: | ---: |
+| Allocation calls | 67,398 | 23,560 |
+| Cumulative requested bytes | 9,307,482 | 3,578,798 |
+
+That is 65.04% fewer allocation calls and 61.55% fewer requested bytes. Requested
+bytes include reallocations and do not measure retained or peak heap. The first
+candidate call includes map-order initialization. Output bytes match exactly.
+
+The final artifact is
+`01f398e88a836b40064b3fc10eabb4e742a44bd245c77f3ec029d61f4031c945`.
+It passed 137 native tests, five metadata insertion-order controls, strict checks,
+301/301 checked native lines, and the unchanged 575/575 parser coverage gate.
+An unrelated full insertion-order native-state golden failure was reproduced on
+the untouched baseline; its expected wire was not rewritten.
+
+## Candidates remaining experimental
+
+**Fused setup:** an explicit protocol reduces setup crossings from 24 to 12 while
+preserving 319,434 UTF-16 units of metadata and the `createFacts` ordering point.
+The full npm gate passed 1,273 tests with 100% lines/functions and 97.33% branches.
+Timing is inconsistent. A follow-up investigates unnecessary receipt finalizers
+and allocations in the N-API property-definition helper.
+
+**Native matching:** all 14 actual packed matching batches used the native
+structural path. Every returned answer array matched the original JavaScript
+matcher. The diagnostic covered 2,548 queries, 1,653 admitted candidates, and
+214 converted nodes, transferring 143,153 additional input bytes. JavaScript
+admission, budget accounting, and fallback remain; this first version does not
+remove the full metadata round trip. It passed 135 native tests and the 1,267-test
+npm gate at 100% lines/functions and 97.35% branches. Packed callbacks were 0.82%
+slower. The next revision targets repeated program preparation.
+
+**Request assembly:** Rust reconstructs inheritance targets from an owned graph
+bound to the prepared model and freshly validated matching input. Full-scene
+provider requests retain the original path. Across the packed fixture:
+
+| Matching installation plus resolution | Accepted wire path | Assembly candidate |
+| --- | ---: | ---: |
+| Native calls | 132 | 132 |
+| Transferred target objects | 352 | 0 |
+| Transferred context objects | 352 | 118 |
+| Total string argument UTF-16 units | 397,972 | 298,564 |
+
+The roughly 25% transfer reduction includes the extra 6,285 graph units at
+installation. Native targets still exist and use the original cascade. The
+candidate passed 136 native tests, semantic controls, and packed 29/29 in both
+arms. Its follow-up will validate assembly with native-owned style results before
+selecting a combined protocol.
+
+Raw evidence is retained locally under
+`.evidence/css-perf-088/parity-program-19/`; packed ABBA records are under
+`.evidence/css-perf-088/parity-program-07/current-opt-in/par19-*`.

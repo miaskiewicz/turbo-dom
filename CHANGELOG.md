@@ -7,6 +7,13 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+- Stream compiled CSS metadata from borrowed Rust views while preserving exact
+  serialized bytes and the insertion-order encoder fallback. Native replay CPU
+  fell 11.81% across seven ABBA blocks; packed Vitest wall time fell 0.59% and CPU
+  0.87% (six wins). Allocation calls fell 65.04% and cumulatively requested bytes
+  61.55% for six identical metadata outputs. No CSS backend default or cache
+  invalidation changed. See [the experiment report](docs/benchmarks/css-architecture-experiments-2026-11-28.md).
+
 - Serialize native request-template envelopes directly into a bounded initially
   reserved buffer, preserving exact JSON bytes and using checked UTF-8 conversion.
   Across 14 real installation responses, allocations fell from 141 to 14 and

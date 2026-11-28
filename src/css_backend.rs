@@ -480,7 +480,21 @@ fn boundary_items(
     }
     items
 }
+#[path = "css_metadata.rs"]
+mod metadata;
 fn compiled_metadata(styles: &CompiledStyles) -> Result<String, String> {
+    compiled_metadata_with_order(styles, metadata::lexical_map_order())
+}
+
+fn compiled_metadata_with_order(styles: &CompiledStyles, lexical: bool) -> Result<String, String> {
+    if lexical {
+        metadata::serialize(styles)
+    } else {
+        legacy_compiled_metadata(styles)
+    }
+}
+
+fn legacy_compiled_metadata(styles: &CompiledStyles) -> Result<String, String> {
     let data = styles.metadata();
     let selectors: Vec<_> = data.selectors.iter().enumerate().map(|(id, selector)| json!({
         "id":id,"units":selector.source.as_units(),"items":selector_items(&selector.compiled,selector.scoped),"policy":selector_policy_metadata(&selector.policy)

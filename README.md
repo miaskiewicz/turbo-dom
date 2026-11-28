@@ -159,6 +159,14 @@ separates packed JavaScript capture/matching/encoding from native declaration,
 matching-map and metadata costs, and defines five next experiments with correctness
 controls. It does not establish another speed improvement.
 
+The [metadata-streaming experiment](docs/benchmarks/css-architecture-experiments-2026-11-28.md)
+subsequently reduced native replay CPU by 11.81% (7/7 ABBA wins), with packed wall
+time 0.59% lower and child CPU 0.87% lower (6/7 wins). The same six metadata outputs
+required 65.04% fewer allocations and 61.55% fewer cumulatively allocated bytes.
+These gains are relative to the preceding Rust build; the native replay excludes
+DOM capture and JavaScript request preparation. The other architecture candidates
+remain experimental, and the JavaScript default is unchanged.
+
 `cssBackend: 'rust'` opts into the shared Rust computed-style engine while keeping
 `domBackend: 'js'`. The CSS default remains `'js'`; this is independent of the
 full Rust DOM integration described above. Missing or incompatible CSS artifacts
