@@ -1,0 +1,446 @@
+{
+  "generator": "scripts/node-type-stable-chrome-control.mjs",
+  "collectorSha256": "0bdfa0ce710c660b689a78dc2eec170cbd48d0d7fcd18138e8ca2df1510776e5",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "41937633156e9582851b11fa127f94d5555d56f8c716c6da65c954ecefb45b02",
+  "result": {
+    "descriptor": {
+      "enumerable": true,
+      "configurable": true,
+      "hasSetter": false,
+      "localGetter": {
+        "name": "get nodeType",
+        "length": 0,
+        "hasPrototype": false,
+        "source": "function get nodeType() { [native code] }",
+        "construct": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "fn is not a constructor",
+          "localTypeError": true,
+          "foreignTypeError": false
+        }
+      },
+      "foreignGetter": {
+        "name": "get nodeType",
+        "length": 0,
+        "hasPrototype": false,
+        "source": "function get nodeType() { [native code] }",
+        "construct": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "fn is not a constructor",
+          "localTypeError": true,
+          "foreignTypeError": false
+        }
+      }
+    },
+    "kinds": {
+      "document": {
+        "direct": {
+          "ok": true,
+          "value": 9
+        },
+        "local": {
+          "ok": true,
+          "value": 9
+        },
+        "foreign": {
+          "ok": true,
+          "value": 9
+        }
+      },
+      "element": {
+        "direct": {
+          "ok": true,
+          "value": 1
+        },
+        "local": {
+          "ok": true,
+          "value": 1
+        },
+        "foreign": {
+          "ok": true,
+          "value": 1
+        }
+      },
+      "text": {
+        "direct": {
+          "ok": true,
+          "value": 3
+        },
+        "local": {
+          "ok": true,
+          "value": 3
+        },
+        "foreign": {
+          "ok": true,
+          "value": 3
+        }
+      },
+      "comment": {
+        "direct": {
+          "ok": true,
+          "value": 8
+        },
+        "local": {
+          "ok": true,
+          "value": 8
+        },
+        "foreign": {
+          "ok": true,
+          "value": 8
+        }
+      },
+      "fragment": {
+        "direct": {
+          "ok": true,
+          "value": 11
+        },
+        "local": {
+          "ok": true,
+          "value": 11
+        },
+        "foreign": {
+          "ok": true,
+          "value": 11
+        }
+      },
+      "attribute": {
+        "direct": {
+          "ok": true,
+          "value": 2
+        },
+        "local": {
+          "ok": true,
+          "value": 2
+        },
+        "foreign": {
+          "ok": true,
+          "value": 2
+        }
+      },
+      "doctype": {
+        "direct": {
+          "ok": true,
+          "value": 10
+        },
+        "local": {
+          "ok": true,
+          "value": 10
+        },
+        "foreign": {
+          "ok": true,
+          "value": 10
+        }
+      },
+      "processingInstruction": {
+        "direct": {
+          "ok": true,
+          "value": 7
+        },
+        "local": {
+          "ok": true,
+          "value": 7
+        },
+        "foreign": {
+          "ok": true,
+          "value": 7
+        }
+      },
+      "cdata": {
+        "direct": {
+          "ok": true,
+          "value": 4
+        },
+        "local": {
+          "ok": true,
+          "value": 4
+        },
+        "foreign": {
+          "ok": true,
+          "value": 4
+        }
+      },
+      "shadow": {
+        "direct": {
+          "ok": true,
+          "value": 11
+        },
+        "local": {
+          "ok": true,
+          "value": 11
+        },
+        "foreign": {
+          "ok": true,
+          "value": 11
+        }
+      },
+      "svg": {
+        "direct": {
+          "ok": true,
+          "value": 1
+        },
+        "local": {
+          "ok": true,
+          "value": 1
+        },
+        "foreign": {
+          "ok": true,
+          "value": 1
+        }
+      },
+      "math": {
+        "direct": {
+          "ok": true,
+          "value": 1
+        },
+        "local": {
+          "ok": true,
+          "value": 1
+        },
+        "foreign": {
+          "ok": true,
+          "value": 1
+        }
+      }
+    },
+    "receivers": {
+      "undefined": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "null": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "number": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "string": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "boolean": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "symbol": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "object": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "prototypeImpostor": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "proxy": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "revokedProxy": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "window": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      },
+      "foreignWindow": {
+        "local": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": true,
+          "foreignTypeError": false
+        },
+        "foreign": {
+          "ok": false,
+          "name": "TypeError",
+          "message": "Illegal invocation",
+          "localTypeError": false,
+          "foreignTypeError": true
+        }
+      }
+    },
+    "crossRealm": {
+      "parentGetterChild": {
+        "ok": true,
+        "value": 1
+      },
+      "childGetterParent": {
+        "ok": true,
+        "value": 1
+      },
+      "extraArgument": {
+        "ok": true,
+        "value": 1
+      },
+      "beforeAdoption": {
+        "ok": true,
+        "value": 1
+      },
+      "afterAdoptionParent": {
+        "ok": true,
+        "value": 1
+      },
+      "afterAdoptionChild": {
+        "ok": true,
+        "value": 1
+      },
+      "adoptedOwnerIsParent": true
+    }
+  }
+}

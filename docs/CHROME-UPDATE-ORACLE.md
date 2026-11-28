@@ -18,7 +18,7 @@ The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-
 | Local-only crate candidates and receipts | `.evidence/chrome158/package-158-local/` and `package-158-confirm/` (not published; package verification and platform SDK gates remain separate) |
 | Committed controls, hashes and generation inputs | `scripts/agent/chrome-oracle-pin.json`, `crates/turbo-dom-v8/pins-158.json`, `crates/turbo-dom-v8/patches/`, versioned fixtures and `tools/parity/evidence/` |
 
-SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux SDK remains an in-progress build until an archive and runtime checks exist. Docker container and image state are local too; a machine restart can stop the build, but the mounted source and object directories remain available for resumption.
+SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux arm64 archive and fork runtime tests passed; browser environment and consumer gates remain open. Docker container and image state are local too; the mounted source and object directories remain available for resumption.
 
 The user-requested turbo-test diagnostic binary is also stored at `/Users/grzegorz/github-flux/payroll-app/node_modules/.cache/turbo-test-chrome158-origin-main/turbo-test` (SHA256 `fe84edb5c882efd9db3905d506c9966abda8beb32022a48f9c8b18c44ed053f2`). That location is ignored by payroll-app and may be removed by dependency cleanup; an additional copy with the same hash is preserved at `.evidence/chrome158/downstream/turbo-test-origin-main-profile`. Its payroll log, native-entry counts and source adapter patch are in the same evidence directory and described in `tools/parity/evidence/fast-api-300-feasibility.md`.
 
@@ -53,6 +53,14 @@ No Surf application, service or fixture is needed to run the producer's local co
 For Chrome 158 mac-arm64, the navigator probe SHA256 is `25fd4686e6e14a2694023c3c61c947c9e6c726432d299c59531f8f67005b1bdb` and its versioned fixture SHA256 is `3231a91c817bbeca63058a5b53c4dfcc3f1b4895d8cd89b8b55452ede3079e09`. The route fulfills `http://127.0.0.1/oracle` in process, so no remote network endpoint is contacted; the loopback secure context exposes UA Client Hints that the initial `about:blank` capture did not. The initial capture is preserved under `.evidence/chrome158/navigator-aboutblank-initial.json` as an environment negative control. Hardware concurrency, device memory and platform version belong to this mac-arm64 host and are not cross-platform expectations.
 
 The Stable 158.0.8127.88 window-getter control uses the unchanged historical probe; its 16 live and retired results match the preserved 158.0.8127.18 fixture exactly. The new fixture SHA256 is `fee3132b69a048890db544019dc26bb9e9de0fabdafe74cf642b491b8fbadd9b`, and the old fixture remains `0c52ed2fe5d49c0af6aef738b569c2b4accc9740efac0738128ea3df3ab1c83a`. Against the hashed macOS 158 SDK, `cargo +stable test -p turbo-dom-browser-env --features host-internals --test auxiliary_window_proxy window_getter_receivers_match_chrome158_before_and_after_retirement -j 1 -- --exact` passed one test; `.evidence/chrome158/window-getters-stable-engine-test-host-internals.log` SHA256 is `f9050fbeaba0403ecf4e4b4c722986510b9fed4bf0f98898d0b0a1140a959a95`. The first invocation omitted `host-internals` and ran zero tests; its retained `.evidence/chrome158/window-getters-stable-engine-test.log` SHA256 is `7aab402b9e43cbfff1d8d110d8f657f8630ede5e57db205877dc46fdfcb17baa`. The recorder's empty `flags` list records explicitly supplied flags, not Playwright's effective Chromium command line.
+
+The separate `scripts/node-type-stable-chrome-control.mjs` collector records the
+source-hashed `scripts/node-type-stable-chrome-probe.js` against the same pinned
+Stable binary. The 24-case receipt is preserved as
+`crates/turbo-dom-browser-env/src/node_type_chrome158_0_8127_88.json`, SHA256
+`b23cd0294cc0205d64a8bcef642a0f559efa9fa147381f90ac2da0ccc39288ae`.
+It covers node kinds, descriptors, invalid receivers and cross-realm adoption;
+an actual V8-backed engine comparison is still required.
 
 ## 4. Decide each delta
 
