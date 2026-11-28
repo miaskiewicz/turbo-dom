@@ -72,7 +72,16 @@ library suite also passed against that exact archive and binding with
 `cargo +stable test -p turbo-dom-browser-env --lib --features v8/simdutf -j 1`:
 853 passed, six ignored; log SHA256
 `8acbb6884b750533b02a28112f3bec3033abee227303b21bd2c675fe198244f3`.
-Downstream consumer gates remain separate. Linux x64/arm64 and Windows x64 require their own
+In this fork `simdutf` is a deprecated compatibility feature with no feature
+gating: simdutf is always built in. The two independently built C++ archives
+have identical hashes; the generated Rust bindings have distinct recorded
+hashes. Preserve and verify each binding with its own build receipt.
+The isolated turbo-test release graph was rebuilt with this archive and binding;
+the resulting binary SHA256 `239b0cad1b93a04e669e3b0c7af3f77ae0fd048fc79094e31c30fe488cbcd82f`
+is identical to the binary that passed the full payroll and UI design suites
+recorded in `tools/parity/evidence/fast-api-300-feasibility.md`. The rebuild
+log SHA256 is `59c6fa925814a48fe1a73b75d521c5965ecfd4116fb00d9e553f3ec6130b3d03`.
+Other downstream consumer gates remain separate. Linux x64/arm64 and Windows x64 require their own
 source builds, generated bindings, runtime identity, fork suite, and
 browser-env gates. The CI matrix now attempts those source builds and fails
 on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
