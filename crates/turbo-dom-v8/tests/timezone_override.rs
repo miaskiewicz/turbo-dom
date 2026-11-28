@@ -1,6 +1,6 @@
 //! Native per-isolate Date/Intl defaults against the Chrome 158 timezone control.
 use std::ffi::CString;
-use std::sync::Once;
+use std::sync::{Arc, Barrier, Once};
 
 fn initialize_v8() {
   static PLATFORM: Once = Once::new();
@@ -50,10 +50,11 @@ fn snapshot(isolate: &mut v8::Isolate) -> String {
   result.to_rust_string_lossy(scope)
 }
 
-fn zone_snapshot(zone: &str) -> String {
+fn zone_snapshot(zone: &str, barrier: Arc<Barrier>) -> String {
   let mut isolate = v8::Isolate::new(Default::default());
   let zone = CString::new(zone).unwrap();
   assert!(isolate.set_time_zone_override(Some(zone.as_c_str())));
+  barrier.wait();
   snapshot(&mut isolate)
 }
 
@@ -75,8 +76,13 @@ fn simultaneous_isolates_have_distinct_date_and_intl_defaults() {
   initialize_v8();
   let mut host = v8::Isolate::new(Default::default());
   let host_before = snapshot(&mut host);
-  let auckland = std::thread::spawn(|| zone_snapshot("Pacific/Auckland"));
-  let los_angeles = std::thread::spawn(|| zone_snapshot("America/Los_Angeles"));
+  let barrier = Arc::new(Barrier::new(2));
+  let auckland_barrier = Arc::clone(&barrier);
+  let auckland = std::thread::spawn(move || {
+    zone_snapshot("Pacific/Auckland", auckland_barrier)
+  });
+  let los_angeles =
+    std::thread::spawn(move || zone_snapshot("America/Los_Angeles", barrier));
   assert_eq!(auckland.join().unwrap(), AUCKLAND);
   assert_eq!(los_angeles.join().unwrap(), LOS_ANGELES);
   assert_eq!(snapshot(&mut host), host_before);
