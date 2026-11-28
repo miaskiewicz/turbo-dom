@@ -55,6 +55,16 @@
     "src_binding_sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
     "binding_object_sha256": "be19049892272c6d57790c1679b7d4cbfb0d87f44e2329b418883646fce01911"
   },
+  "sdk_mac_arm64_simdutf": {
+    "recorded_at_utc": "2026-11-28 11:01:31 UTC",
+    "target": "aarch64-apple-darwin",
+    "feature": "simdutf",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "src_binding_sha256": "bf963f8bbf30922dd5792f836042dcae7f1cd9a1f23fb894e408c9be5a82ba34",
+    "build_log_sha256": "34d2d1bb01dbcaf2031b556e2f801926dd7c89d86bbd40895afef794e8931003",
+    "test_log_sha256": "4166bfad80fa8833ce5f0390730ed2272e608bd90003d1396b5a07ca7936e767"
+  },
   "patches": {
     "rusty-v8-158.patch": "464708f244b1e38a0360eefe81fad29547dc055e65e2bf8ad47f58464c3e995b",
     "timezone-override-rusty-v8-158.patch": "508068c81476d7c58382dd1f727695eb3691e750dd763573ade0133c217452a0"
