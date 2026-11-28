@@ -67,6 +67,186 @@ fn fast_api_entry_profile() {
 }
 
 #[test]
+fn optimized_has_child_nodes_uses_fast_api_and_preserves_brand_error() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        let result = run(
+            scope,
+            r"(() => {
+                const root = globalThis.oldRoot = document.getElementById('root');
+                const call = globalThis.fastCall = x => x.hasChildNodes();
+                %PrepareFunctionForOptimization(call);
+                if (!call(root)) throw new Error('slow result');
+                %OptimizeFunctionOnNextCall(call);
+                if (!call(root)) throw new Error('fast result');
+                let illegal = false;
+                try { Node.prototype.hasChildNodes.call({}); }
+                catch (e) { illegal = e instanceof TypeError && e.message === 'Illegal invocation'; }
+                return String(illegal);
+            })()",
+        );
+        assert_eq!(result, "true");
+        assert!(
+            FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "optimized call did not enter the V8 fast callback"
+        );
+        assert_eq!(
+            run(scope, "globalThis.records = []; new MutationObserver(r => records.push(...r)).observe(oldRoot, {childList: true}); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "oldRoot").unwrap();
+        let root = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let root = v8::Local::<v8::Object>::try_from(root).unwrap();
+        let handle = handle_of(scope, root).unwrap();
+        with_tree_mut(|tree| {
+            let child = tree.create_element("span");
+            tree.append_child(handle, child);
+        });
+        let fast_before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert!(
+            FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > fast_before
+        );
+        scope.perform_microtask_checkpoint();
+        assert_eq!(run(scope, "String(records.length)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.connected = 0; customElements.define('x-fast', class extends HTMLElement { connectedCallback() { connected++; } }); globalThis.pendingCustom = document.createElement('x-fast'); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "pendingCustom").unwrap();
+        let custom = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let custom = v8::Local::<v8::Object>::try_from(custom).unwrap();
+        let custom_handle = handle_of(scope, custom).unwrap();
+        with_tree_mut(|tree| tree.append_child(handle, custom_handle));
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert_eq!(run(scope, "String(connected)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.video = document.createElement('video'); document.body.appendChild(video); globalThis.pendingSource = document.createElement('source'); pendingSource.src = 'clip.mp4'; String(video.networkState)"),
+            "0"
+        );
+        let source = v8::String::new(scope, "video").unwrap();
+        let video = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let video = v8::Local::<v8::Object>::try_from(video).unwrap();
+        let video_handle = handle_of(scope, video).unwrap();
+        let source = v8::String::new(scope, "pendingSource").unwrap();
+        let media_source = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let media_source = v8::Local::<v8::Object>::try_from(media_source).unwrap();
+        let source_handle = handle_of(scope, media_source).unwrap();
+        with_tree_mut(|tree| tree.append_child(video_handle, source_handle));
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert_eq!(run(scope, "String(video.networkState)"), "3");
+        for checkpoint in [
+            "method:pinned",
+            "method:called",
+            "method:flushed",
+            "method:reconciled",
+        ] {
+            v8::tc_scope!(let caught, scope);
+            let fast_before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            TERMINATE_AT.with(|at| at.set(Some((checkpoint, Some(false)))));
+            let source = v8::String::new(caught, "fastCall(oldRoot)").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none(), "{checkpoint}: optimized call completed");
+            assert!(caught.has_terminated(), "{checkpoint}: no termination");
+            assert!(
+                FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > fast_before,
+                "{checkpoint}: fast callback was not invoked"
+            );
+            assert!(
+                TERMINATE_AT.with(|at| at.replace(None)).is_none(),
+                "{checkpoint}: optimized call skipped checkpoint"
+            );
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        reset();
+        install_with_html(scope, "<body><main id=new></main>");
+        assert_eq!(
+            run(
+                scope,
+                "try { fastCall(oldRoot); 'missed'; } catch (e) { e.name + ': ' + e.message; }"
+            ),
+            "TypeError: Illegal invocation"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+/// Paired same-isolate diagnostic. The slow control uses the same ownership
+/// callback and prototype lookup as the public method, without a fast overload.
+#[test]
+#[ignore = "manual paired V8 fast-call measurement"]
+fn fast_api_has_child_nodes_benchmark() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        let source = v8::String::new(scope, "Node.prototype").unwrap();
+        let prototype = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let prototype = v8::Local::<v8::Object>::try_from(prototype).unwrap();
+        bind_method(scope, prototype, "slowHasChildNodes", el_has_child_nodes);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root = document.getElementById('root');
+                   globalThis.fast = x => x.hasChildNodes();
+                   globalThis.slow = x => x.slowHasChildNodes();
+                   %PrepareFunctionForOptimization(fast);
+                   %PrepareFunctionForOptimization(slow);
+                   fast(root); slow(root);
+                   %OptimizeFunctionOnNextCall(fast);
+                   %OptimizeFunctionOnNextCall(slow);
+                   String(Number(fast(root)) + Number(slow(root)))"
+            ),
+            "2"
+        );
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        for (label, function) in [
+            ("fast", "fast"),
+            ("slow", "slow"),
+            ("slow", "slow"),
+            ("fast", "fast"),
+        ] {
+            let source = format!(
+                "(() => {{ let total = 0; for (let i = 0; i < 500000; i++) total += {function}(root); return String(total); }})()"
+            );
+            let start = std::time::Instant::now();
+            assert_eq!(run(scope, &source), "500000");
+            println!("{label}\t{:?}", start.elapsed());
+        }
+        assert!(FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
 fn a_repeated_selector_is_parsed_once_and_plain_selectors_skip_the_rewrites() {
     tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();

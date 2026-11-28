@@ -1431,7 +1431,15 @@ fn receiver_handle(
     args: &v8::FunctionCallbackArguments,
     kinds: &[u8],
 ) -> Option<Handle> {
-    let handle = handle_of(scope, args.this());
+    receiver_handle_object(scope, args.this(), kinds)
+}
+
+fn receiver_handle_object(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    kinds: &[u8],
+) -> Option<Handle> {
+    let handle = handle_of(scope, receiver);
     let valid = handle
         .and_then(|h| with_tree(|tree| kinds.is_empty() || kinds.contains(&tree.node_type_id(h))))
         .unwrap_or(false);
@@ -4789,6 +4797,107 @@ fn el_has_child_nodes(
     rv.set(v8::Boolean::new(scope, has).into());
 }
 
+// V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
+// boundary as ownership_callback: DOM reads can deliver queued reactions.
+fn fast_has_child_nodes(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(test)]
+    FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // SAFETY: V8 invokes this function with live FastApiCallbackOptions. Its
+    // isolate is the current isolate for the duration of this callback.
+    let callback = std::pin::pin!(unsafe { v8::CallbackScope::new(options) });
+    let scope = &mut callback.init();
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    #[cfg(all(test, feature = "host-internals"))]
+    let _diagnostic = sampler_diagnostics::callback(scope, "fast_has_child_nodes");
+    let owners = dom_ownership::pin_callback_owners(
+        scope,
+        receiver,
+        std::iter::empty::<v8::Local<v8::Value>>(),
+    );
+    termination_checkpoint(scope, "method:pinned");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return false;
+    }
+    if scope.is_execution_terminating() {
+        return false;
+    }
+    let reactions = custom_elements::reactions(scope);
+    let has = {
+        let _dom = DomScope::for_object(scope, receiver);
+        match receiver_handle_object(scope, receiver, &[]) {
+            Some(h) => with_tree(|t| NodeRef::new(t, h).first_child().is_some()).unwrap_or(false),
+            None => false,
+        }
+    };
+    termination_checkpoint(scope, "method:called");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return false;
+    }
+    if scope.is_execution_terminating() {
+        return false;
+    }
+    let exception = scope.exception();
+    if exception.is_some() {
+        scope.reset();
+    }
+    mutation_observers::flush(scope);
+    html_media::flush(scope);
+    reactions.flush(scope);
+    termination_checkpoint(scope, "method:flushed");
+    if scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return false;
+    }
+    dom_ownership::reconcile_after_call(scope, &owners);
+    termination_checkpoint(scope, "method:reconciled");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return false;
+    }
+    if let Some(exception) = exception {
+        scope.throw_exception(exception);
+        scope.rethrow();
+    }
+    has
+}
+
+#[cfg(test)]
+static FAST_HAS_CHILD_NODES_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+static FAST_HAS_CHILD_NODES_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+
+struct StaticFastInfo(v8::fast_api::CFunctionInfo);
+// SAFETY: the only pointer inside this descriptor points at immutable static
+// FAST_HAS_CHILD_NODES_ARGS, and V8 only reads fast-call type descriptors.
+unsafe impl Sync for StaticFastInfo {}
+
+static FAST_HAS_CHILD_NODES_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Bool.as_info(),
+        &FAST_HAS_CHILD_NODES_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+
+const FAST_HAS_CHILD_NODES: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_child_nodes as _, &FAST_HAS_CHILD_NODES_INFO.0);
+
+struct StaticFastOverloads([v8::fast_api::CFunction; 1]);
+// SAFETY: the descriptor contains only pointers to the immutable function and
+// type information above. V8 retains and reads it for the template lifetime.
+unsafe impl Sync for StaticFastOverloads {}
+static FAST_HAS_CHILD_NODES_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_CHILD_NODES]);
+
 fn el_query_selector_all<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -7066,6 +7175,32 @@ where
     template
 }
 
+fn fast_has_child_nodes_template<'s, F>(
+    scope: &mut v8::PinScope<'s, '_>,
+    _f: F,
+) -> v8::Local<'s, v8::FunctionTemplate>
+where
+    F: v8::MapFnTo<v8::FunctionCallback>
+        + for<'a, 'i> Fn(
+            &mut v8::PinScope<'a, 'i>,
+            v8::FunctionCallbackArguments<'a>,
+            v8::ReturnValue<'a>,
+        ),
+{
+    external_refs::record_raw(FAST_HAS_CHILD_NODES.address());
+    external_refs::record_raw(&FAST_HAS_CHILD_NODES_INFO.0 as *const _);
+    external_refs::record_raw(FAST_HAS_CHILD_NODES_ARGS.as_ptr());
+    external_refs::record_raw(FAST_HAS_CHILD_NODES_OVERLOADS.0.as_ptr());
+    let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, ownership_callback::<F>))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(0)
+        .build_fast(scope, &FAST_HAS_CHILD_NODES_OVERLOADS.0);
+    let name = v8::String::new(scope, "hasChildNodes").unwrap();
+    template.set_class_name(name);
+    template.remove_prototype();
+    template
+}
+
 fn bind_method<F>(scope: &mut v8::PinScope, obj: v8::Local<v8::Object>, name: &str, f: F)
 where
     F: v8::MapFnTo<v8::FunctionCallback>
@@ -7232,7 +7367,9 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_method(scope, tmpl, "matches", el_matches);
     tmpl_method(scope, tmpl, "closest", el_closest);
     tmpl_method(scope, tmpl, "contains", el_contains);
-    tmpl_method(scope, tmpl, "hasChildNodes", el_has_child_nodes);
+    let has_child_nodes = fast_has_child_nodes_template(scope, el_has_child_nodes);
+    let key = v8::String::new(scope, "hasChildNodes").unwrap();
+    tmpl.set(key.into(), has_child_nodes.into());
     tmpl_method(scope, tmpl, "cloneNode", el_clone_node);
     tmpl_method(scope, tmpl, "getRootNode", el_get_root_node);
     tmpl_method(scope, tmpl, "append", el_append);
@@ -10097,7 +10234,7 @@ mod tests {
         INIT.call_once(|| {
             // Memory-pressure GC cancels optimizing jobs without waiting for their
             // context handles. Keep compilation synchronous in ownership tests.
-            v8::V8::set_flags_from_string("--no-concurrent-recompilation");
+            v8::V8::set_flags_from_string("--no-concurrent-recompilation --allow-natives-syntax");
             let platform = v8::new_default_platform(0, false).make_shared();
             v8::V8::initialize_platform(platform);
             v8::V8::initialize();

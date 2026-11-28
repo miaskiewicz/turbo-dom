@@ -1,7 +1,7 @@
 //! The binding's V8 external references (turbo-dom#249).
 //!
-//! A startup snapshot stores a native callback as an index into the isolate's external
-//! reference table, so every callback reachable from the snapshotted heap must be in that
+//! A startup snapshot stores a native callback or retained Fast API descriptor as an index
+//! into the isolate's external reference table, so every such address reachable from the heap must be in that
 //! table, both when the snapshot is created and on every isolate built from it. One missing
 //! entry makes V8 abort.
 //!
@@ -32,14 +32,14 @@ pub(crate) fn record<C: Copy, F: v8::MapFnTo<C> + Copy>(callback: F) -> F {
     callback
 }
 
-/// Record an already mapped callback pointer.
+/// Record an already mapped callback or immutable Fast API descriptor pointer.
 pub(crate) fn record_raw<C: Copy>(callback: C) -> C {
     assert_eq!(
         std::mem::size_of::<C>(),
         std::mem::size_of::<usize>(),
-        "a V8 callback is one function pointer"
+        "a V8 external reference is one pointer"
     );
-    // SAFETY: `C` is one of V8's `extern "C" fn` callback types (asserted pointer-sized).
+    // SAFETY: `C` is a V8 callback or an immutable descriptor pointer, both pointer-sized.
     let address = unsafe { std::mem::transmute_copy::<C, usize>(&callback) };
     BUILD_LOG.with(|log| {
         if let Some(log) = log.borrow_mut().as_mut() {
