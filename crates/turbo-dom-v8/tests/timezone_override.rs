@@ -28,7 +28,7 @@ fn snapshot(isolate: &mut v8::Isolate) -> String {
         changed.setHours(0);
         return [
           d.getHours(), d.getTimezoneOffset(),
-          new Date(d.toISOString().slice(0, 19)).toISOString(),
+          new Date(Date.parse(d.toISOString().slice(0, 19))).toISOString(),
           changed.toISOString(),
           new Intl.DateTimeFormat('en-US', {
             hour: 'numeric', timeZoneName: 'short'

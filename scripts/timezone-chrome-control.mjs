@@ -39,7 +39,7 @@ try {
           hours: date.getHours(),
           offset: date.getTimezoneOffset(),
           string: date.toString(),
-          parsedLocalIso: new Date(instant.slice(0, 19)).toISOString(),
+          parsedLocalIso: new Date(Date.parse(instant.slice(0, 19))).toISOString(),
           setHoursZeroIso: changed.toISOString(),
           defaultFormat: new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZoneName: "short" }).format(date),
           explicitUtc: new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZone: "UTC" }).format(date),
