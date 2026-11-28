@@ -161,10 +161,7 @@ def generate(archive, pins, destination, update=False):
     cargo.write_text(manifest(cargo.read_text(), pins))
     for name in OWN_TESTS:
         shutil.copyfile(ROOT / "tests" / f"{name}.rs", destination / "tests" / f"{name}.rs")
-    readme = (ROOT / "README.md").read_text()
-    readme = readme.replace("](../../", "](https://github.com/miaskiewicz/turbo-dom/blob/main/")
-    readme = readme.replace("](../", "](https://github.com/miaskiewicz/turbo-dom/blob/main/crates/")
-    (destination / "README.md").write_text(readme)
+    shutil.copyfile(ROOT / "README-158.md", destination / "README.md")
     shutil.copyfile(ROOT / "rustfmt.toml", destination / "rustfmt.toml")
     result = files(destination)
     record = {"files": len(result), "tree_sha256": tree_digest(result),
