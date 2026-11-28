@@ -83,7 +83,21 @@ fn module_parse_acceptance_matches_pinned_chrome_158() {
         assert_eq!(expected["id"], id);
         v8::tc_scope!(let caught, scope);
         let source_text = v8::String::new(caught, source_text).unwrap();
-        let mut source = v8::script_compiler::Source::new(source_text, None);
+        let resource_name = v8::String::new(caught, "oracle.mjs").unwrap();
+        let origin = v8::ScriptOrigin::new(
+            caught,
+            resource_name.into(),
+            0,
+            0,
+            false,
+            -1,
+            None,
+            false,
+            false,
+            true,
+            None,
+        );
+        let mut source = v8::script_compiler::Source::new(source_text, Some(&origin));
         let compiled = v8::script_compiler::compile_module(caught, &mut source);
         assert_eq!(
             compiled.is_some(),
