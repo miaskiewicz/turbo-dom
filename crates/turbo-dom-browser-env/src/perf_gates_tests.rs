@@ -22,35 +22,6 @@ fn selector_work() -> (usize, usize) {
 }
 
 #[test]
-fn fast_epoch_readers_follow_native_cssom_and_live_state_changes() {
-    tests::init_v8();
-    let isolate = &mut crate::browser_env::tests::new_isolate();
-    {
-        v8::scope!(let scope, isolate);
-        let context = v8::Context::new(scope, Default::default());
-        let scope = &mut v8::ContextScope::new(scope, context);
-        install_with_html(scope, "<body><div></div>");
-        // Bootstrap consumes these private functions. Rebind them to inspect
-        // the same templates without relying on guest-visible DOM APIs.
-        register_css_parser(scope);
-        let before = run(
-            scope,
-            "[__cssomEpoch(),__cssomStructureEpoch(),__styleStateEpoch()].join(',')",
-        );
-        let values: Vec<u64> = before.split(',').map(|n| n.parse().unwrap()).collect();
-        assert_eq!(values.len(), 3);
-        let after = run(
-            scope,
-            "__bumpCssomStructure();__bumpStyleState();[__cssomEpoch(),__cssomStructureEpoch(),__styleStateEpoch()].join(',')",
-        );
-        let changed: Vec<u64> = after.split(',').map(|n| n.parse().unwrap()).collect();
-        assert_eq!(changed, values.iter().map(|n| n + 1).collect::<Vec<_>>());
-        reset();
-    }
-    clear_interface_records(isolate);
-}
-
-#[test]
 fn a_repeated_selector_is_parsed_once_and_plain_selectors_skip_the_rewrites() {
     tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();

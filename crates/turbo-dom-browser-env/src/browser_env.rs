@@ -7082,72 +7082,6 @@ where
     obj.set(scope, key.into(), func.into());
 }
 
-// These bootstrap-only epoch readers have no guest arguments, receiver dependency,
-// handles, or side effects. V8 can call them directly after optimization; the
-// ordinary callback remains the slow path (and preserves its existing behavior).
-fn fast_cssom_epoch(_receiver: v8::Local<v8::Object>) -> f64 {
-    CSSOM_EPOCH.with(|epoch| epoch.get() as f64)
-}
-
-fn fast_cssom_structure_epoch(_receiver: v8::Local<v8::Object>) -> f64 {
-    CSSOM_STRUCTURE_EPOCH.with(|epoch| epoch.get() as f64)
-}
-
-fn fast_style_state_epoch(_receiver: v8::Local<v8::Object>) -> f64 {
-    STYLE_STATE_EPOCH.with(|epoch| epoch.get() as f64)
-}
-
-const FAST_CSSOM_EPOCH: v8::fast_api::CFunction = v8::fast_api::CFunction::new(
-    fast_cssom_epoch as _,
-    &v8::fast_api::CFunctionInfo::new(
-        v8::fast_api::Type::Float64.as_info(),
-        &[v8::fast_api::Type::V8Value.as_info()],
-        v8::fast_api::Int64Representation::Number,
-    ),
-);
-const FAST_CSSOM_STRUCTURE_EPOCH: v8::fast_api::CFunction = v8::fast_api::CFunction::new(
-    fast_cssom_structure_epoch as _,
-    &v8::fast_api::CFunctionInfo::new(
-        v8::fast_api::Type::Float64.as_info(),
-        &[v8::fast_api::Type::V8Value.as_info()],
-        v8::fast_api::Int64Representation::Number,
-    ),
-);
-const FAST_STYLE_STATE_EPOCH: v8::fast_api::CFunction = v8::fast_api::CFunction::new(
-    fast_style_state_epoch as _,
-    &v8::fast_api::CFunctionInfo::new(
-        v8::fast_api::Type::Float64.as_info(),
-        &[v8::fast_api::Type::V8Value.as_info()],
-        v8::fast_api::Int64Representation::Number,
-    ),
-);
-
-fn bind_fast_epoch<F>(
-    scope: &mut v8::PinScope,
-    obj: v8::Local<v8::Object>,
-    name: &str,
-    _slow: F,
-    fast: &'static [v8::fast_api::CFunction],
-) where
-    F: v8::MapFnTo<v8::FunctionCallback>
-        + for<'a, 'i> Fn(
-            &mut v8::PinScope<'a, 'i>,
-            v8::FunctionCallbackArguments<'a>,
-            v8::ReturnValue<'a>,
-        ),
-{
-    let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, ownership_callback::<F>))
-        .constructor_behavior(v8::ConstructorBehavior::Throw)
-        .length(0)
-        .build_fast(scope, fast);
-    let key = v8::String::new(scope, name).unwrap();
-    template.set_class_name(key);
-    template.remove_prototype();
-    let function = template.get_function(scope).unwrap();
-    function.set_name(key);
-    obj.set(scope, key.into(), function.into());
-}
-
 /// Set a method (FunctionTemplate) on an object template.
 fn tmpl_method<F>(scope: &mut v8::PinScope, tmpl: v8::Local<v8::ObjectTemplate>, name: &str, f: F)
 where
@@ -8447,28 +8381,15 @@ pub fn register_css_parser(scope: &mut v8::PinScope) {
     bind_method(scope, global, "__noteStyleShare", note_style_share);
     #[cfg(test)]
     bind_method(scope, global, "__styleShareOff", style_share_off);
-    bind_fast_epoch(
-        scope,
-        global,
-        "__cssomEpoch",
-        cssom_epoch,
-        &[FAST_CSSOM_EPOCH],
-    );
-    bind_fast_epoch(
-        scope,
-        global,
-        "__styleStateEpoch",
-        style_state_epoch,
-        &[FAST_STYLE_STATE_EPOCH],
-    );
+    bind_method(scope, global, "__cssomEpoch", cssom_epoch);
+    bind_method(scope, global, "__styleStateEpoch", style_state_epoch);
     bind_method(scope, global, "__bumpStyleState", bump_style_state_native);
     bind_method(scope, global, "__bumpCssomEpoch", bump_cssom_epoch);
-    bind_fast_epoch(
+    bind_method(
         scope,
         global,
         "__cssomStructureEpoch",
         cssom_structure_epoch,
-        &[FAST_CSSOM_STRUCTURE_EPOCH],
     );
     bind_method(scope, global, "__bumpCssomStructure", bump_cssom_structure);
 }
