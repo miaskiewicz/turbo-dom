@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import statistics
 import subprocess
@@ -25,6 +26,33 @@ def sha256(path: Path) -> str:
         for block in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def project_identity(project: Path) -> dict:
+    def git(*args: str) -> dict:
+        result = subprocess.run(["git", "-C", str(project), *args], capture_output=True, check=False)
+        return {"returncode": result.returncode, "stdout": result.stdout.decode("utf-8", errors="replace"),
+                "stderr": result.stderr.decode("utf-8", errors="replace")}
+    head = git("rev-parse", "HEAD")
+    status = git("status", "--porcelain=v1", "--untracked-files=all")
+    diff = subprocess.run(["git", "-C", str(project), "diff", "--binary", "HEAD", "--"],
+                          capture_output=True, check=False)
+    if head["returncode"] or status["returncode"] or diff.returncode:
+        raise RuntimeError("could not establish project Git identity")
+    return {"head": head, "status_porcelain_v1": status,
+            "tracked_diff_sha256": hashlib.sha256(diff.stdout).hexdigest()}
+
+
+def input_identity(project: Path, files: list[str], baseline: Path, candidate: Path, chai: Path) -> dict:
+    paths = {"baseline": baseline, "candidate": candidate, "chai": chai,
+             **{f"sample:{name}": project / name for name in files}}
+    result = {}
+    for name, path in paths.items():
+        try:
+            result[name] = {"path": str(path), "sha256": sha256(path)}
+        except OSError as error:
+            result[name] = {"path": str(path), "error": str(error)}
+    return result
 
 
 def sample_files(project: Path, limit: int) -> list[str]:
@@ -107,11 +135,22 @@ def main() -> int:
         "sample_count": len(files),
         "sample_files": files,
         "pairs": args.pairs,
+        "correctness_scope": "equal reported summary strings and successful exit only; not exact test-output parity",
+        "collector_sha256": sha256(Path(__file__).resolve()),
+        "environment": {"platform": platform.platform(), "machine": platform.machine(),
+                        "python": sys.version, "cwd": os.getcwd(),
+                        "effective_overrides": {"TURBO_CHAI": str(chai), "TURBO_ESBUILD": "unset"},
+                        "selected_variables": {key: os.environ[key] for key in
+                            ("TZ", "LANG", "LC_ALL", "CI", "NODE_ENV") if key in os.environ}},
+        "project_before": project_identity(project),
+        "inputs_before": input_identity(project, files, baseline, candidate, chai),
         "baseline": {"path": str(baseline), "sha256": sha256(baseline)},
         "candidate": {"path": str(candidate), "sha256": sha256(candidate)},
         "chai": str(chai),
         "runs": [],
     }
+    if any("error" in item for item in receipt["inputs_before"].values()):
+        parser.error("cannot hash one or more inputs")
     binaries = {"baseline": baseline, "candidate": candidate}
     expected = None
     try:
@@ -129,7 +168,16 @@ def main() -> int:
                 if (result["test_files"], result["tests"]) != expected:
                     raise RuntimeError(f"result drift at pair {pair}: {label}")
     finally:
+        receipt["inputs_after"] = input_identity(project, files, baseline, candidate, chai)
+        try:
+            receipt["project_after"] = project_identity(project)
+        except (OSError, RuntimeError) as error:
+            receipt["project_after"] = {"error": str(error)}
+        receipt["inputs_unchanged"] = receipt["inputs_before"] == receipt["inputs_after"]
+        receipt["project_state_unchanged"] = receipt["project_before"] == receipt["project_after"]
         (out / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    if not receipt["inputs_unchanged"] or not receipt["project_state_unchanged"]:
+        raise RuntimeError("input or project state changed during comparison; timing is invalid")
     deltas = []
     for pair in range(1, args.pairs + 1):
         results = {run["label"]: run["wall_ms"] for run in receipt["runs"] if run["ordinal"] == f"pair{pair}"}
