@@ -1,0 +1,82 @@
+//! Native per-isolate Date/Intl defaults against the Chrome 158 timezone control.
+use std::ffi::CString;
+use std::sync::Once;
+
+fn initialize_v8() {
+  static PLATFORM: Once = Once::new();
+  PLATFORM.call_once(|| {
+    v8::V8::initialize_platform(
+      v8::new_default_platform(0, false).make_shared(),
+    );
+    v8::V8::initialize();
+  });
+}
+
+fn snapshot(isolate: &mut v8::Isolate) -> String {
+  v8::scope!(let scope, isolate);
+  let context = v8::Context::new(scope, v8::ContextOptions::default());
+  let scope = &mut v8::ContextScope::new(scope, context);
+  let code = r#"
+    (() => {
+      const winter = new Date('2026-01-01T00:00:00Z');
+      const summer = new Date('2026-07-01T00:00:00Z');
+      const utc = d => new Intl.DateTimeFormat('en-US', {
+        hour: 'numeric', timeZone: 'UTC'
+      }).format(d);
+      return [
+        new Intl.DateTimeFormat().resolvedOptions().timeZone,
+        winter.getHours(), winter.getTimezoneOffset(),
+        summer.getHours(), summer.getTimezoneOffset(),
+        utc(winter), utc(summer)
+      ].join('|');
+    })()
+  "#;
+  let source = v8::String::new(scope, code).unwrap();
+  let result = v8::Script::compile(scope, source, None)
+    .unwrap()
+    .run(scope)
+    .unwrap();
+  result.to_rust_string_lossy(scope)
+}
+
+fn zone_snapshot(zone: &str) -> String {
+  let mut isolate = v8::Isolate::new(Default::default());
+  let zone = CString::new(zone).unwrap();
+  assert!(isolate.set_time_zone_override(Some(zone.as_c_str())));
+  snapshot(&mut isolate)
+}
+
+#[test]
+fn simultaneous_isolates_have_distinct_date_and_intl_defaults() {
+  initialize_v8();
+  let mut host = v8::Isolate::new(Default::default());
+  let host_before = snapshot(&mut host);
+  let auckland = std::thread::spawn(|| zone_snapshot("Pacific/Auckland"));
+  let los_angeles = std::thread::spawn(|| zone_snapshot("America/Los_Angeles"));
+  assert_eq!(
+    auckland.join().unwrap(),
+    "Pacific/Auckland|13|-780|12|-720|12 AM|12 AM"
+  );
+  assert_eq!(
+    los_angeles.join().unwrap(),
+    "America/Los_Angeles|16|480|17|420|12 AM|12 AM"
+  );
+  assert_eq!(snapshot(&mut host), host_before);
+}
+
+#[test]
+fn invalid_zone_does_not_replace_active_override_and_clear_restores_host() {
+  initialize_v8();
+  let mut isolate = v8::Isolate::new(Default::default());
+  let host = snapshot(&mut isolate);
+  let auckland = CString::new("Pacific/Auckland").unwrap();
+  let invalid = CString::new("Invalid/DefinitelyNotAZone").unwrap();
+  assert!(isolate.set_time_zone_override(Some(auckland.as_c_str())));
+  assert!(!isolate.set_time_zone_override(Some(invalid.as_c_str())));
+  assert_eq!(
+    snapshot(&mut isolate),
+    "Pacific/Auckland|13|-780|12|-720|12 AM|12 AM"
+  );
+  assert!(isolate.set_time_zone_override(None));
+  assert_eq!(snapshot(&mut isolate), host);
+}

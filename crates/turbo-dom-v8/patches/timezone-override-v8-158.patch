@@ -1,0 +1,286 @@
+diff --git a/include/v8-isolate.h b/include/v8-isolate.h
+index 544e7a4..9692327 100644
+--- a/include/v8-isolate.h
++++ b/include/v8-isolate.h
+@@ -1882,6 +1882,13 @@ class V8_EXPORT Isolate {
+   void DateTimeConfigurationChangeNotification(
+       TimeZoneDetection time_zone_detection = TimeZoneDetection::kSkip);
+ 
++  /**
++   * Set a timezone for this isolate without changing ICU's process default.
++   * Returns false for an invalid IANA identifier; nullptr clears the override.
++   * The caller must not use the isolate concurrently while changing its zone.
++   */
++  bool SetTimeZoneOverride(const char* timezone_id);
++
+   /**
+    * Notification that the embedder has changed the locale. V8 keeps a cache of
+    * various values used for locale computation. This notification will reset
+diff --git a/src/api/api.cc b/src/api/api.cc
+index 5e9bbb9..cce0a4d 100644
+--- a/src/api/api.cc
++++ b/src/api/api.cc
+@@ -11247,6 +11247,19 @@ void Isolate::SetAllowAtomicsWait(bool allow) {
+   i_isolate->set_allow_atomics_wait(allow);
+ }
+ 
++bool v8::Isolate::SetTimeZoneOverride(const char* timezone_id) {
++#ifdef V8_INTL_SUPPORT
++  i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
++  EnterV8NoScriptNoExceptionScope api_scope(i_isolate);
++  if (!i::Intl::SetTimeZoneOverride(i_isolate, timezone_id)) return false;
++  DateTimeConfigurationChangeNotification(TimeZoneDetection::kSkip);
++  return true;
++#else
++  (void)timezone_id;
++  return false;
++#endif
++}
++
+ void v8::Isolate::DateTimeConfigurationChangeNotification(
+     TimeZoneDetection time_zone_detection) {
+   i::Isolate* i_isolate = reinterpret_cast<i::Isolate*>(this);
+diff --git a/src/date/date.cc b/src/date/date.cc
+index d10e4c5..4347f43 100644
+--- a/src/date/date.cc
++++ b/src/date/date.cc
+@@ -28,10 +28,10 @@ static const int kYearsOffset = 400000;
+ static const char kDaysInMonths[] = {31, 28, 31, 30, 31, 30,
+                                      31, 31, 30, 31, 30, 31};
+ 
+-DateCache::DateCache()
++DateCache::DateCache([[maybe_unused]] Isolate* isolate)
+     : tz_cache_(
+ #ifdef V8_INTL_SUPPORT
+-          Intl::CreateTimeZoneCache()
++          Intl::CreateTimeZoneCache(isolate)
+ #else
+           base::OS::CreateTimezoneCache()
+ #endif
+diff --git a/src/date/date.h b/src/date/date.h
+index 88b088e..494c633 100644
+--- a/src/date/date.h
++++ b/src/date/date.h
+@@ -15,6 +15,8 @@
+ namespace v8 {
+ namespace internal {
+ 
++class Isolate;
++
+ class V8_EXPORT_PRIVATE DateCache {
+  public:
+   static const int kMsPerMin = 60 * 1000;
+@@ -37,7 +39,7 @@ class V8_EXPORT_PRIVATE DateCache {
+   // Sentinel that denotes an invalid local offset.
+   static const int kInvalidLocalOffsetInMs = kMaxInt;
+ 
+-  DateCache();
++  explicit DateCache(Isolate* isolate);
+ 
+   virtual ~DateCache() {
+     delete tz_cache_;
+diff --git a/src/execution/isolate.cc b/src/execution/isolate.cc
+index 61e238e..b42602a 100644
+--- a/src/execution/isolate.cc
++++ b/src/execution/isolate.cc
+@@ -6248,7 +6248,7 @@ bool Isolate::Init(SnapshotData* startup_snapshot_data,
+   regexp_stack_ = regexp::Stack::New();
+   isolate_data_.set_regexp_static_result_offsets_vector(
+       jsregexp_static_offsets_vector());
+-  date_cache_ = new DateCache();
++  date_cache_ = new DateCache(this);
+   interpreter_ = new interpreter::Interpreter(this);
+   bigint_processor_ = bigint::Processor::New(new BigIntPlatform(this));
+ 
+diff --git a/src/execution/isolate.h b/src/execution/isolate.h
+index bb742ca..612876d 100644
+--- a/src/execution/isolate.h
++++ b/src/execution/isolate.h
+@@ -1649,6 +1649,13 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
+ 
+   DateCache* date_cache() const { return date_cache_; }
+ 
++#ifdef V8_INTL_SUPPORT
++  const std::string& time_zone_override() const { return time_zone_override_; }
++  void set_time_zone_override(std::string time_zone) {
++    time_zone_override_ = std::move(time_zone);
++  }
++#endif
++
+   void set_date_cache(DateCache* date_cache);
+ 
+   // Cache stamp used for invalidating caches in JSDate.
+@@ -2712,6 +2719,7 @@ class V8_EXPORT_PRIVATE Isolate final : private HiddenFactory {
+       host_create_shadow_realm_context_callback_ = nullptr;
+ 
+ #ifdef V8_INTL_SUPPORT
++  std::string time_zone_override_;
+   std::string default_locale_;
+ 
+   // The cache stores the most recently accessed {locales,obj} pair for each
+diff --git a/src/objects/intl-objects.cc b/src/objects/intl-objects.cc
+index ebbaa56..e7cf9dc 100644
+--- a/src/objects/intl-objects.cc
++++ b/src/objects/intl-objects.cc
+@@ -2753,7 +2753,10 @@ MaybeDirectHandle<String> Intl::Normalize(Isolate* isolate,
+ // functionality in a straightforward way.
+ class ICUTimezoneCache : public base::TimezoneCache {
+  public:
+-  ICUTimezoneCache() : timezone_(nullptr) { Clear(TimeZoneDetection::kSkip); }
++  explicit ICUTimezoneCache(Isolate* isolate)
++      : isolate_(isolate), timezone_(nullptr) {
++    Clear(TimeZoneDetection::kSkip);
++  }
+ 
+   ~ICUTimezoneCache() override { Clear(TimeZoneDetection::kSkip); }
+ 
+@@ -2771,6 +2774,7 @@ class ICUTimezoneCache : public base::TimezoneCache {
+   bool GetOffsets(double time_ms, bool is_utc, int32_t* raw_offset,
+                   int32_t* dst_offset);
+ 
++  Isolate* isolate_;
+   icu::TimeZone* timezone_;
+ 
+   std::string timezone_name_;
+@@ -2794,7 +2798,7 @@ const char* ICUTimezoneCache::LocalTimezone(double time_ms) {
+ 
+ icu::TimeZone* ICUTimezoneCache::GetTimeZone() {
+   if (timezone_ == nullptr) {
+-    timezone_ = icu::TimeZone::createDefault();
++    timezone_ = Intl::CreateTimeZoneForIsolate(isolate_);
+   }
+   return timezone_;
+ }
+@@ -2838,11 +2842,36 @@ void ICUTimezoneCache::Clear(TimeZoneDetection time_zone_detection) {
+   }
+ }
+ 
+-base::TimezoneCache* Intl::CreateTimeZoneCache() {
+-  return v8_flags.icu_timezone_data ? new ICUTimezoneCache()
++base::TimezoneCache* Intl::CreateTimeZoneCache(Isolate* isolate) {
++  return v8_flags.icu_timezone_data ? new ICUTimezoneCache(isolate)
+                                     : base::OS::CreateTimezoneCache();
+ }
+ 
++icu::TimeZone* Intl::CreateTimeZoneForIsolate(Isolate* isolate) {
++  const std::string& override = isolate->time_zone_override();
++  if (override.empty()) return icu::TimeZone::createDefault();
++  return icu::TimeZone::createTimeZone(
++      icu::UnicodeString(override.c_str(), -1, US_INV));
++}
++
++bool Intl::SetTimeZoneOverride(Isolate* isolate, const char* timezone_id) {
++  if (timezone_id == nullptr) {
++    isolate->set_time_zone_override(std::string());
++    return true;
++  }
++  if (*timezone_id == '\0') return false;
++  icu::UnicodeString input(timezone_id, -1, US_INV);
++  icu::UnicodeString canonical;
++  UErrorCode status = U_ZERO_ERROR;
++  UBool is_system_id = false;
++  icu::TimeZone::getCanonicalID(input, canonical, is_system_id, status);
++  if (U_FAILURE(status) || !is_system_id || canonical.isEmpty()) return false;
++  std::string name;
++  canonical.toUTF8String(name);
++  isolate->set_time_zone_override(std::move(name));
++  return true;
++}
++
+ Maybe<Intl::MatcherOption> Intl::GetLocaleMatcher(
+     Isolate* isolate, DirectHandle<JSReceiver> options,
+     const char* method_name) {
+@@ -3160,10 +3189,10 @@ std::string Intl::TimeZoneIdToString(const icu::UnicodeString& id) {
+   return result;
+ }
+ 
+-std::string Intl::DefaultTimeZone() {
++std::string Intl::DefaultTimeZone(Isolate* isolate) {
+   icu::UnicodeString id;
+   {
+-    std::unique_ptr<icu::TimeZone> tz(icu::TimeZone::createDefault());
++    std::unique_ptr<icu::TimeZone> tz(CreateTimeZoneForIsolate(isolate));
+     tz->getID(id);
+   }
+   UErrorCode status = U_ZERO_ERROR;
+diff --git a/src/objects/intl-objects.h b/src/objects/intl-objects.h
+index 7991a5c..16bfa86 100644
+--- a/src/objects/intl-objects.h
++++ b/src/objects/intl-objects.h
+@@ -436,7 +436,9 @@ class Intl {
+   V8_WARN_UNUSED_RESULT static MaybeDirectHandle<String> Normalize(
+       Isolate* isolate, DirectHandle<String> string,
+       DirectHandle<Object> form_input);
+-  static base::TimezoneCache* CreateTimeZoneCache();
++  static base::TimezoneCache* CreateTimeZoneCache(Isolate* isolate);
++  static icu::TimeZone* CreateTimeZoneForIsolate(Isolate* isolate);
++  static bool SetTimeZoneOverride(Isolate* isolate, const char* timezone_id);
+ 
+   // Convert a Handle<String> to icu::UnicodeString
+   static icu::UnicodeString ToICUUnicodeString(Isolate* isolate,
+@@ -524,7 +526,7 @@ class Intl {
+   V8_WARN_UNUSED_RESULT static MaybeHandle<String> TimeZoneIdToString(
+       Isolate* isolate, const icu::UnicodeString& id);
+   static std::string TimeZoneIdToString(const icu::UnicodeString& id);
+-  static std::string DefaultTimeZone();
++  static std::string DefaultTimeZone(Isolate* isolate);
+ 
+   static icu::number::Notation ToICUNotation(
+       Intl::Notation notation, Intl::CompactDisplay compact_display);
+diff --git a/src/objects/js-date-time-format.cc b/src/objects/js-date-time-format.cc
+index 28e4da9..1b2be84 100644
+--- a/src/objects/js-date-time-format.cc
++++ b/src/objects/js-date-time-format.cc
+@@ -2797,7 +2797,7 @@ MaybeDirectHandle<JSDateTimeFormat> JSDateTimeFormat::CreateDateTimeFormat(
+       // b. Else
+     } else {
+       //    i. Set timeZone to SystemTimeZoneIdentifier().
+-      tz.reset(icu::TimeZone::createDefault());
++      tz.reset(Intl::CreateTimeZoneForIsolate(isolate));
+     }
+   } else {
+     // a. If toLocaleStringTimeZone is present, throw a TypeError exception.
+diff --git a/src/objects/js-temporal-objects.cc b/src/objects/js-temporal-objects.cc
+index cbe7fed..3b4c859 100644
+--- a/src/objects/js-temporal-objects.cc
++++ b/src/objects/js-temporal-objects.cc
+@@ -2159,8 +2159,8 @@ temporal_rs::TimeZone UTCTimeZone() {
+ 
+ // https://tc39.es/proposal-temporal/#sec-systemtimezoneidentifier
+ #ifdef V8_INTL_SUPPORT
+-temporal_rs::TimeZone SystemTimeZoneIdentifier() {
+-  auto tz_str = Intl::DefaultTimeZone();
++temporal_rs::TimeZone SystemTimeZoneIdentifier(Isolate* isolate) {
++  auto tz_str = Intl::DefaultTimeZone(isolate);
+   auto tz = temporal_rs::TimeZone::try_from_identifier_str_with_provider(
+                 tz_str, TimeZoneProvider())
+                 .ok();
+@@ -2170,7 +2170,9 @@ temporal_rs::TimeZone SystemTimeZoneIdentifier() {
+   return UTCTimeZone();
+ }
+ #else   //  V8_INTL_SUPPORT
+-temporal_rs::TimeZone SystemTimeZoneIdentifier() { return UTCTimeZone(); }
++temporal_rs::TimeZone SystemTimeZoneIdentifier([[maybe_unused]] Isolate* isolate) {
++  return UTCTimeZone();
++}
+ #endif  //  V8_INTL_SUPPORT
+ 
+ // https://tc39.es/proposal-temporal/#sec-temporal-systemutcepochnanoseconds
+@@ -2218,7 +2220,7 @@ Maybe<std::unique_ptr<temporal_rs::ZonedDateTime>> GenericTemporalNowISO(
+   // 1. If temporalTimeZoneLike is undefined, then
+   if (IsUndefined(*temporal_time_zone_like)) {
+     // a. Let timeZone be SystemTimeZoneIdentifier().
+-    time_zone = SystemTimeZoneIdentifier();
++    time_zone = SystemTimeZoneIdentifier(isolate);
+     // 2. Else,
+   } else {
+     // a. Let timeZone be ? ToTemporalTimeZoneIdentifier(temporalTimeZoneLike).
+@@ -7020,7 +7022,7 @@ V8_WARN_UNUSED_RESULT MaybeDirectHandle<String> JSTemporalNowTimeZoneId(
+     Isolate* isolate) {
+   // 1. Return SystemTimeZoneIdentifier().
+ #ifdef V8_INTL_SUPPORT
+-  auto tz_str = Intl::DefaultTimeZone();
++  auto tz_str = Intl::DefaultTimeZone(isolate);
+ 
+   IncrementalStringBuilder builder(isolate);
+   builder.AppendString(tz_str);
