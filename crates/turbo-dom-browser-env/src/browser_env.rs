@@ -6986,6 +6986,8 @@ fn ownership_callback<'s, 'i, F>(
             v8::ReturnValue<'a>,
         ),
 {
+    #[cfg(test)]
+    profile_native_entry(std::any::type_name::<F>());
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     #[cfg(all(test, feature = "host-internals"))]
@@ -7447,6 +7449,8 @@ fn dom_accessor_dispatch(
     let setter = fields.next() == Some("set");
     let owner = fields.next().unwrap_or("Node");
     let property = fields.next().unwrap_or("");
+    #[cfg(test)]
+    profile_native_accessor(setter, owner, property);
     let valid = handle
         .and_then(|h| {
             with_tree(|tree| {
@@ -7548,6 +7552,46 @@ thread_local! {
 fn count_crossing() {
     #[cfg(test)]
     NATIVE_CROSSINGS.with(|calls| calls.set(calls.get() + 1));
+}
+
+#[cfg(test)]
+thread_local! {
+    static PROFILE_NATIVE_ENTRIES: std::cell::RefCell<Option<HashMap<String, usize>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+fn profile_native_entry(name: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries.entry(name.to_owned()).or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn profile_native_accessor(setter: bool, owner: &str, property: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries
+                .entry(format!("accessor:{setter}:{owner}:{property}"))
+                .or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn take_native_entry_profile() -> Vec<(String, usize)> {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        let mut rows: Vec<_> = entries
+            .borrow_mut()
+            .take()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        rows.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        rows
+    })
 }
 
 #[cfg(test)]

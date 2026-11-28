@@ -21,6 +21,51 @@ fn selector_work() -> (usize, usize) {
     SELECTOR_WORK.with(|work| (work.grammar_parses.get(), work.rewrites.get()))
 }
 
+/// Producer-local entry inventory for #300. Run on the exact rebuilt engine with
+/// `cargo test -p turbo-dom-browser-env fast_api_entry_profile -- --ignored --nocapture`.
+/// Counts identify candidates; they are not a speedup or parity gate.
+#[test]
+#[ignore = "diagnostic native-entry inventory"]
+fn fast_api_entry_profile() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<body><main id=root><p class=row data-x=1>x</p></main>",
+        );
+        PROFILE_NATIVE_ENTRIES.with(|entries| *entries.borrow_mut() = Some(HashMap::new()));
+        let result = run(
+            scope,
+            r"(() => {
+              const root = document.getElementById('root');
+              const row = root.firstChild;
+              let count = 0;
+              for (let i = 0; i < 2000; i++) {
+                count += row.hasAttribute('data-x') ? 1 : 0;
+                count += row.matches('.row') ? 1 : 0;
+                count += root.hasChildNodes() ? 1 : 0;
+                count += row.nodeType;
+                count += row.parentNode === root ? 1 : 0;
+                count += document.querySelectorAll('.row').length;
+              }
+              return String(count);
+            })()",
+        );
+        assert_eq!(result, "12000");
+        let rows = take_native_entry_profile();
+        assert!(!rows.is_empty());
+        for (name, count) in rows.iter().take(20) {
+            println!("{count}\t{name}");
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
 #[test]
 fn a_repeated_selector_is_parsed_once_and_plain_selectors_skip_the_rewrites() {
     tests::init_v8();
