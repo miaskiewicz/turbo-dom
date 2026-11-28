@@ -27,6 +27,8 @@
     "chrome_version": "158.0.8127.88",
     "chrome_revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
     "version": "15.8.62.31",
+    "icu_v8_deps_revision": "2a51536dfb3b448bdf3dae70c782ea2879c90904",
+    "icu_chromium_override_revision": "c670d124c9b6aa92c0b492cf543808300e0e6103",
     "deno_submodule_revision": "297f7771e10071f09a77a53b3d1955957e4ceca5",
     "deno_patch_commits": [
       "00cfcc27d8187148394ae67122188fc404594241",

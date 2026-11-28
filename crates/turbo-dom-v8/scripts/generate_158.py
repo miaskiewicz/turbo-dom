@@ -203,6 +203,12 @@ def main():
             ).strip()
             if revision != pins["v8"]["patched_revision"]:
                 raise GenerationError("native source V8 revision differs from pins")
+            icu_revision = subprocess.check_output(
+                ["git", "-C", str(args.native_source / "third_party" / "icu"),
+                 "rev-parse", "HEAD"], text=True,
+            ).strip()
+            if icu_revision != pins["v8"]["icu_v8_deps_revision"]:
+                raise GenerationError("native source ICU revision differs from V8 DEPS pin")
         if args.write:
             args.output.mkdir(parents=True, exist_ok=True)
             for path in args.output.iterdir():
