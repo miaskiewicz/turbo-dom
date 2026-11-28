@@ -10,6 +10,7 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
+from native_source_identity import require_clean_checkout
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = json.loads((ROOT / "pins-158.json").read_text())
@@ -29,9 +30,11 @@ def verify(source):
     v8 = source / "v8"
     if git(v8, "rev-parse", "HEAD^{tree}") != PINS["v8"]["patched_tree"]:
         raise ValueError("patched V8 tree differs from Chrome/Deno/timezone pin")
+    require_clean_checkout(v8, "V8")
     icu = source / "third_party" / "icu"
     if git(icu, "rev-parse", "HEAD") != PINS["v8"]["icu_v8_deps_revision"]:
         raise ValueError("standalone V8 ICU submodule differs from V8 DEPS")
+    require_clean_checkout(icu, "ICU")
     binding = source / "src" / "binding.cc"
     expected = PINS["generated"]["key_files"]["src/binding.cc"]
     if hashlib.sha256(binding.read_bytes()).hexdigest() != expected:

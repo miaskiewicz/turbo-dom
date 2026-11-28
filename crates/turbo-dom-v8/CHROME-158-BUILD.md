@@ -32,8 +32,15 @@ Apply both Rust binding patches to the **source-build checkout** as well as the
 generated crate: `src/binding.cc` in each must hash identically before Ninja
 builds the archive. The timezone setter crosses that C++ shim, so the official rusty_v8 150 archive
 and any unpatched 158 archive cannot satisfy this fork. Supply the rebuilt
-archive with `RUSTY_V8_ARCHIVE` and verify its hash and runtime identity before
-using it in a consumer. Never label an older archive as 158.
+archive with `RUSTY_V8_ARCHIVE`, its digest with `RUSTY_V8_ARCHIVE_SHA256`,
+the matching generated binding with `RUSTY_V8_SRC_BINDING_PATH`, and its digest
+with `RUSTY_V8_SRC_BINDING_SHA256`. The build script verifies both digests and
+refuses the upstream prebuilt fallback. Verify runtime identity before using the
+SDK in a consumer. Never label an older archive as 158.
+On macOS or Linux, `scripts/test_158_sdk_policy.sh GN_OUT` checks that missing,
+empty and mismatched SDK hashes are rejected and runs the timezone regression
+against the supplied archive and binding. Verify the supplied artifacts against
+their independently recorded pins before running that policy test.
 
 For the local macOS arm64 source build, Chromium GN uses `-j 1` Ninja and
 Command Line Tools 27.2 (`/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`),

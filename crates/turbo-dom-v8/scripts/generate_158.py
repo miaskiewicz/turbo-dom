@@ -18,12 +18,14 @@ import tempfile
 import tomllib
 import urllib.request
 from pathlib import Path, PurePosixPath
+from native_source_identity import require_clean_checkout
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS_PATH = ROOT / "pins-158.json"
 DOWNLOAD = ROOT / ".download"
 OUTPUT = ROOT / "crate"
-PATCHES = ("rusty-v8-158.patch", "timezone-override-rusty-v8-158.patch")
+PATCHES = ("rusty-v8-158.patch", "timezone-override-rusty-v8-158.patch",
+           "archive-policy-v8-158.patch")
 OWN_TESTS = (
     "interceptor_should_throw", "release_v8_teardown", "weak_teardown",
     "fork_marker", "incumbent_context", "window_proxy", "code_generation",
@@ -218,12 +220,14 @@ def main():
             ).strip()
             if revision != pins["v8"]["patched_tree"]:
                 raise GenerationError("native source V8 tree differs from pins")
+            require_clean_checkout(args.native_source / "v8", "V8")
             icu_revision = subprocess.check_output(
                 ["git", "-C", str(args.native_source / "third_party" / "icu"),
                  "rev-parse", "HEAD"], text=True,
             ).strip()
             if icu_revision != pins["v8"]["icu_v8_deps_revision"]:
                 raise GenerationError("native source ICU revision differs from V8 DEPS pin")
+            require_clean_checkout(args.native_source / "third_party" / "icu", "ICU")
         if args.mac_sdk:
             sdk = pins["sdk_mac_arm64_simdutf" if args.mac_sdk_variant == "simdutf"
                        else "sdk_mac_arm64"]

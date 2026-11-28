@@ -60,3 +60,4 @@ test -s "$gn_out/src_binding.rs"
 printf 'RUSTY_V8_ARCHIVE=%s\n' "$library" >&3
 printf 'RUSTY_V8_SRC_BINDING_PATH=%s\n' "$gn_out/src_binding.rs" >&3
 printf 'RUSTY_V8_ARCHIVE_SHA256=%s\n' "$("$python_cmd" -c 'import hashlib,sys; print(hashlib.file_digest(open(sys.argv[1], "rb"), "sha256").hexdigest())' "$library")" >&3
+printf 'RUSTY_V8_SRC_BINDING_SHA256=%s\n' "$("$python_cmd" -c 'import hashlib,sys; print(hashlib.file_digest(open(sys.argv[1], "rb"), "sha256").hexdigest())' "$gn_out/src_binding.rs")" >&3

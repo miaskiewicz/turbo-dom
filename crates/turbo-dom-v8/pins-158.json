@@ -67,14 +67,15 @@
   },
   "patches": {
     "rusty-v8-158.patch": "464708f244b1e38a0360eefe81fad29547dc055e65e2bf8ad47f58464c3e995b",
-    "timezone-override-rusty-v8-158.patch": "508068c81476d7c58382dd1f727695eb3691e750dd763573ade0133c217452a0"
+    "timezone-override-rusty-v8-158.patch": "508068c81476d7c58382dd1f727695eb3691e750dd763573ade0133c217452a0",
+    "archive-policy-v8-158.patch": "57f3996630e038f2369ea1812e446a0a77d810bc7e7d4d9ae1d3e4cb709b3f6a"
   },
   "generated": {
     "files": 170,
-    "tree_sha256": "19ba6629bec16a9556cf6c1b2abd572a2e1e1c72016cdcd436ffc8e16b3896e2",
+    "tree_sha256": "1391a347cb1408b70c1beb3ec7ed4a9c6d452346c6a6ac6227686c48809d6599",
     "key_files": {
       "Cargo.toml": "05ec77171b1243d767d54154354ab93d951b9fa474211a20618a173a238f7166",
-      "build.rs": "a254b8d9d20c41dba8f1ec83c8d1e057c3279d8102780b2b73c622cbb061cd69",
+      "build.rs": "f93fa13f1652e8b165dbcd1683df216ef199d5fdd81a4f5473b9cdb7c13acc26",
       "src/lib.rs": "6fa7c176a41460f38e5ea65247050a18edfa24a63727645e938fd16284c89697",
       "src/function.rs": "9c65ac518c6b540cc6b2bd0610a089ab9402cce3eedd5d53be166442b7ef07d3",
       "src/isolate.rs": "9eaf66ca30f044c5837f826b2b5c740dc7c5d5ebd20efede5719e64842b8c8fc",
