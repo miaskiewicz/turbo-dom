@@ -166,6 +166,10 @@ required 65.04% fewer allocations and 61.55% fewer cumulatively allocated bytes.
 These gains are relative to the preceding Rust build; the native replay excludes
 DOM capture and JavaScript request preparation. The other architecture candidates
 remain experimental, and the JavaScript default is unchanged.
+A fresh same-package comparison of the accepted build measured Rust with
+`native-state-v1` results at 8.83% more wall time and 11.70% more child CPU than
+JavaScript across seven ABBA blocks. The 2% target remains unmet; see the report
+for the separate protocol, coverage and host-load qualifications.
 
 `cssBackend: 'rust'` opts into the shared Rust computed-style engine while keeping
 `domBackend: 'js'`. The CSS default remains `'js'`; this is independent of the

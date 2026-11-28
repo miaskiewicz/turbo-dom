@@ -38,6 +38,38 @@ The native replay recreates six captured models and resolves 118 captured reques
 per iteration, with 100 iterations per measured run. It includes the N-API bridge
 and Rust work, and excludes DOM capture and JavaScript request preparation.
 
+## Follow-up on the accepted build
+
+A fresh same-package comparison at `70ce7877` used the accepted native addon
+`01f398e8…` in both arms, changing only CSS backend/result options. Across seven
+ABBA blocks, Rust with `native-state-v1` results took **8.83% more wall time** and
+**11.70% more child CPU** than JavaScript. Every run passed all 29 tests. The 2%
+wall-time target remains unmet. The default Rust wire-result comparison is still
+pending; JavaScript remains the overall CSS default.
+
+These are matched block medians from a new run. Differences from older published
+gaps do not isolate the effect of an individual change. The metadata improvement
+above is its own direct Rust-before/Rust-after comparison.
+
+The revised native matcher independently measured **+0.25% wall time** (3/7
+faster blocks) and **−0.51% child CPU** (4/7 lower blocks). This is a mixed, roughly
+flat result, not a demonstrated speedup; it remains unmerged. Its correctness
+gates passed 140 native tests and all 144 checked matcher lines. It retains the
+ordinary fresh-admission checks and reuses only immutable selector-program data.
+
+The next matcher revision removes 3,248 duplicate descriptor reads and 32,081
+units of duplicate snapshot encoding across the fixture's 14 matching calls.
+All native request bytes and original JavaScript answers remain identical;
+transported bytes remain 143,153. It passed 1,275 npm tests and the packed suite,
+but its speed is not yet established. Typed request assembly passed 145 native
+tests, 655/655 checked lines and 1,270 npm tests; its revised timing is also pending.
+
+The successful comparisons used a 15-second sampled preflight and a process
+check every three seconds. Owned build/test lanes were held, with ordinary
+system background activity remaining. Earlier attempts interrupted by unrelated
+CPU work were preserved and excluded based on load, never on the direction of a
+candidate's result. This sampling does not establish continuous host isolation.
+
 ## Selected: streamed metadata
 
 Borrowed serialization views replace the outer metadata JSON value tree. Raw
