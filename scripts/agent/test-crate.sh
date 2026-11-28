@@ -19,7 +19,7 @@ features=()
 case "$crate" in
   turbo-dom|turbo-dom-layout|turbo-dom-raster) ;;
   turbo-dom-browser-env)
-    need_path "V8_ARCHIVE" "$V8_ARCHIVE"
+    require_158_sdk
     features=(--features host-internals,test-support)
     ;;
   *) die "unknown crate: $crate" ;;
@@ -27,4 +27,4 @@ esac
 
 cd "$REPO"
 set -x
-exec cargo test -p "$crate" "${features[@]}" ${filter:+"$filter"} "$@"
+exec cargo test -p "$crate" ${features[@]+"${features[@]}"} ${filter:+"$filter"} "$@"

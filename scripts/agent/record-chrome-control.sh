@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Run a control probe against the explicitly pinned current Stable Chrome.
 #
-# All in-repo controls live at scripts/*-chrome-control.mjs and share the same
-# contract:
+# Only probes reviewed in chrome-oracle-probes.json are supported. They honor
+# this contract; other historical probes may ignore arguments and overwrite
+# their old fixtures:
 #   node scripts/FOO-chrome-control.mjs [--chrome PATH] [--out FILE]
 # with the executable and exact expected version set in the environment.
 #
 # This wrapper:
-#   1. biome-formats the probe first (CI's lint runs on repo files too, so a
-#      hand-edited probe needs formatting before the commit lands),
+#   1. checks the probe was Biome-formatted and matches its reviewed source hash,
 #   2. checks the selected Chrome binary's exact Stable version,
 #   3. launches the probe with the locked `--use-mock-keychain --password-store=basic`
 #      flags (the probe reads these from its own chromium.launch args; this wrapper
@@ -32,7 +32,12 @@ case "$probe" in
   */*|*.mjs) ;;
   *) probe="scripts/${probe}-chrome-control.mjs" ;;
 esac
-[ -f "$REPO/$probe" ] || die "probe not found: $probe"
+probe="$(python3 -c 'import os,sys; print(os.path.realpath(os.path.join(sys.argv[1], sys.argv[2])))' "$REPO" "$probe")"
+[ -f "$probe" ] || die "probe not found: $probe"
+probe_rel="$(python3 -c 'import os,sys; print(os.path.relpath(sys.argv[2], os.path.realpath(sys.argv[1])))' "$REPO" "$probe")"
+manifest="$HERE/chrome-oracle-probes.json"
+probe_sha="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], ""))' "$manifest" "$probe_rel")"
+[ -n "$probe_sha" ] || die "probe is not approved for explicit Chrome and output arguments: $probe_rel"
 
 chrome="${CHROME_EXECUTABLE:-}"
 [ -n "$chrome" ] || die "set CHROME_EXECUTABLE to the reviewed Stable Chrome binary"
@@ -44,15 +49,19 @@ actual="$("$chrome" --version | sed 's/[[:space:]]*$//')"
 [ "$actual" = "Google Chrome for Testing $expected" ] || die "expected Chrome for Testing $expected, got $actual"
 actual_sha="$(shasum -a 256 "$chrome" | cut -d ' ' -f 1)"
 [ "$actual_sha" = "$expected_sha" ] || die "selected Chrome executable differs from approved pin"
-[ ! -e "$out" ] || die "refusing to overwrite existing control: $out"
+# Resolve before changing directory, and reject dangling symlinks too.
+out="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$out")"
+[ ! -e "$out" ] && [ ! -L "$out" ] || die "refusing to overwrite existing control: $out"
 
 cd "$REPO"
 
-# Biome-format the probe first. A missing or failing formatter must block a
-# recording, otherwise its documented source hash may describe unreviewed text.
+# Do not mutate source during recording. Format and review it before updating
+# the allowlist; a missing or failing formatter must block recording.
 biome="${BIOME_BIN:-$REPO/node_modules/.bin/biome}"
 [ -x "$biome" ] || die "set BIOME_BIN to an installed Biome formatter"
-"$biome" format --write "$probe" >/dev/null
+"$biome" format "$probe" >/dev/null
+actual_probe_sha="$(shasum -a 256 "$probe" | cut -d ' ' -f 1)"
+[ "$actual_probe_sha" = "$probe_sha" ] || die "probe source differs from reviewed recording contract: $probe_rel"
 
 args=(--chrome "$chrome" --out "$out")
 
