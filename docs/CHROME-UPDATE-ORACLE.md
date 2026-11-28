@@ -13,7 +13,7 @@ For the 2026-11-27 mac-arm64 selection: the [desktop Stable announcement](https:
 
 ## 2. Preserve baseline and run old assertions first
 
-Record the source commit, engine runtime version, old control filenames and hashes, probe source hashes, test inventory and gate limits before editing. Run the upgraded engine against unchanged assertions. Save raw output and classify every failure before recording a replacement control. The generated V8 fork's source of truth is `crates/turbo-dom-v8/pins.json` plus patches and generator; never relabel an old archive or binding.
+Record the source commit, engine runtime version, old control filenames and hashes, probe source hashes, test inventory and gate limits before editing. Run the upgraded engine against unchanged assertions. Save raw output and classify every failure before recording a replacement control. The Chrome 158 fork's source of truth is `crates/turbo-dom-v8/pins-158.json`, its patches and `scripts/prepare_158_native.py` / `scripts/generate_158.py`; historical `pins.json` retains the 150 control. Never relabel an old archive or binding.
 
 ## 3. Reuse the parity surfaces
 
@@ -39,6 +39,8 @@ Use `scripts/agent/compare-chrome-control.py OLD.json NEW.json --ignore /chrome 
 ## 5. Release gates and handoff
 
 Regenerate/check the V8 fork, prove its SDK/bindings/source identity, run its default and feature variants, browser-env adapter and snapshot tests, Rust workspace and all-feature gates, npm native/WASM tests, conformance, parity manifests, coverage, Clippy, format, complexity and version/single-V8 guards. Save exact command, commit, toolchain, target, environment, exit status and artifact hash for each gate. A source build of V8 requires rebuilt SDK archives for every supported platform/variant and Deno compatibility evidence before claiming the migration complete.
+
+At the Chrome 158 mac-arm64 checkpoint, the default fork nextest gate passed 55/55 and its doc gate passed 13 with 14 upstream ignored; the full producer workspace test passed 3,309 tests, zero failures and 13 ignored. The raw workspace log is `.evidence/chrome158/workspace-test-158.log` (SHA256 `498d708bc1cb6b738c79b84b15498ff510fe8d8904c90949e5184026109f9121`). `cargo +stable fmt --all -- --check` passed. The exact 1.99.1 Rust toolchain lacked Clippy/rustfmt components; rustup could not download them in this environment. Available stable 1.99.0 Clippy passed `--workspace --all-targets -D warnings -A clippy::assert_is_empty`; the single allowance covers a lint newly emitted by that toolchain in pre-existing raster assertions. Its log SHA256 is `2bf781f44c37c91c6d69c45ce0089fa2fe1a3a8d2d840fdf80594d11b48357c5`. The Rust complexity gate passed with the locally built `cc-check` from the exact CI pin `923c89f7` (its source matches the current turbo-html2pdf checkout). The pinned oxlint 1.87.0 could not be fetched offline; available oxlint 1.93.0 passed the same JS complexity configuration as a provisional check. These checks do not replace missing platform SDK variants or release CI.
 
 The turbo-surf agent owns wreq and its network profile. Share the exact Stable Chrome receipt and compare consumer evidence only after that agent's own tests and artifact rebuild.
 
