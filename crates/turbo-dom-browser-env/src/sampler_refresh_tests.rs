@@ -523,12 +523,17 @@ fn sampler_refresh_counter_registry_is_private_and_isolate_owned() {
         let before = effect_refresh_counts(scope);
         assert!(before[0] > 0);
         assert_eq!(evaluate(scope, "typeof __noteEffectRefresh"), "undefined");
-        with_scene(&fixture(1, 3, "letter-spacing:inherit"), |inner| {
-            assert_eq!(effect_refresh_counts(inner), [0; 19]);
-            let (document, targets) = public_targets(inner, 3);
-            host::sample_presented_effects(inner, document, &targets).unwrap();
-            assert_eq!(effect_refresh_counts(inner)[0], 3);
-        });
+        // V8 158 forbids entering a second isolate while this thread holds a scope.
+        std::thread::spawn(|| {
+            with_scene(&fixture(1, 3, "letter-spacing:inherit"), |inner| {
+                assert_eq!(effect_refresh_counts(inner), [0; 19]);
+                let (document, targets) = public_targets(inner, 3);
+                host::sample_presented_effects(inner, document, &targets).unwrap();
+                assert_eq!(effect_refresh_counts(inner)[0], 3);
+            });
+        })
+        .join()
+        .unwrap();
         assert_eq!(effect_refresh_counts(scope), before);
     });
 }

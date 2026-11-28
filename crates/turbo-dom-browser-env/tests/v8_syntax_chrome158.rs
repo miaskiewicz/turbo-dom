@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use std::sync::Once;
 
 const CONTROL: &str = include_str!("fixtures/v8_syntax_chrome158.json");
-const PROBE: &str = include_str!("../../../scripts/v8-syntax-chrome-control.mjs");
+const PROBE: &str = include_str!("fixtures/v8_syntax_chrome158.mjs");
 const PROBE_SHA256: &str = "bceb3fcfb013a1270217b177b2ed0277484a15f32154a8fa3935928bf3e1ae63";
 
 fn initialize_v8() {

@@ -2,7 +2,7 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-const PROBE: &str = include_str!("../../../scripts/navigator-profile-chrome-control.mjs");
+const PROBE: &str = include_str!("fixtures/navigator_profile_chrome158.mjs");
 const CONTROL: &str = include_str!("fixtures/navigator_profile_chrome158.json");
 const PROBE_SHA256: &str = "25fd4686e6e14a2694023c3c61c947c9e6c726432d299c59531f8f67005b1bdb";
 

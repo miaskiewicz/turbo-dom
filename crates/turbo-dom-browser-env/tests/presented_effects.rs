@@ -1425,16 +1425,20 @@ fn unregistered_custom_names_do_not_inherit_standard_property_interpolation_type
 fn simultaneous_isolates_keep_animation_ownership_separate() {
     with_dom(|outer| {
         eval(outer, "globalThis.effect=document.getElementById('target').animate([{width:'100px'},{width:'200px'}],{duration:1000,fill:'both'});effect.pause();effect.currentTime=500");
-        // Creating a nested isolate enters it; dropping it restores the outer isolate.
-        with_dom_lifecycle(true, false, |inner| {
-            eval(inner, "globalThis.effect=document.getElementById('target').animate([{width:'100px'},{width:'300px'}],{duration:1000,fill:'both'});effect.pause();effect.currentTime=500");
-            let document = object(inner, "document");
-            let snapshot = sample_presented_effects(inner, document, &[]).unwrap();
-            assert_eq!(snapshot.targets.len(), 1);
-            assert!(matches!(&snapshot.targets[0].presentation,
-                PresentedTargetState::Certified { animation, .. }
-                if animation.iter().any(|pair| pair.name == "width" && pair.value == "200px")));
-        });
+        // V8 158 requires distinct isolates' active scopes to use distinct threads.
+        std::thread::spawn(|| {
+            with_dom_lifecycle(true, false, |inner| {
+                eval(inner, "globalThis.effect=document.getElementById('target').animate([{width:'100px'},{width:'300px'}],{duration:1000,fill:'both'});effect.pause();effect.currentTime=500");
+                let document = object(inner, "document");
+                let snapshot = sample_presented_effects(inner, document, &[]).unwrap();
+                assert_eq!(snapshot.targets.len(), 1);
+                assert!(matches!(&snapshot.targets[0].presentation,
+                    PresentedTargetState::Certified { animation, .. }
+                    if animation.iter().any(|pair| pair.name == "width" && pair.value == "200px")));
+            });
+        })
+        .join()
+        .unwrap();
         assert!(eval(outer, "effect.cancel();effect.playState==='idle'").is_true());
     });
     // A replacement isolate must not inherit weak handles from either destroyed isolate.
@@ -2538,13 +2542,17 @@ fn termination_recovery_refuses_live_reentry_and_uncanceled_termination() {
 fn termination_recovery_keeps_simultaneous_isolate_worlds_separate() {
     with_dom(|outer| {
         eval(outer, "globalThis.kept=document.getElementById('target').animate([{width:'100px'},{width:'200px'}],{duration:1000,fill:'both'});kept.pause();kept.currentTime=500");
-        with_dom_lifecycle(true, false, |inner| {
-            recover_after_termination(inner).unwrap();
-            eval(
-                inner,
-                "new DOMParser().parseFromString('<p>other inert</p>','text/html')",
-            );
-        });
+        std::thread::spawn(|| {
+            with_dom_lifecycle(true, false, |inner| {
+                recover_after_termination(inner).unwrap();
+                eval(
+                    inner,
+                    "new DOMParser().parseFromString('<p>other inert</p>','text/html')",
+                );
+            });
+        })
+        .join()
+        .unwrap();
         recover_after_termination(outer).unwrap();
         assert!(eval(outer, "kept.currentTime===500&&kept.playState==='paused'").is_true());
     });
@@ -2577,15 +2585,19 @@ fn termination_recovery_visits_retained_non_browsing_realms() {
 #[test]
 fn termination_recovery_refuses_an_uninstalled_isolate_before_weak_localization() {
     with_dom(|_outer| {
-        let isolate = &mut v8::Isolate::new(Default::default());
-        isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
-        v8::scope!(let inner, isolate);
-        let context = v8::Context::new(inner, Default::default());
-        let inner = &mut v8::ContextScope::new(inner, context);
-        assert_eq!(
-            recover_after_termination(inner),
-            Err(TerminationRecoveryError::IsolateUnavailable)
-        );
+        std::thread::spawn(|| {
+            let isolate = &mut v8::Isolate::new(Default::default());
+            isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+            v8::scope!(let inner, isolate);
+            let context = v8::Context::new(inner, Default::default());
+            let inner = &mut v8::ContextScope::new(inner, context);
+            assert_eq!(
+                recover_after_termination(inner),
+                Err(TerminationRecoveryError::IsolateUnavailable)
+            );
+        })
+        .join()
+        .unwrap();
     });
 }
 
