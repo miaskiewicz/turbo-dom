@@ -194,6 +194,8 @@ def main():
                         help="verify the source-build checkout uses the generated C++ binding")
     parser.add_argument("--mac-sdk", type=Path,
                         help="verify the matching macOS arm64 GN output archive and binding")
+    parser.add_argument("--mac-sdk-variant", choices=("default", "simdutf"),
+                        default="default", help="select the recorded macOS SDK variant")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
@@ -223,7 +225,8 @@ def main():
             if icu_revision != pins["v8"]["icu_v8_deps_revision"]:
                 raise GenerationError("native source ICU revision differs from V8 DEPS pin")
         if args.mac_sdk:
-            sdk = pins["sdk_mac_arm64"]
+            sdk = pins["sdk_mac_arm64_simdutf" if args.mac_sdk_variant == "simdutf"
+                       else "sdk_mac_arm64"]
             archive = args.mac_sdk / "obj" / "librusty_v8.a"
             binding = args.mac_sdk / "src_binding.rs"
             if sha256(archive.read_bytes()) != sdk["archive_sha256"]:

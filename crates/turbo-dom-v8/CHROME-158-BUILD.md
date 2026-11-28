@@ -65,8 +65,10 @@ prints the archive/binding paths and archive hash for the caller to export.
 CI calls this script per native target and variant. The source preparation
 script verifies immutable tree, patch, ICU, and C++ binding hashes.
 
-Only the macOS arm64 default SDK has a recorded successful build and runtime
-gate so far. Linux x64/arm64, Windows x64, and `simdutf` require their own
+The macOS arm64 default and `simdutf` SDKs have recorded successful builds
+and fork runtime gates. Verify the latter with `--mac-sdk-variant simdutf`
+and its own GN output directory. Its 55 fork tests passed; consumer and
+browser-env gates for that exact variant remain separate. Linux x64/arm64 and Windows x64 require their own
 source builds, generated bindings, runtime identity, fork suite, and
 browser-env gates. The CI matrix now attempts those source builds and fails
 on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
