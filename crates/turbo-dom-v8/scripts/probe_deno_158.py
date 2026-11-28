@@ -17,8 +17,8 @@ ARCHIVE_SHA256 = "babfa55d13caf3b4d7ac1830c64180e26ae1c8465343a2645616367f5d76e8
 FACADE = "turbo-surf-deno-v8-0.4.1"
 DENO_CORE = "turbo-surf-deno-core-0.412.5"
 DENO_CORE_SHA256 = "aec0d1bc4faf42bd3e909accb722be36071d003eb7a2922b4c7dadf400f08ef1"
-DENO_PATCH = ROOT / "patches" / "deno-core-global-open-158.patch"
-DENO_PATCH_SHA256 = "e2a081861425d57bce632bb0bec4de3bf776be5d080a8f92e07c9683f2eebfdd"
+DENO_PATCH = ROOT / "patches" / "deno-core-v8-158-compat.patch"
+DENO_PATCH_SHA256 = "6553461114db0154d7c00dbd6618b70d362b41effda88f9233f48acb0883a611"
 OLD = '[dependencies.rusty_v8]\nversion = "~150.4"'
 NEW = '[dependencies.rusty_v8]\nversion = "~158.0"'
 
@@ -74,10 +74,39 @@ def prepare(archive, output, deno_core_archive=None):
                 destination = core / str(relative)
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(package.extractfile(member).read())
-        subprocess.run(["git", "apply", str(DENO_PATCH)], cwd=core, check=True)
+        # `git apply` can silently ignore paths below this repository's
+        # gitignored .download tree; `patch -d` targets the extracted crate.
+        subprocess.run(["patch", "-p1", "-d", str(core), "-i", str(DENO_PATCH)],
+                       check=True, capture_output=True)
+        applied = sum(path.read_text().count("SAFETY: the rooted handle")
+                      for path in core.rglob("*.rs"))
+        if applied != 25:
+            raise ValueError(f"expected 25 audited Global::open sites, found {applied}")
     probe.joinpath("src").mkdir(parents=True)
     probe.joinpath("src", "lib.rs").write_text(
         "pub use deno_core as core;\npub use serde_v8 as serde;\n"
+    )
+    probe.joinpath("tests").mkdir()
+    probe.joinpath("tests", "runtime_smoke.rs").write_text(
+        'use deno_core::{v8, JsRuntime, RuntimeOptions};\n\n'
+        '#[test]\nfn deno_core_executes_on_pinned_v8() {\n'
+        '    assert_eq!(v8::V8::get_version(), "15.8.62.31-rusty");\n'
+        '    let mut runtime = JsRuntime::new(RuntimeOptions::default());\n'
+        '    let result = runtime.execute_script("<probe>", "40 + 2").unwrap();\n'
+        '    {\n'
+        '        deno_core::scope!(scope, runtime);\n'
+        '        let local = v8::Local::new(scope, result);\n'
+        '        assert_eq!(serde_v8::from_v8::<i32>(scope, local).unwrap(), 42);\n'
+        '    }\n'
+        '    runtime.execute_script("<microtask>",\n'
+        '        "globalThis.__probe = 0; Promise.resolve().then(() => { __probe = 1 });")\n'
+        '        .unwrap();\n'
+        '    runtime.v8_isolate().perform_microtask_checkpoint();\n'
+        '    let result = runtime.execute_script("<check>", "globalThis.__probe").unwrap();\n'
+        '    deno_core::scope!(scope, runtime);\n'
+        '    let local = v8::Local::new(scope, result);\n'
+        '    assert_eq!(serde_v8::from_v8::<i32>(scope, local).unwrap(), 1);\n'
+        '}\n'
     )
     probe.joinpath("Cargo.toml").write_text(
         '[package]\nname = "turbo-dom-deno-158-probe"\nversion = "0.0.0"\n'

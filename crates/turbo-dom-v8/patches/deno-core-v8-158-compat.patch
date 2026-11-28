@@ -242,3 +242,22 @@ diff --git a/runtime/jsruntime.rs b/runtime/jsruntime.rs
      drain_fn.call(tc_scope, undefined, &[]);
  
      if let Some(exception) = tc_scope.exception() {
+diff --git a/runtime/setup.rs b/runtime/setup.rs
+--- a/runtime/setup.rs
++++ b/runtime/setup.rs
+@@ -164,13 +164,9 @@
+   }
+ 
+   let base_flags = concat!(
+-    " --no-validate-asm",
++    // V8 15.8 has removed the older opt-in flags for asm validation and
++    // shipped JS features; an unknown flag discards all following flags.
+     " --turbo_fast_api_calls",
+-    " --harmony-temporal",
+-    " --js-float16array",
+-    " --js-explicit-resource-management",
+-    " --js-source-phase-imports",
+-    " --js-defer-import-eval",
+     // Installs a native `queueMicrotask` on the global object, letting us
+     // enqueue microtasks from JS without crossing the op boundary. See
+     // `queueMicrotask` in `01_core.js`.
