@@ -30,4 +30,5 @@ test('HTTP/2 preface and settings preserve order and unknown ids across chunks',
 test('headers preserve order but redact credentials and non-test paths', () => {
   assert.deepEqual(sanitizeHeaders([':method', 'GET', ':path', '/private?secret=1', 'authorization', 'secret', 'user-agent', 'test']), [[':method', 'GET'], [':path', '<redacted>'], ['authorization', '<redacted>'], ['user-agent', 'test']]);
   assert.throws(() => sanitizeHeaders(['x']));
+  assert.deepEqual(sanitizeHeaders(['pragma', 'no-cache', 'cache-control', 'no-cache', 'pragma', 'token=secret', 'cache-control', 'private, token=secret']), [['pragma', 'no-cache'], ['cache-control', 'no-cache'], ['pragma', '<redacted>'], ['cache-control', '<redacted>']]);
 });

@@ -76,7 +76,8 @@ export function sanitizeHeaders(rawHeaders) {
   for (let i = 0; i < rawHeaders.length; i += 2) {
     const name = String(rawHeaders[i]).toLowerCase();
     const value = String(rawHeaders[i + 1]);
-    result.push([name, ALLOWED_HEADERS.has(name) && (name !== ':path' || value === '/parity') ? value : '<redacted>']);
+    const safeNoCache = (name === 'pragma' || name === 'cache-control') && value === 'no-cache';
+    result.push([name, (safeNoCache || ALLOWED_HEADERS.has(name)) && (name !== ':path' || value === '/parity') ? value : '<redacted>']);
   }
   return result;
 }
