@@ -7,6 +7,14 @@ unpublished upstream rusty_v8 158.0.0 source is pinned at
 `548adfd54db42c670e0f3fd42211c3af109c0a73`; its V8 submodule is
 15.8.62.23, so that submodule alone is not the Chrome Stable engine.
 
+The standalone V8 checkout follows V8's own DEPS for ICU,
+`2a51536dfb3b448bdf3dae70c782ea2879c90904`. Chromium
+158.0.8127.88's top-level DEPS overrides ICU to
+`c670d124c9b6aa92c0b492cf543808300e0e6103`. The source SDK therefore
+uses the exact Chrome V8 revision but not Chrome's exact ICU revision. Date
+and Intl behavior must be compared against the actual Chrome oracle; source
+identity alone cannot establish their parity.
+
 `pins-158.json` records the source archive, its extracted tree, the Chrome
 revision, the four Deno V8 commits rebased onto Chrome, the timezone native
 patch, the Rust binding patches, and the generated crate tree. Generate and
