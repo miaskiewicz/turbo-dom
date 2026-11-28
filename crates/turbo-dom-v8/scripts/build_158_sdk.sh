@@ -8,7 +8,8 @@ source_dir=${1:?source checkout directory required}
 target_dir=${2:?Cargo target directory required}
 variant=${3:-default}
 repo_root=$(cd "$(dirname "$0")/../../.." && pwd)
-source_commit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"]["commit"])' "$repo_root/crates/turbo-dom-v8/pins-158.json")
+if command -v python3 >/dev/null 2>&1; then python_cmd=python3; else python_cmd=python; fi
+source_commit=$("$python_cmd" -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"]["commit"])' "$repo_root/crates/turbo-dom-v8/pins-158.json")
 
 if [[ "$(uname -s)" == Darwin ]] && ! command -v python >/dev/null 2>&1; then
   # Chromium's GN metagen invokes python even on hosts that only ship python3.
@@ -18,21 +19,21 @@ if [[ "$(uname -s)" == Darwin ]] && ! command -v python >/dev/null 2>&1; then
   export PATH="$python_shim:$PATH"
 fi
 
-git clone https://github.com/denoland/rusty_v8.git "$source_dir"
+git -c core.symlinks=true clone --config core.symlinks=true https://github.com/denoland/rusty_v8.git "$source_dir"
 git -C "$source_dir" checkout --detach "$source_commit"
-git -C "$source_dir" submodule update --init --recursive
+git -c core.symlinks=true -C "$source_dir" submodule update --init --recursive
 case "$(uname -s)" in
   MINGW*|MSYS*|CYGWIN*)
     # Upstream excludes this submodule from recursive checkout on Windows.
     win_archive=$(mktemp "${TMPDIR:-/tmp}/turbo-v8-win.XXXXXXXX")
     curl -fL 'https://chromium.googlesource.com/chromium/src/tools/win/+archive/d72db9e3040567a7589e00c0ad7ddf25c3b070bc.tar.gz' -o "$win_archive"
-    python3 -c 'import hashlib,sys; assert hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest() == "d5d8ce3f481d7ce40b4c6e6746b3a8f87480a3d855ca43f95978f64aa18bbe52"' "$win_archive"
+    "$python_cmd" -c 'import hashlib,sys; assert hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest() == "d5d8ce3f481d7ce40b4c6e6746b3a8f87480a3d855ca43f95978f64aa18bbe52"' "$win_archive"
     mkdir -p "$source_dir/tools/win"
     tar -xzf "$win_archive" -C "$source_dir/tools/win"
     rm -f "$win_archive"
     ;;
 esac
-python3 "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir"
+"$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir"
 
 features=()
 if [[ "$variant" == simdutf ]]; then
@@ -54,8 +55,8 @@ case "$(uname -s)" in
 esac
 test -s "$library"
 test -s "$gn_out/src_binding.rs"
-python3 "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir" --verify-only
-python3 "$repo_root/crates/turbo-dom-v8/scripts/generate_158.py" --native-source "$source_dir" --check
+"$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir" --verify-only
+"$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/generate_158.py" --native-source "$source_dir" --check
 printf 'RUSTY_V8_ARCHIVE=%s\n' "$library" >&3
 printf 'RUSTY_V8_SRC_BINDING_PATH=%s\n' "$gn_out/src_binding.rs" >&3
-printf 'RUSTY_V8_ARCHIVE_SHA256=%s\n' "$(shasum -a 256 "$library" | awk '{print $1}')" >&3
+printf 'RUSTY_V8_ARCHIVE_SHA256=%s\n' "$("$python_cmd" -c 'import hashlib,sys; print(hashlib.file_digest(open(sys.argv[1], "rb"), "sha256").hexdigest())' "$library")" >&3
