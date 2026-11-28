@@ -192,6 +192,67 @@ fn optimized_has_child_nodes_uses_fast_api_and_preserves_brand_error() {
     clear_interface_records(isolate);
 }
 
+#[test]
+fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<body><main id=root data-x=1></main><svg id=vector></svg>",
+        );
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                const root = globalThis.oldAttributeRoot = document.getElementById('root');
+                const vector = document.getElementById('vector');
+                root.setAttribute('é', 'yes');
+                vector.setAttribute('data-X', 'yes');
+                const call = globalThis.attributeCall = (node, name) => node.hasAttribute(name);
+                %PrepareFunctionForOptimization(call);
+                if (!call(root, 'data-x')) throw new Error('slow result');
+                %OptimizeFunctionOnNextCall(call);
+                if (!call(root, 'data-x')) throw new Error('fast result');
+                const checks = [
+                  call(root, 'DATA-X'), call(root, 'é'),
+                  call(vector, 'data-X'), !call(vector, 'DATA-X'),
+                ];
+                const longName = 'D'.repeat(70);
+                root.setAttribute(longName.toLowerCase(), 'yes');
+                checks.push(call(root, longName));
+                let wrong = false, missing = false, symbol = false, coerced = false;
+                try { Element.prototype.hasAttribute.call({}, 'x'); }
+                catch (e) { wrong = e instanceof TypeError && e.message === 'Illegal invocation'; }
+                try { Element.prototype.hasAttribute.call(root); }
+                catch (e) { missing = e instanceof TypeError; }
+                try { call(root, Symbol('x')); }
+                catch (e) { symbol = e instanceof TypeError; }
+                coerced = call(root, {toString() { return 'data-x'; }});
+                return String(checks.every(Boolean) && wrong && missing && symbol && coerced);
+            })()"
+            ),
+            "true"
+        );
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "optimized string call did not enter the hasAttribute fast callback"
+        );
+        reset();
+        install_with_html(scope, "<body><main id=new></main>");
+        assert_eq!(
+            run(scope, "try { attributeCall(oldAttributeRoot, 'data-x'); 'missed'; } catch (e) { e.name + ': ' + e.message; }"),
+            "TypeError: Illegal invocation"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
 /// Paired same-isolate diagnostic. The slow control uses the same ownership
 /// callback and prototype lookup as the public method, without a fast overload.
 #[test]
@@ -241,6 +302,91 @@ fn fast_api_has_child_nodes_benchmark() {
             println!("{label}\t{:?}", start.elapsed());
         }
         assert!(FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+#[ignore = "manual paired V8 one-byte attribute measurement"]
+fn fast_api_has_attribute_benchmark() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        let source = v8::String::new(scope, "Element.prototype").unwrap();
+        let prototype = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let prototype = v8::Local::<v8::Object>::try_from(prototype).unwrap();
+        bind_method(scope, prototype, "slowHasAttribute", el_has_attribute);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root = document.getElementById('root');
+                globalThis.fastAttr = x => x.hasAttribute('data-x');
+                globalThis.slowAttr = x => x.slowHasAttribute('data-x');
+                %PrepareFunctionForOptimization(fastAttr);
+                %PrepareFunctionForOptimization(slowAttr);
+                fastAttr(root); slowAttr(root);
+                %OptimizeFunctionOnNextCall(fastAttr);
+                %OptimizeFunctionOnNextCall(slowAttr);
+                String(Number(fastAttr(root)) + Number(slowAttr(root)))"
+            ),
+            "2"
+        );
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        for (label, function) in [
+            ("fast", "fastAttr"),
+            ("slow", "slowAttr"),
+            ("slow", "slowAttr"),
+            ("fast", "fastAttr"),
+        ] {
+            let source = format!(
+                "(() => {{ let total = 0; for (let i = 0; i < 500000; i++) total += {function}(root); return String(total); }})()"
+            );
+            let start = std::time::Instant::now();
+            assert_eq!(run(scope, &source), "500000");
+            println!("{label}\t{:?}", start.elapsed());
+        }
+        assert!(FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "fast-api-profile")]
+#[test]
+#[ignore = "manual lifecycle and string-conversion profile"]
+fn fast_api_lifecycle_profile() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1><p>x</p></main>");
+        assert_eq!(
+            run(
+                scope,
+                "globalThis.root = document.getElementById('root'); 'ready'"
+            ),
+            "ready"
+        );
+        FAST_TIMING.with(|timing| *timing.borrow_mut() = Some(FastTiming::default()));
+        assert_eq!(
+            run(scope, "(() => { let n=0; for (let i=0;i<100000;i++) n += root.hasAttribute('data-x'); return String(n); })()"),
+            "100000"
+        );
+        let timing = FAST_TIMING.with(|timing| timing.borrow_mut().take().unwrap());
+        println!(
+            "hasAttribute callbacks={} conversions={} phases_ns={:?} conversion_ns={}",
+            timing.calls, timing.conversions, timing.phases_ns, timing.conversion_ns
+        );
         reset();
     }
     clear_interface_records(isolate);

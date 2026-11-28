@@ -49,6 +49,8 @@ native-sdk-frame-read = []
 host-internals = []
 # Probe/control/case data constants for embedders' Chrome-parity tests.
 test-support = []
+# Opt-in test-only native callback timing for Chrome Fast API upgrade audits.
+fast-api-profile = []
 
 [dev-dependencies]
 sha2 = "0.10"

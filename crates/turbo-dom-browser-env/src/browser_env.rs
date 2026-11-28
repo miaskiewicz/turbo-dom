@@ -1698,6 +1698,8 @@ fn dom_units<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<v8::Value>,
 ) -> Option<Vec<u16>> {
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let conversion_started = fast_timing_start();
     if value.is_symbol() {
         let message = v8::String::new(scope, "Cannot convert a Symbol to a string").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -1705,7 +1707,10 @@ fn dom_units<'s>(
         return None;
     }
     let value = value.to_string(scope)?;
-    Some(string_code_units(scope, value))
+    let units = string_code_units(scope, value);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_conversion(conversion_started);
+    Some(units)
 }
 /// Extract actual V8 DOM string units without a scalar conversion.
 pub fn string_code_units(scope: &v8::PinScope, value: v8::Local<v8::String>) -> Vec<u16> {
@@ -3698,6 +3703,72 @@ fn el_has_attribute<'s>(
     rv.set_bool(has);
 }
 
+fn fast_has_attribute(
+    receiver: v8::Local<v8::Object>,
+    name: *const v8::fast_api::FastApiOneByteString,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(test)]
+    FAST_HAS_ATTRIBUTE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Copy before the lifecycle opens handles or reenters JS: the borrowed
+    // one-byte string storage must not survive a moving GC.
+    // SAFETY: V8 supplies a live string for this matched overload.
+    let input = unsafe { &*name }.as_bytes();
+    let mut short = [0u8; 64];
+    let long;
+    let bytes = if input.len() <= short.len() {
+        short[..input.len()].copy_from_slice(input);
+        &short[..input.len()]
+    } else {
+        long = input.to_vec();
+        &long
+    };
+    fast_dom_boolean(
+        receiver,
+        options,
+        "fast_has_attribute",
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[1]) else {
+                return false;
+            };
+            // The copied bytes are Latin-1 code units, not UTF-8.
+            with_tree(|tree| {
+                if bytes.is_ascii() {
+                    let html = tree.namespace_id(h) == 0;
+                    if html && bytes.iter().any(u8::is_ascii_uppercase) {
+                        let mut lower = [0u8; 64];
+                        if bytes.len() <= lower.len() {
+                            for (output, input) in lower.iter_mut().zip(bytes) {
+                                *output = input.to_ascii_lowercase();
+                            }
+                            // SAFETY: ASCII bytes remain ASCII after lowercase folding.
+                            let name = std::str::from_utf8(&lower[..bytes.len()]).unwrap();
+                            return tree.has_attribute(h, name);
+                        }
+                    } else {
+                        let name = std::str::from_utf8(bytes).unwrap();
+                        return tree.has_attribute(h, name);
+                    }
+                }
+                let mut units = bytes
+                    .iter()
+                    .map(|&byte| u16::from(byte))
+                    .collect::<Vec<_>>();
+                if tree.namespace_id(h) == 0 {
+                    lower_ascii_units(&mut units);
+                }
+                tree.get_attribute_units(h, &units).is_some()
+            })
+            .unwrap_or(false)
+        },
+    )
+}
+
+#[cfg(test)]
+static FAST_HAS_ATTRIBUTE_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
 fn el_remove_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -4799,12 +4870,12 @@ fn el_has_child_nodes(
 
 // V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
 // boundary as ownership_callback: DOM reads can deliver queued reactions.
-fn fast_has_child_nodes(
+fn fast_dom_boolean(
     receiver: v8::Local<v8::Object>,
     options: &v8::fast_api::FastApiCallbackOptions,
+    diagnostic: &'static str,
+    body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>) -> bool,
 ) -> bool {
-    #[cfg(test)]
-    FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // SAFETY: V8 invokes this function with live FastApiCallbackOptions. Its
     // isolate is the current isolate for the duration of this callback.
     let callback = std::pin::pin!(unsafe { v8::CallbackScope::new(options) });
@@ -4812,7 +4883,9 @@ fn fast_has_child_nodes(
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     #[cfg(all(test, feature = "host-internals"))]
-    let _diagnostic = sampler_diagnostics::callback(scope, "fast_has_child_nodes");
+    let _diagnostic = sampler_diagnostics::callback(scope, diagnostic);
+    #[cfg(not(all(test, feature = "host-internals")))]
+    let _ = diagnostic;
     let owners = dom_ownership::pin_callback_owners(
         scope,
         receiver,
@@ -4827,13 +4900,7 @@ fn fast_has_child_nodes(
         return false;
     }
     let reactions = custom_elements::reactions(scope);
-    let has = {
-        let _dom = DomScope::for_object(scope, receiver);
-        match receiver_handle_object(scope, receiver, &[]) {
-            Some(h) => with_tree(|t| NodeRef::new(t, h).first_child().is_some()).unwrap_or(false),
-            None => false,
-        }
-    };
+    let has = body(scope, receiver);
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();
@@ -4867,6 +4934,26 @@ fn fast_has_child_nodes(
     has
 }
 
+fn fast_has_child_nodes(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(test)]
+    FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    fast_dom_boolean(
+        receiver,
+        options,
+        "fast_has_child_nodes",
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[]) else {
+                return false;
+            };
+            with_tree(|t| NodeRef::new(t, h).first_child().is_some()).unwrap_or(false)
+        },
+    )
+}
+
 #[cfg(test)]
 static FAST_HAS_CHILD_NODES_CALLS: std::sync::atomic::AtomicU64 =
     std::sync::atomic::AtomicU64::new(0);
@@ -4877,8 +4964,8 @@ static FAST_HAS_CHILD_NODES_ARGS: [v8::fast_api::CTypeInfo; 2] = [
 ];
 
 struct StaticFastInfo(v8::fast_api::CFunctionInfo);
-// SAFETY: the only pointer inside this descriptor points at immutable static
-// FAST_HAS_CHILD_NODES_ARGS, and V8 only reads fast-call type descriptors.
+// SAFETY: each descriptor points at an immutable static argument array, and
+// V8 only reads fast-call type descriptors.
 unsafe impl Sync for StaticFastInfo {}
 
 static FAST_HAS_CHILD_NODES_INFO: StaticFastInfo =
@@ -4897,6 +4984,21 @@ struct StaticFastOverloads([v8::fast_api::CFunction; 1]);
 unsafe impl Sync for StaticFastOverloads {}
 static FAST_HAS_CHILD_NODES_OVERLOADS: StaticFastOverloads =
     StaticFastOverloads([FAST_HAS_CHILD_NODES]);
+
+static FAST_HAS_ATTRIBUTE_ARGS: [v8::fast_api::CTypeInfo; 3] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::SeqOneByteString.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_HAS_ATTRIBUTE_INFO: StaticFastInfo = StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+    v8::fast_api::Type::Bool.as_info(),
+    &FAST_HAS_ATTRIBUTE_ARGS,
+    v8::fast_api::Int64Representation::Number,
+));
+const FAST_HAS_ATTRIBUTE: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_attribute as _, &FAST_HAS_ATTRIBUTE_INFO.0);
+static FAST_HAS_ATTRIBUTE_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_ATTRIBUTE]);
 
 fn el_query_selector_all<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -7097,6 +7199,10 @@ fn ownership_callback<'s, 'i, F>(
 {
     #[cfg(test)]
     profile_native_entry(std::any::type_name::<F>());
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_since = fast_timing_start();
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_phases = [0; 6];
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     #[cfg(all(test, feature = "host-internals"))]
@@ -7108,6 +7214,8 @@ fn ownership_callback<'s, 'i, F>(
         args.this(),
         (0..args.length()).map(|index| args.get(index)),
     );
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 0);
     termination_checkpoint(scope, "method:pinned");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7118,6 +7226,8 @@ fn ownership_callback<'s, 'i, F>(
     }
     let reactions = custom_elements::reactions(scope);
     F::get()(scope, args, rv);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 1);
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7131,14 +7241,24 @@ fn ownership_callback<'s, 'i, F>(
         scope.reset();
     }
     mutation_observers::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 2);
     html_media::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 3);
     reactions.flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 4);
     termination_checkpoint(scope, "method:flushed");
     if scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return;
     }
     dom_ownership::reconcile_after_call(scope, &owners);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 5);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_finish(timing_phases);
     termination_checkpoint(scope, "method:reconciled");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7175,9 +7295,12 @@ where
     template
 }
 
-fn fast_has_child_nodes_template<'s, F>(
+fn fast_method_template<'s, F>(
     scope: &mut v8::PinScope<'s, '_>,
+    name: &str,
     _f: F,
+    overloads: &'static StaticFastOverloads,
+    args: *const v8::fast_api::CTypeInfo,
 ) -> v8::Local<'s, v8::FunctionTemplate>
 where
     F: v8::MapFnTo<v8::FunctionCallback>
@@ -7187,15 +7310,15 @@ where
             v8::ReturnValue<'a>,
         ),
 {
-    external_refs::record_raw(FAST_HAS_CHILD_NODES.address());
-    external_refs::record_raw(&FAST_HAS_CHILD_NODES_INFO.0 as *const _);
-    external_refs::record_raw(FAST_HAS_CHILD_NODES_ARGS.as_ptr());
-    external_refs::record_raw(FAST_HAS_CHILD_NODES_OVERLOADS.0.as_ptr());
+    external_refs::record_raw(overloads.0[0].address());
+    external_refs::record_raw(overloads.0[0].type_info() as *const _);
+    external_refs::record_raw(args);
+    external_refs::record_raw(overloads.0.as_ptr());
     let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, ownership_callback::<F>))
         .constructor_behavior(v8::ConstructorBehavior::Throw)
-        .length(0)
-        .build_fast(scope, &FAST_HAS_CHILD_NODES_OVERLOADS.0);
-    let name = v8::String::new(scope, "hasChildNodes").unwrap();
+        .length(method_arity(name))
+        .build_fast(scope, &overloads.0);
+    let name = v8::String::new(scope, name).unwrap();
     template.set_class_name(name);
     template.remove_prototype();
     template
@@ -7357,7 +7480,15 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "__attrSpecified", get_attr_specified);
     tmpl_method(scope, tmpl, "setAttributeNode", el_set_attribute_node);
     tmpl_method(scope, tmpl, "removeAttributeNode", el_remove_attribute_node);
-    tmpl_method(scope, tmpl, "hasAttribute", el_has_attribute);
+    let has_attribute = fast_method_template(
+        scope,
+        "hasAttribute",
+        el_has_attribute,
+        &FAST_HAS_ATTRIBUTE_OVERLOADS,
+        FAST_HAS_ATTRIBUTE_ARGS.as_ptr(),
+    );
+    let key = v8::String::new(scope, "hasAttribute").unwrap();
+    tmpl.set(key.into(), has_attribute.into());
     tmpl_method(scope, tmpl, "removeAttribute", el_remove_attribute);
     tmpl_method(scope, tmpl, "querySelector", el_query_selector);
     tmpl_method(scope, tmpl, "querySelectorAll", el_query_selector_all);
@@ -7367,7 +7498,13 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_method(scope, tmpl, "matches", el_matches);
     tmpl_method(scope, tmpl, "closest", el_closest);
     tmpl_method(scope, tmpl, "contains", el_contains);
-    let has_child_nodes = fast_has_child_nodes_template(scope, el_has_child_nodes);
+    let has_child_nodes = fast_method_template(
+        scope,
+        "hasChildNodes",
+        el_has_child_nodes,
+        &FAST_HAS_CHILD_NODES_OVERLOADS,
+        FAST_HAS_CHILD_NODES_ARGS.as_ptr(),
+    );
     let key = v8::String::new(scope, "hasChildNodes").unwrap();
     tmpl.set(key.into(), has_child_nodes.into());
     tmpl_method(scope, tmpl, "cloneNode", el_clone_node);
@@ -7695,6 +7832,59 @@ fn count_crossing() {
 thread_local! {
     static PROFILE_NATIVE_ENTRIES: std::cell::RefCell<Option<HashMap<String, usize>>> =
         const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+thread_local! {
+    static FAST_TIMING: std::cell::RefCell<Option<FastTiming>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+#[derive(Clone, Copy, Default)]
+struct FastTiming {
+    phases_ns: [u128; 6],
+    conversion_ns: u128,
+    calls: u64,
+    conversions: u64,
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_start() -> Option<std::time::Instant> {
+    FAST_TIMING.with(|timing| timing.borrow().as_ref().map(|_| std::time::Instant::now()))
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_mark(since: &mut Option<std::time::Instant>, phases: &mut [u128; 6], phase: usize) {
+    if let Some(start) = since.as_mut() {
+        let now = std::time::Instant::now();
+        phases[phase] = now.duration_since(*start).as_nanos();
+        *start = now;
+    }
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_finish(phases: [u128; 6]) {
+    FAST_TIMING.with(|timing| {
+        if let Some(timing) = timing.borrow_mut().as_mut() {
+            timing.calls += 1;
+            for (total, sample) in timing.phases_ns.iter_mut().zip(phases) {
+                *total += sample;
+            }
+        }
+    });
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_conversion(start: Option<std::time::Instant>) {
+    if let Some(start) = start {
+        FAST_TIMING.with(|timing| {
+            if let Some(timing) = timing.borrow_mut().as_mut() {
+                timing.conversions += 1;
+                timing.conversion_ns += start.elapsed().as_nanos();
+            }
+        });
+    }
 }
 
 #[cfg(test)]
