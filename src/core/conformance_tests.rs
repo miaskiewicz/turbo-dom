@@ -4,14 +4,14 @@
 //! runtime builds its DOM from):
 //! - html5lib-tests tree construction (`vendor/html5lib-tests/*.dat`): the same gate as
 //!   `test/conformance.test.mjs` (>= 99.5%, no crash, every miss involves `<select>`);
-//! - the Chrome 156 control `crates/turbo-dom/tests/fixtures/rtdom_core_chrome156.json`
+//! - the Chrome 158 control `crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json`
 //!   (`scripts/rtdom-core-chrome-control.mjs`): every document row's tree dump and
 //!   `document.compatMode`, every fragment row's dump in its context element.
 use super::*;
 use std::fmt::Write as _;
 
 const CHROME: &str =
-    include_str!("../../crates/turbo-dom/tests/fixtures/rtdom_core_chrome156.json");
+    include_str!("../../crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json");
 
 fn indent(depth: usize) -> String {
     format!("| {}", "  ".repeat(depth))
@@ -271,9 +271,9 @@ fn html5lib_tree_construction_through_node_and_soa() {
 }
 
 #[test]
-fn chrome156_documents_and_fragments() {
+fn chrome158_documents_and_fragments() {
     let fixture: serde_json::Value = serde_json::from_str(CHROME).unwrap();
-    assert!(fixture["chrome"].as_str().unwrap().starts_with("156."));
+    assert!(fixture["chrome"].as_str().unwrap().starts_with("158."));
     let (mut documents, mut fragments, mut quirks) = (0, 0, 0);
     let mut failures = Vec::new();
     for row in fixture["documents"].as_array().unwrap() {

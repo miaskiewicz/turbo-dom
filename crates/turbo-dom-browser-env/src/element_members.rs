@@ -193,7 +193,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Shared Element.matches selector-engine gaps: https://github.com/miaskiewicz/turbo-surf/issues/28"]
     fn webkit_matches_selector_full_grammar_matches_chrome156() {
         let (actual, control) = probe_against_control();
         assert_eq!(

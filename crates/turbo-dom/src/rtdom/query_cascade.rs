@@ -358,20 +358,19 @@ const AFTER_SCROLLBAR: &[&str] = &[
     "window-inactive",
 ];
 
-/// User-action pseudo-classes: what Chrome 156 allows after `::file-selector-button`,
+/// User-action pseudo-classes: what Chrome 158 allows after `::file-selector-button`,
 /// `::cue` and the other `::-webkit-*` pseudo-elements.
 const USER_ACTION: &[&str] = &["active", "focus", "focus-visible", "focus-within", "hover"];
 /// Pseudo-elements that are real elements: any non-structural pseudo-class may follow, and
 /// any pseudo-element but `::part()` / `::slotted()`.
 const ELEMENT_LIKE: &[&str] = &["details-content", "part", "picker"];
-/// The never-matching pseudo-classes Chrome 156 rejects after an [`ELEMENT_LIKE`] one.
+/// The never-matching pseudo-classes Chrome 158 rejects after an [`ELEMENT_LIKE`] one.
 const NOT_AFTER_ELEMENT_LIKE: &[&str] = &[
     "buffering",
     "current",
     "host",
     "muted",
     "paused",
-    "playing",
     "seeking",
     "stalled",
     "volume-locked",
@@ -391,12 +390,12 @@ const AFTER_SLOTTED: &[&str] = &[
 ];
 
 /// May pseudo-class `p` follow pseudo-element `element` (lowercase name; `functional`: it
-/// has an argument)? Chrome 156: `:is()` / `:where()` after all but `::column` and
-/// `::slotted()`; `::part()`, `::picker()` and `::details-content` any non-structural
+/// has an argument)? Chrome 158: `:is()` / `:where()` after all but `::column`;
+/// `::part()`, `::picker()` and `::details-content` any non-structural
 /// pseudo-class; the scrollbar pseudo-elements their states; the rest the short lists below.
 fn allowed_after_pseudo_element(element: &str, functional: bool, p: &Pseudo) -> bool {
     if matches!(p, Pseudo::Is(_) | Pseudo::Where(_)) {
-        return !matches!(element, "column" | "slotted");
+        return element != "column";
     }
     if ELEMENT_LIKE.contains(&element) {
         return after_element_like(p);
@@ -424,7 +423,7 @@ fn allowed_after_pseudo_element(element: &str, functional: bool, p: &Pseudo) -> 
     }
 }
 
-/// The pseudo-classes Chrome 156 allows after `::part()`, `::picker()` and
+/// The pseudo-classes Chrome 158 allows after `::part()`, `::picker()` and
 /// `::details-content`: every non-structural one.
 fn after_element_like(p: &Pseudo) -> bool {
     match p {
