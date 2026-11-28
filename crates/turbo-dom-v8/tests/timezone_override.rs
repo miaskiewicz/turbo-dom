@@ -27,7 +27,7 @@ fn snapshot(isolate: &mut v8::Isolate) -> String {
         const changed = new Date(d);
         changed.setHours(0);
         return [
-          d.getHours(), d.getTimezoneOffset(),
+          d.getHours(), d.getTimezoneOffset(), d.toString(),
           new Date(Date.parse(d.toISOString().slice(0, 19))).toISOString(),
           changed.toISOString(),
           new Intl.DateTimeFormat('en-US', {
@@ -60,15 +60,15 @@ fn zone_snapshot(zone: &str, barrier: Arc<Barrier>) -> String {
 }
 
 const AUCKLAND: &str = concat!(
-  "Pacific/Auckland|13|-780|2025-12-31T11:00:00.000Z|",
+  "Pacific/Auckland|13|-780|Thu Jan 01 2026 13:00:00 GMT+1300 (New Zealand Daylight Time)|2025-12-31T11:00:00.000Z|",
   "2025-12-31T11:00:00.000Z|1 PM GMT+13|12 AM|",
-  "12|-720|2026-06-30T12:00:00.000Z|",
+  "12|-720|Wed Jul 01 2026 12:00:00 GMT+1200 (New Zealand Standard Time)|2026-06-30T12:00:00.000Z|",
   "2026-06-30T12:00:00.000Z|12 PM GMT+12|12 AM"
 );
 const LOS_ANGELES: &str = concat!(
-  "America/Los_Angeles|16|480|2026-01-01T08:00:00.000Z|",
+  "America/Los_Angeles|16|480|Wed Dec 31 2025 16:00:00 GMT-0800 (Pacific Standard Time)|2026-01-01T08:00:00.000Z|",
   "2025-12-31T08:00:00.000Z|4 PM PST|12 AM|",
-  "17|420|2026-07-01T07:00:00.000Z|",
+  "17|420|Tue Jun 30 2026 17:00:00 GMT-0700 (Pacific Daylight Time)|2026-07-01T07:00:00.000Z|",
   "2026-06-30T07:00:00.000Z|5 PM PDT|12 AM"
 );
 
