@@ -22,7 +22,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 PINS_PATH = ROOT / "pins-158.json"
 DOWNLOAD = ROOT / ".download"
-OUTPUT = DOWNLOAD / "generated-158"
+OUTPUT = ROOT / "crate"
 PATCHES = ("rusty-v8-158.patch", "timezone-override-rusty-v8-158.patch")
 OWN_TESTS = (
     "interceptor_should_throw", "release_v8_teardown", "weak_teardown",
@@ -247,7 +247,9 @@ def main():
                 path.write_bytes(data)
             if args.update_pins:
                 PINS_PATH.write_text(json.dumps(pins, indent=2) + "\n")
-        elif args.output.exists():
+        else:
+            if not args.output.is_dir():
+                raise GenerationError("generated output directory is missing")
             actual = files(args.output)
             actual.pop("Cargo.lock", None)
             if actual != generated:

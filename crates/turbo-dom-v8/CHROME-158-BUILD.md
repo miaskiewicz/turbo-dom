@@ -25,7 +25,7 @@ python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
 python3 crates/turbo-dom-v8/scripts/generate_158.py --check
 ```
 
-The generated crate lives under gitignored `.download/generated-158/`. It
+The generated crate lives under gitignored `crate/`. It
 contains Rust bindings and tests, not native V8. Build a matching native SDK
 from the pinned Chrome revision plus the reviewed Deno and timezone patches.
 Apply both Rust binding patches to the **source-build checkout** as well as the
