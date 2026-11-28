@@ -45,7 +45,7 @@ async function main() {
       child.once('exit', code => reject(Error(`receiver exited ${code}: ${stderr}`)));
     });
     if (ready.host !== '127.0.0.1' || !Number.isInteger(ready.port)) throw Error('unexpected listener');
-    const flags = [`--ignore-certificate-errors-spki-list=${spki}`, '--proxy-server=127.0.0.1:9', '--proxy-bypass-list=127.0.0.1', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost', '--disable-background-networking'];
+    const flags = [`--ignore-certificate-errors-spki-list=${spki}`, '--proxy-server=127.0.0.1:9', '--proxy-bypass-list=127.0.0.1', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', '--disable-background-networking'];
     browser = await chromium.launch({ executablePath: chrome, headless: true, args: flags });
     const runtime = await (await browser.newBrowserCDPSession()).send('Browser.getVersion');
     verifyRuntime(pin, runtime);
