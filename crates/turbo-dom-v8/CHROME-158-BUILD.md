@@ -79,6 +79,8 @@ tests with six ignored, both with the ordinary installation path and with
 `TURBO_DOM_SNAPSHOT_PATH=1`. Their respective log SHA256 values are
 `fc247ae238ba19039640d8920cff2e21a526f7017230c3aa82c1606d4d916c55` and
 `0d91f68510e30976aac71d50996264cf6152522e5eddbbbfc93ed36f815dbf73`.
+The same suite with `TURBO_DOM_ATTACH_PATH=1` passed 905 tests with six ignored;
+its log SHA256 is `3eb7f8207b4a07aed52358928c8aee659d336c157408e0631336f7f8c657e46d`.
 In this fork `simdutf` is a deprecated compatibility feature with no feature
 gating: simdutf is always built in. The two independently built C++ archives
 have identical hashes; the generated Rust bindings have distinct recorded
