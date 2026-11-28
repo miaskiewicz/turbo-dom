@@ -107,6 +107,11 @@ temporary `python` link to `python3` was needed for GN. V8 compilation and
 runtime tests with this compiler remain unverified. Preserve the pinned upstream
 archives and use the explicit native-libclang GN options when investigating;
 do not relabel the x86-64 binaries as arm64 artifacts.
+The `rusty_v8` Ninja graph subsequently passed a no-execution dry run of 2,476
+steps after installing `llvm-22` and `libclang-rt-22-dev` and linking GN's
+expected `lib/clang/22/lib/aarch64-unknown-linux-gnu/libclang_rt.builtins.a`
+to Debian's native `lib/linux/libclang_rt.builtins-aarch64.a`. This verifies
+dependency paths only; it does not execute the compiler or validate the SDK.
 The standalone release tests `chrome_158_identity`, `task_callbacks`, and
 `timezone_override` passed against that exact archive and binding with
 `cargo test --offline --release -j1` (four tests total).
