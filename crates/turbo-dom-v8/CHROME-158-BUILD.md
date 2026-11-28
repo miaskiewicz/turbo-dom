@@ -90,6 +90,18 @@ on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
 is substituted. The standalone V8 DEPS ICU commit differs from Chromium's
 top-level ICU override, so Date/Intl parity still needs the actual Chrome
 oracle controls.
+
+Linux arm64 preparation on 2026-11-28 found that the pinned V8 DEPS Rust and
+libclang packages resolve to Linux x86-64, including an x86-64 `libclang.so`.
+For a native arm64 investigation, Clang 22.1.8, libclang and matching Python
+bindings were installed from LLVM's signed Debian repository in an isolated
+container. V8's `clang_bootstrap.bootstrap_native` loaded
+`/usr/lib/llvm-22/lib/libclang.so` with bindings from
+`/usr/lib/python3/dist-packages`, and `clang.cindex.Index.create()` succeeded.
+This is a bootstrap check only: GN arguments, V8 compilation and runtime
+tests with this compiler remain unverified. Preserve the pinned upstream
+archives and use the explicit native-libclang GN options when investigating;
+do not relabel the x86-64 binaries as arm64 artifacts.
 The standalone release tests `chrome_158_identity`, `task_callbacks`, and
 `timezone_override` passed against that exact archive and binding with
 `cargo test --offline --release -j1` (four tests total).
