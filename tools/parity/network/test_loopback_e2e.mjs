@@ -38,7 +38,7 @@ test('trusted h2 round trip preserves wire settings and redacts sensitive header
   const req = client.request({ ':path': '/parity', 'authorization': 'secret' });
   req.on('error', () => {}); req.resume(); req.end();
   await once(req, 'end'); client.close();
-  assert.equal((await run.exited).code, 0);
+  assert.equal((await run.exited).code, 0, readFileSync(run.out, 'utf8'));
   const result = JSON.parse(readFileSync(run.out));
   assert.equal(result.ok, true); assert.ok(result.client_hello_hex.startsWith('01'));
   assert.ok(result.h2_frames.some(f => f.type === 4 && Array.isArray(f.settings)));

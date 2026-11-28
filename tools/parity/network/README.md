@@ -58,7 +58,7 @@ these observations do not pin them for future runs. No dependency was installed.
 The parser and localhost Node HTTP/2 client tests passed 8/8, including trusted
 TLS, rejection of an untrusted certificate and non-h2 ALPN, timeout, malformed
 fragmented input, no overwrite and a dangling symlink. The retained local log
-`.evidence/chrome158/network-loopback-selftest/e2e-header-update.log` has SHA256
-`b60f95eae6bcea8ff5e5f274ab06fc86d5e34fd9303be7b198b54429a2ef6e94`.
+`.evidence/chrome158/network-loopback-selftest/e2e-flush-final.log` has SHA256
+`4923a0b90c74aab70e3b6e233dd6ba838067a381393eca8b2549242396b8a8f0`.
 Initial failure logs are retained separately. These are receiver tests, not a
 Chrome or downstream transport capture or parity result.

@@ -105,7 +105,9 @@ async function main() {
     if (hash(readFileSync(new URL(import.meta.url))) !== sourceHash) return fail('collector source changed');
     finished = true;
     const receipt = { schema: 1, ok: true, transport: 'loopback-tls-h2', timestamp_utc: new Date().toISOString(), collector_sha256: sourceHash, node_version: process.version, openssl_version: process.versions.openssl, certificate_der_sha256: hash(certificate.raw), certificate_spki_sha256: hash(certificate.publicKey.export({ type: 'spki', format: 'der' })), client_hello_hex: hello.toString('hex'), h2_frames: frames.frames, decoded_headers: headers, note: 'Decoded headers are redacted; compressed HEADERS payloads are not recorded.' };
-    writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n'); close();
+    writeFileSync(output, JSON.stringify(receipt, null, 2) + '\n');
+    // Give TLS/proxy buffers time to reach the client before destroying sockets.
+    clearTimeout(timer); [front, secure, h2].forEach(stop); timer = setTimeout(close, 1000);
   };
   try {
     h2 = http2.createServer();
