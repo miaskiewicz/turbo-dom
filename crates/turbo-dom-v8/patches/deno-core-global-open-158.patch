@@ -1,0 +1,244 @@
+diff --git a/error.rs b/error.rs
+--- a/error.rs
++++ b/error.rs
+@@ -403,7 +403,7 @@
+     .borrow()
+     .clone()
+     .expect("Custom error builder must be set");
+-  let cb = cb.open(tc_scope);
++  let cb = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { cb.open(tc_scope) };
+   let this = v8::undefined(tc_scope).into();
+   let class = v8::String::new(tc_scope, &error.get_class()).unwrap();
+   let message = v8::String::new(tc_scope, &error.get_message()).unwrap();
+@@ -1040,7 +1040,7 @@
+     let js_format_exception_cb =
+       exception_state.js_format_exception_cb.borrow().clone();
+     if let Some(format_exception_cb) = js_format_exception_cb {
+-      let format_exception_cb = format_exception_cb.open(scope);
++      let format_exception_cb = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { format_exception_cb.open(scope) };
+       let this = v8::undefined(scope).into();
+       let formatted = format_exception_cb.call(scope, this, &[exception]);
+       if let Some(formatted) = formatted
+diff --git a/modules/map/dynamic.rs b/modules/map/dynamic.rs
+--- a/modules/map/dynamic.rs
++++ b/modules/map/dynamic.rs
+@@ -98,7 +98,7 @@
+         }
+ 
+         // No pending TLA, safe to resolve immediately
+-        let resolver = resolver_handle.open(scope);
++        let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+         let module_namespace = module.get_module_namespace();
+         resolver.resolve(scope, module_namespace).unwrap();
+ 
+@@ -115,7 +115,7 @@
+     {
+       match self.lazy_load_esm_module(scope, module_specifier.as_str()) {
+         Ok(module_ns) => {
+-          let resolver = resolver_handle.open(scope);
++          let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+           let module_ns_local = v8::Local::new(scope, module_ns);
+           resolver.resolve(scope, module_ns_local).unwrap();
+           return false;
+@@ -123,7 +123,7 @@
+         Err(e) => {
+           let exception = e.to_v8_error(scope);
+           let exception_local = v8::Local::new(scope, exception);
+-          let resolver = resolver_handle.open(scope);
++          let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+           resolver.reject(scope, exception_local).unwrap();
+           return false;
+         }
+@@ -146,7 +146,7 @@
+         .lazy_load_synthetic_esm_module(scope, module_specifier.as_str())
+       {
+         Ok(module_ns) => {
+-          let resolver = resolver_handle.open(scope);
++          let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+           let module_ns_local = v8::Local::new(scope, module_ns);
+           resolver.resolve(scope, module_ns_local).unwrap();
+           return false;
+@@ -154,7 +154,7 @@
+         Err(e) => {
+           let exception = e.to_v8_error(scope);
+           let exception_local = v8::Local::new(scope, exception);
+-          let resolver = resolver_handle.open(scope);
++          let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+           resolver.reject(scope, exception_local).unwrap();
+           return false;
+         }
+@@ -210,7 +210,7 @@
+     let module_handle = self.get_handle(id).expect("ModuleInfo not found");
+ 
+     let status = {
+-      let module = module_handle.open(scope);
++      let module = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { module_handle.open(scope) };
+       module.get_status()
+     };
+ 
+@@ -306,7 +306,7 @@
+     let mut resolved_any = false;
+     let mut still_pending = vec![];
+     for eval in pending {
+-      let promise = eval.promise.open(scope);
++      let promise = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { eval.promise.open(scope) };
+       match promise.state() {
+         v8::PromiseState::Pending => {
+           still_pending.push(eval);
+@@ -341,7 +341,7 @@
+       let module_namespace = module.get_module_namespace();
+ 
+       for resolver_handle in waiters {
+-        let resolver = resolver_handle.open(scope);
++        let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+         resolver.resolve(scope, module_namespace).unwrap();
+       }
+       if !JsRealm::state_from_scope(scope).has_tick_scheduled() {
+@@ -361,7 +361,7 @@
+     if let Some(waiters) = waiters {
+       let exception = v8::Local::new(scope, exception);
+       for resolver_handle in waiters {
+-        let resolver = resolver_handle.open(scope);
++        let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+         resolver.reject(scope, exception).unwrap();
+       }
+       if !JsRealm::state_from_scope(scope).has_tick_scheduled() {
+@@ -382,7 +382,7 @@
+       .remove(&id)
+       .expect("Invalid dynamic import id")
+       .resolver;
+-    let resolver = resolver_handle.open(scope);
++    let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+ 
+     let exception = v8::Local::new(scope, exception);
+     resolver.reject(scope, exception).unwrap();
+@@ -403,7 +403,7 @@
+       .remove(&id)
+       .expect("Invalid dynamic import id")
+       .resolver;
+-    let resolver = resolver_handle.open(scope);
++    let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(scope) };
+ 
+     let module = self
+       .data
+@@ -627,7 +627,7 @@
+                     .remove(&dyn_import_id)
+                     .expect("Invalid dynamic import id")
+                     .resolver;
+-                  let resolver = resolver_handle.open(tc_scope);
++                  let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { resolver_handle.open(tc_scope) };
+                   resolver.resolve(tc_scope, module_namespace).unwrap();
+                   tc_scope.perform_microtask_checkpoint();
+                 }
+@@ -675,7 +675,7 @@
+                 let source = data.sources.get(&key).expect("Source had to have been inserted successfully, or recursion would error.");
+                 v8::Local::new(scope, source).into()
+               };
+-              let resolver = state.resolver.open(scope);
++              let resolver = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { state.resolver.open(scope) };
+               resolver.resolve(scope, source).unwrap();
+             }
+           }
+diff --git a/modules/map.rs b/modules/map.rs
+--- a/modules/map.rs
++++ b/modules/map.rs
+@@ -1746,7 +1746,7 @@
+       .get_handle(module_id)
+       .expect("ModuleInfo not found");
+ 
+-    let module = module_handle.open(scope);
++    let module = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { module_handle.open(scope) };
+ 
+     if module.get_status() == v8::ModuleStatus::Errored {
+       let exception = module.get_exception();
+diff --git a/ops_builtin_v8.rs b/ops_builtin_v8.rs
+--- a/ops_builtin_v8.rs
++++ b/ops_builtin_v8.rs
+@@ -1449,8 +1449,7 @@
+ 
+   let undefined = v8::undefined(scope);
+   let rid = serde_v8::to_v8(scope, streaming_rid).unwrap();
+-  cb_handle
+-    .open(scope)
++  /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { cb_handle.open(scope) }
+     .call(scope, undefined.into(), &[arg, rid]);
+ }
+ 
+diff --git a/runtime/jsrealm.rs b/runtime/jsrealm.rs
+--- a/runtime/jsrealm.rs
++++ b/runtime/jsrealm.rs
+@@ -359,7 +359,7 @@
+     std::mem::take(&mut *state.js_wasm_streaming_cb.borrow_mut());
+ 
+     {
+-      let ctx = self.context().open(scope);
++      let ctx = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { self.context().open(scope) };
+       // SAFETY: Clear all embedder data
+       unsafe {
+         let ctx_state =
+diff --git a/runtime/jsruntime.rs b/runtime/jsruntime.rs
+--- a/runtime/jsruntime.rs
++++ b/runtime/jsruntime.rs
+@@ -2303,7 +2303,7 @@
+   ) -> impl Future<Output = Result<v8::Global<v8::Value>, Box<JsError>>> + use<>
+   {
+     v8::tc_scope!(let scope, scope);
+-    let cb = function.open(scope);
++    let cb = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { function.open(scope) };
+     let this = v8::undefined(scope).into();
+     let promise = if args.is_empty() {
+       cb.call(scope, this, &[])
+@@ -3804,7 +3804,7 @@
+     let run_immediate_callbacks_cb =
+       context_state.run_immediate_callbacks_cb.borrow();
+     let run_immediate_callbacks_cb =
+-      run_immediate_callbacks_cb.as_ref().unwrap().open(tc_scope);
++      /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { run_immediate_callbacks_cb.as_ref().unwrap().open(tc_scope) };
+ 
+     run_immediate_callbacks_cb.call(tc_scope, undefined, &[]);
+ 
+@@ -3874,7 +3874,7 @@
+     v8::tc_scope!(let tc_scope, scope);
+ 
+     let process_timers_cb = context_state.js_process_timers_cb.borrow();
+-    let process_timers_fn = process_timers_cb.as_ref().unwrap().open(tc_scope);
++    let process_timers_fn = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { process_timers_cb.as_ref().unwrap().open(tc_scope) };
+     let now_val = v8::Number::new(tc_scope, now);
+     let undefined: v8::Local<v8::Value> = v8::undefined(tc_scope).into();
+ 
+@@ -3985,7 +3985,7 @@
+     v8::tc_scope!(let tc_scope, scope);
+ 
+     let tick_cb = context_state.js_event_loop_tick_cb.borrow();
+-    let tick_fn = tick_cb.as_ref().unwrap().open(tc_scope);
++    let tick_fn = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { tick_cb.as_ref().unwrap().open(tc_scope) };
+     tick_fn.call(tc_scope, undefined, args.as_slice());
+ 
+     if let Some(exception) = tc_scope.exception() {
+@@ -4017,7 +4017,7 @@
+         .borrow()
+         .as_ref()
+       {
+-        let function = handler.open(scope);
++        let function = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { handler.open(scope) };
+         let args = [
+           v8::Local::new(scope, promise).into(),
+           v8::Local::new(scope, result),
+@@ -4063,7 +4063,7 @@
+ 
+     let handle_rejections_cb = context_state.js_handle_rejections_cb.borrow();
+     let handle_rejections_fn =
+-      handle_rejections_cb.as_ref().unwrap().open(tc_scope);
++      /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { handle_rejections_cb.as_ref().unwrap().open(tc_scope) };
+     let undefined: v8::Local<v8::Value> = v8::undefined(tc_scope).into();
+     handle_rejections_fn.call(tc_scope, undefined, args.as_slice());
+ 
+@@ -4110,7 +4110,7 @@
+     v8::tc_scope!(let tc_scope, scope);
+ 
+     let drain_cb = context_state.js_drain_next_tick_and_macrotasks_cb.borrow();
+-    let drain_fn = drain_cb.as_ref().unwrap().open(tc_scope);
++    let drain_fn = /* SAFETY: the rooted handle stays alive during this call; the scope borrows its live isolate on this thread. */ unsafe { drain_cb.as_ref().unwrap().open(tc_scope) };
+     drain_fn.call(tc_scope, undefined, &[]);
+ 
+     if let Some(exception) = tc_scope.exception() {
