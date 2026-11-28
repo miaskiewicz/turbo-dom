@@ -60,7 +60,7 @@ for the chromePath / playwright-core resolution. Then record with:
 CHROME_EXECUTABLE=/path/to/reviewed/chrome scripts/agent/record-chrome-control.sh my-new-probe crates/turbo-dom/tests/fixtures/my_new_probe_chrome158.json
 ```
 
-The wrapper requires a fresh output path, verifies the exact version and executable SHA256 in `scripts/agent/chrome-oracle-pin.json`, and biome-formats the probe first. Update that pin only after reviewing a new Stable release. See [CHROME-UPDATE-ORACLE.md](CHROME-UPDATE-ORACLE.md) for the full source, binary, runtime and parity process.
+The wrapper requires a fresh output path, verifies the exact version and executable SHA256 in `scripts/agent/chrome-oracle-pin.json`, and biome-formats the probe first. Set `BIOME_BIN` to a reviewed formatter executable when it is not installed in this worktree; the wrapper fails on a missing formatter. Update the Chrome pin only after reviewing a new Stable release. See [CHROME-UPDATE-ORACLE.md](CHROME-UPDATE-ORACLE.md) for the full source, binary, runtime and parity process.
 
 ## Coverage floors (ci.yml, blocking)
 

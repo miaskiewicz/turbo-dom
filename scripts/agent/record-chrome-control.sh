@@ -48,11 +48,11 @@ actual_sha="$(shasum -a 256 "$chrome" | cut -d ' ' -f 1)"
 
 cd "$REPO"
 
-# Biome-format the probe first. Only touches the one file so unrelated
-# formatting drift does not sneak in.
-if command -v npx >/dev/null 2>&1 && [ -f node_modules/@biomejs/biome/package.json ]; then
-  npx --no-install biome format --write "$probe" >/dev/null || true
-fi
+# Biome-format the probe first. A missing or failing formatter must block a
+# recording, otherwise its documented source hash may describe unreviewed text.
+biome="${BIOME_BIN:-$REPO/node_modules/.bin/biome}"
+[ -x "$biome" ] || die "set BIOME_BIN to an installed Biome formatter"
+"$biome" format --write "$probe" >/dev/null
 
 args=(--chrome "$chrome" --out "$out")
 
