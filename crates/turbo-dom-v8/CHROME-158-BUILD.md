@@ -67,8 +67,12 @@ script verifies immutable tree, patch, ICU, and C++ binding hashes.
 
 The macOS arm64 default and `simdutf` SDKs have recorded successful builds
 and fork runtime gates. Verify the latter with `--mac-sdk-variant simdutf`
-and its own GN output directory. Its 55 fork tests passed; consumer and
-browser-env gates for that exact variant remain separate. Linux x64/arm64 and Windows x64 require their own
+and its own GN output directory. Its 55 fork tests passed. The browser-env
+library suite also passed against that exact archive and binding with
+`cargo +stable test -p turbo-dom-browser-env --lib --features v8/simdutf -j 1`:
+853 passed, six ignored; log SHA256
+`8acbb6884b750533b02a28112f3bec3033abee227303b21bd2c675fe198244f3`.
+Downstream consumer gates remain separate. Linux x64/arm64 and Windows x64 require their own
 source builds, generated bindings, runtime identity, fork suite, and
 browser-env gates. The CI matrix now attempts those source builds and fails
 on missing toolchains or mismatched artifacts; no 150 or upstream prebuilt SDK
