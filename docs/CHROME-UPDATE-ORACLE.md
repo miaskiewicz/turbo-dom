@@ -11,6 +11,8 @@ Use this process for every Chrome baseline change. Keep each historical control 
 
 For the 2026-11-27 mac-arm64 selection: the [desktop Stable announcement](https://chromereleases.googleblog.com/2026/11/stable-channel-update-for-desktop_01734282054.html) lists 158.0.8127.88/.89 for Mac; [Chrome for Testing Stable](https://googlechromelabs.github.io/chrome-for-testing/) supplies 158.0.8127.88 for mac-arm64. Its [immutable DEPS](https://chromium.googlesource.com/chromium/src/+/refs/tags/158.0.8127.88/DEPS) pins V8 `b601a2347f005e8bfadd32f285df97ffba5cf1bd`, whose [version header](https://chromium.googlesource.com/v8/v8/+/b601a2347f005e8bfadd32f285df97ffba5cf1bd/include/v8-version.h) says 15.8.62.31. The mac-arm64 ZIP SHA256 is `6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6`; executable SHA256 is `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`. Reverify the channel at the next roll.
 
+Rechecked the official desktop announcement and Chrome for Testing Stable page on 2026-11-28 06:00 UTC: mac-arm64 Stable still resolves to 158.0.8127.88. ChromeOS 158.0.8127.98 and 159 prerelease channels are separate selections.
+
 ## 2. Preserve baseline and run old assertions first
 
 Record the source commit, engine runtime version, old control filenames and hashes, probe source hashes, test inventory and gate limits before editing. Run the upgraded engine against unchanged assertions. Save raw output and classify every failure before recording a replacement control. The Chrome 158 fork's source of truth is `crates/turbo-dom-v8/pins-158.json`, its patches and `scripts/prepare_158_native.py` / `scripts/generate_158.py`; historical `pins.json` retains the 150 control. Never relabel an old archive or binding.
