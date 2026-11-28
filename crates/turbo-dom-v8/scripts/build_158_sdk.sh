@@ -21,6 +21,17 @@ fi
 git clone https://github.com/denoland/rusty_v8.git "$source_dir"
 git -C "$source_dir" checkout --detach "$source_commit"
 git -C "$source_dir" submodule update --init --recursive
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*)
+    # Upstream excludes this submodule from recursive checkout on Windows.
+    win_archive=$(mktemp "${TMPDIR:-/tmp}/turbo-v8-win.XXXXXXXX")
+    curl -fL 'https://chromium.googlesource.com/chromium/src/tools/win/+archive/d72db9e3040567a7589e00c0ad7ddf25c3b070bc.tar.gz' -o "$win_archive"
+    python3 -c 'import hashlib,sys; assert hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest() == "d5d8ce3f481d7ce40b4c6e6746b3a8f87480a3d855ca43f95978f64aa18bbe52"' "$win_archive"
+    mkdir -p "$source_dir/tools/win"
+    tar -xzf "$win_archive" -C "$source_dir/tools/win"
+    rm -f "$win_archive"
+    ;;
+esac
 python3 "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir"
 
 features=()
