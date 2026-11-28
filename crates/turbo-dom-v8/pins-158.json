@@ -1,0 +1,62 @@
+{
+  "package": "turbo-dom-v8",
+  "version": "158.0.0",
+  "rust_version": "1.91",
+  "repository": "https://github.com/miaskiewicz/turbo-dom",
+  "description": "turbo-dom fork of unpublished rusty_v8 158.0.0 source with Chrome Stable V8 15.8.62.31 and native browser embedding hooks",
+  "upstream_version": "158.0.0",
+  "source": {
+    "commit": "548adfd54db42c670e0f3fd42211c3af109c0a73",
+    "repository": "https://github.com/denoland/rusty_v8",
+    "archive": "rusty_v8-548adfd54db42c670e0f3fd42211c3af109c0a73.tar.gz",
+    "url": "https://api.github.com/repos/denoland/rusty_v8/tarball/548adfd54db42c670e0f3fd42211c3af109c0a73",
+    "sha256": "cfb0ebbc4192c1a49b2130896c17522ac4444353607d653f80b4d6faf50b7d63",
+    "prefix": "denoland-rusty_v8-548adfd",
+    "included_directories": [
+      "src",
+      "gen",
+      "tools",
+      "tests",
+      "benches",
+      "examples"
+    ],
+    "extracted_files": 162,
+    "extracted_tree_sha256": "2bded74b2b5641d0fef1a24f92adfe75702308540c39530c412d4121ae637b63"
+  },
+  "v8": {
+    "chrome_version": "158.0.8127.88",
+    "chrome_revision": "b601a2347f005e8bfadd32f285df97ffba5cf1bd",
+    "version": "15.8.62.31",
+    "deno_submodule_revision": "297f7771e10071f09a77a53b3d1955957e4ceca5",
+    "deno_patch_commits": [
+      "00cfcc27d8187148394ae67122188fc404594241",
+      "12b2b6497e7a65de3611f0236f600c3e671002b0",
+      "380243c5a0843935595ecd25f678fdf98bf23632",
+      "297f7771e10071f09a77a53b3d1955957e4ceca5"
+    ],
+    "rebased_deno_revision": "aa99174649f6e5297ed5caed9c13fcbd39be2122",
+    "timezone_patch": "timezone-override-v8-158.patch",
+    "timezone_patch_sha256": "067ff29be3dc09efb99c28643d3d156ae71d8f91f2005b006ede12ad16e7cd9c",
+    "patched_revision": "3e75a277554f2ec4a0a045aafe8d14afe6127709",
+    "clt_build_patch": "clt-mac-build.patch",
+    "clt_build_patch_sha256": "8573e31048485b50cbf62c2740a8d837b3e9fffd25887953f9679f89af871a44"
+  },
+  "patches": {
+    "rusty-v8-158.patch": "7faa9d64e2a93d863d97baf0fd5643b497da4e3e96188b8bb2a9f9ab4d5b8bf1",
+    "timezone-override-rusty-v8-158.patch": "508068c81476d7c58382dd1f727695eb3691e750dd763573ade0133c217452a0"
+  },
+  "generated": {
+    "files": 169,
+    "tree_sha256": "b894d30a09cbab3cffa6d8c9438f3437298f5ddcf859ee2ed1a4d76ef6133e24",
+    "key_files": {
+      "Cargo.toml": "6ed997b05b31a09800598d60d08a87baf00df8470516a327602679d4978c4366",
+      "build.rs": "a254b8d9d20c41dba8f1ec83c8d1e057c3279d8102780b2b73c622cbb061cd69",
+      "src/lib.rs": "6fa7c176a41460f38e5ea65247050a18edfa24a63727645e938fd16284c89697",
+      "src/function.rs": "9c65ac518c6b540cc6b2bd0610a089ab9402cce3eedd5d53be166442b7ef07d3",
+      "src/isolate.rs": "62fae05f485a79b8530030071caa006f74d8e9f8fceb2d02dbddf91ee7815107",
+      "src/binding.cc": "ca2d150b3ef9ab3fd79a3a889b48771f96a2eaa8f2f56484a276564d4ff85c78",
+      "tests/timezone_override.rs": "0d722d7fe9ad6c4a31263886dd774510c3fb33ee6b5c61eeeec8990766ea71a9",
+      "LICENSE": "1c6356fb751d45f0c53093ebf8a7f5e580e802f51999178e19d60f3ec39e147d"
+    }
+  }
+}

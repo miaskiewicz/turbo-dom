@@ -1,0 +1,772 @@
+diff --git a/src/function.rs b/src/function.rs
+index e9143a8..24df2c1 100644
+--- a/src/function.rs
++++ b/src/function.rs
+@@ -109,9 +109,20 @@ unsafe extern "C" {
+   fn v8__PropertyCallbackInfo__GetReturnValue(
+     this: *const RawPropertyCallbackInfo,
+   ) -> usize;
+-  fn v8__PropertyCallbackInfo__ShouldThrowOnError(
+-    this: *const RawPropertyCallbackInfo,
+-  ) -> bool;
++  // V8's inline PropertyCallbackInfo<T>::ShouldThrowOnError() is constant
++  // false unless T is void or Boolean, so the prebuilt binding.cc wrapper
++  // (instantiated for Value) can never report the caller's mode. The mode is
++  // read from the callback frame instead and V8's exported helper resolves
++  // the inferred case.
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v88internal18ShouldThrowOnErrorEPNS0_7IsolateE"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?ShouldThrowOnError@internal@v8@@YA_NPEAVIsolate@12@@Z"
++  )]
++  fn v8__internal__ShouldThrowOnError(isolate: *mut RealIsolate) -> bool;
+ 
+   fn v8__ReturnValue__Value__Set(
+     this: *mut RawReturnValue,
+@@ -460,15 +471,46 @@ impl<'s> FunctionCallbackArguments<'s> {
+   }
+ }
+ 
++/// Mirrors V8's `PropertyCallbackInfo<T>::HasShouldThrowOnError()`: only
++/// setter/definer/deleter callbacks (`void` or `Boolean` results) carry the
++/// optional should-throw slot after the holder.
++pub(crate) trait PropertyCallbackResult {
++  const HAS_SHOULD_THROW_ON_ERROR: bool;
++}
++impl PropertyCallbackResult for () {
++  const HAS_SHOULD_THROW_ON_ERROR: bool = true;
++}
++impl PropertyCallbackResult for Boolean {
++  const HAS_SHOULD_THROW_ON_ERROR: bool = true;
++}
++impl PropertyCallbackResult for Value {
++  const HAS_SHOULD_THROW_ON_ERROR: bool = false;
++}
++impl PropertyCallbackResult for Integer {
++  const HAS_SHOULD_THROW_ON_ERROR: bool = false;
++}
++impl PropertyCallbackResult for Array {
++  const HAS_SHOULD_THROW_ON_ERROR: bool = false;
++}
++
++// v8::internal::Internals::{kDontThrow, kInferShouldThrowMode} as Smis.
++const SMI_SHIFT: u32 = if cfg!(feature = "v8_enable_pointer_compression") {
++  1
++} else {
++  32
++};
++const DONT_THROW_SMI: usize = 0;
++const INFER_SHOULD_THROW_MODE_SMI: usize = 2 << SMI_SHIFT;
++
+ #[derive(Debug)]
+-pub struct PropertyCallbackArguments<'s>(&'s RawPropertyCallbackInfo);
++pub struct PropertyCallbackArguments<'s>(&'s RawPropertyCallbackInfo, bool);
+ 
+ impl<'s> PropertyCallbackArguments<'s> {
+   #[inline(always)]
+-  pub(crate) fn from_property_callback_info<T>(
++  pub(crate) fn from_property_callback_info<T: PropertyCallbackResult>(
+     info: &'s PropertyCallbackInfo<T>,
+   ) -> Self {
+-    Self(&info.0)
++    Self(&info.0, T::HAS_SHOULD_THROW_ON_ERROR)
+   }
+ 
+   /// Returns the object in the prototype chain of the receiver that has the
+@@ -498,10 +540,26 @@ impl<'s> PropertyCallbackArguments<'s> {
+   /// occurs. Usually, `true` corresponds to `'use strict'`.
+   ///
+   /// Always `false` when intercepting `Reflect.set()` independent of the
+-  /// language mode.
++  /// language mode, and for callbacks other than setters, definers and
++  /// deleters.
+   #[inline(always)]
+   pub fn should_throw_on_error(&self) -> bool {
+-    unsafe { v8__PropertyCallbackInfo__ShouldThrowOnError(self.0) }
++    if !self.1 {
++      return false;
++    }
++    // SAFETY: setter/definer/deleter frames store the should-throw Smi in the
++    // slot immediately after the holder (kShouldThrowOnErrorIndex ==
++    // kHolderIndex + 1), and the holder accessor returns that holder slot.
++    unsafe {
++      let holder = v8__PropertyCallbackInfo__Holder(self.0) as *const usize;
++      match *holder.add(1) {
++        DONT_THROW_SMI => false,
++        INFER_SHOULD_THROW_MODE_SMI => v8__internal__ShouldThrowOnError(
++          v8__PropertyCallbackInfo__GetIsolate(self.0),
++        ),
++        _ => true,
++      }
++    }
+   }
+ }
+ 
+@@ -1158,3 +1216,88 @@ impl Function {
+     code_cache
+   }
+ }
++
++/// Native V8 security check for access from another context.
++/// Handles belong to this callback's scope, never the interrupted caller's scope.
++pub type AccessCheckCallback = unsafe extern "C" fn(
++  SealedLocal<Context>,
++  SealedLocal<Object>,
++  SealedLocal<Value>,
++) -> bool;
++
++impl<F> MapFnFrom<F> for AccessCheckCallback
++where
++  F: UnitType
++    + for<'s, 'i> Fn(
++      &mut PinScope<'s, 'i>,
++      Local<'s, Context>,
++      Local<'s, Object>,
++      Local<'s, Value>,
++    ) -> bool,
++{
++  fn mapping() -> Self {
++    let f = |context: SealedLocal<Context>,
++             object: SealedLocal<Object>,
++             data: SealedLocal<Value>| {
++      // V8 supplies a live accessing context and nonempty embedder data.
++      let context = unsafe { Local::from_non_null(context.0) };
++      let scope = std::pin::pin!(unsafe { CallbackScope::new(context) });
++      let mut scope = scope.init();
++      let object = unsafe { scope.unseal(object) };
++      let data = unsafe { scope.unseal(data) };
++      (F::get())(&mut scope, context, object, data)
++    };
++    f.to_c_fn()
++  }
++}
++
++/// Operation rejected by a native V8 object access check.
++#[repr(C)]
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum AccessType {
++  Get,
++  Set,
++  Has,
++  Delete,
++  Keys,
++}
++
++/// Native callback customizing the exception after an object access check fails.
++pub type FailedAccessCheckCallback =
++  unsafe extern "C" fn(SealedLocal<Object>, AccessType, SealedLocal<Value>);
++
++impl<F> MapFnFrom<F> for FailedAccessCheckCallback
++where
++  F: UnitType
++    + for<'s, 'i> Fn(
++      &mut PinScope<'s, 'i>,
++      Local<'s, Object>,
++      AccessType,
++      Local<'s, Value>,
++    ),
++{
++  fn mapping() -> Self {
++    let f = |object: SealedLocal<Object>,
++             kind: AccessType,
++             data: SealedLocal<Value>| {
++      unsafe extern "C" {
++        fn v8__Isolate__GetCurrent() -> *mut crate::isolate::RealIsolate;
++        fn v8__Isolate__GetCurrentContext(
++          isolate: *mut crate::isolate::RealIsolate,
++        ) -> *const Context;
++      }
++      // V8 invokes this callback with a live current context and handle scope.
++      let context = unsafe {
++        Local::from_raw_unchecked(v8__Isolate__GetCurrentContext(
++          v8__Isolate__GetCurrent(),
++        ))
++      };
++      let scope = std::pin::pin!(unsafe { CallbackScope::new(context) });
++      let mut scope = scope.init();
++      let object = unsafe { scope.unseal(object) };
++      let data = unsafe { scope.unseal(data) };
++      (F::get())(&mut scope, object, kind, data);
++    };
++    f.to_c_fn()
++  }
++}
+diff --git a/src/isolate.rs b/src/isolate.rs
+index 53273d5..053e1c8 100644
+--- a/src/isolate.rs
++++ b/src/isolate.rs
+@@ -3,6 +3,7 @@ use crate::Array;
+ use crate::CallbackScope;
+ use crate::Context;
+ use crate::Data;
++use crate::FailedAccessCheckCallback;
+ use crate::FixedArray;
+ use crate::Function;
+ use crate::FunctionCodeHandling;
+@@ -576,6 +577,17 @@ pub type GcCallbackWithData = unsafe extern "C" fn(
+ pub type InterruptCallback =
+   unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr, data: *mut c_void);
+ 
++/// Called when the outermost V8 script invocation returns. This is not an
++/// embedder task boundary and does not imply that microtasks have run.
++pub type CallCompletedCallback =
++  unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr);
++
++/// Called after a checkpoint of the isolate's default microtask queue, even
++/// when that queue was empty. The `data` pointer must remain valid until the
++/// callback is removed or the isolate is disposed. The callback must not unwind.
++pub type MicrotasksCompletedCallback =
++  unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr, data: *mut c_void);
++
+ pub type NearHeapLimitCallback = unsafe extern "C" fn(
+   data: *mut c_void,
+   current_heap_limit: usize,
+@@ -738,6 +750,56 @@ unsafe extern "C" {
+     callback: MessageCallback,
+     message_levels: MessageErrorLevel,
+   ) -> bool;
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate24AddCallCompletedCallbackEPFvPS0_E"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?AddCallCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@@Z@Z"
++  )]
++  fn add_call_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: CallCompletedCallback,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate27RemoveCallCompletedCallbackEPFvPS0_E"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?RemoveCallCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@@Z@Z"
++  )]
++  fn remove_call_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: CallCompletedCallback,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate30AddMicrotasksCompletedCallbackEPFvPS0_PvES2_"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?AddMicrotasksCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@PEAX@Z1@Z"
++  )]
++  fn add_microtasks_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate33RemoveMicrotasksCompletedCallbackEPFvPS0_PvES2_"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?RemoveMicrotasksCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@PEAX@Z1@Z"
++  )]
++  fn remove_microtasks_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  );
+   fn v8__Isolate__AddGCPrologueCallback(
+     isolate: *mut RealIsolate,
+     callback: GcCallbackWithData,
+@@ -833,6 +895,18 @@ unsafe extern "C" {
+       initiator_context: Local<Context>,
+     ) -> *mut *mut Context,
+   );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate36SetFailedAccessCheckCallbackFunctionEPFvNS_5LocalINS_6ObjectEEENS_10AccessTypeENS1_INS_5ValueEEEE"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?SetFailedAccessCheckCallbackFunction@Isolate@v8@@QEAAXP6AXV?$Local@VObject@v8@@@2@W4AccessType@2@V?$Local@VValue@v8@@@2@@Z@Z"
++  )]
++  fn v8__Isolate__SetFailedAccessCheckCallbackFunction(
++    isolate: *mut RealIsolate,
++    callback: FailedAccessCheckCallback,
++  );
+   fn v8__Isolate__SetUseCounterCallback(
+     isolate: *mut RealIsolate,
+     callback: UseCounterCallback,
+@@ -1182,13 +1256,11 @@ impl Isolate {
+     // path).
+     unsafe {
+       // Release Globals dropped by threads that could not touch the
+-      // isolate, then null the `IsolateHandle` so handles outliving the
+-      // isolate see a disposed state.
++      // isolate. Keep the liveness handle active until slots and guaranteed
++      // finalizers have dropped their weak handles below.
+       (*annex_ptr)
+         .global_liveness()
+         .close_deferred_global_resets();
+-      (*annex_ptr).global_liveness().dispose();
+-      (*annex_ptr).isolate_handle.dispose();
+     }
+ 
+     // Reclaim `create_param_allocations` so the caller can keep it alive
+@@ -1260,6 +1332,12 @@ impl Isolate {
+     let (annex_ptr, create_param_allocations) =
+       unsafe { self.prepare_annex_for_dispose() };
+     unsafe { Self::run_remaining_guaranteed_finalizers(annex_ptr) };
++    // Snapshot creation also consumes the isolate; invalidate surviving handles
++    // after Rust-owned weak handles have been reset and before freeing annex.
++    unsafe {
++      (*annex_ptr).global_liveness().dispose();
++      (*annex_ptr).isolate_handle.dispose();
++    }
+     let taken_annex =
+       self.take_data_internal(Self::ANNEX_SLOT) as *mut IsolateAnnex;
+     debug_assert_eq!(taken_annex, annex_ptr);
+@@ -1822,6 +1900,19 @@ impl Isolate {
+     }
+   }
+ 
++  /// Customize the exception raised after a native object access check fails.
++  pub fn set_failed_access_check_callback(
++    &mut self,
++    callback: impl MapFnTo<FailedAccessCheckCallback>,
++  ) {
++    unsafe {
++      v8__Isolate__SetFailedAccessCheckCallbackFunction(
++        self.as_real_ptr(),
++        callback.map_fn_to(),
++      )
++    }
++  }
++
+   /// Sets a callback for counting the number of times a feature of V8 is used.
+   #[inline(always)]
+   pub fn set_use_counter_callback(&mut self, callback: UseCounterCallback) {
+@@ -2025,6 +2116,51 @@ impl Isolate {
+     unsafe { v8__Isolate__GetMicrotasksPolicy(self.as_real_ptr()) }
+   }
+ 
++  /// Register a callback for the end of an outermost script invocation.
++  /// A callback may run before the embedder's microtask checkpoint. It is
++  /// therefore not a browser task observer or an IndexedDB task-end signal.
++  pub fn add_call_completed_callback(
++    &mut self,
++    callback: CallCompletedCallback,
++  ) {
++    unsafe { add_call_completed_callback(self.as_real_ptr(), callback) }
++  }
++
++  /// Remove a previously registered call-completed callback.
++  pub fn remove_call_completed_callback(
++    &mut self,
++    callback: CallCompletedCallback,
++  ) {
++    unsafe { remove_call_completed_callback(self.as_real_ptr(), callback) }
++  }
++
++  /// Register a callback after a checkpoint of the default microtask queue.
++  /// With [`MicrotasksPolicy::Explicit`], the embedder must still call
++  /// [`Self::perform_microtask_checkpoint`] at its actual task boundary.
++  /// The opaque `data` must remain valid until removal or isolate disposal.
++  #[allow(clippy::not_unsafe_ptr_arg_deref)]
++  pub fn add_microtasks_completed_callback(
++    &mut self,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  ) {
++    unsafe {
++      add_microtasks_completed_callback(self.as_real_ptr(), callback, data)
++    }
++  }
++
++  /// Remove the exact callback/data pair previously registered.
++  #[allow(clippy::not_unsafe_ptr_arg_deref)]
++  pub fn remove_microtasks_completed_callback(
++    &mut self,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  ) {
++    unsafe {
++      remove_microtasks_completed_callback(self.as_real_ptr(), callback, data)
++    }
++  }
++
+   /// Returns the policy controlling how Microtasks are invoked.
+   #[inline(always)]
+   pub fn set_microtasks_policy(&mut self, policy: MicrotasksPolicy) {
+@@ -2958,6 +3094,11 @@ impl Drop for OwnedIsolate {
+       // teardown GC has a chance to fire weak callbacks that need the
+       // annex.
+       Isolate::run_remaining_guaranteed_finalizers(annex_ptr);
++      // Slots and guaranteed finalizers can own weak handles. Their Drop must
++      // still resolve a live isolate so it resets the registered V8 callback
++      // before freeing WeakData. Invalidate external handles only afterwards.
++      (*annex_ptr).global_liveness().dispose();
++      (*annex_ptr).isolate_handle.dispose();
+       Platform::notify_isolate_shutdown(&get_current_platform(), self);
+       // V8's final teardown runs here. `ANNEX_SLOT` still references the
+       // (drained) annex, so any re-entrant access from weak callbacks or
+diff --git a/src/lib.rs b/src/lib.rs
+index ecec93b..e9c883e 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -24,6 +24,9 @@
+ //! ```
+ 
+ #![allow(clippy::missing_safety_doc)]
++// turbo-dom-v8: upstream sources are kept byte-for-byte apart from the
++// reviewed fixes, so the consuming workspace's lint gates do not apply here.
++#![allow(warnings, clippy::all, clippy::pedantic)]
+ 
+ #[macro_use]
+ extern crate bitflags;
+@@ -109,6 +112,7 @@ pub use handle::Local;
+ pub use handle::SealedLocal;
+ pub use handle::TracedReference;
+ pub use handle::Weak;
++pub use isolate::CallCompletedCallback;
+ pub use isolate::ContextDependants;
+ pub use isolate::GarbageCollectionType;
+ pub use isolate::HeapCodeStatistics;
+@@ -125,6 +129,7 @@ pub use isolate::IsolateHandle;
+ pub use isolate::MemoryPressureLevel;
+ pub use isolate::MessageCallback;
+ pub use isolate::MessageErrorLevel;
++pub use isolate::MicrotasksCompletedCallback;
+ pub use isolate::MicrotasksPolicy;
+ pub use isolate::ModifyCodeGenerationFromStringsCallback;
+ pub use isolate::ModifyCodeGenerationFromStringsResult;
+@@ -230,6 +235,18 @@ pub use support::MapFnTo;
+ pub const TYPED_ARRAY_MAX_SIZE_IN_HEAP: usize =
+   binding::v8__TYPED_ARRAY_MAX_SIZE_IN_HEAP as _;
+ 
++/// Fork marker: `true` in turbo-dom-v8, whose
++/// `PropertyCallbackArguments::should_throw_on_error` reports the caller's
++/// ShouldThrowOnError mode for setter, definer and deleter interceptors
++/// (upstream rusty_v8 always reports `false`). Bindings that rely on the
++/// accessor assert this at compile time so a stock `v8` crate cannot be
++/// substituted silently.
++pub const FORK_SHOULD_THROW_FIX: bool = true;
++
++/// Native access-check handlers and global detachment for genuine WindowProxy
++/// identities are available in this fork candidate (turbo-dom#504).
++pub const FORK_WINDOW_PROXY: bool = true;
++
+ #[cfg(test)]
+ #[allow(unused)]
+ pub(crate) fn initialize_v8() {
+diff --git a/src/scope.rs b/src/scope.rs
+index 8da79f7..5589cea 100644
+--- a/src/scope.rs
++++ b/src/scope.rs
+@@ -695,6 +695,30 @@ impl<'s> PinnedRef<'s, HandleScope<'_>> {
+     unsafe { Local::from_raw_unchecked(context_ptr) }
+   }
+ 
++  /// Returns the incumbent realm as defined by the HTML spec: the context of
++  /// the script most recently started (and still executing) on the stack.
++  /// Falls back to the currently entered context when no JavaScript is
++  /// running. Mirrors `v8::Isolate::GetIncumbentContext()` and is used to
++  /// populate `MessageEvent.source` on cross-realm `postMessage`
++  /// (turbo-surf#90).
++  pub fn get_incumbent_context(&self) -> Local<'_, Context> {
++    let isolate = self.0.isolate.as_ptr();
++    #[cfg(not(target_env = "msvc"))]
++    let context_ptr = unsafe { raw::v8__Isolate__GetIncumbentContext(isolate) };
++    // MSVC returns the `Local<Context>` through the result buffer (see the
++    // declaration in raw.rs); read the buffer rather than the returned
++    // pointer, which only x64 guarantees to be the buffer's address.
++    #[cfg(target_env = "msvc")]
++    let context_ptr = {
++      let mut context_ptr: *const Context = std::ptr::null();
++      unsafe {
++        raw::v8__Isolate__GetIncumbentContext(isolate, &mut context_ptr)
++      };
++      context_ptr
++    };
++    unsafe { Local::from_raw_unchecked(context_ptr) }
++  }
++
+   /// Return data that was previously attached to the isolate snapshot via
+   /// SnapshotCreator, and removes the reference to it. If called again with
+   /// same `index` argument, this function returns `DataError::NoData`.
+diff --git a/src/scope/raw.rs b/src/scope/raw.rs
+index 4e443c2..e139afa 100644
+--- a/src/scope/raw.rs
++++ b/src/scope/raw.rs
+@@ -227,6 +227,34 @@ unsafe extern "C" {
+   pub(super) fn v8__Isolate__GetEnteredOrMicrotaskContext(
+     isolate: *mut RealIsolate,
+   ) -> *const Context;
++  // `v8::Isolate::GetIncumbentContext()` is not wrapped by the prebuilt
++  // binding.cc (upstream rusty_v8 150.4 has no `v8__Isolate__GetIncumbentContext`
++  // wrapper), so call V8's exported member function directly via its C++
++  // mangled symbol. Needed for HTML's incumbent-realm concept (postMessage
++  // `event.source`; turbo-surf#90).
++  //
++  // It returns the class `Local<Context>` (one pointer) by value, and the two
++  // C++ ABIs return that differently:
++  // - Itanium (Linux, macOS): `Local` has trivial copy/move constructors and a
++  //   trivial destructor, so it is returned in a register (RAX / X0) like the
++  //   `*const Context` the sibling accessors return.
++  // - MSVC (Windows): a non-static member function returns any class type
++  //   through a hidden result pointer passed after `this` (x64: `this` in RCX,
++  //   result buffer in RDX; ARM64: X0 / X1). Declared as a one-argument
++  //   pointer return, the callee writes the result through whatever RDX
++  //   holds (0xc0000005), so the MSVC declaration passes the result buffer
++  //   and `get_incumbent_context` reads it.
++  #[cfg(not(target_env = "msvc"))]
++  #[link_name = "_ZN2v87Isolate19GetIncumbentContextEv"]
++  pub(super) fn v8__Isolate__GetIncumbentContext(
++    isolate: *mut RealIsolate,
++  ) -> *const Context;
++  #[cfg(target_env = "msvc")]
++  #[link_name = "?GetIncumbentContext@Isolate@v8@@QEAA?AV?$Local@VContext@v8@@@2@XZ"]
++  pub(super) fn v8__Isolate__GetIncumbentContext(
++    isolate: *mut RealIsolate,
++    ret: *mut *const Context,
++  ) -> *mut *const Context;
+   pub(super) fn v8__Isolate__ThrowException(
+     isolate: *mut RealIsolate,
+     exception: *const Value,
+diff --git a/src/template.rs b/src/template.rs
+index 7cde06a..ec8664b 100644
+--- a/src/template.rs
++++ b/src/template.rs
+@@ -1,3 +1,4 @@
++use crate::AccessCheckCallback;
+ use crate::ConstructorBehavior;
+ use crate::Context;
+ use crate::Function;
+@@ -160,6 +161,27 @@ unsafe extern "C" {
+     attr: PropertyAttribute,
+   );
+ 
++  // Direct exported V8 member, using the pinned v150.4.0 public POD layouts below.
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v814ObjectTemplate32SetAccessCheckCallbackAndHandlerEPFbNS_5LocalINS_7ContextEEENS1_INS_6ObjectEEENS1_INS_5ValueEEEERKNS_33NamedPropertyHandlerConfigurationERKNS_35IndexedPropertyHandlerConfigurationES7_"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?SetAccessCheckCallbackAndHandler@ObjectTemplate@v8@@QEAAXP6A_NV?$Local@VContext@v8@@@2@V?$Local@VObject@v8@@@2@V?$Local@VValue@v8@@@2@@ZAEBUNamedPropertyHandlerConfiguration@2@AEBUIndexedPropertyHandlerConfiguration@2@2@Z"
++  )]
++  fn v8__ObjectTemplate__SetAccessCheckCallbackAndHandler(
++    this: *const ObjectTemplate,
++    callback: AccessCheckCallback,
++    named: *const NativeNamedPropertyHandlerConfiguration,
++    indexed: *const NativeIndexedPropertyHandlerConfiguration,
++    data: *const Value,
++  );
++  fn v8__Isolate__GetCurrent() -> *mut crate::isolate::RealIsolate;
++  fn v8__Undefined(
++    isolate: *mut crate::isolate::RealIsolate,
++  ) -> *const crate::Primitive;
++
+   fn v8__ObjectTemplate__SetNamedPropertyHandler(
+     this: *const ObjectTemplate,
+     getter: Option<NamedPropertyGetterCallback>,
+@@ -345,6 +367,58 @@ impl<'s> AccessorConfiguration<'s> {
+   }
+ }
+ 
++// ABI mirrors of include/v8-template.h in rusty_v8's pinned V8 submodule
++// ac1e23989121713ca642f6650b34deff7b686896. Do not cast the public Rust
++// builders: their layout is unspecified and indexed handlers omit index_of.
++#[repr(C)]
++struct NativeNamedPropertyHandlerConfiguration {
++  getter: Option<NamedPropertyGetterCallback>,
++  setter: Option<NamedPropertySetterCallback>,
++  query: Option<NamedPropertyQueryCallback>,
++  deleter: Option<NamedPropertyDeleterCallback>,
++  enumerator: Option<NamedPropertyEnumeratorCallback>,
++  definer: Option<NamedPropertyDefinerCallback>,
++  descriptor: Option<NamedPropertyDescriptorCallback>,
++  data: *const Value,
++  flags: PropertyHandlerFlags,
++}
++
++#[repr(C)]
++struct NativeIndexedPropertyHandlerConfiguration {
++  getter: Option<IndexedPropertyGetterCallback>,
++  setter: Option<IndexedPropertySetterCallback>,
++  query: Option<IndexedPropertyQueryCallback>,
++  deleter: Option<IndexedPropertyDeleterCallback>,
++  enumerator: Option<IndexedPropertyEnumeratorCallback>,
++  definer: Option<IndexedPropertyDefinerCallback>,
++  descriptor: Option<IndexedPropertyDescriptorCallback>,
++  index_of: *const std::ffi::c_void,
++  data: *const Value,
++  flags: PropertyHandlerFlags,
++}
++
++const _: () = {
++  use std::mem::{offset_of, size_of};
++  let word = size_of::<usize>();
++  assert!(
++    offset_of!(NativeNamedPropertyHandlerConfiguration, data) == 7 * word
++  );
++  assert!(
++    offset_of!(NativeNamedPropertyHandlerConfiguration, flags) == 8 * word
++  );
++  assert!(size_of::<NativeNamedPropertyHandlerConfiguration>() == 9 * word);
++  assert!(
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, index_of) == 7 * word
++  );
++  assert!(
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, data) == 8 * word
++  );
++  assert!(
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, flags) == 9 * word
++  );
++  assert!(size_of::<NativeIndexedPropertyHandlerConfiguration>() == 10 * word);
++};
++
+ #[derive(Default)]
+ pub struct NamedPropertyHandlerConfiguration<'s> {
+   pub(crate) getter: Option<NamedPropertyGetterCallback>,
+@@ -1181,6 +1255,55 @@ impl ObjectTemplate {
+     }
+   }
+ 
++  /// Install V8's native access check and handlers used only when it rejects.
++  /// The callbacks must explicitly deny unsupported operations. They must not
++  /// expose protected-realm functions to a different origin.
++  pub fn set_access_check_callback_and_handler(
++    &self,
++    callback: impl MapFnTo<AccessCheckCallback>,
++    named: NamedPropertyHandlerConfiguration,
++    indexed: IndexedPropertyHandlerConfiguration,
++    data: Option<Local<Value>>,
++  ) {
++    let named = NativeNamedPropertyHandlerConfiguration {
++      getter: named.getter,
++      setter: named.setter,
++      query: named.query,
++      deleter: named.deleter,
++      enumerator: named.enumerator,
++      definer: named.definer,
++      descriptor: named.descriptor,
++      data: named.data.map_or_else(null, |value| &*value),
++      flags: named.flags,
++    };
++    let indexed = NativeIndexedPropertyHandlerConfiguration {
++      getter: indexed.getter,
++      setter: indexed.setter,
++      query: indexed.query,
++      deleter: indexed.deleter,
++      enumerator: indexed.enumerator,
++      definer: indexed.definer,
++      descriptor: indexed.descriptor,
++      index_of: null(),
++      data: indexed.data.map_or_else(null, |value| &*value),
++      flags: indexed.flags,
++    };
++    // Rust's callback data is a nonempty Local, even when no data was supplied.
++    let data = data.map_or_else(
++      || unsafe { v8__Undefined(v8__Isolate__GetCurrent()).cast::<Value>() },
++      |value| &*value,
++    );
++    unsafe {
++      v8__ObjectTemplate__SetAccessCheckCallbackAndHandler(
++        self,
++        callback.map_fn_to(),
++        &named,
++        &indexed,
++        data,
++      )
++    }
++  }
++
+   //Re uses the AccessorNameGetterCallback to avoid implementation conflicts since the declaration for
+   //GenericNamedPropertyGetterCallback and  AccessorNameGetterCallback are the same
+   pub fn set_named_property_handler(
+diff --git a/tests/test_api.rs b/tests/test_api.rs
+index b59a49b..b040a9b 100644
+--- a/tests/test_api.rs
++++ b/tests/test_api.rs
+@@ -12046,8 +12046,8 @@ fn isolate_slot_drop_can_access_annex_during_teardown() {
+         unsafe { v8::Isolate::ref_from_raw_isolate_ptr(&self.isolate) };
+       let handle = isolate.thread_safe_handle();
+       assert!(
+-        !handle.cancel_terminate_execution(),
+-        "slot Drop should observe a disposed IsolateHandle"
++        handle.cancel_terminate_execution(),
++        "slot Drop must retain a live IsolateHandle until weak owners reset"
+       );
+     }
+   }
+@@ -12061,6 +12061,66 @@ fn isolate_slot_drop_can_access_annex_during_teardown() {
+   }
+ }
+ 
++#[test]
++fn weak_handles_owned_by_slots_retire_before_native_disposal() {
++  use std::cell::Cell;
++  use std::rc::Rc;
++
++  let _setup_guard = setup::sequential_test();
++
++  struct WeakSlot {
++    weak: Option<v8::Weak<v8::Object>>,
++    handle: v8::IsolateHandle,
++    dropped: Rc<Cell<bool>>,
++  }
++
++  impl Drop for WeakSlot {
++    fn drop(&mut self) {
++      assert!(self.handle.cancel_terminate_execution());
++      drop(self.weak.take());
++      self.dropped.set(true);
++    }
++  }
++
++  for snapshot in [false, true] {
++    let dropped = Rc::new(Cell::new(false));
++    let finalized = Rc::new(Cell::new(false));
++    let mut isolate = if snapshot {
++      v8::Isolate::snapshot_creator(None, None)
++    } else {
++      v8::Isolate::new(Default::default())
++    };
++    let surviving_handle = isolate.thread_safe_handle();
++    {
++      v8::scope!(let scope, &mut isolate);
++      let context = v8::Context::new(scope, Default::default());
++      let scope = &mut v8::ContextScope::new(scope, context);
++      if snapshot {
++        scope.set_default_context(context);
++      }
++      let object = v8::Object::new(scope);
++      let called = finalized.clone();
++      let weak = v8::Weak::with_finalizer(scope, object, Box::new(move |_| {
++        called.set(true);
++      }));
++      scope.set_slot(WeakSlot {
++        weak: Some(weak),
++        handle: surviving_handle.clone(),
++        dropped: dropped.clone(),
++      });
++    }
++    if snapshot {
++      let blob = isolate.create_blob(v8::FunctionCodeHandling::Clear).unwrap();
++      assert!(!blob.is_empty());
++    } else {
++      drop(isolate);
++    }
++    assert!(dropped.get());
++    assert!(!finalized.get(), "dropped Weak must unregister its callback");
++    assert!(!surviving_handle.cancel_terminate_execution());
++  }
++}
++
+ #[test]
+ fn isolate_data_slots() {
+   let _setup_guard = setup::parallel_test();

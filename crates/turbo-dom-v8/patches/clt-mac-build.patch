@@ -1,0 +1,102 @@
+diff --git a/config/apple/sdk_info.py b/config/apple/sdk_info.py
+index 2452e675d..b3d2bdba9 100755
+--- a/config/apple/sdk_info.py
++++ b/config/apple/sdk_info.py
+@@ -82,11 +82,23 @@ def FillXcodeVersion(settings, developer_dir):
+         settings['xcode_build'] = version_plist['ProductBuildVersion']
+         return
+ 
+-    lines = (
+-        subprocess.check_output(['xcodebuild', '-version'])
+-        .decode('UTF-8')
+-        .splitlines()
+-    )
++    try:
++        lines = (
++            subprocess.check_output(['xcodebuild', '-version'], stderr=subprocess.DEVNULL)
++            .decode('UTF-8')
++            .splitlines()
++        )
++    except subprocess.CalledProcessError:
++        selected = subprocess.check_output(['xcode-select', '-print-path'], text=True).strip()
++        if not selected.endswith('/CommandLineTools'):
++            raise
++        # Zero is explicit: the host has CLT, not Xcode. Never pass the SDK
++        # version off as an Xcode version.
++        settings['xcode_version'] = '0000'
++        settings['xcode_version_int'] = 0
++        settings['xcode_version_verbatim'] = 'none'
++        settings['xcode_build'] = '0'
++        return
+     version_verbatim = lines[0].split()[-1]
+     settings['xcode_version'] = FormatVersion(version_verbatim)
+     settings['xcode_version_int'] = int(settings['xcode_version'], 10)
+@@ -191,13 +203,20 @@ def FillSDKPathAndVersion(
+         .decode('UTF-8')
+         .strip()
+     )
+-    settings['sdk_platform_path'] = (
+-        subprocess.check_output(
+-            ['xcrun', '-sdk', platform, '--show-sdk-platform-path']
++    try:
++        settings['sdk_platform_path'] = (
++            subprocess.check_output(
++                ['xcrun', '-sdk', platform, '--show-sdk-platform-path'],
++                stderr=subprocess.DEVNULL,
++            )
++            .decode('UTF-8')
++            .strip()
+         )
+-        .decode('UTF-8')
+-        .strip()
+-    )
++    except subprocess.CalledProcessError:
++        selected = subprocess.check_output(['xcode-select', '-print-path'], text=True).strip()
++        if platform != 'macosx' or not selected.endswith('/CommandLineTools'):
++            raise
++        settings['sdk_platform_path'] = selected
+     settings['sdk_build'] = (
+         subprocess.check_output(
+             ['xcrun', '-sdk', platform, '--show-sdk-build-version']
+@@ -205,11 +224,10 @@ def FillSDKPathAndVersion(
+         .decode('UTF-8')
+         .strip()
+     )
+-    settings['toolchains_path'] = os.path.join(
+-        subprocess.check_output(['xcode-select', '-print-path'])
+-        .decode('UTF-8')
+-        .strip(),
+-        'Toolchains/XcodeDefault.xctoolchain',
++    selected = subprocess.check_output(['xcode-select', '-print-path'], text=True).strip()
++    settings['toolchains_path'] = (
++        selected if selected.endswith('/CommandLineTools') else
++        os.path.join(selected, 'Toolchains/XcodeDefault.xctoolchain')
+     )
+ 
+ 
+diff --git a/mac/find_sdk.py b/mac/find_sdk.py
+index 4cb718416..e0ac24299 100755
+--- a/mac/find_sdk.py
++++ b/mac/find_sdk.py
+@@ -82,7 +82,11 @@ def main():
+         print(err, file=sys.stderr)
+         raise Exception('Error %d running xcode-select' % job.returncode)
+     dev_dir = out.decode('UTF-8').rstrip()
+-    sdk_dir = os.path.join(dev_dir, 'Platforms/MacOSX.platform/Developer/SDKs')
++    is_clt = dev_dir.endswith('/CommandLineTools')
++    sdk_dir = os.path.join(
++        dev_dir,
++        'SDKs' if is_clt else 'Platforms/MacOSX.platform/Developer/SDKs',
++    )
+ 
+     if not os.path.isdir(sdk_dir):
+         raise SdkError(
+@@ -110,7 +114,7 @@ def main():
+         print(sdk_path)
+ 
+     if options.print_bin_path:
+-        bin_path = 'Toolchains/XcodeDefault.xctoolchain/usr/bin/'
++        bin_path = 'usr/bin/' if is_clt else 'Toolchains/XcodeDefault.xctoolchain/usr/bin/'
+         print(os.path.join(dev_dir, bin_path))
+ 
+     if options.print_sdk_build:

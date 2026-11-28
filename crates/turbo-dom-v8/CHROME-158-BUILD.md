@@ -1,0 +1,37 @@
+# Chrome 158 V8 source and SDK candidate
+
+The macOS arm64 candidate targets the official desktop Stable Chrome
+158.0.8127.88. Chromium's immutable DEPS for that release points to V8
+`b601a2347f005e8bfadd32f285df97ffba5cf1bd` (15.8.62.31). The
+unpublished upstream rusty_v8 158.0.0 source is pinned at
+`548adfd54db42c670e0f3fd42211c3af109c0a73`; its V8 submodule is
+15.8.62.23, so that submodule alone is not the Chrome Stable engine.
+
+`pins-158.json` records the source archive, its extracted tree, the Chrome
+revision, the four Deno V8 commits rebased onto Chrome, the timezone native
+patch, the Rust binding patches, and the generated crate tree. Generate and
+verify the Rust crate with:
+
+```sh
+python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+python3 crates/turbo-dom-v8/scripts/generate_158.py --check
+```
+
+The generated crate lives under gitignored `.download/generated-158/`. It
+contains Rust bindings and tests, not native V8. Build a matching native SDK
+from the pinned Chrome revision plus the reviewed Deno and timezone patches.
+Apply both Rust binding patches to the **source-build checkout** as well as the
+generated crate: `src/binding.cc` in each must hash identically before Ninja
+builds the archive. The timezone setter crosses that C++ shim, so the official rusty_v8 150 archive
+and any unpatched 158 archive cannot satisfy this fork. Supply the rebuilt
+archive with `RUSTY_V8_ARCHIVE` and verify its hash and runtime identity before
+using it in a consumer. Never label an older archive as 158.
+
+For the local macOS arm64 source build, Chromium GN uses `-j 1` Ninja and
+Command Line Tools 27.2 (`/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk`),
+Apple clang 21.0.0. The host has no Xcode application or `python` command.
+`patches/clt-mac-build.patch` adapts Chromium's SDK discovery to the actual
+CLT location; the build PATH adds a local `python` link to the installed
+`python3`. These are host build accommodations, separate from the V8 engine
+patch. Preserve the failed GN logs and record the final SDK artifact hash,
+target triple, and runtime `v8::V8::get_version()` before acceptance.
