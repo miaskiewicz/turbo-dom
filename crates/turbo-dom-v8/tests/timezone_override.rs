@@ -53,8 +53,9 @@ fn snapshot(isolate: &mut v8::Isolate) -> String {
 fn zone_snapshot(zone: &str, barrier: Arc<Barrier>) -> String {
   let mut isolate = v8::Isolate::new(Default::default());
   let zone = CString::new(zone).unwrap();
-  assert!(isolate.set_time_zone_override(Some(zone.as_c_str())));
+  let accepted = isolate.set_time_zone_override(Some(zone.as_c_str()));
   barrier.wait();
+  assert!(accepted);
   snapshot(&mut isolate)
 }
 
