@@ -32,11 +32,15 @@ try {
       resolved: new Intl.DateTimeFormat().resolvedOptions().timeZone,
       instants: instants.map((instant) => {
         const date = new Date(instant);
+        const changed = new Date(instant);
+        changed.setHours(0);
         return {
           instant,
           hours: date.getHours(),
           offset: date.getTimezoneOffset(),
           string: date.toString(),
+          parsedLocalIso: new Date(instant.slice(0, 19)).toISOString(),
+          setHoursZeroIso: changed.toISOString(),
           defaultFormat: new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZoneName: "short" }).format(date),
           explicitUtc: new Intl.DateTimeFormat("en-US", { hour: "numeric", timeZone: "UTC" }).format(date),
         };

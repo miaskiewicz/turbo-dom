@@ -12,6 +12,8 @@
           "hours": 13,
           "offset": -780,
           "string": "Thu Jan 01 2026 13:00:00 GMT+1300 (New Zealand Daylight Time)",
+          "parsedLocalIso": "2025-12-31T11:00:00.000Z",
+          "setHoursZeroIso": "2025-12-31T11:00:00.000Z",
           "defaultFormat": "1 PM GMT+13",
           "explicitUtc": "12 AM"
         },
@@ -20,6 +22,8 @@
           "hours": 12,
           "offset": -720,
           "string": "Wed Jul 01 2026 12:00:00 GMT+1200 (New Zealand Standard Time)",
+          "parsedLocalIso": "2026-06-30T12:00:00.000Z",
+          "setHoursZeroIso": "2026-06-30T12:00:00.000Z",
           "defaultFormat": "12 PM GMT+12",
           "explicitUtc": "12 AM"
         }
@@ -34,6 +38,8 @@
           "hours": 16,
           "offset": 480,
           "string": "Wed Dec 31 2025 16:00:00 GMT-0800 (Pacific Standard Time)",
+          "parsedLocalIso": "2026-01-01T08:00:00.000Z",
+          "setHoursZeroIso": "2025-12-31T08:00:00.000Z",
           "defaultFormat": "4 PM PST",
           "explicitUtc": "12 AM"
         },
@@ -42,6 +48,8 @@
           "hours": 17,
           "offset": 420,
           "string": "Tue Jun 30 2026 17:00:00 GMT-0700 (Pacific Daylight Time)",
+          "parsedLocalIso": "2026-07-01T07:00:00.000Z",
+          "setHoursZeroIso": "2026-06-30T07:00:00.000Z",
           "defaultFormat": "5 PM PDT",
           "explicitUtc": "12 AM"
         }

@@ -23,11 +23,22 @@ fn snapshot(isolate: &mut v8::Isolate) -> String {
       const utc = d => new Intl.DateTimeFormat('en-US', {
         hour: 'numeric', timeZone: 'UTC'
       }).format(d);
+      const local = d => {
+        const changed = new Date(d);
+        changed.setHours(0);
+        return [
+          d.getHours(), d.getTimezoneOffset(),
+          new Date(d.toISOString().slice(0, 19)).toISOString(),
+          changed.toISOString(),
+          new Intl.DateTimeFormat('en-US', {
+            hour: 'numeric', timeZoneName: 'short'
+          }).format(d),
+          utc(d)
+        ];
+      };
       return [
         new Intl.DateTimeFormat().resolvedOptions().timeZone,
-        winter.getHours(), winter.getTimezoneOffset(),
-        summer.getHours(), summer.getTimezoneOffset(),
-        utc(winter), utc(summer)
+        ...local(winter), ...local(summer)
       ].join('|');
     })()
   "#;
@@ -46,6 +57,19 @@ fn zone_snapshot(zone: &str) -> String {
   snapshot(&mut isolate)
 }
 
+const AUCKLAND: &str = concat!(
+  "Pacific/Auckland|13|-780|2025-12-31T11:00:00.000Z|",
+  "2025-12-31T11:00:00.000Z|1 PM GMT+13|12 AM|",
+  "12|-720|2026-06-30T12:00:00.000Z|",
+  "2026-06-30T12:00:00.000Z|12 PM GMT+12|12 AM"
+);
+const LOS_ANGELES: &str = concat!(
+  "America/Los_Angeles|16|480|2026-01-01T08:00:00.000Z|",
+  "2025-12-31T08:00:00.000Z|4 PM PST|12 AM|",
+  "17|420|2026-07-01T07:00:00.000Z|",
+  "2026-06-30T07:00:00.000Z|5 PM PDT|12 AM"
+);
+
 #[test]
 fn simultaneous_isolates_have_distinct_date_and_intl_defaults() {
   initialize_v8();
@@ -53,14 +77,8 @@ fn simultaneous_isolates_have_distinct_date_and_intl_defaults() {
   let host_before = snapshot(&mut host);
   let auckland = std::thread::spawn(|| zone_snapshot("Pacific/Auckland"));
   let los_angeles = std::thread::spawn(|| zone_snapshot("America/Los_Angeles"));
-  assert_eq!(
-    auckland.join().unwrap(),
-    "Pacific/Auckland|13|-780|12|-720|12 AM|12 AM"
-  );
-  assert_eq!(
-    los_angeles.join().unwrap(),
-    "America/Los_Angeles|16|480|17|420|12 AM|12 AM"
-  );
+  assert_eq!(auckland.join().unwrap(), AUCKLAND);
+  assert_eq!(los_angeles.join().unwrap(), LOS_ANGELES);
   assert_eq!(snapshot(&mut host), host_before);
 }
 
@@ -73,10 +91,7 @@ fn invalid_zone_does_not_replace_active_override_and_clear_restores_host() {
   let invalid = CString::new("Invalid/DefinitelyNotAZone").unwrap();
   assert!(isolate.set_time_zone_override(Some(auckland.as_c_str())));
   assert!(!isolate.set_time_zone_override(Some(invalid.as_c_str())));
-  assert_eq!(
-    snapshot(&mut isolate),
-    "Pacific/Auckland|13|-780|12|-720|12 AM|12 AM"
-  );
+  assert_eq!(snapshot(&mut isolate), AUCKLAND);
   assert!(isolate.set_time_zone_override(None));
   assert_eq!(snapshot(&mut isolate), host);
 }

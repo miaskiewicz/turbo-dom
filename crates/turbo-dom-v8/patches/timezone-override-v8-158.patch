@@ -119,7 +119,7 @@ index bb742ca..612876d 100644
  
    // The cache stores the most recently accessed {locales,obj} pair for each
 diff --git a/src/objects/intl-objects.cc b/src/objects/intl-objects.cc
-index ebbaa56..e7cf9dc 100644
+index ebbaa56..8faaf67 100644
 --- a/src/objects/intl-objects.cc
 +++ b/src/objects/intl-objects.cc
 @@ -2753,7 +2753,10 @@ MaybeDirectHandle<String> Intl::Normalize(Isolate* isolate,
@@ -151,7 +151,7 @@ index ebbaa56..e7cf9dc 100644
    }
    return timezone_;
  }
-@@ -2838,11 +2842,36 @@ void ICUTimezoneCache::Clear(TimeZoneDetection time_zone_detection) {
+@@ -2838,11 +2842,37 @@ void ICUTimezoneCache::Clear(TimeZoneDetection time_zone_detection) {
    }
  }
  
@@ -170,6 +170,7 @@ index ebbaa56..e7cf9dc 100644
 +}
 +
 +bool Intl::SetTimeZoneOverride(Isolate* isolate, const char* timezone_id) {
++  if (timezone_id != nullptr && !v8_flags.icu_timezone_data) return false;
 +  if (timezone_id == nullptr) {
 +    isolate->set_time_zone_override(std::string());
 +    return true;
@@ -190,7 +191,7 @@ index ebbaa56..e7cf9dc 100644
  Maybe<Intl::MatcherOption> Intl::GetLocaleMatcher(
      Isolate* isolate, DirectHandle<JSReceiver> options,
      const char* method_name) {
-@@ -3160,10 +3189,10 @@ std::string Intl::TimeZoneIdToString(const icu::UnicodeString& id) {
+@@ -3160,10 +3190,10 @@ std::string Intl::TimeZoneIdToString(const icu::UnicodeString& id) {
    return result;
  }
  
