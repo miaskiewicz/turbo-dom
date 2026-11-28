@@ -27,7 +27,7 @@ PATCHES = ("rusty-v8-158.patch", "timezone-override-rusty-v8-158.patch")
 OWN_TESTS = (
     "interceptor_should_throw", "release_v8_teardown", "weak_teardown",
     "fork_marker", "incumbent_context", "window_proxy", "code_generation",
-    "task_callbacks", "timezone_override",
+    "task_callbacks", "timezone_override", "chrome_158_identity",
 )
 REMOVE = ("Cargo.lock", "rust-toolchain.toml", ".gitmodules")
 
@@ -128,6 +128,11 @@ def manifest(source, pins):
             raise GenerationError(f"upstream package field changed: {field}")
     body += f'\nlinks = "rusty_v8"\nrust-version = "{pins["rust_version"]}"\nautotests = false\n'
     text = package_start + "[package]\n" + body + "\n[profile.dev]" + rest
+    if '[workspace]\nmembers = ["examples/android"]' not in text:
+        raise GenerationError("upstream workspace layout changed")
+    text = text.replace('[workspace]\nmembers = ["examples/android"]',
+                        '[workspace]\nmembers = []', 1)
+    text += '\n[lib]\nname = "v8"\npath = "src/lib.rs"\n'
     for name in OWN_TESTS:
         text += f'\n[[test]]\nname = "{name}"\npath = "tests/{name}.rs"\n'
     text += (
