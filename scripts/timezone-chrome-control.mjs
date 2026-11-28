@@ -55,7 +55,8 @@ try {
       } finally {
         await invalid.close();
       }
-    } catch {
+    } catch (error) {
+      if (!String(error.message).includes("Invalid timezone ID: Invalid/DefinitelyNotAZone")) throw error;
       invalidZoneRejected = true;
     }
     const hostOffsetAfter = new Date("2026-01-01T00:00:00Z").getTimezoneOffset();
