@@ -7589,7 +7589,7 @@ fn take_native_entry_profile() -> Vec<(String, usize)> {
             .unwrap_or_default()
             .into_iter()
             .collect();
-        rows.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(b.0)));
+        rows.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         rows
     })
 }
