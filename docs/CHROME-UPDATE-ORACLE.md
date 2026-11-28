@@ -2,6 +2,23 @@
 
 Use this process for every Chrome baseline change. Keep each historical control under its original versioned name. A new browser result is evidence, not permission to accept a producer failure.
 
+## Local artifact inventory
+
+The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`. The paths below persist across a Codex restart on this machine. `.evidence/` and `.download/` are gitignored: preserve them when cleaning or removing the worktree, and copy them to another durable location before deleting it. They are local artifacts, not repository backups.
+
+| Artifact | Path relative to the worktree |
+| --- | --- |
+| Official Chrome 158 mac-arm64 archive | `.evidence/chrome158/oracle/chrome-mac-arm64-158.0.8127.88.zip` (SHA256 `6caf16b007aafaf6d4a4db252262be8ebbf0d91a2af005257e388996dbe463d6`) |
+| Unpacked Chrome executable | `.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing` (SHA256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`) |
+| mac-arm64 default SDK and bindings | `crates/turbo-dom-v8/.download/target-158-mac-arm64/release/gn_out/obj/librusty_v8.a` and sibling `gn_out/src_binding.rs` |
+| mac-arm64 simdutf SDK and bindings | `crates/turbo-dom-v8/.download/target-158-mac-arm64-simdutf/release/gn_out/obj/librusty_v8.a` and sibling `gn_out/src_binding.rs` |
+| Pinned V8 source and Linux source copy | `crates/turbo-dom-v8/.download/rusty_v8_source/` and `crates/turbo-dom-v8/.download/rusty_v8_linux_arm64_source/` |
+| Linux arm64 build cache and objects | `crates/turbo-dom-v8/.download/linux-arm64-tools/` and `.download/linux-arm64-cargo-home/`; the running container uses bind mounts to these directories |
+| Raw test, profile and build evidence | `.evidence/chrome158/`, including `downstream/` and `linux-arm64-sdk-build-llvm24.log` |
+| Committed controls, hashes and generation inputs | `scripts/agent/chrome-oracle-pin.json`, `crates/turbo-dom-v8/pins-158.json`, `crates/turbo-dom-v8/patches/`, versioned fixtures and `tools/parity/evidence/` |
+
+SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux SDK remains an in-progress build until an archive and runtime checks exist. Docker container and image state are local too; a machine restart can stop the build, but the mounted source and object directories remain available for resumption.
+
 ## 1. Select and pin the browser
 
 1. Read the latest **Stable Channel Update for Desktop** announcement for the target platform and the Chrome for Testing Stable channel metadata. Note the UTC check time, platform, rollout distinction, exact four-part version, download URL and revision. Beta, Dev, Canary and an installed Chromium build are not substitutes.
