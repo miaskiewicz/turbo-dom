@@ -3708,6 +3708,8 @@ fn fast_has_attribute(
     name: *const v8::fast_api::FastApiOneByteString,
     options: &v8::fast_api::FastApiCallbackOptions,
 ) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Element.hasAttribute".to_owned());
     #[cfg(test)]
     FAST_HAS_ATTRIBUTE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     // Copy before the lifecycle opens handles or reenters JS: the borrowed
@@ -4938,6 +4940,8 @@ fn fast_has_child_nodes(
     receiver: v8::Local<v8::Object>,
     options: &v8::fast_api::FastApiCallbackOptions,
 ) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Node.hasChildNodes".to_owned());
     #[cfg(test)]
     FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     fast_dom_boolean(
@@ -5856,6 +5860,8 @@ fn el_dispatch_event<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:el_dispatch_event".to_owned());
     let _dom = DomScope::for_object(scope, args.this());
     let Some(target) = receiver_handle(scope, &args, &[]) else {
         rv.set(v8::Boolean::new(scope, true).into());
@@ -7197,6 +7203,8 @@ fn ownership_callback<'s, 'i, F>(
             v8::ReturnValue<'a>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("method:{}", std::any::type_name::<F>()));
     #[cfg(test)]
     profile_native_entry(std::any::type_name::<F>());
     #[cfg(all(test, feature = "fast-api-profile"))]
@@ -7385,6 +7393,8 @@ fn ownership_setter<'s, 'i, S>(
             v8::ReturnValue<()>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("setter:{}", std::any::type_name::<S>()));
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     let owners = dom_ownership::pin_callback_owners(scope, args.holder(), [value]);
@@ -7723,6 +7733,13 @@ fn dom_accessor_dispatch(
     let setter = fields.next() == Some("set");
     let owner = fields.next().unwrap_or("Node");
     let property = fields.next().unwrap_or("");
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| {
+        format!(
+            "accessor:{}:{owner}.{property}",
+            if setter { "set" } else { "get" }
+        )
+    });
     #[cfg(test)]
     profile_native_accessor(setter, owner, property);
     let valid = handle
@@ -7965,6 +7982,8 @@ fn native_dom_function_dispatch(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:native_dom_function".to_owned());
     let Some(Ok(data)) = template_data::of_call(scope, &args).map(v8::Local::<v8::Array>::try_from)
     else {
         return;
@@ -8082,6 +8101,8 @@ fn make_native_dom_function(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:make_native_dom_function".to_owned());
     let Ok(delegate) = v8::Local::<v8::Function>::try_from(args.get(0)) else {
         let message = v8::String::new(scope, "Expected a function").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -8878,6 +8899,8 @@ fn note_effect_refresh(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:note_effect_refresh".to_owned());
     #[cfg(not(feature = "host-internals"))]
     let _ = &mut rv;
     let index = v8::Local::<v8::Number>::try_from(args.get(0))
