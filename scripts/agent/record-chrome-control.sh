@@ -10,9 +10,8 @@
 # This wrapper:
 #   1. checks the probe was Biome-formatted and matches its reviewed source hash,
 #   2. checks the selected Chrome binary's exact Stable version,
-#   3. launches the probe with the locked `--use-mock-keychain --password-store=basic`
-#      flags (the probe reads these from its own chromium.launch args; this wrapper
-#      only sets the executable path),
+#   3. launches the reviewed probe, which supplies and records its own launch
+#      environment; this wrapper passes the executable and output path,
 #   4. writes only to an explicit versioned OUT, preserving historical controls.
 #
 # Usage: CHROME_EXECUTABLE=... scripts/agent/record-chrome-control.sh PROBE.mjs OUT.json

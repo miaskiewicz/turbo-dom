@@ -3,5 +3,6 @@
   "scripts/utf16-parser-chrome-control.mjs": "81ae02c3767ab9cc5c1786ad209f3091c26e2725ec2ccdc8cdd5251fe83ed8f8",
   "scripts/v8-syntax-chrome-control.mjs": "bceb3fcfb013a1270217b177b2ed0277484a15f32154a8fa3935928bf3e1ae63",
   "scripts/navigator-profile-chrome-control.mjs": "25fd4686e6e14a2694023c3c61c947c9e6c726432d299c59531f8f67005b1bdb",
-  "scripts/timezone-chrome-control.mjs": "ae097e66bac10cf3bd233e41350211c17b01cb8adca7436f4d160daa61e4411a"
+  "scripts/timezone-chrome-control.mjs": "ae097e66bac10cf3bd233e41350211c17b01cb8adca7436f4d160daa61e4411a",
+  "scripts/window-getters-stable-chrome-control.mjs": "eac5d3a00921659c3eb53afd7f8acf15779845c235656eeda7f284fe19a708dc"
 }
