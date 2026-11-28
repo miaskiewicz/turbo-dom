@@ -36,6 +36,7 @@ macro_rules! ext {
 
 pub mod browser_env;
 pub mod css_snapshot;
+pub mod timezone;
 
 pub use turbo_dom_parser::rtdom::css_values;
 
