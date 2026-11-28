@@ -4,21 +4,31 @@ set -euo pipefail
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 mode=focused
 resume=
+filter=node_type
+filter_set=0
 paths=()
 usage() {
-  printf '%s\n' 'Usage: linux-arm64-browser-env.sh [--mode prepare|focused|full] [--resume RUN_DIR] [-- PATH ...]'
+  printf '%s\n' 'Usage: linux-arm64-browser-env.sh [--mode prepare|focused|full] [--filter TEST_FILTER] [--resume RUN_DIR] [-- PATH ...]'
   printf '%s\n' 'Default paths are browser_env.rs and perf_gates_tests.rs; see LINUX-ARM64-BROWSER-ENV.md.'
 }
 while (($#)); do
   case "$1" in
     --help|-h) usage; exit 0 ;;
     --mode) mode=${2:?missing mode}; shift 2 ;;
+    --filter) ((filter_set == 0)) || { echo 'filter specified more than once' >&2; exit 2; }; filter=${2:?missing filter}; filter_set=1; shift 2 ;;
     --resume) resume=${2:?missing run directory}; shift 2 ;;
     --) shift; paths=("$@"); break ;;
     *) usage >&2; exit 2 ;;
   esac
 done
 case "$mode" in prepare|focused|full) ;; *) usage >&2; exit 2 ;; esac
+if ((filter_set)); then
+  [[ "$mode" == focused ]] || { echo '--filter requires focused mode' >&2; exit 2; }
+fi
+[[ ${#filter} -le 128 && "$filter" =~ ^[A-Za-z0-9_][A-Za-z0-9_:.-]*$ ]] || {
+  echo 'filter must be a nonempty test name of at most 128 ASCII letters, digits, _, :, . or -' >&2
+  exit 2
+}
 cd "$repo"
 tools=${LINUX_V8_TOOLS_DIR:-$repo/crates/turbo-dom-v8/.download/linux-arm64-tools}
 cache=${LINUX_V8_CACHE_DIR:-$repo/crates/turbo-dom-v8/.download/linux-arm64-cargo-home}
@@ -128,7 +138,8 @@ name="$(basename "$run")-$mode"
 printf '%s\n' "$name" > "$run/$mode-container.txt"
 features=host-internals,test-support
 if [[ "$mode" == focused ]]; then
-  test_command='cargo test --offline --locked -p turbo-dom-browser-env --lib --features host-internals,test-support -j 1 node_type -- --test-threads=1'
+  printf '%s\n' "$filter" > "$run/focused-filter.txt"
+  test_command="cargo test --offline --locked -p turbo-dom-browser-env --lib --features host-internals,test-support -j 1 $filter -- --test-threads=1"
 else
   test_command='cargo test --offline --locked -p turbo-dom-browser-env --lib --features host-internals,test-support -j 1 -- --test-threads=1'
 fi
@@ -154,4 +165,12 @@ cmp "$run/source-manifest.json" "$run/source-manifest-after-$mode.json"
 shasum -a 256 "$run/$mode.log" "$run/$mode-command.sh" "$run/sdk-before-$mode.json" "$run/sdk-after-$mode.json" > "$run/$mode-receipt.sha256"
 if ((result)); then exit "$result"; fi
 if ((log_result)); then exit "$log_result"; fi
+if [[ "$mode" == focused ]]; then
+  if ! grep -Eq '^running [1-9][0-9]* tests?$' "$run/$mode.log"; then
+    printf '%s\n' 'no tests or test count missing' > "$run/focused-filter-match.txt"
+    echo 'focused filter matched no tests (or test count was missing)' >&2
+    exit 1
+  fi
+  printf '%s\n' 'matched' > "$run/focused-filter-match.txt"
+fi
 printf 'Gate %s passed. Evidence: %s\n' "$mode" "$run"

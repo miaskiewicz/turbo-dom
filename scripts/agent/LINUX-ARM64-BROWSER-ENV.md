@@ -27,6 +27,21 @@ Run the focused gate first:
 scripts/agent/linux-arm64-browser-env.sh --mode focused
 ```
 
+The default focused filter is `node_type`. To select a different set of tests,
+use an explicit literal test-name substring, for example:
+
+```sh
+scripts/agent/linux-arm64-browser-env.sh --mode focused --filter collection_record --resume "$RUN_DIR"
+```
+
+Filters are limited to 128 ASCII letters, digits, underscores, colons, dots and
+hyphens, and must begin with a letter, digit or underscore. They are not shell
+expressions or regular expressions. The run records the filter in
+`focused-filter.txt`; it fails if the test harness reports zero tests or no test
+count, even if Cargo exits successfully. Filters are only accepted in focused
+mode. A different focused filter requires a new run directory because prior
+focused logs and containers are never overwritten.
+
 To create and validate the snapshot and cloned caches without launching any
 test container, use `--mode prepare`, then pass the printed directory to
 `--mode focused --resume "$RUN_DIR"` when a compiler slot is available.
