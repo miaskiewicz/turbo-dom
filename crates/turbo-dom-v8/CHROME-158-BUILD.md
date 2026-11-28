@@ -63,7 +63,9 @@ the generated, gitignored crate. `scripts/build_158_sdk.sh SOURCE TARGET
 Chrome/Deno/timezone source tree and native binding shim, then builds and
 prints the archive/binding paths and archive hash for the caller to export.
 CI calls this script per native target and variant. The source preparation
-script verifies immutable tree, patch, ICU, and C++ binding hashes.
+script verifies immutable tree, patch, ICU, and C++ binding hashes. On macOS,
+the build script creates a temporary `python` shim when only `python3` is
+available and removes it on exit.
 
 The macOS arm64 default and `simdutf` SDKs have recorded successful builds
 and fork runtime gates. Verify the latter with `--mac-sdk-variant simdutf`

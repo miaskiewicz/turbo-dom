@@ -10,6 +10,14 @@ variant=${3:-default}
 repo_root=$(cd "$(dirname "$0")/../../.." && pwd)
 source_commit=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"]["commit"])' "$repo_root/crates/turbo-dom-v8/pins-158.json")
 
+if [[ "$(uname -s)" == Darwin ]] && ! command -v python >/dev/null 2>&1; then
+  # Chromium's GN metagen invokes python even on hosts that only ship python3.
+  python_shim=$(mktemp -d "${TMPDIR:-/tmp}/turbo-v8-python.XXXXXXXX")
+  trap 'rm -rf "$python_shim"' EXIT
+  ln -s "$(command -v python3)" "$python_shim/python"
+  export PATH="$python_shim:$PATH"
+fi
+
 git clone https://github.com/denoland/rusty_v8.git "$source_dir"
 git -C "$source_dir" checkout --detach "$source_commit"
 git -C "$source_dir" submodule update --init --recursive
