@@ -43,3 +43,18 @@ CLT location; the build PATH adds a local `python` link to the installed
 `python3`. These are host build accommodations, separate from the V8 engine
 patch. Preserve the failed GN logs and record the final SDK artifact hash,
 target triple, and runtime `v8::V8::get_version()` before acceptance.
+
+The 2026-11-28 macOS arm64 source build used Cargo release, `NUM_JOBS=1`,
+`CARGO_BUILD_JOBS=1`, and Ninja `-j 1`. It completed in 73m 23s. A second
+explicit Ninja invocation reported `no work to do`. The 151 MiB
+`obj/librusty_v8.a` SHA256 is
+`c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665`;
+the generated `src_binding.rs` SHA256 is
+`d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0`.
+`nm` found `_v8__Isolate__SetTimeZoneOverride` in the archive. The linked
+runtime reports `15.8.62.31-rusty` (V8 15.8.62.31 plus rusty_v8's embedder
+suffix). These hashes are recorded in `pins-158.json`; verify local build
+output with `generate_158.py --native-source SOURCE --mac-sdk GN_OUT --check`.
+The standalone release tests `chrome_158_identity`, `task_callbacks`, and
+`timezone_override` passed against that exact archive and binding with
+`cargo test --offline --release -j1` (four tests total).

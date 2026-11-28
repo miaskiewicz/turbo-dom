@@ -186,6 +186,8 @@ def main():
     parser.add_argument("--output", type=Path, default=OUTPUT)
     parser.add_argument("--native-source", type=Path,
                         help="verify the source-build checkout uses the generated C++ binding")
+    parser.add_argument("--mac-sdk", type=Path,
+                        help="verify the matching macOS arm64 GN output archive and binding")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
@@ -214,6 +216,17 @@ def main():
             ).strip()
             if icu_revision != pins["v8"]["icu_v8_deps_revision"]:
                 raise GenerationError("native source ICU revision differs from V8 DEPS pin")
+        if args.mac_sdk:
+            sdk = pins["sdk_mac_arm64"]
+            archive = args.mac_sdk / "obj" / "librusty_v8.a"
+            binding = args.mac_sdk / "src_binding.rs"
+            if sha256(archive.read_bytes()) != sdk["archive_sha256"]:
+                raise GenerationError("macOS arm64 SDK archive hash differs")
+            if sha256(binding.read_bytes()) != sdk["src_binding_sha256"]:
+                raise GenerationError("macOS arm64 SDK Rust binding hash differs")
+            symbols = subprocess.check_output(["nm", "-g", str(archive)], text=True)
+            if "_v8__Isolate__SetTimeZoneOverride" not in symbols:
+                raise GenerationError("timezone override C++ shim absent from SDK")
         if args.write:
             args.output.mkdir(parents=True, exist_ok=True)
             for path in args.output.iterdir():

@@ -43,6 +43,14 @@
     "clt_build_patch": "clt-mac-build.patch",
     "clt_build_patch_sha256": "8573e31048485b50cbf62c2740a8d837b3e9fffd25887953f9679f89af871a44"
   },
+  "sdk_mac_arm64": {
+    "recorded_at_utc": "2026-11-28 02:39:25 UTC",
+    "target": "aarch64-apple-darwin",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "src_binding_sha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+    "binding_object_sha256": "be19049892272c6d57790c1679b7d4cbfb0d87f44e2329b418883646fce01911"
+  },
   "patches": {
     "rusty-v8-158.patch": "7faa9d64e2a93d863d97baf0fd5643b497da4e3e96188b8bb2a9f9ab4d5b8bf1",
     "timezone-override-rusty-v8-158.patch": "508068c81476d7c58382dd1f727695eb3691e750dd763573ade0133c217452a0"
