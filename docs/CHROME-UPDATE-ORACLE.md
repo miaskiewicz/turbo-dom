@@ -20,7 +20,7 @@ The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-
 
 SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux SDK remains an in-progress build until an archive and runtime checks exist. Docker container and image state are local too; a machine restart can stop the build, but the mounted source and object directories remain available for resumption.
 
-The user-requested turbo-test diagnostic binary is also stored at `/Users/grzegorz/github-flux/payroll-app/node_modules/.cache/turbo-test-chrome158-origin-main/turbo-test` (SHA256 `fe84edb5c882efd9db3905d506c9966abda8beb32022a48f9c8b18c44ed053f2`). That location is ignored by payroll-app and may be removed by dependency cleanup; preserve the copy in the isolated turbo-test worktree's `target-v088-profile/release/` or copy it before cleaning. Its payroll log, native-entry counts and source adapter patch are in `.evidence/chrome158/downstream/` and described in `tools/parity/evidence/fast-api-300-feasibility.md`.
+The user-requested turbo-test diagnostic binary is also stored at `/Users/grzegorz/github-flux/payroll-app/node_modules/.cache/turbo-test-chrome158-origin-main/turbo-test` (SHA256 `fe84edb5c882efd9db3905d506c9966abda8beb32022a48f9c8b18c44ed053f2`). That location is ignored by payroll-app and may be removed by dependency cleanup; an additional copy with the same hash is preserved at `.evidence/chrome158/downstream/turbo-test-origin-main-profile`. Its payroll log, native-entry counts and source adapter patch are in the same evidence directory and described in `tools/parity/evidence/fast-api-300-feasibility.md`.
 
 ## 1. Select and pin the browser
 
