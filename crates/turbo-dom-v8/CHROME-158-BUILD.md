@@ -74,6 +74,11 @@ library suite also passed against that exact archive and binding with
 `cargo +stable test -p turbo-dom-browser-env --lib --features v8/simdutf -j 1`:
 853 passed, six ignored; log SHA256
 `8acbb6884b750533b02a28112f3bec3033abee227303b21bd2c675fe198244f3`.
+With `v8/simdutf,host-internals,test-support`, the library suite passed 905
+tests with six ignored, both with the ordinary installation path and with
+`TURBO_DOM_SNAPSHOT_PATH=1`. Their respective log SHA256 values are
+`fc247ae238ba19039640d8920cff2e21a526f7017230c3aa82c1606d4d916c55` and
+`0d91f68510e30976aac71d50996264cf6152522e5eddbbbfc93ed36f815dbf73`.
 In this fork `simdutf` is a deprecated compatibility feature with no feature
 gating: simdutf is always built in. The two independently built C++ archives
 have identical hashes; the generated Rust bindings have distinct recorded
