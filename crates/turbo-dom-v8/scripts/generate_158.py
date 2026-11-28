@@ -126,12 +126,17 @@ def manifest(source, pins):
         body, count = re.subn(rf'(?m)^{field} = ".*"$', f'{field} = {json.dumps(value)}', body, count=1)
         if count != 1:
             raise GenerationError(f"upstream package field changed: {field}")
-    body += f'\nlinks = "rusty_v8"\nrust-version = "{pins["rust_version"]}"\nautotests = false\n'
+    body += f'\nlinks = "rusty_v8"\nrust-version = "{pins["rust_version"]}"\nautotests = false\nautobenches = false\n'
     text = package_start + "[package]\n" + body + "\n[profile.dev]" + rest
     if '[workspace]\nmembers = ["examples/android"]' not in text:
         raise GenerationError("upstream workspace layout changed")
     text = text.replace('[workspace]\nmembers = ["examples/android"]',
                         '[workspace]\nmembers = []', 1)
+    for name in ("function", "string_read", "string_encode"):
+        bench = f'[[bench]]\nname = "{name}"\npath = "benches/{name}.rs"\nharness = false\n\n'
+        if text.count(bench) != 1:
+            raise GenerationError(f"upstream bench layout changed: {name}")
+        text = text.replace(bench, "", 1)
     text += '\n[lib]\nname = "v8"\npath = "src/lib.rs"\n'
     for name in OWN_TESTS:
         text += f'\n[[test]]\nname = "{name}"\npath = "tests/{name}.rs"\n'

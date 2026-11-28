@@ -1,3 +1,49 @@
+diff --git a/src/context.rs b/src/context.rs
+index b564a53..d12fb10 100644
+--- a/src/context.rs
++++ b/src/context.rs
+@@ -6,6 +6,7 @@ use crate::Local;
+ use crate::MicrotaskQueue;
+ use crate::Object;
+ use crate::ObjectTemplate;
++use crate::String;
+ use crate::Value;
+ use crate::Weak;
+ use crate::handle::UnsafeRefHandle;
+@@ -84,6 +85,18 @@ unsafe extern "C" {
+   pub(super) fn v8__Context_IsCodeGenerationFromStringsAllowed(
+     this: *const Context,
+   ) -> bool;
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Context43SetErrorMessageForCodeGenerationFromStringsENS_5LocalINS_6StringEEE"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?SetErrorMessageForCodeGenerationFromStrings@Context@v8@@QEAAXV?$Local@VString@v8@@@2@@Z"
++  )]
++  fn set_error_message_for_code_generation_from_strings(
++    this: *const Context,
++    message: Local<String>,
++  );
+   fn v8__Context__GetMicrotaskQueue(
+     this: *const Context,
+   ) -> *const MicrotaskQueue;
+@@ -638,6 +651,14 @@ impl Context {
+     }
+   }
+ 
++  /// Sets the context-wide EvalError message for denied dynamic compilation.
++  pub fn set_error_message_for_code_generation_from_strings(
++    &self,
++    message: Local<String>,
++  ) {
++    unsafe { set_error_message_for_code_generation_from_strings(self, message) }
++  }
++
+   pub fn is_code_generation_from_strings_allowed(&self) -> bool {
+     unsafe { v8__Context_IsCodeGenerationFromStringsAllowed(self) }
+   }
 diff --git a/src/function.rs b/src/function.rs
 index e9143a8..24df2c1 100644
 --- a/src/function.rs
@@ -195,7 +241,7 @@ index e9143a8..24df2c1 100644
 +  }
 +}
 diff --git a/src/isolate.rs b/src/isolate.rs
-index 53273d5..053e1c8 100644
+index 53273d5..2c4dff7 100644
 --- a/src/isolate.rs
 +++ b/src/isolate.rs
 @@ -3,6 +3,7 @@ use crate::Array;
@@ -281,7 +327,7 @@ index 53273d5..053e1c8 100644
    fn v8__Isolate__AddGCPrologueCallback(
      isolate: *mut RealIsolate,
      callback: GcCallbackWithData,
-@@ -833,6 +895,18 @@ unsafe extern "C" {
+@@ -833,13 +895,25 @@ unsafe extern "C" {
        initiator_context: Local<Context>,
      ) -> *mut *mut Context,
    );
@@ -300,6 +346,14 @@ index 53273d5..053e1c8 100644
    fn v8__Isolate__SetUseCounterCallback(
      isolate: *mut RealIsolate,
      callback: UseCounterCallback,
+   );
+   fn v8__Isolate__SetModifyCodeGenerationFromStringsCallback(
+     isolate: *mut RealIsolate,
+-    callback: RawModifyCodeGenerationFromStringsCallback,
++    callback: Option<RawModifyCodeGenerationFromStringsCallback>,
+   );
+   fn v8__Isolate__RequestInterrupt(
+     isolate: *const RealIsolate,
 @@ -1182,13 +1256,11 @@ impl Isolate {
      // path).
      unsafe {
@@ -349,7 +403,33 @@ index 53273d5..053e1c8 100644
    /// Sets a callback for counting the number of times a feature of V8 is used.
    #[inline(always)]
    pub fn set_use_counter_callback(&mut self, callback: UseCounterCallback) {
-@@ -2025,6 +2116,51 @@ impl Isolate {
+@@ -1949,7 +2040,24 @@ impl Isolate {
+       unsafe {
+         v8__Isolate__SetModifyCodeGenerationFromStringsCallback(
+           self.as_real_ptr(),
+-          rust_modify_code_generation_callback,
++          Some(rust_modify_code_generation_callback),
++        );
++      }
++    }
++  }
++
++  /// Removes the native dynamic-compilation authorization hook. Contexts
++  /// with string compilation disabled still reject it through V8's default
++  /// path until the hook is installed again.
++  pub fn clear_modify_code_generation_from_strings_callback(&mut self) {
++    if self
++      .remove_slot::<ModifyCodeGenerationFromStringsCallback>()
++      .is_some()
++    {
++      unsafe {
++        v8__Isolate__SetModifyCodeGenerationFromStringsCallback(
++          self.as_real_ptr(),
++          None,
+         );
+       }
+     }
+@@ -2025,6 +2133,51 @@ impl Isolate {
      unsafe { v8__Isolate__GetMicrotasksPolicy(self.as_real_ptr()) }
    }
  
@@ -401,7 +481,7 @@ index 53273d5..053e1c8 100644
    /// Returns the policy controlling how Microtasks are invoked.
    #[inline(always)]
    pub fn set_microtasks_policy(&mut self, policy: MicrotasksPolicy) {
-@@ -2958,6 +3094,11 @@ impl Drop for OwnedIsolate {
+@@ -2958,6 +3111,11 @@ impl Drop for OwnedIsolate {
        // teardown GC has a chance to fire weak callbacks that need the
        // annex.
        Isolate::run_remaining_guaranteed_finalizers(annex_ptr);
@@ -537,7 +617,7 @@ index 4e443c2..e139afa 100644
      isolate: *mut RealIsolate,
      exception: *const Value,
 diff --git a/src/template.rs b/src/template.rs
-index 7cde06a..ec8664b 100644
+index 7cde06a..66f4230 100644
 --- a/src/template.rs
 +++ b/src/template.rs
 @@ -1,3 +1,4 @@
@@ -573,13 +653,14 @@ index 7cde06a..ec8664b 100644
    fn v8__ObjectTemplate__SetNamedPropertyHandler(
      this: *const ObjectTemplate,
      getter: Option<NamedPropertyGetterCallback>,
-@@ -345,6 +367,58 @@ impl<'s> AccessorConfiguration<'s> {
+@@ -345,6 +367,64 @@ impl<'s> AccessorConfiguration<'s> {
    }
  }
  
-+// ABI mirrors of include/v8-template.h in rusty_v8's pinned V8 submodule
-+// ac1e23989121713ca642f6650b34deff7b686896. Do not cast the public Rust
-+// builders: their layout is unspecified and indexed handlers omit index_of.
++// ABI mirrors of include/v8-template.h at Chrome V8 revision
++// b601a2347f005e8bfadd32f285df97ffba5cf1bd. Do not cast the public Rust
++// builders: their layout is unspecified and indexed handlers omit both extra
++// callback slots.
 +#[repr(C)]
 +struct NativeNamedPropertyHandlerConfiguration {
 +  getter: Option<NamedPropertyGetterCallback>,
@@ -603,6 +684,7 @@ index 7cde06a..ec8664b 100644
 +  definer: Option<IndexedPropertyDefinerCallback>,
 +  descriptor: Option<IndexedPropertyDescriptorCallback>,
 +  index_of: *const std::ffi::c_void,
++  iterable_to_list: *const std::ffi::c_void,
 +  data: *const Value,
 +  flags: PropertyHandlerFlags,
 +}
@@ -621,18 +703,22 @@ index 7cde06a..ec8664b 100644
 +    offset_of!(NativeIndexedPropertyHandlerConfiguration, index_of) == 7 * word
 +  );
 +  assert!(
-+    offset_of!(NativeIndexedPropertyHandlerConfiguration, data) == 8 * word
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, iterable_to_list)
++      == 8 * word
 +  );
 +  assert!(
-+    offset_of!(NativeIndexedPropertyHandlerConfiguration, flags) == 9 * word
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, data) == 9 * word
 +  );
-+  assert!(size_of::<NativeIndexedPropertyHandlerConfiguration>() == 10 * word);
++  assert!(
++    offset_of!(NativeIndexedPropertyHandlerConfiguration, flags) == 10 * word
++  );
++  assert!(size_of::<NativeIndexedPropertyHandlerConfiguration>() == 11 * word);
 +};
 +
  #[derive(Default)]
  pub struct NamedPropertyHandlerConfiguration<'s> {
    pub(crate) getter: Option<NamedPropertyGetterCallback>,
-@@ -1181,6 +1255,55 @@ impl ObjectTemplate {
+@@ -1181,6 +1261,56 @@ impl ObjectTemplate {
      }
    }
  
@@ -666,6 +752,7 @@ index 7cde06a..ec8664b 100644
 +      definer: indexed.definer,
 +      descriptor: indexed.descriptor,
 +      index_of: null(),
++      iterable_to_list: null(),
 +      data: indexed.data.map_or_else(null, |value| &*value),
 +      flags: indexed.flags,
 +    };
