@@ -98,8 +98,13 @@ bindings were installed from LLVM's signed Debian repository in an isolated
 container. V8's `clang_bootstrap.bootstrap_native` loaded
 `/usr/lib/llvm-22/lib/libclang.so` with bindings from
 `/usr/lib/python3/dist-packages`, and `clang.cindex.Index.create()` succeeded.
-This is a bootstrap check only: GN arguments, V8 compilation and runtime
-tests with this compiler remain unverified. Preserve the pinned upstream
+GN generated 917 targets with `--fail-on-unused-args` using `host_cpu` and
+`target_cpu` set to `arm64`, `clang_base_path="/usr/lib/llvm-22"`,
+`clang_version="22"`, `v8_metagen_libclang_so="/usr/lib/llvm-22/lib/libclang.so"`
+and `v8_metagen_libclang_bindings_dir="/usr/lib/python3/dist-packages"`.
+Without the version override GN selected Chromium's default version 24. A
+temporary `python` link to `python3` was needed for GN. V8 compilation and
+runtime tests with this compiler remain unverified. Preserve the pinned upstream
 archives and use the explicit native-libclang GN options when investigating;
 do not relabel the x86-64 binaries as arm64 artifacts.
 The standalone release tests `chrome_158_identity`, `task_callbacks`, and
