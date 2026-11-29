@@ -292,3 +292,23 @@ tarballs pass the shared 29 tests in accepted native-state, integrated native-st
 and integrated assembly/native-state modes; separate native-method sentinels
 confirm the selected path. These final integration runs are correctness checks,
 not another performance comparison.
+
+## Integrated package and encoder follow-up
+
+Commit `97df8de9` combines accepted metadata streaming with native assembly and
+complete-prefix reuse. Its first same-package JS comparison is invalidated:
+post-run review found an unrelated `npm ci` at 184–368% CPU that the original
+command-name guard failed to classify. Raw receipts remain preserved; no speed
+claim is accepted from that comparison. The guard now recognizes package-manager
+process names, and a fresh comparison is pending.
+
+The separate v1.4/v1.5 compact-encoder comparison completed seven ABBA blocks
+with identical native addon and fixtures. V1.5 measured **+0.49% wall time** and
+**+0.60% child CPU**, winning three blocks each. Wall deltas span −6.79% to +8.54%;
+this is mixed, roughly flat evidence, not a demonstrated packed improvement.
+It remains unmerged. The subsequent same-package object/compact comparison was
+interrupted by an unrelated type-generation worker and supplies no timing result.
+The expanded post-run audit found no matching compute conflict during the
+completed encoder comparison; ordinary desktop/VM activity remained. The JS
+comparison is invalidated regardless of its reported delta. See the
+[receipts](css-style-prefix-integrated-2026-11-29.json).
