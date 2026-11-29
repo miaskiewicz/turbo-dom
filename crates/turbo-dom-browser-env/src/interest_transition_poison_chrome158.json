@@ -1,0 +1,105 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "interest_transition_poison_probe.js",
+  "probeSha256": "c3215f139bb11b42d15aab3b77dfeedb12ded5a6f70c66420e78666b4175bf04",
+  "collector": "interest_transition_poison_chrome_control.mjs",
+  "collectorSha256": "d99a79fe86101b1ed837e49520a29d95b579d3a7f4103f6ffd89e895f0b0d517",
+  "capturedAtUtc": "2026-11-29T14:08:11.978Z",
+  "result": {
+    "featureObserved": true,
+    "baseline": {
+      "kind": "return",
+      "value": {
+        "source": true,
+        "target": true,
+        "other": false,
+        "querySource": true,
+        "queryTarget": true
+      }
+    },
+    "beforeFocus": {
+      "setterControl": true,
+      "focus": {
+        "kind": "return"
+      },
+      "setterCalls": 0,
+      "afterTimer": {
+        "kind": "return",
+        "value": {
+          "source": true,
+          "target": true,
+          "other": false,
+          "querySource": true,
+          "queryTarget": true
+        }
+      }
+    },
+    "afterShown": {
+      "baseline": {
+        "kind": "return",
+        "value": {
+          "source": true,
+          "target": true,
+          "other": false,
+          "querySource": true,
+          "queryTarget": true
+        }
+      },
+      "getterControl": true,
+      "pushControl": true,
+      "iteratorControl": true,
+      "defineControl": true,
+      "projected": {
+        "kind": "return",
+        "value": {
+          "source": true,
+          "target": true,
+          "other": false,
+          "querySource": true,
+          "queryTarget": true
+        }
+      },
+      "getterCalls": 0,
+      "pushCalls": 0,
+      "iteratorCalls": 0,
+      "defineCalls": 0
+    },
+    "reentry": {
+      "eventCount": 1,
+      "during": {
+        "kind": "return",
+        "value": {
+          "source": false,
+          "target": false,
+          "other": false,
+          "querySource": false,
+          "queryTarget": false
+        }
+      },
+      "after": {
+        "kind": "return",
+        "value": {
+          "source": true,
+          "target": false,
+          "other": false,
+          "querySource": false,
+          "queryTarget": false
+        }
+      },
+      "invConnected": false,
+      "interestFor": "other"
+    }
+  }
+}

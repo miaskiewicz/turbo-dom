@@ -1,0 +1,28 @@
+--- a/build.rs
++++ b/build.rs
+@@ -76,6 +76,7 @@
+     "RUSTY_V8_MUSL_SYSROOT",
+     "RUSTY_V8_SKIP_DOWNLOAD",
+     "RUSTY_V8_SRC_BINDING_PATH",
++    "RUSTY_V8_SRC_BINDING_SHA256",
+     "RUSTY_V8_SRC_BINDING_URL",
+     "SCCACHE",
+     "V8_FORCE_DEBUG",
+@@ -148,6 +149,17 @@
+     return;
+   }
+ 
++  assert!(
++    env::var("RUSTY_V8_ARCHIVE").is_ok_and(|v| !v.is_empty())
++      && pinned_archive_sha256().is_some()
++      && env::var_os("RUSTY_V8_SRC_BINDING_PATH").is_some()
++      && env::var_os("RUSTY_V8_SRC_BINDING_SHA256").is_some(),
++    "turbo-dom-v8 158 requires an explicit patched SDK archive, its SHA-256, and its matching source binding via RUSTY_V8_ARCHIVE, RUSTY_V8_ARCHIVE_SHA256, RUSTY_V8_SRC_BINDING_PATH, and RUSTY_V8_SRC_BINDING_SHA256; upstream prebuilt V8 is incompatible"
++  );
++  let binding = env::var("RUSTY_V8_SRC_BINDING_PATH").unwrap();
++  let expected_binding = env::var("RUSTY_V8_SRC_BINDING_SHA256").unwrap();
++  verify_pinned_source(Path::new(&binding), Some(&expected_binding))
++    .expect("patched SDK binding SHA-256 mismatch");
+   print_prebuilt_src_binding_path();
+ 
+   download_static_lib_binaries();

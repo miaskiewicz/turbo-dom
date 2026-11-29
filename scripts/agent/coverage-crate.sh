@@ -34,7 +34,7 @@ case "$crate" in
   turbo-dom-browser-env)
     floor=97.6; timeout=2400
     features=(--features host-internals,test-support)
-    need_path "V8_ARCHIVE" "$V8_ARCHIVE" ;;
+    require_158_sdk ;;
   *) die "unknown crate: $crate" ;;
 esac
 
@@ -44,7 +44,7 @@ command -v cargo-tarpaulin >/dev/null 2>&1 \
 
 cd "$REPO"
 set -x
-exec cargo tarpaulin --engine llvm -p "$crate" "${features[@]}" \
+exec cargo tarpaulin --engine llvm -p "$crate" ${features[@]+"${features[@]}"} \
   --include-files "$files" \
   --timeout "$timeout" --out Stdout --output-dir "coverage/$label" \
   --fail-under "$floor"

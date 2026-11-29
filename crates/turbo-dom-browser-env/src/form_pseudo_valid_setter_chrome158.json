@@ -1,0 +1,52 @@
+{
+  "generator": "form-pseudo-valid-prototype-setter-control.mjs",
+  "collectorSha256": "3b418cfd844719b2ade2a9124459200e892ce7016d587767adae4c092f3a30bc",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "a5a49aa8a683a7ab56b4051d0090f21737746a22dc32edad4a5673a532f88c19",
+  "result": {
+    "valid": {
+      "hits": 0,
+      "matchedInput": true,
+      "ownerIsParent": true,
+      "ownerIsForeign": false,
+      "thrown": null
+    },
+    "invalid": {
+      "hits": 0,
+      "matchedInput": true,
+      "ownerIsParent": true,
+      "ownerIsForeign": false,
+      "thrown": null
+    },
+    "ordinary": {
+      "hits": 0,
+      "matchedInput": true,
+      "ownerIsParent": true,
+      "ownerIsForeign": false,
+      "thrown": null
+    },
+    "positiveSetterControl": {
+      "hits": 1,
+      "matchedInput": true,
+      "ownerIsParent": false,
+      "ownerIsForeign": true,
+      "thrown": null
+    }
+  }
+}

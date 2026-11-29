@@ -71,6 +71,17 @@ Page lifecycle integration; the boundary alone is not a complete consumer featur
 | `host-internals` | off | `turbo_dom_browser_env::host_internals` (doc-hidden): host-only access to the native documents behind DOM wrappers. Never reachable from page JS |
 | `test-support` | off | `turbo_dom_browser_env::test_support`: the probe / control / case files as `pub const`s plus `FILES` (name → bytes), for embedders' Chrome-parity tests |
 | `native-sdk-frame-read` | off | reads an interceptor's should-throw mode from the V8 frame instead of the fork's `PropertyCallbackArguments::should_throw_on_error`. Only for native V8 SDKs without the fork fix (turbo-surf's engine overlay); otherwise `assert!(v8::FORK_SHOULD_THROW_FIX)` rejects a stock V8 at compile time |
+| `native-entry-profile` | off | Host-only process-wide native entry counts for diagnostic consumer runs. Instrumentation changes timing. |
+
+With `native-entry-profile`, call `native_entry_profile::start()` before
+starting workers and `native_entry_profile::finish()` after joining them. The
+first call returns false if a session is already active; the second returns
+sorted `(name, count)` rows or `None` if there is no session. Rows identify
+wrapped methods and setters, projected accessor gets/sets, fast calls and
+selected direct dispatch helpers. They describe callback layers: one operation
+can enter more than one layer, so do not sum rows as independent JS calls. Other
+direct V8 callback families are not instrumented. No profile data or controls are
+exposed to guest JavaScript. Collect timings in a separate non-instrumented run.
 
 ## API
 

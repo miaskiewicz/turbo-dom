@@ -1,0 +1,160 @@
+{
+  "generator": "scripts/navigator-profile-chrome-control.mjs",
+  "chrome": "158.0.8127.88",
+  "playwright_core": "1.58.2",
+  "context": {
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "deviceScaleFactor": 1,
+    "locale": "en-US",
+    "timezoneId": "UTC",
+    "headless": true,
+    "url": "http://127.0.0.1/oracle"
+  },
+  "requestHeaders": {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+    "accept-language": "en-US",
+    "upgrade-insecure-requests": "1",
+    "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "sec-ch-ua": "\"Not.A/Brand\";v=\"24\", \"Chromium\";v=\"158\"",
+    "sec-ch-ua-mobile": "?0",
+    "sec-ch-ua-platform": "\"macOS\""
+  },
+  "navigator": {
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "appVersion": "5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "platform": "MacIntel",
+    "vendor": "Google Inc.",
+    "product": "Gecko",
+    "language": "en-US",
+    "languages": [
+      "en-US"
+    ],
+    "hardwareConcurrency": 18,
+    "deviceMemory": 32,
+    "maxTouchPoints": 0,
+    "webdriver": true,
+    "cookieEnabled": true,
+    "doNotTrack": null,
+    "userAgentData": {
+      "brands": [
+        {
+          "brand": "Not.A/Brand",
+          "version": "24"
+        },
+        {
+          "brand": "Chromium",
+          "version": "158"
+        }
+      ],
+      "mobile": false,
+      "platform": "macOS",
+      "highEntropy": {
+        "architecture": "arm",
+        "bitness": "64",
+        "brands": [
+          {
+            "brand": "Not.A/Brand",
+            "version": "24"
+          },
+          {
+            "brand": "Chromium",
+            "version": "158"
+          }
+        ],
+        "fullVersionList": [
+          {
+            "brand": "Not.A/Brand",
+            "version": "24.0.0.0"
+          },
+          {
+            "brand": "Chromium",
+            "version": "158.0.8127.88"
+          }
+        ],
+        "mobile": false,
+        "model": "",
+        "platform": "macOS",
+        "platformVersion": "27.3.0",
+        "uaFullVersion": "158.0.8127.88"
+      }
+    },
+    "ownKeys": [],
+    "prototypeKeys": [
+      "maxTouchPoints",
+      "scheduling",
+      "userActivation",
+      "geolocation",
+      "ink",
+      "doNotTrack",
+      "mediaCapabilities",
+      "permissions",
+      "webkitTemporaryStorage",
+      "webkitPersistentStorage",
+      "windowControlsOverlay",
+      "hardwareConcurrency",
+      "cookieEnabled",
+      "appCodeName",
+      "appName",
+      "appVersion",
+      "platform",
+      "product",
+      "productSub",
+      "userAgent",
+      "vendor",
+      "vendorSub",
+      "language",
+      "languages",
+      "onLine",
+      "webdriver",
+      "plugins",
+      "mimeTypes",
+      "pdfViewerEnabled",
+      "connection",
+      "getGamepads",
+      "javaEnabled",
+      "sendBeacon",
+      "vibrate",
+      "mediaSession",
+      "constructor",
+      "cpuPerformance",
+      "bluetooth",
+      "clipboard",
+      "credentials",
+      "keyboard",
+      "managed",
+      "mediaDevices",
+      "serviceWorker",
+      "virtualKeyboard",
+      "wakeLock",
+      "deviceMemory",
+      "userAgentData",
+      "locks",
+      "storage",
+      "gpu",
+      "login",
+      "devicePosture",
+      "hid",
+      "presentation",
+      "serial",
+      "usb",
+      "xr",
+      "storageBuckets",
+      "canShare",
+      "share",
+      "clearAppBadge",
+      "getBattery",
+      "getUserMedia",
+      "requestMIDIAccess",
+      "requestMediaKeySystemAccess",
+      "setAppBadge",
+      "webkitGetUserMedia",
+      "getInstalledRelatedApps",
+      "install",
+      "registerProtocolHandler",
+      "unregisterProtocolHandler"
+    ]
+  }
+}

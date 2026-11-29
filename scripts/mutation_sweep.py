@@ -22,6 +22,8 @@ TARGETS = {
     "paint_svg": ("turbo-dom-raster", ""),
 }
 TOOL_VERSION = "27.1.0"
+PINS_158 = ROOT / "crates/turbo-dom-v8/pins-158.json"
+GENERATOR_158 = ROOT / "crates/turbo-dom-v8/scripts/generate_158.py"
 PRIMARY_FILTERS = {
     "event_handlers": "handler",
     "worker_scope": "worker_scope::",
@@ -149,10 +151,100 @@ def command(argv, log):
             "seconds": time.monotonic() - started, "log": str(log)}
 
 
+def file_sha256(path):
+    with Path(path).open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def sdk_receipt():
+    """Require an explicit locally reviewed SDK and binding for this host."""
+    for env in ("V8_FROM_SOURCE", "DOCS_RS", "DENO_TRYBUILD", "RUSTY_V8_SKIP_DOWNLOAD",
+                "RUSTY_V8_MIRROR", "RUSTY_V8_MIRROR_TAG", "RUSTY_V8_MIRROR_FALLBACK",
+                "RUSTY_V8_SRC_BINDING_URL"):
+        if os.environ.get(env):
+            raise ValueError(f"unexpected {env} override for a pinned SDK run")
+    version = capture(["rustc", "--version", "--verbose"])
+    hosts = [line.removeprefix("host: ") for line in version.splitlines()
+             if line.startswith("host: ")]
+    if len(hosts) != 1:
+        raise ValueError("cannot determine a unique Rust host target")
+    host = hosts[0]
+    pins = json.loads(PINS_158.read_text())
+    candidates = [value for key, value in pins.items()
+                  if key.startswith("sdk_") and isinstance(value, dict)
+                  and value.get("target") == host]
+    if not candidates:
+        raise ValueError(f"no reviewed Chrome 158 SDK pin for Rust host {host}")
+    paths = {}
+    for field, env, digest_env in (("archive", "RUSTY_V8_ARCHIVE", "RUSTY_V8_ARCHIVE_SHA256"),
+                                   ("binding", "RUSTY_V8_SRC_BINDING_PATH", "RUSTY_V8_SRC_BINDING_SHA256")):
+        path = os.environ.get(env, "")
+        supplied = os.environ.get(digest_env, "")
+        if not path or not re.fullmatch(r"[0-9a-fA-F]{64}", supplied):
+            raise ValueError(f"set explicit {env} and {digest_env}")
+        if "\n" in path or "\r" in path:
+            raise ValueError(f"invalid {env} path")
+        actual = file_sha256(path)
+        if actual != supplied.lower():
+            raise ValueError(f"{env} SHA256 mismatch")
+        paths[field] = {"path": str(Path(path).resolve()), "sha256": actual}
+    if not any(item.get("archive_sha256") == paths["archive"]["sha256"]
+               and item.get("src_binding_sha256") == paths["binding"]["sha256"]
+               for item in candidates):
+        raise ValueError(f"SDK archive/binding pair is not pinned for {host}")
+    return {"target": host, **paths}
+
+
+def sdk_identity(receipt):
+    target = receipt["target"]
+    archive = receipt["archive"]["sha256"]
+    binding = receipt["binding"]["sha256"]
+    if (not isinstance(target, str) or not target
+            or not isinstance(archive, str) or not re.fullmatch(r"[0-9a-f]{64}", archive)
+            or not isinstance(binding, str) or not re.fullmatch(r"[0-9a-f]{64}", binding)):
+        raise ValueError("invalid Chrome 158 SDK identity")
+    return (target, archive, binding)
+
+
+def reviewed_source_identity():
+    pins = json.loads(PINS_158.read_text())
+    return {"pins_sha256": file_sha256(PINS_158),
+            "generator_sha256": file_sha256(GENERATOR_158),
+            "source_archive_sha256": pins["source"]["sha256"],
+            "generated_tree_sha256": pins["generated"]["tree_sha256"]}
+
+
+def reviewed_sdk_pairs():
+    pins = json.loads(PINS_158.read_text())
+    pairs = set()
+    for key, value in pins.items():
+        if not key.startswith("sdk_"):
+            continue
+        if not isinstance(value, dict):
+            raise ValueError(f"invalid SDK pin: {key}")
+        try:
+            identity = sdk_identity({"target": value["target"],
+                                     "archive": {"sha256": value["archive_sha256"]},
+                                     "binding": {"sha256": value["src_binding_sha256"]}})
+        except (KeyError, TypeError, ValueError):
+            raise ValueError(f"invalid SDK pin: {key}") from None
+        pairs.add(identity)
+    return pairs
+
+
 def source_receipt(package):
+    # Verify the generated, ignored crate against the checksum-pinned source and
+    # patch set each time; a Cargo lockfile cannot identify its source bytes.
+    generator_args = [sys.executable, str(GENERATOR_158), "--check"]
+    if os.environ.get("V8_SOURCE_ARCHIVE"):
+        generator_args += ["--archive", os.environ["V8_SOURCE_ARCHIVE"]]
+    capture(generator_args)
     files = capture(["git", "ls-files", "-z", f"crates/{package}",
                      "crates/turbo-dom-layout", "crates/turbo-dom", "Cargo.toml",
-                     "Cargo.lock", "crates/turbo-dom-v8/pins.json",
+                     "Cargo.lock", "crates/turbo-dom-v8/pins-158.json",
+                     "crates/turbo-dom-v8/scripts/generate_158.py",
+                     "crates/turbo-dom-v8/scripts/native_source_identity.py",
+                     "crates/turbo-dom-v8/patches",
                      "scripts/mutation_sweep.py", "scripts/mutation-sweep-plan.json",
                      ".github/workflows/mutation-sweep.yml"]).split("\0")
     hashes = {name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
@@ -160,7 +252,8 @@ def source_receipt(package):
     return {"commit": capture(["git", "rev-parse", "HEAD"]),
             "tree": capture(["git", "rev-parse", "HEAD^{tree}"]),
             "rustc": capture(["rustc", "--version", "--verbose"]),
-            "cargo": capture(["cargo", "--version"]), "files": hashes}
+            "cargo": capture(["cargo", "--version"]), "files": hashes,
+            "v8_source_identity": reviewed_source_identity()}
 
 
 
@@ -175,8 +268,9 @@ def validate_inventory_count(target, inventory):
 
 def source_clean():
     changed = capture(["git", "diff", "HEAD", "--name-only"])
+    staged = capture(["git", "diff", "--cached", "--name-only"])
     untracked = capture(["git", "ls-files", "--others", "--exclude-standard", "crates"])
-    return not changed and not untracked
+    return not changed and not staged and not untracked
 
 
 def outcomes(directory, expected):
@@ -214,15 +308,15 @@ def run_job(args):
             raise ValueError("tracked checkout must be clean before mutation testing")
         if capture(["cargo", "mutants", "--version"]) != f"cargo-mutants {TOOL_VERSION}":
             raise ValueError("unexpected cargo-mutants version")
+        if package == "turbo-dom-browser-env":
+            report["sdk"] = sdk_receipt()
         before = source_receipt(package)
         write_json(output / "source-before.json", before)
         report["commit"] = before["commit"]
         report["tree"] = before["tree"]
+        report["v8_source_identity"] = before["v8_source_identity"]
         metadata = capture(["cargo", "metadata", "--locked", "--format-version=1"])
         (output / "cargo-metadata.json").write_text(metadata + "\n")
-        archive = os.environ.get("RUSTY_V8_ARCHIVE")
-        if archive:
-            report["v8_archive_sha256"] = hashlib.sha256(Path(archive).read_bytes()).hexdigest()
         feature_args = ["--features", features] if features else []
         common = ["cargo", "mutants", "--no-config", "-p", package,
                   "-f", target_path(args.target), *feature_args]
@@ -316,6 +410,8 @@ def run_job(args):
         write_json(output / "source-after.json", after)
         if before != after or not source_clean():
             raise ValueError("mutation runner did not restore the exact source graph")
+        if package == "turbo-dom-browser-env" and sdk_identity(sdk_receipt()) != sdk_identity(report["sdk"]):
+            raise ValueError("Chrome 158 SDK identity changed during the mutation run")
         report["ok"] = not report["unresolved"]
         report["classification_note"] = "Unviable includes compiler log and diff; no equivalence exemptions. Timeouts and unknown/missed outcomes fail."
     except (ValueError, OSError, subprocess.SubprocessError, KeyError) as error:
@@ -328,16 +424,39 @@ def aggregate(directory, target=""):
     reports = [json.loads(path.read_text()) for path in Path(directory).rglob("summary.json")]
     if not reports or not all(report.get("ok") for report in reports):
         raise ValueError("missing or failing shard evidence")
+    if not source_clean():
+        raise ValueError("aggregator checkout must be clean")
     modes = {report["mode"] for report in reports}
     if len(modes) != 1:
         raise ValueError("mixed pilot/full evidence")
     if len({(report["commit"], report["tree"]) for report in reports}) != 1:
         raise ValueError("mixed source revisions")
+    if (reports[0]["commit"] != capture(["git", "rev-parse", "HEAD"])
+            or reports[0]["tree"] != capture(["git", "rev-parse", "HEAD^{tree}"])):
+        raise ValueError("shard source revision differs from aggregator checkout")
+    identities = [report.get("v8_source_identity") for report in reports]
+    required = {"pins_sha256", "generator_sha256", "source_archive_sha256", "generated_tree_sha256"}
+    if (any(not isinstance(item, dict) or set(item) != required
+            or any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value)
+                   for value in item.values()) for item in identities)
+            or any(item != identities[0] for item in identities)):
+        raise ValueError("missing or mixed generated V8 source identity")
+    if identities[0] != reviewed_source_identity():
+        raise ValueError("generated V8 source identity differs from aggregator checkout")
     if target not in ("", "all", *TARGETS):
         raise ValueError("unknown mutation target")
     selected_targets = TARGETS if target in ("", "all") else (target,)
     if {report["target"] for report in reports} != set(selected_targets):
         raise ValueError("missing or unexpected target scope")
+    browser = [report for report in reports if TARGETS[report["target"]][0] == "turbo-dom-browser-env"]
+    try:
+        sdk_identities = {sdk_identity(report["sdk"]) for report in browser}
+    except (KeyError, TypeError):
+        raise ValueError("missing Chrome 158 SDK identity") from None
+    if len(sdk_identities) > 1:
+        raise ValueError("mixed Chrome 158 SDK identities")
+    if not sdk_identities <= reviewed_sdk_pairs():
+        raise ValueError("Chrome 158 SDK identity is not pinned in aggregator checkout")
     counts = {}
     for target in selected_targets:
         group = [report for report in reports if report["target"] == target]
@@ -355,7 +474,11 @@ def aggregate(directory, target=""):
     result = {"ok": True, "mode": next(iter(modes)),
               "complete_scope": modes == {"full"} and set(selected_targets) == set(TARGETS),
               "requested_targets": list(selected_targets), "counts": counts,
-              "commit": reports[0]["commit"], "tree": reports[0]["tree"]}
+              "commit": reports[0]["commit"], "tree": reports[0]["tree"],
+              "v8_source_identity": identities[0],
+              "sdk_identities": [{"target": target, "archive_sha256": archive,
+                                  "binding_sha256": binding}
+                                 for target, archive, binding in sorted(sdk_identities)]}
     write_json(Path(directory) / "aggregate.json", result)
     print(json.dumps(result))
 
@@ -363,6 +486,7 @@ def aggregate(directory, target=""):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("verify-sdk", help="verify the explicit patched Chrome 158 SDK and binding")
     mat = sub.add_parser("matrix")
     mat.add_argument("--mode", choices=("", "pilot", "full"), default="")
     mat.add_argument("--target", choices=("", "all", *TARGETS), default="")
@@ -376,7 +500,9 @@ def main():
     agg.add_argument("directory")
     agg.add_argument("--target", choices=("", "all", *TARGETS), default="")
     args = parser.parse_args()
-    if args.command == "matrix":
+    if args.command == "verify-sdk":
+        print(json.dumps(sdk_receipt()))
+    elif args.command == "matrix":
         print(json.dumps(matrix(args.mode, args.target)))
     elif args.command == "run":
         return run_job(args)

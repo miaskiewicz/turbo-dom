@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "viewport": [320, 240],
+  "html": "<!doctype html><html><head></head><body style=\"margin:0\"><div id=\"target\" style=\"position:absolute;left:20px;top:30px;width:40px;height:20px;background:#ff0000\"></div></body></html>",
+  "phases": ["baseline", "cssom-width", "attribute-move", "unrelated-sibling", "remove-reinsert", "cssom-shrink"]
+}

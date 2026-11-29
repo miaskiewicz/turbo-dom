@@ -1,0 +1,55 @@
+diff --git a/src/binding.cc b/src/binding.cc
+index f281e2e..cc71c6f 100644
+--- a/src/binding.cc
++++ b/src/binding.cc
+@@ -591,6 +591,11 @@ void v8__Isolate__DateTimeConfigurationChangeNotification(
+   isolate->DateTimeConfigurationChangeNotification(time_zone_detection);
+ }
+ 
++bool v8__Isolate__SetTimeZoneOverride(v8::Isolate* isolate,
++                                     const char* timezone_id) {
++  return isolate->SetTimeZoneOverride(timezone_id);
++}
++
+ void v8__ResourceConstraints__ConfigureDefaultsFromHeapSize(
+     v8::ResourceConstraints* constraints, size_t initial_heap_size_in_bytes,
+     size_t maximum_heap_size_in_bytes) {
+diff --git a/src/isolate.rs b/src/isolate.rs
+index 53273d5..d5f1769 100644
+--- a/src/isolate.rs
++++ b/src/isolate.rs
+@@ -870,6 +870,10 @@ unsafe extern "C" {
+     isolate: *mut RealIsolate,
+     time_zone_detection: TimeZoneDetection,
+   );
++  fn v8__Isolate__SetTimeZoneOverride(
++    isolate: *mut RealIsolate,
++    timezone_id: *const char,
++  ) -> bool;
+   fn v8__Isolate__HasPendingBackgroundTasks(
+     isolate: *const RealIsolate,
+   ) -> bool;
+@@ -2101,6 +2105,23 @@ impl Isolate {
+     }
+   }
+ 
++  /// Set this isolate's default IANA time zone without changing the process
++  /// ICU or host time zone. `None` clears the override. Returns `false` for
++  /// an invalid identifier and leaves the existing zone unchanged.
++  ///
++  /// Apply this only while no other thread is using the isolate. Date, Intl's
++  /// implicit default, and Temporal's implicit default share this isolate zone;
++  /// separate contexts in one isolate cannot have different defaults.
++  #[inline(always)]
++  pub fn set_time_zone_override(&mut self, timezone_id: Option<&CStr>) -> bool {
++    unsafe {
++      v8__Isolate__SetTimeZoneOverride(
++        self.as_real_ptr(),
++        timezone_id.map_or(std::ptr::null(), CStr::as_ptr),
++      )
++    }
++  }
++
+   /// Returns true if there is ongoing background work within V8 that will
+   /// eventually post a foreground task, like asynchronous WebAssembly
+   /// compilation.

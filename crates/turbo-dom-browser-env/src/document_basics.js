@@ -3,6 +3,8 @@
   const ns = __tsNs;
   const native = g.__documentBasicsNative;
   delete g.__documentBasicsNative;
+  const selectorDiagnostic = g.__selectorDiagnostic;
+  delete g.__selectorDiagnostic;
   const nativeGetRecord=g.__getCollectionRecord, nativeSetRecord=g.__setCollectionRecord;
   // This realm's records, memoized in JS: a read of one of its own collections makes no
   // native call (another realm's collection still reads the V8-private record).
@@ -276,13 +278,39 @@
     const receiver = this;
     return cached(receiver, 'children', () => native('elementChildren', receiver));
   });
+  const queryTypeError = TypeError;
+  const queryGet = Reflect.get, queryPrimitiveKey = Symbol.toPrimitive;
+  const queryObject = value => value !== null && (typeof value === 'object' || typeof value === 'function');
+  const queryOrdinaryPrimitive = (object, prefix) => {
+    for (let index = 0; index < 2; index++) {
+      const method = queryGet(object, index === 0 ? 'toString' : 'valueOf');
+      if (typeof method !== 'function') continue;
+      const primitive = apply(method, object, []);
+      if (!queryObject(primitive)) return primitive;
+    }
+    throw new queryTypeError(prefix + 'Cannot convert object to primitive value');
+  };
+  const queryPrimitive = (object, prefix) => {
+    const exotic = queryGet(object, queryPrimitiveKey);
+    if (exotic == null) return queryOrdinaryPrimitive(object, prefix);
+    if (typeof exotic !== 'function') throw new queryTypeError(prefix + selectorDiagnostic(exotic, object));
+    const primitive = apply(exotic, object, ['string']);
+    if (queryObject(primitive)) throw new queryTypeError(prefix + 'Cannot convert object to primitive value');
+    return primitive;
+  };
+  const queryString = (value, owner) => {
+    const prefix = "Failed to execute 'querySelectorAll' on '" + owner + "': ";
+    if (queryObject(value)) value = queryPrimitive(value, prefix);
+    if (typeof value === 'symbol') throw new queryTypeError("Failed to execute 'querySelectorAll' on '" + owner + "': Cannot convert a Symbol value to a string");
+    return StringValue(value);
+  };
   for (const owner of ['Document', 'Element', 'DocumentFragment']) {
     const proto = g[owner].prototype;
     const query = proto.querySelectorAll;
     method(proto, 'querySelectorAll', function (selector) {
       check(this, owner === 'Document' ? [9] : owner === 'Element' ? [1] : [11]);
-      if (!arguments.length) throw new TypeError('querySelectorAll requires 1 argument');
-      const rows = copyRows(call(query, this,string(selector)));
+      if (!arguments.length) throw new queryTypeError("Failed to execute 'querySelectorAll' on '" + owner + "': 1 argument required, but only 0 present.");
+      const rows = copyRows(call(query, this,queryString(selector, owner)));
       return live(() => rows, false);
     }, 1);
   }

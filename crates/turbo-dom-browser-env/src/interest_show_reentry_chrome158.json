@@ -1,0 +1,306 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "interest_show_reentry_probe.js",
+  "probeSha256": "c9cd470be3362e715e6424d7417a123863e15fe3b1b322b33353da4c375fa617",
+  "collector": "interest_show_reentry_chrome_control.mjs",
+  "collectorSha256": "f028e58a3819b255d82332ffd800b11beaa04648ad4173df7ec8f359dc0b38bd",
+  "capturedAtUtc": "2026-11-29T14:15:52.886Z",
+  "result": {
+    "featureObserved": true,
+    "baseline": {
+      "kind": "return",
+      "value": {
+        "source": true,
+        "oldTarget": true,
+        "newTarget": false,
+        "querySource": true,
+        "queryOld": true,
+        "queryNew": false,
+        "oldPopover": true,
+        "newPopover": false,
+        "invConnected": true,
+        "oldConnected": true,
+        "interestFor": "old"
+      }
+    },
+    "cases": {
+      "retargetConnected": {
+        "events": 1,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "during": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        },
+        "afterShow": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": true,
+            "newTarget": false,
+            "querySource": true,
+            "queryOld": true,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        },
+        "afterBlur": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": true,
+            "newTarget": false,
+            "querySource": true,
+            "queryOld": true,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        }
+      },
+      "disconnectOnly": {
+        "events": 1,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "during": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        },
+        "afterShow": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        },
+        "afterBlur": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        }
+      },
+      "retargetDisconnect": {
+        "events": 1,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "during": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        },
+        "afterShow": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        },
+        "afterBlur": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": true,
+            "newPopover": false,
+            "invConnected": false,
+            "oldConnected": true,
+            "interestFor": "new"
+          }
+        }
+      },
+      "removeTarget": {
+        "events": 1,
+        "cancelable": true,
+        "defaultPrevented": false,
+        "during": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": false,
+            "interestFor": "old"
+          }
+        },
+        "afterShow": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": true,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": false,
+            "interestFor": "old"
+          }
+        },
+        "afterBlur": {
+          "kind": "return",
+          "value": {
+            "source": true,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": true,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": false,
+            "interestFor": "old"
+          }
+        }
+      },
+      "preventDefault": {
+        "events": 1,
+        "cancelable": true,
+        "defaultPrevented": true,
+        "during": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        },
+        "afterShow": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        },
+        "afterBlur": {
+          "kind": "return",
+          "value": {
+            "source": false,
+            "oldTarget": false,
+            "newTarget": false,
+            "querySource": false,
+            "queryOld": false,
+            "queryNew": false,
+            "oldPopover": false,
+            "newPopover": false,
+            "invConnected": true,
+            "oldConnected": true,
+            "interestFor": "old"
+          }
+        }
+      }
+    }
+  }
+}

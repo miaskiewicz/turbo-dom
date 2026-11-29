@@ -8,7 +8,7 @@
   -browser-env) carry the same version;
 - every intra-workspace path dependency also names that version (`version = "X.Y.Z"`,
   required to publish), and turbo-dom-browser-env requires turbo-dom-v8 `~<pins
-  version without patch>`; `crates/turbo-dom-v8/pins.json` keeps its upstream-derived
+  version without patch>`; `crates/turbo-dom-v8/pins-158.json` keeps its upstream-derived
   version;
 - `Cargo.lock` locks the root crate and the four workspace crates at that version and
   turbo-dom-v8 at the pins version (exactly one entry each; `cargo metadata --locked`
@@ -98,7 +98,7 @@ def main(argv=None):
     for where, value in found.items():
         if value != version:
             errors.append(f"{where} is {value}, package.json is {version}")
-    pins = json.loads((REPO / "crates/turbo-dom-v8/pins.json").read_text())
+    pins = json.loads((REPO / "crates/turbo-dom-v8/pins-158.json").read_text())
     v8_req = "~" + pins["version"]
     env_v8 = dict(dependencies(manifest("crates/turbo-dom-browser-env/Cargo.toml")))["v8"]
     if env_v8.get("package") != "turbo-dom-v8" or env_v8.get("version") != v8_req:

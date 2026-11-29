@@ -28,7 +28,7 @@ pub(super) const SNAPSHOT_DATA: usize = 0;
 
 /// The isolate's record key, for a startup snapshot to carry (turbo-dom#249).
 pub(super) fn key<'s>(scope: &mut v8::PinScope<'s, '_>) -> Option<v8::Local<'s, v8::Private>> {
-    let records = scope.get_slot::<Rc<Records>>().cloned()?;
+    let records = scope.get_slot::<Rc<Records>>()?;
     Some(v8::Local::new(scope, &records.key))
 }
 /// Adopt the record key a startup snapshot carried (its isolate data at `index`), so the
@@ -49,8 +49,10 @@ pub fn get<'s>(
     if scope.is_execution_terminating() {
         return None;
     }
-    let records = scope.get_slot::<Rc<Records>>().cloned()?;
+    let records = scope.get_slot::<Rc<Records>>()?;
     let key = v8::Local::new(scope, &records.key);
+    #[cfg(test)]
+    tests::reenter_after_local_key(scope, object);
     object
         .get_private(scope, key)
         .filter(|value| !value.is_undefined())
@@ -63,7 +65,7 @@ pub fn set<'s>(
     if scope.is_execution_terminating() {
         return false;
     }
-    let Some(records) = scope.get_slot::<Rc<Records>>().cloned() else {
+    let Some(records) = scope.get_slot::<Rc<Records>>() else {
         return false;
     };
     let key = v8::Local::new(scope, &records.key);
@@ -151,6 +153,41 @@ pub fn register(scope: &mut v8::PinScope) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    thread_local! {
+        static REENTER_AFTER_LOCAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    }
+    pub(super) fn reenter_after_local_key<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        object: v8::Local<'s, v8::Object>,
+    ) {
+        if !REENTER_AFTER_LOCAL.with(|enabled| enabled.replace(false)) {
+            return;
+        }
+        clear(scope);
+        initialize(scope);
+        scope.low_memory_notification();
+        assert!(get(scope, object).is_none());
+        let replacement = v8::Integer::new(scope, 23);
+        assert!(set(scope, object, replacement.into()));
+        assert_eq!(get(scope, object).unwrap().int32_value(scope), Some(23));
+    }
+    #[test]
+    fn nested_get_after_slot_reset_keeps_outer_local_key() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        initialize(scope);
+        let object = v8::Object::new(scope);
+        let value = v8::Integer::new(scope, 17);
+        assert!(set(scope, object, value.into()));
+        REENTER_AFTER_LOCAL.with(|enabled| enabled.set(true));
+        assert_eq!(get(scope, object).unwrap().int32_value(scope), Some(17));
+        assert_eq!(get(scope, object).unwrap().int32_value(scope), Some(23));
+        assert!(!REENTER_AFTER_LOCAL.with(std::cell::Cell::get));
+        clear(scope);
+    }
     #[test]
     fn private_records_ignore_guest_proxy_hooks_and_reset_without_retaining_a_realm() {
         super::super::tests::init_v8();
@@ -202,6 +239,31 @@ mod tests {
         }
         assert!(context.is_empty());
         clear(&mut isolate);
+    }
+    #[test]
+    fn local_private_key_survives_slot_removal_and_gc() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        initialize(scope);
+        let object = v8::Object::new(scope);
+        let value = v8::Integer::new(scope, 17);
+        assert!(set(scope, object, value.into()));
+        let old_key = key(scope).unwrap();
+        clear(scope);
+        scope.low_memory_notification();
+        assert_eq!(
+            object
+                .get_private(scope, old_key)
+                .unwrap()
+                .int32_value(scope),
+            Some(17)
+        );
+        initialize(scope);
+        assert!(get(scope, object).is_none());
+        clear(scope);
     }
     #[test]
     fn private_record_lookups_preserve_a_materialized_termination() {

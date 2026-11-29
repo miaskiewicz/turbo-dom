@@ -1,4 +1,4 @@
-//! Native callback controls over the official, unchanged V8 150 archive.
+//! Native callback controls over the pinned V8 158 archive.
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Once;
@@ -51,11 +51,10 @@ impl Policy {
 
 fn authorize<'s>(
   scope: &mut v8::PinScope<'s, '_>,
-  context: v8::Local<'s, v8::Context>,
   source: v8::Local<'s, v8::Value>,
   _is_code_like: bool,
 ) -> v8::ModifyCodeGenerationFromStringsResult<'s> {
-  assert_eq!(context, scope.get_current_context());
+  let context = scope.get_current_context();
   let policy = context.get_slot::<Policy>().unwrap();
   policy.calls.set(policy.calls.get() + 1);
   if source.is_string() && source.to_rust_string_lossy(scope) == "local + 1" {
@@ -64,7 +63,10 @@ fn authorize<'s>(
   if source.is_object() {
     policy.saw_object_source.set(true);
   }
-  let mut result = v8::ModifyCodeGenerationFromStringsResult::default();
+  let mut result = v8::ModifyCodeGenerationFromStringsResult {
+    codegen_allowed: false,
+    modified_source: None,
+  };
   match policy.mode.get() {
     Mode::Allow => result.codegen_allowed = true,
     Mode::Deny => {}

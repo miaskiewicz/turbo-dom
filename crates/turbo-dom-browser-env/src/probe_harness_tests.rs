@@ -114,6 +114,11 @@ pub(in super::super) fn run(probe: &str) -> serde_json::Value {
     scope.perform_microtask_checkpoint();
     let error = thrown(scope.exception(), scope);
     assert_eq!(error, "no exception", "probe task threw");
+    assert_ne!(
+        promise.state(),
+        v8::PromiseState::Pending,
+        "probe did not settle within the virtual timer budget"
+    );
     let value = promise.result(scope).to_rust_string_lossy(scope);
     assert_eq!(promise.state(), v8::PromiseState::Fulfilled, "{value}");
     reset();

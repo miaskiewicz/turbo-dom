@@ -1435,7 +1435,15 @@ fn receiver_handle(
     args: &v8::FunctionCallbackArguments,
     kinds: &[u8],
 ) -> Option<Handle> {
-    let handle = handle_of(scope, args.this());
+    receiver_handle_object(scope, args.this(), kinds)
+}
+
+fn receiver_handle_object(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    kinds: &[u8],
+) -> Option<Handle> {
+    let handle = handle_of(scope, receiver);
     let valid = handle
         .and_then(|h| with_tree(|tree| kinds.is_empty() || kinds.contains(&tree.node_type_id(h))))
         .unwrap_or(false);
@@ -1694,6 +1702,8 @@ fn dom_units<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<v8::Value>,
 ) -> Option<Vec<u16>> {
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let conversion_started = fast_timing_start();
     if value.is_symbol() {
         let message = v8::String::new(scope, "Cannot convert a Symbol to a string").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -1701,7 +1711,10 @@ fn dom_units<'s>(
         return None;
     }
     let value = value.to_string(scope)?;
-    Some(string_code_units(scope, value))
+    let units = string_code_units(scope, value);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_conversion(conversion_started);
+    Some(units)
 }
 /// Extract actual V8 DOM string units without a scalar conversion.
 pub fn string_code_units(scope: &v8::PinScope, value: v8::Local<v8::String>) -> Vec<u16> {
@@ -3694,6 +3707,75 @@ fn el_has_attribute<'s>(
     rv.set_bool(has);
 }
 
+fn fast_has_attribute(
+    receiver: v8::Local<v8::Object>,
+    name: *const v8::fast_api::FastApiOneByteString,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Element.hasAttribute".to_owned());
+    #[cfg(test)]
+    FAST_HAS_ATTRIBUTE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Copy before the lifecycle opens handles or reenters JS: the borrowed
+    // one-byte string storage must not survive a moving GC.
+    // SAFETY: V8 supplies a live string for this matched overload.
+    let input = unsafe { &*name }.as_bytes();
+    let mut short = [0u8; 64];
+    let long;
+    let bytes = if input.len() <= short.len() {
+        short[..input.len()].copy_from_slice(input);
+        &short[..input.len()]
+    } else {
+        long = input.to_vec();
+        &long
+    };
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_has_attribute",
+        false,
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[1]) else {
+                return false;
+            };
+            // The copied bytes are Latin-1 code units, not UTF-8.
+            with_tree(|tree| {
+                if bytes.is_ascii() {
+                    let html = tree.namespace_id(h) == 0;
+                    if html && bytes.iter().any(u8::is_ascii_uppercase) {
+                        let mut lower = [0u8; 64];
+                        if bytes.len() <= lower.len() {
+                            for (output, input) in lower.iter_mut().zip(bytes) {
+                                *output = input.to_ascii_lowercase();
+                            }
+                            // SAFETY: ASCII bytes remain ASCII after lowercase folding.
+                            let name = std::str::from_utf8(&lower[..bytes.len()]).unwrap();
+                            return tree.has_attribute(h, name);
+                        }
+                    } else {
+                        let name = std::str::from_utf8(bytes).unwrap();
+                        return tree.has_attribute(h, name);
+                    }
+                }
+                let mut units = bytes
+                    .iter()
+                    .map(|&byte| u16::from(byte))
+                    .collect::<Vec<_>>();
+                if tree.namespace_id(h) == 0 {
+                    lower_ascii_units(&mut units);
+                }
+                tree.get_attribute_units(h, &units).is_some()
+            })
+            .unwrap_or(false)
+        },
+    )
+}
+
+#[cfg(test)]
+static FAST_HAS_ATTRIBUTE_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
 fn el_remove_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -3912,59 +3994,327 @@ fn rewrite_pseudo_selector_impl(
     Some(transformed)
 }
 
+struct SelectorArgument {
+    node: Handle,
+    // A guest conversion can adopt the receiver into another document. Keep
+    // that document active through matching and wrapper creation.
+    _owner: Option<DomScope>,
+    facts: std::rc::Rc<SelectorFacts>,
+    rewritten: Option<String>,
+    units: Vec<u16>,
+    unit_path: bool,
+}
+
+impl SelectorArgument {
+    fn text(&self) -> &str {
+        self.rewritten.as_deref().unwrap_or(&self.facts.scalar)
+    }
+
+    fn original(
+        node: Handle,
+        owner: Option<DomScope>,
+        facts: std::rc::Rc<SelectorFacts>,
+        units: Vec<u16>,
+    ) -> Self {
+        let unit_path = facts.unit_path;
+        Self {
+            node,
+            _owner: owner,
+            facts,
+            rewritten: None,
+            units,
+            unit_path,
+        }
+    }
+}
+
+fn selector_interface(node: Handle) -> &'static str {
+    match with_tree(|tree| tree.node_type_id(node)) {
+        Some(9) => "Document",
+        Some(11) => "DocumentFragment",
+        _ => "Element",
+    }
+}
+
+fn selector_noncallable_suffix<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    value: v8::Local<'s, v8::Value>,
+    object: v8::Local<'s, v8::Value>,
+) -> Option<v8::Local<'s, v8::String>> {
+    // V8's PropertyNotFunction formatter uses NoSideEffectsToString for these
+    // exact three values. ToDetailString exposes that formatter without reading
+    // the selector's guest properties a second time.
+    let value = value.to_detail_string(scope)?;
+    let key = v8::Symbol::get_to_primitive(scope).to_detail_string(scope)?;
+    let object = object.to_detail_string(scope)?;
+    let parts = [
+        v8::String::new(scope, "'")?,
+        value,
+        v8::String::new(scope, "' returned for property '")?,
+        key,
+        v8::String::new(scope, "' of object '")?,
+        object,
+        v8::String::new(scope, "' is not a function")?,
+    ];
+    let mut message = parts[0];
+    for part in parts.into_iter().skip(1) {
+        message = v8::String::concat(scope, message, part)?;
+    }
+    Some(message)
+}
+
+fn selector_diagnostic<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if let Some(message) = selector_noncallable_suffix(scope, args.get(0), args.get(1)) {
+        rv.set(message.into());
+    }
+}
+
+fn throw_selector_conversion_error(
+    scope: &mut v8::PinScope,
+    operation: &str,
+    interface: &str,
+    suffix: v8::Local<v8::String>,
+) {
+    let prefix = format!("Failed to execute '{operation}' on '{interface}': ");
+    let prefix = v8::String::new(scope, &prefix).unwrap();
+    if let Some(message) = v8::String::concat(scope, prefix, suffix) {
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+    }
+}
+
+fn selector_primitive<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    value: v8::Local<'s, v8::Value>,
+    operation: &str,
+    interface: &str,
+) -> Option<v8::Local<'s, v8::Value>> {
+    if !value.is_object() {
+        return Some(value);
+    }
+    let object = v8::Local::<v8::Object>::try_from(value).ok()?;
+    let key = v8::Symbol::get_to_primitive(scope);
+    let exotic = object.get(scope, key.into())?;
+    if !exotic.is_null_or_undefined() {
+        let method = v8::Local::<v8::Object>::try_from(exotic).ok();
+        let callable = method.filter(|method| method.is_callable());
+        if let Some(method) = callable {
+            let hint = v8::String::new(scope, "string")?;
+            let primitive = method.call_as_function(scope, value, &[hint.into()])?;
+            if !primitive.is_object() {
+                return Some(primitive);
+            }
+        }
+        let suffix = if callable.is_none() {
+            selector_noncallable_suffix(scope, exotic, value)?
+        } else {
+            v8::String::new(scope, "Cannot convert object to primitive value")?
+        };
+        throw_selector_conversion_error(scope, operation, interface, suffix);
+        return None;
+    }
+    for name in ["toString", "valueOf"] {
+        let key = v8::String::new(scope, name)?;
+        let method = object.get(scope, key.into())?;
+        if let Ok(method) = v8::Local::<v8::Object>::try_from(method) {
+            if method.is_callable() {
+                let primitive = method.call_as_function(scope, value, &[])?;
+                if !primitive.is_object() {
+                    return Some(primitive);
+                }
+            }
+        }
+    }
+    let suffix = v8::String::new(scope, "Cannot convert object to primitive value")?;
+    throw_selector_conversion_error(scope, operation, interface, suffix);
+    None
+}
+
+// Rewriting stateful pseudo-classes can call native accessors whose lifecycle
+// flush runs guest reactions. An adoption there invalidates both the tree and
+// the handle used to build structural selector paths.
+const SELECTOR_OWNER_REWRITE_LIMIT: usize = 8;
+#[cfg(test)]
+thread_local! {
+    static SELECTOR_REWRITE_TEST_HOOK: RefCell<Option<v8::Global<v8::Function>>> = const { RefCell::new(None) };
+}
+
+fn rewrite_selector_with_current_owner(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    mut node: Handle,
+    mut owner: Option<DomScope>,
+    scalar: &str,
+    subject_local: bool,
+) -> Option<(String, Handle, Option<DomScope>)> {
+    for attempt in 0..SELECTOR_OWNER_REWRITE_LIMIT {
+        let id = DOM_ID.with(std::cell::Cell::get);
+        let transformed = rewrite_pseudo_selector(scope, node, scalar, subject_local)?;
+        #[cfg(test)]
+        {
+            let hook = SELECTOR_REWRITE_TEST_HOOK.with(|slot| slot.borrow().clone());
+            if let Some(hook) = hook {
+                let hook = v8::Local::new(scope, hook);
+                let receiver = v8::undefined(scope).into();
+                hook.call(scope, receiver, &[])?;
+            }
+        }
+        if scope.is_execution_terminating() {
+            return None;
+        }
+        let tag = tagged_owner(scope, receiver);
+        let current_id = dom_id_with_owner(scope, receiver, tag);
+        let current_node = handle_with_owner(scope, receiver, tag)?;
+        if current_id == id && current_node == node {
+            return Some((transformed, node, owner));
+        }
+        if attempt + 1 == SELECTOR_OWNER_REWRITE_LIMIT {
+            let message = v8::String::new(scope, "Selector owner rewrite budget exceeded").unwrap();
+            let error = v8::Exception::range_error(scope, message);
+            scope.throw_exception(error);
+            return None;
+        }
+        // Drop the old nested guard before entering the new owner; dropping it
+        // afterward would restore its previous document over the new scope.
+        drop(owner.take());
+        let (next_owner, next_node) = enter_node(scope, receiver);
+        node = next_node?;
+        owner = Some(next_owner);
+    }
+    unreachable!()
+}
+
 fn selector_argument<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: &v8::FunctionCallbackArguments<'s>,
     node: Handle,
     operation: &str,
-) -> Option<(String, Vec<u16>, bool)> {
+) -> Option<SelectorArgument> {
+    if args.length() == 0 && operation == "querySelector" {
+        let interface = selector_interface(node);
+        let message = format!("Failed to execute '{operation}' on '{interface}': 1 argument required, but only 0 present.");
+        let message = v8::String::new(scope, &message).unwrap();
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+        return None;
+    }
     if !require_arguments(scope, args, 1) {
         return None;
     }
-    let units = dom_units(scope, args.get(0))?;
+    let guest_conversion = args.get(0).is_object();
+    let interface_before_conversion = guest_conversion.then(|| selector_interface(node));
+    let primitive = if guest_conversion
+        && matches!(
+            operation,
+            "querySelector" | "matches" | "closest" | "webkitMatchesSelector"
+        ) {
+        let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
+        selector_primitive(scope, args.get(0), operation, interface)?
+    } else {
+        args.get(0)
+    };
+    if primitive.is_symbol() {
+        if matches!(
+            operation,
+            "matches" | "closest" | "webkitMatchesSelector" | "querySelector"
+        ) {
+            let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
+            let message = format!("Failed to execute '{operation}' on '{interface}': Cannot convert a Symbol value to a string");
+            let message = v8::String::new(scope, &message).unwrap();
+            let error = v8::Exception::type_error(scope, message);
+            scope.throw_exception(error);
+            return None;
+        }
+    }
+    let units = dom_units(scope, primitive)?;
+    let (node, owner) = if guest_conversion {
+        let (owner, node) = enter_node(scope, args.this());
+        (node?, Some(owner))
+    } else {
+        (node, None)
+    };
     let facts = selector_facts(&units);
     if !facts.valid {
         throw_invalid_selector(scope, node, operation, &facts.scalar);
         return None;
     }
     if !facts.pseudo {
-        return Some((facts.scalar.clone(), units, facts.unit_path));
+        return Some(SelectorArgument::original(node, owner, facts, units));
     }
     #[cfg(test)]
     SELECTOR_WORK.with(|work| work.rewrites.set(work.rewrites.get() + 1));
     let scalar = &facts.scalar;
     let subject_local = matches!(operation, "matches" | "webkitMatchesSelector" | "closest");
-    let transformed = rewrite_pseudo_selector(scope, node, scalar, subject_local)?;
+    let (transformed, node, owner) = rewrite_selector_with_current_owner(
+        scope,
+        args.this(),
+        node,
+        owner,
+        scalar,
+        subject_local,
+    )?;
     if transformed == *scalar {
-        return Some((transformed, units, facts.unit_path));
+        return Some(SelectorArgument::original(node, owner, facts, units));
     }
-    let original: Vec<u16> = transformed.encode_utf16().collect();
-    let unit_path = String::from_utf16(&original).is_err() || original.contains(&92);
-    Some((transformed, original, unit_path))
+    let units: Vec<u16> = transformed.encode_utf16().collect();
+    let unit_path = String::from_utf16(&units).is_err() || units.contains(&92);
+    Some(SelectorArgument {
+        node,
+        _owner: owner,
+        facts,
+        rewritten: Some(transformed),
+        units,
+        unit_path,
+    })
 }
 /// element-scoped querySelector via NodeRef.
-fn el_query_selector<'s>(
+fn query_selector_for<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
+    kinds: &[u8],
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1, 11]) else {
+    let Some(h) = receiver_handle(scope, &args, kinds) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelector") else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelector") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_from_units(h, &units).first().copied()
+            t.query_selector_all_from_units(h, units).first().copied()
         } else {
-            NodeRef::new(t, h).query_selector(&sel).map(|n| n.handle())
+            NodeRef::new(t, h).query_selector(sel).map(|n| n.handle())
         }
     })
     .flatten();
     let v = wrap_opt(scope, found);
     rv.set(v);
+}
+
+fn el_query_selector<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    rv: v8::ReturnValue,
+) {
+    query_selector_for(scope, args, rv, &[1]);
+}
+
+fn fragment_query_selector<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    rv: v8::ReturnValue,
+) {
+    query_selector_for(scope, args, rv, &[11]);
 }
 
 // ---- innerHTML / outerHTML / children / form props / classList (P3.3 batch) -----------------
@@ -4672,18 +5022,22 @@ fn el_closest<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "closest") else {
+    let Some(selector) = selector_argument(scope, &args, h, "closest") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         let mut cur = Some(h);
         while let Some(c) = cur {
             // `:scope` is the element closest() is called on (turbo-dom#96)
             if t.node_type_id(c) == 1
                 && if unit_path {
-                    t.matches_units_scoped(c, &units, h)
+                    t.matches_units_scoped(c, units, h)
                 } else {
-                    t.matches_scoped(c, &sel, h)
+                    t.matches_scoped(c, sel, h)
                 }
             {
                 return Some(c);
@@ -4715,14 +5069,18 @@ pub(super) fn el_matches_as<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, operation) else {
+    let Some(selector) = selector_argument(scope, &args, h, operation) else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let m = with_tree(|t| {
         if unit_path {
-            t.matches_units(h, &units)
+            t.matches_units(h, units)
         } else {
-            t.matches(h, &sel)
+            t.matches(h, sel)
         }
     })
     .unwrap_or(false);
@@ -4793,6 +5151,245 @@ fn el_has_child_nodes(
     rv.set(v8::Boolean::new(scope, has).into());
 }
 
+// V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
+// boundary as ownership_callback: DOM reads can deliver queued reactions.
+fn fast_dom_value<T: Copy>(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+    diagnostic: &'static str,
+    fallback: T,
+    body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>) -> T,
+) -> T {
+    // SAFETY: V8 invokes this function with live FastApiCallbackOptions. Its
+    // isolate is the current isolate for the duration of this callback.
+    let callback = std::pin::pin!(unsafe { v8::CallbackScope::new(options) });
+    let scope = &mut callback.init();
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    #[cfg(all(test, feature = "host-internals"))]
+    let _diagnostic = sampler_diagnostics::callback(scope, diagnostic);
+    #[cfg(not(all(test, feature = "host-internals")))]
+    let _ = diagnostic;
+    let owners = dom_ownership::pin_callback_owners(
+        scope,
+        receiver,
+        std::iter::empty::<v8::Local<v8::Value>>(),
+    );
+    termination_checkpoint(scope, "method:pinned");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if scope.is_execution_terminating() {
+        return fallback;
+    }
+    let reactions = custom_elements::reactions(scope);
+    let value = body(scope, receiver);
+    termination_checkpoint(scope, "method:called");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if scope.is_execution_terminating() {
+        return fallback;
+    }
+    let exception = scope.exception();
+    if exception.is_some() {
+        scope.reset();
+    }
+    mutation_observers::flush(scope);
+    html_media::flush(scope);
+    reactions.flush(scope);
+    termination_checkpoint(scope, "method:flushed");
+    if scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return fallback;
+    }
+    dom_ownership::reconcile_after_call(scope, &owners);
+    termination_checkpoint(scope, "method:reconciled");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if let Some(exception) = exception {
+        scope.throw_exception(exception);
+        scope.rethrow();
+    }
+    value
+}
+
+fn fast_has_child_nodes(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Node.hasChildNodes".to_owned());
+    #[cfg(test)]
+    FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_has_child_nodes",
+        false,
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[]) else {
+                return false;
+            };
+            with_tree(|t| NodeRef::new(t, h).first_child().is_some()).unwrap_or(false)
+        },
+    )
+}
+
+#[cfg(test)]
+static FAST_HAS_CHILD_NODES_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+static FAST_HAS_CHILD_NODES_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+
+struct StaticFastInfo(v8::fast_api::CFunctionInfo);
+// SAFETY: each descriptor points at an immutable static argument array, and
+// V8 only reads fast-call type descriptors.
+unsafe impl Sync for StaticFastInfo {}
+
+static FAST_HAS_CHILD_NODES_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Bool.as_info(),
+        &FAST_HAS_CHILD_NODES_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+
+const FAST_HAS_CHILD_NODES: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_child_nodes as _, &FAST_HAS_CHILD_NODES_INFO.0);
+
+struct StaticFastOverloads([v8::fast_api::CFunction; 1]);
+// SAFETY: the descriptor contains only pointers to the immutable function and
+// type information above. V8 retains and reads it for the template lifetime.
+unsafe impl Sync for StaticFastOverloads {}
+static FAST_HAS_CHILD_NODES_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_CHILD_NODES]);
+
+static FAST_HAS_ATTRIBUTE_ARGS: [v8::fast_api::CTypeInfo; 3] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::SeqOneByteString.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_HAS_ATTRIBUTE_INFO: StaticFastInfo = StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+    v8::fast_api::Type::Bool.as_info(),
+    &FAST_HAS_ATTRIBUTE_ARGS,
+    v8::fast_api::Int64Representation::Number,
+));
+const FAST_HAS_ATTRIBUTE: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_attribute as _, &FAST_HAS_ATTRIBUTE_INFO.0);
+static FAST_HAS_ATTRIBUTE_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_ATTRIBUTE]);
+
+fn fast_cssom_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:cssom_epoch".to_owned());
+    #[cfg(test)]
+    FAST_CSSOM_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(receiver, options, "fast_cssom_epoch", 0.0, |_, _| {
+        CSSOM_EPOCH.with(|epoch| epoch.get() as f64)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_CSSOM_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_CSSOM_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_CSSOM_EPOCH_INFO: StaticFastInfo = StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+    v8::fast_api::Type::Float64.as_info(),
+    &FAST_CSSOM_EPOCH_ARGS,
+    v8::fast_api::Int64Representation::Number,
+));
+const FAST_CSSOM_EPOCH: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_cssom_epoch as _, &FAST_CSSOM_EPOCH_INFO.0);
+static FAST_CSSOM_EPOCH_OVERLOADS: StaticFastOverloads = StaticFastOverloads([FAST_CSSOM_EPOCH]);
+
+fn fast_style_state_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:style_state_epoch".to_owned());
+    #[cfg(test)]
+    FAST_STYLE_STATE_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(receiver, options, "fast_style_state_epoch", 0.0, |_, _| {
+        STYLE_STATE_EPOCH.with(|epoch| epoch.get() as f64)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_STYLE_STATE_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_STYLE_STATE_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_STYLE_STATE_EPOCH_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Float64.as_info(),
+        &FAST_STYLE_STATE_EPOCH_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+const FAST_STYLE_STATE_EPOCH: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_style_state_epoch as _, &FAST_STYLE_STATE_EPOCH_INFO.0);
+static FAST_STYLE_STATE_EPOCH_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_STYLE_STATE_EPOCH]);
+
+fn fast_cssom_structure_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:cssom_structure_epoch".to_owned());
+    #[cfg(test)]
+    FAST_CSSOM_STRUCTURE_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_cssom_structure_epoch",
+        0.0,
+        |_, _| CSSOM_STRUCTURE_EPOCH.with(|epoch| epoch.get() as f64),
+    )
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_CSSOM_STRUCTURE_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_CSSOM_STRUCTURE_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_CSSOM_STRUCTURE_EPOCH_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Float64.as_info(),
+        &FAST_CSSOM_STRUCTURE_EPOCH_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+const FAST_CSSOM_STRUCTURE_EPOCH: v8::fast_api::CFunction = v8::fast_api::CFunction::new(
+    fast_cssom_structure_epoch as _,
+    &FAST_CSSOM_STRUCTURE_EPOCH_INFO.0,
+);
+static FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_CSSOM_STRUCTURE_EPOCH]);
+
 fn el_query_selector_all<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -4802,16 +5399,19 @@ fn el_query_selector_all<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1, 11]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelectorAll")
-    else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelectorAll") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let handles = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_from_units(h, &units).to_vec()
+            t.query_selector_all_from_units(h, units).to_vec()
         } else {
             NodeRef::new(t, h)
-                .query_selector_all(&sel)
+                .query_selector_all(sel)
                 .into_iter()
                 .map(|n| n.handle())
                 .collect::<Vec<_>>()
@@ -5649,6 +6249,8 @@ fn el_dispatch_event<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:el_dispatch_event".to_owned());
     let _dom = DomScope::for_object(scope, args.this());
     let Some(target) = receiver_handle(scope, &args, &[]) else {
         rv.set(v8::Boolean::new(scope, true).into());
@@ -6877,14 +7479,18 @@ fn doc_query_selector<'s>(
     let Some(h) = receiver_handle(scope, &args, &[9]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelector") else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelector") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         if unit_path {
-            t.query_selector_units(&units)
+            t.query_selector_units(units)
         } else {
-            t.query_selector(&sel)
+            t.query_selector(sel)
         }
     })
     .flatten();
@@ -6901,15 +7507,18 @@ fn doc_query_selector_all<'s>(
     let Some(h) = receiver_handle(scope, &args, &[9]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelectorAll")
-    else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelectorAll") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let handles: Vec<Handle> = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_units(&units).to_vec()
+            t.query_selector_all_units(units).to_vec()
         } else {
-            t.query_selector_all(&sel).to_vec()
+            t.query_selector_all(sel).to_vec()
         }
     })
     .unwrap_or_default();
@@ -6990,6 +7599,14 @@ fn ownership_callback<'s, 'i, F>(
             v8::ReturnValue<'a>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("method:{}", std::any::type_name::<F>()));
+    #[cfg(test)]
+    profile_native_entry(std::any::type_name::<F>());
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_since = fast_timing_start();
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_phases = [0; 6];
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     #[cfg(all(test, feature = "host-internals"))]
@@ -7001,6 +7618,8 @@ fn ownership_callback<'s, 'i, F>(
         args.this(),
         (0..args.length()).map(|index| args.get(index)),
     );
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 0);
     termination_checkpoint(scope, "method:pinned");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7011,6 +7630,8 @@ fn ownership_callback<'s, 'i, F>(
     }
     let reactions = custom_elements::reactions(scope);
     F::get()(scope, args, rv);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 1);
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7024,14 +7645,24 @@ fn ownership_callback<'s, 'i, F>(
         scope.reset();
     }
     mutation_observers::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 2);
     html_media::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 3);
     reactions.flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 4);
     termination_checkpoint(scope, "method:flushed");
     if scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return;
     }
     dom_ownership::reconcile_after_call(scope, &owners);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 5);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_finish(timing_phases);
     termination_checkpoint(scope, "method:reconciled");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7062,6 +7693,35 @@ where
         .length(method_arity(name))
         .build(scope);
     // invariant: engine-built name, far below V8's string length limit
+    let name = v8::String::new(scope, name).unwrap();
+    template.set_class_name(name);
+    template.remove_prototype();
+    template
+}
+
+fn fast_method_template<'s, F>(
+    scope: &mut v8::PinScope<'s, '_>,
+    name: &str,
+    _f: F,
+    overloads: &'static StaticFastOverloads,
+    args: *const v8::fast_api::CTypeInfo,
+) -> v8::Local<'s, v8::FunctionTemplate>
+where
+    F: v8::MapFnTo<v8::FunctionCallback>
+        + for<'a, 'i> Fn(
+            &mut v8::PinScope<'a, 'i>,
+            v8::FunctionCallbackArguments<'a>,
+            v8::ReturnValue<'a>,
+        ),
+{
+    external_refs::record_raw(overloads.0[0].address());
+    external_refs::record_raw(overloads.0[0].type_info() as *const _);
+    external_refs::record_raw(args);
+    external_refs::record_raw(overloads.0.as_ptr());
+    let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, ownership_callback::<F>))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(method_arity(name))
+        .build_fast(scope, &overloads.0);
     let name = v8::String::new(scope, name).unwrap();
     template.set_class_name(name);
     template.remove_prototype();
@@ -7129,6 +7789,8 @@ fn ownership_setter<'s, 'i, S>(
             v8::ReturnValue<()>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("setter:{}", std::any::type_name::<S>()));
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     let owners = dom_ownership::pin_callback_owners(scope, args.holder(), [value]);
@@ -7224,9 +7886,20 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "__attrSpecified", get_attr_specified);
     tmpl_method(scope, tmpl, "setAttributeNode", el_set_attribute_node);
     tmpl_method(scope, tmpl, "removeAttributeNode", el_remove_attribute_node);
-    tmpl_method(scope, tmpl, "hasAttribute", el_has_attribute);
+    let has_attribute = fast_method_template(
+        scope,
+        "hasAttribute",
+        el_has_attribute,
+        &FAST_HAS_ATTRIBUTE_OVERLOADS,
+        FAST_HAS_ATTRIBUTE_ARGS.as_ptr(),
+    );
+    let key = v8::String::new(scope, "hasAttribute").unwrap();
+    tmpl.set(key.into(), has_attribute.into());
     tmpl_method(scope, tmpl, "removeAttribute", el_remove_attribute);
     tmpl_method(scope, tmpl, "querySelector", el_query_selector);
+    let fragment_query = method_template(scope, "querySelector", fragment_query_selector);
+    let key = v8::String::new(scope, "__fragmentQuerySelector").unwrap();
+    tmpl.set(key.into(), fragment_query.into());
     tmpl_method(scope, tmpl, "querySelectorAll", el_query_selector_all);
     tmpl_method(scope, tmpl, "addEventListener", el_add_event_listener);
     tmpl_method(scope, tmpl, "removeEventListener", el_remove_event_listener);
@@ -7234,7 +7907,15 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_method(scope, tmpl, "matches", el_matches);
     tmpl_method(scope, tmpl, "closest", el_closest);
     tmpl_method(scope, tmpl, "contains", el_contains);
-    tmpl_method(scope, tmpl, "hasChildNodes", el_has_child_nodes);
+    let has_child_nodes = fast_method_template(
+        scope,
+        "hasChildNodes",
+        el_has_child_nodes,
+        &FAST_HAS_CHILD_NODES_OVERLOADS,
+        FAST_HAS_CHILD_NODES_ARGS.as_ptr(),
+    );
+    let key = v8::String::new(scope, "hasChildNodes").unwrap();
+    tmpl.set(key.into(), has_child_nodes.into());
     tmpl_method(scope, tmpl, "cloneNode", el_clone_node);
     tmpl_method(scope, tmpl, "getRootNode", el_get_root_node);
     tmpl_method(scope, tmpl, "append", el_append);
@@ -7439,6 +8120,13 @@ fn dom_accessor_dispatch(
     mut rv: v8::ReturnValue,
 ) {
     count_crossing();
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:entered");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
     let receiver = args.this();
     let (_dom, handle) = enter_node(scope, receiver);
     let mut buffer = [std::mem::MaybeUninit::<u8>::uninit(); 256];
@@ -7451,11 +8139,20 @@ fn dom_accessor_dispatch(
     let setter = fields.next() == Some("set");
     let owner = fields.next().unwrap_or("Node");
     let property = fields.next().unwrap_or("");
-    let valid = handle
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| {
+        format!(
+            "accessor:{}:{owner}.{property}",
+            if setter { "set" } else { "get" }
+        )
+    });
+    #[cfg(test)]
+    profile_native_accessor(setter, owner, property);
+    let (valid, kind) = handle
         .and_then(|h| {
             with_tree(|tree| {
                 let kind = tree.node_type_id(h);
-                match owner {
+                let valid = match owner {
                     "Node" => true,
                     "Element" => kind == 1,
                     "Attr" => kind == 2,
@@ -7475,10 +8172,11 @@ fn dom_accessor_dispatch(
                                 .local_name(h)
                                 .is_some_and(|local| names.split('|').any(|name| name == local))
                     }),
-                }
+                };
+                (valid, kind)
             })
         })
-        .unwrap_or(false);
+        .unwrap_or((false, 0));
     if !valid {
         let message = v8::String::new(scope, "Illegal invocation").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -7490,7 +8188,51 @@ fn dom_accessor_dispatch(
     let Some(context) = receiver.get_creation_context(scope) else {
         return;
     };
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:validated");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
+    #[cfg(test)]
+    let force_raw = NODE_TYPE_FORCE_RAW.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    let force_raw = false;
+    #[cfg(test)]
+    if force_raw && !setter && owner == "Node" && property == "nodeType" {
+        NODE_TYPE_RAW_CALLS.with(|calls| calls.set(calls.get() + 1));
+    }
+    if !force_raw && !setter && owner == "Node" && property == "nodeType" {
+        #[cfg(test)]
+        NODE_TYPE_DIRECT_CALLS.with(|calls| calls.set(calls.get() + 1));
+        rv.set(v8::Integer::new(scope, kind as i32).into());
+        #[cfg(test)]
+        {
+            termination_checkpoint(scope, "node-type:direct-return");
+        }
+        return;
+    }
     let scope = &mut v8::ContextScope::new(scope, context);
+    #[cfg(test)]
+    let tag_name_force_raw = TAG_NAME_FORCE_RAW.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    let tag_name_force_raw = false;
+    if !setter && owner == "Element" && property == "tagName" {
+        #[cfg(test)]
+        if tag_name_force_raw {
+            TAG_NAME_RAW_CALLS.with(|calls| calls.set(calls.get() + 1));
+        }
+        if !tag_name_force_raw {
+            #[cfg(test)]
+            TAG_NAME_DIRECT_CALLS.with(|calls| calls.set(calls.get() + 1));
+            let tag = with_tree(|tree| tree.tag_name_utf16(handle))
+                .flatten()
+                .unwrap_or_default();
+            rv.set(unit_string(scope, &tag).into());
+            return;
+        }
+    }
     let pool_key = (
         DOM_ID.with(|id| id.get()),
         DOM.with(|d| d.borrow().as_ref().map_or(0, |state| state.serial)),
@@ -7527,6 +8269,13 @@ fn dom_accessor_dispatch(
     } else if let Some(value) = raw.get(scope, key.into()) {
         rv.set(value);
     }
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:raw-return");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
     // Back to the pool (a reentrant dispatch took another): the view is the caller's again
     // only if the tree it was made for is still current. A pooled view keeps its weak handle.
     let weak = kept
@@ -7556,6 +8305,105 @@ fn count_crossing() {
 
 #[cfg(test)]
 thread_local! {
+    static PROFILE_NATIVE_ENTRIES: std::cell::RefCell<Option<HashMap<String, usize>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+thread_local! {
+    static FAST_TIMING: std::cell::RefCell<Option<FastTiming>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+#[derive(Clone, Copy, Default)]
+struct FastTiming {
+    phases_ns: [u128; 6],
+    conversion_ns: u128,
+    calls: u64,
+    conversions: u64,
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_start() -> Option<std::time::Instant> {
+    FAST_TIMING.with(|timing| timing.borrow().as_ref().map(|_| std::time::Instant::now()))
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_mark(since: &mut Option<std::time::Instant>, phases: &mut [u128; 6], phase: usize) {
+    if let Some(start) = since.as_mut() {
+        let now = std::time::Instant::now();
+        phases[phase] = now.duration_since(*start).as_nanos();
+        *start = now;
+    }
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_finish(phases: [u128; 6]) {
+    FAST_TIMING.with(|timing| {
+        if let Some(timing) = timing.borrow_mut().as_mut() {
+            timing.calls += 1;
+            for (total, sample) in timing.phases_ns.iter_mut().zip(phases) {
+                *total += sample;
+            }
+        }
+    });
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_conversion(start: Option<std::time::Instant>) {
+    if let Some(start) = start {
+        FAST_TIMING.with(|timing| {
+            if let Some(timing) = timing.borrow_mut().as_mut() {
+                timing.conversions += 1;
+                timing.conversion_ns += start.elapsed().as_nanos();
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+fn profile_native_entry(name: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries.entry(name.to_owned()).or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn profile_native_accessor(setter: bool, owner: &str, property: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries
+                .entry(format!("accessor:{setter}:{owner}:{property}"))
+                .or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn take_native_entry_profile() -> Vec<(String, usize)> {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        let mut rows: Vec<_> = entries
+            .borrow_mut()
+            .take()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        rows.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        rows
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static NODE_TYPE_FORCE_RAW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TAG_NAME_FORCE_RAW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TAG_NAME_RAW_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static TAG_NAME_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static NODE_TYPE_RAW_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static NODE_TYPE_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Raw views `dom_accessor_dispatch` instantiated (the perf gate in `perf_gates_tests`).
     pub(super) static RAW_VIEWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -7598,6 +8446,8 @@ fn native_dom_function_dispatch(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:native_dom_function".to_owned());
     let Some(Ok(data)) = template_data::of_call(scope, &args).map(v8::Local::<v8::Array>::try_from)
     else {
         return;
@@ -7733,6 +8583,8 @@ fn make_native_dom_function(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:make_native_dom_function".to_owned());
     let Ok(delegate) = v8::Local::<v8::Function>::try_from(args.get(0)) else {
         let message = v8::String::new(scope, "Expected a function").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -8403,16 +9255,41 @@ pub fn register_css_parser(scope: &mut v8::PinScope) {
     bind_method(scope, global, "__noteStyleShare", note_style_share);
     #[cfg(test)]
     bind_method(scope, global, "__styleShareOff", style_share_off);
-    bind_method(scope, global, "__cssomEpoch", cssom_epoch);
-    bind_method(scope, global, "__styleStateEpoch", style_state_epoch);
+    let template = fast_method_template(
+        scope,
+        "__cssomEpoch",
+        cssom_epoch,
+        &FAST_CSSOM_EPOCH_OVERLOADS,
+        FAST_CSSOM_EPOCH_ARGS.as_ptr(),
+    );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__cssomEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
+    let template = fast_method_template(
+        scope,
+        "__styleStateEpoch",
+        style_state_epoch,
+        &FAST_STYLE_STATE_EPOCH_OVERLOADS,
+        FAST_STYLE_STATE_EPOCH_ARGS.as_ptr(),
+    );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__styleStateEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
     bind_method(scope, global, "__bumpStyleState", bump_style_state_native);
     bind_method(scope, global, "__bumpCssomEpoch", bump_cssom_epoch);
-    bind_method(
+    let template = fast_method_template(
         scope,
-        global,
         "__cssomStructureEpoch",
         cssom_structure_epoch,
+        &FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS,
+        FAST_CSSOM_STRUCTURE_EPOCH_ARGS.as_ptr(),
     );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__cssomStructureEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
     bind_method(scope, global, "__bumpCssomStructure", bump_cssom_structure);
 }
 
@@ -8529,6 +9406,8 @@ fn note_effect_refresh(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:note_effect_refresh".to_owned());
     #[cfg(not(feature = "host-internals"))]
     let _ = &mut rv;
     let index = v8::Local::<v8::Number>::try_from(args.get(0))
@@ -9790,6 +10669,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__documentBasicsNative",
         document_basics::dispatch,
     );
+    bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
     run_js(scope, include_str!("element_tokens.js"));
     run_js(scope, include_str!("element_relations.js"));
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
@@ -10077,7 +10957,7 @@ mod tests {
         INIT.call_once(|| {
             // Memory-pressure GC cancels optimizing jobs without waiting for their
             // context handles. Keep compilation synchronous in ownership tests.
-            v8::V8::set_flags_from_string("--no-concurrent-recompilation");
+            v8::V8::set_flags_from_string("--no-concurrent-recompilation --allow-natives-syntax");
             let platform = v8::new_default_platform(0, false).make_shared();
             v8::V8::initialize_platform(platform);
             v8::V8::initialize();
@@ -12692,3 +13572,24 @@ mod perf_gates_tests;
 #[cfg(test)]
 #[path = "document_stream_tests.rs"]
 mod document_stream_tests;
+#[cfg(test)]
+#[path = "selector_clone_oracle_tests.rs"]
+mod selector_clone_oracle_tests;
+#[cfg(test)]
+#[path = "selector_receiver_snapshot_regressions.rs"]
+mod selector_receiver_snapshot_regressions;
+#[cfg(test)]
+#[path = "selector_receivers_engine_compare.rs"]
+mod selector_receivers_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_array_poison_engine_compare.rs"]
+mod interest_array_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_transition_poison_engine_compare.rs"]
+mod interest_transition_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_show_reentry_compare.rs"]
+mod interest_show_reentry_compare;

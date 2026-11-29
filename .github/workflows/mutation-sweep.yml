@@ -68,6 +68,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Generate checksum-pinned Chrome 158 fork before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: 1.98.0
@@ -78,24 +80,18 @@ jobs:
         with:
           key: mutation-487-${{ matrix.target }}
           cache-on-failure: true
-      - name: Cache official V8 archive
+      - name: Require a pre-provisioned, pinned Chrome 158 SDK and binding
         if: matrix.browser
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: ${{ runner.temp }}/rusty-v8-mutation
-          key: mutation-v8-${{ hashFiles('crates/turbo-dom-v8/pins.json') }}-linux-x64
-      - name: Official V8 archive used by the pinned Rust-only fork
-        if: matrix.browser
+        env:
+          RUSTY_V8_ARCHIVE: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_ARCHIVE }}
+          RUSTY_V8_ARCHIVE_SHA256: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_ARCHIVE_SHA256 }}
+          RUSTY_V8_SRC_BINDING_PATH: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_BINDING }}
+          RUSTY_V8_SRC_BINDING_SHA256: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_BINDING_SHA256 }}
         run: |
-          version=$(python3 -c "import json; print(json.load(open('crates/turbo-dom-v8/pins.json'))['upstream']['version'])")
-          dir="$RUNNER_TEMP/rusty-v8-mutation"
-          file="$dir/librusty_v8_release_x86_64-unknown-linux-gnu.a"
-          mkdir -p "$dir"
-          if [ ! -s "$file" ]; then
-            curl -fsSL --retry 3 -o "$file.gz" "https://github.com/denoland/rusty_v8/releases/download/v$version/$(basename "$file").gz"
-            gunzip -f "$file.gz"
-          fi
-          echo "RUSTY_V8_ARCHIVE=$file" >> "$GITHUB_ENV"
+          python3 scripts/mutation_sweep.py verify-sdk
+          for key in RUSTY_V8_ARCHIVE RUSTY_V8_ARCHIVE_SHA256 RUSTY_V8_SRC_BINDING_PATH RUSTY_V8_SRC_BINDING_SHA256; do
+            printf '%s=%s\n' "$key" "${!key}" >> "$GITHUB_ENV"
+          done
       - name: Baseline then deterministic mutation shard
         timeout-minutes: 32
         run: >-
