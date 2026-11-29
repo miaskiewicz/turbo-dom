@@ -18,6 +18,13 @@ class ConsumerBinaryComparison(unittest.TestCase):
             project = root / "project"
             (project / "src").mkdir(parents=True)
             (project / "src/a.test.ts").write_text("", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(project)], check=True)
+            subprocess.run(["git", "-C", str(project), "add", "src/a.test.ts"], check=True)
+            subprocess.run(
+                ["git", "-C", str(project), "-c", "user.name=Test", "-c",
+                 "user.email=test@example.invalid", "commit", "-qm", "test fixture"],
+                check=True,
+            )
             chai = root / "chai.js"
             chai.write_text("", encoding="utf-8")
             baseline = root / "baseline"
