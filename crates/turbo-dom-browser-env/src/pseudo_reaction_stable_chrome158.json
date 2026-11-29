@@ -1,0 +1,117 @@
+{
+  "generator": "scripts/pseudo-reaction-stable-control.mjs",
+  "collectorSha256": "305b98b1afacc66d71e9ce070c9b550000cb44acdc68f962efb2a67d8e196626",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "12aecb28903a9562bc8b461e07fa043147704cd3b25a5276c7e03588b78f44a8",
+  "result": {
+    "mutationBeforeQuery": {
+      "sync": [
+        "before-mutation",
+        "after-mutation",
+        "query:first"
+      ],
+      "afterMicrotask": [
+        "before-mutation",
+        "after-mutation",
+        "query:first",
+        "observer:1"
+      ]
+    },
+    "synchronousReaction": {
+      "sync": [
+        "before-append",
+        "connected:start",
+        "connected:query-first",
+        "connected:end",
+        "after-append",
+        "outer:query-first"
+      ],
+      "afterMicrotask": [
+        "before-append",
+        "connected:start",
+        "connected:query-first",
+        "connected:end",
+        "after-append",
+        "outer:query-first",
+        "observer:1"
+      ]
+    },
+    "sameRealmDocument": {
+      "sync": [
+        "before-query",
+        "coerce:string",
+        "adopted",
+        "query:first"
+      ],
+      "ownerChanged": true,
+      "afterMicrotask": [
+        "before-query",
+        "coerce:string",
+        "adopted",
+        "query:first"
+      ]
+    },
+    "childRealmDocument": {
+      "sync": [
+        "before-query",
+        "coerce:string",
+        "adopted",
+        "query:first"
+      ],
+      "ownerChanged": true,
+      "afterMicrotask": [
+        "before-query",
+        "coerce:string",
+        "adopted",
+        "query:first"
+      ]
+    },
+    "throwingCoercion": {
+      "sync": [
+        "before-query",
+        "coerce",
+        "adopted",
+        "same-sentinel"
+      ],
+      "sameSentinel": true,
+      "ownerChanged": true,
+      "afterMicrotask": [
+        "before-query",
+        "coerce",
+        "adopted",
+        "same-sentinel"
+      ]
+    },
+    "invalidReceiver": {
+      "errorName": "TypeError",
+      "sync": [],
+      "afterMicrotask": []
+    },
+    "coercionMutatesState": {
+      "sync": [
+        "coerce",
+        "query:second"
+      ],
+      "afterMicrotask": [
+        "coerce",
+        "query:second"
+      ]
+    }
+  }
+}
