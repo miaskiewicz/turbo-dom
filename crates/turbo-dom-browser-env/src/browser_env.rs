@@ -1539,12 +1539,19 @@ thread_local! {
     /// enclosing TryCatch, `None` not yet (the next guest call meets it).
     pub(super) static TERMINATE_AT: std::cell::Cell<Option<(&'static str, Option<bool>)>> =
         const { std::cell::Cell::new(None) };
+    static TERMINATION_NESTED_CANCEL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TERMINATION_STATE_AFTER_CANCEL: std::cell::Cell<Option<(bool, bool)>> =
+        const { std::cell::Cell::new(None) };
+    static TERMINATION_RECONCILED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Test-only deterministic watchdog: at the checkpoint a test armed, terminate execution and
 /// let the interrupt land in guest code, as an embedder's watchdog does mid-call.
 #[cfg(test)]
 fn termination_checkpoint(scope: &mut v8::PinScope, name: &'static str) {
+    if name == "method:reconciled" {
+        TERMINATION_RECONCILED.with(|seen| seen.set(true));
+    }
     let Some((_, lands)) = TERMINATE_AT
         .with(|at| at.get())
         .filter(|(at, _)| *at == name)
@@ -1564,6 +1571,17 @@ fn termination_checkpoint(scope: &mut v8::PinScope, name: &'static str) {
         }
     } else if let Some(script) = v8::Script::compile(scope, code, None) {
         script.run(scope);
+    }
+    if TERMINATION_NESTED_CANCEL.with(|armed| armed.replace(false)) {
+        // A host can cancel through a newer catch while an older catch still
+        // owns the termination. V8 resets only the current handler on cancel.
+        {
+            v8::tc_scope!(let nested, scope);
+            nested.cancel_terminate_execution();
+        }
+        TERMINATION_STATE_AFTER_CANCEL.with(|state| {
+            state.set(Some((false, scope.is_execution_terminating())));
+        });
     }
 }
 #[cfg(not(test))]
@@ -5201,6 +5219,15 @@ fn fast_dom_value<T: Copy>(
     html_media::flush(scope);
     reactions.flush(scope);
     termination_checkpoint(scope, "method:flushed");
+    #[cfg(test)]
+    TERMINATION_STATE_AFTER_CANCEL.with(|state| {
+        if state.get().is_some() {
+            state.set(Some((
+                scope.has_terminated(),
+                scope.is_execution_terminating(),
+            )));
+        }
+    });
     if scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return fallback;

@@ -3535,3 +3535,61 @@ fn select_fragment_matches_seven_case_chrome158_control() {
         differences.join("\n")
     );
 }
+
+#[test]
+fn fast_call_retains_caught_termination_after_nested_host_cancellation() {
+    struct ResetCheckpoints;
+    impl Drop for ResetCheckpoints {
+        fn drop(&mut self) {
+            TERMINATE_AT.with(|at| at.set(None));
+            TERMINATION_NESTED_CANCEL.with(|armed| armed.set(false));
+            TERMINATION_STATE_AFTER_CANCEL.with(|state| state.set(None));
+            TERMINATION_RECONCILED.with(|seen| seen.set(false));
+        }
+    }
+    let _checkpoints = ResetCheckpoints;
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root=document.getElementById('root'); globalThis.call=x=>x.hasChildNodes(); %PrepareFunctionForOptimization(call); call(root); %OptimizeFunctionOnNextCall(call); String(call(root))"
+            ),
+            "true"
+        );
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        TERMINATION_RECONCILED.with(|seen| seen.set(false));
+        TERMINATION_STATE_AFTER_CANCEL.with(|state| state.set(None));
+        TERMINATION_NESTED_CANCEL.with(|armed| armed.set(true));
+        TERMINATE_AT.with(|at| at.set(Some(("method:flushed", Some(false)))));
+        {
+            v8::tc_scope!(let caught, scope);
+            let source = v8::String::new(caught, "call(root)").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none());
+            assert!(caught.has_terminated());
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        assert!(FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        assert_eq!(
+            TERMINATION_STATE_AFTER_CANCEL.with(|state| state.replace(None)),
+            Some((true, false))
+        );
+        assert!(
+            !TERMINATION_RECONCILED.with(|seen| seen.replace(false)),
+            "ownership reconciliation ran after caught termination"
+        );
+        assert!(TERMINATE_AT.with(|at| at.replace(None)).is_none());
+        assert!(!TERMINATION_NESTED_CANCEL.with(|armed| armed.replace(false)));
+        assert_eq!(run(scope, "String(call(root))"), "true");
+        reset();
+    }
+    clear_interface_records(isolate);
+}
