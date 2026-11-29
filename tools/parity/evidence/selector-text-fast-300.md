@@ -34,5 +34,10 @@ The observed public message was corrected without changing the control. The
 complete Chrome probe and existing private-native hostile-call control now pass;
 their log SHA256s are `b7202f378e175fff85112e4bd9a874ebb463677e2454d1805f2682f59f5949db`
 and `5ea27c7b2544218deaa14827af990ce7c5d6387c2b8b12364d131661ffcb8286`.
-Intermediate failed logs remain under `.evidence/chrome158/`. Full suites after
-the fix, Linux, coverage, complexity and consumer performance remain open.
+Intermediate failed logs remain under `.evidence/chrome158/`. After the fix, the
+full macOS host-feature and snapshot suites each passed 932 tests with six ignored;
+their SHA256s are `fdb1e04200e366943d65cf0432ba211a35ab07e2dc9db7aeb4a1a306b031b988`
+and `80f9a744118194d6b2eefd1d7996f717d45f709d72377ef62975a7a4a1b1c2c0`.
+Strict all-target Clippy for both packages passed (SHA256
+`b4c69506047dd397ec83b46f5f5ce3d5c0b88a3e56ac7a4ecc6a5dce1eb139b2`). Linux,
+coverage, complexity and consumer performance remain open.
