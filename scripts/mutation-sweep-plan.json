@@ -8,9 +8,9 @@
     "paint_png": 12,
     "paint_svg": 6
   },
-  "inventory_reference_commit": "b10598144a4029cd87c96309a347b4a52511e5fe",
+  "inventory_reference_commit": "18cb17eefe587f3eb21f8dc9a800aa2a073907c3",
   "expected_inventory_counts": {
-    "event_handlers": 40,
+    "event_handlers": 41,
     "worker_scope": 11,
     "trusted_types": 98,
     "paint_png": 937,
