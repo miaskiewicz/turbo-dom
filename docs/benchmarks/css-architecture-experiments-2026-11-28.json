@@ -967,5 +967,243 @@
       "fused v1.1 packed and balanced native timing",
       "accepted default wire-result comparison with JS"
     ]
+  },
+  "followupDiagnostics20261129": {
+    "qualification": "Correctness, work-count evidence, and explicitly loaded exploratory timing; no clean performance acceptance or production integration.",
+    "nativeAssemblyV12": {
+      "status": "native/counter/strict/coverage green; optimized NAPI sealed; no performance result",
+      "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+      "native": {
+        "focusedPassed": 13,
+        "fullPassed": 146,
+        "failed": 0
+      },
+      "coverage": {
+        "covered": 650,
+        "coverable": 650,
+        "floor": 100,
+        "percent": 100,
+        "modules": {
+          "css_backend.rs": [
+            254,
+            254
+          ],
+          "css_native_assembly.rs": [
+            73,
+            73
+          ],
+          "css_native_state_cache.rs": [
+            118,
+            118
+          ],
+          "css_retained_matching.rs": [
+            205,
+            205
+          ]
+        }
+      },
+      "strict": {
+        "clippy": "PASS",
+        "fmt": "PASS",
+        "cc9": "PASS"
+      },
+      "corpus": {
+        "passed": 1,
+        "reads": 118,
+        "outputsEqual": true,
+        "parseCalls": 68,
+        "cascadeCalls": 68,
+        "hits": 50,
+        "assembledTargets": 206,
+        "clonedContexts": 138,
+        "v11ClonedContexts": 206
+      },
+      "productionJSUnchangedFromV11": true,
+      "compilerLease": "returned",
+      "packed": {
+        "baselinePassed": 29,
+        "candidatePassed": 29,
+        "failed": 0
+      },
+      "performance": "not measured"
+    },
+    "nativeMatchingV13": {
+      "artifactSHA256": "83bb20f0825be6a1507274d258ecd34557c50940d2d5882a463171b151dab21a",
+      "nativeTests": 143,
+      "npmTests": 1273,
+      "npmCoverage": {
+        "lines": 100,
+        "functions": 100,
+        "branches": 97.35
+      },
+      "packedTestsEachArm": 29,
+      "nativeCoverage": {
+        "covered": 169,
+        "coverable": 169,
+        "percent": 100,
+        "initialCovered": 169,
+        "initialCoverable": 170,
+        "note": "Named module-scope visitor preserves decoding body. Initial nested declaration report preserved; no exclusion or floor change. This does not resolve the separate public alias inverse."
+      },
+      "actualCapture": {
+        "actual": {
+          "prepared": 6,
+          "support": 14,
+          "eligible": 14,
+          "batches": 14,
+          "queries": 2548,
+          "candidates": 1653,
+          "wireBytes": 54404,
+          "convertedNodes": 214,
+          "originalJsChecks": 4201,
+          "oldNativeChecks": 2548,
+          "emptyQueries": 2117,
+          "objectQueryBytes": 110414,
+          "flatQueryBytes": 21665,
+          "objectDescriptors": 11845,
+          "flatDescriptors": 9297,
+          "copiedNodeIds": 1653
+        },
+        "v11FullWireBytes": 143153,
+        "qualification": "Every actualflat answerarray equals oldnative objectmethod and originalJS. Uniformflat construction savesone descriptor/query andcopiesall1653IDs; originaladmission candidate arrays remain. No timing claim."
+      },
+      "finalArtifactSHA256": "e761ae7599154abb62cfac83350288e495ace7cf495e4415a6e7e3355a7d842f",
+      "status": "UNPROMOTABLE: public alias inverse changes original refusal; conservative validated-output revision in progress",
+      "publicInverse": {
+        "trigger": "prepared supports callback temporarily replaces Array.from and adds an own field to a returned candidate array",
+        "objectProtocol": "original own-data DTO TypeError",
+        "flatProtocol": "incorrectly succeeds",
+        "receipt": ".evidence/css-perf-088/parity-program-19/native-matching-v13/PUBLIC-ROW-ALIAS-INVERSE.json"
+      }
+    },
+    "encoderAttempt": {
+      "outcome": "invalidated-external-load",
+      "completedBlocks": 0,
+      "conflict": {
+        "pid": 32173,
+        "cpu": 95.8
+      },
+      "cleanup": "A process-group signal was denied; controller and worker subsequently verified exited. No unrelated process was signalled.",
+      "qualification": "No performance result accepted; raw process samples and incomplete output preserved."
+    },
+    "encoderLoadedDiagnostic": {
+      "startedAt": "2026-11-29T00:54:55.688390+00:00",
+      "endedAt": "2026-11-29T00:55:51.800048+00:00",
+      "identity": {
+        "worker.mjs": "98d06791aef739a0c5ac13a0bb885bf6ac47f9006fec859f53a87b4cb5e054b7",
+        "native-probe/probe.node": "523d21e1645adf270980c2e708b1da99ae210dbcd9c5e7e41614ee8adc26b9c6",
+        "diagnostic-wire.mjs": "211476104c1ad8d10b3146f37554f54607d8274e2734848d95df045f0e2e33fd",
+        "CORPUS.json": "e45c204b137516f7cac1294a0e8ff3ac8564e23497034dd7a43b455928ffcdbf"
+      },
+      "loadedDiagnostic": true,
+      "loadConflicts": 120,
+      "outcome": "complete-loaded-diagnostic-not-acceptance",
+      "qualification": "Exploratory diagnostic under recorded competing compute. Every exact output/checksum matched. Not clean timing, packed performance, or a merge gate; configurations measured sequentially and phase deltas must not be added.",
+      "comparisons": [
+        {
+          "stage": "second",
+          "consume": "length",
+          "cpuMs": {
+            "medianDeltaPct": -18.356263958535244,
+            "wins": 7,
+            "blockDeltasPct": [
+              -12.87022505455948,
+              -18.356263958535244,
+              -18.880369887273464,
+              -17.074702157346778,
+              -18.040693535177265,
+              -18.740882713091622,
+              -20.2553122317215
+            ]
+          },
+          "elapsedMs": {
+            "medianDeltaPct": -18.605858238825647,
+            "wins": 7,
+            "blockDeltasPct": [
+              -12.113467401038925,
+              -18.605858238825647,
+              -19.112788237664002,
+              -17.254926121677926,
+              -18.246390720015437,
+              -18.85607083216273,
+              -20.586173459034562
+            ]
+          },
+          "cpuMsPer14RequestCorpus": {
+            "v11": 1.8797900000000003,
+            "v12": 1.5402200000000001
+          }
+        },
+        {
+          "stage": "pipeline",
+          "consume": "length",
+          "cpuMs": {
+            "medianDeltaPct": -9.99617363553471,
+            "wins": 7,
+            "blockDeltasPct": [
+              -10.235169170080404,
+              -12.045846317045683,
+              -9.348853233585974,
+              -7.680830496364477,
+              -11.469971862646,
+              -9.99617363553471,
+              -8.565637889347178
+            ]
+          },
+          "elapsedMs": {
+            "medianDeltaPct": -9.61871443979816,
+            "wins": 7,
+            "blockDeltasPct": [
+              -10.134200158272954,
+              -11.929980991468014,
+              -8.918526829123664,
+              -7.836432642361391,
+              -9.61871443979816,
+              -10.291994299760743,
+              -8.794252057993068
+            ]
+          },
+          "cpuMsPer14RequestCorpus": {
+            "v11": 2.40684,
+            "v12": 2.15353
+          }
+        },
+        {
+          "stage": "pipeline",
+          "consume": "napi",
+          "cpuMs": {
+            "medianDeltaPct": -15.501867774806033,
+            "wins": 7,
+            "blockDeltasPct": [
+              -15.427020501542788,
+              -13.456358229840825,
+              -20.022721995555102,
+              -15.501867774806033,
+              -13.789398124986407,
+              -16.81952607344739,
+              -20.40185193185582
+            ]
+          },
+          "elapsedMs": {
+            "medianDeltaPct": -15.230525649951609,
+            "wins": 7,
+            "blockDeltasPct": [
+              -15.230525649951609,
+              -13.415288568537754,
+              -20.243026919706686,
+              -15.638636843184916,
+              -13.962535918635233,
+              -7.742375435243732,
+              -23.35993359606792
+            ]
+          },
+          "cpuMsPer14RequestCorpus": {
+            "v11": 2.30889,
+            "v12": 1.97959
+          }
+        }
+      ],
+      "rawEvidence": ".evidence/css-perf-088/parity-program-19/native-matching-encoding/loaded-diagnostic-01/RESULT.json"
+    }
   }
 }

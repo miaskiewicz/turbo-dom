@@ -85,6 +85,60 @@ system background activity remaining. Earlier attempts interrupted by unrelated
 CPU work were preserved and excluded based on load, never on the direction of a
 candidate's result. This sampling does not establish continuous host isolation.
 
+## Further revisions under validation
+
+Captured-request replay found the same **68 parses/cascades and 50 cache hits**
+in the original typed path and native assembly. Assembly was not losing cache
+hits, but it cloned one request context for every reconstructed target. Revision
+v1.2 moves the parsed context into the final target, reducing those clones from
+206 to 138 across the fixture. All 118 outputs match. It passed 146 native tests,
+650/650 checked lines, strict checks, and all 29 packed tests in both arms.
+The removed copies contain 4,420 bytes of string/numeric payload, excluding
+allocator and container overhead; this is not an allocation or speed measurement.
+
+A separate matcher v1.3 uses an explicit flat query-row protocol. It preserves
+all 2,548 ordered queries, including 2,117 empty rows, and the old object method
+remains available unchanged. The actual packed capture shows:
+
+| Matching transport | Object rows | Flat rows |
+| --- | ---: | ---: |
+| Full input bytes, including snapshots | 143,153 | 54,404 |
+| Query-section bytes | 110,414 | 21,665 |
+| Query descriptor reads | 11,845 | 9,297 |
+
+Every answer matches both the original native method and JavaScript matcher.
+Constructing flat rows adds 1,653 node-ID copies; it does not eliminate the
+collector's empty arrays. The revision passed 143 native tests, 1,273 npm tests,
+strict checks, and 29/29 packed tests in both arms. Native changed-line coverage
+is now 169/169 after moving a named visitor to module scope; the initial
+169/170 report is retained. This revision is independent of v1.2's
+snapshot-prefix reuse.
+
+A later public inverse makes this flat-copy revision **unpromotable** despite
+those passing gates. A support callback can temporarily replace `Array.from`
+and attach an extra own field to a returned candidate array. The original
+encoder rejects it; copying only indexed values into a flat row drops the field
+and incorrectly succeeds. A conservative follow-up will preserve the original
+validation and method-getter order, then compact only validated encoded output.
+It must be measured again: the earlier descriptor-saving claim does not carry
+over to that safer design.
+
+Both revisions remain experimental and unmerged. An isolated encoder timing
+attempt was invalidated when an unrelated compute worker appeared; it completed
+no ABBA block and supplies no performance result. The smaller payload and fewer
+context copies are verified work reductions, not evidence that the packed suite
+is faster.
+
+A separate exploratory encoder replay then completed seven ABBA blocks while
+recording substantial competing compute load. Snapshot-prefix reuse reduced CPU
+in every block: the matched median was −18.36% for the second encoding alone and
+−15.50% for snapshot-plus-query encoding with the diagnostic N-API String
+converter. The latter's per-corpus medians were 2.309 ms and 1.980 ms for 14
+requests. The sink performs no CSS parse or cascade. These warm microbenchmarks
+help localize the work, but do not establish a packed improvement or satisfy the
+merge gate. Separate configurations were measured sequentially; their deltas
+must not be added or interpreted as the cost of conversion alone.
+
 ## Selected: streamed metadata
 
 Borrowed serialization views replace the outer metadata JSON value tree. Raw
