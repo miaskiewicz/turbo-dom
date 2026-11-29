@@ -3371,3 +3371,76 @@ fn form_pseudo_valid_setter_matches_chrome158_control() {
         differences.join("\n")
     );
 }
+
+#[test]
+fn select_fragment_matches_seven_case_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("../../../scripts/select-fragment-stable-probe.js");
+    let collector = include_str!("../../../scripts/select-fragment-stable-control.mjs");
+    let bytes = include_str!("../../turbo-dom/tests/fixtures/select_fragment_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "478bcc5d514707adf999cb3bfc04704b583b5e04b34588226c5f1093506499e4"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "722e3836699f4225577e186e51b82f85581643130d3646296e1fb4616cb291bf"
+    );
+    let control: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(control["schema"], 1);
+    assert_eq!(control["channel"], "Stable");
+    assert_eq!(control["platform"], "mac-arm64");
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(control["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(control["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        control["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881"
+    );
+    assert_eq!(
+        control["collectorSha256"],
+        "478bcc5d514707adf999cb3bfc04704b583b5e04b34588226c5f1093506499e4"
+    );
+    let expected = &control["result"];
+    let rows = expected.as_array().unwrap();
+    assert_eq!(rows.len(), 7);
+    let names: Vec<_> = rows.iter().map(|row| row["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        names,
+        [
+            "select-input-option",
+            "div-input-option",
+            "select-input-option-text",
+            "select-textarea-option",
+            "select-option-input-option",
+            "select-option-only",
+            "select-nested-select"
+        ]
+    );
+    let expression = format!("({})()", probe.trim().trim_end_matches(';'));
+    let actual = crate::browser_env::reference_target::probe_harness::run(&expression);
+    let mut differences = Vec::new();
+    crate::browser_env::reference_target::probe_harness::differences(
+        "result",
+        &actual,
+        expected,
+        &mut differences,
+    );
+    assert!(
+        differences.is_empty(),
+        "Chrome select fragment differences:\n{}",
+        differences.join("\n")
+    );
+}

@@ -1,0 +1,237 @@
+{
+  "schema": 1,
+  "generator": "scripts/select-fragment-stable-control.mjs",
+  "collectorSha256": "478bcc5d514707adf999cb3bfc04704b583b5e04b34588226c5f1093506499e4",
+  "probeSha256": "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": [
+      "--use-mock-keychain",
+      "--password-store=basic",
+      "--disable-background-networking"
+    ]
+  },
+  "context": "inert HTML document; scripting off",
+  "capturedAt": "2026-11-29T15:55:30.464Z",
+  "result": [
+    {
+      "id": "select-input-option",
+      "context": "select",
+      "html": "<input><option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "input",
+          "attributes": [],
+          "children": []
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": []
+        }
+      ],
+      "serialized": "<input><option></option>"
+    },
+    {
+      "id": "div-input-option",
+      "context": "div",
+      "html": "<input><option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "input",
+          "attributes": [],
+          "children": []
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": []
+        }
+      ],
+      "serialized": "<input><option></option>"
+    },
+    {
+      "id": "select-input-option-text",
+      "context": "select",
+      "html": "<input><option>x</option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "input",
+          "attributes": [],
+          "children": []
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "x"
+            }
+          ]
+        }
+      ],
+      "serialized": "<input><option>x</option>"
+    },
+    {
+      "id": "select-textarea-option",
+      "context": "select",
+      "html": "<textarea>t</textarea><option>x</option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "textarea",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "t"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "x"
+            }
+          ]
+        }
+      ],
+      "serialized": "<textarea>t</textarea><option>x</option>"
+    },
+    {
+      "id": "select-option-input-option",
+      "context": "select",
+      "html": "<option>A<input><option>B",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "A"
+            },
+            {
+              "type": "element",
+              "namespace": "http://www.w3.org/1999/xhtml",
+              "localName": "input",
+              "attributes": [],
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "B"
+            }
+          ]
+        }
+      ],
+      "serialized": "<option>A<input></option><option>B</option>"
+    },
+    {
+      "id": "select-option-only",
+      "context": "select",
+      "html": "<option>A</option><option>B</option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "A"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "B"
+            }
+          ]
+        }
+      ],
+      "serialized": "<option>A</option><option>B</option>"
+    },
+    {
+      "id": "select-nested-select",
+      "context": "select",
+      "html": "<select><option>x</option></select><option>y</option>",
+      "children": [
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "x"
+            }
+          ]
+        },
+        {
+          "type": "element",
+          "namespace": "http://www.w3.org/1999/xhtml",
+          "localName": "option",
+          "attributes": [],
+          "children": [
+            {
+              "type": "text",
+              "value": "y"
+            }
+          ]
+        }
+      ],
+      "serialized": "<option>x</option><option>y</option>"
+    }
+  ]
+}

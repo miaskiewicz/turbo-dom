@@ -89,13 +89,14 @@ handed off in `tools/parity/evidence/downstream-network-parity-handoff.md`.
 - [x] Chrome-backed script/module/Wasm syntax tests passed 2/2, HTML UTF-16
   control passed 1/1, and Rust html5lib full-document control passed 1591/1591
   with 200 fragment/script-on cases excluded by that control.
-- [ ] Finish the seven-case Chrome select-fragment structural checks in the Rust
-  DOM, browser-env, explicitly rebuilt NAPI and WASM backends. Actual Chrome 158
-  and the observed npm parser both retain `<input>` for the historical
-  `<select>` fragment case; the old html5lib fixture expects otherwise. Preserve
-  that fixture, its result and unchanged threshold; do not change expectations
-  without actual independent Chrome evidence. The npm harness currently reports
-  1782 pass / 1 legacy-fixture difference / 8 skipped.
+- [x] Compare seven Chrome select-fragment cases structurally in both Rust DOM
+  paths, the V8 binding (normal/snapshot), and explicitly rebuilt NAPI/WASM
+  backends (14/14, no skips). See `tools/parity/evidence/select-fragment-chrome158.md`.
+  Chrome 158 and the npm parser both retain `<input>` in the historical select
+  case; the unchanged old html5lib fixture expects otherwise. At the user's
+  explicit direction, only that exact case is skipped with a code comment:
+  npm conformance is now 1782 passed / 0 failed / 9 skipped. The prior result
+  and unchanged threshold are preserved; the other 80 cases in that file run.
 - [ ] Complete final normal/snapshot, parser and mutation gates, including the
   required 25-shard mutation sweep and aggregate if applicable. Avoid
   zero-test filters and do not treat runner self-tests as a mutation sweep.

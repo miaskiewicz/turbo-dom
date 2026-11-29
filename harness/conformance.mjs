@@ -23,7 +23,14 @@ export function turboDomAdapter(t) {
   return serializeTree(tree);
 }
 
-function runOne(t, adapter) {
+function runOne(t, adapter, file) {
+  // Chrome 158 retains <input> in this select fragment; this historical
+  // html5lib expectation predates that behavior. See the source-hashed control
+  // in tools/parity/evidence/select-fragment-chrome158.md. Skip this case only.
+  if (file === 'tests_innerHTML_1.dat' && t.fragmentContext === 'select' &&
+      t.data === '<input><option>' && t.document === '| <option>' && t.scriptMode == null) {
+    return { status: 'skip', reason: 'chrome-158-select-fragment' };
+  }
   // Scripting-enabled fixtures expect behavior we don't model (scripting flag off).
   if (t.scriptMode === 'on') return { status: 'skip', reason: 'script-on' };
   if (t.document == null) return { status: 'skip', reason: 'no-document' };
@@ -51,7 +58,7 @@ export function runConformance({ onlyFile = null, maxShow = 8, adapter = turboDo
     const tests = parseDatFile(text);
     let pass = 0, fail = 0, skip = 0, err = 0;
     for (const t of tests) {
-      const r = runOne(t, adapter);
+      const r = runOne(t, adapter, file);
       if (r.status === 'pass') pass++;
       else if (r.status === 'skip') skip++;
       else if (r.status === 'error') { err++; if (failures.length < maxShow) failures.push({ file, t, r }); }
