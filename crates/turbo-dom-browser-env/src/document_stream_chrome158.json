@@ -1,6 +1,6 @@
 {
   "browser": "158.0.8127.88",
-  "probeSha256": "e613dd5e4928105be161fa3ad1ef07c05e5e5407c2c0f6e6151981026be9c705",
+  "probeSha256": "3afb8378d7511ac55884ee6088365663eb479b198f0955f80c12604aedd44b01",
   "result": {
     "created": {
       "methods": [
@@ -72,7 +72,8 @@
       "listeners": [
         0,
         0,
-        0
+        0,
+        1
       ],
       "firstReturn": {
         "value": true
@@ -203,7 +204,8 @@
       "listeners": [
         0,
         0,
-        0
+        0,
+        1
       ],
       "firstReturn": {
         "value": true

@@ -511,3 +511,177 @@ fn standalone_frame_urls_are_seeded_without_navigating_supplied_windows() {
         r#"["about:blank","https://example.test/","https://example.test","about:blank","https://example.test/"]"#
     );
 }
+
+#[test]
+fn stream_receiver_and_xml_failures_preserve_existing_trees() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+          const errors=[];
+          for(const name of ['open','write','writeln','close']){
+            try{Document.prototype[name].call(document.body,'changed')}catch(e){errors.push(e.name)}
+          }
+          const xml=document.implementation.createDocument(null,'root');
+          xml.documentElement.textContent='original';
+          for(const name of ['open','write','writeln','close']){
+            try{Document.prototype[name].call(xml,'changed')}catch(e){errors.push(e.name)}
+          }
+          return [errors,xml.documentElement.localName,xml.documentElement.textContent];
+        })())"#),
+        r#"[["TypeError","TypeError","TypeError","TypeError","InvalidStateError","InvalidStateError","InvalidStateError","InvalidStateError"],"root","original"]"#
+    );
+}
+
+#[test]
+fn opening_one_document_preserves_other_document_listeners() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+          const a=document.implementation.createHTMLDocument(''),b=document.implementation.createHTMLDocument('');
+          const old=a.body,other=b.body,detached=a.createElement('aside');let first=0,second=0,third=0;
+          old.addEventListener('click',()=>first++);other.addEventListener('click',()=>second++);detached.addEventListener('click',()=>third++);
+          a.open();old.dispatchEvent(new Event('click'));other.dispatchEvent(new Event('click'));detached.dispatchEvent(new Event('click'));
+          a.write('<p>new');a.close();return [first,second,third,old.ownerDocument===a,other.ownerDocument===b,detached.ownerDocument===a];
+        })())"#),
+        "[0,1,1,true,true,true]"
+    );
+}
+
+#[test]
+fn host_stream_entrypoints_reject_non_document_nodes() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>original</body>");
+    let source = v8::String::new(scope, "document.body").unwrap();
+    let body = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let body = v8::Local::<v8::Object>::try_from(body).unwrap();
+    assert_eq!(
+        document_stream::register_readiness(scope, body),
+        Err("A native Document is required")
+    );
+    #[cfg(feature = "host-internals")]
+    {
+        assert_eq!(
+            crate::host_internals::register_document_stream_readiness(scope, body),
+            Err("A native Document is required")
+        );
+        let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+        let root = with_tree(Tree::root).unwrap();
+        let document = wrap(scope, root);
+        crate::host_internals::register_document_stream_readiness(scope, document).unwrap();
+    }
+    let ns = crate_surface::engine_namespace(scope).unwrap();
+    let name = v8::String::new(scope, "testNS").unwrap();
+    context.global(scope).set(scope, name.into(), ns.into());
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const errors=[];for(const node of [document.createElement('div'),document.createElementNS('http://www.w3.org/2000/svg','iframe')]){try{testNS.createNativeFrame(node)}catch(e){errors.push(e.name)}}return [errors,document.body.textContent]})())"#
+        ),
+        r#"[["TypeError","TypeError"],"original"]"#
+    );
+    reset();
+}
+
+#[test]
+fn open_rejects_reentrant_host_insertion_without_losing_new_content() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>original</body>");
+    let callback=v8::String::new(scope,"(()=>{let once=false;return ()=>{if(!once&&!document.documentElement){once=true;document.appendChild(document.createElement('replacement'));}}})()").unwrap();
+    let callback = v8::Script::compile(scope, callback, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+    let root = with_tree(Tree::root).unwrap();
+    let doc = wrap(scope, root);
+    assert!(mutation_observers::install_mutation_consumer(
+        scope,
+        doc,
+        v8::Local::<v8::Function>::try_from(callback).unwrap()
+    ));
+    assert_eq!(evaluate(scope,"JSON.stringify((()=>{let error;try{document.open()}catch(e){error=e.name}const tag=document.documentElement.localName;document.write('<p>recovered');document.close();return [error,tag,document.body.textContent]})())"),r#"["InvalidStateError","replacement","recovered"]"#);
+    reset();
+}
+
+#[test]
+fn implicit_adoption_rechecks_parser_roots_after_fragment_notifications() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    evaluate(scope,"globalThis.donor=document;globalThis.destination=document.implementation.createHTMLDocument('');donor.open();donor.write('<main id=active>one');globalThis.active=donor.getElementById('active');globalThis.fragment=donor.createDocumentFragment();globalThis.box=donor.createElement('section');fragment.appendChild(box);'ok'");
+    let source = v8::String::new(scope, "donor").unwrap();
+    let doc = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+    let callback=v8::String::new(scope,"(()=>{let once=false;return record=>{if(!once&&record.target===fragment){once=true;box.appendChild(active);}}})()").unwrap();
+    let callback = v8::Script::compile(scope, callback, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    assert!(mutation_observers::install_mutation_consumer(
+        scope,
+        doc,
+        v8::Local::<v8::Function>::try_from(callback).unwrap()
+    ));
+    assert_eq!(evaluate(scope,"JSON.stringify((()=>{let error;try{destination.body.appendChild(fragment)}catch(e){error=e.name}donor.write('two');donor.close();return [error,destination.body.childNodes.length,active.ownerDocument===donor,active.parentNode===box,active.textContent]})())"),r#"["NotSupportedError",0,true,true,"onetwo"]"#);
+    reset();
+}
+
+#[test]
+fn parser_ranges_survive_native_registry_persistence_and_rehydration() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{
+      globalThis.stream=document.implementation.createHTMLDocument('');stream.open();
+      stream.write('<body><b id=format><p id=moved>one');
+      globalThis.moved=stream.getElementById('moved');globalThis.originalText=moved.firstChild;
+      globalThis.oldContainer=stream.getElementById('format');
+      globalThis.parentRange=stream.createRange();parentRange.setStart(oldContainer,1);parentRange.collapse(true);
+      globalThis.textRange=stream.createRange();textRange.setStart(originalText,1);textRange.setEnd(originalText,2);
+      stream.write('</b>two');stream.close();
+      return [parentRange.startOffset,textRange.toString(),textRange.startContainer===originalText,moved===stream.getElementById('moved')];
+    })())"#
+        ),
+        r#"[2,"n",true,true]"#
+    );
+    // Exercise the native registry lifecycle with genuine public Range records.
+    // This is not a snapshot of a live document; active-document serialization
+    // remains outside the startup-snapshot contract.
+    range_live::persist(scope);
+    range_live::clear(scope);
+    range_live::rehydrate(scope);
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{
+      const hr=stream.createElement('hr');stream.body.insertBefore(hr,moved);
+      const inserted=[parentRange.startContainer===oldContainer,parentRange.startOffset,parentRange.endOffset,textRange.startContainer===originalText,textRange.toString()];
+      moved.remove();
+      return [inserted,parentRange.startContainer===oldContainer,parentRange.startOffset,parentRange.endOffset,textRange.startContainer===stream.body,textRange.endContainer===stream.body,textRange.startOffset,textRange.endOffset,textRange.collapsed,moved.ownerDocument===stream];
+    })())"#
+        ),
+        r#"[[true,3,3,true,"n"],true,2,2,true,true,2,2,true,true]"#
+    );
+    reset();
+}

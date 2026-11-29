@@ -32,13 +32,16 @@
 		});
 		row.before = snapshot(doc);
 		const oldBody = doc.body,
-			oldChild = doc.createElement("b");
+			oldChild = doc.createElement("b"),
+			detached = doc.createElement("aside");
 		oldBody.append(oldChild);
 		let documentEvents = 0,
 			windowEvents = 0,
-			oldEvents = 0;
+			oldEvents = 0,
+			detachedEvents = 0;
 		doc.addEventListener("streamtest", () => documentEvents++);
 		oldChild.addEventListener("streamtest", () => oldEvents++);
+		detached.addEventListener("streamtest", () => detachedEvents++);
 		doc.defaultView?.addEventListener("streamtest", () => windowEvents++);
 		row.open = attempt(() => doc.open() === doc);
 		row.afterOpen = snapshot(doc);
@@ -55,8 +58,9 @@
 		];
 		doc.dispatchEvent(new Event("streamtest"));
 		oldChild.dispatchEvent(new Event("streamtest"));
+		detached.dispatchEvent(new Event("streamtest"));
 		doc.defaultView?.dispatchEvent(new Event("streamtest"));
-		row.listeners = [documentEvents, windowEvents, oldEvents];
+		row.listeners = [documentEvents, windowEvents, oldEvents, detachedEvents];
 		row.firstReturn = attempt(
 			() =>
 				doc.write(
