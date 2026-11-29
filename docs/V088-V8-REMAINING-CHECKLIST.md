@@ -56,10 +56,12 @@ handed off in `tools/parity/evidence/downstream-network-parity-handoff.md`.
 - [x] Run the UI suite with that exact binary: **485 files, 7,526 tests passed**.
   Log `.evidence/chrome158/downstream/ui-6f14-final-full.log`, SHA-256
   `f5eb2114acaaa15ab61381df51c03dbb407b2632149a4870b1f32bc385499b89`.
-- [ ] Finish the payroll suite using that binary. At checklist creation it was
-  running with one worker; output is
-  `.evidence/chrome158/downstream/payroll-6f14-final-full.log`. Inspect process
-  state and the final summary before rerunning or making any acceptance claim.
+- [x] Run the payroll suite using that binary: **2,360 files, 38,445 tests
+  passed, 1 skipped**, with one worker. Log
+  `.evidence/chrome158/downstream/payroll-6f14-final-full.log`, SHA-256
+  `03733349c0006d6121585b1c2da309dc58797eabac5620051217e1fee13872b8`.
+  This is correctness for that isolated binary; performance and the separately
+  committed turbo-test v0.8.8 release remain to be validated.
 - [ ] Coordinate with the turbo-test chat `01a2224c-793d-7e22-bd3f-4c27097dc180`.
   Its v0.8.8 release work was uncommitted at last report. Once it supplies an
   immutable release commit, build an isolated copy against the final turbo-dom
