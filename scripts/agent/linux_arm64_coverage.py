@@ -5,6 +5,7 @@ import datetime
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import stat
@@ -86,14 +87,73 @@ def verify(snapshot, tools, sdk):
     return {label: wanted for label, (_, wanted) in paths.items()}
 
 
+REGISTRY_SOURCE = 'registry+https://github.com/rust-lang/crates.io-index'
+REGISTRY_DIR = 'index.crates.io-1949cf8c6b5b557f'
+
+
+def reject_symlinks(path):
+    path = path.absolute()
+    for ancestor in (path, *path.parents):
+        if ancestor.is_symlink():
+            raise ValueError(f'symlink in cache path: {ancestor}')
+
+
+def safe_index_manifest(path):
+    reject_symlinks(path)
+    if not path.is_dir():
+        raise ValueError('registry index is missing')
+    for directory, dirs, files in os.walk(path, followlinks=False):
+        for name in dirs + files:
+            item = Path(directory) / name
+            if item.is_symlink() or not (item.is_file() or item.is_dir()):
+                raise ValueError(f'unsupported registry index entry: {item}')
+    result = manifest(path)
+    if not result or 'config.json' not in result:
+        raise ValueError('registry index is empty or missing config.json')
+    return result
+
+
 def verify_cache(lock, cache):
+    for name in ('config', 'config.toml'):
+        if os.path.lexists(cache / name):
+            raise ValueError('Cargo home configuration is unsupported')
     packages = tomllib.loads(lock.read_text())['package']
-    registry = cache / 'registry/cache/index.crates.io-1949cf8c6b5b557f'
+    registry = cache / 'registry/cache' / REGISTRY_DIR
+    reject_symlinks(registry)
+    result = []
     for package in packages:
-        if package.get('source', '').startswith('registry+'):
-            archive = registry / (package['name'] + '-' + package['version'] + '.crate')
-            if digest(archive) != package['checksum']:
-                raise ValueError(f'cache checksum mismatch: {archive.name}')
+        source = package.get('source')
+        if source is None:
+            continue
+        if source != REGISTRY_SOURCE:
+            raise ValueError(f'unsupported lockfile source: {source}')
+        name, version = package['name'], package['version']
+        if not re.fullmatch(r'[A-Za-z0-9_-]+', name) or not re.fullmatch(r'[A-Za-z0-9.+_-]+', version):
+            raise ValueError('invalid archive name')
+        archive = registry / (name + '-' + version + '.crate')
+        reject_symlinks(archive)
+        if digest(archive) != package['checksum']:
+            raise ValueError(f'cache checksum mismatch: {archive.name}')
+        result.append((archive, package['checksum']))
+    return result
+
+
+def make_cache(lock, source, destination):
+    archives = verify_cache(lock, source)
+    index = source / 'registry/index' / REGISTRY_DIR
+    expected_index = safe_index_manifest(index)
+    target_index = destination / 'registry/index' / REGISTRY_DIR
+    target_archives = destination / 'registry/cache' / REGISTRY_DIR
+    target_archives.mkdir(parents=True)
+    shutil.copytree(index, target_index, symlinks=False)
+    if safe_index_manifest(index) != expected_index or safe_index_manifest(target_index) != expected_index:
+        raise ValueError('copied index manifest differs')
+    for archive, checksum in archives:
+        target = target_archives / archive.name
+        shutil.copyfile(archive, target)
+        if digest(target) != checksum:
+            raise ValueError(f'copied archive checksum mismatch: {archive.name}')
+    return expected_index
 
 
 def command(mode, run, tools, sdk, hashes):
@@ -107,9 +167,10 @@ def command(mode, run, tools, sdk, hashes):
     for host, dest, readonly in [(run / 'source', '/work', False), (run / 'cache', '/cache', False), (run / 'target', '/target', False), (run / 'output', '/out', False), (tools, '/coverage-tools', True), (sdk, '/sdk', True)]:
         cmd += ['--mount', f'type=bind,src={host},dst={dest}' + (',readonly' if readonly else '')]
     env = {'CARGO_HOME': '/cache', 'CARGO_TARGET_DIR': '/target', 'CARGO_BUILD_JOBS': '1', 'CARGO_NET_OFFLINE': 'true', 'RUSTUP_HOME': '/coverage-tools/rustup-state/rustup', 'RUSTUP_TOOLCHAIN': '1.98.0', 'LIBCLANG_PATH': '/usr/lib/llvm-24/lib', 'RUSTY_V8_ARCHIVE': '/sdk/cargo-target/release/gn_out/obj/librusty_v8.a', 'RUSTY_V8_ARCHIVE_SHA256': hashes['archive'], 'RUSTY_V8_SRC_BINDING_PATH': '/sdk/cargo-target/release/gn_out/src_binding.rs', 'RUSTY_V8_SRC_BINDING_SHA256': hashes['binding'], 'TZ': 'UTC', 'LANG': 'C', 'PATH': '/coverage-tools/rustup-state/rustup/toolchains/1.98.0-aarch64-unknown-linux-gnu/bin:/coverage-tools:/usr/local/cargo/bin:/usr/bin:/bin'}
-    for key, value in env.items():
-        cmd += ['-e', f'{key}={value}']
-    return name, cmd + ['-w', '/work', '--entrypoint', '/bin/sh', IMAGE, '-c', 'exec ' + shlex.join(coverage)]
+    env['HOME'] = '/cache/home'
+    invocation = ['/usr/bin/env', '-i'] + [f'{key}={value}' for key, value in env.items()] + coverage
+    guard = '[ ! -e /.cargo/config ] && [ ! -L /.cargo/config ] && [ ! -e /.cargo/config.toml ] && [ ! -L /.cargo/config.toml ] || exit 1; exec '
+    return name, cmd + ['-w', '/work', '--entrypoint', '/bin/sh', IMAGE, '-c', guard + shlex.join(invocation)]
 
 
 def main():
@@ -126,6 +187,9 @@ def main():
     expected_manifest, manifest_hash = frozen_manifest(snapshot)
     if os.path.lexists(snapshot / 'source/target'):
         raise ValueError('frozen source must not contain root target')
+    for config in (snapshot / 'source/.cargo/config', snapshot / 'source/.cargo/config.toml'):
+        if os.path.lexists(config):
+            raise ValueError('workspace Cargo configuration is unsupported')
     hashes = verify(snapshot, tools, sdk)
     if digest(snapshot / 'source-manifest.json') != manifest_hash:
         raise ValueError('source manifest changed during verification')
@@ -136,7 +200,9 @@ def main():
     run.mkdir(parents=False, exist_ok=False)
     # All artifacts belong to this attempt; failures leave its source and logs intact.
     shutil.copytree(snapshot / 'source', run / 'source', symlinks=True)
-    shutil.copytree(cache, run / 'cache', symlinks=True)
+    index_manifest = make_cache(snapshot / 'source/Cargo.lock', cache, run / 'cache')
+    (run / 'cache/home').mkdir()
+    (run / 'index-manifest.json').write_text(json.dumps(index_manifest, sort_keys=True, indent=2) + '\n')
     (run / 'target').mkdir(); (run / 'output').mkdir()
     if manifest(run / 'source') != expected_manifest:
         raise ValueError('copied source manifest mismatch')
@@ -154,6 +220,9 @@ def main():
     if digest(snapshot / 'source-manifest.json') != manifest_hash:
         raise ValueError('source manifest changed during post-run verification')
     require_real_target(run / 'source')
+    if safe_index_manifest(run / 'cache/registry/index' / REGISTRY_DIR) != index_manifest:
+        raise ValueError('registry index changed during run')
+    verify_cache(snapshot / 'source/Cargo.lock', run / 'cache')
     if manifest(run / 'source', ignore_target=True) != expected_manifest:
         raise ValueError('source changed during run')
     if result.returncode:

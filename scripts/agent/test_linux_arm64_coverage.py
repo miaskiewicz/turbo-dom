@@ -25,7 +25,7 @@ class Controls(unittest.TestCase):
 
     def test_manifest_detects_modified_file_and_symlink(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             (root / 'source').mkdir()
             (root / 'source/file').write_text('before')
             original = r.manifest(root / 'source')
@@ -36,7 +36,7 @@ class Controls(unittest.TestCase):
 
     def test_verify_rejects_drift_and_tool_corruption(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             snapshot, tools, sdk = (root / x for x in ('snapshot', 'tools', 'sdk'))
             (snapshot / 'source').mkdir(parents=True)
             (snapshot / 'source/file').write_text('original')
@@ -53,7 +53,7 @@ class Controls(unittest.TestCase):
 
     def test_cache_rejects_missing_and_corrupt_locked_archive(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             lock = root / 'Cargo.lock'
             checksum = hashlib.sha256(b'correct').hexdigest()
             lock.write_text('[[package]]\nname = "example"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "' + checksum + '"\n')
@@ -69,7 +69,7 @@ class Controls(unittest.TestCase):
 
     def test_manifest_ignores_only_root_target_outputs(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             (root / 'file').write_text('original')
             before = r.manifest(root)
             (root / 'target').mkdir()
@@ -80,7 +80,7 @@ class Controls(unittest.TestCase):
 
     def test_target_must_be_real_directory(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             (root / 'target').symlink_to(root, target_is_directory=True)
             with self.assertRaisesRegex(ValueError, 'real directory'):
                 r.require_real_target(root)
@@ -90,7 +90,7 @@ class Controls(unittest.TestCase):
 
     def test_rejects_snapshot_manifest_changed_during_run(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             snapshot = root / 'snapshot'
             source = snapshot / 'source'
             source.mkdir(parents=True)
@@ -101,17 +101,20 @@ class Controls(unittest.TestCase):
             cache, tools, sdk = (root / n for n in ('cache', 'tools', 'sdk'))
             for p in (cache, tools, sdk):
                 p.mkdir()
+            def fake_cache(lock, source, destination):
+                destination.mkdir()
+                return {}
             def fake_run(*args, **kwargs):
                 manifest.write_text('{}')
                 return types.SimpleNamespace(returncode=0)
             args = ['runner', '--mode', 'turbo-dom', '--snapshot', str(snapshot), '--cache', str(cache), '--tools', str(tools), '--sdk', str(sdk), '--out', str(root / 'out')]
-            with mock.patch.object(sys, 'argv', args), mock.patch.object(r, 'verify', return_value={'archive': 'a', 'binding': 'b'}), mock.patch.object(r, 'verify_cache'), mock.patch.object(r.subprocess, 'check_output', return_value='linux/arm64'), mock.patch.object(r.subprocess, 'run', side_effect=fake_run):
+            with mock.patch.object(sys, 'argv', args), mock.patch.object(r, 'verify', return_value={'archive': 'a', 'binding': 'b'}), mock.patch.object(r, 'verify_cache'), mock.patch.object(r, 'make_cache', side_effect=fake_cache), mock.patch.object(r.subprocess, 'check_output', return_value='linux/arm64'), mock.patch.object(r.subprocess, 'run', side_effect=fake_run):
                 with self.assertRaisesRegex(ValueError, 'manifest changed during run'):
                     r.main()
 
     def test_rejects_existing_target_in_frozen_source(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             snapshot = root / 'snapshot'
             (snapshot / 'source/target').mkdir(parents=True)
             (snapshot / 'source/file').write_text('source')
@@ -121,9 +124,44 @@ class Controls(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'must not contain root target'):
                     r.main()
 
+    def test_fresh_cache_excludes_untrusted_extractions(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d).resolve()
+            cache = root / 'input'
+            registry = cache / 'registry/cache' / r.REGISTRY_DIR
+            registry.mkdir(parents=True)
+            data = b'archive'
+            checksum = hashlib.sha256(data).hexdigest()
+            (registry / 'example-1.0.0.crate').write_bytes(data)
+            index = cache / 'registry/index' / r.REGISTRY_DIR
+            index.mkdir(parents=True)
+            (index / 'config.json').write_text('{}')
+            source = cache / 'registry/src/untrusted'
+            source.mkdir(parents=True)
+            (source / 'poison').write_text('poison')
+            lock = root / 'Cargo.lock'
+            lock.write_text('[[package]]\nname = "example"\nversion = "1.0.0"\nsource = "' + r.REGISTRY_SOURCE + '"\nchecksum = "' + checksum + '"\n')
+            output = root / 'output'
+            expected = r.make_cache(lock, cache, output)
+            self.assertEqual(expected, r.safe_index_manifest(output / 'registry/index' / r.REGISTRY_DIR))
+            self.assertFalse((output / 'registry/src').exists())
+            self.assertEqual((output / 'registry/cache' / r.REGISTRY_DIR / 'example-1.0.0.crate').read_bytes(), data)
+            (index / 'link').symlink_to('config.json')
+            with self.assertRaisesRegex(ValueError, 'unsupported registry index entry'):
+                r.make_cache(lock, cache, root / 'bad')
+            (index / 'link').unlink()
+            (cache / 'config.toml').write_text('')
+            with self.assertRaisesRegex(ValueError, 'configuration'):
+                r.verify_cache(lock, cache)
+            (cache / 'config.toml').unlink()
+            lock.write_text('[[package]]\nname = "example"\nversion = "1.0.0"\nsource = "git+https://example.test/repo#abc"\n')
+            with self.assertRaisesRegex(ValueError, 'unsupported lockfile source'):
+                r.verify_cache(lock, cache)
+
+
     def test_rejects_unreviewed_sdk_pin(self):
         with tempfile.TemporaryDirectory() as d:
-            root = Path(d)
+            root = Path(d).resolve()
             snapshot = root / 'snapshot'
             pins = snapshot / 'source/crates/turbo-dom-v8/pins-158.json'
             pins.parent.mkdir(parents=True)
