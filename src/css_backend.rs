@@ -54,7 +54,7 @@ impl From<CompilePolicy> for CompileLimits {
         }
     }
 }
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ComputationPolicy {
     #[serde(rename = "maxNesting")]
@@ -325,6 +325,32 @@ impl PreparedHandle {
         Ok(token)
     }
     #[cfg(any(feature = "napi-bind", test))]
+    fn store_assembly_matching(
+        &mut self,
+        wire: &str,
+        limits: &str,
+        graph: &str,
+    ) -> Result<Option<String>, String> {
+        self.model()?;
+        let Some(next) =
+            crate::css_resolve::retained::MatchingSlot::new_assembly(wire, limits, graph)?
+        else {
+            return Ok(None);
+        };
+        let token = next.token().to_owned();
+        self.matching = Some(next);
+        Ok(Some(token))
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_assembled(&self, wire: &str, token: &str) -> Result<String, String> {
+        let model = self.model()?;
+        self.matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
+            .resolve_assembled(model, wire)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
     fn resolve_matching(&self, wire: &str, token: &str) -> Result<String, String> {
         let model = self.model()?;
         self.matching
@@ -347,6 +373,22 @@ impl PreparedHandle {
             .filter(|slot| slot.token() == token)
             .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?;
         let state = slot.resolve_state(model, wire)?;
+        slot.project_state(&state, projection)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_assembled_style_state(
+        &self,
+        wire: &str,
+        token: &str,
+        projection: &str,
+    ) -> Result<String, String> {
+        let model = self.model()?;
+        let slot = self
+            .matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?;
+        let state = slot.resolve_assembled_state(model, wire)?;
         slot.project_state(&state, projection)
     }
     #[cfg(any(feature = "napi-bind", test))]
@@ -603,6 +645,21 @@ mod native {
         pub fn store_matching_v1(&mut self, wire: String, limits: String) -> Result<String> {
             self.handle.store_matching(&wire, &limits).map_err(error)
         }
+        #[napi(js_name = "storeAssemblyMatchingV1")]
+        pub fn store_assembly_matching_v1(
+            &mut self,
+            wire: String,
+            limits: String,
+            graph: String,
+        ) -> Result<Option<String>> {
+            self.handle
+                .store_assembly_matching(&wire, &limits, &graph)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveAssembledV1")]
+        pub fn resolve_assembled_v1(&self, wire: String, token: String) -> Result<String> {
+            self.handle.resolve_assembled(&wire, &token).map_err(error)
+        }
         #[napi(js_name = "resolveMatchingV1")]
         pub fn resolve_matching_v1(&self, wire: String, token: String) -> Result<String> {
             self.handle.resolve_matching(&wire, &token).map_err(error)
@@ -632,6 +689,17 @@ mod native {
         pub fn resolve_container_geometry(&self, request: String) -> Result<String> {
             self.handle
                 .resolve_container_geometry(&request)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveAssembledStyleStateV1")]
+        pub fn resolve_assembled_style_state_v1(
+            &self,
+            wire: String,
+            token: String,
+            projection: String,
+        ) -> Result<String> {
+            self.handle
+                .resolve_assembled_style_state(&wire, &token, &projection)
                 .map_err(error)
         }
         #[napi(js_name = "resolveStyleStateV1")]
@@ -771,6 +839,9 @@ fn subject_seed(seed: Option<turbo_dom_core::rtdom::query::SubjectSeed<'_>>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod assembly_tests {
+        include!("css_native_assembly_tests.rs");
+    }
     fn computation() -> Value {
         json!({"maxNesting":32,"maxOutputUnits":8192,"maxTotalUnits":16384})
     }

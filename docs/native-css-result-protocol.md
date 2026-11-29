@@ -10,7 +10,7 @@ const env = createEnvironment(html, {
 });
 ```
 
-`cssResultProtocol` defaults to `wire-v1`. `native-state-v1` requires `cssBackend: 'rust'`; incompatible or unknown values throw. `cssRequestProtocol` must remain `wire-v1` in this mode; selecting `context-template-v1` together with native-state results throws explicitly. `installGlobals` forwards the option and environment reset preserves it. Select another protocol by creating another environment.
+`cssResultProtocol` defaults to `wire-v1`. `native-state-v1` requires `cssBackend: 'rust'`; incompatible or unknown values throw. `cssRequestProtocol` may be `wire-v1` or `native-assembly-v1` in this mode; selecting `context-template-v1` together with native-state results throws explicitly. `installGlobals` forwards the option and environment reset preserves it. Select another protocol by creating another environment.
 
 ## Callback contract
 
@@ -68,3 +68,16 @@ while resolution hits/misses stayed 50/68. Native CPU fell 1.32%; packed wall ti
 fell 0.87% and CPU 1.20%, each with six wins across seven ABBA blocks. This is an
 independent comparison against the preceding Rust build, not a new JS parity
 measurement. See [the complete receipt](benchmarks/css-projection-reuse-2026-11-28.json).
+
+## Complete-prefix style reuse
+
+With `cssRequestProtocol: 'native-assembly-v1'`, a successful retained result can
+serve a later complete ordered prefix under the same immutable matching graph,
+exact context and limits. Fresh request parsing, target validation, route checks,
+renderer defaults and result quotas still run. A narrower view cannot expose
+cached descendants or siblings. Its complete backing and proof data count toward
+the existing shared payload allowance; matching replacement, disposal and cache
+eviction retain their existing effects. This does not cache across DOM changes
+or introduce per-property native calls. See the
+[request contract](native-css-request-protocol.md#native-request-assembly) and
+[measured comparison](benchmarks/css-style-prefix-reuse-2026-11-29.json).

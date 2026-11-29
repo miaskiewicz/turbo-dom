@@ -163,8 +163,16 @@ function privateUaText(value) {
  const text = jsonField(source, 'text');
  return unitArray(text) ? text : undefined;
 }
+function privateUnitBases(value) {
+ if (!isArray(value)) return false;
+ for(let index=0;index<value.length;index++) {
+  const pair=value[index];
+  if(!isArray(pair)||pair.length!==2||typeof pair[0]!=="string"||typeof pair[1]!=="number"||!finite(pair[1]))return false;
+ }
+ return true;
+}
 export function createOwnedJsonCssWire() {
- const owned = new NativeWeakSet();
+ const owned = new NativeWeakSet(), decoded = new NativeWeakSet();
  let fragments = new NativeWeakMap(), units = 0, eligible = true;
  function decline() { eligible = false; fragments = new NativeWeakMap(); units = 0; }
  const memo = {
@@ -180,10 +188,15 @@ export function createOwnedJsonCssWire() {
   decode(value, provider) {
    if (typeof value !== 'string') { decline(); return value; }
    const result = parse(value);
+   if (result !== null && typeof result === "object") apply(ownedAdd, decoded, [result]);
    if (provider === 'cssRuntimePolicyV1' && !privatePolicy(result)) decline();
    const text = eligible && provider === 'cssComputedPreferencesV1' ? privateUaText(result) : undefined;
    if (text !== undefined) { freeze(text); apply(ownedAdd, owned, [text]); }
    return result;
+  },
+  contextInputsOwned(preferences,environment) {
+   if(!eligible||!apply(ownedHas,decoded,[preferences])||!apply(ownedHas,decoded,[environment]))return false;
+   return initialFields(jsonField(preferences,'initial')) && privateUnitBases(jsonField(environment,'valueUnitBases'));
   },
   policyField(adapter, name) {
    if (typeof name !== 'string') { decline(); return; }

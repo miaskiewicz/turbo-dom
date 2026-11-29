@@ -299,7 +299,7 @@ fn set_numeric_style(
     origin: turbo_dom_core::rtdom::computed_css::prepared::CascadeOrigin,
 ) {
     use turbo_dom_core::rtdom::computed_css::{resolve::DeclaredTextDecoration, CssText};
-    let style = state.styles.get_mut(&id).unwrap();
+    let style = state.style_mut(id).unwrap();
     style.values.font_size_px = font;
     style.values.root_font_size_px = font;
     style.values.values = BTreeMap::from([
@@ -320,7 +320,7 @@ fn set_numeric_style(
         inline: false,
         order: (2, 3),
     });
-    state.extras.get_mut(&id).unwrap().clear();
+    state.extras_mut(id).unwrap().clear();
     assert!(state.payload_bytes() >= 4 * std::mem::size_of::<u16>());
 }
 fn original_state_projection(
@@ -408,7 +408,7 @@ fn typed_state_used_property_fallback_keeps_ancestor_rows_and_old_snapshot() {
     let (mut state, projection) = numeric_state_fixture();
     let id = projection["targetId"].as_u64().unwrap() as u32;
     set_numeric_style(&mut state, id, 20.0, CascadeOrigin::Author);
-    let style = state.styles.get_mut(&id).unwrap();
+    let style = state.style_mut(id).unwrap();
     style.values.values.insert(
         "width".into(),
         CssText::from_units("50%".encode_utf16().collect()),
@@ -419,7 +419,7 @@ fn typed_state_used_property_fallback_keeps_ancestor_rows_and_old_snapshot() {
     let projected: Value = serde_json::from_str(&snapshot).unwrap();
     assert_eq!(
         projected["targets"].as_array().unwrap().len(),
-        state.order.len()
+        state.order().len()
     );
     for row in projected["targets"].as_array().unwrap() {
         let old = before["targets"]
@@ -438,7 +438,7 @@ fn typed_state_used_property_fallback_keeps_ancestor_rows_and_old_snapshot() {
             .contains(&json!("width")));
         assert_eq!(row["rendererValues"], old["rendererValues"]);
     }
-    state.styles.get_mut(&id).unwrap().values.values.insert(
+    state.style_mut(id).unwrap().values.values.insert(
         "width".into(),
         CssText::from_units("25%".encode_utf16().collect()),
     );

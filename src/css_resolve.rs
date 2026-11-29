@@ -171,7 +171,7 @@ struct Context {
     font_size_unit_bases: Vec<(String, f64)>,
     is_root: bool,
 }
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Limits {
     targets: usize,
@@ -548,6 +548,8 @@ fn routes<'a>(
     contexts: &'a [ContextRoot],
     budget: &mut RouteBudget,
 ) -> Result<Option<ValidatedRouteFacts<'a>>, String> {
+    #[cfg(test)]
+    prefix::count(2);
     if contexts.is_empty() {
         if target.host_of.is_some() || target.assigned_slot.is_some() {
             return Err(fail("MissingRouteContext"));
@@ -671,6 +673,8 @@ fn compute_with_answers(
     limits: ResolveLimits,
     answers: &AnswerMaps,
 ) -> Result<ComputedStyle, turbo_dom_core::rtdom::computed_css::resolve::ResolveError> {
+    #[cfg(test)]
+    prefix::count(0);
     match answers {
         AnswerMaps::Legacy(_) => compute_style(prepared, facts, inline, parent, context, limits),
         AnswerMaps::Context(answers) => compute_style_with_context_answers(
@@ -688,26 +692,39 @@ fn compute_with_answers(
     }
 }
 type RendererDefaults = Vec<(&'static str, CssText)>;
-fn style(
+fn renderer_defaults(
+    values: &BTreeMap<String, CssText>,
+    initial: &InitialContext<'_>,
+    limits: turbo_dom_core::rtdom::computed_css::ComputationLimits,
+) -> Result<RendererDefaults, turbo_dom_core::rtdom::computed_css::ComputedCssError> {
+    #[cfg(test)]
+    prefix::count(3);
+    renderer_initial_preferences(values, initial, limits)
+}
+fn style<R: std::borrow::Borrow<ComputedStyle>>(
     mut target: Target,
     prepared: &PreparedStyles,
     parent: Option<&ComputedStyle>,
     limits: Limits,
     input: StyleInput<'_>,
     usage: &mut Usage,
-) -> Result<(ComputedStyle, RendererDefaults, Context), String> {
-    let StyleInput {
-        answers,
-        contexts,
-        route_budget,
-    } = input;
+    compute: impl FnOnce(
+        &PreparedStyles,
+        &TargetFacts<'_>,
+        Option<&CssText>,
+        Option<&ComputedStyle>,
+        &TargetContext<'_>,
+        ResolveLimits,
+        &AnswerMaps,
+    ) -> Result<R, turbo_dom_core::rtdom::computed_css::resolve::ResolveError>,
+) -> Result<(R, RendererDefaults, Context), String> {
     let empty = LegacyAnswers::default();
-    let legacy = match answers {
+    let legacy = match input.answers {
         AnswerMaps::Legacy(legacy) => legacy,
         AnswerMaps::Context(_) => &empty,
     };
     let inline = target.inline.take().map(CssText::from_units);
-    let routes = routes(&target, contexts, route_budget)?;
+    let routes = routes(&target, input.contexts, input.route_budget)?;
     let bases: Vec<_> = target
         .context
         .unit_bases
@@ -765,24 +782,24 @@ fn style(
                 routes: routes.as_ref(),
                 containers,
             };
-            let computed = compute_with_answers(
+            let computed = compute(
                 prepared,
                 &facts,
                 inline.as_ref(),
                 parent,
                 &context,
                 limits,
-                answers,
+                input.answers,
             )
             .map_err(|error| format!("CSSBackendResolve:{error:?}"))?;
-            usage.result(&computed, renderer_limits)?;
+            usage.result(computed.borrow(), renderer_limits)?;
             let mut retained: turbo_dom_core::rtdom::computed_css::ComputationLimits =
                 renderer_limits.computation.into();
             retained.max_total_units = retained
                 .max_total_units
                 .min(renderer_limits.retained_result_units - usage.output);
-            let extra = renderer_initial_preferences(
-                &computed.values.values,
+            let extra = renderer_defaults(
+                &computed.borrow().values.values,
                 &context.values.initial,
                 retained,
             )
@@ -866,6 +883,8 @@ struct Batch<'a> {
     native_extra: BTreeMap<u32, RendererDefaults>,
     retain_native: bool,
     retained_contexts: Option<Vec<Context>>,
+    retain_last_context: bool,
+    last_context: Option<Context>,
     answers: &'a AnswerMaps,
     contexts: &'a [ContextRoot],
     route_budget: RouteBudget,
@@ -892,6 +911,7 @@ impl Batch<'_> {
                 route_budget: &mut self.route_budget,
             },
             &mut self.usage,
+            compute_with_answers,
         )?;
         if self.retain_native {
             self.native_order.push(id);
@@ -902,6 +922,8 @@ impl Batch<'_> {
         self.styles.insert(id, computed);
         if let Some(contexts) = &mut self.retained_contexts {
             contexts.push(context);
+        } else if self.retain_last_context {
+            self.last_context = Some(context);
         }
         Ok(())
     }
@@ -992,7 +1014,7 @@ fn apply_matching(
     input: ResolveInput,
     matching: &ValidatedMatching,
 ) -> Result<String, String> {
-    let batch = resolve_targets(prepared, input, matching, false, false)?;
+    let batch = resolve_targets(prepared, input, matching, false, false, false)?;
     encode_rows(prepared.is_geometry_only(), batch.output)
 }
 fn apply_matching_receipt(
@@ -1001,7 +1023,7 @@ fn apply_matching_receipt(
     matching: &ValidatedMatching,
     retain_contexts: bool,
 ) -> Result<(String, Option<Vec<Context>>), String> {
-    let batch = resolve_targets(prepared, input, matching, false, retain_contexts)?;
+    let batch = resolve_targets(prepared, input, matching, false, retain_contexts, false)?;
     let response = encode_rows(prepared.is_geometry_only(), batch.output)?;
     Ok((response, batch.retained_contexts))
 }
@@ -1022,6 +1044,7 @@ fn resolve_targets<'a>(
     matching: &'a ValidatedMatching,
     retain_native: bool,
     retain_contexts: bool,
+    retain_last_context: bool,
 ) -> Result<Batch<'a>, String> {
     let limits = input.limits;
     if matching.rows > limits.answer_rows || matching.ids > limits.answer_ids {
@@ -1041,6 +1064,8 @@ fn resolve_targets<'a>(
         native_extra: BTreeMap::new(),
         retain_native,
         retained_contexts: (retain_contexts && input.targets.len() <= 16).then(Vec::new),
+        retain_last_context,
+        last_context: None,
         answers: &matching.answers,
         contexts: &matching.contexts,
         route_budget: RouteBudget {
@@ -1061,15 +1086,41 @@ fn apply_native_state(
     input: ResolveInput,
     matching: &ValidatedMatching,
 ) -> Result<native_state::NativeStyleState, String> {
-    let batch = resolve_targets(prepared, input, matching, true, false)?;
-    Ok(native_state::NativeStyleState {
-        geometry_only: prepared.is_geometry_only(),
-        order: batch.native_order.into_boxed_slice(),
-        styles: batch.styles,
-        extras: batch.native_extra,
-    })
+    apply_state(prepared, input, matching, None)
+}
+fn apply_state(
+    prepared: &PreparedStyles,
+    input: ResolveInput,
+    matching: &ValidatedMatching,
+    receipt_allowance: Option<usize>,
+) -> Result<native_state::NativeStyleState, String> {
+    let limits = input.limits;
+    let batch = resolve_targets(
+        prepared,
+        input,
+        matching,
+        true,
+        false,
+        receipt_allowance.is_some(),
+    )?;
+    let mut state = native_state::NativeStyleState::new(
+        prepared.is_geometry_only(),
+        batch.native_order.into_boxed_slice(),
+        batch.styles,
+        batch.native_extra,
+    );
+    if let (Some(context), Some(allowance)) = (batch.last_context, receipt_allowance) {
+        let receipt = prefix::Receipt::new(context, limits);
+        if state.payload_bytes().saturating_add(receipt.bytes()) <= allowance {
+            state.receipt = Some(std::sync::Arc::new(receipt));
+        }
+    }
+    Ok(state)
 }
 
 #[cfg(test)]
 #[path = "css_resolve_context_tests.rs"]
 mod context_tests;
+
+#[path = "css_assembly_prefix.rs"]
+pub(crate) mod prefix;

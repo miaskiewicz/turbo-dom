@@ -11,7 +11,7 @@ const env = createEnvironment(html, {
 });
 ```
 
-The same options work under Vitest's `test.environmentOptions.turboDom` and Jest's `testEnvironmentOptions.turboDom`. `installGlobals` forwards them and reset preserves them. Unknown request protocols, selecting templates with JavaScript, or combining templates with `cssResultProtocol: 'native-state-v1'` throws before environment creation. The two optimized protocols have been tested independently; their combination is not supported. Neither option silently overrides the other.
+The same options work under Vitest's `test.environmentOptions.turboDom` and Jest's `testEnvironmentOptions.turboDom`. `installGlobals` forwards them and reset preserves them. Unknown request protocols, selecting templates with JavaScript, or combining templates with `cssResultProtocol: 'native-state-v1'` throws before environment creation. That restriction applies to context templates. The separate native assembly protocol supports either result protocol; no option silently overrides another.
 
 ## Callback contract
 
@@ -63,3 +63,43 @@ effectively flat. Allocation counts were gathered separately from timing to avoi
 counting-allocator overhead. These independent results precede the coherent build
 with projection reuse; they are not additive or a new JS-parity claim. See
 [all results and identities](benchmarks/css-template-envelope-2026-11-28.json).
+
+## Native request assembly
+
+```js
+const env = createEnvironment(html, {
+  parser: 'native',
+  cssBackend: 'rust',
+  cssRequestProtocol: 'native-assembly-v1',
+  cssResultProtocol: 'native-state-v1',
+});
+```
+
+This opt-in moves inheritance-chain and target-context assembly into Rust for
+the built-in document profile. JavaScript still captures and validates current
+selector inputs. A matching installation carries a validated graph; subsequent
+requests carry the target ID, current environment and limits. Rust checks graph
+ownership, parent relationships, target membership and budgets before resolving.
+Custom profiles and requests without a supported assembly context retain their
+full-request path. Missing assembly methods or a declined installation use the
+existing full-request operation; thrown callback errors remain observable.
+
+The selected callbacks are `storeAssemblyMatchingV1` followed by
+`resolveAssembledV1` for wire results or `resolveAssembledStyleStateV1` for native
+results. They are called normally, including injected overrides. Both result
+protocols are supported. Defaults remain `cssBackend: 'js'` and `wire-v1` for both
+protocols. Older artifacts can take the full-request fallback.
+
+Native-state results can reuse a complete computed prefix from one retained
+assembly result, with exact context/limits and the same immutable matching graph.
+Fresh validation, route checks, renderer defaults and quotas remain in place.
+The private backing and proof receipts share the existing cache allowance;
+retention cannot revive a disposed owner or a replaced matching installation.
+
+Against the same assembly implementation without prefix reuse, seven ABBA blocks
+measured 10.38% less native replay CPU. Packed Vitest measured 0.99% less wall time
+and 0.82% less child CPU (six wins each), with all 29 tests passing every run.
+A separate allocation audit measured 18.46% fewer allocation calls. These measure
+prefix reuse, not assembly versus the default request path or parity with JS.
+Shared desktop/VM activity remains a limitation. See the
+[complete receipt](benchmarks/css-style-prefix-reuse-2026-11-29.json).

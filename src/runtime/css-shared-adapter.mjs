@@ -1,3 +1,4 @@
+import {createNativeAssemblyRequests} from './css-native-assembly.mjs';
 import {encodeCssRequestState} from './css-rust-wire.mjs';
 import {createStyleStateSession} from './css-native-style-state.mjs';
 import { matchingIntrinsicsIntact } from './css-matching-integrity.mjs';
@@ -255,11 +256,11 @@ function inheritanceTargets(snapshot, resultId, routing, profile) {
   return parentFirst;
 }
 
-function capturedChainRequest(active, element, profile, limits, matching, requestWires) {
+function capturedChainRequest(active, element, profile, limits, matching, requestWires, allowComplete = false) {
   const {snapshot, routing, context, backend} = active;
   const resultId = snapshot.nodeId(element);
   const targets = inheritanceTargets(snapshot, resultId, routing, profile);
-  if (targets.length === routing.targetOrder.length) return null;
+  if (!allowComplete && targets.length === routing.targetOrder.length) return null;
   const {mechanical} = matching;
   function requestFor(rows) {
     const request = {
@@ -424,14 +425,20 @@ export function createSharedCssAdapter(options) {
  return createAdapter(options, false);
 }
 // Only the public default adapter owns the native capture and JSON policy.
-export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false) {
- return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState);
+export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false) {
+ return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode);
 }
 function capturedSources(capture, document, snapshot, context) {
   if (capture !== undefined) return sharedInvoke(capture, undefined, [snapshot, context]);
   return captureCssSources(document, {nodeId: snapshot.nodeId, scopeId: snapshot.nodeId});
 }
 
+function assemblySession(mode, context, retained, state) {
+ if(!mode || !context)return undefined;
+ return createNativeAssemblyRequests(context,
+    prepared => sharedInvoke(wireGet,retained,[prepared]),
+    (prepared,slot) => sharedInvoke(wireSet,retained,[prepared,slot]),state);
+}
 function createAdapter({
 	selectBackend,
 	readContext,
@@ -441,7 +448,8 @@ function createAdapter({
 	profile,
 	limits,
 	measureScene,
-}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false) {
+    assemblyContext,
+}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode) {
 	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
 	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
 	const callbacks = {
@@ -477,6 +485,7 @@ function createAdapter({
  const retainedMatching = new RequestWires();
  const retainedTemplates = new RequestWires();
  const stateSession = statePolicy === undefined ? null : createStyleStateSession(statePolicy);
+ const assembly = assemblySession(assemblyMode, assemblyContext, retainedMatching, stateSession);
  const templateRequests = new RequestWires();
  const projectionRequest = result => {
   if(requestState)sharedInvoke(wireSet,templateRequests,[result.request,true]);
@@ -578,8 +587,9 @@ function createAdapter({
       return projected === undefined ? prepared.resolveMatchingV1(wire, slot.token) : projected;
  }
 
-	const factory = createSharedComputedStyle({
-    resolveBatch(prepared, request) {
+    function resolveBatch(prepared, request) {
+      const assembled = assembly?.resolve(prepared, request, resolveBatch);
+      if(assembled !== undefined)return assembled;
       const entry = sharedInvoke(wireGet, requestWires, [request]);
       if (!entry) return resolveCompleteRequest(prepared, request, entry);
       // Older native and WASM artifacts use the complete wire. A new prepared
@@ -595,7 +605,9 @@ function createAdapter({
         sharedInvoke(wireSet, retainedMatching, [prepared, slot]);
       }
       return resolveRetainedResult(prepared,request,entry,slot);
-    },
+    }
+	const factory = createSharedComputedStyle({
+    resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,
     encodePrepareKey: modelKeys?.prepare,
@@ -669,6 +681,17 @@ function createAdapter({
                 ? matchingEntry(facts, active, prepared, cacheMatching, useCapturedRoutes)
                 : { mechanical: collectSharedAnswers(facts.ordinary, snapshot, context.document, limits.matching), wire: undefined };
 			if (useCapturedRoutes && compactCapture(active, profile, pseudo, metadata)) {
+                if(assembly){
+                    const captured=active;
+                    const fallback=()=>projectionRequest(capturedChainRequest(captured,element,profile,limits,matching,requestWires,true));
+                    const provider=()=>({
+                        namespace:snapshot.records[captured.routing.recordIndex(snapshot.nodeId(element))].namespaceUnits,
+                        pseudo:null,world:profile.world(context,snapshot),backendIdentity:profile.backendIdentity(captured.backend),
+                        snapshot:sharedProviderSnapshot(snapshot,limits.providerSnapshot(snapshot)),
+                    });
+                    const assembled=assembly.request(captured,element,limits,matching,provider,fallback);
+                    if(assembled)return projectionRequest(assembled);
+                }
 				const compact = capturedChainRequest(active, element, profile, limits, matching, requestWires);
 				if (compact) return projectionRequest(compact);
 			}

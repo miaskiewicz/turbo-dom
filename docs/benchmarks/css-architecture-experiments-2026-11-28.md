@@ -1,8 +1,9 @@
 # CSS architecture experiments — 2026-11-28
 
 Four independent candidates were compared with accepted commit `82b9a26f`
-(production implementation `b2eed4ed`). Only metadata streaming is selected for
-integration. JavaScript remains the default CSS backend.
+(production implementation `b2eed4ed`). Metadata streaming was selected first. The later complete-prefix style-reuse
+candidate also passed its independent native and packed comparisons below and
+is integrated. JavaScript remains the default CSS backend.
 
 ## Measurements
 
@@ -153,7 +154,7 @@ ordinary VM, browser and system background activity remained. The following
 packed comparison was interrupted before completion by VM load at 191.8% CPU;
 its partial measurements are excluded.
 
-## Next bounded experiment: reuse complete computed prefixes
+## Validated: reuse complete computed prefixes
 
 Source and captured-request analysis found that the 68 cache misses reconstruct
 206 target styles. Forty misses request a complete ordered prefix already
@@ -191,8 +192,8 @@ The optimized addon `2c5e3329…` passes packed 29/29 against assembly v1.2 with
 identical runtime JavaScript and request/result protocols. A separate private
 same-Assembly control confirms 206 versus 112 core computations, unchanged
 routes/defaults and hits, and result-cache peaks of 17,911 versus 23,402 bytes.
-There is still no speed or merge claim: the guarded timing attempt was held
-before measurements by an unrelated Node worker.
+That initial timing attempt was held before measurements by an unrelated Node
+worker. The subsequent completed comparison is recorded below.
 
 The single-pass compact encoder (v1.5) is also sealed. It preserves the original
 source-reflection trace and default encoder, while constructing compact tokens
@@ -266,3 +267,28 @@ selecting a combined protocol.
 Raw evidence is retained locally under
 `.evidence/css-perf-088/parity-program-19/`; packed ABBA records are under
 `.evidence/css-perf-088/parity-program-07/current-opt-in/par19-*`.
+
+## Completed style-reuse comparison
+
+The sealed prefix candidate completed seven ABBA blocks against the same Assembly
+v1.2 implementation without prefix reuse. Native replay CPU fell **10.38%**, with
+all seven blocks improving. A separate allocation audit found **18.46% fewer
+allocation calls** and **16.26% fewer cumulatively requested bytes**; it is not
+a retained-heap measurement.
+
+The full packed 29-test suite then completed seven ABBA blocks: matched median
+wall time fell **0.99%** and child CPU fell **0.82%**, each with six winning blocks.
+All tests passed every run. Sampled process checks found no flagged compute
+conflict during this completed comparison; ordinary desktop/VM activity remains
+a limitation. Interrupted attempts are preserved and excluded. These results
+measure prefix reuse, not assembly versus the default path or JavaScript parity.
+The validated change is integrated with accepted metadata serialization;
+see the [raw receipts and artifact identities](css-style-prefix-reuse-2026-11-29.json).
+
+The combined build passes 162 native tests and all 1,970 checked Rust lines,
+including the 575-line parser core and accepted metadata module. Node coverage
+passes 1,270 tests with 100% lines/functions and 97.32% branches. Fresh real npm
+tarballs pass the shared 29 tests in accepted native-state, integrated native-state
+and integrated assembly/native-state modes; separate native-method sentinels
+confirm the selected path. These final integration runs are correctness checks,
+not another performance comparison.

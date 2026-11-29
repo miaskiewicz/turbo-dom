@@ -8,6 +8,8 @@ test('request transport validates before parsing and keeps one Rust backend',()=
  assert.equal(validateCssRequestProtocol('js'),false);
  assert.equal(validateCssRequestProtocol('rust','wire-v1','native-state-v1'),false);
  assert.equal(validateCssRequestProtocol('rust','context-template-v1'),true);
+ assert.equal(validateCssRequestProtocol('rust','native-assembly-v1'),false);
+ assert.equal(validateCssRequestProtocol('rust','native-assembly-v1','native-state-v1'),false);
  for(const value of [null,{},'rust-request-state',0])assert.throws(()=>validateCssRequestProtocol('rust',value),/cssRequestProtocol/);
  let coerced=0;const html={toString(){coerced++;throw new Error('must not parse')}};
  for(const make of [options=>createEnvironment(html,options),options=>createWindow({},options)]){

@@ -229,6 +229,7 @@ mod publication_tests {
             sync::{Arc, Mutex},
         };
         let slot = MatchingSlot {
+            assembly: None,
             facts: ValidatedMatching {
                 answers: AnswerMaps::Legacy(LegacyAnswers::default()),
                 contexts: Vec::new(),
@@ -241,12 +242,12 @@ mod publication_tests {
             cascade_calls: std::sync::atomic::AtomicUsize::default(),
             parse_calls: std::sync::atomic::AtomicUsize::default(),
         };
-        let state = Arc::new(NativeStyleState {
-            geometry_only: false,
-            order: Box::new([]),
-            styles: BTreeMap::new(),
-            extras: BTreeMap::new(),
-        });
+        let state = Arc::new(NativeStyleState::new(
+            false,
+            Box::new([]),
+            BTreeMap::new(),
+            BTreeMap::new(),
+        ));
         slot.result
             .lock()
             .unwrap()

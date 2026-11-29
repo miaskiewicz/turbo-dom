@@ -7,6 +7,15 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+- Add opt-in `cssRequestProtocol: 'native-assembly-v1'` for Rust-owned target
+  assembly and complete-prefix style reuse. Preserve fresh validation, matching
+  ownership, renderer defaults, quotas and callback errors. Against the same
+  assembly implementation without reuse, native replay CPU fell 10.38%; packed
+  Vitest wall time fell 0.99% and CPU 0.82% (six of seven ABBA wins each). A separate
+  audit found 18.46% fewer allocation calls. JavaScript and wire transport remain
+  defaults. See the [contract](docs/native-css-request-protocol.md#native-request-assembly)
+  and [receipt](docs/benchmarks/css-style-prefix-reuse-2026-11-29.json).
+
 - Stream compiled CSS metadata from borrowed Rust views while preserving exact
   serialized bytes and the insertion-order encoder fallback. Native replay CPU
   fell 11.81% across seven ABBA blocks; packed Vitest wall time fell 0.59% and CPU

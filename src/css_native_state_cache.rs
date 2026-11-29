@@ -11,7 +11,13 @@ impl ProjectionEntry {
         self.wire.len().saturating_add(self.response.len())
     }
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum RequestKind {
+    Full,
+    Assembly,
+}
 struct StateEntry {
+    kind: RequestKind,
     wire: Box<str>,
     state: Arc<NativeStyleState>,
     bytes: usize,
@@ -23,11 +29,11 @@ pub(super) struct StateCache {
     bytes: usize,
 }
 impl StateCache {
-    fn get(&mut self, wire: &str) -> Option<Arc<NativeStyleState>> {
+    fn get(&mut self, wire: &str, kind: RequestKind) -> Option<Arc<NativeStyleState>> {
         let index = self
             .entries
             .iter()
-            .position(|entry| entry.wire.as_ref() == wire)?;
+            .position(|entry| entry.wire.as_ref() == wire && entry.kind == kind)?;
         let entry = self.entries.remove(index)?;
         let state = Arc::clone(&entry.state);
         self.entries.push_back(entry);
@@ -71,6 +77,8 @@ impl StateCache {
     }
     fn remove(&mut self, index: usize) {
         if let Some(entry) = self.entries.remove(index) {
+            #[cfg(test)]
+            REMOVALS.with(|count| count.set(count.get() + 1));
             self.bytes -= entry.bytes;
         }
     }
@@ -80,7 +88,11 @@ impl StateCache {
             self.bytes = 0;
             return;
         }
-        if let Some(index) = self.entries.iter().position(|old| old.wire == entry.wire) {
+        if let Some(index) = self
+            .entries
+            .iter()
+            .position(|old| old.wire == entry.wire && old.kind == entry.kind)
+        {
             self.remove(index);
         }
         while self.entries.len() >= MAX_RESULT_ENTRIES
@@ -137,7 +149,49 @@ impl ResultCache {
     }
     pub(super) fn state(&mut self, wire: &str) -> Option<Arc<NativeStyleState>> {
         match self {
-            Self::State(cache) => cache.get(wire),
+            Self::State(cache) => cache.get(wire, RequestKind::Full),
+            Self::Wire(_) => None,
+        }
+    }
+    pub(super) fn assembled_prefix(
+        &self,
+        input: &crate::css_resolve::ResolveInput,
+    ) -> Option<Arc<NativeStyleState>> {
+        let Self::State(cache) = self else {
+            return None;
+        };
+        cache
+            .entries
+            .iter()
+            .rev()
+            .find(|entry| {
+                entry.kind == RequestKind::Assembly
+                    && crate::css_resolve::prefix::covers(&entry.state, input)
+            })
+            .map(|entry| Arc::clone(&entry.state))
+    }
+    pub(super) fn retain_prefix(
+        &mut self,
+        source: &Arc<NativeStyleState>,
+        wire: &str,
+        state: Arc<NativeStyleState>,
+        matching_bytes: usize,
+    ) {
+        let Self::State(cache) = self else {
+            return;
+        };
+        // A finished view cannot restore an entry retired while validation ran.
+        if cache
+            .entries
+            .iter()
+            .any(|entry| entry.kind == RequestKind::Assembly && Arc::ptr_eq(&entry.state, source))
+        {
+            self.retain_assembled_state(wire, state, matching_bytes);
+        }
+    }
+    pub(super) fn assembled_state(&mut self, wire: &str) -> Option<Arc<NativeStyleState>> {
+        match self {
+            Self::State(cache) => cache.get(wire, RequestKind::Assembly),
             Self::Wire(_) => None,
         }
     }
@@ -178,7 +232,27 @@ impl ResultCache {
         state: Arc<NativeStyleState>,
         matching_bytes: usize,
     ) {
-        let bytes = wire.len().saturating_add(state.payload_bytes());
+        self.retain_state_kind(wire, state, matching_bytes, RequestKind::Full);
+    }
+    pub(super) fn retain_assembled_state(
+        &mut self,
+        wire: &str,
+        state: Arc<NativeStyleState>,
+        matching_bytes: usize,
+    ) {
+        self.retain_state_kind(wire, state, matching_bytes, RequestKind::Assembly);
+    }
+    fn retain_state_kind(
+        &mut self,
+        wire: &str,
+        state: Arc<NativeStyleState>,
+        matching_bytes: usize,
+        kind: RequestKind,
+    ) {
+        let bytes = wire
+            .len()
+            .saturating_add(state.payload_bytes())
+            .saturating_add(usize::from(kind == RequestKind::Assembly));
         let available = available_result_bytes(matching_bytes);
         if bytes > available {
             *self = Self::State(StateCache::default());
@@ -190,6 +264,7 @@ impl ResultCache {
         if let Self::State(cache) = self {
             cache.retain(
                 StateEntry {
+                    kind,
                     wire: wire.into(),
                     state,
                     bytes,
@@ -203,20 +278,76 @@ impl ResultCache {
 
 #[cfg(test)]
 mod tests {
-    use super::{NativeStyleState, StateCache, StateEntry};
+    use super::{NativeStyleState, RequestKind, StateCache, StateEntry};
     use std::{collections::BTreeMap, sync::Arc};
     fn entry(wire: &str, bytes: usize) -> StateEntry {
         StateEntry {
+            kind: RequestKind::Full,
             wire: wire.into(),
             bytes,
             projection: None,
-            state: Arc::new(NativeStyleState {
-                geometry_only: false,
-                order: Box::new([]),
-                styles: BTreeMap::new(),
-                extras: BTreeMap::new(),
-            }),
+            state: Arc::new(NativeStyleState::new(
+                false,
+                Box::new([]),
+                BTreeMap::new(),
+                BTreeMap::new(),
+            )),
         }
+    }
+    #[test]
+    fn retained_entry_removal_counter_observes_real_lru_eviction() {
+        super::take_removals();
+        let mut cache = StateCache::default();
+        for index in 0..9 {
+            cache.retain(entry(&index.to_string(), 1), 100);
+        }
+        assert_eq!(super::take_removals(), 1);
+        assert_eq!(cache.entries.len(), 8);
+    }
+    #[test]
+    fn late_prefix_publication_requires_live_assembly_source_and_original_mode() {
+        use super::ResultCache;
+        let mut cache = ResultCache::default();
+        let original = entry("original", 1).state;
+        let view = entry("view", 1).state;
+        cache.retain_assembled_state("original", Arc::clone(&original), 0);
+        cache.retain_prefix(&original, "view", Arc::clone(&view), 0);
+        assert!(cache.assembled_state("view").is_some());
+        cache.ensure_wire();
+        cache.retain_prefix(&original, "late", Arc::clone(&view), 0);
+        assert!(matches!(cache, ResultCache::Wire(_)));
+        cache.retain_state("full", Arc::clone(&original), 0);
+        let before = cache.bytes();
+        cache.retain_prefix(&original, "late", Arc::clone(&view), 0);
+        assert_eq!(cache.bytes(), before);
+        assert!(cache.assembled_state("late").is_none());
+        cache.retain_assembled_state("other", Arc::clone(&view), 0);
+        cache.retain_prefix(&original, "late", Arc::clone(&view), 0);
+        assert!(cache.assembled_state("late").is_none());
+    }
+    #[test]
+    fn full_and_assembly_entries_with_identical_wire_share_budget_but_not_identity() {
+        let mut cache = StateCache::default();
+        let full = entry("same", 10);
+        let full_state = Arc::clone(&full.state);
+        let mut assembled = entry("same", 11);
+        assembled.kind = RequestKind::Assembly;
+        let assembled_state = Arc::clone(&assembled.state);
+        cache.retain(full, 24);
+        cache.retain(assembled, 24);
+        assert_eq!(cache.entries.len(), 2);
+        assert_eq!(cache.bytes, 21);
+        assert!(Arc::ptr_eq(
+            &cache.get("same", RequestKind::Full).unwrap(),
+            &full_state
+        ));
+        assert!(Arc::ptr_eq(
+            &cache.get("same", RequestKind::Assembly).unwrap(),
+            &assembled_state
+        ));
+        cache.retain_projection(&assembled_state, "p", "v", 24);
+        assert_eq!(cache.bytes, 23);
+        assert!(cache.projection(&full_state, "p").is_none());
     }
     #[test]
     fn repeated_success_replaces_exact_entry_without_double_charging() {
@@ -229,7 +360,7 @@ mod tests {
         cache.retain(next, 64);
         assert_eq!(cache.entries.len(), 1);
         assert_eq!(cache.bytes, 12);
-        let found = cache.get("same").unwrap();
+        let found = cache.get("same", RequestKind::Full).unwrap();
         assert!(Arc::ptr_eq(&fresh, &found));
         assert!(!Arc::ptr_eq(&old, &found));
         assert_eq!(Arc::strong_count(&old), 1);
@@ -243,7 +374,7 @@ mod tests {
         cache.retain(entry("large", 65), 64);
         assert_eq!(cache.bytes, 0);
         assert!(cache.entries.is_empty());
-        assert!(cache.get("old").is_none());
+        assert!(cache.get("old", RequestKind::Full).is_none());
         assert_eq!(Arc::strong_count(&old), 1);
     }
     #[test]
@@ -293,4 +424,11 @@ mod tests {
         assert!(cache.projection(&state, "p").is_none());
         assert_eq!(cache.wire("wire").as_deref(), Some("value"));
     }
+}
+
+#[cfg(test)]
+thread_local! { static REMOVALS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+#[cfg(test)]
+pub(crate) fn take_removals() -> usize {
+    REMOVALS.with(|count| count.replace(0))
 }

@@ -164,8 +164,13 @@ subsequently reduced native replay CPU by 11.81% (7/7 ABBA wins), with packed wa
 time 0.59% lower and child CPU 0.87% lower (6/7 wins). The same six metadata outputs
 required 65.04% fewer allocations and 61.55% fewer cumulatively allocated bytes.
 These gains are relative to the preceding Rust build; the native replay excludes
-DOM capture and JavaScript request preparation. The other architecture candidates
-remain experimental, and the JavaScript default is unchanged.
+DOM capture and JavaScript request preparation. The later native-assembly option and complete-prefix reuse are described below;
+other architecture candidates remain experimental. JavaScript stays the default.
+The [complete-prefix reuse comparison](docs/benchmarks/css-style-prefix-reuse-2026-11-29.json)
+measured 10.38% less native replay CPU and 18.46% fewer allocation calls in separate
+controls. Packed Vitest was 0.99% faster with 0.82% less child CPU (6/7 wins).
+Both arms used the same assembly protocol; this is not a new JS-parity result.
+
 A fresh same-package comparison of the accepted build measured Rust with
 `native-state-v1` results at 8.83% more wall time and 11.70% more child CPU than
 JavaScript across seven ABBA blocks. The 2% target remains unmet; see the report
@@ -183,6 +188,8 @@ produce an explicit error rather than silently changing the selected backend.
 | Jest config | `testEnvironmentOptions.turboDom.cssBackend = 'rust'` |
 
 Rust CSS can also use `cssRequestProtocol: 'context-template-v1'` to retain successful context data natively and reduce repeated request transport. It requires native support and `cssResultProtocol: 'wire-v1'`; combining it with native-state results fails explicitly. Defaults remain unchanged. See the [request protocol contract](docs/native-css-request-protocol.md).
+
+Rust CSS also supports `cssRequestProtocol: 'native-assembly-v1'` with either result protocol. It assembles target contexts in Rust and can reuse complete computed prefixes under exact validation and cache limits. This is opt-in; see the [assembly contract](docs/native-css-request-protocol.md#native-request-assembly).
 
 Rust CSS also accepts the explicit `cssResultProtocol: 'native-state-v1'` option.
 It retains resolved styles natively and projects CSSOM without transferring the

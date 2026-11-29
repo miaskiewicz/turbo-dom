@@ -330,3 +330,64 @@ fn native_route_pseudo_and_missing_context_errors_keep_their_order() {
     input["targets"][0]["pseudo"] = json!("after");
     assert!(resolve_batch(&model(), &input.to_string()).is_ok());
 }
+
+#[test]
+fn borrowed_prefix_validation_keeps_fresh_matching_and_duplicate_guards() {
+    let source = request();
+    let parsed: Request = parse(&source.to_string()).unwrap();
+    let (matching, ()) = Matching {
+        context_roots: parsed.context_roots,
+        domains: parsed.domains,
+        selector_answers: parsed.selector_answers,
+        scope_answers: parsed.scope_answers,
+        context_answers: parsed.context_answers,
+    }
+    .validate(parsed.limits, |_| ())
+    .unwrap();
+    let input = json!({"abiVersion":1,"targets":source["targets"],"limits":source["limits"]});
+    let prepared = model();
+    let state =
+        apply_native_state(&prepared, parse(&input.to_string()).unwrap(), &matching).unwrap();
+    let mut rows = input.clone();
+    rows["limits"]["answerRows"] = json!(0);
+    assert_eq!(
+        prefix::validate(
+            &state,
+            &prepared,
+            parse(&rows.to_string()).unwrap(),
+            &matching
+        )
+        .err()
+        .unwrap(),
+        fail("ResourceLimit")
+    );
+    let mut duplicate = input.clone();
+    duplicate["targets"]
+        .as_array_mut()
+        .unwrap()
+        .push(input["targets"][0].clone());
+    assert_eq!(
+        prefix::validate(
+            &state,
+            &prepared,
+            parse(&duplicate.to_string()).unwrap(),
+            &matching
+        )
+        .err()
+        .unwrap(),
+        fail("DuplicateTarget")
+    );
+    let mut missing = input;
+    missing["targets"][0]["parentId"] = json!(99);
+    assert_eq!(
+        prefix::validate(
+            &state,
+            &prepared,
+            parse(&missing.to_string()).unwrap(),
+            &matching
+        )
+        .err()
+        .unwrap(),
+        fail("MissingParent")
+    );
+}

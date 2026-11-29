@@ -67,6 +67,7 @@ export function createDefaultCssProfile({
 	readWindowContext,
 	resourcePolicy,
   decodeResult = sharedDecode,
+  assemblyOwned,
 }) {
 	required(readWindowContext, "readWindowContext");
 	required(capture?.capture, "capture.capture");
@@ -225,5 +226,10 @@ export function createDefaultCssProfile({
 		profile,
 		limits,
 		measureScene,
+        assemblyContext: assemblyOwned ? snapshot => {
+            const context = snapshotContext(snapshot);
+            if (!assemblyOwned(context.preferences, context.environment)) return undefined;
+            return contextInitial(context.preferences, context.environment, false);
+        } : undefined,
 	};
 }

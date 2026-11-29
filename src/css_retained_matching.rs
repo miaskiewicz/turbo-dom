@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, VecDeque};
 use std::mem::size_of;
 use std::sync::{Arc, Mutex};
 #[path = "css_native_state_cache.rs"]
-mod state_cache;
+pub(crate) mod state_cache;
 use state_cache::ResultCache;
 use turbo_dom_core::rtdom::computed_css::shadow_routes::ContextRoot;
 
@@ -138,6 +138,8 @@ fn next_token() -> Result<String, String> {
     *last = last.checked_add(1).ok_or_else(|| fail("TokenOverflow"))?;
     Ok(last.to_string())
 }
+#[path = "css_native_assembly.rs"]
+pub(crate) mod assembly;
 #[path = "css_request_template.rs"]
 mod templates;
 
@@ -157,6 +159,7 @@ impl WireCache {
 
 pub(crate) struct MatchingSlot {
     facts: ValidatedMatching,
+    assembly: Option<assembly::Graph>,
     token: String,
     payload_bytes: usize,
     result: Mutex<ResultCache>,
@@ -181,6 +184,7 @@ impl MatchingSlot {
         let token = next_token()?;
         Ok(Self {
             facts,
+            assembly: None,
             payload_bytes: bytes + token.len(),
             result: Mutex::new(ResultCache::default()),
             #[cfg(test)]
@@ -189,6 +193,66 @@ impl MatchingSlot {
             parse_calls: std::sync::atomic::AtomicUsize::new(0),
             token,
         })
+    }
+    pub(crate) fn new_assembly(
+        wire: &str,
+        limits: &str,
+        graph: &str,
+    ) -> Result<Option<Self>, String> {
+        if graph.len() > MAX_MATCHING_BYTES {
+            return Ok(None);
+        }
+        let mut next = Self::new(wire, limits)?;
+        let graph = assembly::Graph::parse(graph, &next.facts)?;
+        let bytes = next.payload_bytes.saturating_add(graph.bytes());
+        if bytes > MAX_MATCHING_BYTES {
+            return Ok(None);
+        }
+        next.payload_bytes = bytes;
+        next.assembly = Some(graph);
+        Ok(Some(next))
+    }
+    pub(crate) fn resolve_assembled(
+        &self,
+        prepared: &PreparedStyles,
+        wire: &str,
+    ) -> Result<String, String> {
+        let graph = self
+            .assembly
+            .as_ref()
+            .ok_or_else(|| fail("AssemblyUnavailable"))?;
+        if let Some(response) = self
+            .result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .wire_cache_mut()
+            .and_then(|cache| cache.cache.get_template(wire, Some("assembly-v1")))
+        {
+            return Ok(response);
+        }
+        let input = graph.assemble(wire)?;
+        input.validate()?;
+        #[cfg(test)]
+        self.cascade_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let response = super::apply_matching(prepared, input, &self.facts)?;
+        let mut retained = self
+            .result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let available =
+            available_result_bytes(self.payload_bytes).saturating_sub(retained.template_bytes());
+        let bytes = wire
+            .len()
+            .saturating_add(response.len())
+            .saturating_add("assembly-v1".len());
+        let entry = (bytes <= available).then(|| CachedResult {
+            template: Some("assembly-v1".into()),
+            wire: wire.into(),
+            response: response.clone().into_boxed_str(),
+        });
+        retained.retain_wire(entry, available);
+        Ok(response)
     }
     #[cfg(test)]
     pub(crate) fn cascade_calls(&self) -> usize {
@@ -286,6 +350,63 @@ impl MatchingSlot {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .retain_projection(state, wire, &response, self.payload_bytes);
         Ok(response)
+    }
+    pub(crate) fn resolve_assembled_state(
+        &self,
+        prepared: &PreparedStyles,
+        wire: &str,
+    ) -> Result<Arc<super::native_state::NativeStyleState>, String> {
+        let graph = self
+            .assembly
+            .as_ref()
+            .ok_or_else(|| fail("AssemblyUnavailable"))?;
+        if let Some(state) = self
+            .result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .assembled_state(wire)
+        {
+            return Ok(state);
+        }
+        #[cfg(test)]
+        self.parse_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let input = graph.assemble(wire)?;
+        input.validate()?;
+        let prefix = self
+            .result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .assembled_prefix(&input);
+        if let Some(source) = prefix {
+            let state = Arc::new(super::prefix::validate(
+                &source,
+                prepared,
+                input,
+                &self.facts,
+            )?);
+            self.result
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .retain_prefix(&source, wire, Arc::clone(&state), self.payload_bytes);
+            return Ok(state);
+        }
+        #[cfg(test)]
+        self.cascade_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let allowance =
+            available_result_bytes(self.payload_bytes).saturating_sub(wire.len().saturating_add(1));
+        let state = Arc::new(super::apply_state(
+            prepared,
+            input,
+            &self.facts,
+            Some(allowance),
+        )?);
+        self.result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .retain_assembled_state(wire, Arc::clone(&state), self.payload_bytes);
+        Ok(state)
     }
     pub(crate) fn resolve_state(
         &self,

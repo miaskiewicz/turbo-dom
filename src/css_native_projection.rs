@@ -35,8 +35,7 @@ fn input_charge(
 }
 fn projection_row(state: &NativeStyleState, options: &Projection) -> Result<Row, String> {
     let style = state
-        .styles
-        .get(&options.target_id)
+        .style(options.target_id)
         .ok_or_else(|| fail("StyleStateTargetMissing"))?;
     if options.limits.targets < 1 {
         return Err(fail("ResourceLimit"));
@@ -73,7 +72,9 @@ fn public_values(row: Row) -> (Value, Vec<String>) {
     (json!(values), row.used_properties.unwrap_or_default())
 }
 fn minimal(state: &NativeStyleState, id: u32, values: Value, used: Vec<String>) -> Value {
-    let custom: BTreeMap<_, _> = state.styles[&id]
+    let custom: BTreeMap<_, _> = state
+        .style(id)
+        .expect("validated projection membership")
         .custom
         .as_map()
         .iter()

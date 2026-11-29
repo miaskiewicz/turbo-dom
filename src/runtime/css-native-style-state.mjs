@@ -63,6 +63,15 @@ function envelope(wire,id) {
 }
 export function createStyleStateSession(limits) {
  const requests=new Weak(), projections=new Weak();
+ function resolveUsing(method,prepared,wire,token,request) {
+   const id=apply(weakGet,requests,[request]);
+   if(id===undefined)return undefined;
+   if(typeof prepared[method]!=='function')throw new TypeError(`turbo-dom: native-state-v1 requires ${method}`);
+   const options=sharedEncode({abiVersion:1,targetId:id,textDecoration:'declared',includeUsedProperties:true,limits});
+   const output=envelope(prepared[method](wire,token,options),id);
+   apply(weakSet,projections,[output.row,true]);
+   return output.resolved;
+ }
  return {
   request(result) {
    if(limits!==undefined)apply(weakSet,requests,[result.request,result.resultId]);
@@ -72,13 +81,10 @@ export function createStyleStateSession(limits) {
    if(apply(weakGet,requests,[request])!==undefined)throw new TypeError('turbo-dom: native-state-v1 requires retained matching capability');
   },
   resolve(prepared,wire,token,request) {
-   const id=apply(weakGet,requests,[request]);
-   if(id===undefined)return undefined;
-   if(typeof prepared.resolveStyleStateV1!=='function')throw new TypeError('turbo-dom: native-state-v1 requires resolveStyleStateV1');
-   const options=sharedEncode({abiVersion:1,targetId:id,textDecoration:'declared',includeUsedProperties:true,limits});
-   const output=envelope(prepared.resolveStyleStateV1(wire,token,options),id);
-   apply(weakSet,projections,[output.row,true]);
-   return output.resolved;
+   return resolveUsing('resolveStyleStateV1',prepared,wire,token,request);
+  },
+  resolveAssembled(prepared,wire,token,request) {
+   return resolveUsing('resolveAssembledStyleStateV1',prepared,wire,token,request);
   },
   finalize(row) {
    const projection=apply(weakGet,projections,[row]);

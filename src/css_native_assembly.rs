@@ -1,0 +1,148 @@
+//! Immutable native assembly inputs belong to one prepared/matching token.
+use super::super::{fail, parse, Context, Limits, ResolveInput, Target, ValidatedMatching};
+use serde::Deserialize;
+use std::collections::{BTreeMap, BTreeSet};
+use std::mem::size_of;
+#[cfg(test)]
+thread_local! {
+    pub(crate) static ASSEMBLED_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static CLONED_CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Snapshot {
+    abi_version: u32,
+    document_id: u32,
+    nodes: Vec<Node>,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Node {
+    id: u32,
+    parent: u32,
+    inline: Option<Vec<u16>>,
+}
+pub(super) struct Graph {
+    document: u32,
+    nodes: BTreeMap<u32, Node>,
+    bytes: usize,
+}
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Request {
+    abi_version: u32,
+    target_id: u32,
+    context: Context,
+    limits: Limits,
+}
+fn validate_context(facts: &ValidatedMatching, document: u32) -> Result<(), String> {
+    let context = facts
+        .contexts
+        .first()
+        .ok_or_else(|| fail("AssemblyContext"))?;
+    if facts.contexts.len() != 1
+        || context.root != document
+        || context.tree_scope != document
+        || context.host.is_some()
+        || context.parent_tree_scope.is_some()
+    {
+        return Err(fail("AssemblyContext"));
+    }
+    Ok(())
+}
+impl Graph {
+    pub(super) fn parse(wire: &str, facts: &ValidatedMatching) -> Result<Self, String> {
+        let snapshot: Snapshot = parse(wire)?;
+        if snapshot.abi_version != 1 {
+            return Err(fail("AbiVersion"));
+        }
+        validate_context(facts, snapshot.document_id)?;
+        let mut graph = Self {
+            document: snapshot.document_id,
+            nodes: BTreeMap::new(),
+            bytes: size_of::<u32>(),
+        };
+        for node in snapshot.nodes {
+            if node.id == graph.document || graph.nodes.contains_key(&node.id) {
+                return Err(fail("DuplicateTarget"));
+            }
+            graph.bytes += size_of::<Node>()
+                + node
+                    .inline
+                    .as_ref()
+                    .map_or(0, |v| v.len() * size_of::<u16>());
+            graph.nodes.insert(node.id, node);
+        }
+        for id in graph.nodes.keys() {
+            graph.path(*id)?;
+        }
+        Ok(graph)
+    }
+    pub(super) fn bytes(&self) -> usize {
+        self.bytes
+    }
+    fn path(&self, mut id: u32) -> Result<Vec<u32>, String> {
+        let mut path = Vec::new();
+        let mut visited = BTreeSet::new();
+        while id != self.document {
+            if !visited.insert(id) {
+                return Err(fail("InvalidPath"));
+            }
+            let node = self.nodes.get(&id).ok_or_else(|| fail("MissingParent"))?;
+            path.push(id);
+            id = node.parent;
+        }
+        path.push(self.document);
+        Ok(path)
+    }
+    fn target(&self, path: &[u32], index: usize, mut context: Context) -> Target {
+        let node = &self.nodes[&path[index]];
+        context.is_root = node.parent == self.document;
+        Target {
+            id: node.id,
+            subject_id: Some(node.id),
+            parent_id: (node.parent != self.document).then_some(node.parent),
+            path: path[index..].to_vec(),
+            implicit_scope_root: self.document,
+            tree_scope: self.document,
+            scope_depth: 0,
+            pseudo: None,
+            inline: node.inline.clone(),
+            context,
+            host_of: None,
+            assigned_slot: None,
+            container_ancestors: None,
+        }
+    }
+    pub(super) fn assemble(&self, wire: &str) -> Result<ResolveInput, String> {
+        let request: Request = parse(wire)?;
+        if request.abi_version != 1 {
+            return Err(fail("AbiVersion"));
+        }
+        if request.context.is_root {
+            return Err(fail("AssemblyContext"));
+        }
+        if !self.nodes.contains_key(&request.target_id) {
+            return Err(fail("MissingTarget"));
+        }
+        let path = self.path(request.target_id)?;
+        if path.len() - 1 > request.limits.targets {
+            return Err(fail("ResourceLimit"));
+        }
+        let mut targets = Vec::with_capacity(path.len() - 1);
+        for index in (1..path.len() - 1).rev() {
+            #[cfg(test)]
+            CLONED_CONTEXTS.with(|count| count.set(count.get() + 1));
+            targets.push(self.target(&path, index, request.context.clone()));
+        }
+        targets.push(self.target(&path, 0, request.context));
+        #[cfg(test)]
+        ASSEMBLED_TARGETS.with(|count| count.set(count.get() + targets.len()));
+        Ok(ResolveInput {
+            abi_version: request.abi_version,
+            targets,
+            limits: request.limits,
+        })
+    }
+}
