@@ -312,3 +312,33 @@ The expanded post-run audit found no matching compute conflict during the
 completed encoder comparison; ordinary desktop/VM activity remained. The JS
 comparison is invalidated regardless of its reported delta. See the
 [receipts](css-style-prefix-integrated-2026-11-29.json).
+
+## Prospective complete-block retry
+
+The integrated package completed a fresh comparison under a prospectively frozen
+resumable protocol: warm both arms before each ABBA block, retain the first seven
+valid complete blocks, and stop on any correctness failure. No earlier runs were
+imported. All seven blocks completed in one window, with all 29 tests passing in
+every process. Integrated Rust measured **+7.50% wall time** and **+10.52% child
+CPU** against the same package's JavaScript CSS backend; every block favored JS.
+The 2% parity target is not met and JavaScript remains the default.
+
+The sampled guard recorded no conflict under its frozen predicate. This is not
+an isolated-machine result: desktop, VM and indexing work remained, and a source
+formatter reached 61.2% CPU outside the guard's predefined compute-name list.
+The per-block warmups also differ from the older uninterrupted protocol; do not
+treat differences between their percentages as a controlled improvement.
+Post-run review also found a Vitest runner dependency resolved outside the
+captured consumer dependency manifest. No change was observed, but complete
+transitive identity was not certified. These are observed timings, not a fully
+pinned parity acceptance gate.
+
+The separate object-versus-compact study stopped on a real test failure after
+six complete blocks. The seventh block's object-arm warmup passed 28/29 tests;
+the radio selection test failed after about 26.4 seconds. Independent system
+logs then confirmed idle sleep during that test, matching a 26.13-second excess
+of wall over monotonic time. No aggregate is accepted; the original fatal study
+is preserved. This does not establish a product defect. A new prospective run
+must inhibit idle sleep and capture the complete dependency closure. See the
+[receipts, block deltas and
+load qualifications](css-resumable-packed-2026-11-29.json).
