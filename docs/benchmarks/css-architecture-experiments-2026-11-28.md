@@ -60,9 +60,24 @@ ordinary fresh-admission checks and reuses only immutable selector-program data.
 The next matcher revision removes 3,248 duplicate descriptor reads and 32,081
 units of duplicate snapshot encoding across the fixture's 14 matching calls.
 All native request bytes and original JavaScript answers remain identical;
-transported bytes remain 143,153. It passed 1,275 npm tests and the packed suite,
-but its speed is not yet established. Typed request assembly passed 145 native
-tests, 655/655 checked lines and 1,270 npm tests; its revised timing is also pending.
+transported bytes remain 143,153. It passed 1,275 npm tests and the packed suite.
+Typed request assembly passed 145 native tests, 655/655 checked lines and 1,270
+npm tests.
+
+On 29 November, full seven-block comparisons completed for those two revisions:
+
+| Revision and comparator | Packed wall | Child CPU | Wall wins |
+| --- | ---: | ---: | ---: |
+| Matcher v1.2 versus v1.1, identical addon | +1.16% | +1.71% | 2/7 |
+| Typed assembly v1.1 versus original native-state path | +0.71% | +0.41% | 3/7 |
+
+Neither establishes a gain. Wall-time block deltas ranged from −3.76% to +5.82%
+for matching and −5.51% to +8.68% for assembly. Browser, VM and system background
+activity remained despite no flagged compute conflict during these complete
+comparisons; the broad spread prevents attributing the small deltas confidently
+to the implementations. Both remain unmerged. Isolated encoding/conversion and
+captured-request replay are the next diagnostics. A subsequent external compute
+worker interrupted fused setup; that partial run is not a timing result.
 
 The successful comparisons used a 15-second sampled preflight and a process
 check every three seconds. Owned build/test lanes were held, with ordinary

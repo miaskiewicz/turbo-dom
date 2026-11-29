@@ -805,11 +805,165 @@
         "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
         "candidateArtifactSHA256": "d7bf5139d952e6d9ebe3350bb79b8219684a174f7089094cdc14cd2880014c98",
         "decision": "Unmerged; wall time flat and CPU direction mixed across blocks."
+      },
+      "native-matching-v12": {
+        "date": "2026-11-29",
+        "summary": {
+          "wallMs": {
+            "matchedMedianDeltaPct": 1.1645416187796354,
+            "blockDeltasPct": [
+              5.816106880318683,
+              0.9249048794625292,
+              -3.2990233417494186,
+              1.1645416187796354,
+              1.867753593406496,
+              -3.758031119729055,
+              4.090685550117423
+            ],
+            "wins": 2,
+            "leftMedian": 1577.4557084951084,
+            "rightMedian": 1572.3853544914164
+          },
+          "callbackMs": {
+            "matchedMedianDeltaPct": 1.138344125538704,
+            "blockDeltasPct": [
+              9.643896399886142,
+              1.138344125538704,
+              -6.404839235640236,
+              2.910222875566415,
+              2.4658716492569788,
+              -2.323979536513543,
+              0.5946620304291494
+            ],
+            "wins": 2,
+            "leftMedian": 272.53383350000007,
+            "rightMedian": 270.730565
+          },
+          "childCpuMs": {
+            "matchedMedianDeltaPct": 1.705680344815641,
+            "blockDeltasPct": [
+              4.719077836231289,
+              1.2326710026453247,
+              -2.5818306876157937,
+              1.914778941694939,
+              1.705680344815641,
+              -3.170687967666297,
+              4.006865844771013
+            ],
+            "wins": 2,
+            "leftMedian": 1833.0230000000015,
+            "rightMedian": 1833.0240000000003
+          }
+        },
+        "blocks": 7,
+        "left": "v19-native-matching-v11-candidate",
+        "right": "v19-native-matching-v12-candidate",
+        "fixtureHashes": {
+          "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+          "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+          "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+          "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+          "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+          "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+          "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+          "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+        },
+        "packageIdentitySHA256": "87a56ae4fcfc4dbcbf71b0b8331451cb869c508e00a6ec79030594299448c7fa",
+        "resultSHA256": "cef4b4a1503f264f26371a38084337050579dca5b9342e91b15d67708d4f3a85",
+        "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+        "guardRun": {
+          "label": "native-matching-v12",
+          "startedAt": "2026-11-29T00:19:59.845605+00:00",
+          "endedAt": "2026-11-29T00:20:48.557989+00:00",
+          "seconds": 48.71218020899687,
+          "exitCode": 0,
+          "conflicts": []
+        },
+        "processReceiptSHA256": "1582e7d685842c5281726f1a26a85fa335514884bf718467966b886a34f060cd",
+        "largestSampledExternalProcessCPU": 70.2,
+        "qualification": "Full comparison completed without guard conflict; browser/VM/system background remains, broad block spread. No demonstrated gain or causal regression attribution. Candidate remains unmerged."
+      },
+      "native-assembly-v11": {
+        "date": "2026-11-29",
+        "summary": {
+          "wallMs": {
+            "matchedMedianDeltaPct": 0.7095903167468887,
+            "blockDeltasPct": [
+              -5.50892244612492,
+              4.120383692339824,
+              -1.4088003318365683,
+              -2.6668713514733655,
+              0.8511367385644508,
+              0.7095903167468887,
+              8.678165809205218
+            ],
+            "wins": 3,
+            "leftMedian": 1558.0291869991925,
+            "rightMedian": 1572.3084170022048
+          },
+          "callbackMs": {
+            "matchedMedianDeltaPct": -0.20941946617925034,
+            "blockDeltasPct": [
+              -7.068637251806242,
+              5.988207198012208,
+              -2.708017205587754,
+              -0.6655561395200627,
+              -0.20941946617925034,
+              -0.19806828286449418,
+              5.173023713303437
+            ],
+            "wins": 5,
+            "leftMedian": 265.999479,
+            "rightMedian": 267.03345999999993
+          },
+          "childCpuMs": {
+            "matchedMedianDeltaPct": 0.40724658527242497,
+            "blockDeltasPct": [
+              -5.824286692680003,
+              3.8853632080817047,
+              -1.1222467011007375,
+              -3.218322435096055,
+              0.7286300200277651,
+              0.40724658527242497,
+              8.2448342860173
+            ],
+            "wins": 3,
+            "leftMedian": 1814.1835,
+            "rightMedian": 1834.6925000000006
+          }
+        },
+        "blocks": 7,
+        "left": "v19-native-assembly-v11-baseline",
+        "right": "v19-native-assembly-v11-candidate",
+        "fixtureHashes": {
+          "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+          "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+          "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+          "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+          "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+          "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+          "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+          "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+        },
+        "packageIdentitySHA256": "7dd4a677e7e44cc205d887924165ac83ac133b28a019eae228e3447f2edd6b44",
+        "resultSHA256": "1ce08c94aa88a805ac4d6564bee3a2a4cc603a7f86dac806d76de340e0eef495",
+        "runnerSHA256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+        "guardRun": {
+          "label": "native-assembly-v11",
+          "startedAt": "2026-11-29T00:20:48.558968+00:00",
+          "endedAt": "2026-11-29T00:21:37.271873+00:00",
+          "seconds": 48.71267987496685,
+          "exitCode": 0,
+          "conflicts": []
+        },
+        "processReceiptSHA256": "1582e7d685842c5281726f1a26a85fa335514884bf718467966b886a34f060cd",
+        "largestSampledExternalProcessCPU": 85.4,
+        "qualification": "Full comparison completed without guard conflict; browser/VM/system background remains, broad block spread. No demonstrated gain or causal regression attribution. Candidate remains unmerged."
       }
     },
     "pending": [
-      "matching v1.2 incremental timing",
-      "typed assembly v1.1 timing",
+      "isolated v1.2 encoding/conversion diagnosis and repeat",
+      "typed assembly captured-request replay and repeat",
       "fused v1.1 packed and balanced native timing",
       "accepted default wire-result comparison with JS"
     ]
