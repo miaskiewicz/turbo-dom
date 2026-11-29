@@ -89,7 +89,7 @@
   const shadowHost = root => { try { return apply(hostOf, root, []); } catch { return null; } };
   const up = node => apply(parentNode, node, []) || shadowHost(node);
   const within = (node, ancestor) => { for (let current = node; current; current = up(current)) if (current === ancestor) return true; return false; };
-  const chain = node => { const list = []; for (let current = node; current; current = up(current)) if (element(current)) list[list.length] = current; return list; };
+  const chain = node => { const list = []; for (let current = node; current; current = up(current)) if (element(current)) append(list, current); return list; };
   const includes = (list, value) => { for (let index = 0; index < list.length; index++) if (list[index] === value) return true; return false; };
   // Interest-invoker elements: an enabled HTML button, or an HTML a/area or SVG a with href.
   const linked = node => apply(hasAttribute, node, ['href']) || apply(namespace, node, []) === SVG && apply(hasAttributeNS, node, [XLINK, 'href']);
@@ -141,10 +141,11 @@
     if (!allowed) { clear(invoker); return; }
     record.phase = 'shown';
     apply(setAdd, active, [invoker]);
-    apply(ownerSet, owners, [record.target, invoker]);
+    const targetConnected = apply(connected, record.target, []);
+    if (targetConnected && apply(connected, invoker, [])) apply(ownerSet, owners, [record.target, invoker]);
     engaged();
     // Only a popover this interest opened is hidden again when the interest ends.
-    if (popover(record.target) && !Native('open', record.target)) {
+    if (targetConnected && popover(record.target) && !Native('open', record.target)) {
       Native('popover', record.target, 'show', invoker);
       record.opened = Native('open', record.target);
     }
@@ -153,7 +154,7 @@
     const record = recordOf(invoker);
     if (!record) return;
     if (record.phase === 'pending') { clear(invoker); return; }
-    if (record.phase !== 'shown') return;
+    if (record.phase !== 'shown' || targetOf(invoker) !== record.target) return;
     record.phase = 'losing';
     const token = record.token = ++tokens;
     Native('schedule', () => { if (recordOf(invoker) === record && record.token === token) end(invoker, record, true); }, delay(invoker, 'end'));

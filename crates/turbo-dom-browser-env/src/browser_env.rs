@@ -13557,3 +13557,11 @@ mod selector_receivers_engine_compare;
 #[cfg(test)]
 #[path = "interest_array_poison_engine_compare.rs"]
 mod interest_array_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_transition_poison_engine_compare.rs"]
+mod interest_transition_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_show_reentry_compare.rs"]
+mod interest_show_reentry_compare;
