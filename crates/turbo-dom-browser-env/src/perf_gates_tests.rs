@@ -21,6 +21,7 @@ fn selector_work() -> (usize, usize) {
     SELECTOR_WORK.with(|work| (work.grammar_parses.get(), work.rewrites.get()))
 }
 
+
 struct EpochGcProbe {
     document: v8::Weak<v8::Object>,
     node: v8::Weak<v8::Object>,
@@ -3080,6 +3081,22 @@ fn selector_owner_rewrite_repeated_adoption_is_bounded_and_recovers() {
             "true"
         );
         assert_eq!(run(scope, "String(document.nodeType)"), "9");
+        assert_eq!(run(scope, r"(() => {
+            docA.adoptNode(target); globalThis.roundTrips = 0;
+            globalThis.rewriteHook = function() {
+                roundTrips++;
+                if (roundTrips === 1) { docB.adoptNode(target); docA.adoptNode(target); }
+            };
+            return 'ready';
+        })()"), "ready");
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "rewriteHook").unwrap();
+        let hook = v8::Local::<v8::Function>::try_from(global.get(scope, key.into()).unwrap()).unwrap();
+        SELECTOR_REWRITE_TEST_HOOK.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, hook)));
+        let guard = SelectorRewriteHookGuard;
+        assert_eq!(run(scope, "String(target.matches(':not(.missing)'))"), "true");
+        assert_eq!(run(scope, "String(roundTrips)"), "2");
+        drop(guard);
         reset();
     }
     clear_interface_records(isolate);
