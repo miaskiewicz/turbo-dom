@@ -108,6 +108,31 @@ fn run(source: &str) -> String {
     result
 }
 #[test]
+fn handler_document_open_erases_attached_handlers_but_keeps_attributes() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+          globalThis.openHandlerCalls=0;
+          const lazy=document.createElement('button');
+          lazy.setAttribute('onclick','openHandlerCalls+=1');
+          const compiled=document.createElement('button');
+          compiled.setAttribute('onclick','openHandlerCalls+=10');
+          const detached=document.createElement('button');
+          detached.setAttribute('onclick','openHandlerCalls+=100');
+          document.body.append(lazy,compiled);
+          const before=typeof compiled.onclick;
+          document.open();
+          const erased=[lazy.onclick,compiled.onclick].map(value=>value===null);
+          const attributes=[lazy.getAttribute('onclick'),compiled.getAttribute('onclick')];
+          lazy.click();compiled.click();detached.click();
+          const afterOpen=openHandlerCalls;
+          lazy.setAttribute('onclick','openHandlerCalls+=1000');
+          lazy.click();
+          return [before,erased,attributes,afterOpen,openHandlerCalls];
+        })())"#),
+        r#"["function",[true,true],["openHandlerCalls+=1","openHandlerCalls+=10"],100,1100]"#
+    );
+}
+#[test]
 fn stream_capabilities_fail_before_unsupported_element_insertion() {
     assert_eq!(
         run(r#"JSON.stringify((()=>{
