@@ -143,6 +143,16 @@ help localize the work, but do not establish a packed improvement or satisfy the
 merge gate. Separate configurations were measured sequentially; their deltas
 must not be added or interpreted as the cost of conversion alone.
 
+A same-addon native-only replay subsequently completed seven ABBA blocks for
+object versus flat matching input. The compact method used **18.39% less CPU**
+(7/7 blocks), with median CPU per 14 requests falling from **0.466 ms to 0.382 ms**.
+Exact outputs, owner setup and binary were identical. This excludes JavaScript
+encoding and therefore does not establish a v1.4 end-to-end gain. A sampled
+15-second preflight and three-second process checks found no flagged conflict;
+ordinary VM, browser and system background activity remained. The following
+packed comparison was interrupted before completion by VM load at 191.8% CPU;
+its partial measurements are excluded.
+
 ## Next bounded experiment: reuse complete computed prefixes
 
 Source and captured-request analysis found that the 68 cache misses reconstruct

@@ -1279,6 +1279,91 @@
         "membership-aware projections and flattened views",
         "full reachable backing accounting under unchanged eight-entry/64KiB cap"
       ]
+    },
+    "flatMatchingNativeReplay": {
+      "startedAt": "2026-11-29T01:33:36.737973+00:00",
+      "endedAt": "2026-11-29T01:33:42.152109+00:00",
+      "identity": {
+        "native-replay/run.py": "fa118284b1d5403f0f870e818c092fc78e3509f7358dba9dfa42d664552ba87d",
+        "native-replay/worker.mjs": "8510ca25ff191af03949dae6635e958ab8d8c395a0af8a5ff3544fb203d7fe62",
+        "native-replay/CORPUS.json": "918020a3d3b2c52cc97a413f6c7d657f9a67889b5b02e0aa941c030fac9d760c",
+        "candidate.node": "e761ae7599154abb62cfac83350288e495ace7cf495e4415a6e7e3355a7d842f"
+      },
+      "summary": {
+        "cpuMs": {
+          "medianDeltaPct": -18.392241562752677,
+          "blockDeltasPct": [
+            -18.451081138942417,
+            -17.855811566408264,
+            -17.99363570883369,
+            -18.392241562752677,
+            -18.61367718758018,
+            -18.771125767181406,
+            -13.744307703887703
+          ],
+          "wins": 7,
+          "objectPer14Requests": 0.466475,
+          "flatPer14Requests": 0.38175000000000003
+        },
+        "elapsedMs": {
+          "medianDeltaPct": -18.5243586580661,
+          "blockDeltasPct": [
+            -18.52572414208311,
+            -17.859287471936447,
+            -18.08041219998038,
+            -18.5243586580661,
+            -18.62288000128245,
+            -18.88380616354157,
+            -13.260130013436855
+          ],
+          "wins": 7,
+          "objectPer14Requests": 0.4646836475,
+          "flatPer14Requests": 0.38003541750000003
+        }
+      },
+      "qualification": "Seven ABBA blocks, same addon and six prepared owners; exact 14 outputs checked before each timed process. Includes native bridge, parsing and matching. Excludes JS encoding and preparation; cannot establish a v1.4 packed gain. External process guard and host-load receipt required separately.",
+      "loadGuard": {
+        "startedAt": "2026-11-29T01:33:36.659306+00:00",
+        "runs": [
+          {
+            "label": "matching-flat-native",
+            "startedAt": "2026-11-29T01:33:36.659597+00:00",
+            "endedAt": "2026-11-29T01:33:42.758967+00:00",
+            "seconds": 6.0993215419584885,
+            "exitCode": 0,
+            "conflicts": []
+          }
+        ],
+        "qualification": "Sampled process guard; not continuous isolation. System background remains recorded.",
+        "endedAt": "2026-11-29T01:33:42.759185+00:00",
+        "outcome": "complete-pending-review"
+      },
+      "backgroundQualification": "No flagged sampled conflict; ordinary VM/browser/system background remained. Not continuous isolation."
+    },
+    "flatMatchingPackedAttempt": {
+      "startedAt": "2026-11-29T01:34:16.058762+00:00",
+      "runs": [
+        {
+          "label": "native-matching-v14-same",
+          "startedAt": "2026-11-29T01:34:16.059018+00:00",
+          "endedAt": "2026-11-29T01:35:02.344102+00:00",
+          "seconds": 43.38563558401074,
+          "exitCode": -15,
+          "conflicts": [
+            {
+              "pid": 86399,
+              "ppid": 1,
+              "cpu": 191.8,
+              "command": "/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine",
+              "owned": false
+            }
+          ]
+        }
+      ],
+      "qualification": "Sampled process guard; not continuous isolation. System background remains recorded.",
+      "endedAt": "2026-11-29T01:35:02.344141+00:00",
+      "outcome": "invalidated-external-load",
+      "acceptedPerformanceResult": false
     }
   }
 }
