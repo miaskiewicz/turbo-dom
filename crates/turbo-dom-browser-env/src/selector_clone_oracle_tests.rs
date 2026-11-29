@@ -3,7 +3,7 @@ use super::*;
 use sha2::{Digest, Sha256};
 
 const PROBE: &str = include_str!("selector_clone_probe.js");
-const COLLECTOR: &str = include_str!("../../../scripts/selector-clone-chrome-control.mjs");
+const COLLECTOR: &str = include_str!("selector_clone_collector.mjs");
 const CONTROL: &str = include_str!("selector_clone_chrome158.json");
 
 #[test]

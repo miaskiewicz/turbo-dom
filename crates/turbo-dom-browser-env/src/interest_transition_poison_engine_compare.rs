@@ -3,9 +3,9 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
-const PROBE: &str = include_str!("../../../scripts/interest_transition_poison_probe.js");
+const PROBE: &str = include_str!("interest_transition_poison_probe.js");
 const COLLECTOR: &str =
-    include_str!("../../../scripts/interest_transition_poison_chrome_control.mjs");
+    include_str!("interest_transition_poison_chrome_control.mjs");
 const CONTROL: &str = include_str!("interest_transition_poison_chrome158.json");
 const CONTROL_SHA256: &str = "b252a71a81e29adb78d0413b8d8cc99e61457e86c02f802ef06a9fd17737fc4a";
 

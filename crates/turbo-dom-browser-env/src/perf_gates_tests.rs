@@ -1931,7 +1931,7 @@ fn title_search_keeps_document_order_and_mutation_semantics() {
 #[test]
 fn node_type_independent_context_matches_chrome158_control() {
     use sha2::{Digest, Sha256};
-    let probe = include_str!("../../../scripts/node-type-stable-chrome-probe.js");
+    let probe = include_str!("node_type_stable_chrome_probe.js");
     let receipt: serde_json::Value =
         serde_json::from_str(include_str!("node_type_chrome158_0_8127_88.json")).unwrap();
     assert_eq!(receipt["channel"], "Stable");
@@ -2332,7 +2332,7 @@ fn get_attribute_first_match_reentrant_and_utf16_control() {
 #[test]
 fn get_attribute_matches_chrome158_stable_control() {
     use sha2::{Digest, Sha256};
-    let probe = include_str!("../../../scripts/get-attribute-stable-probe.js");
+    let probe = include_str!("get_attribute_stable_probe.js");
     let receipt: serde_json::Value =
         serde_json::from_str(include_str!("get_attribute_chrome158_0_8127_88.json")).unwrap();
     assert_eq!(receipt["channel"], "Stable");
@@ -2569,7 +2569,7 @@ fn tag_name_raw_and_direct_match_brand_realm_adoption_and_utf16() {
 #[test]
 fn tag_name_raw_and_direct_independent_context_match_chrome158_control() {
     use sha2::{Digest, Sha256};
-    let probe = include_str!("../../../scripts/tag-name-stable-chrome-probe.js");
+    let probe = include_str!("tag_name_stable_chrome_probe.js");
     let receipt: serde_json::Value =
         serde_json::from_str(include_str!("tag_name_chrome158_0_8127_88.json")).unwrap();
     assert_eq!(receipt["channel"], "Stable");
@@ -2849,7 +2849,7 @@ fn selector_receiver_edges_match_chrome158_independent_context() {
 #[test]
 fn selector_coercion_hostile_matches_chrome158_independent_context() {
     use sha2::{Digest, Sha256};
-    let probe = include_str!("../../../scripts/selector-coercion-hostile-probe.js");
+    let probe = include_str!("selector_coercion_hostile_probe.js");
     let bytes = include_str!("selector_coercion_hostile_chrome158.json");
     assert_eq!(
         format!("{:x}", Sha256::digest(probe.as_bytes())),
@@ -2877,7 +2877,7 @@ fn selector_coercion_hostile_matches_chrome158_independent_context() {
         receipt["probeSha256"],
         "42a4ad239bfa9bf76b8f57b5f1e0ea7198efaf72e883b943e80ee618539b8d0d"
     );
-    let collector = include_str!("../../../scripts/selector-coercion-hostile-control.mjs");
+    let collector = include_str!("selector_coercion_hostile_collector.mjs");
     assert_eq!(
         format!("{:x}", Sha256::digest(collector.as_bytes())),
         "9a6fc4ac7b1a97a114c57c9eb1177698116b7ce59b7895af32176e5353e51222"
@@ -3375,9 +3375,9 @@ fn form_pseudo_valid_setter_matches_chrome158_control() {
 #[test]
 fn select_fragment_matches_seven_case_chrome158_control() {
     use sha2::{Digest, Sha256};
-    let probe = include_str!("../../../scripts/select-fragment-stable-probe.js");
-    let collector = include_str!("../../../scripts/select-fragment-stable-control.mjs");
-    let bytes = include_str!("../../turbo-dom/tests/fixtures/select_fragment_chrome158.json");
+    let probe = include_str!("select_fragment_stable_probe.js");
+    let collector = include_str!("select_fragment_stable_collector.mjs");
+    let bytes = include_str!("select_fragment_chrome158.json");
     assert_eq!(
         format!("{:x}", Sha256::digest(probe.as_bytes())),
         "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881"

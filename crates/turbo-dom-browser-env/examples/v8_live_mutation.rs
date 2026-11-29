@@ -21,8 +21,8 @@ mod live_control {
     use turbo_dom_parser::rtdom::tree::NodeType;
     use turbo_dom_parser::{Handle, Tree};
 
-    const INPUT: &str = include_str!("../../../tools/parity/render/live-mutation-input.json");
-    const PROBE: &str = include_str!("../../../tools/parity/render/live-mutation-probe.js");
+    const INPUT: &str = include_str!("../src/live_mutation_input.json");
+    const PROBE: &str = include_str!("../src/live_mutation_probe.js");
     const UA: &str = "html,body,div{display:block}head{display:none}";
     const PHASES: [&str; 6] = [
         "baseline",

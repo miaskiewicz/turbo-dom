@@ -3,8 +3,8 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
-const PROBE: &str = include_str!("../../../scripts/selector-receivers-probe.js");
-const COLLECTOR: &str = include_str!("../../../scripts/selector-receivers-chrome-control.mjs");
+const PROBE: &str = include_str!("selector_receivers_probe.js");
+const COLLECTOR: &str = include_str!("selector_receivers_collector.mjs");
 const CONTROL: &str = include_str!("selector_receivers_chrome158.json");
 const CONTROL_SHA256: &str = "c720d51c9742315f89fbd74f827eaa2cf033f26b973716fe4ed69fa903dec8e0";
 

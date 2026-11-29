@@ -3,8 +3,8 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
-const PROBE: &str = include_str!("../../../scripts/interest_array_poison_probe.js");
-const COLLECTOR: &str = include_str!("../../../scripts/interest_array_poison_chrome_control.mjs");
+const PROBE: &str = include_str!("interest_array_poison_probe.js");
+const COLLECTOR: &str = include_str!("interest_array_poison_chrome_control.mjs");
 const CONTROL: &str = include_str!("interest_array_poison_chrome158.json");
 const CONTROL_SHA256: &str = "83c060eb75ec65357c5fc22b8b2056caa7a58052d05a408146086021fe79d80b";
 
