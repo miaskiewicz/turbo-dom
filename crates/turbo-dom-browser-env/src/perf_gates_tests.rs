@@ -3262,3 +3262,112 @@ fn form_pseudo_reaction_changes_checked_state_on_same_owner_during_projection() 
     }
     clear_interface_records(isolate);
 }
+
+#[test]
+fn form_pseudo_valid_classifier_does_not_invoke_guest_prototype_setter() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let result = run(
+            scope,
+            r"(() => {
+            const host = document.createElement('div');
+            const input = document.createElement('input');
+            host.append(input); document.body.append(host);
+            const foreign = document.implementation.createHTMLDocument('foreign');
+            const define = Object.defineProperty;
+            const descriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'valid');
+            const hasOwn = Object.prototype.hasOwnProperty;
+            let armed = false, hits = 0;
+            try {
+                define(Object.prototype, 'valid', { configurable: true, set(value) {
+                    if (armed && Reflect.apply(hasOwn, this, ['valueMissing'])) {
+                        armed = false;
+                        hits++;
+                        foreign.adoptNode(host);
+                    }
+                    define(this, 'valid', { value, writable: true, enumerable: true, configurable: true });
+                }});
+                armed = true;
+                const found = host.querySelector(':valid');
+                armed = false;
+                return JSON.stringify([hits, found === input, host.ownerDocument === document]);
+            } finally {
+                if (descriptor) define(Object.prototype, 'valid', descriptor);
+                else delete Object.prototype.valid;
+            }
+        })()",
+        );
+        assert_eq!(
+            result, "[0,true,true]",
+            "private selector classification must not call authored prototype setters"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn form_pseudo_valid_setter_matches_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("form_pseudo_valid_setter_probe.js");
+    let collector = include_str!("form_pseudo_valid_setter_collector.mjs");
+    let bytes = include_str!("form_pseudo_valid_setter_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "a5a49aa8a683a7ab56b4051d0090f21737746a22dc32edad4a5673a532f88c19"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "3b418cfd844719b2ade2a9124459200e892ce7016d587767adae4c092f3a30bc"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "6c1721d0aa85c3f7d45cd49ecf2705b734aa34ff2cabe4e3795c94f8272c238b"
+    );
+    let control: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(control["channel"], "Stable");
+    assert_eq!(control["platform"], "mac-arm64");
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(control["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(control["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        control["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        "a5a49aa8a683a7ab56b4051d0090f21737746a22dc32edad4a5673a532f88c19"
+    );
+    assert_eq!(
+        control["collectorSha256"],
+        "3b418cfd844719b2ade2a9124459200e892ce7016d587767adae4c092f3a30bc"
+    );
+    let expected = &control["result"];
+    assert_eq!(expected.as_object().unwrap().len(), 4);
+    for name in ["valid", "invalid", "ordinary", "positiveSetterControl"] {
+        assert!(expected.get(name).is_some(), "missing Chrome case {name}");
+    }
+    let expression = format!("({probe})()");
+    let actual = crate::browser_env::reference_target::probe_harness::run(&expression);
+    let mut differences = Vec::new();
+    crate::browser_env::reference_target::probe_harness::differences(
+        "result",
+        &actual,
+        expected,
+        &mut differences,
+    );
+    assert!(
+        differences.is_empty(),
+        "Chrome form pseudo setter differences:\n{}",
+        differences.join("\n")
+    );
+}

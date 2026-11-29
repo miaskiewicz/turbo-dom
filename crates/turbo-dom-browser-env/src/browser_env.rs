@@ -13553,3 +13553,7 @@ mod selector_receiver_snapshot_regressions;
 #[cfg(test)]
 #[path = "selector_receivers_engine_compare.rs"]
 mod selector_receivers_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_array_poison_engine_compare.rs"]
+mod interest_array_poison_engine_compare;

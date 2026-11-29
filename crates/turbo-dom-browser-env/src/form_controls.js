@@ -209,7 +209,7 @@
     // validation; only valueMissing needs a mutable (enabled, not read-only) control.
     const readOnly = readOnlyApplies(element, kind, inputType);
     const mutable = !disabled(element) && !readOnly;
-    const state = {valueMissing:false,typeMismatch:false,patternMismatch:false,tooLong:false,tooShort:false,rangeUnderflow:false,rangeOverflow:false,stepMismatch:false,badInput:false,customError:!!customGet(element)};
+    const state = {valueMissing:false,typeMismatch:false,patternMismatch:false,tooLong:false,tooShort:false,rangeUnderflow:false,rangeOverflow:false,stepMismatch:false,badInput:false,customError:!!customGet(element),valid:false};
     state.valueMissing = valueMissingFlag(element, kind, inputType, value, required, mutable);
     if (kind === 'input' && value) valueFlags(element, inputType, value, state);
     state.valid=!anyFlag(state);

@@ -14,7 +14,7 @@
   const keyOf = accessor(g.KeyboardEvent.prototype, 'key'), preventedOf = accessor(g.Event.prototype, 'defaultPrevented');
   const hasAttribute = g.Element.prototype.hasAttribute, hasAttributeNS = g.Element.prototype.hasAttributeNS;
   const computed = g.getComputedStyle, getPropertyValue = g.CSSStyleDeclaration ? g.CSSStyleDeclaration.prototype.getPropertyValue : null;
-  const construct = Reflect.construct, apply = Reflect.apply, Event = g.Event;
+  const construct = Reflect.construct, apply = Reflect.apply, defineOwn = Object.defineProperty, Event = g.Event;
   const WeakMapValue = WeakMap, SetValue = Set, ArrayValue = Array;
   const mapGet = WeakMapValue.prototype.get, mapSet = WeakMapValue.prototype.set, mapDelete = WeakMapValue.prototype.delete;
   const setAdd = SetValue.prototype.add, setDelete = SetValue.prototype.delete, setValues = SetValue.prototype.values;
@@ -22,8 +22,10 @@
   const MapValue = Map, ownerGet = MapValue.prototype.get, ownerSet = MapValue.prototype.set, ownerDelete = MapValue.prototype.delete;
   const getProto = Object.getPrototypeOf, setNext = getProto(new SetValue()[Symbol.iterator]()).next, mapNext = getProto(new MapValue()[Symbol.iterator]()).next;
   const trim = StringValue.prototype.trim, lower = StringValue.prototype.toLowerCase, exec = RegExp.prototype.exec;
+  // An own index never invokes an inherited Array.prototype setter.
+  const append = (list, value) => apply(defineOwn, null, [list, list.length, { __proto__: null, value, writable: true, enumerable: true, configurable: true }]);
   // Drains a captured Set / Map iterator without the page-replaceable %SetIteratorPrototype%.next.
-  const drain = (iterator, next) => { const list = []; for (let step = apply(next, iterator, []); !step.done; step = apply(next, iterator, [])) list[list.length] = step.value; return list; };
+  const drain = (iterator, next) => { const list = []; for (let step = apply(next, iterator, []); !step.done; step = apply(next, iterator, [])) append(list, step.value); return list; };
   const ownerKeys = MapValue.prototype.keys, ownerEntries = MapValue.prototype.entries, ownerSize = Object.getOwnPropertyDescriptor(MapValue.prototype, 'size').get;
   const HTML = 'http://www.w3.org/1999/xhtml', SVG = 'http://www.w3.org/2000/svg', XLINK = 'http://www.w3.org/1999/xlink';
   const string = value => { if (typeof value === 'symbol') throw new TypeError('Cannot convert a Symbol to a string'); return StringValue(value); };
@@ -214,8 +216,8 @@
       case 'disconnect': disconnect(node, extra); return;
       // Removing `interestfor` ends the interest; pointing it elsewhere ends only the source.
       case 'attribute': if (recordOf(node)) clear(node, apply(hasAttribute, node, ['interestfor'])); return;
-      case 'sources': { const list = new ArrayValue(); each(invoker => { list[list.length] = invoker; }); return list; }
-      case 'targets': { const list = new ArrayValue(); const keys = drain(apply(ownerKeys, owners, []), mapNext); for (let at = 0; at < keys.length; at++) list[list.length] = keys[at]; return list; }
+      case 'sources': { const list = new ArrayValue(); each(invoker => { append(list, invoker); }); return list; }
+      case 'targets': { const list = new ArrayValue(); const keys = drain(apply(ownerKeys, owners, []), mapNext); for (let at = 0; at < keys.length; at++) append(list, keys[at]); return list; }
     }
   };
   g.__captureInterestHook = hook;
