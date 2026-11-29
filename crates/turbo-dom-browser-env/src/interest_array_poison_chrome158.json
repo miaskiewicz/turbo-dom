@@ -1,0 +1,38 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "interest_array_poison_probe.js",
+  "probeSha256": "c9499c4ddbe1eefbfda211a9eecf022be62f44ef30eaa0f88feeaba2b0c330a0",
+  "collector": "interest_array_poison_chrome_control.mjs",
+  "collectorSha256": "0d86fe4ba5ffb6f73291c26a4a7c94c31bf15f49276fbdf70aabf4d634ef72b0",
+  "capturedAtUtc": "2026-11-29T13:39:28.918Z",
+  "result": {
+    "featureObserved": true,
+    "baseline": {
+      "source": true,
+      "destination": true,
+      "other": false
+    },
+    "setterControl": true,
+    "ownControl": true,
+    "poisoned": {
+      "source": true,
+      "destination": true,
+      "other": false
+    },
+    "selectorError": null,
+    "setterCalls": 0,
+    "pushCalls": 0
+  }
+}
