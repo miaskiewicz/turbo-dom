@@ -180,10 +180,28 @@ Candidate result-cache payload peaks at 23,402 bytes (24,812 including retained
 matching/graph data), within the unchanged cap. This is higher than the previous
 assembly candidate's 16,613-byte peak because shared backing and proof receipts
 are conservatively charged. It is logical retained-payload accounting, not a
-heap-allocation measurement. The prototype passed 155 native tests and strict
-Clippy; its first checked coverage run is 1,319/1,323, below the unchanged 100%
-requirement. Coverage follow-ups and optimized packed validation remain open;
-there is no speed or merge claim yet.
+heap-allocation measurement. The final prototype passes 157 native tests,
+strict checks and 1,901/1,901 coverage lines, including the unchanged 575-line
+parser-core gate. The initial 1,319/1,323 report is retained; fresh error controls
+and helper decomposition close those gaps without exclusions. Full results and
+already-admitted row iteration avoid the added membership scans; narrower views
+still reject hidden descendants.
+
+The optimized addon `2c5e3329…` passes packed 29/29 against assembly v1.2 with
+identical runtime JavaScript and request/result protocols. A separate private
+same-Assembly control confirms 206 versus 112 core computations, unchanged
+routes/defaults and hits, and result-cache peaks of 17,911 versus 23,402 bytes.
+There is still no speed or merge claim: the guarded timing attempt was held
+before measurements by an unrelated Node worker.
+
+The single-pass compact encoder (v1.5) is also sealed. It preserves the original
+source-reflection trace and default encoder, while constructing compact tokens
+during the validated traversal. Measured descriptor reads fall from 36,094 in
+v1.4 to 20,945; all 14 original/compact wires remain identical. Its full Node gate
+passes 1,291 tests with 100% lines/functions, 97.36% branches and complexity ≤9.
+Packed original/native/compact controls pass 29 tests per arm. The full original
+wire is still constructed, so the extra token work must be measured; this
+candidate also remains unmerged.
 
 ## Selected: streamed metadata
 

@@ -1261,7 +1261,7 @@
       "performance": "not measured; unmerged"
     },
     "completePrefixReuse": {
-      "status": "prototype native155 and captured118 outputs pass; strict green; coverage1319/1323 requires follow-up; unmerged",
+      "status": "correctness and packed validated; guarded timing preflight held; unmerged",
       "historicalOpportunity": {
         "cacheMisses": 68,
         "computedTargets": 206,
@@ -1318,6 +1318,88 @@
         },
         "baselineQualification": "Original Full request protocol. Same-Assembly baseline timing and controls remain separate; no isolated speed attribution.",
         "receipt": ".evidence/css-perf-088/parity-program-19/native-assembly-prefix/diagnosis/NATIVE-COUNTER-RESULT.json"
+      },
+      "final": {
+        "candidateSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+        "matchedBaselineSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+        "modes": {
+          "bothRequestProtocol": "native-assembly-v1",
+          "bothResultProtocol": "native-state-v1"
+        },
+        "gates": {
+          "nativeTests": 157,
+          "failures": 0,
+          "changedModuleCoverage": {
+            "covered": 1326,
+            "total": 1326
+          },
+          "parserCoreCoverage": {
+            "covered": 575,
+            "total": 575
+          },
+          "totalCoverage": {
+            "covered": 1901,
+            "total": 1901
+          },
+          "clippyAllTargetsWarnings": 0,
+          "fmt": "pass",
+          "CCLimit": 9,
+          "CC": "pass"
+        },
+        "operationControl": {
+          "baseline": {
+            "reads": 118,
+            "exactHits": 50,
+            "maxResultCacheBytes": 23705,
+            "maxRetainedBytes": 24779,
+            "parseCalls": 68,
+            "cascadeCalls": 68,
+            "assembledTargets": 0,
+            "clonedContexts": 0,
+            "coreComputations": 206,
+            "reusedComputations": 0,
+            "routes": 206,
+            "defaults": 206,
+            "cacheRemovals": 4
+          },
+          "assemblyNoPrefix": {
+            "reads": 118,
+            "exactHits": 50,
+            "maxResultCacheBytes": 17911,
+            "maxRetainedBytes": 19885,
+            "parseCalls": 68,
+            "cascadeCalls": 68,
+            "assembledTargets": 206,
+            "clonedContexts": 138,
+            "coreComputations": 206,
+            "reusedComputations": 0,
+            "routes": 206,
+            "defaults": 206,
+            "cacheRemovals": 4
+          },
+          "candidate": {
+            "reads": 118,
+            "exactHits": 50,
+            "maxResultCacheBytes": 23402,
+            "maxRetainedBytes": 24812,
+            "parseCalls": 68,
+            "cascadeCalls": 28,
+            "assembledTargets": 206,
+            "clonedContexts": 138,
+            "coreComputations": 112,
+            "reusedComputations": 94,
+            "routes": 206,
+            "defaults": 206,
+            "cacheRemovals": 4
+          }
+        },
+        "scope": "Complete prefixes only, same immutable Assembly slot+graph. Every Context field (bitwise floats/ordered bases) and all limits. Fresh parse, Usage, routes, renderer defaults; private immutable shared backing and scoped membership. Full-request membership/row iteration scan counters prove no added quadratic scans. Logical payload cap unchanged64KiB/eightentries; full reachable backing charged per view.",
+        "sourceUnchanged": true
+      },
+      "packed": {
+        "baselinePassed": 29,
+        "candidatePassed": 29,
+        "sameJSAndOptions": true
       }
     },
     "flatMatchingNativeReplay": {
@@ -1404,6 +1486,101 @@
       "endedAt": "2026-11-29T01:35:02.344141+00:00",
       "outcome": "invalidated-external-load",
       "acceptedPerformanceResult": false
+    },
+    "nativeMatchingV15": {
+      "status": "correctness-ready; independent performance pending; unmerged",
+      "baseCommit": "82b9a26f70fcf778ffcffdad5a482c64d86e2a5b",
+      "artifactSHA256": "e761ae7599154abb62cfac83350288e495ace7cf495e4415a6e7e3355a7d842f",
+      "nativeArtifactAndRustSameAs": "../native-matching-v14",
+      "sourceHashes": {
+        "src/css_backend.rs": "8c7a7a5a78cbcdb938882d5a693ccff06ac656a6c52ebff2f2e71dad133321cc",
+        "src/css_structural_matching.rs": "ca0f0a8012fa4e90a6cd0ecb4bf2859feba57c89397e2fb09245ef5888618c31",
+        "src/css_structural_matching_tests.rs": "d31d2b14b91f277e8756fbd6015289ad80def650d7cd9a3c08542d932d1cf145",
+        "src/environment/install.mjs": "46fb910bd04dc30882edaac905d7f3e901d2df1433fdfcc6b1c377f9cffa8bf5",
+        "src/lib.rs": "9f1201db5d5f95a9c4ee0de0b3134f9e2de88919bf178f1655096523dd1f4d03",
+        "src/runtime/css-default.mjs": "9add1065fd41fcf3f9124ece9b78597b8011eecc79cd5ee1d6a88b701a54a8f4",
+        "src/runtime/css-facts-navigator.mjs": "6a83e7ddfab8610658c0e2cae5ee304c7cd1abab1c438863f1ce2746682f8524",
+        "src/runtime/css-match-facts.mjs": "88afa251292928346656c7520ca0ee8be67b7c731dff150929297e2fcf0c1483",
+        "src/runtime/css-native-matching.mjs": "b648b5472cdc2ae2e695590b5ab456b728ae2d1ca6f85c5c18f670fc77651286",
+        "src/runtime/css-shared-adapter.mjs": "eb8ec6838d02e1d13c83b0e047a7ca711433226827c90abe305892ef0dc27233",
+        "src/runtime/css-shared-shadow-facts.mjs": "cdc7a1151577b9dbc294a7817e6b88e6338183d3d3a9bad2b5e8487a0fb74f48",
+        "src/runtime/index.d.ts": "abff6c3c14574881ef34787175db4f5be8ab805e68aecaf982f33a20054a5253",
+        "src/runtime/index.mjs": "fcc9703d731263d5729eb1fcb085d28039df96cbe6b15f7c94df63748460e742",
+        "src/runtime/window.mjs": "226ce877208edb9c619b964277402dc5fb4ee229f5351681d201d4a3bfa39be6",
+        "test/css-native-matching.test.mjs": "97efea571046e0289480de5828e63c933b9122b2fedcf473dea70a65c98cad8f",
+        "test/helpers/css-native-matching-child.mjs": "8aa824e22263958caeecaeb49d253e1094f34ad4e05ad39db43f9d665081ed20",
+        "test/helpers/css-native-matching-alias-child.mjs": "dded5f98239e710657f484e78dfd3b148ac04530cbf0d9267772e56aaff57cef",
+        "src/runtime/css-rust-wire.mjs": "7051f879d187db4d14f574d1e4ceb2fa0fe12d617f30303be465f79f242a1f90",
+        "src/runtime/css-shared-codec.mjs": "ef50f6464b75dde8021249c0e2c458cfc69dbd1a9574f47ca5c677c72b846545",
+        "test/css-wire-structural.test.mjs": "b41efcc6a1d1523138a2db297f7a9205fb453dad1b4d929bd44d86c93ca8194e"
+      },
+      "originalCodecPrefixUnchanged": true,
+      "nativeInherited": {
+        "tests": 143,
+        "coveredStructuralLines": 169,
+        "totalStructuralLines": 169,
+        "strict": true
+      },
+      "node": {
+        "passed": 1291,
+        "failed": 0,
+        "focused": 33,
+        "lines": 100,
+        "functions": 100,
+        "branches": 97.36,
+        "codecBranches": 98.94,
+        "cc9": true
+      },
+      "packed": {
+        "baseline": 29,
+        "candidate": 29,
+        "samePackageObject": 29,
+        "originalJsAndOldNativeDifferential": 29
+      },
+      "corpus": {
+        "requests": 14,
+        "fullByteExact": true,
+        "compactByteExact": true,
+        "originalBytes": 143153,
+        "compactBytes": 54404
+      },
+      "measuredTraversal": {
+        "v14TotalDescriptors": 36094,
+        "v15TotalDescriptors": 20945,
+        "removedSecondPass": 15149,
+        "sourceOwnKeysAndDescriptorTraceEqual": true
+      },
+      "arms": {
+        "baselineVsCandidate": "PACKED-ARMS.json",
+        "samePackageObjectVsFlat": "SAME-PACKAGE-ARMS.json",
+        "v14VsV15": "V14-V15-ARMS.json"
+      },
+      "patch": "CANDIDATE.patch",
+      "delta": "V15-ONLY.patch",
+      "delayedInitialControl": "CONTROL-DIAGNOSTIC.json",
+      "qualifications": [
+        "Full original wire remains constructed; added local token staging/compact joins can offset descriptor savings.",
+        "Native parse/match same-addon gain is only~0.085ms per14 requests; not a packed speed claim.",
+        "Initial817s focused delay did not reproduce in12 bounded old/new controls or finalfocused2.58s; cause unknown.",
+        "No default/Rust changes, no commit/push."
+      ],
+      "allJobsIdle": true
+    },
+    "architectureTimingPreflight": {
+      "startedAt": null,
+      "runs": [],
+      "qualification": "Sampled process guard; not continuous isolation. System background remains recorded.",
+      "endedAt": "2026-11-29T09:33:43.793538+00:00",
+      "outcome": "preflight-held",
+      "conflicts": [
+        {
+          "pid": 39898,
+          "ppid": 39613,
+          "cpu": 170.1,
+          "command": "/opt/homebrew/Cellar/node/26.11.0/bin/node",
+          "owned": false
+        }
+      ]
     }
   }
 }
