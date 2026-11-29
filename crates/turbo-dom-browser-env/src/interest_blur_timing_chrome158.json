@@ -1,0 +1,1272 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "interest_blur_timing_probe.js",
+  "probeSha256": "1b17eb63c9e6662e66f246ecf50024f20eb2fd76a7f3e45f9fc0dbd8c638344f",
+  "collector": "interest_blur_timing_chrome_control.mjs",
+  "collectorSha256": "654714d4425ad4193e74572cfa21cd13cb3ba88b9a68d83506aacc848d2230cb",
+  "capturedAtUtc": "2026-11-29T14:30:27.879Z",
+  "result": {
+    "cases": {
+      "baseline": {
+        "blur": {
+          "name": "baseline",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": true,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": true,
+              "oldPopover": true,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 1,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "baseline",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": true,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": true,
+              "oldPopover": true,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 1,
+            "transferFocus": 1
+          }
+        }
+      },
+      "retargetConnected": {
+        "blur": {
+          "name": "retargetConnected",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": true,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": true,
+              "oldPopover": true,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "retargetConnected",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": true,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": true,
+              "oldPopover": true,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": true,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": true,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 1
+          }
+        }
+      },
+      "disconnectOnly": {
+        "blur": {
+          "name": "disconnectOnly",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": ""
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": true,
+              "activeElement": "body",
+              "invConnected": false,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "disconnectOnly",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": ""
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": true,
+              "activeElement": "body",
+              "invConnected": false,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 1
+          }
+        }
+      },
+      "retargetDisconnect": {
+        "blur": {
+          "name": "retargetDisconnect",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": ""
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": true,
+              "activeElement": "body",
+              "invConnected": false,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "body",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "retargetDisconnect",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": ""
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": true,
+              "activeElement": "body",
+              "invConnected": false,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": true,
+                "activeElement": "transfer",
+                "invConnected": false,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 1
+          }
+        }
+      },
+      "removeTarget": {
+        "blur": {
+          "name": "removeTarget",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": false,
+              "oldPopover": false,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": false
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "removeTarget",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": true,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": true,
+              "queryOld": false,
+              "oldPopover": false,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": false
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": true,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": true,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": false
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 1
+          }
+        }
+      },
+      "preventDefault": {
+        "blur": {
+          "name": "preventDefault",
+          "action": "blur",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": false,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": false,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "body",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 0
+          }
+        },
+        "transfer": {
+          "name": "preventDefault",
+          "action": "transfer",
+          "computedEnd": {
+            "kind": "return",
+            "value": "normal"
+          },
+          "before": {
+            "kind": "return",
+            "value": {
+              "source": false,
+              "oldTarget": false,
+              "newTarget": false,
+              "querySource": false,
+              "queryOld": false,
+              "oldPopover": false,
+              "activeElement": "inv",
+              "invConnected": true,
+              "oldConnected": true
+            }
+          },
+          "actionResult": {
+            "kind": "return"
+          },
+          "checkpoints": {
+            "at0": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at100": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at300": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at600": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            },
+            "at1500": {
+              "kind": "return",
+              "value": {
+                "source": false,
+                "oldTarget": false,
+                "newTarget": false,
+                "querySource": false,
+                "queryOld": false,
+                "oldPopover": false,
+                "activeElement": "transfer",
+                "invConnected": true,
+                "oldConnected": true
+              }
+            }
+          },
+          "events": {
+            "interest": 1,
+            "blur": 1,
+            "loseinterest": 0,
+            "transferFocus": 1
+          }
+        }
+      }
+    }
+  }
+}
