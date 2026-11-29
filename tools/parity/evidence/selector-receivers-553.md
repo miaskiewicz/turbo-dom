@@ -16,4 +16,20 @@ The first engine comparison found pre-existing differences in Symbol error
 messages for fragment and shadow selector calls, and in an Element query method
 borrowed on a shadow root. Its log SHA256 is
 `56a6350a18425063b39693d7b03a98f6458809940e92f10bcf3c958d3a2c6e87`.
-No expected values were changed; fixes and final comparison are pending.
+No expected values were changed. A candidate fix passed the complete control;
+its log SHA256 is `b4a81bf1ee77307c82ab55467bd3aad680c00e30b2eb943488992bb2f74be4aa`.
+The subsequent owner-specific native callback avoids that extra Element callback
+and passed the complete Chrome control (log SHA256
+`f077f5d284b456576ca1a0abee75f7485b65870fb673b5973c79f62bd0542016`).
+The selector, private-native and key-order filtered suites passed 32, 13 and 8
+tests respectively; their log SHA256s are
+`371acc36997276372348ee3200df23ce447253b6fc8e490b339e7c50039af9ca`,
+`7a812b53331c0b7bc5ddb28f31271e7751c98275ae3c2e3e3d0d56b05ec9a2dc` and
+`1b07b4b7640df264aca99c01cc789cde5e10c1ef2afe1eb182e232b8d29821eb`.
+The full macOS host-feature and snapshot suites each passed 933 tests with six
+ignored. Their log SHA256s are
+`26d1bb8efd5ddc90f0baba7795d640792283cf47a92ff394ec047e6f69fd9c86` and
+`c6a59cfd7a0f0be9944a05dc5e2fcbfecb018ae1e0904f2c9a62f20b7c1edd3f`.
+Strict all-target Clippy for turbo-dom and browser-env passed (log SHA256
+`9cef699b3d20be6bb1e7bb20be73e5f071242e0f8cffde0c1bdfb8a930c10290`).
+Linux and consumer performance remain under review.
