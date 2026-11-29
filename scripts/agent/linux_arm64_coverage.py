@@ -166,9 +166,10 @@ def command(mode, run, tools, sdk, hashes):
     cmd = ['docker', 'run', '--name', name, '--network', 'none', '--cpus=1']
     for host, dest, readonly in [(run / 'source', '/work', False), (run / 'cache', '/cache', False), (run / 'target', '/target', False), (run / 'output', '/out', False), (tools, '/coverage-tools', True), (sdk, '/sdk', True)]:
         cmd += ['--mount', f'type=bind,src={host},dst={dest}' + (',readonly' if readonly else '')]
-    env = {'CARGO_HOME': '/cache', 'CARGO_TARGET_DIR': '/target', 'CARGO_BUILD_JOBS': '1', 'CARGO_NET_OFFLINE': 'true', 'RUSTUP_HOME': '/coverage-tools/rustup-state/rustup', 'RUSTUP_TOOLCHAIN': '1.98.0', 'LIBCLANG_PATH': '/usr/lib/llvm-24/lib', 'RUSTY_V8_ARCHIVE': '/sdk/cargo-target/release/gn_out/obj/librusty_v8.a', 'RUSTY_V8_ARCHIVE_SHA256': hashes['archive'], 'RUSTY_V8_SRC_BINDING_PATH': '/sdk/cargo-target/release/gn_out/src_binding.rs', 'RUSTY_V8_SRC_BINDING_SHA256': hashes['binding'], 'TZ': 'UTC', 'LANG': 'C', 'PATH': '/coverage-tools/rustup-state/rustup/toolchains/1.98.0-aarch64-unknown-linux-gnu/bin:/coverage-tools:/usr/local/cargo/bin:/usr/bin:/bin'}
+    env = {'CARGO_HOME': '/cache', 'CARGO_TARGET_DIR': '/target', 'CARGO_BUILD_JOBS': '1', 'CARGO_NET_OFFLINE': 'true', 'RUSTUP_HOME': '/coverage-tools/rustup-state/rustup', 'RUSTUP_TOOLCHAIN': '1.98.0', 'LIBCLANG_PATH': '/usr/lib/llvm-24/lib', 'RUSTY_V8_ARCHIVE': '/sdk/cargo-target/release/gn_out/obj/librusty_v8.a', 'RUSTY_V8_ARCHIVE_SHA256': hashes['archive'], 'RUSTY_V8_SRC_BINDING_PATH': '/sdk/cargo-target/release/gn_out/src_binding.rs', 'RUSTY_V8_SRC_BINDING_SHA256': hashes['binding'], 'TZ': 'UTC', 'LANG': 'C', 'PATH': '/usr/local/cargo/bin:/coverage-tools:/usr/bin:/bin'}
     env['HOME'] = '/cache/home'
-    invocation = ['/usr/bin/env', '-i'] + [f'{key}={value}' for key, value in env.items()] + coverage
+    preflight = "cargo +1.98.0 --version | grep -E '^cargo 1[.]98[.]0([ (]|$)' || exit 1; exec " + shlex.join(coverage)
+    invocation = ['/usr/bin/env', '-i'] + [f'{key}={value}' for key, value in env.items()] + ['/bin/sh', '-c', preflight]
     guard = '[ ! -e /.cargo/config ] && [ ! -L /.cargo/config ] && [ ! -e /.cargo/config.toml ] && [ ! -L /.cargo/config.toml ] || exit 1; exec '
     return name, cmd + ['-w', '/work', '--entrypoint', '/bin/sh', IMAGE, '-c', guard + shlex.join(invocation)]
 

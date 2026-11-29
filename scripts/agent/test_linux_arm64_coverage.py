@@ -23,6 +23,16 @@ class Controls(unittest.TestCase):
             self.assertNotIn('--rm', cmd)
         self.assertEqual([v[2] for v in r.MODES.values()], ['100', '100', '97.6'])
 
+    def test_cargo_uses_rustup_proxy_and_checks_exact_toolchain(self):
+        _, cmd = r.command('turbo-dom', Path('/run'), Path('/tools'), Path('/sdk'), {'archive': 'a', 'binding': 'b'})
+        text = ' '.join(cmd)
+        self.assertIn('PATH=/usr/local/cargo/bin:/coverage-tools:/usr/bin:/bin', text)
+        self.assertIn('RUSTUP_TOOLCHAIN=1.98.0', text)
+        self.assertIn('cargo +1.98.0 --version', text)
+        self.assertIn('cargo 1[.]98[.]0', text)
+        self.assertNotIn('/toolchains/1.98.0-aarch64-unknown-linux-gnu/bin:', text)
+
+
     def test_manifest_detects_modified_file_and_symlink(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d).resolve()
