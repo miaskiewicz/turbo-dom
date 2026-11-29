@@ -1,0 +1,572 @@
+{
+  "generator": "selector-receiver-edge-control.mjs",
+  "collectorSha256": "1f4ac36ffc524d31a203ec617f80b170e001c00f6c3b56a5fba55a9040f7ecb4",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "abb9efbc3d02e7fcd5feca6309f5b26b92292a4c26749eed96d711ca1af31e90",
+  "result": {
+    "rows": {
+      "Element": {
+        "querySelector": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": null
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        },
+        "querySelectorAll": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": "object"
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        }
+      },
+      "Document": {
+        "querySelector": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": null
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        },
+        "querySelectorAll": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": "object"
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        }
+      },
+      "DocumentFragment": {
+        "querySelector": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": null
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        },
+        "querySelectorAll": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": "object"
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        }
+      },
+      "ShadowRoot": {
+        "querySelector": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": null
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        },
+        "querySelectorAll": {
+          "boxedSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "returningSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "conversionCount": 1,
+          "missing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': 1 argument required, but only 0 present.",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "undefinedArgument": {
+            "kind": "return",
+            "value": "object"
+          },
+          "invalidMissing": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidUndefined": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "invalidPoison": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": true,
+            "childTypeError": false
+          }
+        }
+      }
+    },
+    "crossRealm": {
+      "Element": {
+        "querySelector": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        },
+        "querySelectorAll": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        }
+      },
+      "Document": {
+        "querySelector": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        },
+        "querySelectorAll": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        }
+      },
+      "DocumentFragment": {
+        "querySelector": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        },
+        "querySelectorAll": {
+          "foreignGetterSymbol": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterBoxed": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "parentTypeError": false,
+            "childTypeError": true
+          },
+          "foreignGetterInvalid": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Illegal invocation",
+            "parentTypeError": false,
+            "childTypeError": true
+          }
+        }
+      }
+    }
+  }
+}
