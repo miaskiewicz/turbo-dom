@@ -252,6 +252,15 @@ Each crate's README covers its API: [turbo-dom](crates/turbo-dom/README.md),
 [turbo-dom-v8](crates/turbo-dom-v8/README.md). MSRV: Rust 1.89 for turbo-dom, -layout and
 -raster; Rust 1.91 for turbo-dom-v8 and -browser-env.
 
+### Native document streaming
+
+`turbo-dom-browser-env` supports persistent UTF-16 `document.open/write/writeln/close`
+for created HTML documents and native iframe documents, retaining node identity
+across successive writes. Parser scripts, custom-element construction and
+`template` streams currently fail explicitly. See [supported behavior and host
+readiness integration](docs/DOCUMENT-STREAMS.md). This does not change npm CSS
+backend defaults.
+
 ## Feature flags
 
 | crate | feature | default | effect |

@@ -7,6 +7,13 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+- Add genuine incremental UTF-16 HTML document streams to the native browser
+  environment (#586), preserving created/iframe document ownership, retained
+  nodes, parser insertion points, listener-reset behavior, readiness and collection roots.
+  Standalone native iframes retain a distinct document realm. Unsupported live
+  script, template and custom-element parser boundaries fail explicitly; see
+  [the supported contract](docs/DOCUMENT-STREAMS.md).
+
 - Add opt-in `cssRequestProtocol: 'native-assembly-v1'` for Rust-owned target
   assembly and complete-prefix style reuse. Preserve fresh validation, matching
   ownership, renderer defaults, quotas and callback errors. Against the same

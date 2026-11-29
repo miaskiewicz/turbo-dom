@@ -1,3 +1,5 @@
+#![cfg(feature = "computed-style-grammar")]
+
 use super::*;
 use std::cell::Cell;
 use std::sync::Arc;

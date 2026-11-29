@@ -1,0 +1,606 @@
+//! Incremental UTF-16 HTML input over an existing native document.
+use super::{core, parser_units, unit_tokenizer, Handle, NodeType, Tree};
+use html5ever::tree_builder::{
+    ElementFlags, NodeOrText, QuirksMode, TreeBuilder, TreeBuilderOpts, TreeSink,
+};
+use html5ever::{tendril::StrTendril, Attribute, QualName, TokenizerResult};
+use std::{
+    borrow::Cow,
+    cell::RefCell,
+    rc::{Rc, Weak},
+};
+use unit_tokenizer::{BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
+
+struct Node {
+    handle: Handle,
+    name: Option<QualName>,
+}
+struct Sink {
+    tree: RefCell<Option<Tree>>,
+    document: Rc<Node>,
+    nodes: RefCell<Vec<Weak<Node>>>,
+}
+impl Sink {
+    fn tree<R>(&self, f: impl FnOnce(&mut Tree) -> R) -> R {
+        f(self
+            .tree
+            .borrow_mut()
+            .as_mut()
+            .expect("parser owns its tree during feed"))
+    }
+    fn node(&self, handle: Handle, name: Option<QualName>) -> Rc<Node> {
+        let node = Rc::new(Node { handle, name });
+        self.nodes.borrow_mut().push(Rc::downgrade(&node));
+        node
+    }
+    fn remove(&self, node: Handle) {
+        self.tree(|tree| {
+            let Some(parent) = tree.parent(node) else {
+                return;
+            };
+            tree.remove_child(parent, node);
+        });
+    }
+    fn insert_handle(&self, parent: Handle, before: Option<Handle>, node: Handle) {
+        self.remove(node);
+        self.tree(|tree| {
+            tree.insert_before(parent, node, before);
+        });
+    }
+    fn insert(&self, parent: Handle, before: Option<Handle>, child: NodeOrText<Rc<Node>>) {
+        match child {
+            NodeOrText::AppendNode(node) => self.insert_handle(parent, before, node.handle),
+            NodeOrText::AppendText(text) => {
+                let created = self.tree(|tree| {
+                    let previous = before.map_or_else(
+                        || tree.last_child(parent),
+                        |node| tree.previous_sibling(node),
+                    );
+                    let units = parser_units::decode(&text);
+                    if let Some(previous) =
+                        previous.filter(|&node| tree.node_type(node) == NodeType::Text)
+                    {
+                        let mut joined = tree.node_value_utf16(previous).unwrap_or_default();
+                        joined.extend(units);
+                        tree.set_text_content_utf16(previous, &joined);
+                        None
+                    } else {
+                        Some(tree.create_text_node_utf16(&units))
+                    }
+                });
+                if let Some(node) = created {
+                    self.insert_handle(parent, before, node);
+                }
+            }
+        }
+    }
+}
+fn qualified(name: &QualName) -> Vec<u16> {
+    let mut result = name.prefix.as_ref().map_or_else(Vec::new, |prefix| {
+        let mut units = parser_units::decode(prefix);
+        units.push(58);
+        units
+    });
+    result.extend(parser_units::decode(&name.local));
+    result
+}
+fn attributes(tree: &mut Tree, owner: Handle, attrs: Vec<Attribute>, missing_only: bool) {
+    for attr in attrs {
+        let namespace = parser_units::decode(&attr.name.ns);
+        let namespace = (!namespace.is_empty()).then_some(namespace.as_slice());
+        let local = parser_units::decode(&attr.name.local);
+        if !missing_only
+            || tree
+                .get_attribute_ns_units(owner, namespace, &local)
+                .is_none()
+        {
+            tree.set_attribute_ns_units(
+                owner,
+                namespace,
+                &qualified(&attr.name),
+                &parser_units::decode(&attr.value),
+            );
+        }
+    }
+}
+impl TreeSink for Sink {
+    type Handle = Rc<Node>;
+    type Output = Self;
+    type ElemName<'a> = html5ever::ExpandedName<'a>;
+    fn finish(self) -> Self {
+        unreachable!("DocumentStream drives the tokenizer directly, never TendrilSink::finish")
+    }
+    fn parse_error(&self, _msg: Cow<'static, str>) {}
+    fn get_document(&self) -> Rc<Node> {
+        self.document.clone()
+    }
+    fn elem_name<'a>(&'a self, target: &'a Rc<Node>) -> html5ever::ExpandedName<'a> {
+        target.name.as_ref().expect("element handle").expanded()
+    }
+    fn create_element(
+        &self,
+        name: QualName,
+        attrs: Vec<Attribute>,
+        _flags: ElementFlags,
+    ) -> Rc<Node> {
+        // Builder rejects template start tags before the tree builder sees them.
+        let handle = self.tree(|tree| {
+            let handle = tree.create_element_namespace_units(
+                Some(&parser_units::decode(&name.ns)),
+                &qualified(&name),
+            );
+            attributes(tree, handle, attrs, false);
+            handle
+        });
+        self.node(handle, Some(name))
+    }
+    fn create_comment(&self, text: StrTendril) -> Rc<Node> {
+        if let Some(instruction) = text.strip_prefix(unit_tokenizer::PROCESSING_INSTRUCTION) {
+            let (target, data) = instruction
+                .split_once(' ')
+                .expect("tokenizer terminates the instruction target");
+            return self.create_pi(target.into(), data.into());
+        }
+        let handle = self.tree(|tree| tree.create_comment_utf16(&parser_units::decode(&text)));
+        self.node(handle, None)
+    }
+    fn create_pi(&self, target: StrTendril, data: StrTendril) -> Rc<Node> {
+        let handle = self.tree(|tree| {
+            tree.create_processing_instruction_units(
+                &parser_units::decode(&target),
+                &parser_units::decode(&data),
+            )
+        });
+        self.node(handle, None)
+    }
+    fn append(&self, parent: &Rc<Node>, child: NodeOrText<Rc<Node>>) {
+        self.insert(parent.handle, None, child);
+    }
+    fn append_based_on_parent_node(
+        &self,
+        element: &Rc<Node>,
+        previous: &Rc<Node>,
+        child: NodeOrText<Rc<Node>>,
+    ) {
+        let parent = self.tree(|tree| tree.parent(element.handle));
+        match parent {
+            Some(parent) => self.insert(parent, Some(element.handle), child),
+            None => self.append(previous, child),
+        }
+    }
+    fn append_doctype_to_document(&self, name: StrTendril, public: StrTendril, system: StrTendril) {
+        let node = self.tree(|tree| {
+            tree.create_document_type_units(
+                &parser_units::decode(&name),
+                &parser_units::decode(&public),
+                &parser_units::decode(&system),
+            )
+        });
+        self.insert_handle(self.document.handle, None, node);
+    }
+    fn get_template_contents(&self, _target: &Rc<Node>) -> Rc<Node> {
+        unreachable!("Builder rejects every template start tag on an initially empty document")
+    }
+    fn same_node(&self, a: &Rc<Node>, b: &Rc<Node>) -> bool {
+        a.handle == b.handle
+    }
+    fn set_quirks_mode(&self, mode: QuirksMode) {
+        self.tree(|tree| {
+            let value = if mode == QuirksMode::Quirks {
+                "BackCompat"
+            } else {
+                "CSS1Compat"
+            };
+            if tree.compat_mode != value {
+                tree.compat_mode = value;
+                tree.bump_unscoped();
+            }
+        });
+    }
+    fn append_before_sibling(&self, _sibling: &Rc<Node>, _child: NodeOrText<Rc<Node>>) {
+        // html5ever 0.39 never constructs its BeforeSibling insertion variant.
+        unreachable!("tree builder never requests BeforeSibling; foster insertion uses append_based_on_parent_node")
+    }
+    fn add_attrs_if_missing(&self, target: &Rc<Node>, attrs: Vec<Attribute>) {
+        self.tree(|tree| attributes(tree, target.handle, attrs, true));
+    }
+    fn remove_from_parent(&self, target: &Rc<Node>) {
+        self.remove(target.handle);
+    }
+    fn reparent_children(&self, node: &Rc<Node>, parent: &Rc<Node>) {
+        for child in self.tree(|tree| tree.children(node.handle)) {
+            self.insert_handle(parent.handle, None, child);
+        }
+    }
+    fn is_mathml_annotation_xml_integration_point(&self, _node: &Rc<Node>) -> bool {
+        // html5ever calls this only for annotation-xml, refused by Builder's
+        // explicit hyphenated-name boundary before tree construction.
+        unreachable!("annotation-xml construction is unsupported in document streams")
+    }
+}
+struct Builder {
+    inner: TreeBuilder<Rc<Node>, Sink>,
+    scripting: bool,
+    unsupported: RefCell<Option<&'static str>>,
+}
+impl TokenSink for Builder {
+    type Handle = Rc<Node>;
+    fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
+        if let Token::TagToken(tag) = &token {
+            if tag.kind == html5ever::tokenizer::StartTag {
+                let reason = if self.scripting && tag.name.as_ref() == "script" {
+                    Some("script elements in live document streams are not supported")
+                } else if tag.name.as_ref() == "template" {
+                    Some("template contents in document streams are not supported")
+                } else if tag.name.contains('-')
+                    || tag.attrs.iter().any(|a| a.name.local.as_ref() == "is")
+                {
+                    Some("document.write custom-element construction is not supported")
+                } else {
+                    None
+                };
+                if let Some(reason) = reason {
+                    *self.unsupported.borrow_mut() = Some(reason);
+                    return TokenSinkResult::Script(self.inner.sink.document.clone());
+                }
+            }
+        }
+        self.inner.process_token(core::chrome_doctype(token), line)
+    }
+    fn end(&self) {
+        self.inner.end();
+    }
+    fn adjusted_current_node_present_but_not_in_html_namespace(&self) -> bool {
+        self.inner
+            .adjusted_current_node_present_but_not_in_html_namespace()
+    }
+}
+/// An incremental parser associated with one native tree. The embedder must pin
+/// [`Self::roots`] during collection and provide the same tree on every call.
+/// No guest callback is invoked while the parser temporarily owns the tree.
+pub struct DocumentStream {
+    tokenizer: Tokenizer<Builder>,
+    input: BufferQueue,
+    closed: bool,
+    incarnation: u64,
+}
+struct Loan<'a> {
+    destination: &'a mut Tree,
+    source: &'a RefCell<Option<Tree>>,
+}
+impl Drop for Loan<'_> {
+    fn drop(&mut self) {
+        *self.destination = self
+            .source
+            .borrow_mut()
+            .take()
+            .expect("borrowed parser tree");
+    }
+}
+impl DocumentStream {
+    /// Open a parser on an empty Document node. Existing contents are rejected
+    /// without mutation; embedders must perform their document-open lifecycle first.
+    ///
+    /// # Errors
+    /// Returns an error when the native root is not an empty document.
+    pub fn new(tree: &mut Tree, scripting: bool) -> Result<Self, &'static str> {
+        if tree.node_type_id(tree.root()) != 9 || !tree.children(tree.root()).is_empty() {
+            return Err("document stream requires an empty Document");
+        }
+        if tree.compat_mode != "CSS1Compat" {
+            tree.compat_mode = "CSS1Compat";
+            tree.bump_unscoped();
+        }
+        let incarnation = tree.document_incarnation();
+        let document = Rc::new(Node {
+            handle: tree.root(),
+            name: None,
+        });
+        let sink = Sink {
+            tree: RefCell::new(None),
+            document,
+            nodes: RefCell::new(Vec::new()),
+        };
+        let inner = TreeBuilder::new(
+            sink,
+            TreeBuilderOpts {
+                scripting_enabled: scripting,
+                ..Default::default()
+            },
+        );
+        Ok(Self {
+            tokenizer: Tokenizer::new(
+                Builder {
+                    inner,
+                    scripting,
+                    unsupported: RefCell::new(None),
+                },
+                TokenizerOpts {
+                    processing_instructions: tree.processing_instructions(),
+                    ..Default::default()
+                },
+            ),
+            input: BufferQueue::default(),
+            closed: false,
+            incarnation,
+        })
+    }
+    /// Handles still referenced by parser stacks, including detached open elements.
+    pub fn roots(&self) -> Vec<Handle> {
+        let mut nodes = self.tokenizer.sink.inner.sink.nodes.borrow_mut();
+        nodes.retain(|node| node.strong_count() != 0);
+        nodes
+            .iter()
+            .filter_map(Weak::upgrade)
+            .map(|node| node.handle)
+            .collect()
+    }
+    /// Feed another `DOMString` without reparsing or replacing earlier nodes.
+    pub fn write(&mut self, tree: &mut Tree, units: &[u16]) -> Result<(), &'static str> {
+        if tree.document_incarnation() != self.incarnation {
+            return Err("document stream owner changed");
+        }
+        if self.closed {
+            return Err("document stream is closed");
+        }
+        self.input.push_back(parser_units::encode(units).into());
+        self.drive(tree, false)
+    }
+    /// Finish pending tokens and the parser's open-element stack.
+    pub fn close(&mut self, tree: &mut Tree) -> Result<(), &'static str> {
+        if tree.document_incarnation() != self.incarnation {
+            return Err("document stream owner changed");
+        }
+        if self.closed {
+            return Ok(());
+        }
+        self.drive(tree, true)
+    }
+    fn drive(&mut self, tree: &mut Tree, close: bool) -> Result<(), &'static str> {
+        let sink = &self.tokenizer.sink.inner.sink;
+        *sink.tree.borrow_mut() = Some(std::mem::replace(tree, Tree::parse("")));
+        let _loan = Loan {
+            destination: tree,
+            source: &sink.tree,
+        };
+        while !matches!(self.tokenizer.feed(&self.input), TokenizerResult::Done) {
+            if let Some(error) = *self.tokenizer.sink.unsupported.borrow() {
+                self.closed = true;
+                return Err(error);
+            }
+        }
+        if close {
+            self.tokenizer.end();
+            self.closed = true;
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn empty() -> Tree {
+        let mut tree = Tree::parse("");
+        for node in tree.children(tree.root()) {
+            tree.remove_child(tree.root(), node);
+        }
+        tree
+    }
+    fn write(parser: &mut DocumentStream, tree: &mut Tree, text: &str) {
+        parser
+            .write(tree, &text.encode_utf16().collect::<Vec<_>>())
+            .unwrap();
+    }
+    #[test]
+    fn successive_writes_preserve_nodes_and_parser_insertion_point() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<!doctype html><main id=a>one");
+        let a = tree.query_selector("#a").unwrap();
+        let text = tree.first_child(a).unwrap();
+        write(
+            &mut parser,
+            &mut tree,
+            "<span id=b>two</span></main><p id=sp",
+        );
+        write(&mut parser, &mut tree, "lit>ok</p>");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.query_selector("#a"), Some(a));
+        assert_eq!(tree.first_child(a), Some(text));
+        assert_eq!(tree.parent(tree.query_selector("#b").unwrap()), Some(a));
+        assert_eq!(
+            tree.text_content_utf16(tree.query_selector("#split").unwrap()),
+            [111, 107]
+        );
+        assert_eq!(tree.compat_mode(), "CSS1Compat");
+    }
+    #[test]
+    fn utf16_and_crlf_survive_chunk_boundaries() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<p id=u>");
+        parser.write(&mut tree, &[0xd83d]).unwrap();
+        parser.write(&mut tree, &[0xde00, 0xd800, 13]).unwrap();
+        parser.write(&mut tree, &[10, 88]).unwrap();
+        parser.close(&mut tree).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(tree.query_selector("#u").unwrap()),
+            [0xd83d, 0xde00, 0xd800, 10, 88]
+        );
+    }
+    #[test]
+    fn detached_open_element_is_retained_and_guest_changes_survive() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<main id=a>one");
+        let a = tree.query_selector("#a").unwrap();
+        tree.remove_child(tree.parent(a).unwrap(), a);
+        tree.set_attribute(a, "data-guest", "yes");
+        assert!(parser.roots().contains(&a));
+        write(&mut parser, &mut tree, "<b>two</b>");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.get_attribute(a, "data-guest"), Some("yes"));
+        assert_eq!(
+            tree.text_content_utf16(a),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(tree.parent(a), None);
+    }
+    #[test]
+    fn rejected_script_does_not_insert_or_discard_existing_tree() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, true).unwrap();
+        write(&mut parser, &mut tree, "<p id=before>ok</p>");
+        assert!(parser
+            .write(
+                &mut tree,
+                &"<script>bad()</script><p id=after>no</p>"
+                    .encode_utf16()
+                    .collect::<Vec<_>>()
+            )
+            .is_err());
+        assert!(tree.query_selector("#before").is_some());
+        assert!(tree.query_selector("script").is_none());
+        assert!(tree.query_selector("#after").is_none());
+    }
+    #[test]
+    fn wrong_tree_and_closed_stream_cannot_reuse_handles() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<main>one");
+        let mut other = empty();
+        let before = other.version;
+        assert_eq!(
+            parser.write(&mut other, &[120]),
+            Err("document stream owner changed")
+        );
+        assert_eq!(
+            parser.close(&mut other),
+            Err("document stream owner changed")
+        );
+        assert_eq!(other.version, before);
+        parser.close(&mut tree).unwrap();
+        parser.close(&mut tree).unwrap();
+        assert_eq!(
+            parser.write(&mut tree, &[120]),
+            Err("document stream is closed")
+        );
+        assert_eq!(
+            tree.text_content_utf16(tree.root()),
+            "one".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn adoption_agency_retains_native_element_and_text_handles() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<body><b id=format><p id=moved>one");
+        let parent = tree.query_selector("#format").unwrap();
+        let moved = tree.query_selector("#moved").unwrap();
+        let text = tree.first_child(moved).unwrap();
+        write(&mut parser, &mut tree, "</b>two");
+        assert_eq!(tree.query_selector("#moved"), Some(moved));
+        assert!(tree.parent(text).is_some());
+        assert_ne!(tree.parent(moved), Some(parent));
+        parser.close(&mut tree).unwrap();
+    }
+    #[test]
+    fn constructor_rejects_existing_content_without_mutation() {
+        let mut tree = Tree::parse("<p>keep");
+        let version = tree.version;
+        let root = tree.first_child(tree.root());
+        assert!(matches!(
+            DocumentStream::new(&mut tree, false),
+            Err("document stream requires an empty Document")
+        ));
+        assert_eq!(tree.version, version);
+        assert_eq!(tree.first_child(tree.root()), root);
+    }
+    #[test]
+    fn foster_text_merges_without_replacing_prior_text() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<body>A<table id=t>B");
+        let body = tree.query_selector("body").unwrap();
+        let text = tree.first_child(body).unwrap();
+        write(&mut parser, &mut tree, "C<tr><td>x");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.first_child(body), Some(text));
+        assert_eq!(
+            tree.node_value_utf16(text).unwrap(),
+            "ABC".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(tree.parent(tree.query_selector("#t").unwrap()), Some(body));
+    }
+    #[test]
+    fn detached_table_fosters_into_previous_open_element() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<body><table id=t>");
+        let table = tree.query_selector("#t").unwrap();
+        let body = tree.parent(table).unwrap();
+        tree.remove_child(body, table);
+        write(&mut parser, &mut tree, "<b id=f>Y</b>");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.parent(tree.query_selector("#f").unwrap()), Some(body));
+        assert_eq!(tree.parent(table), None);
+    }
+    #[test]
+    fn duplicate_root_attributes_merge_only_missing_names() {
+        let mut tree = empty();
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<!doctype html><html lang=first><body class=keep><html lang=second dir=rtl><body class=drop id=merged>");
+        parser.close(&mut tree).unwrap();
+        let html = tree.query_selector("html").unwrap();
+        let body = tree.query_selector("body").unwrap();
+        assert_eq!(tree.get_attribute(html, "lang"), Some("first"));
+        assert_eq!(tree.get_attribute(html, "dir"), Some("rtl"));
+        assert_eq!(tree.get_attribute(body, "class"), Some("keep"));
+        assert_eq!(tree.get_attribute(body, "id"), Some("merged"));
+    }
+    #[test]
+    fn foreign_content_namespaces_comments_and_instructions_survive_chunks() {
+        let mut tree = empty();
+        tree.set_processing_instructions(true);
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<?a");
+        write(&mut parser, &mut tree, " x?><!--note--><svg><use id=u xlink:href='#x'/><![CDATA[A]]></svg><math><mi id=math>x</mi></math><p id=html>x</p>");
+        parser.close(&mut tree).unwrap();
+        let nodes = tree.children(tree.root());
+        assert_eq!(tree.node_type_id(nodes[0]), 7);
+        assert_eq!(tree.node_value_utf16(nodes[0]).unwrap(), vec![120]);
+        assert_eq!(tree.node_type_id(nodes[1]), 8);
+        let use_node = tree.query_selector("#u").unwrap();
+        assert_eq!(
+            tree.get_attribute_ns_units(
+                use_node,
+                Some(
+                    &"http://www.w3.org/1999/xlink"
+                        .encode_utf16()
+                        .collect::<Vec<_>>()
+                ),
+                &"href".encode_utf16().collect::<Vec<_>>()
+            ),
+            Some(vec![35, 120])
+        );
+        assert_eq!(
+            tree.text_content_utf16(tree.query_selector("#html").unwrap()),
+            vec![120]
+        );
+    }
+    #[test]
+    fn unsupported_construction_boundaries_retire_stream() {
+        for token in ["<template>", "<x-widget>", "<button is=custom>"] {
+            let mut tree = empty();
+            let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+            assert!(parser
+                .write(&mut tree, &token.encode_utf16().collect::<Vec<_>>())
+                .is_err());
+            assert_eq!(
+                parser.write(&mut tree, &[120]),
+                Err("document stream is closed")
+            );
+        }
+    }
+}

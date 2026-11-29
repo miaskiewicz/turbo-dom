@@ -37,6 +37,15 @@ fn null_record<'s>(scope: &mut v8::PinScope<'s, '_>) -> Option<v8::Local<'s, v8:
     let null = v8::null(scope);
     (object.set_prototype(scope, null.into()) == Some(true)).then_some(object)
 }
+pub(super) fn seed_url<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    url: v8::Local<'s, v8::Value>,
+) -> Option<()> {
+    let state = record(scope, document).or_else(|| null_record(scope))?;
+    put(scope, state, "nativeUrl", url)?;
+    collection_records::set(scope, document, state.into()).then_some(())
+}
 fn document<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     implementation: v8::Local<'s, v8::Object>,
@@ -210,7 +219,9 @@ fn invoke_document_prop<'s>(
             .and_then(|record| field(scope, record, "nativeContentType"))
             .or_else(|| key(scope, "text/html").map(Into::into)),
         "encoding" => key(scope, "UTF-8").map(Into::into),
-        "url" => key(scope, "about:blank").map(Into::into),
+        "url" => record(scope, receiver)
+            .and_then(|record| field(scope, record, "nativeUrl"))
+            .or_else(|| key(scope, "about:blank").map(Into::into)),
         _ => {
             let active = DOM.with(|state| {
                 state

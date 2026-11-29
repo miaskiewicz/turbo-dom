@@ -245,6 +245,7 @@ fn collect_current<R>(
         let mut state = state.borrow_mut();
         // invariant: natives run under the DomScope of an installed DOM
         let state = state.as_mut().unwrap();
+        pins.extend(state.document_stream.borrow().roots());
         let report = collect_tree(&mut state.tree, &pins, budget)?;
         sweep_scalars(state);
         Ok(report)

@@ -5757,7 +5757,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   Range.prototype.collapse=function(toStart){ if(toStart){ this.endContainer=this.startContainer; this.endOffset=this.startOffset; } else { this.startContainer=this.endContainer; this.startOffset=this.endOffset; } };
   Range.prototype.selectNode=function(n){ this.setStartBefore(n); this.setEndAfter(n); };
   Range.prototype.selectNodeContents=function(n){ this.startContainer=n; this.startOffset=0; this.endContainer=n; this.endOffset=(n.nodeType===3?(n.data||'').length:(n.childNodes?n.childNodes.length:0)); };
-  Range.prototype.cloneRange=function(){ var r=new Range(); var state=rangeRecord(r); state.startContainer=this.startContainer; state.startOffset=this.startOffset; state.endContainer=this.endContainer; state.endOffset=this.endOffset; state.document=this.document; return r; };
+  Range.prototype.cloneRange=function(){ var r=new Range(); var state=rangeRecord(r); state.startContainer=this.startContainer; state.startOffset=this.startOffset; state.endContainer=this.endContainer; state.endOffset=this.endOffset; state.document=this.document; rangeRecord(r,undefined,this,"copy");return r; };
   Range.prototype.comparePoint=function(n,o){ if(__cmp(n,o,this.startContainer,this.startOffset)<0) return -1; if(__cmp(n,o,this.endContainer,this.endOffset)>0) return 1; return 0; };
   Range.prototype.isPointInRange=function(n,o){ return this.comparePoint(n,o)===0; };
   Range.prototype.compareBoundaryPoints=function(how,other){ return __cmp(this.startContainer,this.startOffset,other.startContainer,other.startOffset); };
@@ -5984,8 +5984,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       childWin.matchMedia = __ns.makeNativeFunction(function matchMedia(query){ return __ns.matchMedia(query, childWin); }, 'matchMedia', 1);
     };
     // The child document cascades its own sheets (turbo-dom#299); a srcdoc is its markup.
-    var defineFrameDocument = function(childDoc, childWin, hostEl){
-      __ns.registerFrameRoot(childDoc.documentElement, childWin);
+    var defineFrameDocument = function(childDoc, childWin, hostEl, nativeFrame){
+      __ns.registerFrameRoot(nativeFrame ? childDoc : childDoc.documentElement, childWin);
       var srcdoc = hostEl && hostEl.getAttribute ? hostEl.getAttribute('srcdoc') : null;
       if (srcdoc != null) loadFrameMarkup(childDoc, String(srcdoc));
     };
@@ -6023,14 +6023,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     __ns.makeFrameRealm = function(hostEl, parentWin, createWindow){
       parentWin = parentWin || g;
       if (hostEl && hostEl.__realm) return hostEl.__realm;
-      var childDoc = makeChildDocument();
+      var nativeFrame = typeof createWindow !== 'function' && typeof __ns.createNativeFrame === 'function';
+      var createdNativeFrame = nativeFrame;
+      var childWin = nativeFrame ? __ns.createNativeFrame(hostEl) : typeof createWindow === 'function' ? createWindow() : {};
+      nativeFrame = nativeFrame || (typeof __ns.isNativeFrameDocument === 'function' && __ns.isNativeFrameDocument(childWin.document));
+      var childDoc = nativeFrame ? childWin.document : makeChildDocument();
       var srcAttr = frameSrcOf(hostEl);
       var childOrigin = originOf(srcAttr);
       var parentOrigin = frameParentOrigin(parentWin);
       var wl = {}; // the child window's own event listeners
-      var childWin, parentView;
-      childWin = typeof createWindow === 'function' ? createWindow() : {};
-      Object.assign(childWin, {
+      var parentView;
+      var frameMembers = {
         document: childDoc, closed: false, name: (hostEl && hostEl.name) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
@@ -6056,12 +6059,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           var ports = Array.isArray(transfer)?transfer:(transfer&&transfer.length?Array.prototype.slice.call(transfer):[]);
           deliver(childWin, mkMsgEvent(msg, parentOrigin, parentView, ports));
         },
-      });
+      };
+      if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
+      if(nativeFrame){
+        for(var key of ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'])delete frameMembers[key];
+      }
+      Object.assign(childWin,frameMembers);
+      // Keep the established cross-document cascade and live media-list bridge
+      // for standalone frames. Supplied native windows retain their host services.
+      if(createdNativeFrame){childWin.getComputedStyle=g.getComputedStyle;childWin.MediaQueryList=g.MediaQueryList;childWin.MediaQueryListEvent=g.MediaQueryListEvent;}
       defineFrameViewport(childWin, hostEl, parentWin);
-      defineFrameMedia(childWin);
-      defineFrameDocument(childDoc, childWin, hostEl);
+      if(!nativeFrame||createdNativeFrame)defineFrameMedia(childWin);
+      defineFrameDocument(childDoc, childWin, hostEl, nativeFrame);
       childWin.window = childWin; childWin.self = childWin; childWin.globalThis = childWin;
-      childDoc.defaultView = childWin;
+      if(!nativeFrame)childDoc.defaultView = childWin;
       // parentView: what the child holds to reach the parent (child.parent / child.top /
       // the e.source it replies through). child → parent: fire the PARENT's listeners;
       // source is the iframe's own contentWindow so the parent can match + reply.
@@ -6584,6 +6595,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.keys(elementOperations).forEach(function(name){var delegate=elementOperations[name],check=__ns.domAccessor('nodeType',false,'Element');Object.defineProperty(elementProto,name,{value:__ns.makeNativeFunction(function(){check.call(this);if(arguments.length<delegate.length)throw new TypeError(name+' requires '+delegate.length+' arguments');return delegate.apply(this,arguments);},name,delegate.length),writable:true,enumerable:true,configurable:true});});
     // GlobalEventHandlers: HTMLElement, SVGElement and MathMLElement each brand-check (turbo-dom#87).
     var eventHandlers=new WeakMap(),handlerAdd=g.EventTarget.prototype.addEventListener,handlerRemove=g.EventTarget.prototype.removeEventListener;
+    var streamKeys=Object.keys,streamWeakDelete=WeakMap.prototype.delete;
+    __ns.clearDocumentStreamEvents=function(document,nodes){
+      for(var i=0;i<nodes.length;i++)$call(streamWeakDelete,eventHandlers,nodes[i]);
+      if(document===d){
+        if(__ns.clearStreamWindowListeners)__ns.clearStreamWindowListeners();
+        $call(streamWeakDelete,eventHandlers,g);
+        var registry=__ns.winListeners;
+        if(registry){var keys=streamKeys(registry);for(var j=0;j<keys.length;j++)delete registry[keys[j]];}
+      }
+    };
     var handlerNames='abort animationcancel animationend animationiteration animationstart auxclick beforeinput beforematch beforetoggle beforexrselect blur cancel canplay canplaythrough change click close command contentvisibilityautostatechange contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter dragleave dragover dragstart drop durationchange emptied ended error focus formdata gotpointercapture input invalid keydown keypress keyup load loadeddata loadedmetadata loadstart lostpointercapture mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup mousewheel paste pause play playing pointercancel pointerdown pointerenter pointerleave pointermove pointerout pointerover pointerrawupdate pointerup progress ratechange reset resize scroll scrollend scrollsnapchange scrollsnapchanging securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled submit suspend timeupdate toggle transitioncancel transitionend transitionrun transitionstart volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel'.split(' ');
     [['HTMLElement',htmlProto],['SVGElement',prototypes.SVGElement],['MathMLElement',prototypes.MathMLElement]].forEach(function(owner){var checkHandlerReceiver=__ns.domAccessor('nodeType',false,owner[0]);
     handlerNames.forEach(function(type){

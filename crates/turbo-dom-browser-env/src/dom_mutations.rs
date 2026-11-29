@@ -655,6 +655,18 @@ fn insert_inputs_mode<'s>(
     // invariant: an installed DOM tree is in scope
     let root = with_tree(|tree| tree.root()).unwrap();
     let document = wrap(scope, root);
+    for input in &planned {
+        if let Prepared::Node(node) = input {
+            if dom_id_of(scope, node.object) != owner {
+                let _source = DomScope::for_object(scope, node.object);
+                let handle = handle_of(scope, node.object).expect("validated native node");
+                if let Err(error) = document_stream::check_adoption(handle) {
+                    throw_dom_error(scope, "NotSupportedError", error);
+                    return false;
+                }
+            }
+        }
+    }
     for input in &prepared {
         if let Prepared::Node(node) = input {
             if node.kind == 11 {
@@ -668,7 +680,12 @@ fn insert_inputs_mode<'s>(
         if let Prepared::Node(node) = input {
             if dom_id_of(scope, node.object) != owner {
                 if let Err(error) = document_basics::adopt(scope, document, node.object) {
-                    throw_dom_error(scope, "HierarchyRequestError", error);
+                    let name = if error == document_stream::ADOPTION_UNSUPPORTED {
+                        "NotSupportedError"
+                    } else {
+                        "HierarchyRequestError"
+                    };
+                    throw_dom_error(scope, name, error);
                     return false;
                 }
             }

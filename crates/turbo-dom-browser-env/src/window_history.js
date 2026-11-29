@@ -19,6 +19,8 @@
   function update(url){
     for(let i=0;i<keys.length;i++)location[keys[i]]=url[keys[i]];
   }
+  // Used only while a standalone native iframe realm is being initialized.
+  ns.seedFrameLocation=function(url){update(url);entries=[{url:url.href,state:null}];index=0;activeState=null;};
   function change(receiver,state,unused,url,count,push){
     check(receiver);
     if(count<2)throw new TypeErrorValue('History requires 2 arguments');

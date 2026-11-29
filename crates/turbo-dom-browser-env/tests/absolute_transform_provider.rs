@@ -289,10 +289,13 @@ fn lifecycle_discovery_keeps_child_media_and_document_receiver_ownership() {
             .to_rust_string_lossy(scope),
             "narrow"
         );
-        assert!(eval(scope,"(()=>{try{Document.prototype.getAnimations.call(child);return false}catch(error){return error instanceof TypeError}})()").is_true());
+        // The standalone frame now owns a genuine native Document. Borrowed
+        // Document methods admit it and retain the child's effect target.
+        assert!(eval(scope,"(()=>{const effects=Document.prototype.getAnimations.call(child);return effects.length===1&&effects[0].effect.target===childElement})()").is_true());
+        assert!(eval(scope,"(()=>{try{Document.prototype.getAnimations.call({});return false}catch(error){return error instanceof TypeError}})()").is_true());
         assert_eq!(
             eval(scope, "childElement.getAnimations().length").integer_value(scope),
-            Some(0)
+            Some(1)
         );
         eval(scope, "frame.width='600'");
         browser_env::run_engine_script(scope,"globalThis.childLifecycleName=__tsNs.computedStyleValue(__tsNs.refreshCssLifecycleInputs(childElement,__tsNs.createCssEffectInputBatch(true)),'animation-name')").unwrap();

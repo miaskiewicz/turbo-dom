@@ -41,7 +41,11 @@
   // back into the frame selection (Range::UpdateSelectionIfAddedToSelection).
   // The hook is installed privately by the selection module through the returned updater.
   let selectionSync = null;
-  const sync = state => { if (selectionSync !== null) selectionSync(state); };
+  const parserChange = (state, change) => record(state, undefined, undefined, change);
+  const sync = (state, change) => {
+    if (change) parserChange(state, change);
+    if (selectionSync !== null) selectionSync(state);
+  };
   const required = (args, count) => {
     if (args.length < count) throw new TypeErrorClass("Insufficient Range arguments");
   };
@@ -154,6 +158,7 @@
   }
   function boundary(state, node, offset, start) {
     validate(node, offset);
+    record(state); // Argument conversion may have mutated an anchored boundary.
     if (start) {
       if (root(node) !== root(state.endContainer) ||
           compare(node, offset, state.endContainer, state.endOffset) > 0) {
@@ -167,13 +172,15 @@
       }
       state.endContainer = node; state.endOffset = offset;
     }
+    parserChange(state, start ? 'startOffset' : 'endOffset');
     state.document = type(node) === 9 ? node : owner(node);
   }
   const collapsed = state => state.startContainer === state.endContainer &&
     state.startOffset === state.endOffset;
-  function collapseAt(state, node, offset) {
+  function collapseAt(state, node, offset, change = 'both') {
     state.startContainer = state.endContainer = node;
     state.startOffset = state.endOffset = offset;
+    parserChange(state, change);
   }
   function collapsePoint(state) {
     let node = state.startContainer;
@@ -246,9 +253,10 @@
     const shared = common(state.startContainer, state.endContainer);
     const highest = node => { if (node === shared) return null; while (parent(node) !== shared) node = parent(node); return node; };
     const start = highest(state.startContainer), end = highest(state.endContainer);
-    if (start) { state.startContainer = shared; state.startOffset = index(start) + 1; sync(state); }
-    else if (end) { state.startContainer = shared; state.startOffset = index(end); sync(state); }
+    if (start) { state.startContainer = shared; state.startOffset = index(start) + 1; sync(state, "startOffset"); }
+    else if (end) { state.startContainer = shared; state.startOffset = index(end); sync(state, "startOffset"); }
     state.endContainer = state.startContainer; state.endOffset = state.startOffset;
+    parserChange(state, 'endOffset');
   }
   function contents(state, mode) {
     const document = type(state.startContainer) === 9 ? state.startContainer : owner(state.startContainer),
@@ -284,7 +292,7 @@
     if (oldParent) apply(remove, oldParent, [node]);
     const offset = reference ? index(reference) : length(container);
     apply(insert, container, [node, reference]);
-    if (wasCollapsed) { state.endContainer = container; state.endOffset = offset + count; }
+    if (wasCollapsed) { state.endContainer = container; state.endOffset = offset + count; parserChange(state, 'endOffset'); }
   }
   function insertionBaseInvalid(containerKind, kind) {
     return (containerKind !== 1 && containerKind !== 9 && containerKind !== 11) ||
@@ -344,7 +352,7 @@
   method("setEndBefore", 1, function (node) { required(arguments, 1); around(this, node, false, false); });
   method("setEndAfter", 1, function (node) { required(arguments, 1); around(this, node, true, false); });
   method("collapse", 0, function (start = false) {
-    collapseAt(this, start ? this.startContainer : this.endContainer, start ? this.startOffset : this.endOffset);
+    collapseAt(this, start ? this.startContainer : this.endContainer, start ? this.startOffset : this.endOffset, start ? 'collapseStart' : 'collapseEnd');
     sync(this);
   });
   function select(state, node) {
@@ -352,12 +360,13 @@
     if (!container) fail("InvalidNodeTypeError");
     state.startContainer = state.endContainer = container;
     state.startOffset = index(node); state.endOffset = state.startOffset + 1;
+    parserChange(state, 'both');
   }
   method("selectNode", 1, function (node) { required(arguments, 1); select(this, node); sync(this); });
   method("selectNodeContents", 1, function (node) {
     required(arguments, 1); type(node); validate(node, 0);
     this.startContainer = this.endContainer = node; this.startOffset = 0; this.endOffset = length(node);
-    sync(this);
+    sync(this, 'both');
   });
   method("compareBoundaryPoints", 2, function (how, other) {
     required(arguments, 2); how = (+how) & 65535; other = record(other);

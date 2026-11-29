@@ -90,6 +90,35 @@ pub(super) fn report_dispatch(scope: &mut v8::PinScope, nodes: &[Handle], ty: &s
         }
     }
 }
+/// document.open erases handlers without removing their authored attributes.
+pub(super) fn erase_for_document_open(nodes: &[Handle]) {
+    let sources = with_tree(|tree| {
+        nodes
+            .iter()
+            .flat_map(|&node| {
+                tree.attributes(node)
+                    .into_iter()
+                    .filter(|(name, _)| name.starts_with("on"))
+                    .map(move |(name, _)| {
+                        (
+                            (node, name.to_owned()),
+                            tree.get_attribute_utf16(node, &name),
+                        )
+                    })
+            })
+            .collect::<Vec<_>>()
+    })
+    .unwrap_or_default();
+    DOM.with(|dom| {
+        if let Some(dom) = dom.borrow_mut().as_mut() {
+            for (key, value) in sources {
+                dom.event_handlers.errors.remove(&key);
+                dom.event_handlers.compiled.insert(key.clone());
+                dom.event_handlers.sources.insert(key, value);
+            }
+        }
+    });
+}
 pub(super) fn changed(scope: &mut v8::PinScope, node: Handle, name: &str) {
     if !name.starts_with("on") {
         return;

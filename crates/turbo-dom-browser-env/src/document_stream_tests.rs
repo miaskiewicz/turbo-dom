@@ -1,0 +1,513 @@
+use super::*;
+#[test]
+fn created_document_has_genuine_stream_methods() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let source=v8::String::new(scope,"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');return ['open','write','writeln','close'].map(k=>typeof d[k]);})())").unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(actual, r#"["function","function","function","function"]"#);
+    reset();
+}
+#[test]
+fn created_and_iframe_streams_match_chrome() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    eprintln!("V8 runtime: {}", v8::V8::get_version());
+    v8::tc_scope!(let scope,scope);
+    let source = v8::String::new(scope, include_str!("document_stream_probe.js")).unwrap();
+    let actual = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    let actual = v8::json::stringify(scope, actual)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("document_stream_chrome158.json")).unwrap();
+    let jsdom: serde_json::Value =
+        serde_json::from_str(include_str!("document_stream_jsdom.json")).unwrap();
+    assert_eq!(jsdom["probeSha256"], expected["probeSha256"]);
+    use sha2::Digest;
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("document_stream_probe.js"))
+        ),
+        expected["probeSha256"].as_str().unwrap()
+    );
+    for key in [
+        "created",
+        "iframe",
+        "convert",
+        "units",
+        "shadow",
+        "ranges",
+        "instructions",
+        "reparent",
+        "appendBoundaries",
+        "rangeLifecycle",
+        "rangeOldContainer",
+        "selectedRangeSetter",
+        "frameAnimations",
+        "openArguments",
+    ] {
+        assert_eq!(
+            actual[key], expected["result"][key],
+            "{key}\nfull actual {actual}"
+        );
+    }
+    for key in ["receiver", "xml", "symbol", "animationReceiver"] {
+        assert_eq!(
+            actual[key]["error"], expected["result"][key]["error"],
+            "{key}"
+        );
+    }
+    reset();
+}
+fn evaluate(scope: &mut v8::PinScope, source: &str) -> String {
+    v8::tc_scope!(let scope,scope);
+    let source = v8::String::new(scope, source).unwrap();
+    v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        })
+        .to_rust_string_lossy(scope)
+}
+fn run(source: &str) -> String {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let result = evaluate(scope, source);
+    reset();
+    result
+}
+#[test]
+fn stream_capabilities_fail_before_unsupported_element_insertion() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+      const f=document.createElement('iframe');document.body.append(f);const d=f.contentDocument;
+      const rows=[];
+      for(const input of ['<script>globalThis.leak=1</script>','<script type="application/json">{}</script>','<x-example>','<p is="x-example">','<template><b>']){
+        d.open();d.write('<p id=before>ok</p>');let error;try{d.write(input)}catch(e){error=e.name};rows.push([error,d.body.innerHTML]);d.close();
+      }
+      const inert=document.implementation.createHTMLDocument('');inert.open();inert.write('<script>globalThis.leak=2</script><p>ok</p>');inert.close();
+      rows.push([typeof f.contentWindow.leak,typeof globalThis.leak,inert.querySelector('script').textContent]);return rows;
+    })())"#),
+        r#"[["NotSupportedError","<p id=\"before\">ok</p>"],["NotSupportedError","<p id=\"before\">ok</p>"],["NotSupportedError","<p id=\"before\">ok</p>"],["NotSupportedError","<p id=\"before\">ok</p>"],["NotSupportedError","<p id=\"before\">ok</p>"],["undefined","undefined","globalThis.leak=2"]]"#
+    );
+}
+#[test]
+fn closing_reentrant_open_preserves_the_new_stream() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');d.open();d.write('<p>old');const seen=[];d.addEventListener('readystatechange',()=>{seen.push(d.readyState);if(d.readyState==='interactive'){d.open();d.write('<p>new');}});d.close();const result=[seen,d.readyState,d.body.textContent];d.close();result.push(d.readyState);return result;})())"#
+        ),
+        r#"[["interactive"],"loading","new","complete"]"#
+    );
+}
+#[test]
+fn untouched_and_host_readiness_are_preserved() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const initial=document.readyState;let state='loading';Object.defineProperty(document,'readyState',{configurable:true,get(){return state}});const loading=document.readyState;state='interactive';const interactive=document.readyState;const d=document.implementation.createHTMLDocument('');d.open();d.write('<p>x');return [initial,loading,interactive,document.readyState,d.readyState];})())"#
+        ),
+        r#"["complete","loading","interactive","interactive","loading"]"#
+    );
+}
+#[test]
+fn parser_mutations_update_observers_and_live_collections() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');d.open();const list=d.getElementsByTagName('p'),observer=new MutationObserver(()=>{});observer.observe(d,{childList:true,subtree:true,characterData:true});d.write('<p id=a>one');const first=d.getElementById('a');const count=list.length;d.write('two</p><p id=b>three');d.close();const records=observer.takeRecords();return [count,list.length,first===list[0],first.textContent,records.some(r=>r.type==='childList'),records.some(r=>r.type==='characterData')];})())"#
+        ),
+        r#"[1,2,true,"onetwo",true,true]"#
+    );
+}
+#[test]
+fn retained_frame_document_and_borrowed_methods_keep_native_ownership() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow,d=frame.contentDocument,open=Document.prototype.open,write=Document.prototype.write;frame.remove();open.call(d);write.call(d,'<p id=a>child');d.close();return [d.defaultView===w,d instanceof w.Document,d.open===w.Document.prototype.open,d.open!==Document.prototype.open,d.getElementById('a').ownerDocument===d,document.getElementById('a')===null];})())"#
+        ),
+        r#"[true,true,true,true,true,true]"#
+    );
+}
+#[test]
+fn trusted_html_keeps_brand_and_mixed_input_enforces_policy_once() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = v8::String::new(
+        scope,
+        "(op,...args)=>{if(op==='sink'){sinkCalls.push(args);return false;}return true;}",
+    )
+    .unwrap();
+    let callback = v8::Script::compile(scope, code, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    trusted_types::install_policy(
+        scope,
+        v8::Local::<v8::Function>::try_from(callback).unwrap(),
+    )
+    .unwrap();
+    let result = evaluate(
+        scope,
+        r#"JSON.stringify((()=>{globalThis.sinkCalls=[];const d=document.implementation.createHTMLDocument(''),p=trustedTypes.createPolicy('stream',{createHTML:s=>s}),a=p.createHTML('<p>A'),b=p.createHTML('B</p>');Object.defineProperty(a,'toString',{value(){throw Error('untrusted coercion')}});d.open();d.writeln(a,b);const before=d.body.innerHTML;let error;try{d.write(a,'plain')}catch(e){error=e.name};return [before,error,d.body.innerHTML,sinkCalls];})())"#,
+    );
+    assert_eq!(
+        result,
+        r#"["<p>AB</p>\n","TypeError","<p>AB</p>\n",[["TrustedHTML","Document write","<p>Aplain"]]]"#
+    );
+    reset();
+}
+#[test]
+fn frame_document_style_owner_survives_open_and_srcdoc() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const f=document.createElement('iframe');f.style.width='240px';f.srcdoc='<p id=old>old</p>';document.body.append(f);const w=f.contentWindow,d=f.contentDocument,old=d.getElementById('old');d.open();d.write('<style>p{color:blue}@media(max-width:250px){p{color:red}}</style><p id=new>new');d.close();const n=d.getElementById('new');return [!!old,w.innerWidth,n.ownerDocument===d,getComputedStyle(n).color,w.getComputedStyle(n).color];})())"#
+        ),
+        r#"[true,240,true,"rgb(255, 0, 0)","rgb(255, 0, 0)"]"#
+    );
+}
+#[test]
+fn host_replacement_retires_open_parser_without_changing_owner() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    evaluate(scope,"globalThis.hostState='loading';Object.defineProperty(document,'readyState',{get(){return hostState},configurable:true});'ok'");
+    let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+    let root = with_tree(Tree::root).unwrap();
+    let document = wrap(scope, root);
+    document_stream::register_readiness(scope, document).unwrap();
+    evaluate(scope,"document.open();document.write('<main id=old>old');globalThis.old=document.getElementById('old');if(document.readyState!=='loading')throw Error('stream phase');document.close();if(document.readyState!=='complete')throw Error('closed phase');document.open();'ok'");
+    crate_surface::replace_document_content(
+        scope,
+        document,
+        &"<p id=new>new</p>".encode_utf16().collect::<Vec<_>>(),
+    )
+    .unwrap();
+    assert_eq!(evaluate(scope,"document.close();JSON.stringify([old.ownerDocument===document,old.isConnected,document.readyState,document.getElementById('new').textContent])"),r#"[true,false,"loading","new"]"#);
+    reset();
+}
+#[test]
+fn paused_parser_pins_detached_native_nodes_across_storage_collection() {
+    tests::init_v8();
+    let mut isolate = tests::new_isolate();
+    let (context, owner, open_node) = {
+        v8::scope!(let scope,&mut isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><body></body>");
+        evaluate(scope,"globalThis.streamDoc=document.implementation.createHTMLDocument('');streamDoc.open();streamDoc.write('<main id=detached>one');streamDoc.body.firstChild.remove();'ok'");
+        let key = v8::String::new(scope, "streamDoc").unwrap();
+        let doc = context.global(scope).get(scope, key.into()).unwrap();
+        let doc = v8::Local::<v8::Object>::try_from(doc).unwrap();
+        let owner = dom_id_of(scope, doc);
+        let _owner = DomScope::enter(owner);
+        let node = DOM.with(|dom| {
+            dom.borrow()
+                .as_ref()
+                .unwrap()
+                .document_stream
+                .borrow()
+                .roots()
+                .into_iter()
+                .find(|&node| {
+                    with_tree(|tree| tree.get_attribute(node, "id") == Some("detached")).unwrap()
+                })
+                .unwrap()
+        });
+        (v8::Global::new(scope, context), owner, node)
+    };
+    for _ in 0..3 {
+        isolate.low_memory_notification();
+    }
+    {
+        v8::scope!(let scope,&mut isolate);
+        let context = v8::Local::new(scope, &context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let budget = turbo_dom_parser::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        };
+        storage_ownership::collect_native_storage(scope, budget, 32).unwrap();
+        evaluate(
+            scope,
+            "streamDoc.write('<b>two</b>');streamDoc.close();'ok'",
+        );
+        let _owner = DomScope::enter(owner);
+        assert_eq!(
+            with_tree(|tree| tree.text_content_utf16(open_node)).unwrap(),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(with_tree(|tree| tree.parent(open_node)), Some(None));
+    }
+    reset();
+}
+#[test]
+#[cfg(feature = "host-internals")]
+fn installed_nested_context_uses_the_same_guest_stream() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let template = auxiliary_window_proxy::template(scope);
+    let parent = v8::Context::new(
+        scope,
+        v8::ContextOptions {
+            global_template: Some(template),
+            ..Default::default()
+        },
+    );
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    assert!(auxiliary_contexts::install(
+        scope,
+        parent,
+        "https://stream.test/",
+        None
+    ));
+    let child = auxiliary_window_proxy::create_context(scope, None);
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, "<!doctype html><body>old</body>");
+    }
+    assert!(auxiliary_contexts::install_nested(
+        scope,
+        child,
+        parent,
+        "https://stream.test/frame",
+        &[],
+        None
+    ));
+    let key = v8::String::new(scope, "managedChild").unwrap();
+    let global = child.global(scope);
+    parent.global(scope).set(scope, key.into(), global.into());
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const d=managedChild.document;const old=d.body;Document.prototype.open.call(d);Document.prototype.write.call(d,'<p id=a>one');const a=d.getElementById('a');d.write('two</p>');d.close();return [d.defaultView===managedChild,old.ownerDocument===d,old.isConnected,a.ownerDocument===d,a.textContent,d.readyState,document.body.textContent];})())"#
+        ),
+        r#"[true,true,false,true,"onetwo","complete","parent"]"#
+    );
+    reset();
+}
+
+#[test]
+fn author_readiness_overrides_remain_authoritative() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{Object.defineProperty(document,'readyState',{value:'sentinel',configurable:false});document.open();document.write('<p>new');document.close();return [document.readyState,document.body.textContent];})())"#
+        ),
+        r#"["sentinel","new"]"#
+    );
+}
+
+#[test]
+fn unsupported_same_write_prefix_is_published() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const f=document.createElement('iframe');document.body.append(f);const d=f.contentDocument;d.open();const observer=new MutationObserver(()=>{});observer.observe(d,{childList:true,subtree:true});let error;try{d.write('<input type=checkbox checked id=a><script>throw 1</script>')}catch(e){error=e.name}return [error,d.getElementById('a').checked,observer.takeRecords().length>0,d.querySelector('script')===null];})())"#
+        ),
+        r#"["NotSupportedError",true,true,true]"#
+    );
+}
+#[test]
+fn parser_owned_cross_document_adoption_fails_before_mutation() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument(''),other=document.implementation.createHTMLDocument('');d.open();d.write('<main id=a>one');const a=d.getElementById('a');let error;try{other.adoptNode(a)}catch(e){error=e.name}const unchanged=a.ownerDocument===d&&a.parentNode===d.body;d.write('<b>two</b>');d.close();other.adoptNode(a);other.body.append(a);return [error,unchanged,a.textContent,a.ownerDocument===other];})())"#
+        ),
+        r#"["NotSupportedError",true,"onetwo",true]"#
+    );
+}
+#[test]
+fn open_listener_cleanup_does_not_invoke_author_array_iterator() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{let calls=0,hits=0;window.addEventListener('click',()=>hits++);const original=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,get(){calls++;throw Error('author iterator')}});try{document.open()}finally{Object.defineProperty(Array.prototype,Symbol.iterator,original)}window.dispatchEvent(new Event('click'));return [calls,hits];})())"#
+        ),
+        "[0,0]"
+    );
+}
+#[test]
+fn standalone_frame_preserves_host_timer_bridge() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const queue=[];globalThis.setTimeout=fn=>queue.push(fn);globalThis.clearTimeout=()=>{};const f=document.createElement('iframe');document.body.append(f);let called=0;f.contentWindow.setTimeout(()=>called++);while(queue.length)queue.shift()();return [typeof f.contentWindow.clearTimeout,called];})())"#
+        ),
+        r#"["function",1]"#
+    );
+}
+
+#[test]
+fn close_mutation_consumer_cannot_discard_a_reentrant_stream() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    evaluate(
+        scope,
+        "document.open();document.write('<p>old<!--pending');'ok'",
+    );
+    let callback=v8::String::new(scope,"(()=>{let once=false;return ()=>{if(!once){once=true;document.open();document.write('<p>new');}}})()").unwrap();
+    let callback = v8::Script::compile(scope, callback, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+    let root = with_tree(Tree::root).unwrap();
+    let doc = wrap(scope, root);
+    assert!(mutation_observers::install_mutation_consumer(
+        scope,
+        doc,
+        v8::Local::<v8::Function>::try_from(callback).unwrap()
+    ));
+    assert_eq!(
+        evaluate(
+            scope,
+            "document.close();JSON.stringify([document.readyState,document.body.textContent])"
+        ),
+        r#"["loading","new"]"#
+    );
+    assert_eq!(
+        evaluate(
+            scope,
+            "document.write('tail');document.close();document.body.textContent"
+        ),
+        "newtail"
+    );
+    reset();
+}
+#[test]
+fn registered_readiness_checks_descriptors_without_author_accessors() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>keep</body>");
+    evaluate(scope,"globalThis.calls=0;Object.defineProperty(document,'readyState',{get(){calls++;return 'host'},configurable:false});'ok'");
+    let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+    let root = with_tree(Tree::root).unwrap();
+    let doc = wrap(scope, root);
+    assert!(document_stream::register_readiness(scope, doc).is_err());
+    assert_eq!(
+        evaluate(scope, "JSON.stringify([calls,document.body.textContent])"),
+        r#"[0,"keep"]"#
+    );
+    reset();
+}
+#[test]
+fn injected_native_frame_window_keeps_its_genuine_document() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_independent_html(scope, "<!doctype html><body>parent</body>");
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, "<!doctype html><body>original</body>");
+    }
+    let ns = crate_surface::engine_namespace(scope).unwrap();
+    let name = v8::String::new(scope, "testNS").unwrap();
+    parent.global(scope).set(scope, name.into(), ns.into());
+    let name = v8::String::new(scope, "suppliedWindow").unwrap();
+    let value = child.global(scope);
+    parent.global(scope).set(scope, name.into(), value.into());
+    assert_eq!(
+        evaluate(
+            scope,
+            r#"JSON.stringify((()=>{const frame=document.createElement('iframe'),original=suppliedWindow.document;const style=suppliedWindow.getComputedStyle,media=suppliedWindow.matchMedia,list=suppliedWindow.MediaQueryList;const w=testNS.makeFrameRealm(frame,window,()=>suppliedWindow);w.document.open();w.document.write('<p>new');w.document.close();return [w===suppliedWindow,w.document===original,w.document.defaultView===w,w.document.body.ownerDocument===original,w.document.body.textContent,document.body.textContent,w.getComputedStyle===style,w.matchMedia===media,w.MediaQueryList===list];})())"#
+        ),
+        r#"[true,true,true,true,"new","parent",true,true,true]"#
+    );
+    reset();
+}
+
+#[test]
+fn adoption_checks_parser_references_inside_the_entire_subtree() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument(''),other=document.implementation.createHTMLDocument('');d.open();d.write('<main><b>one');const body=d.body;let error;try{other.adoptNode(body)}catch(e){error=e.name}d.adoptNode(body);d.write('two');const same=body.ownerDocument===d;d.close();other.adoptNode(body);return [error,same,body.textContent,body.ownerDocument===other];})())"#
+        ),
+        r#"["NotSupportedError",true,"onetwo",true]"#
+    );
+}
+#[test]
+fn conversion_reentry_finishes_before_the_parser_borrows_its_tree() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument('');d.open();d.write({toString(){d.open();d.write('<p>inner');return 'outer</p>'}});d.close();let message;try{d.write({toString(){throw new Error('sentinel')}})}catch(e){message=e.message}return [d.body.textContent,message];})())"#
+        ),
+        r#"["innerouter","sentinel"]"#
+    );
+}
+
+#[test]
+fn implicit_adoption_fails_but_clone_and_import_remain_available() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const d=document.implementation.createHTMLDocument(''),other=document.implementation.createHTMLDocument('');d.open();d.write('<main id=a>one');const a=d.getElementById('a');let error;try{other.body.append(a)}catch(e){error=e.name}const copy=other.importNode(a,true),clone=a.cloneNode(true);const owner=a.ownerDocument===d&&a.parentNode===d.body;d.write('two');d.close();return [error,owner,copy.textContent,clone.textContent,a.textContent];})())"#
+        ),
+        r#"["NotSupportedError",true,"one","one","onetwo"]"#
+    );
+}
+#[test]
+fn untouched_ready_state_does_not_read_inherited_descriptor_fields() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{let calls=0;Object.defineProperty(Object.prototype,'get',{configurable:true,get(){calls++;throw Error('descriptor get')}});let state;try{state=document.readyState}finally{delete Object.prototype.get}return [state,calls];})())"#
+        ),
+        r#"["complete",0]"#
+    );
+}
+
+#[test]
+fn standalone_frame_urls_are_seeded_without_navigating_supplied_windows() {
+    assert_eq!(
+        run(
+            r#"JSON.stringify((()=>{const a=document.createElement('iframe'),b=document.createElement('iframe');b.src='https://example.test/';document.body.append(a,b);return [a.contentWindow.location.href,b.contentWindow.location.href,b.contentWindow.location.origin,a.contentDocument.URL,b.contentDocument.URL];})())"#
+        ),
+        r#"["about:blank","https://example.test/","https://example.test","about:blank","https://example.test/"]"#
+    );
+}

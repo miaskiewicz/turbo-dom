@@ -256,6 +256,9 @@ pub fn adopt<'s>(
         if with_tree(|tree| tree.is_shadow_root(source_handle)).unwrap_or(false) {
             return Err(SHADOW_ROOT_ADOPTED);
         }
+        if source_id != target_id {
+            document_stream::check_adoption(source_handle)?;
+        }
         html_popover::attribute_node_change(scope, source_handle, None);
         with_tree_mut(|tree| capture(tree, source_handle)).ok_or("Node tree unavailable")??
     };
@@ -820,6 +823,9 @@ pub fn dispatch<'s>(
             match adopt(scope, node, source) {
                 Ok(node) => rv.set(node.into()),
                 // DOM adopt: a shadow root is a HierarchyRequestError (turbo-dom#137).
+                Err(error @ document_stream::ADOPTION_UNSUPPORTED) => {
+                    throw_dom_error(scope, "NotSupportedError", error)
+                }
                 Err(error @ SHADOW_ROOT_ADOPTED) => {
                     throw_dom_error(scope, "HierarchyRequestError", error)
                 }

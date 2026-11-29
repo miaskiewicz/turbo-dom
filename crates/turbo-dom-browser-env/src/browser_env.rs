@@ -156,6 +156,8 @@ pub use document_legacy::{
     set_document_domain_sandboxed, set_document_last_modified, set_document_origin_keyed,
     share_document_domain,
 };
+#[path = "document_stream.rs"]
+mod document_stream;
 #[path = "dom_implementation.rs"]
 mod dom_implementation;
 pub use dom_implementation::set_initializer as set_inert_document_initializer;
@@ -552,6 +554,7 @@ struct DomState {
     activation: user_activation_gates::State,
     view_transitions: view_transitions::State,
     input_members: input_members::State,
+    document_stream: std::rc::Rc<RefCell<document_stream::State>>,
     browsing_context: bool,
     ownership: Option<dom_ownership::Graph>,
     ownership_dirty: bool,
@@ -1014,6 +1017,7 @@ fn parse_html_tree_with<'s>(
             activation: Default::default(),
             view_transitions: Default::default(),
             input_members: Default::default(),
+            document_stream: Default::default(),
             browsing_context: false,
             ownership: None,
             ownership_dirty: true,
@@ -7682,6 +7686,24 @@ fn native_range_record(
             .get_private(scope, key)
             .filter(|value| value.is_object())
         {
+            if let Ok(record) = v8::Local::<v8::Object>::try_from(record) {
+                let operation = args
+                    .get(3)
+                    .is_string()
+                    .then(|| args.get(3).to_rust_string_lossy(scope));
+                if operation.as_deref() == Some("copy") {
+                    if let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(2)) {
+                        if let Some(source) = source
+                            .get_private(scope, key)
+                            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                        {
+                            range_live::clone_parser_record(scope, source, record);
+                        }
+                    }
+                } else {
+                    range_live::read_parser_record(scope, record, operation.as_deref());
+                }
+            }
             rv.set(record);
             return;
         }
@@ -9568,6 +9590,7 @@ fn window_dom_state(
         activation: Default::default(),
         view_transitions: Default::default(),
         input_members: Default::default(),
+        document_stream: Default::default(),
         browsing_context: true,
         ownership: None,
         ownership_dirty: true,
@@ -9872,6 +9895,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // Chrome's document owns only `location`: bootstrap shims set on the instance move to
     // Document.prototype, or yield to the member already there (turbo-dom#221).
     run_js(scope, "(function(){'use strict';const d=document,proto=Document.prototype,keys=Reflect.ownKeys(d);for(const key of keys){if(key==='location')continue;const descriptor=Reflect.getOwnPropertyDescriptor(d,key);if(!(key in proto))Reflect.defineProperty(proto,key,descriptor);Reflect.deleteProperty(d,key);}})();");
+    document_stream::install(scope);
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]
@@ -12664,3 +12688,7 @@ mod stack_edge_tests;
 #[cfg(test)]
 #[path = "perf_gates_tests.rs"]
 mod perf_gates_tests;
+
+#[cfg(test)]
+#[path = "document_stream_tests.rs"]
+mod document_stream_tests;

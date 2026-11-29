@@ -532,10 +532,13 @@ impl NodeArena {
     }
 }
 
+#[path = "document_stream.rs"]
+mod document_stream;
 #[path = "parser_positions.rs"]
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
+pub use document_stream::DocumentStream;
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
 mod processing_instructions_tests;
