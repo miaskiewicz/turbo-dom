@@ -21,7 +21,6 @@ fn selector_work() -> (usize, usize) {
     SELECTOR_WORK.with(|work| (work.grammar_parses.get(), work.rewrites.get()))
 }
 
-
 #[cfg(feature = "fast-api-profile")]
 #[test]
 fn fast_timing_profile_aggregates_samples_and_respects_disabled_state() {
@@ -3129,20 +3128,31 @@ fn selector_owner_rewrite_repeated_adoption_is_bounded_and_recovers() {
             "true"
         );
         assert_eq!(run(scope, "String(document.nodeType)"), "9");
-        assert_eq!(run(scope, r"(() => {
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
             docA.adoptNode(target); globalThis.roundTrips = 0;
             globalThis.rewriteHook = function() {
                 roundTrips++;
                 if (roundTrips === 1) { docB.adoptNode(target); docA.adoptNode(target); }
             };
             return 'ready';
-        })()"), "ready");
+        })()"
+            ),
+            "ready"
+        );
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "rewriteHook").unwrap();
-        let hook = v8::Local::<v8::Function>::try_from(global.get(scope, key.into()).unwrap()).unwrap();
-        SELECTOR_REWRITE_TEST_HOOK.with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, hook)));
+        let hook =
+            v8::Local::<v8::Function>::try_from(global.get(scope, key.into()).unwrap()).unwrap();
+        SELECTOR_REWRITE_TEST_HOOK
+            .with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, hook)));
         let guard = SelectorRewriteHookGuard;
-        assert_eq!(run(scope, "String(target.matches(':not(.missing)'))"), "true");
+        assert_eq!(
+            run(scope, "String(target.matches(':not(.missing)'))"),
+            "true"
+        );
         assert_eq!(run(scope, "String(roundTrips)"), "2");
         drop(guard);
         reset();
@@ -3589,6 +3599,55 @@ fn fast_call_retains_caught_termination_after_nested_host_cancellation() {
         assert!(TERMINATE_AT.with(|at| at.replace(None)).is_none());
         assert!(!TERMINATION_NESTED_CANCEL.with(|armed| armed.replace(false)));
         assert_eq!(run(scope, "String(call(root))"), "true");
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn selector_shortcut_escaped_stateful_and_collection_conversion_contracts() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><input id=a required><input id=b>");
+        let before = SELECTOR_WORK.with(|work| work.coercion_helpers.get());
+        let value = run(
+            scope,
+            r###"(() => {
+          const a=document.getElementById('a'); a.className='a:b';
+          const selectors=[String.raw`.a\:b:required`,String.raw`#\61:required`,String.raw`[class="a\:b"]:required`];
+          const results=selectors.map(s=>[document.querySelector(s)?.id,a.matches(s),document.querySelectorAll(s).length]);
+          let error; try { document.querySelectorAll({[Symbol.toPrimitive](){return {}}}); } catch(e) { error=e.message; }
+          const fragment=document.createDocumentFragment(); const detached=document.createElement('div');
+          for (const parent of [fragment,detached]) { const x=document.createElement('input'); x.className='a:b'; x.required=true; parent.appendChild(x); }
+          const scope = [fragment,detached].map(parent=>parent.querySelectorAll(String.raw`:scope > .a\:b:required`).length);
+          return JSON.stringify({results,error,scope});
+        })()"###,
+        );
+        assert_eq!(
+            value,
+            r#"{"results":[["a",true,1],["a",true,1],["a",true,1]],"error":"Failed to execute 'querySelectorAll' on 'Document': Cannot convert object to primitive value","scope":[0,1]}"#
+        );
+        assert_eq!(
+            SELECTOR_WORK.with(|work| work.coercion_helpers.get()),
+            before,
+            "primitive selectors and querySelectorAll retain their direct conversion paths"
+        );
+        assert_eq!(
+            run(
+                scope,
+                "String(document.getElementById('a').matches({toString(){return 'input'}}))"
+            ),
+            "true"
+        );
+        assert_eq!(
+            SELECTOR_WORK.with(|work| work.coercion_helpers.get()),
+            before + 1,
+            "matches object conversion exercises the helper budget positive control"
+        );
         reset();
     }
     clear_interface_records(isolate);

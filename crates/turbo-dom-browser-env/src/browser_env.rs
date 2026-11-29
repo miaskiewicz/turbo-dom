@@ -3882,6 +3882,8 @@ pub(super) struct SelectorWork {
     /// State-dependent selector transforms run (popover, dialog, interest, form, view
     /// transition): each parses the selector.
     pub(super) transforms: std::cell::Cell<usize>,
+    /// Object-coercion helper entries; primitive selector arguments bypass this work.
+    pub(super) coercion_helpers: std::cell::Cell<usize>,
 }
 #[cfg(test)]
 thread_local! {
@@ -4111,6 +4113,8 @@ fn selector_primitive<'s>(
     operation: &str,
     interface: &str,
 ) -> Option<v8::Local<'s, v8::Value>> {
+    #[cfg(test)]
+    SELECTOR_WORK.with(|work| work.coercion_helpers.set(work.coercion_helpers.get() + 1));
     if !value.is_object() {
         return Some(value);
     }
