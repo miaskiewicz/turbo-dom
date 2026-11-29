@@ -22,6 +22,54 @@ fn selector_work() -> (usize, usize) {
 }
 
 
+#[cfg(feature = "fast-api-profile")]
+#[test]
+fn fast_timing_profile_aggregates_samples_and_respects_disabled_state() {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            FAST_TIMING.with(|timing| *timing.borrow_mut() = None);
+        }
+    }
+    let _reset = Reset;
+    FAST_TIMING.with(|timing| *timing.borrow_mut() = None);
+    assert!(fast_timing_start().is_none());
+    fast_timing_finish([1, 2, 3, 4, 5, 6]);
+    fast_timing_conversion(Some(std::time::Instant::now()));
+    FAST_TIMING.with(|timing| assert!(timing.borrow().is_none()));
+
+    let mut phases = [7, 8, 9, 10, 11, 12];
+    fast_timing_mark(&mut None, &mut phases, 2);
+    assert_eq!(phases, [7, 8, 9, 10, 11, 12]);
+
+    FAST_TIMING.with(|timing| *timing.borrow_mut() = Some(FastTiming::default()));
+    assert!(fast_timing_start().is_some());
+    let mut started = Some(std::time::Instant::now());
+    let mut marked = [u128::MAX; 6];
+    fast_timing_mark(&mut started, &mut marked, 2);
+    assert_ne!(marked[2], u128::MAX);
+    assert_eq!(&marked[..2], &[u128::MAX; 2]);
+    assert_eq!(&marked[3..], &[u128::MAX; 3]);
+    fast_timing_finish([1, 2, 3, 4, 5, 6]);
+    fast_timing_finish([6, 5, 4, 3, 2, 1]);
+    fast_timing_conversion(None);
+    FAST_TIMING.with(|timing| timing.borrow_mut().as_mut().unwrap().conversion_ns = 7);
+    let conversion = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_secs(1))
+        .unwrap();
+    let before = conversion.elapsed().as_nanos();
+    fast_timing_conversion(Some(conversion));
+    let after = conversion.elapsed().as_nanos();
+    FAST_TIMING.with(|timing| {
+        let timing = timing.borrow();
+        let timing = timing.as_ref().unwrap();
+        assert_eq!(timing.calls, 2);
+        assert_eq!(timing.phases_ns, [7; 6]);
+        assert_eq!(timing.conversions, 1);
+        assert!((7 + before..=7 + after).contains(&timing.conversion_ns));
+    });
+}
+
 struct EpochGcProbe {
     document: v8::Weak<v8::Object>,
     node: v8::Weak<v8::Object>,
