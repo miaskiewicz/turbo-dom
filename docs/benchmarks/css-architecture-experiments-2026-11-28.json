@@ -1204,6 +1204,81 @@
         }
       ],
       "rawEvidence": ".evidence/css-perf-088/parity-program-19/native-matching-encoding/loaded-diagnostic-01/RESULT.json"
+    },
+    "nativeMatchingV14": {
+      "status": "correctness-ready; no timing or promotion",
+      "candidateSHA256": "e761ae7599154abb62cfac83350288e495ace7cf495e4415a6e7e3355a7d842f",
+      "rustIdenticalTo": "../native-matching-v13/source",
+      "rustGatesInherited": {
+        "native": 143,
+        "structuralModuleCoveredLines": 169,
+        "structuralModuleTotalLines": 169,
+        "strictClippy": true,
+        "fmt": true,
+        "cc9": true
+      },
+      "node": {
+        "passed": 1278,
+        "failed": 0,
+        "line": 100,
+        "function": 100,
+        "branch": 97.35,
+        "finalFocused": 20,
+        "note": "Full coverage followed by test-only added missing-nodeIds inverse; final focused suite passed."
+      },
+      "packed": {
+        "baseline": 29,
+        "candidate": 29,
+        "samePackageOldObject": 29,
+        "originalJsAndOldNativeDifferential": 29,
+        "exactWireCapture": 29
+      },
+      "sourceHashes": {
+        "src/css_backend.rs": "8c7a7a5a78cbcdb938882d5a693ccff06ac656a6c52ebff2f2e71dad133321cc",
+        "src/css_structural_matching.rs": "ca0f0a8012fa4e90a6cd0ecb4bf2859feba57c89397e2fb09245ef5888618c31",
+        "src/css_structural_matching_tests.rs": "d31d2b14b91f277e8756fbd6015289ad80def650d7cd9a3c08542d932d1cf145",
+        "src/environment/install.mjs": "46fb910bd04dc30882edaac905d7f3e901d2df1433fdfcc6b1c377f9cffa8bf5",
+        "src/lib.rs": "9f1201db5d5f95a9c4ee0de0b3134f9e2de88919bf178f1655096523dd1f4d03",
+        "src/runtime/css-default.mjs": "9add1065fd41fcf3f9124ece9b78597b8011eecc79cd5ee1d6a88b701a54a8f4",
+        "src/runtime/css-facts-navigator.mjs": "6a83e7ddfab8610658c0e2cae5ee304c7cd1abab1c438863f1ce2746682f8524",
+        "src/runtime/css-match-facts.mjs": "88afa251292928346656c7520ca0ee8be67b7c731dff150929297e2fcf0c1483",
+        "src/runtime/css-native-matching.mjs": "d72d6e6701740149d0669862556dd0c05e59b11a1861a562751b43c847a12bec",
+        "src/runtime/css-shared-adapter.mjs": "eb8ec6838d02e1d13c83b0e047a7ca711433226827c90abe305892ef0dc27233",
+        "src/runtime/css-shared-shadow-facts.mjs": "cdc7a1151577b9dbc294a7817e6b88e6338183d3d3a9bad2b5e8487a0fb74f48",
+        "src/runtime/index.d.ts": "abff6c3c14574881ef34787175db4f5be8ab805e68aecaf982f33a20054a5253",
+        "src/runtime/index.mjs": "fcc9703d731263d5729eb1fcb085d28039df96cbe6b15f7c94df63748460e742",
+        "src/runtime/window.mjs": "226ce877208edb9c619b964277402dc5fb4ee229f5351681d201d4a3bfa39be6",
+        "test/css-native-matching.test.mjs": "97efea571046e0289480de5828e63c933b9122b2fedcf473dea70a65c98cad8f",
+        "test/helpers/css-native-matching-child.mjs": "8aa824e22263958caeecaeb49d253e1094f34ad4e05ad39db43f9d665081ed20",
+        "test/helpers/css-native-matching-alias-child.mjs": "dded5f98239e710657f484e78dfd3b148ac04530cbf0d9267772e56aaff57cef"
+      },
+      "costQualification": "Full old reflection/encoding preserved. Adds parse and flat re-encoding; descriptor saving forfeited. Payload reduction remains; performance unknown.",
+      "descriptorVisits": {
+        "original": 20945,
+        "candidate": 36094
+      },
+      "inputBytes": 54404,
+      "performance": "not measured; unmerged"
+    },
+    "completePrefixReuse": {
+      "status": "independent source review complete; isolated prototype in progress",
+      "historicalOpportunity": {
+        "cacheMisses": 68,
+        "computedTargets": 206,
+        "fullyCoveredMisses": 40,
+        "coveredTargetComputations": 94,
+        "exactHits": 50
+      },
+      "qualification": "Historical eight-entry residency simulation does not include new receipt/view byte costs. No achieved reuse or speed claim.",
+      "review": ".evidence/css-perf-088/parity-program-19/native-assembly-v12/ancestor-reuse-research/REVIEW.md",
+      "requiredBoundaries": [
+        "Assembly same-owner/token/immutable graph",
+        "complete ordered prefix from a single successful result",
+        "exact context including float bits and all limits",
+        "fresh validation, logical budgets and renderer defaults",
+        "membership-aware projections and flattened views",
+        "full reachable backing accounting under unchanged eight-entry/64KiB cap"
+      ]
     }
   }
 }

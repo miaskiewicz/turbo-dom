@@ -118,10 +118,14 @@ A later public inverse makes this flat-copy revision **unpromotable** despite
 those passing gates. A support callback can temporarily replace `Array.from`
 and attach an extra own field to a returned candidate array. The original
 encoder rejects it; copying only indexed values into a flat row drops the field
-and incorrectly succeeds. A conservative follow-up will preserve the original
-validation and method-getter order, then compact only validated encoded output.
-It must be measured again: the earlier descriptor-saving claim does not carry
-over to that safer design.
+and incorrectly succeeds. The conservative v1.4 follow-up preserves the original
+validation and method-getter order, then compacts only validated encoded output.
+It passed 1,278 npm tests, 20 final focused controls, and all 29 packed tests in
+each protocol. The native parser is unchanged from the covered v1.3 artifact.
+The payload remains 54,404 bytes, but total descriptor visits rise from 20,945
+to 36,094 because this version parses and re-encodes the validated data. It is a
+correctness baseline, not a demonstrated optimization, and remains unmerged.
+The earlier descriptor-saving claim does not carry over to this safer design.
 
 Both revisions remain experimental and unmerged. An isolated encoder timing
 attempt was invalidated when an unrelated compute worker appeared; it completed
@@ -138,6 +142,22 @@ requests. The sink performs no CSS parse or cascade. These warm microbenchmarks
 help localize the work, but do not establish a packed improvement or satisfy the
 merge gate. Separate configurations were measured sequentially; their deltas
 must not be added or interpreted as the cost of conversion alone.
+
+## Next bounded experiment: reuse complete computed prefixes
+
+Source and captured-request analysis found that the 68 cache misses reconstruct
+206 target styles. Forty misses request a complete ordered prefix already
+computed by an earlier successful request; those prefixes account for 94 target
+computations. The analysis reproduces the existing 50 exact cache hits and its
+eight-entry eviction sequence, but does not simulate the byte cost of new proof
+records. These are opportunities, not achieved savings or a performance result.
+
+The isolated prototype will reuse only a complete prefix from one retained
+Assembly result under the same immutable matching graph, exact context and all
+limits. It must retain fresh validation and budget/default processing. Each view
+must reject cached descendants outside its permitted targets and charge the
+full reachable backing data under the existing eight-entry/64 KiB allowance.
+No cross-owner reuse, relaxed invalidation, or production change is accepted.
 
 ## Selected: streamed metadata
 
