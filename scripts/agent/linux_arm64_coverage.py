@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import shlex
+import stat
 import shutil
 import subprocess
 import sys
@@ -47,6 +48,21 @@ def manifest(root, ignore_target=False):
             elif p.is_file():
                 result[key] = {'sha256': digest(p), 'executable': bool(p.stat().st_mode & 0o111)}
     return result
+
+
+def frozen_manifest(snapshot):
+    path = snapshot / 'source-manifest.json'
+    data = path.read_bytes()
+    expected = json.loads(data)
+    if not expected:
+        raise ValueError('source manifest is empty')
+    return expected, hashlib.sha256(data).hexdigest()
+
+
+def require_real_target(source):
+    target = source / 'target'
+    if not stat.S_ISDIR(target.lstat().st_mode):
+        raise ValueError('root target must remain a real directory')
 
 
 def verify(snapshot, tools, sdk):
@@ -107,7 +123,12 @@ def main():
         raise ValueError('output must be separate from snapshot, tools, and SDK')
     if run.exists():
         raise ValueError('output already exists; use a fresh path')
+    expected_manifest, manifest_hash = frozen_manifest(snapshot)
+    if os.path.lexists(snapshot / 'source/target'):
+        raise ValueError('frozen source must not contain root target')
     hashes = verify(snapshot, tools, sdk)
+    if digest(snapshot / 'source-manifest.json') != manifest_hash:
+        raise ValueError('source manifest changed during verification')
     verify_cache(snapshot / 'source/Cargo.lock', cache)
     platform = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{.Os}}/{{.Architecture}}', IMAGE], text=True).strip()
     if platform != 'linux/arm64':
@@ -117,16 +138,23 @@ def main():
     shutil.copytree(snapshot / 'source', run / 'source', symlinks=True)
     shutil.copytree(cache, run / 'cache', symlinks=True)
     (run / 'target').mkdir(); (run / 'output').mkdir()
-    if manifest(run / 'source', ignore_target=True) != json.loads((snapshot / 'source-manifest.json').read_text()):
+    if manifest(run / 'source') != expected_manifest:
         raise ValueError('copied source manifest mismatch')
+    (run / 'source/target').mkdir(exist_ok=False)
+    require_real_target(run / 'source')
     name, cmd = command(args.mode, run, tools, sdk, hashes)
     (run / 'command.sh').write_text(shlex.join(cmd) + '\n')
-    (run / 'identity.json').write_text(json.dumps({'snapshot': str(snapshot), 'source_commit': (snapshot / 'source-commit.txt').read_text().strip(), 'source_manifest_sha256': digest(snapshot / 'source-manifest.json'), 'sdk': hashes, 'cache': str(cache), 'lock_sha256': digest(snapshot / 'source/Cargo.lock'), 'image': IMAGE, 'platform': platform, 'tools': TOOL_HASHES, 'mode': args.mode, 'container': name, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}, indent=2) + '\n')
+    (run / 'identity.json').write_text(json.dumps({'snapshot': str(snapshot), 'source_commit': (snapshot / 'source-commit.txt').read_text().strip(), 'source_manifest_sha256': manifest_hash, 'sdk': hashes, 'cache': str(cache), 'lock_sha256': digest(snapshot / 'source/Cargo.lock'), 'image': IMAGE, 'platform': platform, 'tools': TOOL_HASHES, 'mode': args.mode, 'container': name, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}, indent=2) + '\n')
     with (run / 'run.log').open('wb') as log:
         result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False)
     (run / 'exit-code.txt').write_text(str(result.returncode) + '\n')
+    if digest(snapshot / 'source-manifest.json') != manifest_hash:
+        raise ValueError('source manifest changed during run')
     verify(snapshot, tools, sdk)
-    if manifest(run / 'source', ignore_target=True) != json.loads((snapshot / 'source-manifest.json').read_text()):
+    if digest(snapshot / 'source-manifest.json') != manifest_hash:
+        raise ValueError('source manifest changed during post-run verification')
+    require_real_target(run / 'source')
+    if manifest(run / 'source', ignore_target=True) != expected_manifest:
         raise ValueError('source changed during run')
     if result.returncode:
         return result.returncode

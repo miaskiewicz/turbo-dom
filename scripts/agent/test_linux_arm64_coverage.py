@@ -3,6 +3,8 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import sys
+import types
 import unittest
 from unittest import mock
 
@@ -75,6 +77,49 @@ class Controls(unittest.TestCase):
             self.assertEqual(before, r.manifest(root, ignore_target=True))
             (root / 'file').write_text('changed')
             self.assertNotEqual(before, r.manifest(root, ignore_target=True))
+
+    def test_target_must_be_real_directory(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'target').symlink_to(root, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, 'real directory'):
+                r.require_real_target(root)
+            (root / 'target').unlink()
+            (root / 'target').mkdir()
+            r.require_real_target(root)
+
+    def test_rejects_snapshot_manifest_changed_during_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            snapshot = root / 'snapshot'
+            source = snapshot / 'source'
+            source.mkdir(parents=True)
+            (source / 'Cargo.lock').write_text('lock')
+            manifest = snapshot / 'source-manifest.json'
+            manifest.write_text(json.dumps(r.manifest(source)))
+            (snapshot / 'source-commit.txt').write_text('commit')
+            cache, tools, sdk = (root / n for n in ('cache', 'tools', 'sdk'))
+            for p in (cache, tools, sdk):
+                p.mkdir()
+            def fake_run(*args, **kwargs):
+                manifest.write_text('{}')
+                return types.SimpleNamespace(returncode=0)
+            args = ['runner', '--mode', 'turbo-dom', '--snapshot', str(snapshot), '--cache', str(cache), '--tools', str(tools), '--sdk', str(sdk), '--out', str(root / 'out')]
+            with mock.patch.object(sys, 'argv', args), mock.patch.object(r, 'verify', return_value={'archive': 'a', 'binding': 'b'}), mock.patch.object(r, 'verify_cache'), mock.patch.object(r.subprocess, 'check_output', return_value='linux/arm64'), mock.patch.object(r.subprocess, 'run', side_effect=fake_run):
+                with self.assertRaisesRegex(ValueError, 'manifest changed during run'):
+                    r.main()
+
+    def test_rejects_existing_target_in_frozen_source(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            snapshot = root / 'snapshot'
+            (snapshot / 'source/target').mkdir(parents=True)
+            (snapshot / 'source/file').write_text('source')
+            (snapshot / 'source-manifest.json').write_text(json.dumps(r.manifest(snapshot / 'source')))
+            args = ['runner', '--mode', 'turbo-dom', '--snapshot', str(snapshot), '--cache', str(root / 'cache'), '--tools', str(root / 'tools'), '--sdk', str(root / 'sdk'), '--out', str(root / 'out')]
+            with mock.patch.object(sys, 'argv', args):
+                with self.assertRaisesRegex(ValueError, 'must not contain root target'):
+                    r.main()
 
     def test_rejects_unreviewed_sdk_pin(self):
         with tempfile.TemporaryDirectory() as d:
