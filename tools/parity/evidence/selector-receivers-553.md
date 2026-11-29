@@ -32,4 +32,35 @@ ignored. Their log SHA256s are
 `c6a59cfd7a0f0be9944a05dc5e2fcbfecb018ae1e0904f2c9a62f20b7c1edd3f`.
 Strict all-target Clippy for turbo-dom and browser-env passed (log SHA256
 `9cef699b3d20be6bb1e7bb20be73e5f071242e0f8cffde0c1bdfb8a930c10290`).
-Linux and consumer performance remain under review.
+The frozen Linux arm64 candidate passed the complete Chrome receiver control;
+`.evidence/chrome158/linux-arm64-browser-env.5Ts2CQKP/focused.log` SHA256 is
+`8db3ab3a52d759f284e279beb496fa38e8c8efa5bc75fa3d78a995855938c0dc`.
+The full frozen Linux suite passed 932 tests with six ignored in 506.19 seconds;
+its `full.log` in that directory has SHA256
+`0001df6e13246d692324c57528c0e71dba45fb8001028d109311be194507ea45`.
+Consumer performance remains under review.
+The matched non-instrumented turbo-test candidate is preserved as
+`.evidence/chrome158/downstream/turbo-test-receiver-candidate`, SHA256
+`f72323107a6f18b08e959ea5d2eb077a540f8ed48792224a5051c9f69f4fb146`.
+Its combined source diff has SHA256
+`17e3b6ac1a82afeec5e551734ce81e86fdffb299df65c1ce77ce34c93d23a557`.
+This is a build receipt, not a consumer correctness or speed result.
+The same binary subsequently passed the actual UI project suite with `--jobs 1`:
+485 files and 7,526 tests passed. The retained
+`.evidence/chrome158/downstream/ui-receiver-candidate-full.log` SHA256 is
+`fc9501cf719309f94b68449822d033d9ebc1490a37747c9e0d5f8c01f5f646ac`.
+The same binary also passed the actual payroll suite with `--jobs 1`: 2,360
+files and 38,445 tests passed, with one test skipped. Its retained
+`.evidence/chrome158/downstream/payroll-receiver-candidate-full.log` SHA256 is
+`427fb535ec9b33233c7820f01da0c2fc6d4d39de35a7113d1472e5badbf2ffe5`.
+Matched performance comparisons remain separate.
+
+An additional snapshot privacy/cross-realm control revealed that the native
+fragment callback's public function name was still its private bootstrap key.
+The key itself was absent from the tested nodes and prototypes. Correcting the
+name without an extra callback made the snapshot control pass (log SHA256
+`d02b71491f99eb702f6bde594ce265930a466734e89b5f7b21ff5808263af05e`), and the
+full Chrome receiver control still passed. The initial compile/setup failures
+and descriptor diagnostic are retained as `selector-receiver-snapshot-regression*.log`.
+The earlier full suites, Linux and consumer runs predate this name correction;
+they do not establish final-graph acceptance.
