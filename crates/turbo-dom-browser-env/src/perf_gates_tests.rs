@@ -633,7 +633,9 @@ fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
                 const root = globalThis.oldAttributeRoot = document.getElementById('root');
                 const vector = document.getElementById('vector');
                 root.setAttribute('é', 'yes');
+                root.setAttribute('dÉ', 'yes');
                 vector.setAttribute('data-X', 'yes');
+                vector.setAttribute('dÉ', 'yes');
                 const call = globalThis.attributeCall = (node, name) => node.hasAttribute(name);
                 %PrepareFunctionForOptimization(call);
                 if (!call(root, 'data-x')) throw new Error('slow result');
@@ -641,6 +643,7 @@ fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
                 if (!call(root, 'data-x')) throw new Error('fast result');
                 const checks = [
                   call(root, 'DATA-X'), call(root, 'é'),
+                  call(root, 'DÉ'), !call(vector, 'DÉ'), call(vector, 'dÉ'),
                   call(vector, 'data-X'), !call(vector, 'DATA-X'),
                 ];
                 const longName = 'D'.repeat(70);
@@ -662,6 +665,29 @@ fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
         assert!(
             FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
             "optimized string call did not enter the hasAttribute fast callback"
+        );
+        // Literal strings avoid a cons-string representation forcing V8 onto the slow
+        // overload; check each length separately so the counter proves fast entry.
+        for length in [63, 64, 65] {
+            let name = "D".repeat(length);
+            let source = format!(
+                "oldAttributeRoot.setAttribute('{}','yes'); %PrepareFunctionForOptimization(attributeCall); attributeCall(oldAttributeRoot,'{}'); %OptimizeFunctionOnNextCall(attributeCall); 'ready'",
+                name.to_ascii_lowercase(), name
+            );
+            assert_eq!(run(scope, &source), "ready");
+            let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            let source = format!("attributeCall(oldAttributeRoot,'{name}')");
+            assert_eq!(run(scope, &source), "true", "attribute length {length}");
+            assert!(
+                FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+                "attribute length {length} did not enter the fast callback"
+            );
+        }
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(run(scope, "attributeCall(oldAttributeRoot,'DÉ')"), "true");
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "Latin-1 name did not enter the hasAttribute fast callback"
         );
         reset();
         install_with_html(scope, "<body><main id=new></main>");
