@@ -486,7 +486,7 @@ mod tests {
             ),
             Err(SheetError::GroupDepth)
         );
-        assert!(parse("dangling").is_empty());
+        assert_eq!(parse("dangling").len(), 0);
         assert_eq!(legacy_sheet("@media screen{.t{color:red}}").len(), 1);
     }
 }

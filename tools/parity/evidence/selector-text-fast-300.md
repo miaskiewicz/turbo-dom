@@ -41,3 +41,13 @@ and `80f9a744118194d6b2eefd1d7996f717d45f709d72377ef62975a7a4a1b1c2c0`.
 Strict all-target Clippy for both packages passed (SHA256
 `b4c69506047dd397ec83b46f5f5ce3d5c0b88a3e56ac7a4ecc6a5dce1eb139b2`). Linux,
 coverage, complexity and consumer performance remain open.
+The frozen Linux arm64 candidate passed the full six-API Chrome comparison;
+`.evidence/chrome158/linux-arm64-browser-env.qk84maOT/focused.log` SHA256 is
+`4fe86588f74bbe69f9419376f0eac4ba492f24d34dee1e422b0060ef4b1690f0`.
+The full Linux suite remains open.
+The matched non-instrumented turbo-test candidate is preserved at
+`.evidence/chrome158/downstream/turbo-test-selector-candidate`, SHA256
+`ecb9f065adfe3dd59d4229fbd34d95d7b482ecfbfe68627971bf62af3882e7ff`.
+Its combined producer diff has SHA256
+`70b0387c8faf07e6d48887b3a033ca0f9babc7b31eb8ce57fdf6c68e394dbc24`.
+The build alone does not establish consumer correctness or speed.

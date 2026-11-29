@@ -64,3 +64,43 @@ full Chrome receiver control still passed. The initial compile/setup failures
 and descriptor diagnostic are retained as `selector-receiver-snapshot-regression*.log`.
 The earlier full suites, Linux and consumer runs predate this name correction;
 they do not establish final-graph acceptance.
+The frozen name-corrected Linux candidate then passed the full host-feature
+suite: 933 passed, six ignored in 537.18 seconds. Its retained
+`.evidence/chrome158/linux-arm64-browser-env.F7yJN5vx/full.log` SHA256 is
+`415fb783cc0ed3292f0b32675d4679e8fee9284e55a0f6f7cd0e0ac2f15ad358`.
+The rebuilt name-corrected consumer binary SHA256 is
+`7b7d5a50e0e68cc950724b3215b4fb71988afe356362e77799c4da3e225735ac`.
+Its full UI run passed 485 files / 7,526 tests with one worker; the retained
+log SHA256 is `c45bfcdf589f038294189d64c90445565a6b31604e299018d4b87a85e8804e57`.
+Its full payroll run passed 2,360 files / 38,445 tests with one skipped, also
+with one worker; the retained log SHA256 is
+`6d4187f6352d72f86efdb84b37295a32fbdfe4ea93d0917dcbdf7cdd63476f2d`.
+
+On 2026-11-29, independent Stable 158 controls exposed selector conversion
+errors and reentrant adoption differences. The exact Chrome control, probe and
+collector are committed as `selector_coercion_hostile_*`; the Chrome receipt
+SHA256 is `7f9b4e60566a3736980193e4605b855fa775cf5ab742cd58f4b5bdde1195487a`.
+The binding matched the full recorded control after the conversion and ownership
+changes (engine log SHA256 `8ae3a5d59f337c6d3a4353020c6a7fc7d1c687e8b2e3b8f6b6d30a48f7c7640e`).
+A separate seven-group Chrome lifecycle control is `pseudo_reaction_stable_*`;
+its independent-context comparison passed (engine log SHA256
+`a00b31d4e2b589373b6b304fae314ad9472576f26a1a026e4830a20baf5506a3`).
+These contexts are not proof of real iframe lifecycle parity.
+
+A host-injected pending-reaction stress check found that a receiver could move
+during pseudo rewriting. The candidate retries when its owner changes, up to
+an explicit eight-attempt budget, and the single-move and repeated-move recovery
+controls pass. Exhaustion throws a RangeError and is an observable Chrome parity
+limitation. Review also identified possible stale intermediate reads inside
+pseudo-state projection if guest reactions mutate a descendant or other state;
+the current final owner check is not proof against all such reentry. A tested
+same-owner checked-state example passed, but does not establish the general case.
+The lifecycle probe's realistic page operations do not directly reproduce the
+host-injected pending-reaction state. Keep this limitation open until the
+projection boundary is independently resolved and retested.
+
+The subsequent macOS host-feature suite passed 940 tests with six ignored
+(log SHA256 `774ac714323e6a57736e8a0b4adead76d19e0dae6c63f17bb8db9c8e9ffe217b`).
+Later selector changes and controls require the final macOS/Linux and consumer
+gates to run on the exact final graph. The prior Linux and downstream binaries
+above do not include these later changes.

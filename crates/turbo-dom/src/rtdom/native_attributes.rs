@@ -128,6 +128,23 @@ impl Tree {
     }
     #[must_use]
     pub fn get_attribute_units(&self, owner: Handle, name: &[u16]) -> Option<Vec<u16>> {
+        if let Some(overlay) = self.attrs_ov.get(owner) {
+            return match overlay {
+                super::AttrList::Plain(rows) => {
+                    let (qualified, value) = rows
+                        .iter()
+                        .find(|(qualified, _)| qualified.matches_units(name))?;
+                    let data = NativeAttribute::plain(qualified.clone(), value.clone());
+                    Some(self.native_attribute_value(owner, &data))
+                }
+                super::AttrList::Namespaced(rows) => {
+                    let data = rows
+                        .iter()
+                        .find(|data| data.qualified.matches_units(name))?;
+                    Some(self.native_attribute_value(owner, data))
+                }
+            };
+        }
         let data = self
             .native_attributes(owner)
             .into_iter()
@@ -246,5 +263,82 @@ impl Tree {
             return;
         };
         self.remove_native_attribute_ns(owner, data.ns.as_ref(), &data.local);
+    }
+}
+
+#[cfg(test)]
+mod first_match_differential_tests {
+    use super::*;
+
+    fn units(value: &str) -> Vec<u16> {
+        value.encode_utf16().collect()
+    }
+
+    // This is the pre-optimization implementation, kept as the independent reference.
+    fn materialized(tree: &Tree, owner: Handle, name: &[u16]) -> Option<Vec<u16>> {
+        let data = tree
+            .native_attributes(owner)
+            .into_iter()
+            .find(|data| data.qualified.matches_units(name))?;
+        Some(tree.native_attribute_value(owner, &data))
+    }
+
+    fn compare(tree: &Tree, owner: Handle, name: &[u16], expected: Option<&[u16]>) {
+        let actual = tree.get_attribute_units(owner, name);
+        assert_eq!(actual.as_deref(), expected);
+        assert_eq!(actual, materialized(tree, owner, name));
+    }
+
+    #[test]
+    fn parsed_overlay_surrogate_namespace_order_and_attr_lifecycle() {
+        let mut tree = Tree::parse("<div data-x='parsed'></div><p></p>");
+        let element = tree.get_elements_by_tag_name("div")[0];
+        let other = tree.get_elements_by_tag_name("p")[0];
+        let name = units("data-x");
+        compare(&tree, element, &name, Some(&units("parsed")));
+        compare(&tree, element, &units("missing"), None);
+        tree.set_attribute_units(element, &name, &units("overlay"));
+        compare(&tree, element, &name, Some(&units("overlay")));
+        tree.remove_attribute_units(element, &name);
+        compare(&tree, element, &name, None);
+        tree.set_attribute_units(element, &name, &units("reinsert"));
+        compare(&tree, element, &name, Some(&units("reinsert")));
+
+        let mut lone_name = units("data-");
+        lone_name.push(0xd800);
+        let lone_value = [0xd800, 0x61, 0xdc00];
+        tree.set_attribute_units(element, &lone_name, &lone_value);
+        compare(&tree, element, &lone_name, Some(&lone_value));
+        let mut different_name = units("data-");
+        different_name.push(0xdc00);
+        compare(&tree, element, &different_name, None);
+
+        let ns_a = units("urn:a");
+        let ns_b = units("urn:b");
+        let qualified = units("p:shared");
+        let local = units("shared");
+        tree.set_attribute_ns_units(element, Some(&ns_a), &qualified, &units("first"));
+        tree.set_attribute_ns_units(element, Some(&ns_b), &qualified, &units("second"));
+        compare(&tree, element, &qualified, Some(&units("first")));
+        compare(&tree, element, &lone_name, Some(&lone_value));
+        tree.remove_attribute_ns_units(element, Some(&ns_a), &local);
+        compare(&tree, element, &qualified, Some(&units("second")));
+        tree.set_attribute_ns_units(element, Some(&ns_a), &qualified, &units("third"));
+        compare(&tree, element, &qualified, Some(&units("second")));
+
+        let attr = tree
+            .attribute_node_units(element, None, &lone_name)
+            .unwrap();
+        assert_eq!(tree.attribute_owner(attr), Some(element));
+        tree.set_attribute_value(attr, "attached");
+        compare(&tree, element, &lone_name, Some(&units("attached")));
+        tree.set_attribute_units(element, &lone_name, &lone_value);
+        assert_eq!(tree.attribute_data_units(attr).unwrap().value, lone_value);
+        tree.remove_attribute_node(element, attr).unwrap();
+        assert_eq!(tree.attribute_owner(attr), None);
+        compare(&tree, element, &lone_name, None);
+        tree.set_attribute_node(other, attr).unwrap();
+        compare(&tree, other, &lone_name, Some(&lone_value));
+        compare(&tree, element, &lone_name, None);
     }
 }

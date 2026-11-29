@@ -43,3 +43,17 @@ two pre-existing empty-assertion style warnings were corrected for the current
 toolchain. The failed logs are retained with SHA256s
 `22217ade397c6dd2fe3d455f58f3dfcd11605eee1f3976e2163876d5d895bf94` and
 `843254bd3846212f009f6bc684edc991b164e63616cff1b3267f22cabfb4e366`.
+The matched non-instrumented turbo-test candidate is preserved at
+`.evidence/chrome158/downstream/turbo-test-attribute-candidate`, SHA256
+`3d628b8cdb16c5adb6e7db7aa7c4d82387763c35910e39f9d1a38844b4118681`.
+Its combined producer diff has SHA256
+`a53e7fbce6b8446c87b89318b861beddfe48f723ff9c2728b0c95c8316975c30`.
+This is a build receipt, not a consumer pass or performance result.
+The frozen combined candidate passed both Linux arm64 focused getAttribute
+controls against the local SDK, including the full Chrome fixture comparison;
+`.evidence/chrome158/linux-arm64-browser-env.WOH6JOPJ/focused.log` SHA256 is
+`ed1b1bd79e97cd6f43a501f591ca30013c5aeea5c60c0f4b4e4c7fb25094aac5`.
+The full frozen Linux browser-environment suite passed 926 with six ignored
+in 545.05 seconds. Its `full.log` in the same directory has SHA256
+`89e467fec4859c54b400c62db669001a66d50bbb71bc69fc8b6594aaec12ca75`.
+The later tagName candidate was not included in that frozen source.

@@ -95,9 +95,12 @@ fn opaque_unknown_payloads_retain_original_utf16_comments_and_do_not_recurse() {
     };
     assert_eq!(actual_prelude.as_units(), prelude);
     assert_eq!(actual_body.as_units(), body);
-    assert!(parse_sheet(&source, policy, GroupMode::Recursive)
-        .unwrap()
-        .is_empty());
+    assert_eq!(
+        parse_sheet(&source, policy, GroupMode::Recursive)
+            .unwrap()
+            .len(),
+        0
+    );
 }
 #[test]
 fn retention_preserves_source_rule_and_recursive_group_limits() {

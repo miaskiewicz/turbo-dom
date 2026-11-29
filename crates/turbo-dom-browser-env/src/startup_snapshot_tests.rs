@@ -225,3 +225,36 @@ fn the_fingerprint_follows_the_engine_scripts() {
     );
     let _ = fingerprint;
 }
+
+#[test]
+fn record_key_snapshot_data_is_consumed_once_and_local_survives_clear() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("every callback is registered");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    collection_records::rehydrate(scope, collection_records::SNAPSHOT_DATA);
+    let old_key = collection_records::key(scope).expect("snapshot supplied record key");
+    let object = v8::Object::new(scope);
+    let value = v8::Integer::new(scope, 17);
+    assert!(collection_records::set(scope, object, value.into()));
+    collection_records::clear(scope);
+    scope.low_memory_notification();
+    assert_eq!(
+        object
+            .get_private(scope, old_key)
+            .unwrap()
+            .int32_value(scope),
+        Some(17)
+    );
+    collection_records::rehydrate(scope, collection_records::SNAPSHOT_DATA);
+    assert!(
+        collection_records::key(scope).is_none(),
+        "snapshot data is handed out only once"
+    );
+    assert!(collection_records::get(scope, object).is_none());
+}
