@@ -1261,7 +1261,7 @@
       "performance": "not measured; unmerged"
     },
     "completePrefixReuse": {
-      "status": "independent source review complete; isolated prototype in progress",
+      "status": "prototype native155 and captured118 outputs pass; strict green; coverage1319/1323 requires follow-up; unmerged",
       "historicalOpportunity": {
         "cacheMisses": 68,
         "computedTargets": 206,
@@ -1278,7 +1278,47 @@
         "fresh validation, logical budgets and renderer defaults",
         "membership-aware projections and flattened views",
         "full reachable backing accounting under unchanged eight-entry/64KiB cap"
-      ]
+      ],
+      "executedReplay": {
+        "passed": 1,
+        "failed": 0,
+        "capturedOutputsEqual": true,
+        "inputSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+        "totals": {
+          "baseline": {
+            "reads": 118,
+            "exactHits": 50,
+            "maxResultCacheBytes": 23705,
+            "maxRetainedBytes": 24779,
+            "parseCalls": 68,
+            "cascadeCalls": 68,
+            "assembledTargets": 0,
+            "clonedContexts": 0,
+            "coreComputations": 206,
+            "reusedComputations": 0,
+            "routes": 206,
+            "defaults": 206,
+            "cacheRemovals": 4
+          },
+          "candidate": {
+            "reads": 118,
+            "exactHits": 50,
+            "maxResultCacheBytes": 23402,
+            "maxRetainedBytes": 24812,
+            "parseCalls": 68,
+            "cascadeCalls": 28,
+            "assembledTargets": 206,
+            "clonedContexts": 138,
+            "coreComputations": 112,
+            "reusedComputations": 94,
+            "routes": 206,
+            "defaults": 206,
+            "cacheRemovals": 4
+          }
+        },
+        "baselineQualification": "Original Full request protocol. Same-Assembly baseline timing and controls remain separate; no isolated speed attribution.",
+        "receipt": ".evidence/css-perf-088/parity-program-19/native-assembly-prefix/diagnosis/NATIVE-COUNTER-RESULT.json"
+      }
     },
     "flatMatchingNativeReplay": {
       "startedAt": "2026-11-29T01:33:36.737973+00:00",

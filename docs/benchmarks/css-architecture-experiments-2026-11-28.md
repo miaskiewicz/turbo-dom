@@ -169,6 +169,22 @@ must reject cached descendants outside its permitted targets and charge the
 full reachable backing data under the existing eight-entry/64 KiB allowance.
 No cross-owner reuse, relaxed invalidation, or production change is accepted.
 
+The first executed prototype reproduces all 118 captured outputs. Core style
+computations fall from **206 to 112**, with **94 reused computations** across 40
+misses. All 206 route checks and 206 renderer-default computations still run;
+50 exact cache hits and four cache removals are unchanged. The diagnostic's
+baseline uses the original Full request protocol; a separate same-Assembly
+comparison is required to isolate performance from request assembly.
+
+Candidate result-cache payload peaks at 23,402 bytes (24,812 including retained
+matching/graph data), within the unchanged cap. This is higher than the previous
+assembly candidate's 16,613-byte peak because shared backing and proof receipts
+are conservatively charged. It is logical retained-payload accounting, not a
+heap-allocation measurement. The prototype passed 155 native tests and strict
+Clippy; its first checked coverage run is 1,319/1,323, below the unchanged 100%
+requirement. Coverage follow-ups and optimized packed validation remain open;
+there is no speed or merge claim yet.
+
 ## Selected: streamed metadata
 
 Borrowed serialization views replace the outer metadata JSON value tree. Raw
