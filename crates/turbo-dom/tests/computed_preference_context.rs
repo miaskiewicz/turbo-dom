@@ -112,17 +112,19 @@ fn renderer_preferences_are_private_sparse_defaults_and_never_override_inheritan
         "color".into(),
         CssText::from_units("red".encode_utf16().collect()),
     );
-    assert!(renderer_initial_preferences(
-        &values,
-        &initial,
-        ComputationLimits {
-            max_output_units: 0,
-            max_total_units: 0,
-            ..limits
-        }
-    )
-    .unwrap()
-    .is_empty());
+    assert_eq!(
+        renderer_initial_preferences(
+            &values,
+            &initial,
+            ComputationLimits {
+                max_output_units: 0,
+                max_total_units: 0,
+                ..limits
+            }
+        )
+        .unwrap(),
+        [] as [(&str, CssText); 0]
+    );
 }
 
 #[test]

@@ -25,10 +25,10 @@ fn malformed_eof_is_not_an_authored_empty_media_attribute() {
     assert_eq!(query.media_type, MediaType::All);
     assert!(query.condition.is_none());
     for source in ["", "   ", "/**/"] {
-        assert!(parse_media_condition(source)
-            .unwrap()
-            .media_queries
-            .is_empty());
+        assert_eq!(
+            parse_media_condition(source).unwrap().media_queries,
+            [] as [turbo_dom::rtdom::computed_css::grammar::MediaQuery<'_>; 0]
+        );
     }
 }
 #[test]

@@ -212,10 +212,9 @@ mod fact_tests {
     #[test]
     fn nearest_root_and_inclusive_limit_match_chrome159_controls() {
         // The oracle's root itself matches the limit: neither it nor its child is scoped.
-        assert!(
-            applicable_roots(5, &[4], &[witness(0, vec![0]), witness(1, vec![1])], 4)
-                .unwrap()
-                .is_empty()
+        assert_eq!(
+            applicable_roots(5, &[4], &[witness(0, vec![0]), witness(1, vec![1])], 4).unwrap(),
+            [] as [(usize, usize); 0]
         );
         let actual = applicable_roots(
             5,
@@ -253,8 +252,9 @@ mod fact_tests {
             enclosing_root: 3,
             ..witness(1, vec![])
         };
-        assert!(applicable_roots(5, &[4], &[wrong_parent], 1)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            applicable_roots(5, &[4], &[wrong_parent], 1).unwrap(),
+            [] as [(usize, usize); 0]
+        );
     }
 }

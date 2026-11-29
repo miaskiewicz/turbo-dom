@@ -81,7 +81,10 @@ fn named_containers_and_name_only_preserve_case() {
         container_names(&text("b\\6f x second"), limits()).unwrap(),
         ["box", "second"]
     );
-    assert!(container_names(&text("none"), limits()).unwrap().is_empty());
+    assert_eq!(
+        container_names(&text("none"), limits()).unwrap(),
+        [] as [std::string::String; 0]
+    );
     for source in ["", "none other", "initial"] {
         assert_eq!(
             container_names(&text(source), limits()),

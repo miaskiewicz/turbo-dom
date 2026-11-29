@@ -328,9 +328,10 @@ mod tests {
             vec![2]
         );
         answers.insert((0, Boundary::End, 12), answer(&[10]));
-        assert!(scope_roots(&groups, &[0], &path, 13, &answers, 64)
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            scope_roots(&groups, &[0], &path, 13, &answers, 64).unwrap(),
+            [] as [usize; 0]
+        );
     }
     #[test]
     fn nested_root_start_answers_are_anchored_to_the_actual_enclosing_root() {
@@ -407,10 +408,10 @@ mod tests {
             )
         };
         assert_eq!(read(7, &answers).unwrap().as_slice(), &[1]);
-        assert!(read(9, &answers).unwrap().as_slice().is_empty());
+        assert_eq!(read(9, &answers).unwrap().as_slice(), [] as [usize; 0]);
         assert_eq!(read(8, &answers), Err(ScopeError::MissingAnswer));
         answers.insert((7, 0, Boundary::Start, 13), answer(&[]));
-        assert!(read(7, &answers).unwrap().as_slice().is_empty());
+        assert_eq!(read(7, &answers).unwrap().as_slice(), [] as [usize; 0]);
         answers.insert(
             (7, 0, Boundary::Start, 13),
             BoundaryAnswer::new(

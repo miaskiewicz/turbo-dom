@@ -210,11 +210,11 @@ fn host_sheet_uses_exact_original_host_and_canonical_specificity() {
     assert_eq!(matched.rules()[0].specificity(), (0, 2, 0));
     let input = route_facts(&[12, 11, 10], 1);
     let routes = validated(&input);
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &answers, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -358,11 +358,11 @@ fn relevant_scoped_slotted_route_remains_a_typed_unsupported_capability() {
     ));
     let input = route_facts(&[12, 11, 10], 1);
     let routes = validated(&input);
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 
@@ -443,10 +443,10 @@ fn zero_scope_legacy_pseudo_contract_preserves_unknown_generated_names_and_filte
         pseudo: None,
         ..target
     };
-    assert!(matching_rules(&prepared, &ordinary, 128)
-        .unwrap()
-        .rules()
-        .is_empty());
+    assert_eq!(
+        matching_rules(&prepared, &ordinary, 128).unwrap().rules(),
+        []
+    );
 }
 #[test]
 fn assigned_scope_relevance_does_not_admit_ordinary_rules_without_host_reference() {
@@ -460,11 +460,11 @@ fn assigned_scope_relevance_does_not_admit_ordinary_rules_without_host_reference
     let routes = validated(&input);
     let selectors = answers(&prepared, 12, None);
     let boundaries = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -494,11 +494,11 @@ fn malformed_author_scope_and_host_family_rules_are_discarded_without_fabricated
     let routes = validated(&input);
     let selectors = answers(&invalid, 21, Some(20));
     let boundaries = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&invalid, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
     let invalid = model(":host(.a,.b){color:red}", &[2]);
     assert_eq!(
@@ -506,11 +506,11 @@ fn malformed_author_scope_and_host_family_rules_are_discarded_without_fabricated
         SelectorPolicyInspection::Invalid
     );
     let selectors = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&invalid, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -719,10 +719,7 @@ fn contextual_scoped_scope_reference_admits_only_the_authentic_host_route() {
     .unwrap();
     assert_eq!(matched.rules().len(), 1);
     assert_eq!(matched.rules()[0].proximity(), 0);
-    assert!(matching_rules(&prepared, &target, 128)
-        .unwrap()
-        .rules()
-        .is_empty());
+    assert_eq!(matching_rules(&prepared, &target, 128).unwrap().rules(), []);
 }
 
 #[test]
@@ -812,26 +809,9 @@ fn contextual_scope_host_does_not_alias_missing_foreign_owners_or_broaden_other_
         Err(MatchError::MissingImplicitRoot)
     ));
     let foreign = model_with_owners("@scope{.x{color:red}}", &[(2, Some(99))]);
-    assert!(matching_rules_with_context_answers(
-        &foreign,
-        &target,
-        ContextAnswers {
-            selectors: &selectors,
-            boundaries: &boundaries
-        },
-        128
-    )
-    .unwrap()
-    .rules()
-    .is_empty());
-    let mut input = route_facts(&[11, 10], 1);
-    input.host_of = Some(2);
-    let routes = validated(&input);
-    let target = facts(&routes, &legacy, &legacy_boundaries);
-    for css in [":scope{color:red}", "@scope(:host){.x{color:red}}"] {
-        let prepared = model_with_owners(css, &[(2, Some(20))]);
-        assert!(matching_rules_with_context_answers(
-            &prepared,
+    assert_eq!(
+        matching_rules_with_context_answers(
+            &foreign,
             &target,
             ContextAnswers {
                 selectors: &selectors,
@@ -840,8 +820,29 @@ fn contextual_scope_host_does_not_alias_missing_foreign_owners_or_broaden_other_
             128
         )
         .unwrap()
-        .rules()
-        .is_empty());
+        .rules(),
+        []
+    );
+    let mut input = route_facts(&[11, 10], 1);
+    input.host_of = Some(2);
+    let routes = validated(&input);
+    let target = facts(&routes, &legacy, &legacy_boundaries);
+    for css in [":scope{color:red}", "@scope(:host){.x{color:red}}"] {
+        let prepared = model_with_owners(css, &[(2, Some(20))]);
+        assert_eq!(
+            matching_rules_with_context_answers(
+                &prepared,
+                &target,
+                ContextAnswers {
+                    selectors: &selectors,
+                    boundaries: &boundaries
+                },
+                128
+            )
+            .unwrap()
+            .rules(),
+            []
+        );
     }
 }
 

@@ -430,7 +430,7 @@ mod tests {
         let metadata = styles.metadata();
         assert_eq!(metadata.rules.len(), 2);
         assert_eq!(metadata.rules[0].source_id, 7);
-        assert!(metadata.rules[0].groups.is_empty());
+        assert_eq!(metadata.rules[0].groups, [] as [usize; 0]);
         assert_eq!(metadata.rules[1].groups, [0, 1]);
         assert_eq!(metadata.groups[1].parent, Some(0));
         assert_eq!(metadata.groups[1].kind, GroupKind::Scope);
