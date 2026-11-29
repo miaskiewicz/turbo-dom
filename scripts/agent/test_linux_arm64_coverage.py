@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -47,6 +48,33 @@ class Controls(unittest.TestCase):
             with mock.patch.object(r, 'TOOL_HASHES', {'bad': '0' * 64}):
                 with self.assertRaisesRegex(ValueError, 'tool hash'):
                     r.verify(snapshot, tools, sdk)
+
+    def test_cache_rejects_missing_and_corrupt_locked_archive(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            lock = root / 'Cargo.lock'
+            checksum = hashlib.sha256(b'correct').hexdigest()
+            lock.write_text('[[package]]\nname = "example"\nversion = "1.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "' + checksum + '"\n')
+            directory = root / 'cache/registry/cache/index.crates.io-1949cf8c6b5b557f'
+            directory.mkdir(parents=True)
+            with self.assertRaises(FileNotFoundError):
+                r.verify_cache(lock, root / 'cache')
+            (directory / 'example-1.0.0.crate').write_bytes(b'wrong')
+            with self.assertRaisesRegex(ValueError, 'cache checksum'):
+                r.verify_cache(lock, root / 'cache')
+            (directory / 'example-1.0.0.crate').write_bytes(b'correct')
+            r.verify_cache(lock, root / 'cache')
+
+    def test_manifest_ignores_only_root_target_outputs(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / 'file').write_text('original')
+            before = r.manifest(root)
+            (root / 'target').mkdir()
+            (root / 'target/profraw').write_text('output')
+            self.assertEqual(before, r.manifest(root, ignore_target=True))
+            (root / 'file').write_text('changed')
+            self.assertNotEqual(before, r.manifest(root, ignore_target=True))
 
     def test_rejects_unreviewed_sdk_pin(self):
         with tempfile.TemporaryDirectory() as d:

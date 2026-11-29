@@ -10,6 +10,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tomllib
 import uuid
 
 IMAGE = 'sha256:a60de6eae2f58c30566e280b085f6c6d1d33b856979ebb714802e38255ad4149'
@@ -32,9 +33,11 @@ def digest(path):
         return hashlib.file_digest(f, 'sha256').hexdigest()
 
 
-def manifest(root):
+def manifest(root, ignore_target=False):
     result = {}
     for directory, dirs, files in os.walk(root, followlinks=False):
+        if ignore_target and Path(directory) == root and 'target' in dirs:
+            dirs.remove('target')
         dirs.sort(); files.sort()
         for name in dirs + files:
             p = Path(directory) / name
@@ -67,6 +70,16 @@ def verify(snapshot, tools, sdk):
     return {label: wanted for label, (_, wanted) in paths.items()}
 
 
+def verify_cache(lock, cache):
+    packages = tomllib.loads(lock.read_text())['package']
+    registry = cache / 'registry/cache/index.crates.io-1949cf8c6b5b557f'
+    for package in packages:
+        if package.get('source', '').startswith('registry+'):
+            archive = registry / (package['name'] + '-' + package['version'] + '.crate')
+            if digest(archive) != package['checksum']:
+                raise ValueError(f'cache checksum mismatch: {archive.name}')
+
+
 def command(mode, run, tools, sdk, hashes):
     package, features, floor, timeout = MODES[mode]
     coverage = ['cargo', 'tarpaulin', '--offline', '--locked', '--jobs', '1', '--engine', 'llvm', '-p', package]
@@ -75,7 +88,7 @@ def command(mode, run, tools, sdk, hashes):
     coverage += ['--include-files', f'crates/{package}/src/*', '--timeout', timeout, '--out', 'Json', '--out', 'Stdout', '--output-dir', '/out', '--fail-under', floor]
     name = 'turbo-coverage-' + uuid.uuid4().hex
     cmd = ['docker', 'run', '--name', name, '--network', 'none', '--cpus=1']
-    for host, dest, readonly in [(run / 'source', '/work', True), (run / 'cache', '/cache', False), (run / 'target', '/target', False), (run / 'output', '/out', False), (tools, '/coverage-tools', True), (sdk, '/sdk', True)]:
+    for host, dest, readonly in [(run / 'source', '/work', False), (run / 'cache', '/cache', False), (run / 'target', '/target', False), (run / 'output', '/out', False), (tools, '/coverage-tools', True), (sdk, '/sdk', True)]:
         cmd += ['--mount', f'type=bind,src={host},dst={dest}' + (',readonly' if readonly else '')]
     env = {'CARGO_HOME': '/cache', 'CARGO_TARGET_DIR': '/target', 'CARGO_BUILD_JOBS': '1', 'CARGO_NET_OFFLINE': 'true', 'RUSTUP_HOME': '/coverage-tools/rustup-state/rustup', 'RUSTUP_TOOLCHAIN': '1.98.0', 'LIBCLANG_PATH': '/usr/lib/llvm-24/lib', 'RUSTY_V8_ARCHIVE': '/sdk/cargo-target/release/gn_out/obj/librusty_v8.a', 'RUSTY_V8_ARCHIVE_SHA256': hashes['archive'], 'RUSTY_V8_SRC_BINDING_PATH': '/sdk/cargo-target/release/gn_out/src_binding.rs', 'RUSTY_V8_SRC_BINDING_SHA256': hashes['binding'], 'TZ': 'UTC', 'LANG': 'C', 'PATH': '/coverage-tools/rustup-state/rustup/toolchains/1.98.0-aarch64-unknown-linux-gnu/bin:/coverage-tools:/usr/local/cargo/bin:/usr/bin:/bin'}
     for key, value in env.items():
@@ -86,33 +99,34 @@ def command(mode, run, tools, sdk, hashes):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--mode', choices=MODES, required=True)
-    for name in ('snapshot', 'tools', 'sdk', 'out'):
+    for name in ('snapshot', 'tools', 'sdk', 'cache', 'out'):
         parser.add_argument('--' + name, type=Path, required=True)
     args = parser.parse_args()
-    snapshot, tools, sdk, run = (getattr(args, n).resolve() for n in ('snapshot', 'tools', 'sdk', 'out'))
-    if any(run == p or run.is_relative_to(p) or p.is_relative_to(run) for p in (snapshot, tools, sdk)):
+    snapshot, tools, sdk, cache, run = (getattr(args, n).resolve() for n in ('snapshot', 'tools', 'sdk', 'cache', 'out'))
+    if any(run == p or run.is_relative_to(p) or p.is_relative_to(run) for p in (snapshot, tools, sdk, cache)):
         raise ValueError('output must be separate from snapshot, tools, and SDK')
     if run.exists():
         raise ValueError('output already exists; use a fresh path')
     hashes = verify(snapshot, tools, sdk)
+    verify_cache(snapshot / 'source/Cargo.lock', cache)
     platform = subprocess.check_output(['docker', 'image', 'inspect', '--format', '{{.Os}}/{{.Architecture}}', IMAGE], text=True).strip()
     if platform != 'linux/arm64':
         raise ValueError(f'unexpected image platform: {platform}')
     run.mkdir(parents=False, exist_ok=False)
     # All artifacts belong to this attempt; failures leave its source and logs intact.
     shutil.copytree(snapshot / 'source', run / 'source', symlinks=True)
-    shutil.copytree(snapshot / 'cache', run / 'cache', symlinks=True)
+    shutil.copytree(cache, run / 'cache', symlinks=True)
     (run / 'target').mkdir(); (run / 'output').mkdir()
-    if manifest(run / 'source') != json.loads((snapshot / 'source-manifest.json').read_text()):
+    if manifest(run / 'source', ignore_target=True) != json.loads((snapshot / 'source-manifest.json').read_text()):
         raise ValueError('copied source manifest mismatch')
     name, cmd = command(args.mode, run, tools, sdk, hashes)
     (run / 'command.sh').write_text(shlex.join(cmd) + '\n')
-    (run / 'identity.json').write_text(json.dumps({'snapshot': str(snapshot), 'source_commit': (snapshot / 'source-commit.txt').read_text().strip(), 'source_manifest_sha256': digest(snapshot / 'source-manifest.json'), 'sdk': hashes, 'image': IMAGE, 'platform': platform, 'tools': TOOL_HASHES, 'mode': args.mode, 'container': name, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}, indent=2) + '\n')
+    (run / 'identity.json').write_text(json.dumps({'snapshot': str(snapshot), 'source_commit': (snapshot / 'source-commit.txt').read_text().strip(), 'source_manifest_sha256': digest(snapshot / 'source-manifest.json'), 'sdk': hashes, 'cache': str(cache), 'lock_sha256': digest(snapshot / 'source/Cargo.lock'), 'image': IMAGE, 'platform': platform, 'tools': TOOL_HASHES, 'mode': args.mode, 'container': name, 'started_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}, indent=2) + '\n')
     with (run / 'run.log').open('wb') as log:
         result = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=False)
     (run / 'exit-code.txt').write_text(str(result.returncode) + '\n')
     verify(snapshot, tools, sdk)
-    if manifest(run / 'source') != json.loads((snapshot / 'source-manifest.json').read_text()):
+    if manifest(run / 'source', ignore_target=True) != json.loads((snapshot / 'source-manifest.json').read_text()):
         raise ValueError('source changed during run')
     if result.returncode:
         return result.returncode
