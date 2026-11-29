@@ -1,9 +1,11 @@
 """Mock-only tests for the consumer comparison receipt and invalidation gates."""
 import importlib.util
+import io
 import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -56,6 +58,37 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual([(r["ordinal"], r["label"]) for r in receipt["runs"]],
                          [("warmup", "baseline"), ("warmup", "candidate"),
                           ("pair1", "baseline"), ("pair1", "candidate")])
+
+    def test_three_pairs_count_each_gain_and_win_once(self):
+        self.args[self.args.index("--pairs") + 1] = "3"
+        times = {
+            ("pair1", "baseline"): 100.0, ("pair1", "candidate"): 90.0,
+            ("pair2", "baseline"): 100.0, ("pair2", "candidate"): 110.0,
+            ("pair3", "baseline"): 100.0, ("pair3", "candidate"): 80.0,
+        }
+
+        def run_one(label, ordinal, binary, project, chai, files, out):
+            return {"label": label, "ordinal": ordinal,
+                    "wall_ms": times.get((ordinal, label), 100.0),
+                    "test_files": "1 passed", "tests": "1 passed"}
+
+        output = io.StringIO()
+        with patch.object(sys, "argv", self.args), \
+             patch.object(compare, "project_identity", side_effect=[self.identity, self.identity]), \
+             patch.object(compare, "run_one", side_effect=run_one), redirect_stdout(output):
+            self.assertEqual(compare.main(), 0)
+        receipt = json.loads((self.out / "receipt.json").read_text())
+        self.assertEqual(receipt["pairs"], 3)
+        self.assertEqual(len(receipt["runs"]), 8)
+        self.assertEqual(receipt["candidate_wins"], 2)
+        self.assertEqual(receipt["median_pair_gain_percent"], 10.0)
+        self.assertIn("candidate wins=2/3", output.getvalue())
+        self.assertEqual(
+            [(row["ordinal"], row["label"]) for row in receipt["runs"][2:]],
+            [("pair1", "baseline"), ("pair1", "candidate"),
+             ("pair2", "candidate"), ("pair2", "baseline"),
+             ("pair3", "baseline"), ("pair3", "candidate")],
+        )
 
     def test_sample_or_binary_drift_invalidates_and_persists_receipt(self):
         for target in (self.sample, self.baseline, self.candidate, self.chai):
