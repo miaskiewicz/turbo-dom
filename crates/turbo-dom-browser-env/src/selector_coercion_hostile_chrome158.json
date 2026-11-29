@@ -1,0 +1,1867 @@
+{
+  "generator": "scripts/selector-coercion-hostile-control.mjs",
+  "collectorSha256": "9a6fc4ac7b1a97a114c57c9eb1177698116b7ce59b7895af32176e5353e51222",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "42a4ad239bfa9bf76b8f57b5f1e0ea7198efaf72e883b943e80ee618539b8d0d",
+  "result": {
+    "results": {
+      "matches": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'matches' on 'Element': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'matches' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'matches' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'matches' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'matches' on 'Element': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "closest": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'closest' on 'Element': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'closest' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'closest' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'closest' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'closest' on 'Element': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "webkitMatchesSelector": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'webkitMatchesSelector' on 'Element': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'webkitMatchesSelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'webkitMatchesSelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "boolean"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'webkitMatchesSelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'webkitMatchesSelector' on 'Element': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "elementQuery": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "elementQueryAll": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Element': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "documentQuery": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'Document': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "documentQueryAll": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'Document': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "fragmentQuery": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "fragmentQueryAll": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "shadowQuery": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "null"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelector' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      },
+      "shadowQueryAll": {
+        "nonCallable": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': '1' returned for property 'Symbol(Symbol.toPrimitive)' of object '#<Object>' is not a function",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "exoticObject": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic object"
+          ]
+        },
+        "exoticFunction": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "exotic function"
+          ]
+        },
+        "exoticNull": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "null toString"
+          ]
+        },
+        "exoticUndefined": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "undefined toString"
+          ]
+        },
+        "getterThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "getter throws"
+          ]
+        },
+        "proxyGetThrows": {
+          "result": {
+            "kind": "throw",
+            "name": "Error",
+            "message": "unique sentinel",
+            "sentinel": true,
+            "parentTypeError": false,
+            "childTypeError": false
+          },
+          "log": [
+            "proxy throws"
+          ]
+        },
+        "callableProxyHook": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "proxy apply:string"
+          ]
+        },
+        "revokedProxyHook": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Cannot perform 'apply' on a proxy that has been revoked",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": []
+        },
+        "callableSelector": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "function toString"
+          ]
+        },
+        "selectorProxy": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "get:Symbol(Symbol.toPrimitive)",
+            "get:toString"
+          ]
+        },
+        "ordinaryOrder": {
+          "result": {
+            "kind": "return",
+            "type": "object"
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "ordinaryFailure": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert object to primitive value",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "toString",
+            "valueOf"
+          ]
+        },
+        "returningSymbol": {
+          "result": {
+            "kind": "throw",
+            "name": "TypeError",
+            "message": "Failed to execute 'querySelectorAll' on 'DocumentFragment': Cannot convert a Symbol value to a string",
+            "sentinel": false,
+            "parentTypeError": true,
+            "childTypeError": false
+          },
+          "log": [
+            "symbol:string"
+          ]
+        }
+      }
+    },
+    "reentrancy": {
+      "adoptedResult": {
+        "kind": "return",
+        "type": "object",
+        "matchesExpected": true
+      },
+      "adoptedTrace": [
+        [
+          "before",
+          "string",
+          true,
+          true
+        ],
+        [
+          "after",
+          true,
+          false
+        ]
+      ],
+      "ownerChanged": true,
+      "adoptedSymbolResult": {
+        "kind": "throw",
+        "name": "TypeError",
+        "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+        "sentinel": false,
+        "parentTypeError": true,
+        "childTypeError": false
+      },
+      "symbolTrace": [
+        [
+          "before",
+          "string",
+          true
+        ],
+        [
+          "after",
+          true
+        ]
+      ],
+      "symbolOwnerChanged": true,
+      "detachResult": {
+        "kind": "return",
+        "type": "boolean",
+        "matchesExpected": true
+      },
+      "detachTrace": [
+        [
+          "before",
+          "string",
+          true
+        ],
+        [
+          "after",
+          false
+        ]
+      ],
+      "childAdoptResult": {
+        "kind": "return",
+        "type": "object",
+        "matchesExpected": true
+      },
+      "childAdoptTrace": [
+        [
+          "before",
+          "string",
+          true,
+          true
+        ],
+        [
+          "after",
+          true,
+          false
+        ]
+      ],
+      "childOwnerChanged": true,
+      "crossRealm": {
+        "kind": "throw",
+        "name": "TypeError",
+        "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+        "sentinel": false,
+        "parentTypeError": false,
+        "childTypeError": true
+      },
+      "reverseCrossRealm": {
+        "kind": "throw",
+        "name": "TypeError",
+        "message": "Failed to execute 'querySelector' on 'Element': Cannot convert a Symbol value to a string",
+        "sentinel": false,
+        "parentTypeError": true,
+        "childTypeError": false
+      }
+    }
+  }
+}
