@@ -16,6 +16,16 @@ import reuse_candidate_sdk_158 as reuse
 import sdk_bundle_158 as sdk_bundle
 
 
+RUNTIME_STEPS = {
+    "turbo-dom-v8 tests (fork regression tests + build.rs pin test)",
+    "turbo-dom-v8 doctests",
+    "turbo-dom-browser-env tests (default features)",
+    "turbo-dom-browser-env tests (host-internals, test-support)",
+    "turbo-dom-browser-env tests (split install path, turbo-dom#249)",
+    "turbo-dom-browser-env tests (startup snapshot install path, turbo-dom#249)",
+}
+
+
 def github(path, output=None):
     command = ["gh", "api", "--allow-escape-sequences", "repos/miaskiewicz/turbo-dom/" + path]
     if output is None:
@@ -68,6 +78,10 @@ def restore(output, gn_out, target, variant, pins):
             or job.get("status") != "completed" or job.get("conclusion") != "success"
             or not re.search(re.escape(target) + r",\s*" + re.escape(variant) + r"\)", job.get("name", ""))):
         raise ValueError("reviewed native runtime validation is not successful for this exact pair/source")
+    successful = {step.get("name") for step in job.get("steps", [])
+                  if step.get("status") == "completed" and step.get("conclusion") == "success"}
+    if not RUNTIME_STEPS <= successful:
+        raise ValueError("reviewed native runtime checks were skipped, missing or unsuccessful")
     output.mkdir(parents=True)
     archive_zip = output / "artifact.zip"
     github(f"actions/artifacts/{artifact_id}/zip", archive_zip)

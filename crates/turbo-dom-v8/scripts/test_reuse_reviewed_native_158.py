@@ -42,7 +42,8 @@ class FiniteNativeReuse(unittest.TestCase):
         metadata = {"id": 5, "name": f"sdk-candidate-{target}-default", "expired": False,
                     "expires_at": "2030-01-01T00:00:00Z", "workflow_run": {"id": 42, "head_sha": SOURCE}}
         job = {"run_id": 42, "head_sha": SOURCE, "status": "completed", "conclusion": "success",
-               "name": f"v8 + browser-env ({target}, default)"}
+               "name": f"v8 + browser-env ({target}, default)",
+               "steps": [{"name": name, "status": "completed", "conclusion": "success"} for name in native.RUNTIME_STEPS]}
         return pins, metadata, job, raw.getvalue()
 
     def run_restore(self, root, target, records, environment=None):
@@ -77,7 +78,7 @@ class FiniteNativeReuse(unittest.TestCase):
 
     def test_expired_wrong_source_pair_failed_runtime_and_zip_tampering_fail(self):
         cases = ("expired", "old_expiry", "wrong_source", "wrong_artifact", "wrong_pair", "failed_runtime",
-                 "wrong_runtime_source", "changed_zip", "changed_sdk_pin", "missing_provenance", "local")
+                 "wrong_runtime_source", "skipped_runtime", "missing_runtime", "changed_zip", "changed_sdk_pin", "missing_provenance", "local")
         for case in cases:
             with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
                 pins, metadata, job, raw = copy.deepcopy(self.fixture())
@@ -89,6 +90,8 @@ class FiniteNativeReuse(unittest.TestCase):
                 if case == "wrong_pair": job["name"] = "different target/variant"
                 if case == "failed_runtime": job["conclusion"] = "failure"
                 if case == "wrong_runtime_source": job["head_sha"] = "f" * 40
+                if case == "skipped_runtime": job["steps"][0]["conclusion"] = "skipped"
+                if case == "missing_runtime": job["steps"] = []
                 if case == "changed_zip": raw += b"changed"
                 if case == "changed_sdk_pin": pins["sdk_test"]["archive_sha256"] = "0" * 64
                 if case == "missing_provenance": pins["sdk_test"].pop("candidate_artifact_id")
