@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Create a local-only, offline Chrome 158 crate candidate and identity receipt.
 
-This does not publish, validate an SDK archive, or authorize a release. The
+This does not publish, run native SDK runtime gates, or authorize a release. The
 pinned upstream source archive must already exist locally. Cargo package runs
-with --no-verify; consumer and platform SDK gates remain separate.
+with --no-verify unless a reviewed SDK bundle is supplied for actual Cargo
+packaged-consumer verification; native runtime gates remain separate.
 """
 import argparse
 import hashlib
@@ -17,6 +18,7 @@ import tomllib
 from pathlib import Path, PurePosixPath
 
 import generate_158 as generator
+import sdk_bundle_158 as sdk_bundle
 
 
 def checked_payload(archive, expected_names, source, pins):
@@ -55,11 +57,12 @@ def checked_payload(archive, expected_names, source, pins):
     return payload
 
 
-def prepare(output, crate, source_archive):
+def prepare(output, crate, source_archive, sdk=None):
     if output == crate or crate in output.parents:
         raise ValueError("output must be outside the generated crate")
     pins = json.loads(generator.PINS_PATH.read_text())
     generator.verify_native_patches(pins)
+    sdk_env = sdk_bundle.verify(*sdk, pins) if sdk else {}
     archive = generator.source_archive(pins, source_archive)
     with tempfile.TemporaryDirectory(prefix="v8-158-verify-") as temporary:
         expected = generator.generate(archive, pins, Path(temporary))
@@ -73,11 +76,21 @@ def prepare(output, crate, source_archive):
     command = ["cargo", "package", "--manifest-path", str(source_dir / "Cargo.toml"),
                "--allow-dirty", "--offline", "--exclude-lockfile"]
     env = dict(os.environ, CARGO_TARGET_DIR=str(output / "target"))
+    env.update(sdk_env)
+    verification = ["--no-verify"]
+    if sdk:
+        # Build-script bypasses must not turn a compile receipt into a docs/source-only run.
+        for key in ("DOCS_RS", "DENO_TRYBUILD", "V8_FROM_SOURCE", "PRINT_GN_ARGS",
+                    "RUSTY_V8_SKIP_DOWNLOAD"):
+            env.pop(key, None)
+        verification = ["--target", sdk[1]]
+        if sdk[2] == "simdutf":
+            verification += ["--features", "simdutf"]
     with (output / "package-list.log").open("w") as listing:
         subprocess.run([*command, "--list"], env=env, stdout=listing, check=True)
     names = (output / "package-list.log").read_text().splitlines()
     with (output / "package.log").open("w") as log:
-        subprocess.run([*command, "--no-verify"], env=env, stdout=log,
+        subprocess.run([*command, *verification], env=env, stdout=log,
                        stderr=subprocess.STDOUT, check=True)
     package = output / "target" / "package" / f'{pins["package"]}-{pins["version"]}.crate'
     payload = checked_payload(package, names, expected, pins)
@@ -89,7 +102,9 @@ def prepare(output, crate, source_archive):
                "generatedTreeSha256": pins["generated"]["tree_sha256"],
                "archiveSha256": hashlib.sha256(package.read_bytes()).hexdigest(),
                "archiveBytes": package.stat().st_size, "fileCount": len(payload),
-               "cargoPackageVerified": False, "nativeSdkValidated": False,
+               "cargoPackageVerified": sdk is not None, "nativeSdkValidated": False,
+               "verifiedTarget": sdk[1] if sdk else None,
+               "verifiedVariant": sdk[2] if sdk else None,
                "published": False}
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
@@ -102,8 +117,14 @@ def main(argv=None):
     parser.add_argument("--crate", type=Path, default=generator.OUTPUT)
     parser.add_argument("--archive", type=Path,
                         help="local checksum-pinned upstream source archive")
+    parser.add_argument("--sdk-bundle", type=Path)
+    parser.add_argument("--target")
+    parser.add_argument("--variant", choices=("default", "simdutf"))
     args = parser.parse_args(argv)
-    receipt = prepare(args.out.resolve(), args.crate.resolve(), args.archive)
+    if any((args.sdk_bundle, args.target, args.variant)) and not all((args.sdk_bundle, args.target, args.variant)):
+        parser.error("--sdk-bundle, --target and --variant must be supplied together")
+    sdk = (args.sdk_bundle, args.target, args.variant) if args.sdk_bundle else None
+    receipt = prepare(args.out.resolve(), args.crate.resolve(), args.archive, sdk)
     print(json.dumps(receipt))
 
 

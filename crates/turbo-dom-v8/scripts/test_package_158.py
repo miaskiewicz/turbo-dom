@@ -63,6 +63,54 @@ class Package158Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "outside"):
                 package.prepare(crate / "out", crate, None)
 
+    def test_verified_bundle_enables_real_cargo_verification(self):
+        for variant in ("default", "simdutf"):
+            with self.subTest(variant=variant), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                crate = root / "crate"
+                crate.mkdir()
+                output = root / "out"
+                commands = []
+                sdk = (root / "bundle", "aarch64-apple-darwin", variant)
+                def cargo(command, **kwargs):
+                    commands.append((command, kwargs["env"]))
+                    if "--list" in command:
+                        kwargs["stdout"].write("Cargo.toml\n")
+                    else:
+                        path = output / "target/package/turbo-dom-v8-158.0.0.crate"
+                        path.parent.mkdir(parents=True)
+                        path.write_bytes(b"synthetic package")
+                with (mock.patch.object(package.generator, "verify_native_patches"),
+                      mock.patch.object(package.generator, "source_archive"),
+                      mock.patch.object(package.generator, "generate", return_value={}),
+                      mock.patch.object(package.generator, "files", return_value={}),
+                      mock.patch.object(package.sdk_bundle, "verify", return_value={"RUSTY_V8_ARCHIVE": "verified"}),
+                      mock.patch.object(package, "checked_payload", return_value={}),
+                      mock.patch.object(package.subprocess, "run", side_effect=cargo),
+                      mock.patch.dict(package.os.environ, {"DOCS_RS": "1", "DENO_TRYBUILD": "1",
+                                                         "V8_FROM_SOURCE": "1", "PRINT_GN_ARGS": "1",
+                                                         "RUSTY_V8_SKIP_DOWNLOAD": "1"})):
+                    receipt = package.prepare(output, crate, None, sdk)
+                command, env = commands[1]
+                self.assertNotIn("--no-verify", command)
+                self.assertIn("--target", command)
+                self.assertEqual("--features" in command, variant == "simdutf")
+                self.assertEqual(env["RUSTY_V8_ARCHIVE"], "verified")
+                for key in ("DOCS_RS", "DENO_TRYBUILD", "V8_FROM_SOURCE", "PRINT_GN_ARGS",
+                            "RUSTY_V8_SKIP_DOWNLOAD"):
+                    self.assertNotIn(key, env)
+                self.assertTrue(receipt["cargoPackageVerified"])
+                self.assertFalse(receipt["nativeSdkValidated"])
+                self.assertFalse(receipt["published"])
+
+    def test_sdk_cli_requires_complete_identity(self):
+        for arguments in (["--sdk-bundle", "bundle"], ["--target", "target"],
+                          ["--variant", "simdutf"]):
+            with self.subTest(arguments=arguments), mock.patch.object(package, "prepare") as prepare:
+                with self.assertRaises(SystemExit):
+                    package.main(["--out", "unused", *arguments])
+                prepare.assert_not_called()
+
     def test_source_drift_fails_before_output_or_cargo(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

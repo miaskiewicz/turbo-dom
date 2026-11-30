@@ -34,3 +34,79 @@ A local macOS run on 2026-11-28 produced 163 files and archive SHA256
 generated tree SHA256
 `1391a347cb1408b70c1beb3ec7ed4a9c6d452346c6a6ac6227686c48809d6599`. This
 receipt identifies that local run, not a published crate or SDK artifact.
+
+## Portable SDK preparation (158 only)
+
+`Rust` bindings and the patched native archive must travel together. The additive
+`scripts/sdk_bundle_158.py` route copies the exact bytes already recorded in
+`pins-158.json` into a new directory with `sdk.json`. It does not download, upload,
+run a compiler, or establish new native-platform acceptance. The manifest binds
+source, V8 revision, patches, generated tree, target and feature variant; verification
+also hashes both actual files. No mutable URL or original machine path is required.
+
+```sh
+python3 crates/turbo-dom-v8/scripts/sdk_bundle_158.py create \
+  --target aarch64-apple-darwin --variant default \
+  --archive /path/to/reviewed/librusty_v8.a \
+  --binding /path/to/reviewed/src_binding.rs --out /path/to/new-sdk-bundle
+```
+
+Transfer the whole directory unchanged using an independently authenticated route.
+On a fresh checkout of the same reviewed source, after copying the pinned upstream
+source archive and SDK bundle locally:
+
+```sh
+python3 crates/turbo-dom-v8/scripts/generate_158.py \
+  --archive /path/to/pinned-source.tar.gz --write
+python3 crates/turbo-dom-v8/scripts/sdk_bundle_158.py verify \
+  --target aarch64-apple-darwin --variant default --bundle /path/to/sdk-bundle
+python3 crates/turbo-dom-v8/scripts/package_158.py \
+  --archive /path/to/pinned-source.tar.gz --out /path/to/new-package-evidence \
+  --sdk-bundle /path/to/sdk-bundle --target aarch64-apple-darwin --variant default
+```
+
+`verify` prints a JSON environment map, not executable shell text. The final command
+loads that map directly, explicitly selects the target and variant, and **omits**
+`--no-verify`: Cargo must compile the actual packaged consumer successfully before
+`cargoPackageVerified` can be true. It remains an offline operation and may fail if
+that checkout lacks required registry/toolchain caches. It does not execute runtime,
+callback, timezone, browser-env, snapshot or downstream gates; `nativeSdkValidated`
+and `published` remain false. The default command without a bundle retains its
+original local `--no-verify` behavior.
+
+Before a future publisher migration, run `sdk_bundle_158.py matrix BUNDLE...` over
+all eight target/variant directories. The required targets are macOS ARM64, Linux
+ARM64, Linux x64 and Windows x64, each default and simdutf. This command requires
+actual matching bytes and unique reviewed pins for every pair. Today the recorded
+pins cover only macOS ARM64 default/simdutf and Linux ARM64 default; the matrix
+therefore fails closed. Never add hashes or an acceptance statement for an unbuilt
+platform. Even a complete byte matrix is not release approval: native runtime,
+Cargo packaged-consumer and downstream receipts for the exact release graph remain
+mandatory.
+
+`.github/workflows/publish.yml` intentionally retains its unconditional 158 blocker
+and the historical 150 route. `release.py` and `generate.py` remain unchanged. This
+preparation does not authorize a tag, registry write, or replacement of that guard.
+
+Offline tooling controls (synthetic bytes, not SDK acceptance):
+
+```sh
+python3 -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_sdk_bundle_158.py'
+python3 -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_package_158.py'
+```
+
+The local macOS ARM64 default preparation was exercised on 2026-11-30 using
+archive `c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665`
+and binding `d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0`.
+The copied bundle verified after relocation while canonical originals remained
+untouched. Actual Cargo packaged-consumer verification succeeded; its 163-file
+`.crate` SHA256 is
+`dab432defb5ab7ee9872e1405f73c7eb4e874278f7ea6f9a67b6847274fe82f7`.
+A separate binary depending on Cargo's extracted package then linked and ran,
+asserting runtime `15.8.62.31-rusty`, JavaScript `6 * 7 == 42`, native
+`Pacific/Auckland` timezone override and matching Intl default. Its log SHA256 is
+`f77991fe95d31f8e38bc05e1a84a53d25b3e5e61514c9862d17e8f1c49f8b1c9`.
+Local detailed receipts are preserved under the preparation worktree's
+`.evidence/sdk-portable/ACTUAL-VERIFICATION-RECEIPT.json`. This is a scoped
+macOS default package/link smoke, not the full fork/browser-env/downstream gate,
+other-platform acceptance, SDK publication or release approval.

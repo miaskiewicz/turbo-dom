@@ -1,5 +1,13 @@
 # Publishing turbo-dom
 
+The Chrome 158 candidate currently fails closed in the tag workflow preflight.
+The historical 150 fork publisher below is preserved and must not package the
+158 source. The additive offline [158 SDK/package preparation](crates/turbo-dom-v8/PACKAGING-158.md)
+can verify a locally transferred target/variant SDK bundle and request actual
+Cargo packaged-consumer compilation. It does not upload artifacts or unblock
+publication: the complete native SDK matrix, runtime and downstream release
+gates remain required.
+
 One `vX.Y.Z` tag releases every package of this repository:
 
 | package | registry | version |
