@@ -84,7 +84,10 @@ built. The stronger 398-test raw/npm matrix (including native/WASM metadata)
 and three lifecycle/legacy/accessor controls pass. Parser Rust core: 17/17.
 Native V8 DOMParser/innerHTML: all 198 rows pass in normal, snapshot and attach
 startup modes. Exact build/artifact/log hashes are retained under the isolated
-worktree's `.evidence/parser-matrix-553/`; final normal-hook and merged-source
+worktree's `.evidence/parser-matrix-553/`; the normal commit hook passed 1,278/1,278 tests with 100% line/function
+coverage and 97.34% branches. Strict parser all-target Clippy passed with no
+allowances. The summarized artifact/result receipt is
+[parser-matrix-553-result.json](parser-matrix-553-result.json); final merged-source
 receipts remain separate.
 
 ## Final merged-graph acceptance still required
