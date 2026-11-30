@@ -379,6 +379,22 @@ jobs:
           bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
             "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" \
             "${{ matrix.variant }}" >> "$GITHUB_ENV"
+      - name: Preserve fresh SDK candidate bytes and provenance
+        id: sdk_candidate
+        run: |
+          python crates/turbo-dom-v8/scripts/test_candidate_sdk_158.py
+          python crates/turbo-dom-v8/scripts/candidate_sdk_158.py \
+            --out "$RUNNER_TEMP/sdk-candidate" \
+            --gn-out "$RUNNER_TEMP/rusty_v8_target/release/gn_out" \
+            --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}"
+      - name: Upload SDK candidate (runtime acceptance is separate)
+        if: always() && steps.sdk_candidate.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-candidate-${{ matrix.platform.target }}-${{ matrix.variant }}
+          path: ${{ runner.temp }}/sdk-candidate
+          retention-days: 14
+          if-no-files-found: error
       - name: Preserve native ARM64 source-toolchain receipt
         if: always() && runner.os == 'Linux' && runner.arch == 'ARM64'
         uses: actions/upload-artifact@v4
@@ -640,6 +656,23 @@ jobs:
         run: |
           bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
             "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" default >> "$GITHUB_ENV"
+      - name: Preserve coverage SDK candidate bytes and provenance
+        if: matrix.crate == 'turbo-dom-browser-env'
+        id: coverage_sdk_candidate
+        run: |
+          python3 crates/turbo-dom-v8/scripts/test_candidate_sdk_158.py
+          python3 crates/turbo-dom-v8/scripts/candidate_sdk_158.py \
+            --out "$RUNNER_TEMP/sdk-candidate" \
+            --gn-out "$RUNNER_TEMP/rusty_v8_target/release/gn_out" \
+            --target x86_64-unknown-linux-gnu --variant default
+      - name: Upload coverage SDK candidate (runtime acceptance is separate)
+        if: always() && steps.coverage_sdk_candidate.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdk-candidate-browser-env-coverage
+          path: ${{ runner.temp }}/sdk-candidate
+          retention-days: 14
+          if-no-files-found: error
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
         run: >-
           cargo tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}

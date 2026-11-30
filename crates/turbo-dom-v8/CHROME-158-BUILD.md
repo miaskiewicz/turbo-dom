@@ -182,3 +182,12 @@ archive/binding hash verification, clean pinned V8/ICU source validation and
 runtime gates are still mandatory. CI SDK rebuild/runtime acceptance remains
 pending for this recipe revision. No x86-64 tool is relabeled or substituted
 for a native ARM64 compiler.
+
+CI preserves each newly built archive, its matching `src_binding.rs`, GN's
+`args.gn`, full source pins and available native-toolchain receipt in a separate
+14-day candidate artifact per target/variant (and for browser-env coverage).
+`candidate_sdk_158.py` checks the source-build output digests before copying,
+checks copied bytes again, and records the repository commit and file hashes.
+Its manifest explicitly says runtime acceptance is not established and nothing
+has been published. Subsequent runtime jobs determine acceptance; downloading
+a candidate does not add a reviewed pin, a distribution URL or a release.
