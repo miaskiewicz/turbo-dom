@@ -245,6 +245,7 @@ pub(crate) fn serialize_batch(source: &str) -> Result<String, String> {
         .map_err(|error| fail(&error.to_string()))
 }
 
+#[cfg(any(feature = "napi-bind", test))]
 #[path = "css_native_projection.rs"]
 mod native_projection;
 #[cfg(test)]
@@ -253,6 +254,7 @@ pub(crate) use native_projection::cssom_wire as state_cssom_wire;
 pub(crate) use native_projection::project_state;
 #[cfg(test)]
 pub(crate) use native_projection::take_projection_calls;
+#[cfg(any(feature = "napi-bind", test))]
 pub(crate) use native_projection::{project_validated_state, validate_projection};
 
 #[cfg(test)]

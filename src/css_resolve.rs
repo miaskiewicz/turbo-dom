@@ -1017,6 +1017,7 @@ fn apply_matching(
     let batch = resolve_targets(prepared, input, matching, false, false, false)?;
     encode_rows(prepared.is_geometry_only(), batch.output)
 }
+#[cfg(any(feature = "napi-bind", test))]
 fn apply_matching_receipt(
     prepared: &PreparedStyles,
     input: ResolveInput,
@@ -1079,8 +1080,10 @@ fn resolve_targets<'a>(
     Ok(batch)
 }
 
+#[cfg(any(feature = "napi-bind", test))]
 #[path = "css_native_state.rs"]
 pub(crate) mod native_state;
+#[cfg(any(feature = "napi-bind", test))]
 fn apply_native_state(
     prepared: &PreparedStyles,
     input: ResolveInput,
@@ -1088,6 +1091,7 @@ fn apply_native_state(
 ) -> Result<native_state::NativeStyleState, String> {
     apply_state(prepared, input, matching, None)
 }
+#[cfg(any(feature = "napi-bind", test))]
 fn apply_state(
     prepared: &PreparedStyles,
     input: ResolveInput,
@@ -1122,5 +1126,6 @@ fn apply_state(
 #[path = "css_resolve_context_tests.rs"]
 mod context_tests;
 
+#[cfg(any(feature = "napi-bind", test))]
 #[path = "css_assembly_prefix.rs"]
 pub(crate) mod prefix;
