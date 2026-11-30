@@ -71,7 +71,7 @@ fn main() {
         let probes = case["probes"].as_array().unwrap();
         let original_probes = original["probes"].as_array().unwrap();
         assert_eq!(probes.len(), original_probes.len());
-        assert!(!probes.is_empty());
+        assert_ne!(probes.as_slice(), [] as [Value; 0]);
         let screenshot =
             fs::read(Path::new(&directory).join(format!("{expected_id}.png"))).unwrap();
         assert_eq!(sha(&screenshot), case["screenshotSha256"]);

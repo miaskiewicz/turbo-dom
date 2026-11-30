@@ -126,15 +126,17 @@ fn integral_and_inward_rounded_edges_keep_offscreen_pixels_unselected() {
     for scale in [1.0, 1.2, 1.25] {
         let mut options = ScreenshotOptions::default();
         options.device_scale = scale;
-        assert!(compare_subset(
-            html,
-            Viewport {
-                width: 101,
-                height: 81
-            },
-            &options
-        )
-        .is_empty());
+        assert_eq!(
+            compare_subset(
+                html,
+                Viewport {
+                    width: 101,
+                    height: 81
+                },
+                &options
+            ),
+            [] as [String; 0]
+        );
     }
     let (_, metadata) = fixture();
     let mut options = ScreenshotOptions::default();
