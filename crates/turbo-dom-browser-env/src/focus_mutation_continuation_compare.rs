@@ -463,7 +463,7 @@ fn host_replacement_consumer_case(move_old: bool) {
                 const compound=records.filter(record=>record.addedNodes[0]===target);
                 const valid=moveOld
                     ?entered&&old.parentNode===null&&third.childNodes.length===0&&right.firstChild===target&&target.nextSibling===tail&&compound.length===1&&compound[0].nextSibling===tail
-                    :right.childNodes.length===0&&old.parentNode===null&&records.length===1&&records[0].removedNodes.length===1&&records[0].removedNodes[0]===old;
+                    :right.childNodes.length===0&&old.parentNode===null&&records.length===2&&records.every(record=>record.addedNodes.length===0&&record.removedNodes.length===1&&record.removedNodes[0]===old);
                 const consumed=rows.filter(row=>row[0]==='right');
                 const recovery=document.createElement('em');right.append(recovery);const after=observer.takeRecords();
                 return valid&&consumed.length===(moveOld?2:1)&&after.length===1&&after[0].addedNodes[0]===recovery&&right.lastChild===recovery;
@@ -548,4 +548,33 @@ const REMOVAL_SNAPSHOT_CONTROLS: &[Control] = &[Control {
 #[test]
 fn focus_mutation_removed_snapshot_inverses_match_chrome() {
     compare_controls(REMOVAL_SNAPSHOT_CONTROLS);
+}
+
+#[test]
+fn focus_mutation_removed_snapshot_inverses_match_chrome_snapshot() {
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = RestoreSnapshot(previous);
+    compare_controls(REMOVAL_SNAPSHOT_CONTROLS);
+}
+
+const REMOVE_ALL_ONCE_CONTROLS: &[Control] = &[Control {
+    probe: include_str!("../tests/oracles/focus-remove-all-once/probe.js"),
+    cases: include_str!("../tests/oracles/focus-remove-all-once/cases.json"),
+    collector: include_str!("../tests/oracles/focus-remove-all-once/collect.mjs"),
+    sources: include_str!("../tests/oracles/focus-remove-all-once/source-sha256.json"),
+    receipt: include_str!("../tests/oracles/focus-remove-all-once/chrome-stable-formatted.json"),
+    receipt_hash: "98a5867fa869ed1581702bffadd95c2809595b786f58f6b10343f5a32ad706eb",
+    count: 2,
+}];
+
+#[test]
+fn focus_mutation_remove_all_focus_once_matches_chrome() {
+    compare_controls(REMOVE_ALL_ONCE_CONTROLS);
+}
+
+#[test]
+fn focus_mutation_remove_all_focus_once_matches_chrome_snapshot() {
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = RestoreSnapshot(previous);
+    compare_controls(REMOVE_ALL_ONCE_CONTROLS);
 }

@@ -209,9 +209,16 @@ fn source_parent<'s>(
 // A nested listener's TryCatch can retain termination after V8 clears the
 // isolate's active flag. Keep the caught state at this lifecycle boundary too.
 fn disconnect_for_mutation(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) -> bool {
+    disconnect_for_removal(scope, node, true)
+}
+fn disconnect_for_removal(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    include_root: bool,
+) -> bool {
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
-    disconnect_node(scope, node, true);
+    disconnect_node(scope, node, include_root);
     if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return false;
@@ -316,18 +323,70 @@ impl StagedRemoval {
         }
     }
 }
+#[derive(Clone, Copy, PartialEq)]
+enum RemovalLifecycle {
+    ReplaceOne,
+    RemoveAll,
+}
+
+fn begin_removal(scope: &mut v8::PinScope, parent: v8::Local<v8::Object>) -> StagedRemoval {
+    StagedRemoval {
+        batch: mutation_observers::begin_child_list(scope, parent),
+        nodes: Vec::new(),
+        previous: None,
+        next: None,
+    }
+}
+
+fn announce_remove_all(
+    scope: &mut v8::PinScope,
+    parent_object: v8::Local<v8::Object>,
+    removed: &[v8::Local<v8::Object>],
+) {
+    for &node in removed {
+        if scope.is_execution_terminating() {
+            return;
+        }
+        let _owner = DomScope::for_object(scope, parent_object);
+        let owner = dom_id_of(scope, parent_object);
+        let Some(parent) = handle_of(scope, parent_object) else {
+            return;
+        };
+        let Some(handle) = owned_handle(scope, node, owner).filter(|&handle| {
+            with_tree(|tree| tree.parent(handle) == Some(parent)).unwrap_or(false)
+        }) else {
+            continue;
+        };
+        let (previous, next) =
+            with_tree(|tree| (tree.previous_sibling(handle), tree.next_sibling(handle)))
+                .expect("installed destination");
+        mutation_observers::will_remove_child(scope, parent, handle, previous, next);
+    }
+}
+
 fn remove_replaced_inputs<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     removed: &[v8::Local<'s, v8::Object>],
     parent_object: v8::Local<'s, v8::Object>,
 ) -> StagedRemoval {
-    let batch = mutation_observers::begin_child_list(scope, parent_object);
-    let mut staged = StagedRemoval {
-        batch,
-        nodes: Vec::new(),
-        previous: None,
-        next: None,
-    };
+    let mut staged = begin_removal(scope, parent_object);
+    remove_physical_inputs(
+        scope,
+        removed,
+        parent_object,
+        &mut staged,
+        RemovalLifecycle::ReplaceOne,
+    );
+    staged
+}
+
+fn remove_physical_inputs<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    removed: &[v8::Local<'s, v8::Object>],
+    parent_object: v8::Local<'s, v8::Object>,
+    staged: &mut StagedRemoval,
+    lifecycle: RemovalLifecycle,
+) {
     for &node in removed {
         if scope.is_execution_terminating() {
             break;
@@ -354,9 +413,15 @@ fn remove_replaced_inputs<'s>(
             with_tree_mut(|tree| tree.remove_child(parent, handle));
             let first = staged.nodes.is_empty();
             staged.nodes.push(v8::Global::new(scope, node));
-            if let Some(event) =
-                mutation_observers::staged_child_list(scope, parent, handle, previous, next)
-            {
+            let event = match lifecycle {
+                RemovalLifecycle::ReplaceOne => {
+                    mutation_observers::staged_child_list(scope, parent, handle, previous, next)
+                }
+                RemovalLifecycle::RemoveAll => mutation_observers::removed_after_will_remove(
+                    scope, parent, handle, previous, next,
+                ),
+            };
+            if let Some(event) = event {
                 if first {
                     staged.previous = retained_payload_node(scope, event, "previousSibling");
                 }
@@ -364,7 +429,6 @@ fn remove_replaced_inputs<'s>(
             }
         });
     }
-    staged
 }
 
 fn retained_payload_node<'s>(
@@ -448,13 +512,49 @@ fn replan_after_focus_inner<'s>(
         .iter()
         .map(|&node| source_parent(scope, node))
         .collect::<Vec<_>>();
-    for &node in &removed {
-        if !disconnect_for_mutation(scope, node) {
+    if replace_all {
+        *staged = Some(begin_removal(scope, parent_object));
+        announce_remove_all(scope, parent_object, &removed);
+    }
+    if replace_all {
+        // RemoveChildren removes focus from the destination subtree once,
+        // excluding the destination itself. A blur refocus must not be blurred
+        // again while the current children are physically cleared.
+        if !disconnect_for_removal(scope, parent_object, false) {
             return None;
+        }
+    } else {
+        for &node in &removed {
+            if !disconnect_for_mutation(scope, node) {
+                return None;
+            }
         }
     }
     if replace_all {
-        *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
+        // RemoveChildren clears the current destination, not old children moved
+        // elsewhere by a blur handler. The semantic snapshot was announced above.
+        loop {
+            if scope.is_execution_terminating() {
+                return None;
+            }
+            let node = {
+                let _owner = DomScope::for_object(scope, parent_object);
+                let parent = handle_of(scope, parent_object)?;
+                let Some(child) = with_tree(|tree| tree.first_child(parent))? else {
+                    break;
+                };
+                wrap(scope, child)
+            };
+            // Projection and quiet's trusted flush may move/adopt either object.
+            // The physical helper resolves and validates both wrappers again.
+            remove_physical_inputs(
+                scope,
+                &[node],
+                parent_object,
+                staged.as_mut().unwrap(),
+                RemovalLifecycle::RemoveAll,
+            );
+        }
         if scope.is_execution_terminating() {
             return None;
         }
@@ -477,9 +577,11 @@ fn replan_after_focus_inner<'s>(
     let parent = handle_of(scope, parent_object)?;
     let owner = dom_id_of(scope, parent_object);
     checked_reference(scope, parent, reference_object, owner, method)?;
-    let removed = relocated_replacements(scope, parent_object, removed, method)?;
-    if !replace_all && replacing {
-        *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
+    if !replace_all {
+        let removed = relocated_replacements(scope, parent_object, removed, method)?;
+        if replacing {
+            *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
+        }
     }
     let document = wrap(scope, with_tree(|tree| tree.root())?);
     for &node in &inputs {
@@ -495,8 +597,8 @@ fn replan_after_focus_inner<'s>(
         .map(|node| owned_handle(scope, node, owner))
         .collect::<Option<Vec<_>>>()?;
     let reference = checked_reference(scope, parent, reference_object, owner, method)?;
-    // Old children have already been removed. A blur handler may have added or
-    // reinserted children since then; those are not part of the replacement.
+    // Removal has completed under its operation-specific lifecycle. Recheck the
+    // current destination before inserting the retained incoming wrappers.
     match with_tree(|tree| plan(tree, parent, &incoming, reference, &[], replace_all))? {
         Ok(plan) => Some(plan),
         Err("HierarchyRequestError") => {

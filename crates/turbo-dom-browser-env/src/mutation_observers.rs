@@ -121,6 +121,7 @@ pub(super) fn child_list(
         removed,
         (previous_sibling, next_sibling),
         true,
+        true,
     );
 }
 
@@ -131,7 +132,15 @@ pub(super) fn inserted_after_staged(
     previous: Option<Handle>,
     next: Option<Handle>,
 ) {
-    let _ = child_list_mode(scope, parent, added, Vec::new(), (previous, next), false);
+    let _ = child_list_mode(
+        scope,
+        parent,
+        added,
+        Vec::new(),
+        (previous, next),
+        false,
+        true,
+    );
 }
 
 pub(super) fn consume_staged<'s>(
@@ -219,21 +228,49 @@ pub(super) fn staged_child_list<'s>(
         vec![removed],
         (previous, next),
         false,
+        true,
     )
 }
 
-fn child_list_mode<'s>(
+/// Physical effects after RemoveChildren already announced its original snapshot.
+pub(super) fn removed_after_will_remove<'s>(
     scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    removed: Handle,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    child_list_mode(
+        scope,
+        parent,
+        Vec::new(),
+        vec![removed],
+        (previous, next),
+        false,
+        false,
+    )
+}
+
+/// Blink's WillRemoveChildren observes the original children before focus events,
+/// independently of the physical removals that remain possible afterward.
+pub(super) fn will_remove_child(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    removed: Handle,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) {
+    let event = child_list_event(parent, Vec::new(), vec![removed], (previous, next));
+    let event = payload(scope, &event);
+    child_lists::route(scope, event);
+}
+
+fn child_list_event(
     parent: Handle,
     added: Vec<Handle>,
     removed: Vec<Handle>,
     siblings: (Option<Handle>, Option<Handle>),
-    notify_consumer: bool,
-) -> Option<v8::Local<'s, v8::Object>> {
-    let (previous_sibling, next_sibling) = siblings;
-    if !recording() || added.is_empty() && removed.is_empty() {
-        return None;
-    }
+) -> MutationEvent {
     let ancestors = with_tree(|tree| {
         let mut ancestors = Vec::new();
         let mut node = Some(parent);
@@ -244,17 +281,32 @@ fn child_list_mode<'s>(
         ancestors
     })
     .unwrap_or_default();
-    let event = MutationEvent {
+    MutationEvent {
         record: MutationRecord::ChildList {
             target: parent,
             added,
             removed,
         },
         inclusive_ancestors: ancestors,
-        previous_sibling,
-        next_sibling,
+        previous_sibling: siblings.0,
+        next_sibling: siblings.1,
         attribute_namespace: None,
-    };
+    }
+}
+
+fn child_list_mode<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    added: Vec<Handle>,
+    removed: Vec<Handle>,
+    siblings: (Option<Handle>, Option<Handle>),
+    notify_consumer: bool,
+    notify_observers: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    if !recording() || added.is_empty() && removed.is_empty() {
+        return None;
+    }
+    let event = child_list_event(parent, added, removed, siblings);
     let observers = scope
         .get_slot::<Rc<Registry>>()
         .cloned()
@@ -279,7 +331,7 @@ fn child_list_mode<'s>(
         PAYLOADS_BUILT.with(|built| built.set(built.get() + 1));
         let event = payload(scope, &native_event);
         custom_elements::mutation(scope, event);
-        let routed = child_lists::route(scope, event);
+        let routed = !notify_observers || child_lists::route(scope, event);
         for observer in observers.into_iter().filter(|_| !routed) {
             if let Some(queue) = function(scope, observer, "queue") {
                 let receiver = v8::undefined(scope);
