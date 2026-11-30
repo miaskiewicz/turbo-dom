@@ -57,12 +57,20 @@ def checked_payload(archive, expected_names, source, pins):
     return payload
 
 
-def prepare(output, crate, source_archive, sdk=None):
+def prepare(output, crate, source_archive, sdk=None, ci_candidate=None):
     if output == crate or crate in output.parents:
         raise ValueError("output must be outside the generated crate")
     pins = json.loads(generator.PINS_PATH.read_text())
     generator.verify_native_patches(pins)
-    sdk_env = sdk_bundle.verify(*sdk, pins) if sdk else {}
+    if sdk and ci_candidate:
+        raise ValueError("choose reviewed bundle or same-job CI candidate, not both")
+    candidate_proof = None
+    if ci_candidate:
+        import ci_candidate_sdk_158
+        sdk_env, candidate_proof = ci_candidate_sdk_158.verify(*ci_candidate, pins)
+    else:
+        sdk_env = sdk_bundle.verify(*sdk, pins) if sdk else {}
+    sdk_identity = sdk or ci_candidate
     archive = generator.source_archive(pins, source_archive)
     with tempfile.TemporaryDirectory(prefix="v8-158-verify-") as temporary:
         expected = generator.generate(archive, pins, Path(temporary))
@@ -78,13 +86,13 @@ def prepare(output, crate, source_archive, sdk=None):
     env = dict(os.environ, CARGO_TARGET_DIR=str(output / "target"))
     env.update(sdk_env)
     verification = ["--no-verify"]
-    if sdk:
+    if sdk_identity:
         # Build-script bypasses must not turn a compile receipt into a docs/source-only run.
         for key in ("DOCS_RS", "DENO_TRYBUILD", "V8_FROM_SOURCE", "PRINT_GN_ARGS",
                     "RUSTY_V8_SKIP_DOWNLOAD"):
             env.pop(key, None)
-        verification = ["--target", sdk[1]]
-        if sdk[2] == "simdutf":
+        verification = ["--target", sdk_identity[1]]
+        if sdk_identity[2] == "simdutf":
             verification += ["--features", "simdutf"]
     with (output / "package-list.log").open("w") as listing:
         subprocess.run([*command, "--list"], env=env, stdout=listing, check=True)
@@ -102,10 +110,17 @@ def prepare(output, crate, source_archive, sdk=None):
                "generatedTreeSha256": pins["generated"]["tree_sha256"],
                "archiveSha256": hashlib.sha256(package.read_bytes()).hexdigest(),
                "archiveBytes": package.stat().st_size, "fileCount": len(payload),
-               "cargoPackageVerified": sdk is not None, "nativeSdkValidated": False,
-               "verifiedTarget": sdk[1] if sdk else None,
-               "verifiedVariant": sdk[2] if sdk else None,
+               "cargoPackageVerified": sdk_identity is not None, "nativeSdkValidated": False,
+               "verifiedTarget": sdk_identity[1] if sdk_identity else None,
+               "verifiedVariant": sdk_identity[2] if sdk_identity else None,
                "published": False}
+    if ci_candidate:
+        after_environment, after_proof = ci_candidate_sdk_158.verify(*ci_candidate, pins)
+        if after_environment != sdk_env or after_proof != candidate_proof:
+            raise ValueError("SDK candidate changed during Cargo package verification")
+        receipt.update({"cargoPackageCommand": [*command, *verification],
+                        "sdkCandidateProof": candidate_proof,
+                        "sdkCandidatePromotedToReviewedPin": False})
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
 

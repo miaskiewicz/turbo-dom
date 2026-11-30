@@ -64,6 +64,48 @@ class ExtractedPackage(unittest.TestCase):
                 for key in ("published", "releaseReady", "publicationRouteEnabled"):
                     self.assertFalse(result[key])
 
+    def test_ci_candidate_receipt_binds_package_execution_and_rejects_candidate_changes(self):
+        import ci_candidate_sdk_158
+        for changed in (False, True):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                candidate = self.archive(root / "candidate.crate")
+                pins_file = root / "pins.json"
+                pins_file.write_text(json.dumps({"package": "turbo-dom-v8", "version": "158.0.0",
+                                                "generated": {"tree_sha256": "tree"}}))
+                env = {"RUSTY_V8_ARCHIVE_SHA256": "archive", "RUSTY_V8_SRC_BINDING_SHA256": "binding"}
+                proof = {"filesSha256": {"librusty_v8.a": "archive"}, "sourceIdentity": {"patches": {}},
+                         "target": "aarch64-unknown-linux-gnu", "variant": "default"}
+                after = dict(proof, changed=True) if changed else proof
+                def prepare(output, generated, archive, **kwargs):
+                    self.assertEqual(kwargs["ci_candidate"], (root / "sdk", "aarch64-unknown-linux-gnu", "default"))
+                    expected = output / "target/package/turbo-dom-v8-158.0.0.crate"
+                    expected.parent.mkdir(parents=True)
+                    self.archive(expected)
+                    (output / "package.log").write_text("synthetic Cargo verification log")
+                    (output / "receipt.json").write_text('{"cargoPackageVerified":true}')
+                    return {"archiveSha256": "reference", "cargoPackageVerified": True}
+                with (mock.patch.object(verify.generator, "PINS_PATH", pins_file),
+                      mock.patch.object(verify.generator, "verify_native_patches"),
+                      mock.patch.object(verify.generator, "source_archive", return_value=root / "source.tar.gz"),
+                      mock.patch.object(verify.generator, "generate"),
+                      mock.patch.object(verify.package, "prepare", side_effect=prepare),
+                      mock.patch.object(ci_candidate_sdk_158, "verify", side_effect=[(env, proof), (env, after)]),
+                      mock.patch.object(verify.subprocess, "run") as run):
+                    if changed:
+                        with self.assertRaisesRegex(ValueError, "changed during"):
+                            verify.verify(candidate, root / "source.tar.gz", root / "sdk", "aarch64-unknown-linux-gnu", "default", root / "out", ci_candidate=True)
+                        self.assertFalse((root / "out/receipt.json").exists())
+                        continue
+                    receipt = verify.verify(candidate, root / "source.tar.gz", root / "sdk", "aarch64-unknown-linux-gnu", "default", root / "out", ci_candidate=True)
+                self.assertTrue(run.called)
+                self.assertTrue(receipt["referenceCargoPackageVerified"])
+                self.assertTrue(receipt["extractedContractsExecuted"])
+                self.assertEqual(receipt["sdkCandidateProof"], proof)
+                self.assertFalse(receipt["sdkCandidatePromotedToReviewedPin"])
+                self.assertFalse(receipt["releaseReady"])
+                self.assertFalse(receipt["published"])
+
     def test_no_existing_output_or_upload_option(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

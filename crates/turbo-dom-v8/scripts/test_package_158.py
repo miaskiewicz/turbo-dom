@@ -103,6 +103,50 @@ class Package158Tests(unittest.TestCase):
                 self.assertFalse(receipt["nativeSdkValidated"])
                 self.assertFalse(receipt["published"])
 
+    def test_ci_candidate_package_verifies_and_revalidates_without_promoting_pins(self):
+        import ci_candidate_sdk_158
+        for changed in (False, True):
+            with self.subTest(changed=changed), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                crate = root / "crate"
+                crate.mkdir()
+                output = root / "out"
+                sdk = (root / "candidate", "aarch64-unknown-linux-gnu", "simdutf")
+                env = {"RUSTY_V8_ARCHIVE": "verified", "RUSTY_V8_ARCHIVE_SHA256": "archive",
+                       "RUSTY_V8_SRC_BINDING_PATH": "binding", "RUSTY_V8_SRC_BINDING_SHA256": "binding-hash"}
+                proof = {"filesSha256": {"librusty_v8.a": "archive"}, "runtimeAcceptanceEstablished": False}
+                after = dict(proof, changed=True) if changed else proof
+                commands = []
+                def cargo(command, **kwargs):
+                    commands.append(command)
+                    if "--list" in command: kwargs["stdout"].write("Cargo.toml\n")
+                    else:
+                        path = output / "target/package/turbo-dom-v8-158.0.0.crate"
+                        path.parent.mkdir(parents=True)
+                        path.write_bytes(b"synthetic package")
+                with (mock.patch.object(package.generator, "verify_native_patches"),
+                      mock.patch.object(package.generator, "source_archive"),
+                      mock.patch.object(package.generator, "generate", return_value={}),
+                      mock.patch.object(package.generator, "files", return_value={}),
+                      mock.patch.object(ci_candidate_sdk_158, "verify", side_effect=[(env, proof), (env, after)]),
+                      mock.patch.object(package.sdk_bundle, "verify") as reviewed,
+                      mock.patch.object(package, "checked_payload", return_value={}),
+                      mock.patch.object(package.subprocess, "run", side_effect=cargo)):
+                    if changed:
+                        with self.assertRaisesRegex(ValueError, "changed during"):
+                            package.prepare(output, crate, None, ci_candidate=sdk)
+                        self.assertFalse((output / "receipt.json").exists())
+                        continue
+                    receipt = package.prepare(output, crate, None, ci_candidate=sdk)
+                reviewed.assert_not_called()
+                self.assertNotIn("--no-verify", commands[1])
+                self.assertIn("--target", commands[1])
+                self.assertIn("--features", commands[1])
+                self.assertTrue(receipt["cargoPackageVerified"])
+                self.assertFalse(receipt["nativeSdkValidated"])
+                self.assertFalse(receipt["sdkCandidatePromotedToReviewedPin"])
+                self.assertFalse(receipt["published"])
+
     def test_sdk_cli_requires_complete_identity(self):
         for arguments in (["--sdk-bundle", "bundle"], ["--target", "target"],
                           ["--variant", "simdutf"]):
