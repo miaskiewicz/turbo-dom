@@ -206,3 +206,52 @@ simdutf fork proof and the native SDK/ABI matrix with their original provenance,
 and add coherent Windows/Linux package execution where needed through CI.
 The user accepted the existing local macOS/Linux builds; do not rebuild or
 transfer macOS SDKs merely to populate an inferred duplicate package matrix.
+
+## Finite Windows/Linux CI reuse without rebuilding V8
+
+The manual-only `reuse_reviewed_native_sdks` input (default false) is a validation
+route for already built, reviewed Windows/Linux SDKs. PR/reusable/tag/default
+source builds are unchanged. It reads the requested pair's active SDK pin, then
+requires its original CI commit/run/artifact ID/ZIP hash and an actual successful
+native runtime validation job for that same pair/source. For a separately
+validated older artifact, the original source build and later validation source
+remain distinct. Actual GitHub API metadata must agree, the artifact must not be
+expired, and its ZIP must match the committed hash before extraction. No source
+build is attempted if any prerequisite is missing or denied.
+
+The existing verifier checks the exact original candidate schema/qualification,
+full source/patch/generated-tree identity and every extracted member hash. The
+actual archive and bindings must also match active native pins. The restore
+receipt binds ZIP verification, original source/runtime job, artifact expiry and
+current validation commit/run/job; candidate/publication flags remain false.
+The original native-toolchain receipt is copied verbatim where present, never
+relabeled as the current runner's toolchain. Downloads use the CI job's read-only
+Actions token; no token is printed and no uploader or permanent distribution is
+introduced. Only normal finite CI provenance artifacts are retained.
+
+Once root has reviewed the successful current ARM default/simdutf run and added
+its actual SDK hashes and artifact/job identities to the two active pins, the
+shortest coherent Windows/Linux validation is the existing full manual matrix
+with both reuse inputs enabled:
+
+```sh
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8 \
+  -f reuse_reviewed_native_sdks=true -f reuse_reviewed_linux_x64_sdk=true
+```
+
+The native-family route reuses the six reviewed Windows/Linux SDKs and retains
+all current-source fork/default/host/split/snapshot/Clippy/package/extracted
+checks. The second input also retains the existing reviewed default Linux x64
+SDK reuse for the separate coverage job. It is not a request for six source
+rebuilds. To diagnose just the ARM pair, also pass `-f v8_arm64_only=true`;
+that remains partial validation and skips the unrelated families.
+
+This proposal is based on exact integrated producer
+`8c7661b9d682a0f1c613772cc4f26cce7645cb98`. At preparation time reviewed remote
+artifacts exist for Windows x64 and Linux x64 default/simdutf; actual ARM SDK CI
+46495582726 is still running. No ARM artifact ID or acceptance hash is invented
+here, and the reuse mode must fail closed until its real approved pin metadata
+exists. macOS remains the accepted existing local default package-link and SIMD
+fork evidence: there is no claimed macOS 158 CI artifact and no new macOS build
+or transfer just to duplicate the platform-neutral package check. Finite artifact
+expiry is a troubleshooting constraint, not permanent public SDK availability.
