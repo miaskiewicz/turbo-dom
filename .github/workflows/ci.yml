@@ -20,6 +20,10 @@ on:
         description: 'PARTIAL validation only: ARM64 default+simdutf SDK/contracts, not full release CI'
         type: boolean
         default: false
+      raster_only:
+        description: 'PARTIAL validation only: raster default/AVIF/JXL strict tests + 100% coverage; exclusive with v8_arm64_only'
+        type: boolean
+        default: false
       reuse_reviewed_linux_x64_sdk:
         description: 'Validation only: reuse finite reviewed run 46354648489 SDK candidates (expires December 14)'
         type: boolean
@@ -53,9 +57,69 @@ env:
   TZ: UTC
 
 jobs:
+  # Manual partial gates are diagnostic only. PR and workflow_call retain the
+  # complete existing matrix; neither partial input is accepted by workflow_call.
+  partial-mode-conflict:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_only && inputs.v8_arm64_only }}
+    name: Reject conflicting partial validation modes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require one partial mode
+        run: |
+          echo 'raster_only and v8_arm64_only are mutually exclusive.' >&2
+          exit 1
+
+  raster-partial:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_only && !inputs.v8_arm64_only }}
+    name: PARTIAL raster / ${{ matrix.label }} (strict + 100% coverage)
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: '-D warnings'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: default, features: '', timeout: 600 }
+          - { label: avif, features: '--features avif', timeout: 2400 }
+          - { label: jxl, features: '--features jxl', timeout: 600 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify partial selection remains manual and fail-closed
+        run: python3 -m unittest discover -s scripts -p 'test_ci_raster_selection.py'
+      - name: Generate checksum-pinned dependency sources (no V8 SDK build)
+        run: python3 scripts/prepare-generated.py --download
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy,llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: partial-raster-${{ matrix.label }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-tarpaulin@0.37.5
+      - name: Strict complete feature target check
+        run: cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings
+      - name: Complete native feature tests
+        run: cargo test -p turbo-dom-raster ${{ matrix.features }}
+      - name: Actual feature line coverage (unchanged 100% floor)
+        run: >-
+          cargo tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}
+          --include-files 'crates/turbo-dom-raster/src/*'
+          --timeout ${{ matrix.timeout }} --out Json --out Stdout
+          --output-dir coverage/partial-raster-${{ matrix.label }} --fail-under 100
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: partial-raster-${{ matrix.label }}
+          path: coverage/partial-raster-${{ matrix.label }}
+
   # ---- base: build napi prebuilt binaries across platforms (bundled into the npm package) ----
   build:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / napi ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -140,7 +204,7 @@ jobs:
 
   # ---- base: turbo-dom + turbo-dom-parser tests, clippy and the JS suites on Linux ----
   test:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / test (linux-x64)
     runs-on: ubuntu-latest
     # Escalate ALL Rust compiler warnings in our crates to hard errors. Deps are
@@ -224,7 +288,7 @@ jobs:
 
   # ---- base: WASM fallback build ----
   wasm:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / wasm fallback
     runs-on: ubuntu-latest
     steps:
@@ -245,7 +309,7 @@ jobs:
 
   # ---- turbo-dom-layout ----
   layout:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: layout (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -298,7 +362,7 @@ jobs:
 
   # ---- turbo-dom-raster ----
   raster:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: raster (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -353,6 +417,7 @@ jobs:
 
   # ---- turbo-dom-v8 (generated fork) + turbo-dom-browser-env ----
   v8:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.raster_only }}
     permissions:
       contents: read
       actions: read
@@ -506,7 +571,7 @@ jobs:
 
   # ---- MSRV for the 1.89 crates (turbo-dom-v8 / -browser-env declare 1.91) ----
   msrv:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: msrv 1.89 (turbo-dom, -layout, -raster)
     runs-on: ubuntu-latest
     steps:
@@ -529,7 +594,7 @@ jobs:
 
   # ---- guards: rustfmt, versions, retired dual selector-engine gate, verify-copied reviews, script self-tests ----
   guards:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: guards
     runs-on: ubuntu-latest
     steps:
@@ -601,7 +666,7 @@ jobs:
   # records its one-time move and subsequent reviewed changes, not an upstream copy.
   # Chrome probe changes require regenerating their source-hashed controls.
   complexity-rust:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: complexity / rust (cc <= 9)
     runs-on: ubuntu-latest
     env:
@@ -636,7 +701,7 @@ jobs:
           { echo '### Rust functions above cc 9'; echo '```'; grep 'cyclomatic complexity' complexity.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   complexity-js:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: complexity / js (cc <= 9)
     runs-on: ubuntu-latest
     steps:
@@ -666,7 +731,7 @@ jobs:
   # rather than Rust tests; core.rs is 100% from its own behaviour tests (html5lib-tests and
   # the rtdom_core_chrome156.json control through both the Node and Soa outputs).
   coverage:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     permissions:
       contents: read
       actions: read
