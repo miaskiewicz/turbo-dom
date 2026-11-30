@@ -1390,31 +1390,24 @@ fn paint_image<T: RasterTarget>(
         paint_windowed_image(pm, f, placement, decoded, (size, window), place, xf);
         return;
     }
-    match (
-        scaled(decoded, placement.orientation, size, window),
-        placement.tint,
-    ) {
-        (Some(src), tint) => {
-            let stencilled = tint.map(|tint| tint_pixmap(&src, tint));
-            let quality = if only_translates(xf) {
-                tiny_skia::FilterQuality::Nearest
-            } else {
-                tiny_skia::FilterQuality::Bilinear
-            };
-            let paint = PixmapPaint {
-                quality,
-                ..PixmapPaint::default()
-            };
-            let src = stencilled.as_ref().unwrap_or(&src);
-            let at = Transform::from_translate(window.0 as f32, window.1 as f32);
-            pm.draw_image(0, 0, src.as_ref(), paint, place.pre_concat(at), None);
-        }
-        // A missing mask paints nothing (no placeholder box for a glyph), nor does an
-        // image whose pixels did not decode; a missing real image shows the neutral
-        // placeholder.
-        (None, Some(_)) => {}
-        (None, None) if !decoded.placeholder => {}
-        (None, None) => fill_rect(pm, f.x, f.y, f.width, f.height, IMAGE_PLACEHOLDER, xf),
+    if let Some(src) = scaled(decoded, placement.orientation, size, window) {
+        let stencilled = placement.tint.map(|tint| tint_pixmap(&src, tint));
+        let quality = if only_translates(xf) {
+            tiny_skia::FilterQuality::Nearest
+        } else {
+            tiny_skia::FilterQuality::Bilinear
+        };
+        let paint = PixmapPaint {
+            quality,
+            ..PixmapPaint::default()
+        };
+        let src = stencilled.as_ref().unwrap_or(&src);
+        let at = Transform::from_translate(window.0 as f32, window.1 as f32);
+        pm.draw_image(0, 0, src.as_ref(), paint, place.pre_concat(at), None);
+    } else if placement.tint.is_none() && decoded.placeholder {
+        // Missing masks and undecodable images paint nothing; only a missing
+        // real image uses the neutral placeholder.
+        fill_rect(pm, f.x, f.y, f.width, f.height, IMAGE_PLACEHOLDER, xf);
     }
 }
 
@@ -2110,12 +2103,7 @@ fn paint_windowed_shadow<T: RasterTarget>(
             crate::raster_target::AllocationStage::ImageScratch,
         );
         let bytes = capture.width() as usize * 4;
-        let output =
-            target.reserve_scratch(bytes, crate::raster_target::AllocationStage::ImageSource)?;
-        let Some(mut pixels) = Pixmap::new(capture.width(), 1) else {
-            target.refuse("shadow capture allocation failed");
-            return None;
-        };
+        let (mut pixels, output) = shadow_capture_row(target, capture.width())?;
         let from = ((capture.top() - top) as usize * scratch.width() as usize
             + (capture.left() - left) as usize)
             * 4;
@@ -2124,6 +2112,21 @@ fn paint_windowed_shadow<T: RasterTarget>(
             .copy_from_slice(&scratch.data()[from..from + bytes]);
         Some((pixels, output))
     });
+}
+
+fn shadow_capture_row<T: RasterTarget>(
+    target: &mut T,
+    width: u32,
+) -> Option<(Pixmap, T::Reservation)> {
+    let output = target.reserve_scratch(
+        width as usize * 4,
+        crate::raster_target::AllocationStage::ImageSource,
+    )?;
+    let Some(pixels) = Pixmap::new(width, 1) else {
+        target.refuse("shadow capture allocation failed");
+        return None;
+    };
+    Some((pixels, output))
 }
 
 /// One horizontal box-blur pass with a running window sum (clamp-extended edges).
@@ -6477,3 +6480,7 @@ mod region_shadow_halo_tests {
         assert_ne!(target.finish().unwrap(), extract(&full, area));
     }
 }
+
+#[cfg(test)]
+#[path = "paint_region_coverage_tests.rs"]
+mod region_coverage_tests;

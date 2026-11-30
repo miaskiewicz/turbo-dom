@@ -348,6 +348,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rounded_border_mask_budget_refuses_instead_of_painting_unmasked() {
+        let f = fragment(0., 0., 8., 8.);
+        let edges = colored_edges(2);
+        let path = ring(&f, &edges);
+        let mut target = crate::raster_target::WindowTarget::new(
+            8,
+            8,
+            tiny_skia::IntRect::from_xywh(0, 0, 8, 8).unwrap(),
+            256,
+        )
+        .unwrap();
+        paint_ring(&mut target, &f, &edges, Transform::identity(), &path);
+        assert!(target.finish().unwrap_err().contains("budget"));
+    }
+
+    #[test]
     fn fractional_quad_coverage_is_its_pixel_intersection_area() {
         // The independent Chrome SVG diagnostic reports 72/255 coverage here.
         // The polygon intersects this pixel in a 1/4×1/2 rectangle plus a
