@@ -119,6 +119,19 @@ class WorkflowPythonTests(unittest.TestCase):
                     self.assertEqual(generator_job_errors(text), [])
         self.assertGreater(consumers, 0)
 
+    def test_windows_generator_jobs_preserve_checkout_bytes(self):
+        workflow = SCRIPT.resolve().parents[3] / ".github/workflows/ci.yml"
+        windows_jobs = 0
+        for job in re.split(r"(?=^  [A-Za-z0-9_-]+:\n)", workflow.read_text(), flags=re.M):
+            if "windows-latest" not in job or "scripts/generate_158.py" not in job:
+                continue
+            windows_jobs += 1
+            with self.subTest(job=job.splitlines()[0]):
+                guard = job.index("git config --global core.autocrlf false")
+                checkout = job.index("uses: actions/checkout@")
+                self.assertLess(guard, checkout)
+        self.assertEqual(windows_jobs, 2)
+
     def test_guard_rejects_late_old_and_conditional_python(self):
         generate = "      - run: python3 crates/turbo-dom-v8/scripts/generate_158.py --write\n"
         setup = ("      - uses: actions/setup-python@v5\n"
