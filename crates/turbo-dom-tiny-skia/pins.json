@@ -29,12 +29,16 @@
       {
         "file": "window-row-cc-refactor.patch",
         "sha256": "60f175db4905dd73559b840c1ea26b32764dfe1da5870ee2cb8862b7876a26e2"
+      },
+      {
+        "file": "compact-source.patch",
+        "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
       }
     ],
     "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
-    "scope": "V2 source audit accepted for experimental integration; no release acceptance"
+    "scope": "Canonical window plus typed compact source for nearest integer identity Pad SourceOver/DestinationOut; isolated experimental integration, no full #582 acceptance"
   },
   "generated": {
-    "tree_sha256": "be98765cf5aad50cf81d900c5b29454bc725465a5d3c2f8dfd6ff1b34388d0cc"
+    "tree_sha256": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7"
   }
 }

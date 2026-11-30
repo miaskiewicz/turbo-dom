@@ -1,0 +1,37 @@
+{
+  "files": [
+    {
+      "path": "src/lib.rs",
+      "sha256": "c4553755654bc31e176fb64cf3d0baecc220619e2ecb2747d0acbfe98f616a3f"
+    },
+    {
+      "path": "src/painter.rs",
+      "sha256": "0411b16dd5483470500e55e70a0863d3c8b973372ab7654ed21d4e80660543bc"
+    },
+    {
+      "path": "src/pipeline/blitter.rs",
+      "sha256": "19e2140e453c5e630cdecce4d2c0b6b9da7f5260113eaac2a9d0eb4e23205780"
+    },
+    {
+      "path": "src/pipeline/highp.rs",
+      "sha256": "631de9071f3660452ce4179c7d1e370336539f51a3ea646a35583a0fe1ee8f6c"
+    },
+    {
+      "path": "src/pipeline/mod.rs",
+      "sha256": "e73ffc26a327222edeb59d75681428d125959605db2189c31ea369a64b3f1c4e"
+    },
+    {
+      "path": "src/pixmap.rs",
+      "sha256": "b01212080cce00001a366c6bd77065e53f99a91c58bdd0928c8d5f22e95d9c22"
+    },
+    {
+      "path": "src/shaders/pattern.rs",
+      "sha256": "64e5907d9c192c4688fdde9b4d0d9d5315db86360432148472de40cf45f25a75"
+    },
+    {
+      "path": "src/window_source.rs",
+      "sha256": "64284bc36857d38cdc594669827ba55db0f761b77acf95060d285b686c4b3433"
+    }
+  ],
+  "patchSha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+}

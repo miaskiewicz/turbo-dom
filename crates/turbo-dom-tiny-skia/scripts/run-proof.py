@@ -18,6 +18,7 @@ def main():
         stage = Path(directory)
         (stage / "src").mkdir()
         shutil.copyfile(ROOT / "tests/canonical_window.rs", stage / "src/lib.rs")
+        shutil.copytree(ROOT / "tests/compact_source", stage / "tests")
         (stage / "Cargo.toml").write_text(
             '[package]\nname = "canonical-window-proof"\nversion = "0.0.0"\nedition = "2021"\n'
             '[workspace]\n[dependencies]\nwindow = { package = "turbo-dom-tiny-skia", '

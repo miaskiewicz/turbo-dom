@@ -85,6 +85,7 @@ def main():
     (consumer / "Cargo.toml").write_text(
         '[package]\nname = "packaged-raster-consumer"\nversion = "0.0.0"\nedition = "2021"\n[workspace]\n'
         '[dependencies]\nturbo-dom-raster = "=' + version + '"\n'
+        'window = { package = "turbo-dom-tiny-skia", version = "=0.11.4" }\n'
         'image = { version = "0.25", default-features = false, features = ["png"] }\n')
     (consumer / "src/lib.rs").write_text(
         '#[test] fn stock_resvg_rgba_boundary_reaches_fork_raster() {\n'
@@ -92,6 +93,22 @@ def main():
         ' let bytes = turbo_dom_raster::screenshot_png(html, turbo_dom_raster::Viewport { width:32,height:32 }).unwrap();\n'
         ' let png = image::load_from_memory(&bytes).unwrap().to_rgba8();\n'
         ' assert_eq!(png.dimensions(), (32,32)); assert_eq!(png.get_pixel(8,8).0, [255,0,0,255]);\n}\n')
+    # Exercise the new typed source through the extracted version-only package too.
+    with (consumer / "src/lib.rs").open("a") as output:
+        output.write('''
+#[test]
+fn packaged_compact_source_preserves_pixels_and_refusal() {
+    let region = window::IntRect::from_xywh(4, 5, 2, 1).unwrap();
+    let pixels = [90u8, 30, 10, 180, 5, 20, 80, 120];
+    let mut data = [0u8; 8];
+    let mut destination = window::WindowPixmap::new(&mut data, 16, 16, region, window::WindowBudget::new(65536)).unwrap();
+    let plan = destination.plan_nearest_layer(4, 5, 2, 1, window::WindowBudget::new(65536)).unwrap().unwrap();
+    let source = window::WindowSourceRef::new(&pixels, 2, 1, plan.source_window()).unwrap();
+    destination.draw_nearest_layer(&plan, source, 1.0, window::BlendMode::SourceOver).unwrap();
+    assert_eq!(data, pixels);
+    assert!(window::WindowSourceRef::new(&pixels[..4], 2, 1, plan.source_window()).is_err());
+}
+''')
     run(["cargo", "test", "--offline", "-j1", "--", "--test-threads=1"], out / "consumer.log", consumer, env)
     run(["cargo", "tree", "--offline", "--prefix", "none"], out / "consumer-tree.txt", consumer, env)
     lock = tomllib.loads((consumer / "Cargo.lock").read_text())

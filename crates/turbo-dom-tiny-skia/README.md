@@ -113,3 +113,23 @@ The separately reviewed third patch extracts compact mask row preparation: `run`
 is now 7 and its new helper 5. Original patch bytes remain unchanged; the third
 patch and regenerated tree have separate pins. No floor or limit was changed.
 This experimental infrastructure still requires combined renderer acceptance.
+
+## Fourth reviewed patch: compact source layers
+
+`compact-source.patch` is appended after the original three immutable patches.
+The eight reviewed source hashes are in `tests/compact_source/SOURCE-FREEZE.json`;
+the generated tree pin also covers the updated derivative notice. The typed
+`WindowSourceRef` / `WindowSource` carries genuine compact pixels with canonical
+source geometry. Only nearest Pad, integer placement, identity destination
+transform, and SourceOver / DestinationOut are admitted. Filtered images and a
+full renderer cost/paint-work bound remain outside this API's acceptance.
+
+The proof runner and actual extracted version-only package consumer both execute
+all compact-source differential, causal, refusal/budget/atomicity and nested-mask
+controls. The causal case compares the stock 23x1 source at placement 16777214
+with a one-pixel retained destination at 16777216: the legacy rebased call differs
+in four bytes, while the typed source preserves stock bytes. Tests also preserve
+public Pattern/Shader/Paint Send+Sync and preflight the conservative 32-bit Gather
+counter domain. No unsafe code is added. The no-std check requires core atomics;
+no atomics-free embedded support is claimed. Allocation accounting excludes
+unchanged upstream path/scan scratch, allocator overhead and producer resources.

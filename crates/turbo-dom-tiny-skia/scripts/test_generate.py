@@ -128,6 +128,18 @@ class GeneratorTests(unittest.TestCase):
                 with self.assertRaisesRegex(g.GenerationError, "missing or linked"):
                     g.main(["--check", "--output", str(Path(directory) / "missing")])
 
+    def test_compact_source_reviewed_files_match_generated_source(self):
+        freeze = json.loads((g.CRATE / "tests/compact_source/SOURCE-FREEZE.json").read_text())
+        self.assertEqual(self.pins["review"]["patches"][-1], {
+            "file": "compact-source.patch", "sha256": freeze["patchSha256"]})
+        pins, work, root = g.generate(False)
+        try:
+            for item in freeze["files"]:
+                self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
+            self.assertEqual(g.tree_sha256(root), pins["generated"]["tree_sha256"])
+        finally:
+            __import__("shutil").rmtree(work)
+
     def test_verified_cached_upstream_manifest_and_notices(self):
         candidates = sorted(g.CARGO_CACHE.glob("*/tiny-skia-0.11.4.crate"))
         if not candidates:

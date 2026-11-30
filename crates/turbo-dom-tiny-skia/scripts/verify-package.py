@@ -74,9 +74,10 @@ def main():
         + json.dumps(str(vendor)) + '\n')
     (consumer / "Cargo.toml").write_text(
         '[package]\nname = "tiny-skia-packaged-consumer"\nversion = "0.0.0"\nedition = "2021"\n'
-        '[workspace]\n[dependencies]\nwindow = { package = "turbo-dom-tiny-skia", version = "=0.11.4" }\n'
+        '[workspace]\n[dependencies]\nwindow = { package = "turbo-dom-tiny-skia", version = "=0.11.4", features = ["window-prototype-stats"] }\n'
         'stock = { package = "tiny-skia", version = "=0.11.4" }\n')
     (consumer / "src/lib.rs").write_text('#[test]\nfn packaged_window_mask_and_stock_byte_boundary() {\n    let mut data = vec![0u8; 16];\n    let rect = window::IntRect::from_xywh(10, 20, 2, 2).unwrap();\n    let budget = window::WindowBudget::new(4096);\n    let mut mask = window::WindowMask::new(32, 32, rect, budget).unwrap();\n    mask.data_mut().fill(128);\n    let mut paint = window::Paint::default();\n    paint.set_color_rgba8(100, 40, 80, 255);\n    {\n        let mut view = window::WindowPixmap::new(&mut data, 32, 32, rect, budget).unwrap();\n        view.fill_rect(window::Rect::from_xywh(10.0, 20.0, 2.0, 2.0).unwrap(), &paint, window::Transform::identity(), None);\n        view.apply_window_mask(&mask).unwrap();\n    }\n    let mut full = stock::Pixmap::new(32, 32).unwrap();\n    let mut stock_paint = stock::Paint::default();\n    stock_paint.set_color_rgba8(100, 40, 80, 255);\n    let mut stock_mask = stock::Mask::new(32, 32).unwrap();\n    stock_mask.data_mut().fill(128);\n    full.fill_rect(stock::Rect::from_xywh(10.0, 20.0, 2.0, 2.0).unwrap(), &stock_paint, stock::Transform::identity(), None);\n    full.apply_mask(&stock_mask);\n    let mut crop = Vec::new();\n    for row in 20..22 {\n        crop.extend_from_slice(&full.data()[(row * 32 + 10) * 4..(row * 32 + 12) * 4]);\n    }\n    assert_eq!(data, crop);\n    assert!(window::Pixmap::new(2, 2).unwrap().encode_png().unwrap().starts_with(b"\\x89PNG"));\n    assert!(matches!(window::WindowMask::new(32, 32, rect, window::WindowBudget::new(0)), Err(window::WindowError::BudgetExceeded { .. })));\n}\n')
+    shutil.copytree(ROOT / "tests/compact_source", consumer / "tests")
     run(["cargo", "test", "--offline", "-j1", "--", "--test-threads=1"], out / "consumer.log", consumer, env)
     no_std = out / "no-std-source"
     shutil.copytree(extracted, no_std)
@@ -88,7 +89,7 @@ def main():
     assert package["checksum"] == digest(archive)
     receipt = {"package": package, "archive_sha256": digest(archive),
                "license_sha256": digest(extracted / "LICENSE"), "packaged_file_count": len(checksums),
-               "cargo_package_verified": True, "version_only_extracted_package_consumer_passed": True,
+               "cargo_package_verified": True, "version_only_extracted_package_consumer_passed": True, "compact_source_controls_passed": True,
                "no_std_package_check_passed": True, "registry_published": False, "limitation": "isolated directory source; not registry availability or raster acceptance"}
     (out / "RESULT.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))
