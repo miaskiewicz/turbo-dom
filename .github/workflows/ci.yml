@@ -15,6 +15,11 @@ on:
   # Opening or updating a PR runs CI; standalone branch pushes do not.
   pull_request:
   workflow_dispatch:
+    inputs:
+      reuse_reviewed_linux_x64_sdk:
+        description: 'Validation only: reuse finite reviewed run 46354648489 SDK candidates (expires December 14)'
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       darwin:
@@ -339,6 +344,9 @@ jobs:
 
   # ---- turbo-dom-v8 (generated fork) + turbo-dom-browser-env ----
   v8:
+    permissions:
+      contents: read
+      actions: read
     name: v8 + browser-env (${{ matrix.platform.target }}, ${{ matrix.variant }})
     runs-on: ${{ matrix.platform.os }}
     strategy:
@@ -377,12 +385,31 @@ jobs:
         run: |
           python3 crates/turbo-dom-v8/scripts/test_native_linux_158.py
           bash crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+      - name: Download reviewed Linux x64 SDK candidate (manual validation only)
+        if: github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.platform.target == 'x86_64-unknown-linux-gnu'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: miaskiewicz/turbo-dom
+          run-id: 46354648489
+          artifact-ids: ${{ matrix.variant == 'simdutf' && '15352670656' || '15352635657' }}
+          path: ${{ runner.temp }}/reviewed-sdk-candidate
+          merge-multiple: true
+      - name: Verify and restore reviewed candidate without relabeling provenance
+        if: github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.platform.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          python crates/turbo-dom-v8/scripts/reuse_candidate_sdk_158.py \
+            --bundle "$RUNNER_TEMP/reviewed-sdk-candidate" \
+            --gn-out "$RUNNER_TEMP/rusty_v8_target/release/gn_out" \
+            --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}" >> "$GITHUB_ENV"
       - name: Build patched Chrome 158 native SDK
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.platform.target == 'x86_64-unknown-linux-gnu') }}
         run: |
           bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
             "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" \
             "${{ matrix.variant }}" >> "$GITHUB_ENV"
       - name: Preserve fresh SDK candidate bytes and provenance
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.platform.target == 'x86_64-unknown-linux-gnu') }}
         id: sdk_candidate
         run: |
           python crates/turbo-dom-v8/scripts/test_candidate_sdk_158.py
@@ -397,6 +424,15 @@ jobs:
           name: sdk-candidate-${{ matrix.platform.target }}-${{ matrix.variant }}
           path: ${{ runner.temp }}/sdk-candidate
           retention-days: 14
+          if-no-files-found: error
+      - name: Preserve reviewed SDK validation provenance
+        if: always() && (github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.platform.target == 'x86_64-unknown-linux-gnu')
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-sdk-reuse-${{ matrix.platform.target }}-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/rusty_v8_target/release/gn_out/reviewed-candidate-restore.json
+            ${{ runner.temp }}/rusty_v8_target/release/gn_out/args.gn
           if-no-files-found: error
       - name: Preserve native ARM64 source-toolchain receipt
         if: always() && runner.os == 'Linux' && runner.arch == 'ARM64'
@@ -609,6 +645,9 @@ jobs:
   # rather than Rust tests; core.rs is 100% from its own behaviour tests (html5lib-tests and
   # the rtdom_core_chrome156.json control through both the Node and Soa outputs).
   coverage:
+    permissions:
+      contents: read
+      actions: read
     name: coverage (${{ matrix.label || matrix.crate }} >= ${{ matrix.floor }}%)
     runs-on: ubuntu-latest
     strategy:
@@ -654,13 +693,30 @@ jobs:
         run: |
           python3 crates/turbo-dom-v8/scripts/test_native_linux_158.py
           bash crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+      - name: Download reviewed default SDK candidate for manual coverage validation
+        if: github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.crate == 'turbo-dom-browser-env'
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          repository: miaskiewicz/turbo-dom
+          run-id: 46354648489
+          artifact-ids: '15352635657'
+          path: ${{ runner.temp }}/reviewed-sdk-candidate
+          merge-multiple: true
+      - name: Verify and restore reviewed coverage candidate
+        if: github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.crate == 'turbo-dom-browser-env'
+        run: |
+          python3 crates/turbo-dom-v8/scripts/reuse_candidate_sdk_158.py \
+            --bundle "$RUNNER_TEMP/reviewed-sdk-candidate" \
+            --gn-out "$RUNNER_TEMP/rusty_v8_target/release/gn_out" \
+            --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
       - name: Build patched Chrome 158 native SDK for browser-env coverage
-        if: matrix.crate == 'turbo-dom-browser-env'
+        if: matrix.crate == 'turbo-dom-browser-env' && !(github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.crate == 'turbo-dom-browser-env')
         run: |
           bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
             "$RUNNER_TEMP/rusty_v8_source" "$RUNNER_TEMP/rusty_v8_target" default >> "$GITHUB_ENV"
       - name: Preserve coverage SDK candidate bytes and provenance
-        if: matrix.crate == 'turbo-dom-browser-env'
+        if: matrix.crate == 'turbo-dom-browser-env' && !(github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.crate == 'turbo-dom-browser-env')
         id: coverage_sdk_candidate
         run: |
           python3 crates/turbo-dom-v8/scripts/test_candidate_sdk_158.py
@@ -675,6 +731,15 @@ jobs:
           name: sdk-candidate-browser-env-coverage
           path: ${{ runner.temp }}/sdk-candidate
           retention-days: 14
+          if-no-files-found: error
+      - name: Preserve reviewed coverage SDK validation provenance
+        if: always() && (github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk && matrix.crate == 'turbo-dom-browser-env')
+        uses: actions/upload-artifact@v4
+        with:
+          name: reviewed-sdk-reuse-browser-env-coverage
+          path: |
+            ${{ runner.temp }}/rusty_v8_target/release/gn_out/reviewed-candidate-restore.json
+            ${{ runner.temp }}/rusty_v8_target/release/gn_out/args.gn
           if-no-files-found: error
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
         run: >-
