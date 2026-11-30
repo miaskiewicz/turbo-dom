@@ -226,6 +226,7 @@ fn classify(
     candidates: Option<Vec<Handle>>,
     names: &[&'static str],
 ) -> Option<Vec<Vec<Handle>>> {
+    let receipt = ProjectionReceipt::capture()?;
     let classifier = scope
         .get_current_context()
         .get_slot::<Classifier>()
@@ -236,10 +237,13 @@ fn classify(
     };
     #[cfg(test)]
     CLASSIFIED.with(|count| count.set(count.get() + handles.len()));
-    let elements: Vec<v8::Local<v8::Value>> = handles
-        .iter()
-        .map(|&handle| wrap(scope, handle).into())
-        .collect();
+    let mut elements = Vec::with_capacity(handles.len());
+    for handle in handles {
+        receipt.check()?;
+        let element = wrap(scope, handle);
+        receipt.check()?;
+        elements.push(element.into());
+    }
     let elements = v8::Array::new_with_elements(scope, &elements);
     let requested: Vec<v8::Local<v8::Value>> = names
         .iter()
@@ -249,18 +253,26 @@ fn classify(
     let requested = v8::Array::new_with_elements(scope, &requested);
     let receiver = v8::undefined(scope).into();
     let result = classifier.call(scope, receiver, &[elements.into(), requested.into()])?;
+    receipt.check()?;
     let result = v8::Local::<v8::Array>::try_from(result).ok()?;
     let mut sets = Vec::with_capacity(names.len());
     for index in 0..names.len() as u32 {
         let matched = result
             .get_index(scope, index)
             .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok())?;
+        receipt.check()?;
         let mut set = Vec::with_capacity(matched.length() as usize);
         for at in 0..matched.length() {
             let element = matched
                 .get_index(scope, at)
                 .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())?;
-            set.push(handle_of(scope, element)?);
+            receipt.check()?;
+            if dom_id_of(scope, element) != DOM_ID.with(std::cell::Cell::get) {
+                return None;
+            }
+            let handle = handle_of(scope, element)?;
+            receipt.check()?;
+            set.push(handle);
         }
         sets.push(set);
     }
@@ -324,6 +336,7 @@ fn selector_impl(
             names.push(name);
         }
     }
+    let receipt = ProjectionReceipt::capture()?;
     let (root, scoped) = with_tree(|tree| {
         (
             html_popover::selector_root(tree, anchor),
@@ -343,6 +356,7 @@ fn selector_impl(
             None => return Some(source.to_owned()),
         }
     };
+    receipt.check()?;
     let replacements: Vec<(&'static str, String)> = with_tree(|tree| {
         names
             .iter()

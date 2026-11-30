@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   const Native = globalThis.__interestNative; delete globalThis.__interestNative;
+  const projectionChanged = globalThis.__interestProjectionChanged; delete globalThis.__interestProjectionChanged;
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction, StringValue = String;
   const reference = ns.elementReference, retarget = ns.retargetEventSource, resolve = ns.resolveReferenceTarget;
   const accessor = (proto, name) => Object.getOwnPropertyDescriptor(proto, name).get;
@@ -116,6 +117,7 @@
     const record = recordOf(invoker);
     if (!record) return;
     apply(mapDelete, state, [invoker]);
+    projectionChanged();
     apply(setDelete, active, [invoker]);
     if (!keepTarget && ownerOf(record.target) === invoker) apply(ownerDelete, owners, [record.target]);
     engaged();
@@ -140,9 +142,10 @@
     if (recordOf(invoker) !== record) return;
     if (!allowed) { clear(invoker); return; }
     record.phase = 'shown';
+    projectionChanged();
     apply(setAdd, active, [invoker]);
     const targetConnected = apply(connected, record.target, []);
-    if (targetConnected && apply(connected, invoker, [])) apply(ownerSet, owners, [record.target, invoker]);
+    if (targetConnected && apply(connected, invoker, [])) { projectionChanged(); apply(ownerSet, owners, [record.target, invoker]); }
     engaged();
     // Only a popover this interest opened is hidden again when the interest ends.
     if (targetConnected && popover(record.target) && !Native('open', record.target)) {
@@ -203,7 +206,7 @@
     const inside = target => within(target, node) && (extra || target !== node);
     each(invoker => { const record = recordOf(invoker); if (record && (inside(invoker) || inside(record.target))) clear(invoker); });
     const entries = drain(apply(ownerEntries, owners, []), mapNext);
-    for (let at = 0; at < entries.length; at++) { const target = entries[at][0], invoker = entries[at][1]; if (!recordOf(invoker) && (inside(target) || inside(invoker))) apply(ownerDelete, owners, [target]); }
+    for (let at = 0; at < entries.length; at++) { const target = entries[at][0], invoker = entries[at][1]; if (!recordOf(invoker) && (inside(target) || inside(invoker))) { projectionChanged(); apply(ownerDelete, owners, [target]); } }
     engaged();
   };
   // Native hooks: trusted focus/blur/mouseover/mouseout/keydown, removal and attribute changes.

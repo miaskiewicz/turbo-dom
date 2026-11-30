@@ -3973,22 +3973,54 @@ fn throw_invalid_selector(scope: &mut v8::PinScope, node: Handle, operation: &st
     );
 }
 
-/// Apply the five pseudo rewrites in sequence, each transforming the running scalar form.
-fn rewrite_pseudo_selector<'s>(
-    scope: &mut v8::PinScope<'s, '_>,
+#[path = "selector_projection_attempt.rs"]
+mod selector_projection_attempt;
+use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt};
+
+#[cfg(test)]
+fn rewrite_pseudo_selector(
+    scope: &mut v8::PinScope,
     node: Handle,
     scalar: &str,
     subject_local: bool,
 ) -> Option<String> {
-    rewrite_pseudo_selector_impl(scope, node, scalar, subject_local, false)
+    let receipt = ProjectionReceipt::capture()?;
+    match rewrite_pseudo_selector_attempt(scope, node, scalar, subject_local, false, receipt) {
+        ProjectionOutcome::Complete(value) => Some(value),
+        _ => None,
+    }
 }
 
-fn rewrite_pseudo_selector_impl(
+fn rewrite_pseudo_selector_attempt(
     scope: &mut v8::PinScope,
     node: Handle,
     scalar: &str,
     subject_local: bool,
     strict: bool,
+    receipt: ProjectionReceipt,
+) -> ProjectionOutcome {
+    v8::tc_scope!(let scope, scope);
+    let value = rewrite_pseudo_selector_stages(scope, node, scalar, subject_local, strict, receipt);
+    if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return ProjectionOutcome::Unavailable;
+    }
+    if !receipt.is_current() {
+        return ProjectionOutcome::Restart;
+    }
+    match value {
+        Some(value) => ProjectionOutcome::Complete(value),
+        None => ProjectionOutcome::Unavailable,
+    }
+}
+
+fn rewrite_pseudo_selector_stages(
+    scope: &mut v8::PinScope,
+    node: Handle,
+    scalar: &str,
+    subject_local: bool,
+    strict: bool,
+    receipt: ProjectionReceipt,
 ) -> Option<String> {
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
@@ -4006,6 +4038,7 @@ fn rewrite_pseudo_selector_impl(
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             _ => view_transitions::selector(scope, node, &transformed)?,
         };
+        receipt.check()?;
         if next != transformed {
             rewritten = true;
             transformed = next;
@@ -4165,17 +4198,55 @@ thread_local! {
     static SELECTOR_REWRITE_TEST_HOOK: RefCell<Option<v8::Global<v8::Function>>> = const { RefCell::new(None) };
 }
 
+fn selector_rewrite_budget_exceeded(scope: &mut v8::PinScope) {
+    let message = v8::String::new(scope, "Selector owner rewrite budget exceeded").unwrap();
+    let error = v8::Exception::range_error(scope, message);
+    scope.throw_exception(error);
+}
+
 fn rewrite_selector_with_current_owner(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    node: Handle,
+    owner: Option<DomScope>,
+    scalar: &str,
+    subject_local: bool,
+) -> Option<(String, Handle, Option<DomScope>)> {
+    rewrite_selector_with_current_owner_mode(
+        scope,
+        receiver,
+        node,
+        owner,
+        scalar,
+        subject_local,
+        false,
+    )
+}
+
+fn rewrite_selector_with_current_owner_mode(
     scope: &mut v8::PinScope,
     receiver: v8::Local<v8::Object>,
     mut node: Handle,
     mut owner: Option<DomScope>,
     scalar: &str,
     subject_local: bool,
+    strict: bool,
 ) -> Option<(String, Handle, Option<DomScope>)> {
     for attempt in 0..SELECTOR_OWNER_REWRITE_LIMIT {
         let id = DOM_ID.with(std::cell::Cell::get);
-        let transformed = rewrite_pseudo_selector(scope, node, scalar, subject_local)?;
+        let receipt = ProjectionReceipt::capture()?;
+        let transformed = match rewrite_pseudo_selector_attempt(
+            scope,
+            node,
+            scalar,
+            subject_local,
+            strict,
+            receipt,
+        ) {
+            ProjectionOutcome::Complete(value) => Some(value),
+            ProjectionOutcome::Restart => None,
+            ProjectionOutcome::Unavailable => return None,
+        };
         #[cfg(test)]
         {
             let hook = SELECTOR_REWRITE_TEST_HOOK.with(|slot| slot.borrow().clone());
@@ -4191,13 +4262,13 @@ fn rewrite_selector_with_current_owner(
         let tag = tagged_owner(scope, receiver);
         let current_id = dom_id_with_owner(scope, receiver, tag);
         let current_node = handle_with_owner(scope, receiver, tag)?;
-        if current_id == id && current_node == node {
-            return Some((transformed, node, owner));
+        if current_id == id && current_node == node && receipt.is_current() {
+            if let Some(transformed) = transformed {
+                return Some((transformed, node, owner));
+            }
         }
         if attempt + 1 == SELECTOR_OWNER_REWRITE_LIMIT {
-            let message = v8::String::new(scope, "Selector owner rewrite budget exceeded").unwrap();
-            let error = v8::Exception::range_error(scope, message);
-            scope.throw_exception(error);
+            selector_rewrite_budget_exceeded(scope);
             return None;
         }
         // Drop the old nested guard before entering the new owner; dropping it

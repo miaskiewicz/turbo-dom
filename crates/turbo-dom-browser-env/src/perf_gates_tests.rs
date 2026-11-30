@@ -3279,6 +3279,9 @@ fn mark_pseudo_reentry(
     PSEUDO_REENTRY_CLASSIFIED.with(|seen| seen.set(Some(classified)));
 }
 
+#[path = "selector_projection_reentry_draft_tests.rs"]
+mod selector_projection_reentry_draft_tests;
+
 #[test]
 fn form_pseudo_reaction_changes_checked_state_on_same_owner_during_projection() {
     fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
