@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "purpose": "validation-only; never active SDK pins or runtime acceptance",
+  "repository": "miaskiewicz/turbo-dom",
+  "runId": 46354648489,
+  "repositoryCommit": "977bf533914eb75ec3d5560fee7d66705af62cf8",
+  "expiresAt": "2026-12-14T00:00:00Z",
+  "target": "x86_64-unknown-linux-gnu",
+  "variants": {
+    "default": {
+      "artifactId": 15352635657,
+      "artifactZipSha256": "2c3dbc7f49823564d6098d3febb882a88fd933106daedd33524541c398189700",
+      "archiveSha256": "851254a89431abc4e53cf1a31616f6a54ff65f179f7df3df81bcb56d12e77698",
+      "bindingSha256": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+      "filesSha256": {
+        "librusty_v8.a": "851254a89431abc4e53cf1a31616f6a54ff65f179f7df3df81bcb56d12e77698",
+        "src_binding.rs": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+        "args.gn": "e97204e3977f8e7f13f8962136588c79486e58921ab34acfc1b135ecdb3f6715",
+        "pins-158.json": "5f0c330d79ad1fb54ba36b929399ab1fb2ffb785ed3dd65cf3f470c34b21cf1e"
+      },
+      "candidateSha256": "99653e7d3c42b5391ac112ec9d6dfac276ee82699a8d09ae12eaf3eac34fca8e"
+    },
+    "simdutf": {
+      "artifactId": 15352670656,
+      "artifactZipSha256": "1f56f79214f0ad1c6a57404f13befa103dd21cd64e0d74ae126fad68b53c145b",
+      "archiveSha256": "851254a89431abc4e53cf1a31616f6a54ff65f179f7df3df81bcb56d12e77698",
+      "bindingSha256": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+      "filesSha256": {
+        "librusty_v8.a": "851254a89431abc4e53cf1a31616f6a54ff65f179f7df3df81bcb56d12e77698",
+        "src_binding.rs": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+        "args.gn": "e97204e3977f8e7f13f8962136588c79486e58921ab34acfc1b135ecdb3f6715",
+        "pins-158.json": "5f0c330d79ad1fb54ba36b929399ab1fb2ffb785ed3dd65cf3f470c34b21cf1e"
+      },
+      "candidateSha256": "fb30405488749005b5ddb9b295eac0479b70f642a96bc8150ced771bcc48ac04"
+    }
+  }
+}
