@@ -7,6 +7,12 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+- Reuse bounded empty deferred-pin storage in the native browser environment,
+  releasing strong handles at reconciliation and discarding oversized buffers.
+  Three confirmation ABBA blocks averaged 0.45% faster UI execution and 0.47%
+  less child CPU on macOS arm64; the larger initial result did not reproduce.
+  See the [scoped measurements](tools/parity/evidence/deferred-pin-storage-088.json).
+
 - Add native Rust page-region captures with explicit CSS/device coordinates,
   outward rounding, canvas clipping and allocation limits (#581). The initial
   operation paints the prepared page then crops; efficient window painting is

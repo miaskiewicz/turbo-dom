@@ -1,0 +1,538 @@
+{
+  "scope": "native turbo-dom-browser-env deferred ownership pins; not npm CSS backend",
+  "baselineCommit": "66c24cbfc1048abc135b4e939f35fb404393ddbc",
+  "runnerCommit": "367fbc2 (runtime-identical to794eaf4)",
+  "workload": "full ui-design-components suite",
+  "workloadCommit": "1bdb0d26ad9f117bb068862180d4900eedc08847",
+  "workers": 4,
+  "compiler": "rustc 1.99.0 (b940084d7 2026-09-28)",
+  "v8": "15.8.62.31, same locally built macOS arm64 SDK and binding",
+  "baselineBinarySha256": "90e4de501f33dfdb2e14e4bc503848d84ee0c1a13b93cfd3803b9c6beb03ac44",
+  "candidateBinarySha256": "33ecdd7012c7c797c95ff85c8c0769213653a71339d602fe00c2828cfdfa3c77",
+  "protocol": {
+    "order": "ABBA",
+    "blocksTotal": 4,
+    "measuredRuns": 16,
+    "baselineRuns": 8,
+    "candidateRuns": 8,
+    "confirmationBlocks": 3,
+    "confirmationRuns": 12,
+    "warmupsExcluded": true,
+    "allTestsPassedPerRun": 7526,
+    "inventoryUnchanged": true
+  },
+  "result": {
+    "initialWallChangePercent": -3.2628388030272903,
+    "initialCpuChangePercent": -2.9575889094985985,
+    "confirmationWallChangePercent": -0.44585630228251016,
+    "confirmationCpuChangePercent": -0.4713209479282221,
+    "interpretation": "small confirmation average, not a repeatable1percent or5percent win; initial3.26percent not reproduced",
+    "userDecision": "accepted small confirmation average for release integration"
+  },
+  "correctnessPolicy": {
+    "reconcileStillDropsAllStrongHandles": true,
+    "retainEmptyCapacityAtMostSlots": 4096,
+    "oversizedBufferDiscarded": true,
+    "resetStillDropsBuffer": true,
+    "newBudgetRegression": "5000-node variadic append, retained-capacity bound and attached expando data afterGC",
+    "existingRemovalGcTests": "unchanged; final full normal/snapshot runs recorded in commit",
+    "separateDraftControl": "mass-removal weak-liveness assertion reproduced on both unchanged baseline and candidate; not claimed fixed by this change",
+    "oversizedBoundInverse": "removing the retained-capacity limit fails the new5000-argument bound control; bounded runtime restored"
+  },
+  "qualifications": [
+    "macOS arm64 workload-specific evidence; not a cross-platform speed guarantee",
+    "desktop and background indexing activity recorded, no competing owned benchmark or compiler during measured blocks",
+    "all initial and confirmation measurements retained; no selection by candidate winning",
+    "no default CSS backend switch, V8 threading-policy change, guard waiver or timeout increase"
+  ],
+  "initialRuns": [
+    {
+      "version": "core-baseline",
+      "label": "core-pin-capacity-position-1",
+      "jobs": 4,
+      "wall_seconds": 28.298514333029743,
+      "child_cpu_seconds": 108.49273199999996,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        9.84228515625,
+        6.79150390625,
+        5.587890625
+      ],
+      "load_after": [
+        8.755859375,
+        6.7763671875,
+        5.615234375
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-capacity-position-2",
+      "jobs": 4,
+      "wall_seconds": 27.189727707998827,
+      "child_cpu_seconds": 104.48338000000001,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        8.755859375,
+        6.7763671875,
+        5.615234375
+      ],
+      "load_after": [
+        7.37060546875,
+        6.62255859375,
+        5.59765625
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-capacity-position-3",
+      "jobs": 4,
+      "wall_seconds": 26.58481574995676,
+      "child_cpu_seconds": 102.50479699999994,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        7.37060546875,
+        6.62255859375,
+        5.59765625
+      ],
+      "load_after": [
+        6.80029296875,
+        6.54052734375,
+        5.595703125
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-capacity-position-4",
+      "jobs": 4,
+      "wall_seconds": 27.289785749977455,
+      "child_cpu_seconds": 104.80388200000002,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        6.80029296875,
+        6.54052734375,
+        5.595703125
+      ],
+      "load_after": [
+        6.4404296875,
+        6.48486328125,
+        5.607421875
+      ]
+    }
+  ],
+  "confirmationRuns": [
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block1-position1",
+      "jobs": 4,
+      "wall_seconds": 25.92012970801443,
+      "child_cpu_seconds": 99.641146,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        3.20654296875,
+        5.42041015625,
+        5.275390625
+      ],
+      "load_after": [
+        3.58544921875,
+        5.2998046875,
+        5.2353515625
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block1-position2",
+      "jobs": 4,
+      "wall_seconds": 25.981837666011415,
+      "child_cpu_seconds": 100.14748300000001,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        3.58544921875,
+        5.2998046875,
+        5.2353515625
+      ],
+      "load_after": [
+        3.86669921875,
+        5.2265625,
+        5.21044921875
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block1-position3",
+      "jobs": 4,
+      "wall_seconds": 26.561976041994058,
+      "child_cpu_seconds": 102.45340800000002,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        3.86669921875,
+        5.2265625,
+        5.21044921875
+      ],
+      "load_after": [
+        4.3564453125,
+        5.2373046875,
+        5.21484375
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block1-position4",
+      "jobs": 4,
+      "wall_seconds": 26.595798333990388,
+      "child_cpu_seconds": 102.827949,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        4.3564453125,
+        5.2373046875,
+        5.21484375
+      ],
+      "load_after": [
+        5.326171875,
+        5.39306640625,
+        5.271484375
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block2-position1",
+      "jobs": 4,
+      "wall_seconds": 26.57068549998803,
+      "child_cpu_seconds": 102.67843100000005,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.326171875,
+        5.39306640625,
+        5.271484375
+      ],
+      "load_after": [
+        5.4931640625,
+        5.40673828125,
+        5.27783203125
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block2-position2",
+      "jobs": 4,
+      "wall_seconds": 26.096808082947973,
+      "child_cpu_seconds": 100.760829,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.4931640625,
+        5.40673828125,
+        5.27783203125
+      ],
+      "load_after": [
+        5.927734375,
+        5.51708984375,
+        5.32080078125
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block2-position3",
+      "jobs": 4,
+      "wall_seconds": 26.199923000007402,
+      "child_cpu_seconds": 100.44567699999998,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.927734375,
+        5.51708984375,
+        5.32080078125
+      ],
+      "load_after": [
+        6.5771484375,
+        5.673828125,
+        5.38134765625
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block2-position4",
+      "jobs": 4,
+      "wall_seconds": 26.158648290962446,
+      "child_cpu_seconds": 100.45458,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        6.5771484375,
+        5.673828125,
+        5.38134765625
+      ],
+      "load_after": [
+        5.904296875,
+        5.6064453125,
+        5.36669921875
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block3-position1",
+      "jobs": 4,
+      "wall_seconds": 26.289320540963672,
+      "child_cpu_seconds": 101.38477200000004,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.904296875,
+        5.6064453125,
+        5.36669921875
+      ],
+      "load_after": [
+        6.00341796875,
+        5.64013671875,
+        5.3837890625
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block3-position2",
+      "jobs": 4,
+      "wall_seconds": 27.05602304096101,
+      "child_cpu_seconds": 104.37112799999998,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        6.00341796875,
+        5.64013671875,
+        5.3837890625
+      ],
+      "load_after": [
+        5.8779296875,
+        5.64892578125,
+        5.39501953125
+      ]
+    },
+    {
+      "version": "core-pin-capacity",
+      "label": "core-pin-repeat-block3-position3",
+      "jobs": 4,
+      "wall_seconds": 25.744349249987863,
+      "child_cpu_seconds": 99.34705199999988,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.8779296875,
+        5.64892578125,
+        5.39501953125
+      ],
+      "load_after": [
+        5.408203125,
+        5.56201171875,
+        5.37109375
+      ]
+    },
+    {
+      "version": "core-baseline",
+      "label": "core-pin-repeat-block3-position4",
+      "jobs": 4,
+      "wall_seconds": 26.812334415968508,
+      "child_cpu_seconds": 103.41565400000007,
+      "counts": {
+        "numTotalTestSuites": 2006,
+        "numTotalTests": 7526,
+        "numPassedTests": 7526,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numFailedTestSuites": 0
+      },
+      "inventory_sha256": "0c2b95b0f1f25fa1f1dedad811082c97b9292e3d5b91010f4fe73629f68bb5f4",
+      "load_before": [
+        5.408203125,
+        5.56201171875,
+        5.37109375
+      ],
+      "load_after": [
+        5.32568359375,
+        5.5234375,
+        5.3623046875
+      ]
+    }
+  ],
+  "runnerThreadingPolicy": "original --single-threaded policy; later background-JIT runner changes excluded",
+  "finalNativeChecks": {
+    "toolchain": "Rust1.98.0",
+    "features": [
+      "host-internals",
+      "test-support"
+    ],
+    "results": [
+      {
+        "name": "fmt",
+        "exit": 0,
+        "seconds": 1.214482749986928,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "sourceUnchanged": true
+      },
+      {
+        "name": "normal",
+        "exit": 0,
+        "seconds": 223.60178958298638,
+        "passed": 1246,
+        "failed": 0,
+        "ignored": 6,
+        "sourceUnchanged": true
+      },
+      {
+        "name": "snapshot",
+        "exit": 0,
+        "seconds": 117.47353366599418,
+        "passed": 1246,
+        "failed": 0,
+        "ignored": 6,
+        "sourceUnchanged": true
+      },
+      {
+        "name": "clippy",
+        "exit": 0,
+        "seconds": 12.610719625023194,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "sourceUnchanged": true
+      },
+      {
+        "name": "fmt-check",
+        "exit": 0,
+        "seconds": 1.2582127079949714,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "sourceUnchanged": true
+      },
+      {
+        "name": "complexity",
+        "exit": 0,
+        "seconds": 0.4984355840133503,
+        "passed": 0,
+        "failed": 0,
+        "ignored": 0,
+        "sourceUnchanged": true
+      }
+    ],
+    "rustSourceSha256": {
+      "crates/turbo-dom-browser-env/src/dom_ownership.rs": "21efe09790815e6025d81ea28bcfdde5f0705542bda6372337dcbfdfc7dc34d3",
+      "crates/turbo-dom-browser-env/src/dom_ownership_scale_tests.rs": "fbd807a2de20fe5fda964ac647bc2d610fdf85f286aaece34c5b7c044b33c955"
+    },
+    "coverage": "not rerun for this allocation-only change; existing CI floors unchanged",
+    "nativeSdkSourceUnchanged": true
+  }
+}

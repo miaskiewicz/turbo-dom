@@ -373,6 +373,11 @@ pub(super) fn reconcile_after_call(scope: &mut v8::PinScope, owners: &CallOwners
     }
 }
 
+#[cfg(test)]
+pub(super) fn deferred_pin_capacity() -> usize {
+    DEFERRED_PINS.with(|pins| pins.borrow().capacity())
+}
+
 /// Drop the deferral state with the DOM it belonged to (`browser_env::reset`).
 pub(super) fn forget_deferred() {
     let _ = DEFERRED_CALLS.try_with(|calls| calls.set(0));
@@ -452,8 +457,14 @@ pub(super) fn reconcile_all(scope: &mut v8::PinScope) {
     }
     // Ownership is exact again: release what deferred calls pinned (`reconcile_after_call`).
     DEFERRED_CALLS.with(|calls| calls.set(0));
-    let pins = DEFERRED_PINS.with(|pins| std::mem::take(&mut *pins.borrow_mut()));
-    drop(pins);
+    DEFERRED_PINS.with(|pins| {
+        let mut pins = pins.borrow_mut();
+        if pins.capacity() > MAX_PINNED {
+            *pins = Vec::new();
+        } else {
+            pins.clear();
+        }
+    });
 }
 
 fn listener_roots<'s>(
