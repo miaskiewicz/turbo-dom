@@ -1,4 +1,4 @@
-# Owned component scenes (source candidate)
+# Owned component scenes
 
 `PreparedPaintScene` retains one full-context `LayoutSnapshot`, immutable decoded
 image/canvas pixels and all captured shadow layers. Text fragments retain their
@@ -142,3 +142,47 @@ successful output copies. Selected region capture still paints the complete page
 canvas before copying the clipped region; an empty intersection skips both.
 No receipt is returned on error. Existing methods retain unmeasured no-op hooks,
 with no process-global counters or per-fragment instrumentation allocation.
+
+### Acceptance map
+
+The executable examples are `examples/component_work.rs` for a light-DOM scene
+and `examples/composed_component.rs` for the trusted composed capture boundary.
+The latter runs the same API for open and closed host inputs; it does not create
+or access a guest ShadowRoot. Actual slot assignment and nested open/closed root
+capture are independently exercised by the source-hashed Chrome collector and
+`tests/component_scene_chrome.rs`.
+
+| Contract | Offline control |
+| --- | --- |
+| Sibling flex sizing and own-paint suppression | `component_scene.rs`, `component_scene_chrome.rs` |
+| Inherited custom properties and sibling grid auto-track sizing | `component_scene_context.rs` |
+| Ancestor transform, clip, opacity, promoted descendants and overflow shadows | `component_scene.rs` |
+| Split-inline/table aliases and all retained shadow layers | `component_scene_aliases.rs` |
+| Foreign tokens, missing/replaced sources, zero fragments and immutable old captures | `component_scene.rs`, `component_scene_context.rs` |
+| Owned image/canvas pixels, malformed resource rejection and unsupported effects | `component_scene.rs`, `scene_work.rs` |
+| Real prepare, scheduled/own paint and output-copy counts, including empty regions | `scene_work.rs` |
+
+The counters implementation is identical to the scoped CI graft
+`05dd8460a7838d4b0d95b046be60d08e3f6f835f`. The
+[partial raster run](https://github.com/miaskiewicz/turbo-dom/actions/runs/46400462256)
+passed Linux strict Clippy/tests for default, AVIF and JXL, with unchanged 100%
+coverage floors: default 4,336/4,336, AVIF 4,476/4,476 and JXL 4,362/4,362 lines.
+This is raster-scoped evidence; unrelated workflow jobs were intentionally
+skipped. It does not establish an npm raster API, independent component layout,
+universal browser pixels, or acceptance of a later efficient-window backend.
+
+The release-based acceptance follow-up adds only tests, documentation and the
+composed example. Its 42 focused scene/alias/Chrome/context/work controls pass
+unchanged; the three additional context controls explicitly test inherited CSS
+variables, sibling-dependent grid track placement and source removal in a new
+capture while an owned older scene remains usable.
+The final release-based default suite passed 543 tests with no failures or ignores;
+all-target strict Clippy, raster formatting and the configured CC9 check passed.
+Both executable examples ran successfully. These final tests reuse the identical
+covered production implementation above; they introduce no new layout or painter
+code and do not replace the separate efficient-region acceptance.
+
+The retained six-case Chrome control remains an exact historical Stable
+158.0.8127.88 / V8 15.8.62.31 recording. No browser is launched by offline tests.
+Any new recording must independently check current official Stable metadata and
+binary identity before capture; historical fixture identities must not be relabeled.
