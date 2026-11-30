@@ -133,14 +133,17 @@ graph and consumer setup: [docs/CONSOLIDATION.md](docs/CONSOLIDATION.md).
 6. Commit without bypassing the configured pre-commit coverage/conformance gate, push
    the release PR, and wait for every CI job to pass on that exact head revision.
 
-## 0.8.7 consumer preparation
+## v0.8.8 consumer preparation
 
-The candidate remains on `release/0.8.7` until its release PR is approved.
+The current candidate is on `release/0.8.8`; no release PR, tag or publication
+is authorized by the documentation update. The manifests still identify 0.8.7
+until the coordinated version-bump step. See the
+[release notes and outstanding gates](docs/RELEASE-v0.8.8.md).
 Consumers pin one immutable producer revision for every DOM-family patch and
 refresh their Cargo lockfiles together. A successful build against one family
 member does not establish a coherent dependency graph.
 
-Review exhaustive `CascadeOrigin` matches for `Animation` and `Transition`,
+Consumers migrating from before 0.8.7 must also review exhaustive `CascadeOrigin` matches for `Animation` and `Transition`,
 and prefer `Fragment::new` when constructing layout fragments. The new public
 `establishes_stacking_context` field must be supplied by struct literals.
 See the 0.8.7 changelog and its public API report for the full migration surface.

@@ -1,0 +1,81 @@
+# v0.8.8 release notes (unreleased)
+
+This summary describes integrated `release/0.8.8` changes through runtime commit
+`9e34ed0819de2be32b85edd8b9366b7c65c81c03`. It is not a publication or full-matrix
+acceptance receipt. Package manifests remain at 0.8.7 pending release preparation.
+The [changelog](../CHANGELOG.md#unreleased--v088) contains the detailed changes;
+[PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
+
+## npm, Jest and Vitest
+
+JavaScript remains the default DOM and CSS backend. `cssBackend: 'rust'` is an
+explicit CSS opt-in; it does not select the standalone Rust browser environment.
+The Node port of the full Rust environment remains unavailable via `domBackend`.
+
+Accepted work reduces selector preparation, encoding, native parsing, projection
+and request assembly costs while retaining fresh validation and bounded caches.
+Optional request/result protocols and their supported combinations are documented
+in the [request](native-css-request-protocol.md) and
+[result](native-css-result-protocol.md) contracts. Native assembly with complete
+prefix reuse reduced native replay CPU by 10.38% and packed Vitest wall time by
+0.99% against its matched preceding implementation. These are incremental results,
+not JavaScript parity. See the [receipt](benchmarks/css-style-prefix-reuse-2026-11-29.json).
+The [README](../README.md#experimental-css-backend-selection-v088-development)
+retains same-package comparisons and their workload and timing qualifications.
+
+## Native DOM and V8
+
+- Generated Chrome 158 / V8 15.8.62.31 development graph, task-boundary callbacks
+  (#383), per-context timezone overrides (#501), and primitive DOM Fast API calls
+  (#300). Downstream V8 consumers must use one coherent fork/SDK/bindings graph.
+- Incremental UTF-16 `document.open`/`write`/`close` streams (#586), with document
+  ownership, parser insertion, listener cleanup and readiness controls. Unsupported
+  parser boundaries fail explicitly; see [DOCUMENT-STREAMS.md](DOCUMENT-STREAMS.md).
+- Chrome-backed selector coercion/receiver and interest-lifecycle fixes, prototype
+  safety controls, and bounded restart of invalidated stateful projections.
+  The latter includes host-injected controls; it does not settle every public
+  reentry case. See the [projection evidence](../tools/parity/evidence/pseudo-projection-588-source-draft.md).
+- Bounded empty deferred-pin storage reuse. Strong handles are still released at
+  reconciliation, oversized buffers discarded, and teardown drops the buffer.
+  Three confirmation ABBA blocks averaged 0.45% faster UI execution and 0.47% less
+  child CPU; the larger initial gain did not repeat. Final normal and snapshot
+  gates each passed 1,246 tests, with six existing ignores, plus strict Clippy,
+  formatting and complexity checks. Coverage was not rerun for this change.
+  [Measurements and qualifications](../tools/parity/evidence/deferred-pin-storage-088.json).
+
+## Layout, capture and visual comparison
+
+- Correct absolute descendant placement in static flex items while preserving
+  positioned/transformed containing blocks.
+- Rust page-region capture (#581), with explicit coordinates, rounding, clipping
+  and allocation limits. The current operation paints the prepared page then crops.
+- Exact decoded-RGBA and prepared snapshot comparison (#584), masks, explicit
+  transparent-RGB policy and PNG/JSON examples. Unequal dimensions fail; no implicit
+  alignment, scaling or perceptual tolerance is added.
+- Owned component/composed-source paint scenes (#583), retaining layout context,
+  resources and ancestor effects. These are native Rust APIs; they do not add an
+  npm raster interface or independent component layout. Closed shadow content
+  requires trusted capture. See the [scene contract](../crates/turbo-dom-raster/COMPONENT-SCENES.md)
+  and [executed acceptance scope](../tools/parity/evidence/raster-capture-scenes-088.md).
+
+## Remaining release work
+
+V8 SDK portability, platform evidence and distribution remain release gates under
+#480. The tag publisher deliberately fails closed; offline package preparation
+and evidence review do not authorize or perform uploads. Follow
+[PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
+[RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
+
+Efficient region painting (#582), remaining component-scene acceptance (#583),
+generic focus removal (#587) and broader selector reentry (#588) are separate
+follow-ups. Local experimental branches are not included by this summary.
+Broader oracle/parity completion is tracked in #553; static Chrome samples and
+specific mutation controls do not establish universal browser parity.
+
+The [affected-line mutation evidence](../tools/parity/evidence/affected-mutations-daa4.md)
+accounts for 140 selected mutations across recorded source/feature graphs:
+108 caught, 31 compiler-unviable and one conditionally equivalent survivor.
+It is not the full 25-shard mutation sweep, which remains a prerelease check.
+Final version synchronization, public API review, required coverage/CI on the
+final graph, portable SDK distribution and publication gates remain necessary.
+No PR, tag or publication is created by these notes.

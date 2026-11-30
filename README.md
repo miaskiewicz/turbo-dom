@@ -1,6 +1,10 @@
 # turbo-dom
 
-Release **0.8.7** (local unreleased candidate). turbo-dom is the shared browser-engine base of three projects:
+Published package versions below remain **0.8.7**; **v0.8.8** is in development on
+`release/0.8.8` and is not tagged or published. See the
+[v0.8.8 release notes](docs/RELEASE-v0.8.8.md) for integrated changes and remaining gates.
+
+turbo-dom is the shared browser-engine base of three projects:
 
 - **[turbo-test](https://github.com/miaskiewicz/turbo-test)**, a vitest-compatible test runner. It runs tests in V8 over this repository's DOM.
 - **[turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf)**, which renders HTML to PDF and uses this repository's layout engine.

@@ -7,6 +7,21 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
+
+- Restart stateful selector preparation when document ownership, tree, live state
+  or private volatile state changes during an attempt. Discard partial projections,
+  preserve selector conversion/error ordering and retain the bounded retry budget.
+  Host-injected reentry controls pass; broader public reachability and follow-up
+  work remain tracked in #588. See the
+  [scoped evidence](tools/parity/evidence/pseudo-projection-588-source-draft.md).
+- Align native interest lifecycle behavior and selector coercion/receiver controls
+  with the recorded Chrome 158 oracle; isolate validity and interest projection
+  from inherited prototype setters. Generic focus-removal follow-up remains #587.
+- Prepare fail-closed V8 158 SDK generation, source-identity checks and offline
+  release-evidence auditing. Preserve historical V8 150 package inputs separately;
+  preparation does not enable publishing or replace missing platform evidence.
+
 - Reuse bounded empty deferred-pin storage in the native browser environment,
   releasing strong handles at reconciliation and discarding oversized buffers.
   Three confirmation ABBA blocks averaged 0.45% faster UI execution and 0.47%
