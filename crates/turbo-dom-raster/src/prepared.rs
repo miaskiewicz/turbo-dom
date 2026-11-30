@@ -79,6 +79,39 @@ impl PreparedScreenshot {
         )
     }
 
+    /// Full paint and copy with operation-local work counters. No layout occurs.
+    pub fn rgba_with_work(&self) -> Result<crate::SceneWork<crate::DecodedScreenshot>, String> {
+        let work = std::cell::Cell::new(crate::SceneWorkStats::default());
+        let context = crate::shadow_layers::PaintContext {
+            images: &self.decoded,
+            layers: &self.shadow_layers,
+        };
+        let measured = crate::scene_work::WorkPaint {
+            input: &context,
+            work: &work,
+        };
+        let pixels = paint_png::paint_scaled_pixmap_with_masks(
+            &self.galley,
+            self.width,
+            self.height,
+            self.background,
+            &measured,
+            self.scale,
+            &self.masks,
+        )?;
+        let bounds = crate::DevicePixelRect {
+            x: 0,
+            y: 0,
+            width: pixels.width(),
+            height: pixels.height(),
+        };
+        let output = crate::scene_work::copy_pixels(&pixels, bounds, &work)?;
+        Ok(crate::SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
     /// Capture a rectangle in CSS pixels relative to the snapshot's page origin.
     /// Uses the preparation's `device_scale`, floors left/top and ceils right/bottom
     /// in device pixels, then clips to the existing canvas. Coordinates and dimensions

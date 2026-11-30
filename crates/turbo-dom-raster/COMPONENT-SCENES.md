@@ -118,3 +118,27 @@ difference outside these changes. Combined AVIF/JXL feature compilation and all
 31 new scene/alias/Chrome controls also passed on Rust 1.98.0. This bounded gate
 does not run the corrupt-file corpus; full AVIF corpus acceptance remains separate
 and is not established by these results.
+
+
+### Measured operation receipts
+
+Run `cargo run -p turbo-dom-raster --example component_work` for an executable
+prepare → select → full/selected paint → crop example. Additive `*_with_work`
+methods return `SceneWork<T>` with work performed by that successful call alone.
+Preparation counts entry into the actual full-context styled snapshot/layout
+operation once; it does not count recursive layout internals. Importing a
+`LayoutSnapshot` reports zero capture work rather than attributing the caller's
+previous layout. Painting and region capture report zero new capture work.
+
+`paint_calls` counts actual primary raster invocations after canvas allocation;
+`paint_canvas_pixels` records their page-sized canvas area, excluding temporary
+layers. `scheduled_fragment_visits` counts scene-schedule dispatches before opacity
+rejection. `own_paint_visits` counts actual own-content dispatches after selection
+and clipping, including generated tile content, transparent content and markers.
+Generated tiles use resource-only inputs with the same local collector, so own
+visits may exceed scheduled visits. Neither count denotes changed pixels or
+primitive drawing calls. `copy_calls`, `copied_pixels` and `copied_bytes` record
+successful output copies. Selected region capture still paints the complete page
+canvas before copying the clipped region; an empty intersection skips both.
+No receipt is returned on error. Existing methods retain unmeasured no-op hooks,
+with no process-global counters or per-fragment instrumentation allocation.
