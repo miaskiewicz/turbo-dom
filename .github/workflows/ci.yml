@@ -16,6 +16,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      v8_arm64_only:
+        description: 'PARTIAL validation only: ARM64 default+simdutf SDK/contracts, not full release CI'
+        type: boolean
+        default: false
       reuse_reviewed_linux_x64_sdk:
         description: 'Validation only: reuse finite reviewed run 46354648489 SDK candidates (expires December 14)'
         type: boolean
@@ -51,6 +55,7 @@ env:
 jobs:
   # ---- base: build napi prebuilt binaries across platforms (bundled into the npm package) ----
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: base / napi ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -135,6 +140,7 @@ jobs:
 
   # ---- base: turbo-dom + turbo-dom-parser tests, clippy and the JS suites on Linux ----
   test:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: base / test (linux-x64)
     runs-on: ubuntu-latest
     # Escalate ALL Rust compiler warnings in our crates to hard errors. Deps are
@@ -218,6 +224,7 @@ jobs:
 
   # ---- base: WASM fallback build ----
   wasm:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: base / wasm fallback
     runs-on: ubuntu-latest
     steps:
@@ -238,6 +245,7 @@ jobs:
 
   # ---- turbo-dom-layout ----
   layout:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: layout (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -290,6 +298,7 @@ jobs:
 
   # ---- turbo-dom-raster ----
   raster:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: raster (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -347,12 +356,12 @@ jobs:
     permissions:
       contents: read
       actions: read
-    name: v8 + browser-env (${{ matrix.platform.target }}, ${{ matrix.variant }})
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && 'PARTIAL ARM64 / ' || '' }}v8 + browser-env (${{ matrix.platform.target }}, ${{ matrix.variant }})
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(inputs.darwin && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
+        platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && '[{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"}]' || (inputs.darwin && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]')) }}
         variant: [default, simdutf]
     defaults:
       run:
@@ -368,6 +377,9 @@ jobs:
       # candidate branch the root manifest's [patch] names).
       V8_PATCH: patch.crates-io.turbo-dom-v8.path="crates/turbo-dom-v8/crate"
     steps:
+      - name: Identify partial ARM64 diagnostic scope
+        if: github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only
+        run: echo 'Partial ARM64 V8 source SDK/contracts only; other release CI gates are intentionally not run.' >> "$GITHUB_STEP_SUMMARY"
       - name: Keep checked-out bytes exact (patch hashes are pinned)
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -494,6 +506,7 @@ jobs:
 
   # ---- MSRV for the 1.89 crates (turbo-dom-v8 / -browser-env declare 1.91) ----
   msrv:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: msrv 1.89 (turbo-dom, -layout, -raster)
     runs-on: ubuntu-latest
     steps:
@@ -516,6 +529,7 @@ jobs:
 
   # ---- guards: rustfmt, versions, retired dual selector-engine gate, verify-copied reviews, script self-tests ----
   guards:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: guards
     runs-on: ubuntu-latest
     steps:
@@ -582,6 +596,7 @@ jobs:
   # records its one-time move and subsequent reviewed changes, not an upstream copy.
   # Chrome probe changes require regenerating their source-hashed controls.
   complexity-rust:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: complexity / rust (cc <= 9)
     runs-on: ubuntu-latest
     env:
@@ -616,6 +631,7 @@ jobs:
           { echo '### Rust functions above cc 9'; echo '```'; grep 'cyclomatic complexity' complexity.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   complexity-js:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     name: complexity / js (cc <= 9)
     runs-on: ubuntu-latest
     steps:
@@ -645,6 +661,7 @@ jobs:
   # rather than Rust tests; core.rs is 100% from its own behaviour tests (html5lib-tests and
   # the rtdom_core_chrome156.json control through both the Node and Soa outputs).
   coverage:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}
     permissions:
       contents: read
       actions: read

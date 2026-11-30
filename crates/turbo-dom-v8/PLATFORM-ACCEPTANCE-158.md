@@ -36,6 +36,20 @@ The default ZIP is `3b5039983937b58325fc587db64efdd7712ed7c8f59e82c8d28f5932adc7
 `b4ad333854620ea2afe2b3af477e7f4bd0391625b361d0910ae3ed301e624425`
 (artifact 15365449169). These finite CI artifacts are not a permanent SDK service.
 
+The Linux x64 candidate ZIPs from original source
+`977bf533914eb75ec3d5560fee7d66705af62cf8`, run 46354648489, were also downloaded
+and checked against the existing reviewed-candidate ZIP, manifest and every
+member hash. Successful reuse/runtime validation belongs to run 46375446888,
+source `5de28083`, not the original source-build run; both identities accompany
+the new pins. Default artifact 15352635657 ZIP is
+`2c3dbc7f49823564d6098d3febb882a88fd933106daedd33524541c398189700`, SIMD artifact
+15352670656 ZIP is `1f56f79214f0ad1c6a57404f13befa103dd21cd64e0d74ae126fad68b53c145b`.
+Both native archives are `851254a89431abc4e53cf1a31616f6a54ff65f179f7df3df81bcb56d12e77698`
+and bindings `b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149`.
+Seven of eight pairs now have reviewed byte pins; Linux ARM64 simdutf remains
+missing. Completed prior local macOS and Linux ARM64 runs remain scoped evidence;
+there is no new local SDK build or runtime execution in this follow-up.
+
 ARM64's actual failure is libclang diagnostics from libc++ `cstdint`:
 `reference to unresolved using declaration`, followed by a pointer-to-int cast
 error. Ninja finished all 2408 archive actions. Native tool selection alone did
@@ -77,3 +91,28 @@ Local raw CI logs and downloaded ZIPs are preserved at
 storage. The canonical original macOS/Linux ARM64 SDKs remain in the V8 oracle
 worktree described in `docs/CHROME-UPDATE-ORACLE.md`. Historical README-150,
 source/patch bytes, generated-tree identities and publication blocks are unchanged.
+
+## Scoped CI follow-up, without local native builds
+
+The existing registered `ci.yml` workflow now accepts manual boolean
+`v8_arm64_only` (default false). When explicitly true on `workflow_dispatch`,
+it runs only Linux ARM64 default and simdutf source SDK/fork/browser-env gates.
+Job labels and summaries identify partial scope. The other ten job families are
+skipped only for that explicit diagnostic; PR, reusable release, tag and ordinary
+manual runs retain their full original matrix and gates. Publisher checks and
+permissions are unchanged. It reuses the existing exact source-builder and all
+fork/doctest/default/host/split/snapshot/Clippy gates, not a reduced smoke suite.
+
+After root integrates, reviews and pushes the frozen source, root can dispatch:
+
+```sh
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8 \
+  -f v8_arm64_only=true
+```
+
+Record the actual run's `headSha` before accepting any results. A green partial
+run is ARM64 evidence only, not full CI or publication approval. Both variants
+must pass the new real header preflight, native SDK build and existing runtime
+gates. Preserve candidate and native-toolchain artifacts and their original CI
+identities. No Linux or Windows native verification is performed locally in this
+follow-up; actual remaining platform troubleshooting is assigned to CI/CD.

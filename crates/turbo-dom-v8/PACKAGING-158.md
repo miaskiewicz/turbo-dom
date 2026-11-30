@@ -78,8 +78,9 @@ Before a future publisher migration, run `sdk_bundle_158.py matrix BUNDLE...` ov
 all eight target/variant directories. The required targets are macOS ARM64, Linux
 ARM64, Linux x64 and Windows x64, each default and simdutf. This command requires
 actual matching bytes and unique reviewed pins for every pair. Today the recorded
-pins cover macOS ARM64 default/simdutf, Linux ARM64 default, and the reviewed
-Windows x64 default/simdutf CI pair; the matrix
+pins cover macOS ARM64 default/simdutf, Linux ARM64 default, and reviewed
+Windows/Linux x64 default/simdutf CI pairs; the Linux ARM64 simdutf pair is still
+missing and the matrix
 therefore fails closed. Never add hashes or an acceptance statement for an unbuilt
 platform. Even a complete byte matrix is not release approval: native runtime,
 Cargo packaged-consumer and downstream receipts for the exact release graph remain
