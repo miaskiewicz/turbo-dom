@@ -1,0 +1,147 @@
+{
+  "status": "local gates passed; authoritative codec coverage pending",
+  "source": "95adb968a343847016c673f587829aa73a0b6922",
+  "localGates": {
+    "source": "95adb968a343847016c673f587829aa73a0b6922",
+    "sourceUnchanged": true,
+    "rows": [
+      {
+        "gate": "parallel-default",
+        "exit": 0,
+        "seconds": 177.25081850000424
+      },
+      {
+        "gate": "strict",
+        "exit": 0,
+        "seconds": 24.611031750042457
+      },
+      {
+        "gate": "format",
+        "exit": 0,
+        "seconds": 0.19694945798255503
+      },
+      {
+        "gate": "generated",
+        "exit": 0,
+        "seconds": 0.12917308404576033
+      }
+    ]
+  },
+  "nativeTests": {
+    "passed": 586,
+    "failed": 0,
+    "ignored": 0
+  },
+  "generatedRenderer": {
+    "version": "0.11.4",
+    "review": {
+      "status": "accepted",
+      "patches": [
+        {
+          "file": "canonical-window.patch",
+          "sha256": "5f712bb6d37c97d272687f8823f8207f9bc3e30449e8159a40a7581f17239e28"
+        },
+        {
+          "file": "window-api-debug-docs.patch",
+          "sha256": "f25ea6839e372cda6721d03b61be54fd0dcf73bb22467d0d3a2548f7fef70f26"
+        },
+        {
+          "file": "window-row-cc-refactor.patch",
+          "sha256": "60f175db4905dd73559b840c1ea26b32764dfe1da5870ee2cb8862b7876a26e2"
+        },
+        {
+          "file": "compact-source.patch",
+          "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+        },
+        {
+          "file": "filtered-source.patch",
+          "sha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+        },
+        {
+          "file": "sparse-source.patch",
+          "sha256": "177cd6647dee22e26e8d3121027240aa2d94c2f26cee7ffd82f5b85d5d7c3303"
+        },
+        {
+          "file": "strict-warnings.patch",
+          "sha256": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd"
+        },
+        {
+          "file": "thread-local-test-failure.patch",
+          "sha256": "8ed1e153641fd6246769b0b388aeda244ce2cc1453aee28493c0d0e1ab3537b6"
+        }
+      ],
+      "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
+      "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration. Mechanical explicit-lifetime and unused-import/constant cleanup; no warning suppression."
+    },
+    "qualification": "Eighth maintained patch adds std diagnostic TLS injection and encodes four formatting-only changes; first seven patches unchanged. Production feature defaults and sampling math unchanged."
+  },
+  "packageReceipt": "../region-window-strict-integration/COMBINED-PACKAGE-RESULT.json",
+  "packageScope": "Four actual archives, built-in verification on;16 extracted version-only tests plus2 defaults-OFF tests with diagnostic feature absence and exact registry checksums. Current product versions0.8.7/derivative0.11.4, not a0.8.8 publication claim.",
+  "finalBenchmark": {
+    "exit": 0,
+    "seconds": 0.5472030409728177,
+    "source": "95adb968a343847016c673f587829aa73a0b6922",
+    "binary": "/private/tmp/issue582-combined-package-target/release/region_paint_final",
+    "sha256": "4978829cb19425a81fa4e3a5f0c26e2f8f33bc1c9a2ec5fda8abebadb0412f7c",
+    "diagnosticsFeatureAbsent": true,
+    "result": {
+      "decode": "eager during preparation; not repeated by paint_region",
+      "encode": "none",
+      "exact": true,
+      "fullPaintCropMicros": 3115,
+      "layout": "full-context during preparation; not repeated by paint_region",
+      "prepareMicros": 7232,
+      "runs": [
+        {
+          "canonicalCanvasPixels": 9600000,
+          "cumulativeRequestedHeapBytes": 668894,
+          "outputBackingBytes": 25600,
+          "paintMicros": 2969,
+          "peakRequestedHeapBytes": 88344,
+          "planningStackBytes": 64,
+          "returnedBytes": 25600,
+          "skippedOwnBoxes": 1,
+          "sourcePixels": 2586,
+          "sourceReads": 7938
+        },
+        {
+          "canonicalCanvasPixels": 9600000,
+          "cumulativeRequestedHeapBytes": 668894,
+          "outputBackingBytes": 25600,
+          "paintMicros": 2677,
+          "peakRequestedHeapBytes": 88344,
+          "planningStackBytes": 64,
+          "returnedBytes": 25600,
+          "skippedOwnBoxes": 1,
+          "sourcePixels": 2586,
+          "sourceReads": 7938
+        },
+        {
+          "canonicalCanvasPixels": 9600000,
+          "cumulativeRequestedHeapBytes": 668894,
+          "outputBackingBytes": 25600,
+          "paintMicros": 2639,
+          "peakRequestedHeapBytes": 88344,
+          "planningStackBytes": 64,
+          "returnedBytes": 25600,
+          "skippedOwnBoxes": 1,
+          "sourcePixels": 2586,
+          "sourceReads": 7938
+        }
+      ]
+    },
+    "qualification": "Single quiet illustrative invocation, not matched multi-run throughput claim; cold preparation includes full-context parse/style/layout. This fixture has no external image assets, no decode workload, and performs no encoding. Three paints reuse the same immutable preparation."
+  },
+  "ci": {
+    "run": 46511073332,
+    "url": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46511073332",
+    "source": "95adb968a343847016c673f587829aa73a0b6922",
+    "requiredFloors": {
+      "default": 100,
+      "avif": 100,
+      "jxl": 100
+    },
+    "status": "pending"
+  },
+  "limitations": "Full-context style/layout and eager resource preparation remain. Heap receipts exclude allocator overhead and prepared resources; they are not RSS. Unknown dependencies replay conservatively or refuse explicitly. No independent component layout or incremental repaint claim. Earlier96.63%JXL failed run and diagnostic-only preTLS coverage retained; no floor/timeout/complexity changes."
+}
