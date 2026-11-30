@@ -48,9 +48,11 @@ contracts. They do not promise reduced full-page painting cost. Region SVG is
 explicitly unsupported. Examples are `region_capture` and `visual_diff` in the
 raster crate.
 
-Visual diffs compare immutable decoded RGBA, with explicit alpha, dimensions,
-mask/threshold and alignment policies; they return images and exact metrics.
-They do not infer live DOM/WAAPI state from serialized markup.
+Visual diffs compare immutable decoded RGBA with explicit transparent-RGB and
+mask policies at equal-sized pixel origins. Unequal dimensions are errors; no
+threshold, perceptual score, padding, resampling or automatic alignment is added.
+The utility returns captures, original positions, a diff image and exact metrics.
+It does not infer live DOM/WAAPI state from serialized markup.
 
 Component scenes retain complete layout context, source identities, resources
 and shadow layers. Scene-bound opaque tokens reject foreign scenes. Selected
