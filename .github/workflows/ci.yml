@@ -59,15 +59,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
@@ -138,6 +137,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-node@v4
@@ -212,6 +214,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
@@ -233,11 +238,11 @@ jobs:
         os: ${{ fromJSON(inputs.darwin && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
-      - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -285,6 +290,9 @@ jobs:
         os: ${{ fromJSON(inputs.darwin && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
@@ -421,6 +429,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
@@ -443,11 +454,11 @@ jobs:
         with:
           # verify-copied*.sh locate the verbatim-copy commits (and VERIFY_REF) in history.
           fetch-depth: 0
-      - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -508,6 +519,9 @@ jobs:
       CC_CHECK_REV: 923c89f791f3a89cb089a59626a25cef0a9cbd5f
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master
@@ -587,6 +601,9 @@ jobs:
           - { crate: turbo-dom-browser-env, floor: 97.6, features: '--features host-internals,test-support', timeout: 2400 }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
         run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
       - uses: dtolnay/rust-toolchain@master

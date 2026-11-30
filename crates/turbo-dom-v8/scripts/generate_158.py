@@ -171,7 +171,8 @@ def generate(archive, pins, destination, update=False):
             raise GenerationError(f"patch hash differs: {name}")
         subprocess.run(["git", "apply", str(patch)], cwd=destination, check=True)
     cargo = destination / "Cargo.toml"
-    cargo.write_text(manifest(cargo.read_text(), pins))
+    # Text-mode writes translate LF to CRLF on Windows and change the pinned tree.
+    cargo.write_bytes(manifest(cargo.read_bytes().decode("utf-8"), pins).encode("utf-8"))
     for name in OWN_TESTS:
         shutil.copyfile(ROOT / "tests" / f"{name}.rs", destination / "tests" / f"{name}.rs")
     shutil.copyfile(ROOT / "README-158.md", destination / "README.md")

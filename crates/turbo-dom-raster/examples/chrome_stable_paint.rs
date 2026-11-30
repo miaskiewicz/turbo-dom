@@ -1,5 +1,5 @@
 //! Compare a freshly recorded Stable control with producer layout and PNG samples.
-//! Usage: cargo run -p turbo-dom-raster --example chrome_stable_paint -- CONTROL_DIR
+//! Usage: `cargo run -p turbo-dom-raster --example chrome_stable_paint -- CONTROL_DIR`
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{collections::HashMap, env, fs, path::Path};
