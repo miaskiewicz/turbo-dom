@@ -82,6 +82,8 @@ class ExtractedPackage(unittest.TestCase):
                     expected = output / "target/package/turbo-dom-v8-158.0.0.crate"
                     expected.parent.mkdir(parents=True)
                     self.archive(expected)
+                    (output / "package.log").write_text("synthetic Cargo verification log")
+                    (output / "receipt.json").write_text('{"cargoPackageVerified":true}')
                     return {"archiveSha256": "reference", "cargoPackageVerified": True}
                 with (mock.patch.object(verify.generator, "PINS_PATH", pins_file),
                       mock.patch.object(verify.generator, "verify_native_patches"),

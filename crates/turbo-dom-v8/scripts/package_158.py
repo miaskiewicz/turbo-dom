@@ -118,7 +118,8 @@ def prepare(output, crate, source_archive, sdk=None, ci_candidate=None):
         after_environment, after_proof = ci_candidate_sdk_158.verify(*ci_candidate, pins)
         if after_environment != sdk_env or after_proof != candidate_proof:
             raise ValueError("SDK candidate changed during Cargo package verification")
-        receipt.update({"sdkCandidateProof": candidate_proof,
+        receipt.update({"cargoPackageCommand": [*command, *verification],
+                        "sdkCandidateProof": candidate_proof,
                         "sdkCandidatePromotedToReviewedPin": False})
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt

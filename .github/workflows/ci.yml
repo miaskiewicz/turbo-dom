@@ -504,6 +504,52 @@ jobs:
         if: matrix.variant == 'default'
         run: CARGO_TARGET_DIR="$ENV_TARGET_DIR" cargo clippy -p turbo-dom-browser-env --config "$V8_PATCH" --all-targets --features host-internals,test-support -- -D warnings
 
+      - name: Verify actual Chrome 158 packaged and extracted contracts
+        id: extracted_package
+        env:
+          PACKAGE_TARGET: ${{ matrix.platform.target }}
+          PACKAGE_VARIANT: ${{ matrix.variant }}
+        run: |
+          source_archive=$(python -c 'import json,sys; sys.path.insert(0,"crates/turbo-dom-v8/scripts"); import generate_158 as g; print(g.source_archive(json.loads(g.PINS_PATH.read_text())))')
+          sdk_option=(--ci-sdk-candidate "$RUNNER_TEMP/sdk-candidate")
+          if [[ -f "$RUNNER_TEMP/sdk-candidate/candidate.json" ]]; then
+            python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158"
+          else
+            # Only the existing reviewed finite-reuse route omits a fresh
+            # same-job candidate. Its actual bytes must still pass active pins.
+            python crates/turbo-dom-v8/scripts/sdk_bundle_158.py create \
+              --archive "$RUSTY_V8_ARCHIVE" --binding "$RUSTY_V8_SRC_BINDING_PATH" \
+              --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT" \
+              --out "$RUNNER_TEMP/package-sdk-bundle"
+            sdk_option=(--sdk-bundle "$RUNNER_TEMP/package-sdk-bundle")
+            python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158" \
+              --sdk-bundle "$RUNNER_TEMP/package-sdk-bundle" --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT"
+          fi
+          python crates/turbo-dom-v8/scripts/verify_package_158.py \
+            --candidate "$RUNNER_TEMP/package-158/target/package/turbo-dom-v8-158.0.0.crate" \
+            --archive "$source_archive" "${sdk_option[@]}" \
+            --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT" --out "$RUNNER_TEMP/extracted-158"
+      - name: Preserve packaged and extracted execution evidence
+        if: always() && steps.extracted_package.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: extracted-v8-158-${{ matrix.platform.target }}-${{ matrix.variant }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/package-sdk-bundle/sdk.json
+            ${{ runner.temp }}/package-158/receipt.json
+            ${{ runner.temp }}/package-158/package.log
+            ${{ runner.temp }}/package-158/package-list.log
+            ${{ runner.temp }}/package-158/target/package/turbo-dom-v8-158.0.0.crate
+            ${{ runner.temp }}/extracted-158/receipt.json
+            ${{ runner.temp }}/extracted-158/invocation.json
+            ${{ runner.temp }}/extracted-158/contracts.log
+            ${{ runner.temp }}/extracted-158/reference/receipt.json
+            ${{ runner.temp }}/extracted-158/reference/package.log
+            ${{ runner.temp }}/extracted-158/reference/package-list.log
+            ${{ runner.temp }}/extracted-158/reference/target/package/turbo-dom-v8-158.0.0.crate
+
   # ---- MSRV for the 1.89 crates (turbo-dom-v8 / -browser-env declare 1.91) ----
   msrv:
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.v8_arm64_only }}

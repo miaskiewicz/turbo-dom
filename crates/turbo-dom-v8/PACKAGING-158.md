@@ -188,3 +188,21 @@ older build's original provenance must remain distinct from later validation.
 
 This addition has only pure Python synthetic controls locally. It supplies a
 CI execution route, not a claim that the eight actual package runs have happened.
+
+The CI V8 family now runs that package/extracted-contract step after its existing
+fork, browser-env, split-install, snapshot and Clippy gates. Fresh same-job SDKs
+use candidate mode; the existing reviewed finite-reuse path first creates and
+verifies a bundle under active pins and performs actual Cargo package verification
+with that bundle before extracted execution. Candidate-mode reference-package
+logs, receipt, exact Cargo command and `.crate` are retained alongside the
+original package, invocation and extracted runtime log, including on failure.
+No SDK source build, publisher or resource/execution limit is added by this step.
+
+Ticket completion does not require eight duplicate executions of a
+platform-neutral package. The eight-package review described above is the
+stronger future aggregate audit claim, not an extra #480 acceptance requirement.
+For this ticket, retain the actual macOS default packaged-link proof, macOS
+simdutf fork proof and the native SDK/ABI matrix with their original provenance,
+and add coherent Windows/Linux package execution where needed through CI.
+The user accepted the existing local macOS/Linux builds; do not rebuild or
+transfer macOS SDKs merely to populate an inferred duplicate package matrix.

@@ -5,6 +5,7 @@ No registry, upload or publication. Only the supplied target is compiled; its
 binary must execute on this host. A successful receipt is not matrix acceptance.
 """
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -37,7 +38,10 @@ def verify(candidate, source_archive, bundle, target, variant, output, ci_candid
     raw = candidate.read_bytes()
     payload = release.payload(raw, pins)
     portable_manifest_bytes(payload["Cargo.toml"])
-    with tempfile.TemporaryDirectory(prefix="v8-158-extracted-") as temporary:
+    if ci_candidate:
+        output.mkdir(parents=True)
+    reference_context = nullcontext(output) if ci_candidate else tempfile.TemporaryDirectory(prefix="v8-158-extracted-")
+    with reference_context as temporary:
         generated = Path(temporary) / "generated"
         generator.generate(archive, pins, generated)
         # Compare the normalized Cargo manifest too, rather than trusting its
@@ -47,9 +51,12 @@ def verify(candidate, source_archive, bundle, target, variant, output, ci_candid
                                        ci_candidate=(bundle, target, variant))
         else:
             expected = package.prepare(Path(temporary) / "reference", generated, archive)
+        if ci_candidate and expected.get("cargoPackageVerified") is not True:
+            raise ValueError("CI reference Cargo package verification did not execute")
         expected_crate = Path(temporary) / "reference/target/package" / candidate_name(pins)
         release.require_same_distribution(expected_crate.read_bytes(), raw, pins)
-    output.mkdir(parents=True)
+    if not ci_candidate:
+        output.mkdir(parents=True)
     extracted = output / "extracted"
     for name, data in payload.items():
         path = extracted / name
@@ -91,6 +98,8 @@ def verify(candidate, source_archive, bundle, target, variant, output, ci_candid
         receipt.update({"sdkProofKind": "same-job-unreviewed-candidate-execution",
                         "sdkCandidateProof": candidate_proof,
                         "referenceCargoPackageVerified": expected["cargoPackageVerified"],
+                        "referencePackageReceiptSha256": sdk_bundle.digest(output / "reference/receipt.json"),
+                        "referencePackageLogSha256": sdk_bundle.digest(output / "reference/package.log"),
                         "sdkCandidatePromotedToReviewedPin": False})
     (output / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
     return receipt
