@@ -71,7 +71,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -149,7 +149,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -226,7 +226,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -250,7 +250,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -302,7 +302,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -379,7 +379,7 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
       - name: Generate pinned Chrome 158 Rust crate
-        run: python crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python scripts/prepare-generated.py --download
       - name: Install Linux Chrome 158 source-build prerequisites
         if: runner.os == 'Linux'
         run: |
@@ -502,7 +502,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.89'
@@ -527,7 +527,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -546,6 +546,11 @@ jobs:
         run: python crates/turbo-dom-v8/scripts/generate_158.py --download --check
       - name: Historical turbo-dom-v8 150 tree remains reproducible
         run: python crates/turbo-dom-v8/scripts/generate.py --download --check --output "$RUNNER_TEMP/unwritten-v8-150"
+      - name: tiny-skia derivative reproduces and infrastructure controls pass
+        run: |
+          python crates/turbo-dom-tiny-skia/scripts/generate.py --download --check
+          python -m unittest discover -s crates/turbo-dom-tiny-skia/scripts -p 'test_*.py'
+          python -m unittest discover -s scripts -p 'test_prepare_generated.py'
       - name: turbo-dom-rav1d generator self-tests
         run: python -m unittest discover -s crates/turbo-dom-rav1d/scripts -p 'test_*.py'
       - name: turbo-dom-rav1d regenerates to the pinned tree
@@ -592,7 +597,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -677,7 +682,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Generate pinned Chrome 158 Rust crate before Cargo
-        run: python3 crates/turbo-dom-v8/scripts/generate_158.py --download --write
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}

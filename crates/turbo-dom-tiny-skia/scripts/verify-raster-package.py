@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Verify actual archives in dependency order and a version-only raster consumer.
+
+All sources and registry replacement are isolated under --output. No publication,
+path patches in the final consumer, verification bypass, or registry writes.
+"""
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run(command, log, cwd, env):
+    with log.open("w") as output:
+        subprocess.run(command, cwd=cwd, env=env, stdout=output, stderr=subprocess.STDOUT, check=True)
+
+
+def extract_package(archive, vendor):
+    with tarfile.open(archive) as package:
+        prefix = archive.name.removesuffix(".crate")
+        for item in package.getmembers():
+            if not item.name.startswith(prefix + "/") or ".." in Path(item.name).parts or not (item.isfile() or item.isdir()):
+                raise ValueError("unexpected package archive entry")
+        package.extractall(vendor, filter="data")
+    directory = vendor / prefix
+    files = {p.relative_to(directory).as_posix(): sha(p) for p in directory.rglob("*") if p.is_file()}
+    (directory / ".cargo-checksum.json").write_text(json.dumps({"files": files, "package": sha(archive)}))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--target-dir", type=Path, required=True)
+    args = parser.parse_args()
+    subprocess.run([sys.executable, str(ROOT / "crates/turbo-dom-tiny-skia" / "scripts/generate.py"), "--check"], check=True)
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    source = out / "source"
+    (source / "crates").mkdir(parents=True)
+    for name in ("turbo-dom", "turbo-dom-layout", "turbo-dom-raster"):
+        shutil.copytree(ROOT / "crates" / name, source / "crates" / name)
+    fork = source / "crates/turbo-dom-tiny-skia/crate"
+    shutil.copytree(ROOT / "crates/turbo-dom-tiny-skia/crate", fork,
+                    ignore=shutil.ignore_patterns("target", "Cargo.lock"))
+    header = (ROOT / "Cargo.toml").read_text().split("[package]", 1)[0]
+    header = header.replace("[workspace]\n", '[workspace]\nresolver = "2"\n')
+    header = header.replace('"crates/turbo-dom-browser-env", ', '')
+    (source / "Cargo.toml").write_text(header)
+    shutil.copyfile(ROOT / "Cargo.lock", source / "Cargo.lock")
+    env = dict(os.environ, CARGO_BUILD_JOBS="1", CARGO_TARGET_DIR=str(args.target_dir.resolve()))
+    vendor = out / "vendor"
+    run(["cargo", "vendor", "--offline", "--versioned-dirs", str(vendor)], out / "vendor.log", source, env)
+    (source / ".cargo").mkdir()
+    config = '[source.crates-io]\nreplace-with = "verified-local-packages"\n[source.verified-local-packages]\ndirectory = ' + json.dumps(str(vendor)) + '\n'
+    (source / ".cargo/config.toml").write_text(config)
+    archives = []
+    # Every cargo package invocation keeps its built-in verification enabled.
+    for name in ("turbo-dom-tiny-skia", "turbo-dom", "turbo-dom-layout", "turbo-dom-raster"):
+        location = ["--manifest-path", str(fork / "Cargo.toml")] if name == "turbo-dom-tiny-skia" else ["-p", name]
+        run(["cargo", "package", "--offline", "--allow-dirty", "-j1", *location], out / (name + ".log"), source, env)
+        manifest = tomllib.loads(((fork if name == "turbo-dom-tiny-skia" else source / "crates" / name) / "Cargo.toml").read_text())
+        version = manifest["package"]["version"]
+        archive = args.target_dir.resolve() / "package" / f"{name}-{version}.crate"
+        retained = out / archive.name
+        shutil.copyfile(archive, retained)
+        extract_package(retained, vendor)
+        archives.append({"name": name, "version": version, "sha256": sha(retained)})
+    consumer = out / "consumer"
+    (consumer / "src").mkdir(parents=True)
+    (consumer / ".cargo").mkdir()
+    (consumer / ".cargo/config.toml").write_text(config)
+    version = archives[-1]["version"]
+    (consumer / "Cargo.toml").write_text(
+        '[package]\nname = "packaged-raster-consumer"\nversion = "0.0.0"\nedition = "2021"\n[workspace]\n'
+        '[dependencies]\nturbo-dom-raster = "=' + version + '"\n'
+        'image = { version = "0.25", default-features = false, features = ["png"] }\n')
+    (consumer / "src/lib.rs").write_text(
+        '#[test] fn stock_resvg_rgba_boundary_reaches_fork_raster() {\n'
+        ' let html = r#"<style>html,body{margin:0}</style><svg width="16" height="16"><rect width="16" height="16" fill="red"/></svg>"#;\n'
+        ' let bytes = turbo_dom_raster::screenshot_png(html, turbo_dom_raster::Viewport { width:32,height:32 }).unwrap();\n'
+        ' let png = image::load_from_memory(&bytes).unwrap().to_rgba8();\n'
+        ' assert_eq!(png.dimensions(), (32,32)); assert_eq!(png.get_pixel(8,8).0, [255,0,0,255]);\n}\n')
+    run(["cargo", "test", "--offline", "-j1", "--", "--test-threads=1"], out / "consumer.log", consumer, env)
+    run(["cargo", "tree", "--offline", "--prefix", "none"], out / "consumer-tree.txt", consumer, env)
+    lock = tomllib.loads((consumer / "Cargo.lock").read_text())
+    own_names = {a["name"] for a in archives}
+    own = [p for p in lock["package"] if p["name"] in own_names]
+    assert len(own) == len(archives)
+    assert all(p["source"].startswith("registry+") for p in own)
+    expected = {a["name"]: a["sha256"] for a in archives}
+    assert all(p["checksum"] == expected[p["name"]] for p in own)
+    assert any(p["name"] == "tiny-skia" for p in lock["package"])
+    receipt = {"verified_archives": archives, "version_only_raster_consumer_passed": True,
+               "stock_svg_pixel_passed": True, "local_registry_source": "isolated directory source, no publication",
+               "packages": own, "registry_published": False}
+    (out / "RESULT.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    print(json.dumps(receipt, indent=2))
+
+
+if __name__ == "__main__":
+    main()

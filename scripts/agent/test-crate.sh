@@ -26,5 +26,6 @@ case "$crate" in
 esac
 
 cd "$REPO"
+python3 "$REPO/scripts/prepare-generated.py" --download
 set -x
 exec cargo test -p "$crate" ${features[@]+"${features[@]}"} ${filter:+"$filter"} "$@"

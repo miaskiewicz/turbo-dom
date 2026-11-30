@@ -3,7 +3,7 @@ name: Publish
 # Release of every turbo-dom package from one `v<version>` tag (PUBLISHING.md):
 #   1. ci        the full CI workflow (ci.yml via workflow_call) on the tagged commit
 #   2. preflight tag == the version in every manifest; the retired dual selector-engine gate is gone
-#   3. crates    turbo-dom-v8 -> turbo-dom -> turbo-dom-layout -> turbo-dom-raster ->
+#   3. crates    turbo-dom-v8 -> turbo-dom -> turbo-dom-layout -> turbo-dom-tiny-skia -> turbo-dom-raster ->
 #                turbo-dom-browser-env, sequential; every step skips a version that is
 #                already on crates.io and waits until it is in the crates.io index
 #   4. npm       @miaskiewicz/turbo-dom (all napi binaries bundled), skipped if published
@@ -79,7 +79,9 @@ jobs:
           python crates/turbo-dom-v8/scripts/release_158.py preflight --sdk-root "$RUNNER_TEMP/reviewed-v8-158-sdk"
           echo '158 registry upload and downstream patch removal are disabled pending reviewed release integration.' >&2
           exit 1
-      - name: Publish turbo-dom -> turbo-dom-layout -> turbo-dom-raster -> turbo-dom-browser-env
+      - name: Prepare checksum-pinned Cargo sources
+        run: python scripts/prepare-generated.py --download
+      - name: Publish turbo-dom -> turbo-dom-layout -> turbo-dom-tiny-skia -> turbo-dom-raster -> turbo-dom-browser-env
         run: python scripts/publish-crates.py publish
 
   npm:
@@ -104,6 +106,8 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           targets: wasm32-unknown-unknown
+      - name: Prepare checksum-pinned Cargo sources
+        run: python scripts/prepare-generated.py --download
       - uses: jetli/wasm-pack-action@v0.4.0
         with:
           # Pinned: unpinned it resolves "latest" via the API and fell back to 0.9.1 (no --no-default-features).

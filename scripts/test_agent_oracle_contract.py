@@ -26,6 +26,8 @@ class AgentOracleContractTests(unittest.TestCase):
         self.agent.mkdir(parents=True)
         for name in ("lib.sh", "record-chrome-control.sh", "test-crate.sh", "coverage-crate.sh"):
             shutil.copy2(AGENT / name, self.agent / name)
+        # Source generators have independent offline tests; isolate these SDK/CLI contracts.
+        (self.repo / "scripts/prepare-generated.py").write_text("# mocked source preparation\n")
         self.probe = self.repo / "scripts" / "approved-chrome-control.mjs"
         self.probe.write_text("// reviewed probe\n")
         self.manifest = self.agent / "chrome-oracle-probes.json"

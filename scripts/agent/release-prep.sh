@@ -10,7 +10,7 @@
 #      turbo-dom-v8 keeps its own upstream-derived version (its own release
 #      script handles it).
 #   2. Updates package-lock.json (`npm install --package-lock-only`).
-#   3. Updates Cargo.lock (`cargo update -w --workspace`).
+#   3. Prepares generated sources, then updates Cargo.lock (`cargo update -w --workspace`).
 #   4. Rebuilds both WASM packages so pkg/package.json + pkg-web/package.json
 #      carry the new version.
 #   5. Runs the guards: check-versions.py, check-no-selector-dual.sh.
@@ -67,6 +67,7 @@ done
 
 # 3. Lockfiles
 npm install --package-lock-only --ignore-scripts
+python3 "$REPO/scripts/prepare-generated.py" --download
 cargo update -w
 
 # 4. WASM packages

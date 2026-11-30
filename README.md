@@ -23,7 +23,10 @@ The DOM packages share version 0.8.7. Before registry publication, local
 consumers use `[patch.crates-io]` overrides for a verified release-branch
 revision. After publication, consumers can resolve 0.8.7 from the registry. The independently versioned V8 fork remains published at 150.4.2
 and uses the official V8 150.4.0 archive; the AVIF decoder fork `turbo-dom-rav1d`
-remains 1.1.0.
+remains 1.1.0. The isolated canonical-window integration uses the unpublished,
+independently pinned `turbo-dom-tiny-skia` 0.11.4 derivative for raster only; stock
+resvg retains upstream tiny-skia. Its [source and package checks](crates/turbo-dom-tiny-skia/README.md)
+do not imply publication or release acceptance.
 
 | package | registry | version | what it is | used by |
 |---|---|---|---|---|
@@ -549,9 +552,9 @@ npm run test:vitest && npm run test:jest
 npm run test:rust          # cargo test -p turbo-dom
 npm run conformance        # html5lib-tests report (parser)
 npm run conformance:rtdom  # html5lib-tests through the rtdom tree
+python3 scripts/prepare-generated.py --download # before clean direct Cargo commands
 cargo test -p turbo-dom-layout          # + --features svg / perf / serde,test-support
 cargo test -p turbo-dom-raster          # + --features avif / jxl
-python3 crates/turbo-dom-v8/scripts/generate.py --download --write   # generate the V8 fork
 cargo test -p turbo-dom-browser-env --features host-internals,test-support   # needs RUSTY_V8_ARCHIVE
 npm run complexity:rust    # cc-check --max 9 over tracked Rust except browser-env (install: CLAUDE.md)
 npm run complexity:js      # oxlint complexity <= 9 over src/ (npm runtime)
