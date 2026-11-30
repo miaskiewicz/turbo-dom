@@ -129,10 +129,12 @@ class NativeTools(unittest.TestCase):
                 self.assertIn("sizeof(std::uint64_t) == 8", header)
                 self.assertIn("sizeof(std::size_t) == 8", header)
                 self.assertIn("-resource-dir=" + str(resource), command)
+                self.assertEqual(command[command.index("--formatter") + 1], "none")
                 self.assertIn("--target=aarch64-unknown-linux-gnu", command)
+                self.assertIn("-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE", command)
                 self.assertEqual(kwargs["env"]["CLANG_PATH"], str(root / "llvm/bin/clang"))
                 self.assertEqual(kwargs["env"]["LIBCLANG_PATH"], str(root / "llvm/lib"))
-                return "pub const TURBO_V8_POINTER_BYTES: u32 = 8;\n"
+                return "pub const TURBO_V8_POINTER_BYTES : u32 = 8 ;\n"
             with patch.object(SDK, "output", return_value=str(resource)), patch.object(SDK.subprocess, "check_output", side_effect=generate):
                 selected, headers, fingerprint = SDK.bindgen_headers(root / "source", root / "bindgen", root / "llvm")
             self.assertEqual(selected, resource)

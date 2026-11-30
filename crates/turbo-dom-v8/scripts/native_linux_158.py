@@ -92,15 +92,18 @@ def bindgen_headers(source, bindgen_root, llvm_root):
                           "static_assert(sizeof(std::size_t) == 8);\n"
                           "constexpr unsigned TURBO_V8_POINTER_BYTES = sizeof(void*);\n")
         command = [str(bindgen_root / "bin/bindgen"), str(header),
-                   "--allowlist-var", "TURBO_V8_POINTER_BYTES", "--no-layout-tests", "--",
+                   "--allowlist-var", "TURBO_V8_POINTER_BYTES", "--no-layout-tests", "--formatter", "none", "--",
                    "-x", "c++", "-std=c++20", "--target=aarch64-unknown-linux-gnu", "-nostdinc++",
+                   # Chromium's __config_site deliberately leaves this to GN.
+                   # Match its existing default, not an unhardened header mode.
+                   "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE",
                    "-isystem" + str(source / "buildtools/third_party/libc++"),
                    "-isystem" + str(source / "third_party/libc++/src/include"),
                    "-isystem" + str(source / "third_party/libc++abi/src/include"),
                    "-resource-dir=" + str(resource)]
         smoke = subprocess.check_output(command, env=env, text=True)
     # Clang must actually consume the header, not merely report its version.
-    if not re.search(r"pub const TURBO_V8_POINTER_BYTES: [a-z0-9]+ = 8;", smoke):
+    if not re.search(r"\bpub\s+const\s+TURBO_V8_POINTER_BYTES\s*:\s*[a-z0-9]+\s*=\s*8\s*;", smoke):
         raise ValueError("native bindgen header smoke did not establish the ARM64 pointer width")
     return resource, headers, hashlib.sha256(smoke.encode()).hexdigest()
 
