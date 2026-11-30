@@ -126,21 +126,24 @@ def manifest(text, pins):
 def transform(root, pins):
     for item in pins["review"]["patches"]:
         subprocess.run(
-            ["patch", "-p1", "--fuzz=0", "--forward", "--no-backup-if-mismatch", "--quiet",
-             "-i", str(CRATE / "patches" / item["file"])], cwd=root, check=True,
+            ["git", "apply", "--whitespace=nowarn", str(CRATE / "patches" / item["file"])],
+            cwd=root, check=True,
         )
     if not (root / "LICENSE").is_file():
         raise GenerationError("upstream BSD license is missing")
     for name in REMOVED:
         (root / name).unlink(missing_ok=True)
-    (root / "Cargo.toml").write_text(manifest((root / "Cargo.toml").read_text(), pins))
-    (root / "TURBO-DOM-DERIVATIVE.md").write_text(
+    # Platform text-mode translation must never change the reviewed LF bytes.
+    cargo = root / "Cargo.toml"
+    cargo.write_bytes(manifest(cargo.read_bytes().decode("utf-8"), pins).encode("utf-8"))
+    provenance = (
         "# turbo-dom tiny-skia derivative\n\n"
         "Derived from tiny-skia 0.11.4, BSD-3-Clause. Upstream LICENSE and source notices are preserved.\n"
         "Canonical-window changes are maintained by turbo-dom, not the upstream authors.\n"
         + "Upstream archive SHA-256: " + pins["input"]["archive_sha256"] + "\n"
         + "Reviewed patches: " + json.dumps(pins["review"]["patches"], sort_keys=True) + "\n"
     )
+    (root / "TURBO-DOM-DERIVATIVE.md").write_bytes(provenance.encode("utf-8"))
 
 
 def tree_sha256(root):

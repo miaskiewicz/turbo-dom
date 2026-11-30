@@ -49,6 +49,15 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(manifest["features"], {"default": ["std"], "std": []})
         self.assertEqual(manifest["workspace"], {})
 
+    def test_generation_metadata_never_uses_platform_text_newlines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = g.extract(g.archive_bytes(self.pins, False), self.pins, directory)
+            with patch.object(Path, "write_text", side_effect=AssertionError("platform text newline translation")):
+                g.transform(root, self.pins)
+            self.assertEqual(g.tree_sha256(root), self.pins["generated"]["tree_sha256"])
+            for name in ("Cargo.toml", "TURBO-DOM-DERIVATIVE.md"):
+                self.assertNotIn(b"\r\n", (root / name).read_bytes())
+
     def test_manifest_drift_fails(self):
         with self.assertRaises(g.GenerationError):
             g.manifest('[package]\nname = "other"\n', self.pins)

@@ -95,6 +95,10 @@ uses release mode to keep the existing matrix bounded. Optional diagnostic featu
 
 ## Installed-source and bootstrap checks
 
+Generation uses Git to apply reviewed patches and writes generated metadata as
+explicit UTF-8 bytes. Windows checkouts must retain LF source/patch bytes; native
+text-mode CRLF conversion must not change the pinned generated tree.
+
 `generate.py --check` verifies both reproducibility and the installed `--output`
 source against the reviewed tree pin. Missing, edited, additional source files and
 source symlinks fail closed. Only Cargo's root `Cargo.lock` and `target/` build
