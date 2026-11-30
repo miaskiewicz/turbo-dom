@@ -16,6 +16,11 @@ test('checkVisibility exists and checks boxes rather than offset parents or posi
   assert.equal(document.createElement('div').checkVisibility(),false);
   assert.throws(() => window.Element.prototype.checkVisibility.call({}),TypeError);
   assert.throws(() => window.Element.prototype.checkVisibility.call(document.createTextNode('x')),TypeError);
+  let called=false;
+  const options={get checkOpacity(){called=true;return false;}};
+  assert.throws(() => window.Element.prototype.checkVisibility.call(Object.create(window.Element.prototype),options),TypeError);
+  assert.equal(called,false);
+
 });
 
 test('checkVisibility converts every option in Web IDL order before box checks and propagates errors', () => {

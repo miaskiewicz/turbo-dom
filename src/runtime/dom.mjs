@@ -264,6 +264,7 @@ function clearDisconnectedFocus(doc) {
 // Original-storage certificates are lexical and read-only to CSS consumers.
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet();
+const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
 function cssNativeArray(source) {
@@ -1125,7 +1126,7 @@ export class Element extends Node {
     this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
   }
   checkVisibility(options = undefined) {
-    if (!(this instanceof Element)) throw new TypeError('Illegal invocation');
+    if (!isNativeCssNode(this) || !cssOriginApply(cssNativeHasInstance, Element, [this])) throw new TypeError('Illegal invocation');
     return checkElementVisibility(this, options);
   }
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
