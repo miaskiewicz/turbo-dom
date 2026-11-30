@@ -1,0 +1,4307 @@
+{
+  "study": "published turbo-dom0.8.6 JS versus frozen v0.8.8-branch candidate Rust CSS",
+  "candidateSource": "a97e1fe3b2f019b23b641cb1c6abef63d1703a61",
+  "candidateEmbeddedPackageVersion": "0.8.7",
+  "releaseRuntimeEquivalentAt": "f130d0465fdafee728d2f42dfeaf89d409949436",
+  "baselinePublishedVersion": "0.8.6",
+  "blocks": 7,
+  "order": [
+    "v086-js",
+    "v088-rc-rust",
+    "v088-rc-rust",
+    "v086-js"
+  ],
+  "measuredRuns": 28,
+  "testsPerRun": 29,
+  "inventoryEqual": true,
+  "nativeRustWarmupCalls": 118,
+  "result": {
+    "wallMs": {
+      "medianBlockDeltaPct": 13.38152365216374,
+      "blockDeltaPct": [
+        13.00360524722237,
+        14.479270441094494,
+        15.253240306647076,
+        11.730686236884802,
+        18.146890273366758,
+        11.85177970550173,
+        13.38152365216374
+      ],
+      "candidateWins": 0
+    },
+    "cpuMs": {
+      "medianBlockDeltaPct": 17.51445869652408,
+      "blockDeltaPct": [
+        17.19254223833755,
+        18.90513507138223,
+        20.158036938861066,
+        14.858403861510938,
+        23.26614048000406,
+        15.962152574787547,
+        17.51445869652408
+      ],
+      "candidateWins": 0
+    },
+    "callbackMs": {
+      "medianBlockDeltaPct": 81.28369242632732,
+      "blockDeltaPct": [
+        75.68664815371011,
+        81.34627339897571,
+        83.30681426218489,
+        76.85731477313837,
+        92.12866353605395,
+        77.18944163809599,
+        81.28369242632732
+      ],
+      "candidateWins": 0
+    },
+    "caveat": "Cross-release comparison changes DOM runtime and parser artifacts/compiler as well as CSS backend; not an isolated CSS implementation A/B or a 5% parity claim."
+  },
+  "meanAbsolute": {
+    "v086-js": {
+      "wallMs": 1331.7750772153627,
+      "cpuMs": 1498.4734285714285
+    },
+    "v088-rc-rust": {
+      "wallMs": 1517.875660718086,
+      "cpuMs": 1772.0280714285714
+    }
+  },
+  "rows": [
+    {
+      "wallMs": 1332.8922080108896,
+      "cpuMs": 1500.597,
+      "callbackMs": 150.84945699999997,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068261566,
+            "endTime": 1796068261621.2458
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068261767,
+            "endTime": 1796068261799.751
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068261944,
+            "endTime": 1796068261970.3633
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068262106,
+            "endTime": 1796068262114.3433
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068262245,
+            "endTime": 1796068262255.3137
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068262396,
+            "endTime": 1796068262411.4263
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068262535,
+            "endTime": 1796068262536.3867
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 1,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1494.4332080194727,
+      "cpuMs": 1746.454,
+      "callbackMs": 260.5481699999999,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068263480,
+            "endTime": 1796068263573.0059
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068263723,
+            "endTime": 1796068263771.7432
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068263923,
+            "endTime": 1796068263967.6567
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068264105,
+            "endTime": 1796068264122.5332
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068264262,
+            "endTime": 1796068264288.1023
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068264434,
+            "endTime": 1796068264463.727
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068264586,
+            "endTime": 1796068264587.3918
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 1,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1492.0055420370772,
+      "cpuMs": 1737.692,
+      "callbackMs": 260.239538,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068265338,
+            "endTime": 1796068265432.473
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068265582,
+            "endTime": 1796068265630.7175
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068265787,
+            "endTime": 1796068265831.4524
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068265973,
+            "endTime": 1796068265991.348
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068266132,
+            "endTime": 1796068266156.911
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068266307,
+            "endTime": 1796068266336.5647
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068266461,
+            "endTime": 1796068266462.378
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 1,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1309.8896249430254,
+      "cpuMs": 1472.413,
+      "callbackMs": 145.58041600000004,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068267190,
+            "endTime": 1796068267239.0554
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068267382,
+            "endTime": 1796068267416.7654
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068267562,
+            "endTime": 1796068267587.455
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068267720,
+            "endTime": 1796068267728.3118
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068267862,
+            "endTime": 1796068267872.229
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068268017,
+            "endTime": 1796068268033.296
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068268146,
+            "endTime": 1796068268147.3599
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 1,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1332.2593329939991,
+      "cpuMs": 1502.26,
+      "callbackMs": 148.20724800000005,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068269060,
+            "endTime": 1796068269111.2437
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068269271,
+            "endTime": 1796068269304.7485
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068269452,
+            "endTime": 1796068269479.3857
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068269613,
+            "endTime": 1796068269621.313
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068269756,
+            "endTime": 1796068269766.2207
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068269905,
+            "endTime": 1796068269921.5981
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068270037,
+            "endTime": 1796068270038.36
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 2,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1499.1551249986514,
+      "cpuMs": 1746.289,
+      "callbackMs": 265.106961,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068270970,
+            "endTime": 1796068271065.3364
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068271213,
+            "endTime": 1796068271260.735
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068271415,
+            "endTime": 1796068271460.6443
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068271602,
+            "endTime": 1796068271620.372
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068271767,
+            "endTime": 1796068271793.4353
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068271943,
+            "endTime": 1796068271973.604
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068272097,
+            "endTime": 1796068272098.3782
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 2,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1537.8444999805652,
+      "cpuMs": 1802.43,
+      "callbackMs": 273.878337,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068272858,
+            "endTime": 1796068272956.8772
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068273119,
+            "endTime": 1796068273172.8774
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068273341,
+            "endTime": 1796068273388.0654
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068273533,
+            "endTime": 1796068273551.3445
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068273690,
+            "endTime": 1796068273715.0623
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068273867,
+            "endTime": 1796068273896.3428
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068274020,
+            "endTime": 1796068274021.3804
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 2,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1320.6223750021309,
+      "cpuMs": 1482.236,
+      "callbackMs": 149.00608200000005,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068274702,
+            "endTime": 1796068274754.1262
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068274903,
+            "endTime": 1796068274937.717
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068275083,
+            "endTime": 1796068275110.2085
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068275241,
+            "endTime": 1796068275249.3286
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068275382,
+            "endTime": 1796068275392.2927
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068275533,
+            "endTime": 1796068275549.458
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068275662,
+            "endTime": 1796068275663.3564
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 2,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1301.9993329653516,
+      "cpuMs": 1461.429,
+      "callbackMs": 142.63624999999996,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068276575,
+            "endTime": 1796068276624.0117
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068276766,
+            "endTime": 1796068276797.713
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068276941,
+            "endTime": 1796068276968.3833
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068277099,
+            "endTime": 1796068277107.2878
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068277238,
+            "endTime": 1796068277247.2866
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068277390,
+            "endTime": 1796068277406.5632
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068277520,
+            "endTime": 1796068277521.3584
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 3,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1477.0618330221623,
+      "cpuMs": 1725.069,
+      "callbackMs": 258.020087,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068278444,
+            "endTime": 1796068278538.5828
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068278687,
+            "endTime": 1796068278734.7188
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068278888,
+            "endTime": 1796068278930.119
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068279068,
+            "endTime": 1796068279085.5881
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068279227,
+            "endTime": 1796068279253.0337
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068279403,
+            "endTime": 1796068279431.725
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068279555,
+            "endTime": 1796068279556.3801
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 3,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1539.6414999850094,
+      "cpuMs": 1802.95,
+      "callbackMs": 273.962708,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068280340,
+            "endTime": 1796068280440.7073
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068280595,
+            "endTime": 1796068280645.822
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068280804,
+            "endTime": 1796068280848.608
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068280988,
+            "endTime": 1796068281006.3652
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068281145,
+            "endTime": 1796068281171.309
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068281328,
+            "endTime": 1796068281361.3289
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068281487,
+            "endTime": 1796068281488.3838
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 3,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1315.4570829938166,
+      "cpuMs": 1474.72,
+      "callbackMs": 147.57816299999996,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068282164,
+            "endTime": 1796068282214.0789
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068282358,
+            "endTime": 1796068282392.7095
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068282538,
+            "endTime": 1796068282565.2722
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068282696,
+            "endTime": 1796068282705.2664
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068282843,
+            "endTime": 1796068282853.325
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068282996,
+            "endTime": 1796068283012.3408
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068283126,
+            "endTime": 1796068283127.3574
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 3,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1308.8867909973487,
+      "cpuMs": 1471.466,
+      "callbackMs": 143.209499,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068284037,
+            "endTime": 1796068284086.0732
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068284228,
+            "endTime": 1796068284262.7158
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068284408,
+            "endTime": 1796068284433.2163
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068284565,
+            "endTime": 1796068284573.3262
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068284707,
+            "endTime": 1796068284716.2954
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068284861,
+            "endTime": 1796068284876.4612
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068284993,
+            "endTime": 1796068284995.363
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 4,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1514.4993750145659,
+      "cpuMs": 1756.724,
+      "callbackMs": 265.709498,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068285915,
+            "endTime": 1796068286008.9082
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068286159,
+            "endTime": 1796068286209.7444
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068286366,
+            "endTime": 1796068286413.039
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068286559,
+            "endTime": 1796068286577.3672
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068286725,
+            "endTime": 1796068286751.2
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068286914,
+            "endTime": 1796068286943.5073
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068287069,
+            "endTime": 1796068287070.3975
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 4,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1468.3064589626156,
+      "cpuMs": 1708.1439999999998,
+      "callbackMs": 258.467208,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068287788,
+            "endTime": 1796068287881.65
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068288029,
+            "endTime": 1796068288077.7175
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068288231,
+            "endTime": 1796068288275.4128
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068288412,
+            "endTime": 1796068288429.338
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068288570,
+            "endTime": 1796068288595.1167
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068288743,
+            "endTime": 1796068288770.5483
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068288893,
+            "endTime": 1796068288894.379
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 4,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1360.7520830119029,
+      "cpuMs": 1545.1770000000001,
+      "callbackMs": 153.17445700000002,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068289657,
+            "endTime": 1796068289712.356
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068289865,
+            "endTime": 1796068289897.7388
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068290052,
+            "endTime": 1796068290083.1687
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068290220,
+            "endTime": 1796068290228.2654
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068290362,
+            "endTime": 1796068290371.1848
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068290512,
+            "endTime": 1796068290527.5798
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068290642,
+            "endTime": 1796068290643.3633
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 4,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1340.4128330294043,
+      "cpuMs": 1503.5189999999998,
+      "callbackMs": 147.94321,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068291521,
+            "endTime": 1796068291571.0474
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068291714,
+            "endTime": 1796068291747.732
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068291909,
+            "endTime": 1796068291936.998
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068292083,
+            "endTime": 1796068292091.3496
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068292229,
+            "endTime": 1796068292239.2683
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068292381,
+            "endTime": 1796068292396.5254
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068292510,
+            "endTime": 1796068292511.3557
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 5,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1606.6912499954924,
+      "cpuMs": 1895.896,
+      "callbackMs": 282.327832,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068293461,
+            "endTime": 1796068293568.0508
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068293726,
+            "endTime": 1796068293775.9038
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068293928,
+            "endTime": 1796068293972.3694
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068294118,
+            "endTime": 1796068294137.3591
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068294289,
+            "endTime": 1796068294320.184
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068294493,
+            "endTime": 1796068294522.2002
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068294654,
+            "endTime": 1796068294655.396
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 5,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1554.2123750201426,
+      "cpuMs": 1812.021,
+      "callbackMs": 282.36833599999994,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068295302,
+            "endTime": 1796068295410.403
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068295586,
+            "endTime": 1796068295634.7583
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068295788,
+            "endTime": 1796068295834.028
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068295974,
+            "endTime": 1796068295992.3728
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068296135,
+            "endTime": 1796068296164.1113
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068296332,
+            "endTime": 1796068296361.6572
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068296484,
+            "endTime": 1796068296485.3865
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 5,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1334.9886250216514,
+      "cpuMs": 1504.5389999999998,
+      "callbackMs": 145.97241799999995,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068297167,
+            "endTime": 1796068297216.0923
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068297364,
+            "endTime": 1796068297397.695
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068297544,
+            "endTime": 1796068297569.4492
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068297703,
+            "endTime": 1796068297712.2983
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068297848,
+            "endTime": 1796068297858.3672
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068298001,
+            "endTime": 1796068298017.5144
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068298133,
+            "endTime": 1796068298134.3767
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 5,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1345.0056670117192,
+      "cpuMs": 1517.7019999999998,
+      "callbackMs": 148.36237199999997,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068299035,
+            "endTime": 1796068299084.0527
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068299228,
+            "endTime": 1796068299262.7751
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068299410,
+            "endTime": 1796068299437.3953
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068299571,
+            "endTime": 1796068299579.3303
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068299715,
+            "endTime": 1796068299726.7507
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068299888,
+            "endTime": 1796068299904.6924
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068300022,
+            "endTime": 1796068300023.347
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 6,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1490.9984160331078,
+      "cpuMs": 1737.959,
+      "callbackMs": 262.079877,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068300925,
+            "endTime": 1796068301017.5686
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068301175,
+            "endTime": 1796068301226.736
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068301380,
+            "endTime": 1796068301424.3794
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068301562,
+            "endTime": 1796068301580.361
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068301721,
+            "endTime": 1796068301745.972
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068301897,
+            "endTime": 1796068301925.8472
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068302050,
+            "endTime": 1796068302051.39
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 6,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1514.4436659757048,
+      "cpuMs": 1770.9850000000001,
+      "callbackMs": 264.27804,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068302799,
+            "endTime": 1796068302890.7515
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068303041,
+            "endTime": 1796068303090.7336
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068303246,
+            "endTime": 1796068303290.6555
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068303436,
+            "endTime": 1796068303453.7527
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068303610,
+            "endTime": 1796068303637.7651
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068303795,
+            "endTime": 1796068303824.3362
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068303945,
+            "endTime": 1796068303946.3906
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 6,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1341.980708995834,
+      "cpuMs": 1508.237,
+      "callbackMs": 148.69704200000007,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068304653,
+            "endTime": 1796068304701.0073
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068304847,
+            "endTime": 1796068304882.763
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068305038,
+            "endTime": 1796068305065.3423
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068305199,
+            "endTime": 1796068305207.2737
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068305341,
+            "endTime": 1796068305350.2422
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068305495,
+            "endTime": 1796068305511.4666
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068305636,
+            "endTime": 1796068305638.391
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 6,
+      "slot": 4,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1354.5275830547325,
+      "cpuMs": 1521.706,
+      "callbackMs": 148.07387699999998,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068306547,
+            "endTime": 1796068306596.0881
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068306744,
+            "endTime": 1796068306778.7266
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068306928,
+            "endTime": 1796068306955.967
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068307093,
+            "endTime": 1796068307102.2683
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068307236,
+            "endTime": 1796068307246.239
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068307401,
+            "endTime": 1796068307416.7593
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068307537,
+            "endTime": 1796068307538.391
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 7,
+      "slot": 1,
+      "label": "v086-js"
+    },
+    {
+      "wallMs": 1504.191791987978,
+      "cpuMs": 1754.114,
+      "callbackMs": 261.170208,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068308419,
+            "endTime": 1796068308511.3508
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068308665,
+            "endTime": 1796068308713.7102
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068308867,
+            "endTime": 1796068308912.729
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068309063,
+            "endTime": 1796068309081.3665
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068309222,
+            "endTime": 1796068309247.1907
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068309398,
+            "endTime": 1796068309427.2146
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068309552,
+            "endTime": 1796068309553.3923
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 7,
+      "slot": 2,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1556.7742090206593,
+      "cpuMs": 1811.6659999999997,
+      "callbackMs": 272.162416,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068310276,
+            "endTime": 1796068310370.6047
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068310532,
+            "endTime": 1796068310579.7065
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068310730,
+            "endTime": 1796068310774.4348
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068310929,
+            "endTime": 1796068310954.4917
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068311115,
+            "endTime": 1796068311142.2798
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068311306,
+            "endTime": 1796068311338.6072
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068311466,
+            "endTime": 1796068311468.4236
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/native-css/turbo-dom-css.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v088-rc-rust/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 7,
+      "slot": 3,
+      "label": "v088-rc-rust"
+    },
+    {
+      "wallMs": 1345.1768329832703,
+      "cpuMs": 1512.627,
+      "callbackMs": 146.123917,
+      "executionOrder": {
+        "files": [
+          {
+            "name": "shared/inputs.test.jsx",
+            "startTime": 1796068312143,
+            "endTime": 1796068312192.1047
+          },
+          {
+            "name": "shared/buckets2.test.jsx",
+            "startTime": 1796068312335,
+            "endTime": 1796068312368.695
+          },
+          {
+            "name": "shared/forms.test.jsx",
+            "startTime": 1796068312515,
+            "endTime": 1796068312542.359
+          },
+          {
+            "name": "shared/buckets.test.jsx",
+            "startTime": 1796068312675,
+            "endTime": 1796068312683.358
+          },
+          {
+            "name": "shared/reentrancy.test.jsx",
+            "startTime": 1796068312817,
+            "endTime": 1796068312827.2747
+          },
+          {
+            "name": "shared/dom.test.jsx",
+            "startTime": 1796068312985,
+            "endTime": 1796068313002.132
+          },
+          {
+            "name": "shared/bucket37.test.jsx",
+            "startTime": 1796068313130,
+            "endTime": 1796068313131.378
+          }
+        ],
+        "order": [
+          "shared/inputs.test.jsx",
+          "shared/buckets2.test.jsx",
+          "shared/forms.test.jsx",
+          "shared/buckets.test.jsx",
+          "shared/reentrancy.test.jsx",
+          "shared/dom.test.jsx",
+          "shared/bucket37.test.jsx"
+        ],
+        "startTimeTies": false
+      },
+      "modes": [
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        },
+        {
+          "requested": "native",
+          "parserKeys": [
+            "parse",
+            "parseRaw",
+            "parseBuffer",
+            "parseFragment"
+          ],
+          "nativeModules": [
+            "/private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/turbo-dom-parser.darwin-arm64.node"
+          ],
+          "environment": "file:///private/tmp/css-cross-release-20261130-prepared/v086-js/consumer/node_modules/turbo-dom/src/environment/vitest.mjs"
+        }
+      ],
+      "witness": false,
+      "block": 7,
+      "slot": 4,
+      "label": "v086-js"
+    }
+  ],
+  "qualification": "Cross-release comparison changes DOM runtime and parser/native artifacts/compiler as well as CSS backend. callbackMs is summed Vitest test duration, not isolated CSS CPU. Original zero-complete-block attempt stopped on unrelated npm lint/typecheck/scanner burst; preserved separately. Fresh reviewed study used same immutable protocol, no timing-based exclusions. JavaScript remains default; no parity or5%acceptance claim.",
+  "rawEvidence": "/private/tmp/css-cross-release-20261130-prepared",
+  "sourceAndClosureUnchanged": true,
+  "releaseRuntimeFileEquivalence": {
+    "files": 68,
+    "mismatches": []
+  }
+}

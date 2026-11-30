@@ -25,6 +25,13 @@ time across seven ABBA blocks (six wins), with whole-suite CPU effectively flat.
 All fresh validation remains; unknown names use the generic path. This is not a
 new JavaScript-parity result. See its [receipt](benchmarks/css-key-encoding-2026-11-30.json).
 
+A later cross-release comparison against published v0.8.6 JS CSS measured the
+frozen Rust candidate 13.38% slower with 17.51% more child CPU (median of seven
+ABBA blocks, identical 29-test inventories in all 28 runs). Runtime, parser and
+artifact provenance also differ; this does not isolate CSS or establish parity.
+The embedded candidate manifest was still 0.8.7, with v0.8.8 the development target.
+[Complete cross-release receipt](benchmarks/css-v086-js-v088-rust-2026-11-30.json).
+
 The [README](../README.md#experimental-css-backend-selection-v088-development)
 retains same-package comparisons and their workload and timing qualifications.
 
@@ -86,7 +93,9 @@ and evidence review do not authorize or perform uploads. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 
-Retained-page incremental repaint (#585) remains deferred to v0.9.0.
+Direct bounded region painting (#582) remains on its integration branch pending
+new default/AVIF/JXL coverage. Retained-page incremental repaint (#585) remains
+deferred to v0.9.0.
 The APIs above do not establish independent component layout or universal browser
 pixels. Final merged native and codec coverage/CI receipts remain required;
 source-branch controls do not replace acceptance of the final release graph.
