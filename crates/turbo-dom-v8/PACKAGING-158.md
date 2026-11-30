@@ -128,3 +128,63 @@ or permanent artifact URLs are supplied by this draft.
 
 For repeatable execution of an extracted candidate and exact completed platform
 CI provenance, see [PLATFORM-ACCEPTANCE-158.md](PLATFORM-ACCEPTANCE-158.md).
+
+## Same-job CI candidate package execution
+
+A freshly built SDK's hashes cannot be approved pins before its tests have run.
+`verify_package_158.py --ci-sdk-candidate DIR` is an additive validation-only mode
+for that bootstrap case. It does not replace or relax `--sdk-bundle`: that mode
+continues to require reviewed native pins and the existing exact bundle manifest.
+No SDK acquisition, uploader, registry command or publication gate is added.
+
+Candidate mode is restricted to producer GitHub Actions, with nonempty run/job
+identity and a full `GITHUB_SHA` exactly equal to the candidate's original build
+commit. The target/variant and full source/patch/generated-tree identity must
+match. Every SDK directory member must be nonempty and regular and its hash
+must match the exact candidate inventory, including `args.gn`, original pins,
+archive, binding and optional native-toolchain receipt. Published or already
+promoted candidate metadata is rejected. This is a trusted same-job CI boundary,
+not an external cryptographic execution attestation or permission to reuse an
+arbitrary old candidate on a different commit.
+
+The verifier regenerates the source, runs actual Cargo package verification on
+that reference with the verified candidate SDK (no `--no-verify`), and compares
+its complete canonical distribution payload to the supplied candidate `.crate`.
+It then compiles and executes the original candidate's extracted identity,
+fork-marker, callback and timezone tests. The reference-package operation is
+not substituted for extracted execution. Build bypasses are removed from both.
+All candidate files and metadata are checked again after compilation/execution;
+changes suppress the success receipt. None of these operations writes native
+SDK pins or changes the original candidate's qualification flags.
+
+For a future CI step after the normal SDK/runtime gates have passed:
+
+```sh
+python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158"
+# SOURCE_ARCHIVE is the actual checksum-verified source file already downloaded
+# by generate_158.py in this job; TARGET and VARIANT are its exact matrix pair.
+python crates/turbo-dom-v8/scripts/verify_package_158.py \
+  --candidate "$RUNNER_TEMP/package-158/target/package/turbo-dom-v8-158.0.0.crate" \
+  --archive "$SOURCE_ARCHIVE" --ci-sdk-candidate "$RUNNER_TEMP/sdk-candidate" \
+  --target "$TARGET" --variant "$VARIANT" --out "$RUNNER_TEMP/extracted-158"
+```
+
+The first command alone is source-only packaging, not acceptance. Success of the
+second command produces `referenceCargoPackageVerified:true` and
+`extractedContractsExecuted:true`, the exact executed contract names and log
+hash, both raw crate hashes, their canonical payload hash, all SDK member hashes,
+source/patch identity, exact target/variant and original CI run/job/commit. It
+retains `sdkCandidatePromotedToReviewedPin:false`, `releaseReady:false`,
+`published:false` and `publicationRouteEnabled:false`. These are scoped execution
+receipts, not automatic promotion into the release audit.
+
+For a final combined-package claim, review successful native execution receipts
+for all eight target/variant pairs, identical canonical distribution payloads,
+coherent source/patch identity and explicit SDK hashes, alongside the full fork
+and browser-env runtime gates. The final producer commit's full CI/guards and
+#553 evidence remain separate requirements. A failed, missing, only-compiled,
+source-only or synthetic-control record cannot complete that matrix. A reviewed
+older build's original provenance must remain distinct from later validation.
+
+This addition has only pure Python synthetic controls locally. It supplies a
+CI execution route, not a claim that the eight actual package runs have happened.
