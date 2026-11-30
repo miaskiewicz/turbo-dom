@@ -20,6 +20,12 @@ class ChromeOracleSourceCopies(unittest.TestCase):
                     (FIXTURES / fixture).read_bytes(),
                 )
 
+    def test_complete_parser_matrix_copy_matches_original_chrome_control(self):
+        self.assertEqual(
+            (ROOT / "crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json").read_bytes(),
+            (FIXTURES / "html_parser_matrix_chrome158.json").read_bytes(),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
