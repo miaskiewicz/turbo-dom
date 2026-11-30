@@ -19,12 +19,24 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 - Restart stateful selector preparation when document ownership, tree, live state
   or private volatile state changes during an attempt. Discard partial projections,
   preserve selector conversion/error ordering and retain the bounded retry budget.
-  Host-injected reentry controls pass; broader public reachability and follow-up
-  work remain tracked in #588. See the
-  [scoped evidence](tools/parity/evidence/pseudo-projection-588-source-draft.md).
+  Audit guest reentry at selector projection callouts, revalidate intermediate
+  reads and preserve exception/termination behavior (#588). Public Chrome controls
+  and host-injected stress controls have separate scopes; see the
+  [audit](tools/parity/evidence/pseudo-projection-588-closeout.md).
 - Align native interest lifecycle behavior and selector coercion/receiver controls
   with the recorded Chrome 158 oracle; isolate validity and interest projection
-  from inherited prototype setters. Generic focus-removal follow-up remains #587.
+  from inherited prototype setters.
+- Dispatch focus-removal events before detaching focused content (#587), preserving
+  shadow paths, listener reentry, adoption and termination guards across direct
+  removal and content-replacement APIs.
+- Add `Element.checkVisibility` to npm and the native browser environment (#589),
+  with genuine Element branding, option conversion, flat-tree box existence,
+  visibility/opacity options and explicit unsupported skipped-content checks.
+  See the [supported contract](tools/parity/evidence/check-visibility-589.md).
+- Preserve the parser's actual document compatibility mode through native and
+  WASM npm adapters, document cloning and resets (#553). Expand the immutable
+  Chrome 158 parser matrix across document and fragment entry points; see the
+  [validation receipt](tools/parity/evidence/parser-matrix-553-result.json).
 - Prepare fail-closed V8 158 SDK generation, source-identity checks and offline
   release-evidence auditing. Preserve historical V8 150 package inputs separately;
   preparation does not enable publishing or replace missing platform evidence.
@@ -37,7 +49,7 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
 - Add native Rust page-region captures with explicit CSS/device coordinates,
   outward rounding, canvas clipping and allocation limits (#581). The initial
-  operation paints the prepared page then crops; efficient window painting is
+  operation paints the prepared page then crops; direct bounded painting is
   tracked separately in #582.
 - Add exact decoded-RGBA and prepared page/region snapshot comparisons, exclusion
   masks, explicit transparent-RGB handling, pixel metrics and PNG/JSON examples

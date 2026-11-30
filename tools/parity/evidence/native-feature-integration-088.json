@@ -1,0 +1,47 @@
+{
+  "releaseMerge": "bc246a324531e801c36b00d741b926b48d378f8e",
+  "nativeTestedSource": "9e6b6125e6037003e1a2acb810036a8e6c99bb36",
+  "sourceEquivalentFiles": 1302,
+  "sourceEquivalentPrefixes": [
+    "src/",
+    "crates/turbo-dom-browser-env/",
+    "crates/turbo-dom/src/",
+    "crates/turbo-dom-layout/src/"
+  ],
+  "normalSnapshot": [
+    {
+      "gate": "normal",
+      "exit": 0,
+      "seconds": 683.6156952499878,
+      "passed": 1287,
+      "failed": 0,
+      "ignored": 6,
+      "sourceUnchanged": true
+    },
+    {
+      "gate": "snapshot",
+      "exit": 0,
+      "seconds": 417.17448675003834,
+      "passed": 1287,
+      "failed": 0,
+      "ignored": 6,
+      "sourceUnchanged": true
+    }
+  ],
+  "nativeCoverage": {
+    "exit": 0,
+    "covered": 26649,
+    "coverable": 27303,
+    "floor": 97.6,
+    "sourceUnchanged": true
+  },
+  "npmReleaseHook": {
+    "tests": 1291,
+    "fail": 0,
+    "linePct": 100,
+    "functionPct": 100,
+    "branchPct": 97.36,
+    "branchFloor": 97.3
+  },
+  "qualification": "No floor changes. Initial release-hook run used stale standalone parser binary because copy glob missed hyphenated filename; failed two compatibility tests. Correct matching verified binary copied, full normal hook rerun green. Original failure retained at /private/tmp/dom-088-final-gates/native-release-merge.log. Full mutation sweep remains prerelease, not claimed. Region582 and V8remainingCI are separate."
+}
