@@ -211,7 +211,7 @@ fn source_parent<'s>(
 fn disconnect_for_mutation(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) -> bool {
     disconnect_for_removal(scope, node, true)
 }
-fn disconnect_for_removal(
+pub(super) fn disconnect_for_removal(
     scope: &mut v8::PinScope,
     node: v8::Local<v8::Object>,
     include_root: bool,

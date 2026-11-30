@@ -2065,7 +2065,9 @@ fn el_remove_child<'s>(
         return;
     }
     let child_node = wrap(scope, child);
-    disconnect_node(scope, child_node, true);
+    if !dom_mutations::disconnect_for_removal(scope, child_node, true) {
+        return;
+    }
     let _current_owner = DomScope::for_object(scope, args.this());
     let parent = handle_of(scope, args.this()).expect("retained parent");
     let child = handle_of(scope, child_node)
@@ -4502,7 +4504,9 @@ fn set_inner_html<'s>(
     if template_contents::set_html(scope, node, &html) {
         return;
     }
-    disconnect_node(scope, node, false);
+    if !dom_mutations::disconnect_for_removal(scope, node, false) {
+        return;
+    }
     let _current_owner = DomScope::for_object(scope, args.holder());
     let h = handle_of(scope, args.holder()).expect("retained markup target");
     range_live::replacing_children(scope, h);
@@ -5211,7 +5215,9 @@ fn el_remove_self(
     let parent = with_tree(|t| NodeRef::new(t, h).parent().map(|p| p.handle())).flatten();
     if let Some(p) = parent {
         let parent_node = wrap(scope, p);
-        disconnect_node(scope, args.this(), true);
+        if !dom_mutations::disconnect_for_removal(scope, args.this(), true) {
+            return;
+        }
         let _current_owner = DomScope::for_object(scope, args.this());
         let h = handle_of(scope, args.this()).expect("retained removal node");
         let current_parent = (dom_id_of(scope, parent_node) == dom_id_of(scope, args.this()))
@@ -5961,7 +5967,9 @@ fn set_text_content<'s>(
         return;
     }
     let txt = String::from_utf16_lossy(&units);
-    disconnect_node(scope, args.holder(), false);
+    if !dom_mutations::disconnect_for_removal(scope, args.holder(), false) {
+        return;
+    }
     let _current_owner = DomScope::for_object(scope, args.holder());
     let h = handle_of(scope, args.holder()).expect("retained text target");
     html_popover::attribute_node_change(scope, h, Some(&txt));

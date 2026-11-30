@@ -87,7 +87,11 @@ handles into aliases of unrelated destination nodes. The current-owner scope is
 limited to postdispatch focus/interest observation; this change does not assert
 new generic click/form default-action adoption semantics.
 
-## Final local validation
+## Earlier implementation validation
+
+The later combined candidate and direct watchdog continuation fix are recorded in
+[`focus-removal-587-acceptance.md`](../../../../../tools/parity/evidence/focus-removal-587-acceptance.md).
+The counts below belong to the original focused implementation.
 
 On the frozen implementation, all nine focused native tests pass: normal and
 snapshot replay of the 88 primary, 24 boundary and 14 shadow cases, plus bounded

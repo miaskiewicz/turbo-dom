@@ -1,5 +1,10 @@
 # Focus removal follow-up: turbo-dom #587
 
+This document preserves the original diagnosis and evidence. The subsequent
+implementation and current acceptance boundaries are recorded in
+[focus-removal-587-acceptance.md](focus-removal-587-acceptance.md); the source-path
+description below refers to the original failing source, not the later fix.
+
 Tracked as [turbo-dom #587](https://github.com/miaskiewicz/turbo-dom/issues/587), milestone v0.8.8. This remains an open generic DOM focus/removal parity issue. The interest-invoker
 changes do not implement focused-node removal, and the evidence below does not
 establish general focus, event, iframe, or downstream parity.

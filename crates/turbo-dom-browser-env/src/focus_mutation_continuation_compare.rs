@@ -769,3 +769,102 @@ fn focus_mutation_host_notification_termination_recovers_each_delivery_phase() {
         host_delivery_termination_case(true);
     }
 }
+
+fn direct_removal_termination_case(operation: &str) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><html><body></body></html>");
+        isolate_direct_removal_termination(scope, context, operation);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+fn isolate_direct_removal_termination(
+    scope: &mut v8::PinScope,
+    context: v8::Local<v8::Context>,
+    operation: &str,
+) {
+    let stop = v8::Function::new(scope, terminate_blur).unwrap();
+    let key = v8::String::new(scope, "stopMutation").unwrap();
+    context
+        .global(scope)
+        .create_data_property(scope, key.into(), stop.into());
+    v8::tc_scope!(let catch, scope);
+    let source = format!(
+        r#"
+        globalThis.destination=document.createElement('div');
+        globalThis.target=document.createElement('input');
+        document.body.append(destination);destination.append(target);
+        globalThis.observer=new MutationObserver(()=>{{}});observer.observe(destination,{{childList:true}});
+        target.addEventListener('blur',stopMutation);target.focus();
+        {operation};
+    "#
+    );
+    let source = v8::String::new(catch, &source).unwrap();
+    let result = v8::Script::compile(catch, source, None).and_then(|script| script.run(catch));
+    assert!(
+        result.is_none(),
+        "{operation}: watchdog must interrupt caller"
+    );
+    assert!(
+        catch.has_terminated(),
+        "{operation}: original termination retained"
+    );
+    catch.cancel_terminate_execution();
+    catch.reset();
+    let state = v8::String::new(catch, "JSON.stringify([target.parentNode===destination,destination.firstChild===target,destination.childNodes.length,observer.takeRecords().length])").unwrap();
+    let state = v8::Script::compile(catch, state, None)
+        .unwrap()
+        .run(catch)
+        .unwrap();
+    assert_eq!(
+        state.to_rust_string_lossy(catch),
+        "[true,true,1,0]",
+        "{operation}: physical children and observer records after interruption"
+    );
+    let check = v8::String::new(
+        catch,
+        r#"(()=>{
+        target.removeEventListener('blur',stopMutation);
+        target.focus();target.remove();
+        const rows=observer.takeRecords();
+        return target.parentNode===null&&rows.length===1&&rows[0].removedNodes[0]===target;
+    })()"#,
+    )
+    .unwrap();
+    let result = v8::Script::compile(catch, check, None).and_then(|script| script.run(catch));
+    assert!(
+        result.is_some_and(|value| value.is_true()),
+        "{operation}: interrupted removal must preserve physical children and recover"
+    );
+}
+
+fn direct_removal_termination_modes(operation: &str) {
+    for snapshot in [false, true] {
+        let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
+        let _restore = RestoreSnapshot(previous);
+        direct_removal_termination_case(operation);
+    }
+}
+
+#[test]
+fn focus_direct_remove_child_termination_preserves_children_and_recovers() {
+    direct_removal_termination_modes("destination.removeChild(target)");
+}
+#[test]
+fn focus_direct_remove_self_termination_preserves_children_and_recovers() {
+    direct_removal_termination_modes("target.remove()");
+}
+#[test]
+fn focus_direct_inner_html_termination_preserves_children_and_recovers() {
+    direct_removal_termination_modes("destination.innerHTML='<i></i>'");
+}
+#[test]
+fn focus_direct_text_content_termination_preserves_children_and_recovers() {
+    direct_removal_termination_modes("destination.textContent='replacement'");
+}
