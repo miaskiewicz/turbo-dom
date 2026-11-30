@@ -28,9 +28,12 @@
     ]
   },
   "nativeTests": {
-    "passed": 586,
+    "topLevelPassed": 564,
     "failed": 0,
-    "ignored": 0
+    "ignored": 0,
+    "executionsIncludingSubprocessReruns": 586,
+    "subprocessReruns": 22,
+    "counting": "Last result per Cargo Running/Doc-tests section; earlier aggregate incorrectly included filtered subprocess reruns."
   },
   "generatedRenderer": {
     "version": "0.11.4",
@@ -73,7 +76,8 @@
       "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
       "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration. Mechanical explicit-lifetime and unused-import/constant cleanup; no warning suppression."
     },
-    "qualification": "Eighth maintained patch adds std diagnostic TLS injection and encodes four formatting-only changes; first seven patches unchanged. Production feature defaults and sampling math unchanged."
+    "qualification": "Eighth maintained patch adds std diagnostic TLS injection and encodes four formatting-only changes; first seven patches unchanged. Production feature defaults and sampling math unchanged.",
+    "generatedTreeSha256": "cbd40574c26359ed15ede2c030a6bde28a7d5837fddb79d696d1db51e29b9ae1"
   },
   "packageReceipt": "../region-window-strict-integration/COMBINED-PACKAGE-RESULT.json",
   "packageScope": "Four actual archives, built-in verification on;16 extracted version-only tests plus2 defaults-OFF tests with diagnostic feature absence and exact registry checksums. Current product versions0.8.7/derivative0.11.4, not a0.8.8 publication claim.",
@@ -141,7 +145,19 @@
       "avif": 100,
       "jxl": 100
     },
-    "status": "pending"
+    "status": "all strict/native passed; default and JXL coverage100%; AVIF coverage pending",
+    "completed": {
+      "default": {
+        "covered": 5199,
+        "coverable": 5199,
+        "nativeTopLevelCases": 568
+      },
+      "jxl": {
+        "covered": 5225,
+        "coverable": 5225,
+        "nativeTopLevelCases": 571
+      }
+    }
   },
   "limitations": "Full-context style/layout and eager resource preparation remain. Heap receipts exclude allocator overhead and prepared resources; they are not RSS. Unknown dependencies replay conservatively or refuse explicitly. No independent component layout or incremental repaint claim. Earlier96.63%JXL failed run and diagnostic-only preTLS coverage retained; no floor/timeout/complexity changes."
 }
