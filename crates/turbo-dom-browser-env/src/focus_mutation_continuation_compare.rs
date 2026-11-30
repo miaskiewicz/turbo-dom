@@ -578,3 +578,194 @@ fn focus_mutation_remove_all_focus_once_matches_chrome_snapshot() {
     let _restore = RestoreSnapshot(previous);
     compare_controls(REMOVE_ALL_ONCE_CONTROLS);
 }
+
+// Embedder robustness: the native insertion seam must revalidate wrapper owners
+// after adoptedCallback runs. This is not a public Chrome parity receipt.
+fn host_adoption_boundary_case(move_destination: bool, reference: bool) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><html><body></body></html>");
+        let code = format!(
+            r#"(()=>{{
+            const moveDestination={move_destination};
+            const foreign=document.implementation.createHTMLDocument('source');
+            const third=document.implementation.createHTMLDocument('third');
+            const parent=document.createElement('div'),old=document.createElement('b');
+            document.body.append(parent);parent.append(old);
+            let adopted=0;
+            customElements.define('x-boundary-adoption',class extends HTMLElement {{
+                adoptedCallback() {{
+                    adopted++;
+                    if(adopted===2)third.body.append(third.adoptNode(moveDestination?parent:old));
+                }}
+            }});
+            const input=document.createElement('x-boundary-adoption');
+            foreign.body.append(foreign.adoptNode(input));
+            const observer=new MutationObserver(()=>{{}});observer.observe(parent,{{childList:true}});
+            globalThis.adoptionBoundary={{parent,old,input,foreign,third,observer,get adopted(){{return adopted;}}}};
+            return [parent,input,old];
+        }})()"#
+        );
+        let code = v8::String::new(scope, &code).unwrap();
+        let values = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let values = v8::Local::<v8::Array>::try_from(values).unwrap();
+        let parent = values
+            .get_index(scope, 0)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let input = values
+            .get_index(scope, 1)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let old = values
+            .get_index(scope, 2)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let _owner = DomScope::for_object(scope, parent);
+        let parent_handle = handle_of(scope, parent).unwrap();
+        let old_handle = handle_of(scope, old).unwrap();
+        v8::tc_scope!(let catch, scope);
+        let remove = if reference {
+            Vec::new()
+        } else {
+            vec![old_handle]
+        };
+        let success = dom_mutations::insert_inputs(
+            catch,
+            parent_handle,
+            &[dom_mutations::Incoming::Node(input)],
+            reference.then_some(old_handle),
+            &remove,
+        );
+        assert!(!success, "changed owner must reject retained replacement");
+        let error = catch.exception().unwrap().to_object(catch).unwrap();
+        let key = v8::String::new(catch, "name").unwrap();
+        let name = error.get(catch, key.into()).unwrap();
+        assert_eq!(name.to_rust_string_lossy(catch), "NotFoundError");
+        catch.reset();
+
+        let check = format!(
+            r#"(()=>{{
+            const {{parent,old,input,third,observer,adopted}}=adoptionBoundary;
+            const moveDestination={move_destination};
+            if(adopted!==2||input.parentNode!==null||input.ownerDocument!==document)return false;
+            if(moveDestination){{if(parent.ownerDocument!==third||old.parentNode!==parent||old.ownerDocument!==third)return false;}}
+            else if(parent.ownerDocument!==document||old.parentNode!==third.body||old.ownerDocument!==third||parent.childNodes.length!==0)return false;
+            const before=observer.takeRecords();
+            if(before.length!==(moveDestination?0:1))return false;
+            if(before.length&&before[0].removedNodes[0]!==old)return false;
+            const recovery=parent.ownerDocument.createElement('em');parent.append(recovery);
+            const after=observer.takeRecords();
+            return after.length===1&&after[0].addedNodes[0]===recovery&&parent.lastChild===recovery;
+        }})()"#
+        );
+        let code = v8::String::new(catch, &check).unwrap();
+        let value = v8::Script::compile(catch, code, None).and_then(|script| script.run(catch));
+        assert!(
+            value.is_some_and(|value| value.is_true()),
+            "owner-boundary recovery: {:?}",
+            catch
+                .exception()
+                .map(|value| value.to_rust_string_lossy(catch))
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn focus_mutation_host_adoption_revalidates_retained_replacements() {
+    for snapshot in [false, true] {
+        let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
+        let _restore = RestoreSnapshot(previous);
+        host_adoption_boundary_case(false, false);
+        host_adoption_boundary_case(true, false);
+        host_adoption_boundary_case(false, true);
+    }
+}
+
+// A host watchdog may interrupt either notification phase. Cancelling it must
+// leave the next mutation deliverable without retaining an active batch scope.
+fn host_delivery_termination_case(slot: bool) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><html><body></body></html>");
+        let stop = v8::Function::new(scope, terminate_blur).unwrap();
+        let key = v8::String::new(scope, "stopDelivery").unwrap();
+        context
+            .global(scope)
+            .create_data_property(scope, key.into(), stop.into());
+        let source = format!(
+            r#"(()=>{{
+            const slotPhase={slot};
+            const host=document.createElement('div');document.body.append(host);
+            const root=host.attachShadow({{mode:'open'}});const slot=document.createElement('slot');root.append(slot);
+            const trace=[];let interrupted=false;
+            const stop=()=>{{trace.push('first');if(!interrupted){{interrupted=true;stopDelivery();}}}};
+            if(slotPhase){{slot.addEventListener('slotchange',stop);slot.addEventListener('slotchange',()=>trace.push('second'));}}
+            else {{new MutationObserver(stop).observe(host,{{childList:true}});new MutationObserver(()=>trace.push('second')).observe(host,{{childList:true}});}}
+            globalThis.deliveryBoundary={{host,trace}};
+            host.append(document.createElement('b'));
+            return true;
+        }})()"#
+        );
+        let source = v8::String::new(scope, &source).unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        v8::tc_scope!(let catch, scope);
+        catch.perform_microtask_checkpoint();
+        assert!(catch.has_terminated() || catch.is_execution_terminating());
+        catch.cancel_terminate_execution();
+        catch.reset();
+        let source = v8::String::new(catch, "JSON.stringify(deliveryBoundary.trace)").unwrap();
+        let value = v8::Script::compile(catch, source, None)
+            .unwrap()
+            .run(catch)
+            .unwrap();
+        assert_eq!(value.to_rust_string_lossy(catch), r#"["first"]"#);
+        let source=v8::String::new(catch,"deliveryBoundary.trace.length=0;deliveryBoundary.host.append(document.createElement('i'));true").unwrap();
+        assert!(v8::Script::compile(catch, source, None)
+            .unwrap()
+            .run(catch)
+            .unwrap()
+            .is_true());
+        catch.perform_microtask_checkpoint();
+        let source = v8::String::new(catch, "JSON.stringify(deliveryBoundary.trace)").unwrap();
+        let value = v8::Script::compile(catch, source, None)
+            .unwrap()
+            .run(catch)
+            .unwrap();
+        assert_eq!(value.to_rust_string_lossy(catch), r#"["first","second"]"#);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn focus_mutation_host_notification_termination_recovers_each_delivery_phase() {
+    for snapshot in [false, true] {
+        let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
+        let _restore = RestoreSnapshot(previous);
+        host_delivery_termination_case(false);
+        host_delivery_termination_case(true);
+    }
+}
