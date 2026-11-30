@@ -94,6 +94,9 @@ def bindgen_headers(source, bindgen_root, llvm_root):
         command = [str(bindgen_root / "bin/bindgen"), str(header),
                    "--allowlist-var", "TURBO_V8_POINTER_BYTES", "--no-layout-tests", "--formatter", "none", "--",
                    "-x", "c++", "-std=c++20", "--target=aarch64-unknown-linux-gnu", "-nostdinc++",
+                   # Chromium's __config_site deliberately leaves this to GN.
+                   # Match its existing default, not an unhardened header mode.
+                   "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE",
                    "-isystem" + str(source / "buildtools/third_party/libc++"),
                    "-isystem" + str(source / "third_party/libc++/src/include"),
                    "-isystem" + str(source / "third_party/libc++abi/src/include"),

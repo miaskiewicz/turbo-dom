@@ -116,3 +116,17 @@ must pass the new real header preflight, native SDK build and existing runtime
 gates. Preserve candidate and native-toolchain artifacts and their original CI
 identities. No Linux or Windows native verification is performed locally in this
 follow-up; actual remaining platform troubleshooting is assigned to CI/CD.
+
+The first ARM-only follow-up actually ran as
+[46486955819](https://github.com/miaskiewicz/turbo-dom/actions/runs/46486955819)
+on `df635e56f72b38a1382fec2f57eb83a218c946b9`. Both variants failed in the new
+header probe before any native V8 compilation: Chromium's `__config_site`
+intentionally leaves `_LIBCPP_HARDENING_MODE` to GN. This probe had omitted that
+definition. The follow-up supplies the exact existing default
+`_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE` from pinned
+`build/config/compiler/BUILD.gn`; it does not change or disable native hardening.
+A separate parser regression also exposed bindgen's valid unformatted token
+spacing. The probe now explicitly disables incidental rustfmt execution and
+accepts token whitespace while retaining all three C++ width static assertions
+and the exact pointer-width constant. Offline regressions prove those command
+and parser fixes; actual corrected ARM source/runtime CI remains required.
