@@ -9,6 +9,13 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Record a cross-release packed Vitest comparison: the frozen Rust CSS candidate
+  was 13.38% slower and used 17.51% more child CPU than published v0.8.6 JS CSS
+  (median across seven ABBA blocks; all 28 runs passed the same 29 tests).
+  Runtime/parser artifacts and release code also differ; this is not isolated CSS
+  attribution. JavaScript remains the default. See the
+  [complete result](docs/benchmarks/css-v086-js-v088-rust-2026-11-30.json).
+
 - Reuse exact encodings of 32 common CSS wire field names while preserving all
   fresh descriptor, value, cycle and error checks; unfamiliar names retain the
   generic encoder. Seven packed Vitest ABBA blocks measured 0.37% lower wall time

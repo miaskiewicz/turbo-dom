@@ -25,6 +25,13 @@ time across seven ABBA blocks (six wins), with whole-suite CPU effectively flat.
 All fresh validation remains; unknown names use the generic path. This is not a
 new JavaScript-parity result. See its [receipt](benchmarks/css-key-encoding-2026-11-30.json).
 
+A later cross-release comparison against published v0.8.6 JS CSS measured the
+frozen Rust candidate 13.38% slower with 17.51% more child CPU (median of seven
+ABBA blocks, identical 29-test inventories in all 28 runs). Runtime, parser and
+artifact provenance also differ; this does not isolate CSS or establish parity.
+The embedded candidate manifest was still 0.8.7, with v0.8.8 the development target.
+[Complete cross-release receipt](benchmarks/css-v086-js-v088-rust-2026-11-30.json).
+
 The [README](../README.md#experimental-css-backend-selection-v088-development)
 retains same-package comparisons and their workload and timing qualifications.
 
