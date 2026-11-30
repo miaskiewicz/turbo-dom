@@ -1,0 +1,87 @@
+{
+  "status": "source-only design proposal; no implementation/approval/compile or performance claim",
+  "causal_inputs": {
+    "pad_minification": {
+      "source": [
+        900,
+        900
+      ],
+      "scaled_capture": [
+        74,
+        49,
+        802,
+        802
+      ],
+      "new_resampled_bytes": 2572816,
+      "roi": [
+        474,
+        473,
+        16,
+        16
+      ],
+      "tracked_requested_heap_peak": 2605960,
+      "evidence": "MINIFICATION-BUDGET-RED.log"
+    },
+    "repeated_procedural_texture": {
+      "source": [
+        900,
+        900
+      ],
+      "new_texture_bytes": 3240000,
+      "roi": [
+        100,
+        100,
+        16,
+        16
+      ],
+      "protocol": "Repeat/Bilinear fill_rect; AAfalse; source/destination transformsidentity",
+      "evidence": "REPEAT-TEXTURE-BUDGET-RED.log"
+    },
+    "repeat_seam_inverse": "ROI895/895/16/16 crosses both900-pixel repeat seams; exact wrapped addresses must be recorded, not inferred from an enclosing rectangle"
+  },
+  "minimum_protocol": {
+    "specs": [
+      "existing ImageWindowSpec protocol: original source extent/placement/transform/filter; nearest/bilinear Pad",
+      "rectangle pattern protocol: original source extent, shader/source transform, destination fill Rect, destination transform, AAflag; Pad/Repeat and Nearest/Bilinear only as used by actual producers"
+    ],
+    "not_requested": [
+      "Bicubic",
+      "Reflect",
+      "arbitraryPath",
+      "stroke",
+      "externaldrawmask",
+      "newBlendModes",
+      "translatedsurface",
+      "fakefullsourcePixmapRef"
+    ],
+    "plan": "Freeze exact stock-pipeline requested canonical source indices for retained destination lanes. Sort/deduplicate true addresses; do not use a source bounding rectangle as a bounded-memory proof.",
+    "source": "Typed source borrowed from one immutable plan plus genuine premultiplied RGBA bytes in the plan canonical-address order. Validate length, plan/source/destination identity and complete coverage before destination writes.",
+    "lookup": "Only replace source address lookup. Preserve canonical canvas, original pipeline/quality decisions, SeedShader, scan/tile/SIMD phase, spread/clamp and all bilinear neighbors including zero-weight ones.",
+    "no_hit": "No public pixel mutation, no source generator callback; return an explicit allocation/work receipt even when no source is demanded."
+  },
+  "producer_generation": {
+    "coalescing": "Coalesce sorted canonical indices into exact contiguous row runs; optionally merge identical runs on adjacent rows. Capture only real run/rectangle pixels. Never fill missing captures with transparent or reinterpret compact bytes as full dimensions.",
+    "image": "For each demanded run/window, add ORIGINAL visible_window origin and call direct-oriented scaled_window on ORIGINAL scaled size. Source_pixel reads orientation directly; preserve original triangle tap formulas. Tint compact output in place.",
+    "procedural_texture": "Keep original canonical source texture/cell dimensions, source transform and resolution/grid plan; render scheduled source content into canonical WindowTarget captures, using resource-only tile PaintInput. Do not switch to per-tile Pad draw semantics.",
+    "shadow": "Keep ORIGINAL inverse span, whole/tiled decision and gx/gy grid. Plan actual original PadNearest core-rect source requests. Grow demanded capture by original3-pass blur reach within ORIGINAL scratch bounds; raster silhouette in canonical original scratch coordinates, then run original integer blur over real expanded compact backing and extract demanded pixels. Requires exact clamp/halo controls before approval."
+  },
+  "backend_collection_design_constraints": [
+    "Probe mutation must preserve Pattern/Shader/Paint Send+Sync and no_std; no unreviewed unsafe aliasing or std-only mutex.",
+    "Do not assume unique source addresses <=4*ROI pixels without proof: transformed AA spans/canonical SIMD phase can repeat pixel requests with potentially different arithmetic context. Existing exact span/counter bounds remain authoritative.",
+    "A fallible bounded atomic index table with overflow-detected planning-only retry is one candidate, not an accepted design. Any retry must retain original spec, affect no public destination/source pixels and admit each new allocation before effects.",
+    "Account actual replay buffers, index-table backing, sorted-address metadata, row buffers, probe stack and any temporary overlap. Result metadata remains alive through producer generation/draw and must remain in aggregate admission.",
+    "Expose exact requested heap peak/cumulative events and retained plan heap separately from stack/control payload. Pure scalar source_planning_cost is insufficient if new sparse collection allocates additional metadata.",
+    "All geometry/counter-domain/32-bit/coverage failures must fail before public writes; never emit a truncated valid-looking plan."
+  ],
+  "required_controls": [
+    "native fullpaint/crop exact for existing corpus",
+    "actual minification case drops new source footprint without changing pixel bytes",
+    "Repeat wrap in both axes with Nearest/Bilinear and fractional/rotated phase",
+    "8191/2^24 and all current color/source refusal cases",
+    "foreign/missing/reordered/short source data fails before writes",
+    "NoHit and budget negatives include actual planning allocations",
+    "shadow3-pass halo/clamp equality plus deliberately insufficient-halo inverse",
+    "all previous backend proofs/lib/upstream images/no_std/CC9 and source identity/package maintenance"
+  ],
+  "acceptance": "Parent review and immutable generated-source integration required. No fallback/full-page intermediate/quality reduction, no tolerance and no final582claim from storage-only success."
+}

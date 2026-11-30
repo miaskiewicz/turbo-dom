@@ -1,0 +1,241 @@
+    Checking turbo-dom v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom)
+    Checking turbo-dom-layout v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-layout)
+    Checking turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo clippy --fix --lib -p turbo-dom-tiny-skia -- -D warnings` to apply 8 suggestions)
+    Checking turbo-dom-raster v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-raster)
+error: this could be rewritten as `let...else`
+    --> crates/turbo-dom-raster/src/paint_png.rs:1433:5
+     |
+1433 | /     let spec = match tiny_skia::ImageWindowSpec::new(
+1434 | |         tiny_skia::IntSize::from_wh(window.2, window.3).unwrap(),
+1435 | |         (0, 0),
+1436 | |         source_transform,
+...    |
+1444 | |     };
+     | |______^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#manual_let_else
+     = note: `-D clippy::manual-let-else` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::manual_let_else)]`
+help: consider writing
+     |
+1433 ~     let Ok(spec) = tiny_skia::ImageWindowSpec::new(
+1434 +         tiny_skia::IntSize::from_wh(window.2, window.3).unwrap(),
+1435 +         (0, 0),
+1436 +         source_transform,
+1437 +         quality,
+1438 +     ) else {
+1439 +             pm.refuse("canonical image source geometry is unsupported");
+1440 +             return;
+1441 +         };
+     |
+
+error: you seem to be trying to use `match` for destructuring a single pattern. Consider using `if let`
+    --> crates/turbo-dom-raster/src/paint_png.rs:1433:16
+     |
+1433 |       let spec = match tiny_skia::ImageWindowSpec::new(
+     |  ________________^
+1434 | |         tiny_skia::IntSize::from_wh(window.2, window.3).unwrap(),
+1435 | |         (0, 0),
+1436 | |         source_transform,
+...    |
+1444 | |     };
+     | |_____^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#single_match_else
+     = note: `-D clippy::single-match-else` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::single_match_else)]`
+help: try
+     |
+1433 ~     let spec = if let Ok(spec) = tiny_skia::ImageWindowSpec::new(
+1434 +         tiny_skia::IntSize::from_wh(window.2, window.3).unwrap(),
+1435 +         (0, 0),
+1436 +         source_transform,
+1437 +         quality,
+1438 +     ) { spec } else {
+1439 +         pm.refuse("canonical image source geometry is unsupported");
+1440 +         return;
+1441 ~     };
+     |
+
+error: this function has too many arguments (8/7)
+    --> crates/turbo-dom-raster/src/paint_png.rs:2049:1
+     |
+2049 | / fn paint_windowed_shadow<T: RasterTarget>(
+2050 | |     pm: &mut T,
+2051 | |     s: &Silhouette,
+2052 | |     r: usize,
+...    |
+2057 | |     (gx0, gy0, gx1, gy1): (i32, i32, i32, i32),
+2058 | | ) {
+     | |_^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#too_many_arguments
+     = note: `-D clippy::too-many-arguments` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::too_many_arguments)]`
+
+error: consider adding a `;` to the last statement for consistent formatting
+    --> crates/turbo-dom-raster/src/paint_png.rs:2089:13
+     |
+2089 | /             fill_rrect(
+2090 | |                 child,
+2091 | |                 (
+2092 | |                     (margin - gx0) as f32,
+...    |
+2099 | |                 Transform::identity(),
+2100 | |             )
+     | |_____________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#semicolon_if_nothing_returned
+     = note: `-D clippy::semicolon-if-nothing-returned` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::semicolon_if_nothing_returned)]`
+help: add a `;` here
+     |
+2089 |             fill_rrect(
+ ...
+2099 |                 Transform::identity(),
+2100 ~             );
+     |
+
+error: using `chunks_exact_mut` with a constant chunk size
+    --> crates/turbo-dom-raster/src/paint_png.rs:6359:36
+     |
+6359 |     for pixel in target.data_mut().chunks_exact_mut(4) {
+     |                                    ^^^^^^^^^^^^^^^^^^^ help: consider using `as_chunks_mut` instead: `as_chunks_mut::<4>().0`
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#chunks_exact_to_as_chunks
+     = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: consider adding a `;` to the last statement for consistent formatting
+   --> crates/turbo-dom-raster/src/raster_target.rs:758:13
+    |
+758 |             status = target.draw_sparse_source(&plan, source, 1.0, BlendMode::SourceOver)
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ help: add a `;` here: `status = target.draw_sparse_source(&plan, source, 1.0, BlendMode::SourceOver);`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#semicolon_if_nothing_returned
+
+error: used underscore-prefixed binding
+   --> crates/turbo-dom-raster/src/raster_target.rs:793:23
+    |
+793 |         Some((pixels, child._storage))
+    |                       ^^^^^^^^^^^^^^
+    |
+note: binding is defined here
+   --> crates/turbo-dom-raster/src/raster_target.rs:350:5
+    |
+350 |     _storage: Reservation,
+    |     ^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#used_underscore_binding
+    = note: `-D clippy::used-underscore-binding` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::used_underscore_binding)]`
+
+error: could not compile `turbo-dom-raster` (lib) due to 7 previous errors

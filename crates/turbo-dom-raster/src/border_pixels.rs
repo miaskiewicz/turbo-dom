@@ -3,10 +3,13 @@
 //! Square sides follow Blink's opaque side ordering inside nested opacity groups.
 //! Rounded sides partition the ring before one shared coverage mask is applied;
 //! masking and source-over compositing each side separately would darken a join.
-use tiny_skia::{FillRule, Mask, Path, Pixmap, Point, Rect, Transform};
+#[cfg(test)]
+use tiny_skia::Pixmap;
+use tiny_skia::{FillRule, Path, Point, Rect, Transform};
 use turbo_dom_layout::layout::value::BorderEdges;
 use turbo_dom_layout::{Fragment, Rgba};
 
+use crate::raster_target::AlphaCoverage;
 use crate::rrect;
 
 struct Side {
@@ -15,12 +18,17 @@ struct Side {
     color: Rgba,
 }
 
-pub(crate) fn paint(pm: &mut Pixmap, f: &Fragment, b: &BorderEdges, xf: Transform) {
+pub(crate) fn paint(
+    pm: &mut impl crate::raster_target::RasterTarget,
+    f: &Fragment,
+    b: &BorderEdges,
+    xf: Transform,
+) {
     paint_sides(pm, &sides(f, b, xf), None);
 }
 
-pub(crate) fn paint_ring(
-    pm: &mut Pixmap,
+pub(crate) fn paint_ring<T: crate::raster_target::RasterTarget>(
+    pm: &mut T,
     f: &Fragment,
     b: &BorderEdges,
     xf: Transform,
@@ -33,30 +41,33 @@ pub(crate) fn paint_ring(
     let top = bounds.top().floor().max(0.0) as u32;
     let right = bounds.right().ceil().min(pm.width() as f32) as u32;
     let bottom = bounds.bottom().ceil().min(pm.height() as f32) as u32;
-    let Some(mut mask) = Mask::new(right.saturating_sub(left), bottom.saturating_sub(top)) else {
+    let Some(bounds) = tiny_skia::IntRect::from_xywh(
+        left as i32,
+        top as i32,
+        right.saturating_sub(left),
+        bottom.saturating_sub(top),
+    ) else {
         return;
     };
-    let local = Transform::from_translate(-(left as f32), -(top as f32)).pre_concat(xf);
-    mask.fill_path(ring, FillRule::EvenOdd, true, local);
+    let Some(mask) = pm.alpha_mask(bounds, ring, FillRule::EvenOdd, xf) else {
+        return;
+    };
     let sides = partition_sides(f, b, xf);
     paint_sides(pm, &sides, Some(&RingMask { mask, left, top }));
 }
 
-struct RingMask {
-    mask: Mask,
+struct RingMask<M> {
+    mask: M,
     left: u32,
     top: u32,
 }
 
-impl RingMask {
+impl<M: AlphaCoverage> RingMask<M> {
     fn coverage(&self, x: u32, y: u32) -> f32 {
         let (Some(x), Some(y)) = (x.checked_sub(self.left), y.checked_sub(self.top)) else {
             return 0.0;
         };
-        if x >= self.mask.width() || y >= self.mask.height() {
-            return 0.0;
-        }
-        f32::from(self.mask.data()[(y * self.mask.width() + x) as usize]) / 255.0
+        f32::from(self.mask.alpha(x, y)) / 255.0
     }
 }
 
@@ -82,14 +93,20 @@ fn partition_sides(f: &Fragment, b: &BorderEdges, xf: Transform) -> Vec<Side> {
         .collect()
 }
 
-fn paint_sides(pm: &mut Pixmap, sides: &[Side], ring: Option<&RingMask>) {
+fn paint_sides<T: crate::raster_target::RasterTarget>(
+    pm: &mut T,
+    sides: &[Side],
+    ring: Option<&RingMask<T::Alpha>>,
+) {
     let Some(bounds) = bounds(sides) else { return };
-    let top = bounds.top().floor().max(0.0) as u32;
-    let bottom = bounds.bottom().ceil().min(pm.height() as f32) as u32;
+    let capture = pm.storage_bounds();
+    let top = (bounds.top().floor().max(0.0) as u32).max(capture.top() as u32);
+    let bottom =
+        (bounds.bottom().ceil().min(pm.height() as f32) as u32).min(capture.bottom() as u32);
     let width = pm.width();
     for y in top..bottom {
         for (left, right) in row_spans(sides, y, width) {
-            for x in left..right {
+            for x in left.max(capture.left() as u32)..right.min(capture.right() as u32) {
                 let coverage = ring.as_ref().map_or(1.0, |m| m.coverage(x, y));
                 if coverage == 0.0 {
                     continue;
@@ -102,7 +119,9 @@ fn paint_sides(pm: &mut Pixmap, sides: &[Side], ring: Option<&RingMask>) {
                 for c in &mut source {
                     *c *= coverage;
                 }
-                let offset = ((y * width + x) * 4) as usize;
+                let offset = (((y - capture.top() as u32) * capture.width() + x
+                    - capture.left() as u32)
+                    * 4) as usize;
                 composite(&mut pm.data_mut()[offset..offset + 4], source);
             }
         }

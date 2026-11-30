@@ -209,7 +209,7 @@ fn actual_dispatches_respect_opacity_rejection_and_unsupported_guards() {
     let selected = hidden
         .select(&hidden.source_at_path(&[0, 1, 0]).unwrap())
         .unwrap();
-    assert!(!selected.own_fragment_indices().is_empty());
+    assert_ne!(selected.own_fragment_indices(), &[] as &[usize]);
     let paint = hidden
         .component_rgba_with_work(&selected, PAGE, 1.0)
         .unwrap();

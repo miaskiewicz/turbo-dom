@@ -149,10 +149,17 @@ class GeneratorTests(unittest.TestCase):
             g.transform(root, original)
             for item in compact["files"]:
                 self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
-        pins, work, root = g.generate(False)
-        try:
+        # The historical filtered-source receipt describes exactly five patches.
+        # Keep proving those bytes, independently of the additive sparse patch.
+        with tempfile.TemporaryDirectory() as directory:
+            root = g.extract(g.archive_bytes(self.pins, False), self.pins, directory)
+            original = copy.deepcopy(self.pins)
+            original["review"]["patches"] = original["review"]["patches"][:5]
+            g.transform(root, original)
             for item in filtered["files"]:
                 self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
+        pins, work, root = g.generate(False)
+        try:
             self.assertEqual(g.tree_sha256(root), pins["generated"]["tree_sha256"])
         finally:
             __import__("shutil").rmtree(work)

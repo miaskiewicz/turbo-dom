@@ -138,10 +138,10 @@ fn propagated_canvas_color_is_painted_once_under_body_layers() {
             .to_rgba8();
         let svg = scene.svg().unwrap();
         let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
-        let mut vector = tiny_skia::Pixmap::new(40, 30).unwrap();
+        let mut vector = resvg::tiny_skia::Pixmap::new(40, 30).unwrap();
         resvg::render(
             &tree,
-            tiny_skia::Transform::identity(),
+            resvg::tiny_skia::Transform::identity(),
             &mut vector.as_mut(),
         );
         for (x, y, expected) in [(20, 5, inside), (20, 25, outside)] {
@@ -171,10 +171,10 @@ fn assert_prepared_pixels(
     assert_eq!(png.dimensions(), size);
     let svg = scene.svg().unwrap();
     let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
-    let mut vector = tiny_skia::Pixmap::new(size.0, size.1).unwrap();
+    let mut vector = resvg::tiny_skia::Pixmap::new(size.0, size.1).unwrap();
     resvg::render(
         &tree,
-        tiny_skia::Transform::identity(),
+        resvg::tiny_skia::Transform::identity(),
         &mut vector.as_mut(),
     );
     for &(x, y, expected) in samples {

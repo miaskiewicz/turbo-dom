@@ -323,6 +323,12 @@ mod tests {
         }
         out
     }
+    fn assert_equal_pixels(data:&[u8],expected:&[u8],width:u32,aa:bool,region:(u32,u32,u32,u32),label:&str){
+        if data!=expected{
+            let at=data.iter().zip(expected).position(|(a,b)|a!=b).unwrap();
+            panic!("{label} width={width} aa={aa} region={region:?} byte={at} actual={} expected={}",data[at],expected[at]);
+        }
+    }
     #[test]
     fn compact_mask_pipeline_matches_canonical_mask() {
         let mut checks = 0;
@@ -421,14 +427,7 @@ mod tests {
                     reference.fill_path(&path, &sp, stock::FillRule::Winding, ts, Some(&original));
                     drop(target);
                     let expected = crop(reference.data(), width, region, 4);
-                    if data != expected {
-                        let at = data
-                            .iter()
-                            .zip(&expected)
-                            .position(|(a, b)| a != b)
-                            .unwrap();
-                        panic!("RGBA width={width} aa={aa} region={region:?} byte={at} actual={} expected={} mask={}",data[at],expected[at],compact.data()[at/4]);
-                    }
+                    assert_equal_pixels(&data,&expected,width,aa,region,"RGBA");
                     checks += 1;
                     let mut target = window::WindowPixmap::new(
                         &mut data,
@@ -442,14 +441,7 @@ mod tests {
                     reference.apply_mask(&original);
                     drop(target);
                     let expected = crop(reference.data(), width, region, 4);
-                    if data != expected {
-                        let at = data
-                            .iter()
-                            .zip(&expected)
-                            .position(|(a, b)| a != b)
-                            .unwrap();
-                        panic!("RGBA width={width} aa={aa} region={region:?} byte={at} actual={} expected={} mask={}",data[at],expected[at],compact.data()[at/4]);
-                    }
+                    assert_equal_pixels(&data,&expected,width,aa,region,"RGBA");
                     checks += 1;
                     // Exercise image/pattern shaders and hairline/wide strokes with compact clip input.
                     let mut wi = window::Pixmap::new(7, 5).unwrap();
@@ -517,14 +509,7 @@ mod tests {
                     reference.stroke_path(&cut, &sp, &stroke, ts, Some(&original));
                     drop(target);
                     let expected = crop(reference.data(), width, region, 4);
-                    if data != expected {
-                        let at = data
-                            .iter()
-                            .zip(&expected)
-                            .position(|(a, b)| a != b)
-                            .unwrap();
-                        panic!("compact image/stroke width={width} aa={aa} region={region:?} byte={at} actual={} expected={}",data[at],expected[at]);
-                    }
+                    assert_equal_pixels(&data,&expected,width,aa,region,"compact image/stroke");
                     checks += 1;
                     compact.clear();
                     original.clear();

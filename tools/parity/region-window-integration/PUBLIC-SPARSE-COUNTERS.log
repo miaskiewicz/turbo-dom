@@ -1,0 +1,121 @@
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo fix --lib -p turbo-dom-tiny-skia` to apply 8 suggestions)
+   Compiling turbo-dom-raster v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-raster)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.66s
+     Running unittests src/lib.rs (/private/tmp/issue582-raster-target/debug/deps/turbo_dom_raster-8dd344190a51b3db)
+
+running 1 test
+test prepared::window_capture_tests::public_sparse_region_reports_actual_source_and_output_work ... PUBLIC-REGION-SOURCE 0 WindowAllocations { live_bytes: 1024, peak_bytes: 14336, cumulative_bytes: 117312, output_bytes: 1024, returned_bytes: 1024, layer_bytes: 1024, mask_bytes: 1280, raster_row_bytes: 97600, planning_bytes: 13312, glyph_row_bytes: 0, image_source_bytes: 2048, image_scratch_bytes: 0, certified_own_boxes_skipped: 0, unknown_non_box: 1, unknown_transform: 0, unknown_effects: 16, unknown_geometry: 0, raster_window_constructions: 21, source_planning_calls: 3, source_requested_pixels: 256, source_reads: 768, source_gathers: 6144, planning_stack_bytes: 64, source_plan_no_hit: 0, mask_constructions: 1 } SceneWorkStats { full_context_capture_calls: 0, paint_calls: 1, scheduled_fragment_visits: 7, own_paint_visits: 23, paint_canvas_pixels: 1048576, copy_calls: 1, copied_pixels: 256, copied_bytes: 1024 }
+PUBLIC-REGION-SOURCE 1 WindowAllocations { live_bytes: 1024, peak_bytes: 14336, cumulative_bytes: 189312, output_bytes: 1024, returned_bytes: 1024, layer_bytes: 1024, mask_bytes: 1280, raster_row_bytes: 169600, planning_bytes: 13312, glyph_row_bytes: 0, image_source_bytes: 2048, image_scratch_bytes: 0, certified_own_boxes_skipped: 0, unknown_non_box: 1, unknown_transform: 0, unknown_effects: 32, unknown_geometry: 0, raster_window_constructions: 37, source_planning_calls: 3, source_requested_pixels: 256, source_reads: 768, source_gathers: 6144, planning_stack_bytes: 64, source_plan_no_hit: 0, mask_constructions: 1 } SceneWorkStats { full_context_capture_calls: 0, paint_calls: 1, scheduled_fragment_visits: 7, own_paint_visits: 39, paint_canvas_pixels: 1048576, copy_calls: 1, copied_pixels: 256, copied_bytes: 1024 }
+PUBLIC-REGION-SOURCE 2 WindowAllocations { live_bytes: 1024, peak_bytes: 13312, cumulative_bytes: 166976, output_bytes: 1024, returned_bytes: 1024, layer_bytes: 0, mask_bytes: 0, raster_row_bytes: 88800, planning_bytes: 7168, glyph_row_bytes: 0, image_source_bytes: 57536, image_scratch_bytes: 11424, certified_own_boxes_skipped: 0, unknown_non_box: 0, unknown_transform: 0, unknown_effects: 1, unknown_geometry: 0, raster_window_constructions: 19, source_planning_calls: 2, source_requested_pixels: 256, source_reads: 768, source_gathers: 5520, planning_stack_bytes: 64, source_plan_no_hit: 0, mask_constructions: 0 } SceneWorkStats { full_context_capture_calls: 0, paint_calls: 1, scheduled_fragment_visits: 4, own_paint_visits: 4, paint_canvas_pixels: 1048576, copy_calls: 1, copied_pixels: 256, copied_bytes: 1024 }
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 308 filtered out; finished in 1.53s
+

@@ -37,12 +37,16 @@
       {
         "file": "filtered-source.patch",
         "sha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+      },
+      {
+        "file": "sparse-source.patch",
+        "sha256": "177cd6647dee22e26e8d3121027240aa2d94c2f26cee7ffd82f5b85d5d7c3303"
       }
     ],
     "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
-    "scope": "Canonical destination and compact source windows; immutable original-geometry nearest/bilinear Pad filtered plans. Isolated experimental package integration; full producer acceptance pending."
+    "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration."
   },
   "generated": {
-    "tree_sha256": "c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a"
+    "tree_sha256": "d3330142d1dad7383e53b2c89978db540e5fe5dff8633aa04188097816d7a363"
   }
 }

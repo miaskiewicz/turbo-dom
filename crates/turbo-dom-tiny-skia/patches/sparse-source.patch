@@ -1,0 +1,400 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -51,7 +51,10 @@
+ mod pipeline;
+ mod pixmap;
+ mod window_source;
+-pub use window_source::{WindowSource, WindowSourceRef, NearestLayerPlan, ImageWindowSpec, ImageWindowPlan, SourcePlanningCost};
++pub use window_source::{
++    ImageWindowPlan, ImageWindowSpec, NearestLayerPlan, SourcePlanningCost, WindowSource,
++    WindowSourceRef,
++};
+ mod scan;
+ mod shaders;
+ mod wide;
+@@ -216,3 +219,5 @@
+         );
+     }
+ }
++
++pub use window_source::{SparseSourcePlan, SparseSourceRef, SparseSourceSpec};
+--- a/src/window_source.rs
++++ b/src/window_source.rs
+@@ -5,6 +5,7 @@
+     Transform, WindowBudget, WindowError, WindowPixmap,
+ };
+ use alloc::vec::Vec;
++use core::convert::TryFrom;
+ use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+ 
+ /// Borrowed, real premultiplied pixels captured from an original source canvas.
+@@ -155,6 +156,8 @@
+     Full(PixmapRef<'a>),
+     Window(WindowSourceRef<'a>),
+     Probe(IntSize, &'a Probe),
++    Record(IntSize, &'a Recorder),
++    Sparse(SparseSourceRef<'a>),
+ }
+ impl PartialEq for Storage<'_> {
+     fn eq(&self, other: &Self) -> bool {
+@@ -162,6 +165,8 @@
+             (Self::Full(a), Self::Full(b)) => a == b,
+             (Self::Window(a), Self::Window(b)) => a == b,
+             (Self::Probe(a, p), Self::Probe(b, q)) => a == b && core::ptr::eq(*p, *q),
++            (Self::Record(a, p), Self::Record(b, q)) => a == b && core::ptr::eq(*p, *q),
++            (Self::Sparse(a), Self::Sparse(b)) => core::ptr::eq(a.plan, b.plan) && a.data == b.data,
+             _ => false,
+         }
+     }
+@@ -184,7 +189,8 @@
+         match self.storage {
+             Storage::Full(v) => v.size(),
+             Storage::Window(v) => v.size,
+-            Storage::Probe(v, _) => v,
++            Storage::Probe(v, _) | Storage::Record(v, _) => v,
++            Storage::Sparse(v) => v.plan.spec.size(),
+         }
+     }
+     pub(crate) fn width(self) -> u32 {
+@@ -248,6 +254,11 @@
+                 cell.include(index, size.width());
+                 PremultipliedColorU8::TRANSPARENT
+             }
++            Storage::Record(_, recorder) => {
++                recorder.record(index);
++                PremultipliedColorU8::TRANSPARENT
++            }
++            Storage::Sparse(v) => v.pixel(index),
+             Storage::Full(_) => unreachable!(),
+         }
+     }
+@@ -491,6 +502,11 @@
+     quality: FilterQuality,
+ }
+ impl ImageWindowSpec {
++    /// Original immutable source extent.
++    pub fn source_size(self) -> IntSize {
++        self.source
++    }
++
+     /// The size is the original source Pixmap's size, before compact capture.
+     /// Transforms are replayed verbatim, retaining stock degenerate/NaN NoHit behavior.
+     pub fn new(
+@@ -657,3 +673,317 @@
+         );
+     }
+ }
++
++/// The unchanged canonical image or rectangle-pattern pipeline to replay.
++#[derive(Copy, Clone, Debug)]
++pub enum SparseSourceSpec {
++    /// Original draw_pixmap geometry, Pad spread and stock image AA policy.
++    Image(ImageWindowSpec),
++    /// Original fill_rect geometry with an explicit pattern source and AA flag.
++    Rectangle {
++        /// Original source canvas size.
++        source: IntSize,
++        /// Unmodified local destination rectangle.
++        rect: crate::Rect,
++        /// Original shader-to-local transform.
++        source_transform: Transform,
++        /// Original local-to-canvas transform.
++        transform: Transform,
++        /// Original nearest/bilinear filter choice.
++        quality: FilterQuality,
++        /// Original Pad/Repeat edge policy.
++        spread: crate::SpreadMode,
++        /// Original destination coverage policy.
++        anti_alias: bool,
++    },
++}
++impl SparseSourceSpec {
++    fn size(self) -> IntSize {
++        match self {
++            Self::Image(v) => v.source,
++            Self::Rectangle { source, .. } => source,
++        }
++    }
++    fn validate(self) -> Result<(), WindowError> {
++        let size = self.size();
++        source_size(size.width(), size.height())?;
++        if let Self::Rectangle {
++            quality, spread, ..
++        } = self
++        {
++            if quality == FilterQuality::Bicubic {
++                return Err(WindowError::UnsupportedQuality);
++            }
++            if spread == crate::SpreadMode::Reflect {
++                return Err(WindowError::InvalidGeometry);
++            }
++        }
++        Ok(())
++    }
++    fn replay(
++        self,
++        target: &mut WindowPixmap<'_>,
++        storage: Storage<'_>,
++        opacity: f32,
++        blend: BlendMode,
++    ) {
++        let source = Source {
++            storage,
++            retained: None,
++        };
++        match self {
++            Self::Image(v) => target.inner.draw_source(
++                v.placement.0,
++                v.placement.1,
++                source,
++                &PixmapPaint {
++                    quality: v.quality,
++                    opacity,
++                    blend_mode: blend,
++                },
++                v.transform,
++                None,
++            ),
++            Self::Rectangle {
++                rect,
++                source_transform,
++                transform,
++                quality,
++                spread,
++                anti_alias,
++                ..
++            } => {
++                let paint = crate::Paint {
++                    shader: crate::Pattern::from_source(
++                        source,
++                        spread,
++                        quality,
++                        opacity,
++                        source_transform,
++                    ),
++                    anti_alias,
++                    blend_mode: blend,
++                    ..crate::Paint::default()
++                };
++                target.fill_rect(rect, &paint, transform, None);
++            }
++        }
++    }
++}
++#[derive(Debug)]
++struct Recorder {
++    indices: Vec<AtomicU32>,
++    next: AtomicUsize,
++}
++impl Recorder {
++    fn new(count: usize) -> Result<Self, WindowError> {
++        let mut indices = Vec::new();
++        indices
++            .try_reserve_exact(count)
++            .map_err(|_| WindowError::AllocationFailed)?;
++        indices.resize_with(count, || AtomicU32::new(0));
++        Ok(Self {
++            indices,
++            next: AtomicUsize::new(0),
++        })
++    }
++    fn record(&self, index: u32) {
++        let slot = self.next.fetch_add(1, Ordering::Relaxed);
++        // A frozen deterministic replay must make exactly the counted requests.
++        // Overflow is recorded and rejected before any caller-owned writes.
++        if let Some(entry) = self.indices.get(slot) {
++            entry.store(index, Ordering::Relaxed);
++        }
++    }
++    fn finish(mut self) -> Result<Vec<AtomicU32>, WindowError> {
++        if self.next.load(Ordering::Relaxed) != self.indices.len() {
++            return Err(WindowError::InvalidGeometry);
++        }
++        self.indices
++            .sort_unstable_by_key(|entry| entry.load(Ordering::Relaxed));
++        self.indices
++            .dedup_by(|a, b| a.load(Ordering::Relaxed) == b.load(Ordering::Relaxed));
++        Ok(self.indices)
++    }
++}
++/// Immutable exact canonical source-address coverage. The retained capacity is
++/// intentionally reported: deduplication does not pretend to free its backing.
++#[derive(Debug)]
++pub struct SparseSourcePlan {
++    destination: IntSize,
++    window: IntRect,
++    spec: SparseSourceSpec,
++    indices: Vec<AtomicU32>,
++    lanes: u64,
++    gathers: u64,
++    planning_peak: usize,
++}
++impl SparseSourcePlan {
++    /// Sorted, unique original row-major source addresses, never a bounding box.
++    pub fn indices(&self) -> impl Iterator<Item = u32> + '_ {
++        self.indices.iter().map(|v| v.load(Ordering::Relaxed))
++    }
++    /// Exact retained source-pixel count.
++    pub fn source_pixels(&self) -> usize {
++        self.indices.len()
++    }
++    /// Live address metadata allocation retained through generation and drawing.
++    pub fn retained_bytes(&self) -> usize {
++        self.indices.capacity() * core::mem::size_of::<AtomicU32>()
++    }
++    /// Maximum admitted target, replay payload, recorder and stack probe bytes.
++    pub fn planning_peak_bytes(&self) -> usize {
++        self.planning_peak
++    }
++    /// Probe and recorder stack payload, separate from requested heap storage.
++    pub fn stack_probe_bytes(&self) -> usize {
++        core::mem::size_of::<Probe>() + core::mem::size_of::<Recorder>()
++    }
++    /// Original source reads per replay, including zero-weight bilinear neighbors.
++    pub fn retained_lanes(&self) -> u64 {
++        self.lanes
++    }
++    /// Original SIMD gathers per first planning replay.
++    pub fn gather_calls(&self) -> u64 {
++        self.gathers
++    }
++    /// Bind real premultiplied RGBA to precisely this plan's ordered addresses.
++    pub fn source<'a>(&'a self, data: &'a [u8]) -> Result<SparseSourceRef<'a>, WindowError> {
++        let len = self
++            .indices
++            .len()
++            .checked_mul(4)
++            .ok_or(WindowError::InvalidGeometry)?;
++        if data.len() != len {
++            return Err(WindowError::InvalidBacking);
++        }
++        Ok(SparseSourceRef { plan: self, data })
++    }
++}
++/// A borrowed source cannot substitute a foreign address table or geometry.
++#[derive(Copy, Clone, Debug)]
++pub struct SparseSourceRef<'a> {
++    plan: &'a SparseSourcePlan,
++    data: &'a [u8],
++}
++impl SparseSourceRef<'_> {
++    fn pixel(self, index: u32) -> PremultipliedColorU8 {
++        let offset = self
++            .plan
++            .indices
++            .binary_search_by_key(&index, |v| v.load(Ordering::Relaxed))
++            .expect("immutable replay requests only planned addresses");
++        bytemuck::cast_slice::<u8, PremultipliedColorU8>(self.data)[offset]
++    }
++}
++impl WindowPixmap<'_> {
++    /// Two planning-only replays: count requests, then record exact addresses.
++    /// Every allocation is admitted before it occurs; public pixels are untouched.
++    /// Includes AA rectangle spans and all canonical SIMD/filter phases.
++    pub fn plan_sparse_source(
++        &self,
++        spec: SparseSourceSpec,
++        budget: WindowBudget,
++    ) -> Result<Option<SparseSourcePlan>, WindowError> {
++        spec.validate()?;
++        let destination = self.inner.size();
++        let window = self.inner.window.unwrap();
++        // The AA scanner merges four supersampled subrows (SHIFT=2). Each
++        // clipped four-edge rectangle has at most seven closed spans per
++        // subrow; their <=56 endpoints create <=57 alpha runs. A conservative
++        // 256-run bound extends the non-AA proof before any atomics execute.
++        check_sparse_counter_domain(window)?;
++        let cost = planning_cost(destination, window)?;
++        budget.check(cost.peak_bytes())?;
++        let mut data = crate::window_zeroed(cost.replay_backing_bytes())?;
++        let mut replay = WindowPixmap::new(
++            &mut data,
++            destination.width(),
++            destination.height(),
++            window,
++            WindowBudget::new(cost.target_bytes()),
++        )?;
++        let probe = Probe::new();
++        spec.replay(
++            &mut replay,
++            Storage::Probe(spec.size(), &probe),
++            1.0,
++            BlendMode::SourceOver,
++        );
++        let footprint = probe.finish();
++        if footprint.bounds.is_none() {
++            return Ok(None);
++        }
++        let (indices, peak) = record_sparse_coverage(&mut replay, spec, footprint, cost, budget)?;
++        Ok(Some(SparseSourcePlan {
++            destination,
++            window,
++            spec,
++            indices,
++            lanes: footprint.lanes,
++            gathers: footprint.gathers,
++            planning_peak: peak,
++        }))
++    }
++    /// Validate immutable destination and plan identity before any public store.
++    pub fn draw_sparse_source(
++        &mut self,
++        plan: &SparseSourcePlan,
++        source: SparseSourceRef<'_>,
++        opacity: f32,
++        blend: BlendMode,
++    ) -> Result<(), WindowError> {
++        if self.inner.size() != plan.destination
++            || self.inner.window.unwrap() != plan.window
++            || !core::ptr::eq(plan, source.plan)
++        {
++            return Err(WindowError::ForeignSource);
++        }
++        if !matches!(blend, BlendMode::SourceOver | BlendMode::DestinationOut) {
++            return Err(WindowError::UnsupportedBlend);
++        }
++        plan.spec
++            .replay(self, Storage::Sparse(source), opacity, blend);
++        Ok(())
++    }
++}
++fn record_sparse_coverage(
++    replay: &mut WindowPixmap<'_>,
++    spec: SparseSourceSpec,
++    footprint: Footprint,
++    cost: SourcePlanningCost,
++    budget: WindowBudget,
++) -> Result<(Vec<AtomicU32>, usize), WindowError> {
++    let count = usize::try_from(footprint.lanes).map_err(|_| WindowError::InvalidGeometry)?;
++    budget.check(sparse_recorder_peak(cost, count)?)?;
++    let recorder = Recorder::new(count)?;
++    let peak = sparse_recorder_peak(cost, recorder.indices.capacity())?;
++    budget.check(peak)?;
++    // Keep the same replay backing and canonical scratch, no overlapping copy.
++    spec.replay(
++        replay,
++        Storage::Record(spec.size(), &recorder),
++        1.0,
++        BlendMode::SourceOver,
++    );
++    let indices = recorder.finish()?;
++    Ok((indices, peak))
++}
++fn sparse_recorder_peak(cost: SourcePlanningCost, slots: usize) -> Result<usize, WindowError> {
++    let metadata = slots
++        .checked_mul(core::mem::size_of::<AtomicU32>())
++        .ok_or(WindowError::InvalidGeometry)?;
++    cost.peak_bytes()
++        .checked_add(core::mem::size_of::<Recorder>())
++        .and_then(|v| v.checked_add(metadata))
++        .ok_or(WindowError::InvalidGeometry)
++}
++fn check_sparse_counter_domain(window: IntRect) -> Result<(), WindowError> {
++    let columns = ((window.right() as usize - 1) / 8191) - (window.left() as usize / 8191) + 1;
++    columns
++        .checked_mul(window.height() as usize)
++        .and_then(|v| v.checked_mul(256 * 7 * 1024 * 4 * 8))
++        .filter(|v| *v <= usize::MAX / 2)
++        .ok_or(WindowError::InvalidGeometry)?;
++    Ok(())
++}

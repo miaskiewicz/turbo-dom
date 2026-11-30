@@ -3,7 +3,7 @@ use crate::capture_geometry::{box_transform, clip_region, intersect, transformed
 use crate::{ImageAssets, ScreenshotOptions, Viewport};
 use std::collections::HashMap;
 use std::fmt::Write;
-use tiny_skia::{Pixmap, Rect, Transform};
+use tiny_skia::{Rect, Transform};
 use turbo_dom_layout::turbo_dom::{Handle, Tree};
 use turbo_dom_layout::{Fragment, HtmlOptions, ImageCtx, LaidOut, NodeSources};
 
@@ -187,7 +187,11 @@ fn rect(mask: &ScreenshotMask) -> Option<Rect> {
     Rect::from_xywh(r.x, r.y, r.width, r.height).filter(|r| r.width() > 0.0 && r.height() > 0.0)
 }
 
-pub(crate) fn paint_png(canvas: &mut Pixmap, masks: &[ScreenshotMask], scale: f32) {
+pub(crate) fn paint_png(
+    canvas: &mut impl crate::raster_target::RasterTarget,
+    masks: &[ScreenshotMask],
+    scale: f32,
+) {
     for mask in masks {
         let Some(rect) = rect(mask) else { continue };
         let [r, g, b, a] = mask.color;

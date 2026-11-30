@@ -155,3 +155,29 @@ The generated and extracted version-only consumers retain all 10 destination,
 also runs the stock SVG byte boundary and filtered controls. Actual producer
 original-grid resampling and complete operation budgets remain separate acceptance
 work. No publication, speed or complete #582 acceptance is claimed.
+
+## Exact sparse canonical sources
+
+`WindowPixmap::plan_sparse_source` preserves the original image-draw or rectangle
+pattern protocol and records the exact canonical source addresses used by retained
+destination lanes. Image specs keep their original placement, Pad/filter and
+transform. Rectangle specs keep the original source size, source/destination
+transforms, rectangle, AA, Pad/Repeat and nearest/bilinear choice. Bicubic, Reflect,
+arbitrary paths, strokes and external masks are not admitted by this API.
+
+Planning makes two private replays: first count requests, then record each address
+in a fallibly allocated atomic array. Sorting/deduplication happens in place.
+`retained_bytes` reports retained capacity, not just unique-address length. Both
+requested and allocator-reported capacity are checked against the budget; probe
+and recorder stack are separate from heap payload. No source pixels or public
+destination pixels are read/written during planning. No-hit still performs and
+admits the first planning replay.
+
+`SparseSourcePlan::indices` gives sorted original row-major addresses. The caller
+generates genuine premultiplied RGBA in that order; `plan.source(bytes)` binds an
+exact-length slice to that immutable private plan. No caller-supplied address table
+can substitute missing/reordered coverage. Draw rejects foreign plan/destination
+identity before stores, then changes only source lookup. Canonical shader seeding,
+scan/tile/SIMD phase, filtering, edge spread and bilinear zero-weight neighbors are
+retained. Plan and borrowed source remain `Send + Sync`; no unsafe or std-only
+synchronization was introduced. The sixth maintained patch is `sparse-source.patch`.
