@@ -99,6 +99,13 @@
     }
     if(sources.length)native('schedule',observer);
   }
+  function enqueue(observer,value,event,interested,old,groups) {
+    if(event.type==='childList'&&event.removed.length)addTransients(observer,value,event,groups);
+    if(!interested)return;
+    const record=create(recordPrototype);
+    put(records,record,{__proto__:null,type:event.type,target:event.target,addedNodes:list(event.added),removedNodes:list(event.removed),previousSibling:event.previousSibling,nextSibling:event.nextSibling,attributeName:event.attributeName,attributeNamespace:event.attributeNamespace,oldValue:old?event.oldValue:null});
+    append(value.queue,record);native('schedule',observer);
+  }
   function queue(observer,value,event) {
     let interested=false,old=false;
     const groups=[value.registrations,value.transients];
@@ -106,11 +113,14 @@
       const registration=rows[index];
       if(matching(registration,event)){interested=true;old=old||(event.type==='attributes'?registration.options.attributeOldValue:registration.options.characterDataOldValue);}
     }}
-    if(event.type==='childList'&&event.removed.length)addTransients(observer,value,event,groups);
-    if(!interested)return;
-    const record=create(recordPrototype);
-    put(records,record,{__proto__:null,type:event.type,target:event.target,addedNodes:list(event.added),removedNodes:list(event.removed),previousSibling:event.previousSibling,nextSibling:event.nextSibling,attributeName:event.attributeName,attributeNamespace:event.attributeNamespace,oldValue:old?event.oldValue:null});
-    append(value.queue,record);native('schedule',observer);
+    enqueue(observer,value,event,interested,old,groups);
+  }
+  function captureChildList(observer,value,event) {
+    const groups=[value.registrations,value.transients];
+    for(let group=0;group<groups.length;group++)for(let index=0;index<groups[group].length;index++){
+      if(matching(groups[group][index],event))return event=>enqueue(observer,value,event,true,false,[]);
+    }
+    return null;
   }
   const MutationObserver=make(function(callback){
     if(!new.target)throw new TypeErrorValue('Please use the new operator');
@@ -119,7 +129,7 @@
     native('register',observer,event=>queue(observer,value,event),()=>{
       const rows=value.queue;value.queue=[];removeTransients(observer,value);
       if(rows.length)apply(value.callback,observer,[rows,observer]);
-    });
+    },event=>captureChildList(observer,value,event),event=>addTransients(observer,value,event,[value.registrations,value.transients]));
   },'MutationObserver',1,true,true);
   const prototype=MutationObserver.prototype;
   function method(name,length,fn){define(prototype,name,{__proto__:null,value:make(fn,name,length),writable:true,enumerable:true,configurable:true});}

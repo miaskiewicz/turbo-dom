@@ -10,6 +10,7 @@ struct InsertionMethod<'a> {
 /// Validate the complete result before detaching any existing node. In particular,
 /// rtdom's ordinary-node insertion primitives do not themselves reject cycles.
 struct Plan {
+    staged_removal: Option<StagedRemoval>,
     nodes: Vec<Handle>,
     remove: Vec<Handle>,
     reference: Option<Handle>,
@@ -63,6 +64,7 @@ fn plan(
         return Err("HierarchyRequestError");
     }
     Ok(Plan {
+        staged_removal: None,
         nodes,
         remove: remove.to_vec(),
         reference: viable,
@@ -204,6 +206,18 @@ fn source_parent<'s>(
         .and_then(|handle| with_tree(|tree| tree.parent(handle)).flatten())
         .map(|parent| wrap(scope, parent))
 }
+// A nested listener's TryCatch can retain termination after V8 clears the
+// isolate's active flag. Keep the caught state at this lifecycle boundary too.
+fn disconnect_for_mutation(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) -> bool {
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    disconnect_node(scope, node, true);
+    if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return false;
+    }
+    true
+}
 fn detach_planned_input<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     node: v8::Local<'s, v8::Object>,
@@ -211,7 +225,9 @@ fn detach_planned_input<'s>(
     keep_parent: Option<v8::Local<'s, v8::Object>>,
     method: Option<InsertionMethod<'_>>,
 ) -> Option<()> {
-    disconnect_node(scope, node, true);
+    if !disconnect_for_mutation(scope, node) {
+        return None;
+    }
     let _owner = DomScope::for_object(scope, node);
     let owner = dom_id_of(scope, node);
     let handle = handle_of(scope, node)?;
@@ -270,6 +286,99 @@ fn relocated_replacements<'s>(
     }
     Some(retained)
 }
+struct StagedRemoval {
+    batch: mutation_observers::ChildListScope,
+    nodes: Vec<v8::Global<v8::Object>>,
+    previous: Option<v8::Global<v8::Object>>,
+    next: Option<v8::Global<v8::Object>>,
+}
+impl StagedRemoval {
+    fn finish(
+        self,
+        scope: &mut v8::PinScope,
+        parent_object: v8::Local<v8::Object>,
+        added: &[v8::Global<v8::Object>],
+    ) {
+        self.batch.finish(scope);
+        if scope.is_execution_terminating() {
+            return;
+        }
+        let _owner = DomScope::for_object(scope, parent_object);
+        if let Some(parent) = handle_of(scope, parent_object) {
+            mutation_observers::consume_staged(
+                scope,
+                parent,
+                added,
+                &self.nodes,
+                self.previous.as_ref(),
+                self.next.as_ref(),
+            );
+        }
+    }
+}
+fn remove_replaced_inputs<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    removed: &[v8::Local<'s, v8::Object>],
+    parent_object: v8::Local<'s, v8::Object>,
+) -> StagedRemoval {
+    let batch = mutation_observers::begin_child_list(scope, parent_object);
+    let mut staged = StagedRemoval {
+        batch,
+        nodes: Vec::new(),
+        previous: None,
+        next: None,
+    };
+    for &node in removed {
+        if scope.is_execution_terminating() {
+            break;
+        }
+        mutation_observers::quiet_for_node(scope, parent_object, |scope| {
+            if scope.is_execution_terminating() {
+                return;
+            }
+            let owner = dom_id_of(scope, parent_object);
+            let Some(parent) = handle_of(scope, parent_object) else {
+                return;
+            };
+            let Some(handle) = owned_handle(scope, node, owner).filter(|&handle| {
+                with_tree(|tree| tree.parent(handle) == Some(parent)).unwrap_or(false)
+            }) else {
+                return;
+            };
+            let (previous, next) =
+                with_tree(|tree| (tree.previous_sibling(handle), tree.next_sibling(handle)))
+                    .expect("installed destination");
+            // No wrapper projection precedes the physical write. Its ordinary
+            // mutation payload supplies retained sibling identities afterward.
+            range_live::removing(scope, handle);
+            with_tree_mut(|tree| tree.remove_child(parent, handle));
+            let first = staged.nodes.is_empty();
+            staged.nodes.push(v8::Global::new(scope, node));
+            if let Some(event) =
+                mutation_observers::staged_child_list(scope, parent, handle, previous, next)
+            {
+                if first {
+                    staged.previous = retained_payload_node(scope, event, "previousSibling");
+                }
+                staged.next = retained_payload_node(scope, event, "nextSibling");
+            }
+        });
+    }
+    staged
+}
+
+fn retained_payload_node<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    event: v8::Local<'s, v8::Object>,
+    name: &str,
+) -> Option<v8::Global<v8::Object>> {
+    let key = v8::String::new(scope, name).unwrap();
+    event
+        .get(scope, key.into())
+        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        .map(|node| v8::Global::new(scope, node))
+}
+
 fn replan_after_focus<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     parent_object: v8::Local<'s, v8::Object>,
@@ -277,6 +386,53 @@ fn replan_after_focus<'s>(
     replace_all: bool,
     method: Option<InsertionMethod<'_>>,
 ) -> Option<Plan> {
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    let mut staged = None;
+    let result = replan_after_focus_inner(
+        scope,
+        parent_object,
+        original,
+        replace_all,
+        method,
+        &mut staged,
+    );
+    if scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return None;
+    }
+    let exception = scope.exception();
+    if exception.is_some() {
+        scope.reset();
+    }
+    let result = match result {
+        Some(mut plan) => {
+            plan.staged_removal = staged;
+            Some(plan)
+        }
+        None => {
+            if let Some(staged) = staged {
+                staged.finish(scope, parent_object, &[]);
+            }
+            None
+        }
+    };
+    if let Some(exception) = exception {
+        scope.throw_exception(exception);
+        scope.rethrow();
+    }
+    result
+}
+
+fn replan_after_focus_inner<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent_object: v8::Local<'s, v8::Object>,
+    original: Plan,
+    replace_all: bool,
+    method: Option<InsertionMethod<'_>>,
+    staged: &mut Option<StagedRemoval>,
+) -> Option<Plan> {
+    let replacing = !original.remove.is_empty();
     let inputs = original
         .nodes
         .iter()
@@ -288,12 +444,25 @@ fn replan_after_focus<'s>(
         .map(|&node| wrap(scope, node))
         .collect::<Vec<_>>();
     let reference_object = original.reference.map(|node| wrap(scope, node));
-    let parents = inputs
+    let mut parents = inputs
         .iter()
         .map(|&node| source_parent(scope, node))
         .collect::<Vec<_>>();
     for &node in &removed {
-        disconnect_node(scope, node, true);
+        if !disconnect_for_mutation(scope, node) {
+            return None;
+        }
+    }
+    if replace_all {
+        *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
+        if scope.is_execution_terminating() {
+            return None;
+        }
+        for parent in &mut parents {
+            if *parent == Some(parent_object) {
+                *parent = None;
+            }
+        }
     }
     for (&node, parent) in inputs.iter().zip(parents) {
         detach_planned_input(
@@ -309,6 +478,9 @@ fn replan_after_focus<'s>(
     let owner = dom_id_of(scope, parent_object);
     checked_reference(scope, parent, reference_object, owner, method)?;
     let removed = relocated_replacements(scope, parent_object, removed, method)?;
+    if !replace_all && replacing {
+        *staged = Some(remove_replaced_inputs(scope, &removed, parent_object));
+    }
     let document = wrap(scope, with_tree(|tree| tree.root())?);
     for &node in &inputs {
         if dom_id_of(scope, node) != owner {
@@ -323,15 +495,9 @@ fn replan_after_focus<'s>(
         .map(|node| owned_handle(scope, node, owner))
         .collect::<Option<Vec<_>>>()?;
     let reference = checked_reference(scope, parent, reference_object, owner, method)?;
-    let remove = if replace_all {
-        with_tree(|tree| tree.children(parent))?
-    } else {
-        removed
-            .into_iter()
-            .map(|node| owned_handle(scope, node, owner))
-            .collect::<Option<Vec<_>>>()?
-    };
-    match with_tree(|tree| plan(tree, parent, &incoming, reference, &remove, replace_all))? {
+    // Old children have already been removed. A blur handler may have added or
+    // reinserted children since then; those are not part of the replacement.
+    match with_tree(|tree| plan(tree, parent, &incoming, reference, &[], replace_all))? {
         Ok(plan) => Some(plan),
         Err("HierarchyRequestError") => {
             insertion_cycle_error(scope, method);
@@ -445,7 +611,37 @@ fn insert_mode(
     });
     form_checked_state::inserted_many(&plan.nodes);
     form_checked_state::owner_changes();
-    mutation_observers::child_list(scope, parent, plan.nodes, removed, previous, plan.reference);
+    if let Some(mut staged) = plan.staged_removal {
+        let added = plan
+            .nodes
+            .iter()
+            .map(|&node| {
+                let node = wrap(scope, node);
+                v8::Global::new(scope, node)
+            })
+            .collect::<Vec<_>>();
+        staged.next = plan.reference.map(|node| {
+            let node = wrap(scope, node);
+            v8::Global::new(scope, node)
+        });
+        mutation_observers::inserted_after_staged(
+            scope,
+            parent,
+            plan.nodes,
+            previous,
+            plan.reference,
+        );
+        staged.finish(scope, parent_object, &added);
+    } else {
+        mutation_observers::child_list(
+            scope,
+            parent,
+            plan.nodes,
+            removed,
+            previous,
+            plan.reference,
+        );
+    }
     true
 }
 
@@ -489,7 +685,7 @@ pub(super) fn sibling_mutation<'s>(
     .flatten() else {
         return;
     };
-    let Some(nodes) = convert_variadic(scope, nodes) else {
+    let Some(nodes) = convert_variadic(scope, nodes, None) else {
         return;
     };
     let reference = if after {
@@ -594,21 +790,10 @@ fn prepare<'s>(
 fn detach_input<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     object: v8::Local<'s, v8::Object>,
+    method: Option<InsertionMethod<'_>>,
 ) -> Option<()> {
-    let _source = DomScope::for_object(scope, object);
-    let handle = handle_of(scope, object)?;
-    if let Some(parent) = with_tree(|tree| tree.parent(handle)).flatten() {
-        disconnect_node(scope, object, true);
-        if dom_id_of(scope, object) != DOM_ID.with(|id| id.get())
-            || with_tree(|tree| tree.parent(handle) != Some(parent)).unwrap_or(true)
-        {
-            return Some(());
-        }
-        range_live::removing(scope, handle);
-        with_tree_mut(|tree| tree.remove_child(parent, handle));
-        mutation_observers::flush(scope);
-    }
-    Some(())
+    let parent = source_parent(scope, object);
+    detach_planned_input(scope, object, parent, None, method)
 }
 
 fn drain_fragment(scope: &mut v8::PinScope, node: &NodeView) {
@@ -627,9 +812,10 @@ fn drain_fragment(scope: &mut v8::PinScope, node: &NodeView) {
 
 /// Chrome155 drains fragments during conversion, then detaches multi-node
 /// sequences before destination checks. Failed insertion keeps source owners.
-pub(super) fn convert_variadic<'s>(
+fn convert_variadic<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     incoming: &[Incoming<'s>],
+    method: Option<InsertionMethod<'_>>,
 ) -> Option<Vec<Incoming<'s>>> {
     let mut nodes = Vec::new();
     for input in incoming {
@@ -654,7 +840,7 @@ pub(super) fn convert_variadic<'s>(
             if let Incoming::Node(object) = input {
                 let identity = NodeIdentity(dom_id_of(scope, *object), handle_of(scope, *object)?);
                 if detached.insert(identity) {
-                    detach_input(scope, *object)?;
+                    detach_input(scope, *object, method)?;
                 }
             }
         }
@@ -668,6 +854,20 @@ pub(super) fn convert_variadic<'s>(
         nodes.reverse();
     }
     Some(nodes)
+}
+
+pub(super) fn convert_parent_inputs<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    incoming: &[Incoming<'s>],
+    name: &str,
+) -> Option<Vec<Incoming<'s>>> {
+    let interface = match with_tree(|tree| tree.node_type_id(parent)) {
+        Some(9) => "Document",
+        Some(11) => "DocumentFragment",
+        _ => "Element",
+    };
+    convert_variadic(scope, incoming, Some(InsertionMethod { name, interface }))
 }
 
 fn collect_incoming_input<'s>(
@@ -875,7 +1075,23 @@ pub(super) fn replace_inputs<'s>(
     incoming: &[Incoming<'s>],
     remove: &[Handle],
 ) -> bool {
-    insert_inputs_mode(scope, parent, incoming, None, remove, true, None)
+    let interface = match with_tree(|tree| tree.node_type_id(parent)) {
+        Some(9) => "Document",
+        Some(11) => "DocumentFragment",
+        _ => "Element",
+    };
+    insert_inputs_mode(
+        scope,
+        parent,
+        incoming,
+        None,
+        remove,
+        true,
+        Some(InsertionMethod {
+            name: "replaceChildren",
+            interface,
+        }),
+    )
 }
 
 fn insert_inputs_mode<'s>(

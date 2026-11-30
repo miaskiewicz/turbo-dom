@@ -2039,7 +2039,7 @@ fn el_append_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    if dom_mutations::insert_inputs(scope, parent, &[child], None, &[]) {
+    if dom_mutations::insert_inputs_node_named(scope, parent, &[child], None, &[], "appendChild") {
         rv.set(args.get(0));
     }
 }
@@ -2728,9 +2728,12 @@ fn el_replace_children<'s>(
     let Some(nodes) = resolve_nodes(scope, &args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(scope, h, &nodes, "replaceChildren")
+    else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let h = handle_of(scope, args.this()).expect("retained destination");
     let removed = with_tree(|tree| tree.children(h)).unwrap_or_default();
     dom_mutations::replace_inputs(scope, h, &nodes, &removed);
 }
@@ -5172,9 +5175,16 @@ fn parent_insert<'s>(
     let Some(nodes) = resolve_nodes(scope, args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(
+        scope,
+        parent,
+        &nodes,
+        if prepend { "prepend" } else { "append" },
+    ) else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let parent = handle_of(scope, args.this()).expect("retained destination");
     let reference = if prepend {
         with_tree(|tree| tree.first_child(parent)).flatten()
     } else {
@@ -14199,3 +14209,7 @@ mod focus_removal_587_compare;
 #[cfg(test)]
 #[path = "focus_reentrant_mutation_compare.rs"]
 mod focus_reentrant_mutation_compare;
+
+#[cfg(test)]
+#[path = "focus_mutation_continuation_compare.rs"]
+mod focus_mutation_continuation_compare;
