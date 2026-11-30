@@ -59,6 +59,34 @@ The crate-local copy is byte-identical and guarded by
 `scripts/test_chrome_oracle_source_copies.py`; no runtime test reads outside the
 published browser-env crate.
 
+## Adapter failure classification and correction
+
+The first expanded run on `183887ff` passed all 396 raw NAPI/WASM structural
+checks and failed the two aggregate npm checks. Exact replay of that unchanged
+runtime against both original artifacts found **zero structural differences**
+and **98 compatibility-mode differences per backend**: npm always returned
+`CSS1Compat`, while the unchanged Chrome 158 control returned `BackCompat`.
+The per-field diff is [parser-compat-mode-553-diff.json](parser-compat-mode-553-diff.json).
+This is a pre-existing npm producer bug exposed by stronger adapter coverage,
+not evidence of a Chrome/V8 behavior change. No expected value was changed.
+
+The correction retains html5ever's actual mode on the parsed SoA, exposes an
+additive metadata property through NAPI/WASM, preserves it during unpacking,
+and stores it privately on Document. Clone/template/reset preserve the
+appropriate parsed state; removing a doctype does not reconstruct the mode.
+Legacy custom parser bindings without metadata retain their previous default.
+Captured own-data descriptor reads avoid invoking inherited or own metadata
+accessors; a private class field adds no mutable own-property capture seam.
+
+Fresh NAPI and both web/Node WASM artifacts were rebuilt offline on the same
+source with existing toolchains and cached wasm-bindgen 0.2.122; no V8 SDK was
+built. The stronger 398-test raw/npm matrix (including native/WASM metadata)
+and three lifecycle/legacy/accessor controls pass. Parser Rust core: 17/17.
+Native V8 DOMParser/innerHTML: all 198 rows pass in normal, snapshot and attach
+startup modes. Exact build/artifact/log hashes are retained under the isolated
+worktree's `.evidence/parser-matrix-553/`; final normal-hook and merged-source
+receipts remain separate.
+
 ## Final merged-graph acceptance still required
 
 Do not turn earlier scoped passes into a final merged-graph receipt. After

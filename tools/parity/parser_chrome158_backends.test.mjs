@@ -66,6 +66,8 @@ for (const [backend, parser] of [
 				? parser.parseFragment(row.html, row.context)
 				: parser.parse(row.html);
 			assert.equal(serializeTree(tree), row.dump);
+			if (!row.context)
+				assert.equal(parser.parseBuffer(row.html).compatMode, row.compatMode);
 		});
 	}
 }

@@ -62,7 +62,7 @@ function cachedQS(node, sel) {
   cache.set(sel, { v, r });
   return r;
 }
-import { Buffer } from './buffer.mjs';
+import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
 import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
@@ -2492,6 +2492,7 @@ export class MutationObserver {
 
 // ----------------------------------------------------------- Document ----
 export class Document extends Node {
+  #compatMode = 'CSS1Compat';
   #cssTracked = 0;
   static {
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
@@ -2528,6 +2529,7 @@ export class Document extends Node {
     if (inert !== undefined) return inert;
     const doc = new Document();
     doc.__buf = this.__buf;
+    doc.#compatMode = this.#compatMode;
     doc.__inert = true;
     doc.__version = ++VERSION;
     return (this.__inert = doc);
@@ -2537,6 +2539,7 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = new Document();
+    copy.#compatMode = this.#compatMode;
     if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
     return copy;
   }
@@ -2590,6 +2593,8 @@ export class Document extends Node {
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
   __load(soa) {
     this.__buf = new Buffer(soa);
+    // Older injected parser bindings have no metadata and retain their prior default.
+    this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
     this.__idx = 0;          // node 0 is the document
     this.__kids = null;      // drop overlay
     this.__cache = cssNativeArray();       // drop node cache
@@ -2797,7 +2802,7 @@ export class Document extends Node {
   get hidden() { return false; }
   get readyState() { return 'complete'; }
   get characterSet() { return 'UTF-8'; }
-  get compatMode() { return 'CSS1Compat'; }
+  get compatMode() { return this.#compatMode; }
   get __owner() { return this.defaultView; }
 }
 
