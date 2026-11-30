@@ -24,14 +24,17 @@ def verify(bundle, target, variant, pins, config, now=None):
         raise ValueError("target/variant not reviewed for reuse")
     if bundle.is_symlink() or not bundle.is_dir():
         raise ValueError("candidate must be a real directory")
+    archive_name = "rusty_v8.lib" if target.endswith("windows-msvc") else "librusty_v8.a"
+    reviewed = config["variants"][variant]
+    inventory = (INVENTORY - {"librusty_v8.a"}) | {archive_name}
+    if "native-toolchain-158.json" in reviewed["filesSha256"]:
+        inventory.add("native-toolchain-158.json")
     files = {path.name for path in bundle.iterdir()}
-    # Native ARM64 toolchain receipts are not part of these Linux x64 candidates.
-    if files != INVENTORY:
+    if files != inventory:
         raise ValueError("candidate inventory differs")
     for path in bundle.iterdir():
         if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
             raise ValueError("candidate file is not a nonempty regular file")
-    reviewed = config["variants"][variant]
     if digest(bundle / "candidate.json") != reviewed["candidateSha256"]:
         raise ValueError("candidate manifest differs from reviewed bytes")
     candidate = json.loads((bundle / "candidate.json").read_text())
@@ -49,13 +52,13 @@ def verify(bundle, target, variant, pins, config, now=None):
     if source != candidate["sourceIdentity"] or identity(source) != identity(pins):
         raise ValueError("candidate source identity differs from current pins")
     hashes = candidate["filesSha256"]
-    if set(hashes) != INVENTORY - {"candidate.json"}:
+    if set(hashes) != inventory - {"candidate.json"}:
         raise ValueError("candidate digest inventory differs")
     if hashes != reviewed["filesSha256"]:
         raise ValueError("candidate digests differ from reviewed inventory")
     if any(digest(bundle / name) != sha for name, sha in hashes.items()):
         raise ValueError("candidate file digest differs")
-    if (hashes["librusty_v8.a"] != reviewed["archiveSha256"]
+    if (hashes[archive_name] != reviewed["archiveSha256"]
             or hashes["src_binding.rs"] != reviewed["bindingSha256"]):
         raise ValueError("candidate SDK differs from reviewed bytes")
     return candidate
@@ -67,8 +70,9 @@ def restore(bundle, gn_out, target, variant, pins, config, now=None):
         raise ValueError("restore output already exists; refusing stale SDK environment")
     gn_out.mkdir(parents=True)
     (gn_out / "obj").mkdir()
-    for name in ("librusty_v8.a", "src_binding.rs", "args.gn"):
-        destination = gn_out / "obj" / name if name == "librusty_v8.a" else gn_out / name
+    archive_name = "rusty_v8.lib" if target.endswith("windows-msvc") else "librusty_v8.a"
+    for name in (archive_name, "src_binding.rs", "args.gn"):
+        destination = gn_out / "obj" / name if name == archive_name else gn_out / name
         shutil.copyfile(bundle / name, destination)
         if digest(destination) != candidate["filesSha256"][name]:
             raise ValueError("restored candidate digest differs")
@@ -80,8 +84,8 @@ def restore(bundle, gn_out, target, variant, pins, config, now=None):
                "target": target, "variant": variant, "candidate": candidate,
                "runtimeAcceptanceEstablished": False, "published": False}
     (gn_out / "reviewed-candidate-restore.json").write_text(json.dumps(receipt, indent=2) + "\n")
-    return {"RUSTY_V8_ARCHIVE": str((gn_out / "obj/librusty_v8.a").resolve()),
-            "RUSTY_V8_ARCHIVE_SHA256": candidate["filesSha256"]["librusty_v8.a"],
+    return {"RUSTY_V8_ARCHIVE": str((gn_out / "obj" / archive_name).resolve()),
+            "RUSTY_V8_ARCHIVE_SHA256": candidate["filesSha256"][archive_name],
             "RUSTY_V8_SRC_BINDING_PATH": str((gn_out / "src_binding.rs").resolve()),
             "RUSTY_V8_SRC_BINDING_SHA256": candidate["filesSha256"]["src_binding.rs"]}
 
