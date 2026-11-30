@@ -4,7 +4,7 @@ Dev guide for this repo. See `turbo-dom-spec.md` for the full design and `README
 
 ## What this is
 
-The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (0.8.7 local candidate):
+The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.8 development; product manifests remain at 0.8.7 until release preparation):
 
 - the npm package `@miaskiewicz/turbo-dom` — a lazy JS DOM runtime (`src/runtime/`) over a
   native html5ever parser (`turbo-dom-parser`: napi-rs addon + wasm-bindgen fallback over one
@@ -12,11 +12,14 @@ The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (0.8
   the runtime inflates from);
 - five crates.io crates: `turbo-dom` (Rust DOM, selector engine, CSSOM), `turbo-dom-layout`,
   `turbo-dom-raster`, `turbo-dom-browser-env` (rtdom <-> V8) and `turbo-dom-v8` (generated
-  rusty_v8 fork). Crate map and dependency graph: `docs/CONSOLIDATION.md`.
+  rusty_v8 fork). The v0.8.8 candidate also adds the independently versioned, generated
+  `turbo-dom-tiny-skia` raster implementation dependency; it is not yet a registry
+  publication claim. Crate map and dependency graph: `docs/CONSOLIDATION.md`.
 
 ## Build & test
 
 ```bash
+python3 scripts/prepare-generated.py --download # before clean direct Cargo commands; source only, no SDK selection
 npm run build         # native addon → turbo-dom-parser.<platform>.node + index.js/.d.ts (napi codegen)
 npm run build:wasm    # wasm32 fallback
 npm test              # JS: node --test  (MUST glob: 'test/*.mjs' — `node --test test/` is misparsed on Node 24)
