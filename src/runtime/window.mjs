@@ -1,3 +1,4 @@
+import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
 import {validateCssResultProtocol} from './css-result-protocol.mjs';
 import {originalTextCodecValue} from './parser-origin.mjs';
@@ -318,6 +319,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   });
 
   document.defaultView = windowProxy;
+  let visibilityStyleReader;
+  installVisibilityStyleReader(document, element => {
+    if (!visibilityStyleReader) visibilityStyleReader = lazy.getComputedStyle();
+    return visibilityStyleReader(element);
+  });
   cssWindowApply(cssWindowSet,cssWindowBases,[document,{base,window:windowProxy}]);
 
   return {

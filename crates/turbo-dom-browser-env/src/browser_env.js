@@ -2150,7 +2150,8 @@
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
-      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent); } catch(e){}
+      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
+      if(!cs.pseudo&&cssApply(computedStyleNativeNamespace,cs.el,[])==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
   }
   function computedBucketMatches(el,sheets,bucketIndex,bucketOrder,pseudo,matched){

@@ -7,6 +7,7 @@
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
 import { DOMRect } from './dom-rect.mjs';
+import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange } from './css-invalidation.mjs';
 import {
@@ -1122,6 +1123,10 @@ export class Element extends Node {
     doc.__setActive(doc.body, false);
     this.dispatchEvent(new FocusEvent('blur'));
     this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  }
+  checkVisibility(options = undefined) {
+    if (!(this instanceof Element)) throw new TypeError('Illegal invocation');
+    return checkElementVisibility(this, options);
   }
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }

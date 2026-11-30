@@ -11392,6 +11392,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // Document.prototype, or yield to the member already there (turbo-dom#221).
     run_js(scope, "(function(){'use strict';const d=document,proto=Document.prototype,keys=Reflect.ownKeys(d);for(const key of keys){if(key==='location')continue;const descriptor=Reflect.getOwnPropertyDescriptor(d,key);if(!(key in proto))Reflect.defineProperty(proto,key,descriptor);Reflect.deleteProperty(d,key);}})();");
     document_stream::install(scope);
+    run_js(scope, include_str!("check_visibility.js"));
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]
@@ -14221,3 +14222,7 @@ mod focus_reentrant_mutation_compare;
 #[cfg(test)]
 #[path = "focus_mutation_continuation_compare.rs"]
 mod focus_mutation_continuation_compare;
+
+#[cfg(test)]
+#[path = "check_visibility_tests.rs"]
+mod check_visibility_tests;
