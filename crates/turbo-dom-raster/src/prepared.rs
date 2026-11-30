@@ -28,6 +28,36 @@ pub struct PreparedScreenshot {
 }
 
 impl PreparedScreenshot {
+    pub(crate) fn from_scene(
+        scene: &crate::PreparedPaintScene,
+        width: u32,
+        height: u32,
+        background: Rgba,
+        scale: f64,
+    ) -> Self {
+        Self {
+            galley: scene.snapshot.galley().clone(),
+            decoded: scene.resources.images.clone(),
+            shadow_layers: {
+                let mut layers = scene.resources.shadow_layers.clone();
+                if let Some(metadata) = scene.snapshot.paint_metadata() {
+                    layers.extend(
+                        metadata
+                            .shadow_layers()
+                            .iter()
+                            .map(|(key, value)| (*key, value.clone())),
+                    );
+                }
+                layers
+            },
+            width,
+            height,
+            background,
+            scale,
+            masks: Vec::new(),
+        }
+    }
+
     /// Full prepared canvas dimensions in device pixels, with the same scale and
     /// allocation-budget validation as painting. Does not paint or allocate pixels.
     pub fn pixel_size(&self) -> Result<(u32, u32), String> {

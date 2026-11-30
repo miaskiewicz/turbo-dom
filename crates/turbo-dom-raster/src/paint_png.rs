@@ -509,6 +509,10 @@ fn paint_subtree_node(
     xf: Transform,
 ) {
     let f = node.fragment;
+    if !images.paints_own(f) {
+        paint_children(pm, node, images, xf);
+        return;
+    }
     match &f.content {
         FragmentContent::Box {
             background,
