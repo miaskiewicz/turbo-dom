@@ -45,6 +45,7 @@ command -v cargo-tarpaulin >/dev/null 2>&1 \
   || die "cargo-tarpaulin not installed. Install: cargo install --locked cargo-tarpaulin@0.37.5"
 
 cd "$REPO"
+python3 "$REPO/scripts/prepare-generated.py" --download
 set -x
 exec cargo tarpaulin --engine llvm -p "$crate" ${features[@]+"${features[@]}"} \
   --include-files "$files" \

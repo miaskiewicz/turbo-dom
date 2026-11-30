@@ -1,0 +1,31 @@
+{
+  "head": "5fe7e6abb5c078cad2c65e15f81a8a5406830502",
+  "files": {
+    "crates/turbo-dom-raster/examples/legacy_full_oracle.rs": "37de123561b65c6a2d7210cbf7679c80d3b77b9d11dfaa04faae9dc8de019608",
+    "crates/turbo-dom-raster/src/prepared_window_tests.rs": "3ecd8605ec8e6711bb5e094a0f8de2b4354f5caf8425b53799c6c952f4c12a50",
+    "crates/turbo-dom-raster/src/raster_target.rs": "5e53b589c04ca0dba853f24865c86a803056a9f06116acc9731d4a7c8f7db8fc",
+    "crates/turbo-dom-raster/tests/fixtures/region_window_phase.html": "5733432222a8403c04113598879f954629aeb3ccb09fa5b93128f79c68012187",
+    "tools/parity/region-window-integration/CANONICAL-BOUNDARIES-GREEN.log": "500b8a9715fb18fa76f2ed6bd2014973581d70de80bc129adbea7e1485010ae1",
+    "tools/parity/region-window-integration/FILTERED-IMAGE-GREEN.log": "e56288db068b652324643bffb0e5572c31b5036f9561e0c8ba43205896901bd2",
+    "tools/parity/region-window-integration/FILTERED-IMAGE-INTEGRATION.json": "3c6aa4460ac71d0dbf780b18be95901318d33c524fd500134a987f7a0b78697d",
+    "tools/parity/region-window-integration/IMAGE-INTERMEDIATE-BASELINE.log": "031d0f465ada831951ac2b72163c7adfa6e880d7b532a98c7b11c652dac22c45",
+    "tools/parity/region-window-integration/IMAGE-INTERMEDIATE-BUDGET-RED.log": "f9898aed93f8ee0ea227c4e161119ccf35100ca44dabe6b5e3566607c285b5dc",
+    "tools/parity/region-window-integration/IMPLEMENTATION-PLAN.json": "a901e3c408586e78a5f105fd5e62be76d5a7208ee2b732ea5181e114ad67973f",
+    "tools/parity/region-window-integration/LEGACY-FULL-ORACLE-RESULT.json": "3792c8866609b9ca523ed8dbf4bfdbb75ae888e36a2caac57e3e959f397c79fd",
+    "tools/parity/region-window-integration/MINIFICATION-BUDGET-RED.log": "8e48bac17de1fc5572ac1814aa0146b998f87f911ffa5e5dc4a529d0a79ab3dd",
+    "tools/parity/region-window-integration/PRODUCER-LIB-306-GREEN.log": "cc5022a70722789b1f88260b79028dda6db6b36a823bb876e7a9d183e819fd9a",
+    "tools/parity/region-window-integration/REPEAT-TEXTURE-BUDGET-RED.log": "45b87bedc45477ea3922ad792857ed73571a03e255ae3a30defef1652a5862fc",
+    "tools/parity/region-window-integration/SPARSE-SOURCE-DESIGN.json": "a8391c047d1c5394ca4359dda94fcd8a459430dee9d07fb99b6b4bab30aa01b4",
+    "tools/parity/region-window-integration/legacy-full-hashes.tsv": "de77b3620e8a9b49ab0fd731b7f9a985f4520527c052dc4ac20054b1576e1868",
+    "tools/parity/region-window-integration/producer-full-hashes.tsv": "de77b3620e8a9b49ab0fd731b7f9a985f4520527c052dc4ac20054b1576e1868",
+    "crates/turbo-dom-raster/Cargo.toml": "c5828c2f8cc288e554694cf91971aecc7a95c5e2be9da896bd7f5728132f9553",
+    "crates/turbo-dom-raster/src/border_pixels.rs": "ffbaa007afb4907921e0d9b4787a42c64aeb6304bdf2c9a1dd99bccbd12ff693",
+    "crates/turbo-dom-raster/src/glyph_raster.rs": "b608297b2d9dc242136dbcaf4dc105baf9f1eb90f2077bd00910ba45ac421702",
+    "crates/turbo-dom-raster/src/image_paint.rs": "12e7bd10c0b9f9032012eab7b385eb17ae204ca97d3888f7152ede4f973fe0d3",
+    "crates/turbo-dom-raster/src/lib.rs": "62eeb3b070b183816571ba1d5078ec991cc0df75c705c81d47261430306aa4af",
+    "crates/turbo-dom-raster/src/masks.rs": "939e3741bccb7e51d9c447f946ee56c19d04eee77b8fd7590370670cf32c293c",
+    "crates/turbo-dom-raster/src/paint_png.rs": "bbf1dc7e94090c3fab1f84a43ec7a5f18b4403d0681794e3ef3a3a623cc672df",
+    "crates/turbo-dom-raster/src/prepared.rs": "e6f2a49006d7bbec7a2cd9cd633bebfa87326c03d20c956a90fc6ca73812f94f",
+    "crates/turbo-dom-raster/src/scene_work.rs": "e689e5c0ec6d94966f76fdfb1638b1b1f0d2ceb78239bbcce8daa07f0f745a1c"
+  }
+}

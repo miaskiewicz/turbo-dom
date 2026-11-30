@@ -1,0 +1,103 @@
+{
+  "status": "isolated unaccepted phase-one implementation; no public efficient entry/no final memory or performance claim",
+  "release_base": "ffd099f2",
+  "branch": "codex/region-window-exact",
+  "grafts": {
+    "infrastructure": "67c15c9e",
+    "compact_source": "03b94af6",
+    "scene_work": "ec03e701"
+  },
+  "backend_generated_sha256": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7",
+  "invariants": [
+    "full API retains statically dispatched Pixmap implementation",
+    "all canonical extent queries and transforms retained",
+    "opacity/clip/inset source bounds are original painter bounds before nearest-layer planning",
+    "glyph outline/snapping/clamp/prefix math retained in canonical coordinates",
+    "no heuristic bound culling",
+    "SceneWorkStats canonical canvas area is not allocated storage"
+  ],
+  "first_phase_gates": {
+    "raster_no_default_lib": "294 pass/0fail before newest diagnostic/accounting additions",
+    "scene_work": "8pass/0fail",
+    "five_prior_red_pixel_corpora": "5pass/0fail",
+    "first_phase_pixel_test": "1pass/0fail six captures",
+    "last_complete_lib": "303pass/0fail after direct-orientation/TapGeometry changes; predates later source-only module move",
+    "canonical_tile_and_float_boundaries": "1pass/0fail:horizontal8191,vertical8191,2^24; exact raw premultiplied bytes",
+    "direct_orientation_grid": "1pass/0fail,8EXIF\u00d73sizes\u00d73windows=72exactcomparisons"
+  },
+  "open_seams": [
+    {
+      "name": "transformed retained image sources",
+      "actual_producer": "paint_png::paint_image -> visible_window(original canonical canvas) -> scaled -> DecodedImage::scaled_window -> draw_pixmap original place/Nearest or Bilinear",
+      "fixture": "2x2 premultiplied PNG,900x900 authored img on1024canvas,position31.25/29.5,transform none or rotate(11deg),16x16 ROI at100/100",
+      "actual_new_source_allocation_bytes": 3240000,
+      "returned_output_bytes": 1024,
+      "same_reference_pixel_parity": true,
+      "budget_red": "64KiB newly allocated intermediate limit fails as expected",
+      "minimum_backend_api": "preflight/plan/draw canonical source original size, x/y, original transform, Nearest/Bilinear Pad, exact retained filter Gather footprint and prewrite supplied-capture proof",
+      "not_requested": [
+        "Bicubic",
+        "repeat",
+        "reflect",
+        "full image fallback",
+        "translated surface",
+        "fake canonical PixmapRef"
+      ]
+    },
+    {
+      "name": "planning accounting for empty footprint",
+      "reason": "plan_nearest_layer allocates replay but returns None with no planning byte receipt; plan.planning_bytes only covers Some",
+      "minimum_backend_api": "query exact planning bytes prior to replay or retain receipt on None; preserve original admission/errors",
+      "resolution": "Pinned backend replay actual requested heap equals public WindowPixmap::required_bytes (one replay backing plus rows); ledger now reserves this even onNone. StackProbe excluded from heap counters but retained in backend admission. Fifth-patch SourcePlanningCost pure query will stabilize this accounting contract once approved."
+    },
+    {
+      "name": "large procedural repeated textures",
+      "actual_producer": "tile_texture creates original canonical texture then fill_texture PatternRepeat+Bilinear rect-fill",
+      "fixture": "1024square inline div;background-image:linear-gradient(red,blue);background-size900px900px;ROI16square100/100",
+      "new_texture_bytes": 3240000,
+      "output_bytes": 1024,
+      "exact_pixel_parity": true,
+      "64KiB_intermediate_budget": "executedRED1/1",
+      "actual_protocol": {
+        "source_size": [
+          900,
+          900
+        ],
+        "fill_rect": [
+          0,
+          0,
+          1024,
+          1024
+        ],
+        "source_transform": "identity",
+        "destination_transform": "identity",
+        "anti_alias": false,
+        "spread": "Repeat",
+        "filter": "Bilinear"
+      },
+      "minimum_requirement": "typed rectangle-pattern source plan/draw, exact wrapped source coverage and prewrite validation; a single enclosing source rectangle is insufficient for bounded memory across both repeat seams",
+      "limits": [
+        "noReflect/Bicubic/arbitrarypath/stroke requested from actualproducer",
+        "no per-tilePad rewrite",
+        "no full procedural texture fallback"
+      ]
+    }
+  ],
+  "open_producer_work": [
+    "aggregate row/layer/mask ledger final audit; None planning accounting is incomplete",
+    "all image/texture/shadow scratch preflight and allocation accounting",
+    "sound box-only culling with unknown-reason counters",
+    "new public additive API only after all memory holes closed",
+    "tile8191/large-coordinate/color/unsupported/resource controls",
+    "strict complexity/floors/default+avif+jxl gates",
+    "Final shadow integration must keep original whole/tiled/grid plan then capture demanded source+original three-pass blur halo; original PadNearest core-rect pattern must not paint source apron outside core"
+  ],
+  "no_claims": [
+    "No full #582 acceptance",
+    "No claimed scan/canonical planning cost bound",
+    "No benchmark",
+    "Existing .region remains unchanged fullpaint-crop oracle"
+  ],
+  "source_only_hold": "No active compiler/test/benchmark; fifth-patch consumption awaiting parent final maintenance approval and coordinated timing handoff",
+  "canonical_admission": "Parent explicitly approved retaining existing screenshot_pixel_size canonical area/DPR admission for first additive API; large-page controls must remain below268435456pixels"
+}

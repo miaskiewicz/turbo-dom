@@ -1,0 +1,27 @@
+# Filtered canonical source prototype — private, not activated
+
+Base: reviewed generated turbo-dom-tiny-skia at aa8e89a24184964484c7356083245212cf6ce9bc, tree a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7. SOURCE-FREEZE.json records the three changed production files and separate incremental patch. Existing four reviewed patches are inherited, not rewritten.
+
+The immutable ImageWindowSpec holds the original source Pixmap dimensions, original integer placement, original destination Transform and original filter request. ImageWindowPlan privately retains that complete spec plus destination dimensions/window and witnessed source rectangle. draw_image_window accepts no replacement matrix/filter, validates exact canonical source dimensions, destination geometry and capture coverage before writing, then runs the frozen stock draw_source. SourceOver and DestinationOut only; Nearest/Bilinear Pad only. Original Full source still supports every stock filter/spread/blend. Opacity still goes through original Pattern normalization. NaN, infinite and singular transforms follow original scan/shader refusal and yield NoHit in tested cases.
+
+Planning uses a separate compact replay. It does not read source pixels or touch caller destination. It executes unchanged draw_source / rect-or-path / DrawTiler / Pattern matrix / Seed / numeric filtering / gather_ix. Only bilinear's source read dispatch receives existing destination lane coordinates. No Source/Pattern field is added; sampler/sample arities are preserved by bundling Source with that tuple. Full dispatch calls original PixmapRef::gather. Compact bilinear reads all four original clamped neighbor indices for retained destination lanes, keeping original weights, MAD order, precision and pipeline choice. Nonretained lanes are not read because no subsequent pipeline operation mixes pixels between lanes.
+
+Counter bound: draw_source fixes anti_alias=false. A transformed rectangular path has four line edges. line_clipper::MAX_POINTS=4 yields at most three clipped line segments per edge. BasicEdgeBuilder can combine/delete edges, not increase that 12-line bound. scan/path.rs walk_edges emits at most six closed spans and one right-clip fallback per row. Each <=8191-wide span enters at most 1024 SIMD groups; bilinear reads four neighbors, at most eight lanes each. Checked tileColumns*retainedHeight*7*1024*4*8 bounds both AtomicUsize counters before any new allocation. Checks use actual usize domain; unit controls supply u32::MAX to establish 32-bit rejection boundaries. Existing narrower identity planner bound is unchanged. Source flattened index u32 admission is separate. AA ancestor masks are applied separately after image drawing; they do not multiply the source draw's span count.
+
+SourcePlanningCost is a pure query, including NoHit. It reports:
+
+- already-owned target compact RGBA and row scratch;
+- newly requested compact replay RGBA;
+- newly requested replay row/mask scratch;
+- sizeof(Probe) logical stack state, explicitly not heap bytes;
+- additional and peak totals.
+
+planning_storage consumes that same calculation. The scope is requested payload plus the explicitly listed probe state, not allocator physical capacity, all stack frames or whole-process memory. Unchanged inherited stock path/scan allocations and other simultaneously live objects remain excluded. All newly introduced fallible backing/row reserves are performed before caller writes. The producer must separately preflight resampling columns/taps/row, optional orientation/tint, capture source and existing scene resources.
+
+Producer mapping: canonical source is ORIGINAL visible_window-sized Pixmap, not the entire planned resampled image size. Its matrix is original place.pre_concat(translate(originalWindow.x,originalWindow.y)). Returned source_window is relative to that Pixmap. Resample from original resize grid using originalWindow.origin+source_window.origin, retain original Pixmap dimensions in WindowSourceRef, and execute original plan unchanged. No missing-pixel transparent substitution, fake full PixmapRef, source-rebase transform, full-resample fallback or bicubic extension.
+
+Actual stock-oracle differential tests use unmodified tiny-skia 0.11.4 full sources, then crop output. The exact producer transforms on a canonical 900x900 source demand 16x16 (1024 bytes) nearest and 20x20 (1600 bytes) bilinear versus 3,240,000 full source bytes. These are exact required source captures, not a whole-operation peak or performance claim. Actual producer original-grid resampling/integration acceptance is separate and pending. Its preserved original resample-budget RED is /private/tmp/region-image-seam-budget-red.log; this backend cannot claim that entire producer test GREEN before integration.
+
+Tests include tails 1..17, alpha0/partial/opaque, opacity normalization including NaN, transformed tiles8191 and2^24, clamped neighbor coverage, SourceOver/DestOut, nested externally applied AA clips, foreign geometry/capture/blend, reserve failures, NoHit costs, Send+Sync and no-std. Existing14 compact source controls are copied unchanged. Raw logs retain all results; no timing/benchmark claim.
+
+CLIPPY-ISOLATED-* are authoritative independent-target warning comparisons; CLIPPY-{BASELINE,CANDIDATE} used a shared target and are invalidated because diagnostics were reused. The isolated run reports95 warning messages each, no new warnings; inherited upstream warnings remain and no strict-zero claim is made.

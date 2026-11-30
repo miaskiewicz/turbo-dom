@@ -95,6 +95,7 @@ graph and consumer setup: [docs/CONSOLIDATION.md](docs/CONSOLIDATION.md).
 4. Run the local gate (the CI jobs in `ci.yml` are the complete list):
 
    ```sh
+   python3 scripts/prepare-generated.py --download # generated source only; explicit V8 SDK policy still applies
    npm run build                  # parser-only build, unchanged default features
    npm run build:css              # separate native-css / pkg-css / pkg-css-web
    npm run check:css:host          # real native + Node WASM ABI; no fallback
@@ -328,3 +329,26 @@ private `pkg-css*/turbo_dom_css_bg.wasm` paths are no longer distributed; the
 exported web initializer and explicit bytes/module injection remain supported.
 See `tools/release/npm-css-dedup-review-0.8.7.md` for measured host-only receipts
 and the separate, unimplemented optional-platform-package proposal.
+
+## Experimental canonical-window tiny-skia derivative
+
+`turbo-dom-tiny-skia` 0.11.4 has independent reviewed source/archive pins in
+`crates/turbo-dom-tiny-skia/pins.json`; it does not follow the DOM release version.
+Only raster's normal/dev aliases select it. Upstream resvg remains on stock
+tiny-skia, separated by the existing owned RGBA8 image boundary. No global patch
+or registry override should be introduced.
+
+Clean Cargo entrypoints first run `python3 scripts/prepare-generated.py --download`
+(source preparation only; the separate V8 SDK policy stays fail-closed). The
+publisher waits for the generated derivative's registry entry before packaging
+raster. Every actual package keeps Cargo's verification enabled. The existing V8
+publication blockers remain in force; no publication is authorized by this draft.
+
+The local `verify-package.py` and `verify-raster-package.py` controls under the
+derivative's scripts directory create actual archives, verify them and execute
+version-only extracted-package consumers via a temporary directory source mirror.
+They upload nothing and do not prove that any registry version is available.
+The latter packages the derivative, DOM, layout and raster in dependency order,
+then checks a stock-resvg inline SVG pixel through raster's fork-backed painter.
+See the derivative README for source identities, commands and remaining release
+gates.

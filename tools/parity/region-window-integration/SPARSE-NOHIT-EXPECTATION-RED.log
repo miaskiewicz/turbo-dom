@@ -1,0 +1,274 @@
+turbo-dom-tiny-skia 0.11.4 installed source reproduces (tree d3330142d1da)
+     Locking 19 packages to highest compatible versions
+   Compiling turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+warning: unused import: `tiny_skia_path::f32x2`
+  --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> /private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo fix --lib -p turbo-dom-tiny-skia` to apply 8 suggestions)
+   Compiling canonical-window-proof v0.0.0 (/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/tiny-skia-proof-za79w7ry)
+warning: unused variable: `x`
+   --> src/lib.rs:195:22
+    |
+195 |                 let (x, y, w, h) = region.unwrap_or((0, 0, width, height));
+    |                      ^
+...
+243 |     vertical!(vertical_stock, stock);
+    |     -------------------------------- in this macro invocation
+    |
+help: `x` is captured in macro and introduced a unused variable
+   --> src/lib.rs:195:22
+    |
+195 |                 let (x, y, w, h) = region.unwrap_or((0, 0, width, height));
+    |                      ^
+...
+243 |     vertical!(vertical_stock, stock);
+    |     -------------------------------- in this macro invocation
+    = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+    = note: this warning originates in the macro `vertical` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: unused variable: `y`
+   --> src/lib.rs:195:25
+    |
+195 |                 let (x, y, w, h) = region.unwrap_or((0, 0, width, height));
+    |                         ^
+...
+243 |     vertical!(vertical_stock, stock);
+    |     -------------------------------- in this macro invocation
+    |
+help: `y` is captured in macro and introduced a unused variable
+   --> src/lib.rs:195:25
+    |
+195 |                 let (x, y, w, h) = region.unwrap_or((0, 0, width, height));
+    |                         ^
+...
+243 |     vertical!(vertical_stock, stock);
+    |     -------------------------------- in this macro invocation
+    = note: this warning originates in the macro `vertical` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: value assigned to `data` is never read
+   --> src/lib.rs:675:32
+    |
+675 |                 let mut data = crop(full.data(), width, (x, y, w, h), 4);
+    |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+753 |                     data = full.data().to_vec();
+    |                     ---- `data` is overwritten here before the previous value is read
+...
+759 |     blend_scene!(blend_stock, stock);
+    |     -------------------------------- in this macro invocation
+    |
+    = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+    = note: this warning originates in the macro `blend_scene` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+warning: `canonical-window-proof` (lib test) generated 3 warnings
+    Finished `release` profile [optimized] target(s) in 4.49s
+     Running unittests src/lib.rs (/private/tmp/issue582-proof-target/release/deps/canonical_window_proof-bd42567da5b8d8f7)
+
+running 10 tests
+test tests::all_blend_modes_match_stock_crop ... ok
+test tests::budgets_and_reserve_failures_leave_retained_storage_unchanged ... ok
+test tests::canonical_window_matches_stock ... ok
+test tests::clear_non_aa_unmasked_matches_stock_crop ... ok
+test tests::compact_apply_matches_all_channel_and_mask_products ... ok
+test tests::compact_mask_pipeline_matches_canonical_mask ... ok
+test tests::destination_scratch_is_preflighted_and_reused ... ok
+test tests::rejects_foreign_mask_windows_without_destination_changes ... ok
+test tests::rejects_invalid_compact_destinations ... ok
+test tests::vertical_third_tile_matches_stock ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.29s
+
+     Running tests/causal.rs (/private/tmp/issue582-proof-target/release/deps/causal-55fb11de1d33fee1)
+
+running 1 test
+test compact_typed_source_keeps_canonical_geometry_at_collapsed_capture_rect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/differential.rs (/private/tmp/issue582-proof-target/release/deps/differential-eb7e200f0d4ec5db)
+
+running 6 tests
+test tests::compact_masked_source_layer_then_opacity_composition_is_exact ... ok
+test tests::compact_retained_nearest_layer_is_exact_at_canonical_tile_edges ... ok
+test tests::insufficient_capture_and_foreign_plan_fail_before_effects ... ok
+test tests::source_footprint_preserves_large_integer_float_phase ... ok
+test tests::stock_opacity_normalization_is_preserved ... ok
+test tests::tails_and_small_large_coordinate_sources ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+
+     Running tests/filtered.rs (/private/tmp/issue582-proof-target/release/deps/filtered-34874ba7b0bf73f7)
+
+running 10 tests
+test budget_nohit_and_reserve_failures_are_prewrite ... ok
+test clamped_filter_edges_include_four_neighbors ... ok
+test foreign_destination_source_coverage_and_blend_refuse_before_write ... ok
+test nohit_nan_singular_and_typed_quality_refusal ... ok
+test nonzero_original_source_window_is_not_rebased ... ok
+test producer_exact_transforms_reduce_source_under_64k ... ok
+test public_send_sync_is_preserved ... ok
+test rotated_filtered_draw_preserves_nested_aa_clip_compositing ... ok
+test rotated_scaled_fractional_tails_and_alpha_match_unmodified_stock ... ok
+test tile_and_float_boundary_match_stock ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/guards.rs (/private/tmp/issue582-proof-target/release/deps/guards-a13e3ffb7c938d59)
+
+running 6 tests
+test compact_planning_payload_and_exact_gather_counters ... ok
+test every_missing_source_edge_and_foreign_canvas_reject_without_write ... ok
+test no_retained_store_and_stock_tiny_rect_refusal_are_noops ... ok
+test planning_geometry_budget_and_each_reserve_fail_before_write ... ok
+test public_paint_types_keep_send_and_sync ... ok
+test source_constructors_reject_unrepresentable_canonical_canvas_before_allocation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nested.rs (/private/tmp/issue582-proof-target/release/deps/nested-08bd9acabf661ffd)
+
+running 1 test
+test genuine_compact_nested_masked_sourceover_and_destinationout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sparse.rs (/private/tmp/issue582-proof-target/release/deps/sparse-b40c1a814b65d322)
+
+running 3 tests
+test sparse_minification_and_wrapped_patterns_are_exact ... ok
+test sparse_quality_geometry_and_nohit_refuse_without_effects ... FAILED
+test sparse_source_identity_and_budget_fail_before_writes ... ok
+
+failures:
+
+---- sparse_quality_geometry_and_nohit_refuse_without_effects stdout ----
+
+thread 'sparse_quality_geometry_and_nohit_refuse_without_effects' (70288852) panicked at tests/sparse.rs:174:5:
+assertion failed: dst.plan_sparse_source(nohit, budget()).unwrap().is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sparse_quality_geometry_and_nohit_refuse_without_effects
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+error: test failed, to rerun pass `--test sparse`
+Traceback (most recent call last):
+  File "/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/scripts/run-proof.py", line 31, in <module>
+    main()
+    ~~~~^^
+  File "/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/scripts/run-proof.py", line 27, in main
+    subprocess.run(["cargo", "test", "--release", "--offline", "-j1", "--manifest-path", str(stage / "Cargo.toml"),
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "--target-dir", str(args.target_dir), "--", "--test-threads=1"], check=True)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['cargo', 'test', '--release', '--offline', '-j1', '--manifest-path', '/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/tiny-skia-proof-za79w7ry/Cargo.toml', '--target-dir', '/private/tmp/issue582-proof-target', '--', '--test-threads=1'] returned non-zero exit status 101.

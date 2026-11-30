@@ -25,7 +25,7 @@
 //! features sit a fifth of a pixel off vertically (the 40px `g`'s bar), which no outline
 //! offset reproduces (#331).
 
-use tiny_skia::{Pixmap, PremultipliedColorU8, Transform};
+use tiny_skia::Transform;
 use turbo_dom_layout::text::FontFace;
 use turbo_dom_layout::{Fragment, PositionedGlyph, Rgba};
 
@@ -33,30 +33,68 @@ use crate::glyph::Pen;
 
 /// Paint outline `o` of `size` px text in `color` over `pm` (exact coverage through the
 /// colour's [`edge_transfer`] table, then source-over).
-pub(crate) fn fill(pm: &mut Pixmap, o: &Outline, color: Rgba, size: f32) {
+pub(crate) fn fill<T: crate::raster_target::RasterTarget>(
+    pm: &mut T,
+    o: &Outline,
+    color: Rgba,
+    size: f32,
+) {
     let Some(window) = o.bounds(pm.width(), pm.height()) else {
         return;
     };
-    let mut cov = Coverage::new(window);
-    cov.add(o);
-    let lut = edge_transfer(luminance_class(color.r, color.g, color.b), size);
-    let mut layer =
-        Pixmap::new(window.2 as u32, window.3 as u32).expect("bounds() is a non-empty window");
-    let alpha = f32::from(color.a) / 255.0;
-    for (px, c) in layer.pixels_mut().iter_mut().zip(cov.finish()) {
-        let a = lut[(c * 255.0).round() as usize] * alpha;
-        let ch = |v: u8| (f32::from(v) * a).round() as u8;
-        *px = PremultipliedColorU8::from_rgba(ch(color.r), ch(color.g), ch(color.b), ch(255))
-            .expect("channels scale by the same alpha");
-    }
-    pm.draw_pixmap(
-        window.0,
-        window.1,
-        layer.as_ref(),
-        &tiny_skia::PixmapPaint::default(),
-        Transform::identity(),
-        None,
-    );
+    let bounds =
+        tiny_skia::IntRect::from_xywh(window.0, window.1, window.2 as u32, window.3 as u32)
+            .unwrap();
+    pm.paint_layer(bounds, 1.0, tiny_skia::BlendMode::SourceOver, |layer| {
+        let lut = edge_transfer(luminance_class(color.r, color.g, color.b), size);
+        let alpha = f32::from(color.a) / 255.0;
+        let write = |bytes: &mut [u8], c: f32| {
+            let a = lut[(c * 255.0).round() as usize] * alpha;
+            let ch = |v: u8| (f32::from(v) * a).round() as u8;
+            bytes.copy_from_slice(&[ch(color.r), ch(color.g), ch(color.b), ch(255)]);
+        };
+        if T::WINDOWED {
+            let retained = layer.storage_bounds();
+            let Some(_row) = layer.reserve_scratch(
+                (window.2 + 2) * std::mem::size_of::<f32>(),
+                crate::raster_target::AllocationStage::GlyphRow,
+            ) else {
+                return;
+            };
+            let mut cov = CoverageBuffer::<true>::row(window, 0);
+            for (y, bytes) in layer
+                .data_mut()
+                .chunks_exact_mut(retained.width() as usize * 4)
+                .enumerate()
+            {
+                // Preserve the original edge clamp, iterative x stepping and row
+                // prefix sums. Only the destination storage is restricted.
+                cov.acc.fill(0.0);
+                cov.retained_row = Some(retained.y() as usize + y);
+                cov.add(o);
+                for (pixel, coverage) in bytes
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(cov.finish().skip(retained.x() as usize))
+                {
+                    write(pixel, coverage);
+                }
+            }
+        } else {
+            let mut cov = Coverage::new(window);
+            cov.add(o);
+            for (pixel, coverage) in layer
+                .data_mut()
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(cov.finish())
+            {
+                write(pixel, coverage);
+            }
+        }
+    });
 }
 
 /// Outline growth per side per px of font size.
@@ -349,22 +387,37 @@ fn box_shift(na: (f32, f32), nb: (f32, f32), d: f32) -> (f32, f32) {
 
 /// Exact-area coverage over a `w`x`h` window whose top left is `(x0, y0)` (the signed
 /// area / cover accumulation of font-rs).
-pub(crate) struct Coverage {
+pub(crate) type Coverage = CoverageBuffer<false>;
+
+pub(crate) struct CoverageBuffer<const ROW: bool> {
     x0: f32,
     y0: f32,
     w: usize,
     h: usize,
     acc: Vec<f32>,
+    retained_row: Option<usize>,
 }
 
-impl Coverage {
+impl<const ROW: bool> CoverageBuffer<ROW> {
     pub(crate) fn new((x0, y0, w, h): (i32, i32, usize, usize)) -> Self {
-        Coverage {
+        Self {
             x0: x0 as f32,
             y0: y0 as f32,
             w,
             h,
             acc: vec![0.0; (w + 2) * h],
+            retained_row: None,
+        }
+    }
+
+    fn row((x0, y0, w, h): (i32, i32, usize, usize), row: usize) -> Self {
+        Self {
+            x0: x0 as f32,
+            y0: y0 as f32,
+            w,
+            h,
+            acc: vec![0.0; w + 2],
+            retained_row: Some(row),
         }
     }
 
@@ -432,7 +485,13 @@ impl Coverage {
             let fy = y as f32;
             let dy = (fy + 1.0).min(q.y) - fy.max(p.y);
             let next = x + dxdy * dy;
-            self.span(y * (self.w + 2), (x, next), dy * dir);
+            if ROW {
+                if self.retained_row == Some(y) {
+                    self.span(0, (x, next), dy * dir);
+                }
+            } else {
+                self.span(y * (self.w + 2), (x, next), dy * dir);
+            }
             x = next;
         }
     }

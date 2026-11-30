@@ -278,3 +278,28 @@ area excludes temporary compositing layers and is not a peak-memory estimate.
 Selected region capture currently paints a page-sized canvas before copying the
 region. An empty clipped region performs no paint or copy. Existing APIs remain
 uninstrumented and retain the same resource, provenance and unsupported guards.
+
+### Direct prepared page-region painting
+
+`PreparedScreenshot::paint_region(rect)` returns `PaintedRegion` with the same
+page CSS coordinates, DPR/outward rounding, clipped bounds, background, masks and
+straight-alpha pixels as `region(rect)`. It paints a canonical-coordinate compact
+destination rather than allocating the full page. `region` retains the full-paint
+reference behavior; full PNG/SVG methods are unchanged.
+
+Full-context style/layout and eager image decoding still happen at preparation.
+Repeated direct paints perform neither layout/decode nor PNG encoding. Ancestor
+clips/compositing and all scheduled descendants remain intact; certified disjoint
+own boxes skip their own content. Unknown/nonlocal bounds replay conservatively,
+reported in `allocations.unknown_*`. Budget or unsupported source protocols return
+an error, never partial pixels or a hidden full-page raster fallback. Existing
+268,435,456-pixel canvas admission still applies, even for a tiny selected region.
+
+`PaintedRegion.work` reports schedule/copy work. `allocations` separately reports
+requested heap payload, peak overlap, output and return-copy bytes, exact sparse
+source pixels/read counts, replay storage and culling reasons. Decoded/prepared
+resources, allocator overhead and inherited path/font/scan metadata are excluded;
+probe stack is reported separately. Temporary payload admission is 256 MiB.
+Run `cargo run -p turbo-dom-raster --example region_paint` for a cold preparation
+and three repeated-paint receipts with exact full-paint/crop assertions. Timings
+describe that invocation; a comparative speed claim needs a quiet matched run.

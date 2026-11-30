@@ -29,6 +29,19 @@ OURS = [("turbo-dom-parser", "0.8.0", None), ("turbo-dom", "0.8.0", None),
         ("itertools", "0.13.0", "registry+https://github.com/rust-lang/crates.io-index")]
 
 
+class SkiaForkTests(unittest.TestCase):
+    def test_separate_alias_version_and_duplicate_lock_checks(self):
+        pins = {"package": "turbo-dom-tiny-skia", "version": "0.11.4"}
+        spec = {"package": pins["package"], "version": "=0.11.4", "path": "../turbo-dom-tiny-skia/crate"}
+        raster = {"dependencies": {"tiny-skia": spec}, "dev-dependencies": {"tiny-skia": dict(spec)}}
+        self.assertEqual(cv.tiny_skia_errors(pins, raster), [])
+        raster["dev-dependencies"]["tiny-skia"]["version"] = "0.8.7"
+        self.assertEqual(len(cv.tiny_skia_errors(pins, raster)), 1)
+        current = OURS + [(pins["package"], "0.11.4", None)]
+        self.assertEqual(cv.lock_errors(lock(*current), "0.8.0", "150.4.1", "0.11.4"), [])
+        self.assertEqual(len(cv.lock_errors(lock(*(current + [current[-1]])), "0.8.0", "150.4.1", "0.11.4")), 1)
+
+
 class LockTests(unittest.TestCase):
     def test_a_current_lock_passes(self):
         self.assertEqual(cv.lock_errors(lock(*OURS), "0.8.0", "150.4.1"), [])

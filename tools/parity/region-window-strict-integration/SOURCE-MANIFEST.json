@@ -1,0 +1,17 @@
+{
+  "base_commit": "9cfdac33e2a1f31013f54e8cdd3d5835218d5c83",
+  "source_files": {
+    "crates/turbo-dom-tiny-skia/README.md": "e0664a087e0ebfc533ea63c328066a331afacfd148966d0955beda4d5f80b6ca",
+    "crates/turbo-dom-tiny-skia/patches/strict-warnings.patch": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd",
+    "crates/turbo-dom-tiny-skia/pins.json": "2650f10abb0ee24d22d3675c668417496a2e3dcb14e06e738114cb247308fe41",
+    "crates/turbo-dom-tiny-skia/scripts/verify-raster-package.py": "860256e55d2c7793ac7f3efb394fb00ed153a9d0d55dca0e100e1bf1da8b4938",
+    "crates/turbo-dom-tiny-skia/tests/canonical_window.rs": "f1eea1b7976078356ec92569d4b22243b301b63f323c905e3358e34c98346c01"
+  },
+  "source_aggregate_sha256": "07d06f4c0c51e884ceeecf064d3e30711e1a9f2691a39f369a977cf858f6b601",
+  "generated_tree_sha256": "ca6e9703e196084857830a396699649ec53b04f8ad3006fc6ac22b54cd2801e2",
+  "seventh_patch": {
+    "file": "strict-warnings.patch",
+    "sha256": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd"
+  },
+  "first_six_unchanged": true
+}

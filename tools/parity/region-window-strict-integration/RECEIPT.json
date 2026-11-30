@@ -1,0 +1,32 @@
+{
+  "status": "exact global warning and actual extracted-package integration checks passed; no release/publish/timing claim",
+  "source_manifest": "SOURCE-MANIFEST.json",
+  "all_test_build_commands_RUSTFLAGS": "-D warnings",
+  "gates": {
+    "raster_cargo_check": true,
+    "raster_all_targets_clippy_Dwarnings": true,
+    "no_std_Rust_1_89": true,
+    "no_std_current_Rust": true,
+    "sparse_stock_differential_tests": 37,
+    "backend_library_tests": 64,
+    "backend_upstream_image_tests": 150,
+    "generator_tests": 11,
+    "package_consumer_tests": 16
+  },
+  "warnings": 0,
+  "raster_package_proof": "RASTER-PACKAGE-RESULT.json",
+  "license_sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
+  "reuse": {
+    "source_equivalent": "9cfdac33 raster/default555+publiccounter1 and legacy11pixel hashes remain relevant: seventh patch adds no paint arithmetic, branch, dimensions or policy changes; explicit lifetimes are the prior inferred lifetimes, unused abs-only NoStdFloat imports are unneeded at MSRV1.89 as checked. Existing sparse d333 patch bytes unchanged.",
+    "requires_final_gates": [
+      "Coherently merged release graph tests and final version archive proof.",
+      "Actual new default/AVIF/JXL raster100% line coverage; earlier pre-region coverage cannot cover added region code.",
+      "Optional codec feature strict/test matrix on the new generated source.",
+      "Coordinated cold-preparation/repeated-region performance evidence remains unexecuted."
+    ]
+  },
+  "package_scope": "Actual four archives with built-in cargo package verification; isolated version-only registry-replacement consumer and checksums; source baseline version0.8.7, not published0.8.8 release acceptance.",
+  "suppression_added": false,
+  "runtime_rebuilds": "No V8 or SDK build.",
+  "first_failure_preserved": "ci-strict-first.log"
+}

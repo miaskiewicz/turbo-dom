@@ -1,0 +1,221 @@
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo clippy --fix --lib -p turbo-dom-tiny-skia -- -D warnings` to apply 8 suggestions)
+    Checking turbo-dom-raster v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-raster)
+error: unused import: `tiny_skia`
+  --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:11:17
+   |
+11 |     use resvg::{tiny_skia, usvg};
+   |                 ^^^^^^^^^
+   |
+   = note: `-D unused-imports` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(unused_imports)]`
+
+error[E0308]: mismatched types
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:104:28
+    |
+104 |         check_probes(case, &svg, "SVG", &mut failures);
+    |         ------------       ^^^^ expected `tiny_skia::Pixmap`, found `resvg::tiny_skia::Pixmap`
+    |         |
+    |         arguments to this function are incorrect
+    |
+note: there are multiple different versions of crate `tiny_skia` in the dependency graph
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ^^^^^^^^^^^^^^^^^ this is the expected type
+    |
+   ::: /Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ----------------- this is the found type
+    = help: you can use `cargo tree` to explore your dependency tree
+note: function defined here
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:36:4
+    |
+ 36 | fn check_probes(
+    |    ^^^^^^^^^^^^
+ 37 |     case: &Value,
+ 38 |     pixels: &tiny_skia::Pixmap,
+    |     --------------------------
+
+error[E0308]: mismatched types
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:151:26
+    |
+151 |     for pixels in [&png, &svg] {
+    |                          ^^^^ expected `tiny_skia::Pixmap`, found `resvg::tiny_skia::Pixmap`
+    |
+note: there are multiple different versions of crate `tiny_skia` in the dependency graph
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ^^^^^^^^^^^^^^^^^ this is the expected type
+    |
+   ::: /Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ----------------- this is the found type
+    = help: you can use `cargo tree` to explore your dependency tree
+
+error[E0308]: mismatched types
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:182:30
+    |
+182 |         for pixels in [&png, &svg] {
+    |                              ^^^^ expected `tiny_skia::Pixmap`, found `resvg::tiny_skia::Pixmap`
+    |
+note: there are multiple different versions of crate `tiny_skia` in the dependency graph
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ^^^^^^^^^^^^^^^^^ this is the expected type
+    |
+   ::: /Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ----------------- this is the found type
+    = help: you can use `cargo tree` to explore your dependency tree
+
+error[E0308]: mismatched types
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:191:26
+    |
+191 |     for pixels in [&png, &svg] {
+    |                          ^^^^ expected `tiny_skia::Pixmap`, found `resvg::tiny_skia::Pixmap`
+    |
+note: there are multiple different versions of crate `tiny_skia` in the dependency graph
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ^^^^^^^^^^^^^^^^^ this is the expected type
+    |
+   ::: /Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ----------------- this is the found type
+    = help: you can use `cargo tree` to explore your dependency tree
+
+error[E0308]: mismatched types
+   --> crates/turbo-dom-raster/tests/multiple_box_shadows.rs:208:30
+    |
+208 |         for pixels in [&png, &svg] {
+    |                              ^^^^ expected `tiny_skia::Pixmap`, found `resvg::tiny_skia::Pixmap`
+    |
+note: there are multiple different versions of crate `tiny_skia` in the dependency graph
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ^^^^^^^^^^^^^^^^^ this is the expected type
+    |
+   ::: /Users/grzegorz/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/tiny-skia-0.11.4/src/pixmap.rs:30:1
+    |
+ 30 | pub struct Pixmap {
+    | ----------------- this is the found type
+    = help: you can use `cargo tree` to explore your dependency tree
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `turbo-dom-raster` (test "multiple_box_shadows") due to 6 previous errors

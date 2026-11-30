@@ -1,0 +1,789 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -52,6 +52,7 @@
+ default-features = false
+ 
+ [features]
++window-prototype-stats = []
+ default = [
+     "std",
+     "simd",
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -71,3 +71,139 @@
+ 
+ /// An integer length that is guarantee to be > 0
+ type LengthU32 = core::num::NonZeroU32;
++
++pub use pixmap::WindowPixmap;
++
++pub use mask::WindowMask;
++
++/// Prototype-only allocation accounting; absent unless explicitly enabled.
++#[cfg(feature = "window-prototype-stats")]
++pub mod window_scratch_stats {
++    use core::sync::atomic::{AtomicUsize, Ordering};
++    static FAIL_AFTER: AtomicUsize = AtomicUsize::new(usize::MAX);
++    static COUNT: AtomicUsize = AtomicUsize::new(0);
++    static BYTES: AtomicUsize = AtomicUsize::new(0);
++    static MAX_LIVE: AtomicUsize = AtomicUsize::new(0);
++    /// Clears the counters for serial diagnostic tests.
++    pub fn reset() {
++        COUNT.store(0, Ordering::Relaxed);
++        BYTES.store(0, Ordering::Relaxed);
++        MAX_LIVE.store(0, Ordering::Relaxed);
++        FAIL_AFTER.store(usize::MAX, Ordering::Relaxed);
++    }
++    /// Returns allocations, cumulative requested bytes, and maximum single-object row-buffer bytes.
++    pub fn read() -> (usize, usize, usize) {
++        (
++            COUNT.load(Ordering::Relaxed),
++            BYTES.load(Ordering::Relaxed),
++            MAX_LIVE.load(Ordering::Relaxed),
++        )
++    }
++    /// Injects one reserve failure after n successful preflight reserves; serial tests only.
++    pub fn fail_allocation_after(n: usize) {
++        FAIL_AFTER.store(n, Ordering::Relaxed);
++    }
++    pub(crate) fn allocation_should_fail() -> bool {
++        let n = FAIL_AFTER.load(Ordering::Relaxed);
++        if n == usize::MAX {
++            false
++        } else if n == 0 {
++            FAIL_AFTER.store(usize::MAX, Ordering::Relaxed);
++            true
++        } else {
++            FAIL_AFTER.store(n - 1, Ordering::Relaxed);
++            false
++        }
++    }
++    pub(crate) fn record(count: usize, bytes: usize) {
++        COUNT.fetch_add(count, Ordering::Relaxed);
++        BYTES.fetch_add(bytes, Ordering::Relaxed);
++        MAX_LIVE.fetch_max(bytes, Ordering::Relaxed);
++    }
++}
++
++/// Hard admission limit for window backing plus additional destination scratch.
++/// Existing upstream path/scan allocations remain governed by caller path limits.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct WindowBudget {
++    max_bytes: usize,
++}
++impl WindowBudget {
++    /// Sets the maximum live bytes admitted for one window operation.
++    pub const fn new(max_bytes: usize) -> Self {
++        Self { max_bytes }
++    }
++    pub(crate) fn check(self, required: usize) -> Result<(), WindowError> {
++        if required > self.max_bytes {
++            Err(WindowError::BudgetExceeded {
++                required,
++                limit: self.max_bytes,
++            })
++        } else {
++            Ok(())
++        }
++    }
++}
++/// Explicit preflight failures; no window destination is modified on failure.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum WindowError {
++    /// Invalid or overflowing canonical dimensions/window.
++    InvalidGeometry,
++    /// Compact backing length differs from the exact required length.
++    InvalidBacking,
++    /// A caller byte limit would be exceeded.
++    BudgetExceeded {
++        /// Required live bytes.
++        required: usize,
++        /// Caller maximum live bytes.
++        limit: usize,
++    },
++    /// A fallible reserve failed before drawing.
++    AllocationFailed,
++    /// A compact clip belongs to another canvas/window.
++    ForeignMask,
++}
++#[derive(Clone, PartialEq)]
++pub(crate) struct WindowScratch {
++    pub row: alloc::vec::Vec<u8>,
++    pub mask: alloc::vec::Vec<u8>,
++}
++impl WindowScratch {
++    pub(crate) fn byte_len(width: u32, bpp: usize) -> usize {
++        width.min(8191) as usize * (bpp + usize::from(bpp == 4))
++    }
++    pub(crate) fn new(width: u32, bpp: usize) -> Result<Self, WindowError> {
++        let width = width.min(8191) as usize;
++        let row = window_zeroed(width * bpp)?;
++        let mask = window_zeroed(if bpp == 4 { width } else { 0 })?;
++        #[cfg(feature = "window-prototype-stats")]
++        window_scratch_stats::record(1 + usize::from(bpp == 4), row.len() + mask.len());
++        Ok(Self { row, mask })
++    }
++}
++pub(crate) fn window_zeroed(len: usize) -> Result<alloc::vec::Vec<u8>, WindowError> {
++    let mut out = alloc::vec::Vec::new();
++    if len == 0 {
++        return Ok(out);
++    }
++    #[cfg(feature = "window-prototype-stats")]
++    if window_scratch_stats::allocation_should_fail() {
++        return Err(WindowError::AllocationFailed);
++    }
++    out.try_reserve_exact(len)
++        .map_err(|_| WindowError::AllocationFailed)?;
++    out.resize(len, 0);
++    Ok(out)
++}
++
++#[cfg(test)]
++mod window_allocation_tests {
++    #[test]
++    fn impossible_reserve_is_typed_capacity_error() {
++        // Vec rejects len > isize::MAX before asking the allocator for memory.
++        assert_eq!(
++            super::window_zeroed(usize::MAX),
++            Err(super::WindowError::AllocationFailed)
++        );
++    }
++}
+--- a/src/mask.rs
++++ b/src/mask.rs
+@@ -39,6 +39,8 @@
+ /// It's way slower, but easier to implement.
+ #[derive(Clone, PartialEq)]
+ pub struct Mask {
++    scratch: Option<crate::WindowScratch>,
++    window: Option<IntRect>,
+     data: Vec<u8>,
+     size: IntSize,
+ }
+@@ -50,6 +52,8 @@
+     pub fn new(width: u32, height: u32) -> Option<Self> {
+         let size = IntSize::from_wh(width, height)?;
+         Some(Mask {
++            window: None,
++            scratch: None,
+             data: vec![0; width as usize * height as usize],
+             size,
+         })
+@@ -59,6 +63,8 @@
+     pub fn from_pixmap(pixmap: PixmapRef, mask_type: MaskType) -> Self {
+         let data_len = pixmap.width() as usize * pixmap.height() as usize;
+         let mut mask = Mask {
++            window: None,
++            scratch: None,
+             data: vec![0; data_len],
+             size: pixmap.size(),
+         };
+@@ -103,7 +109,12 @@
+             return None;
+         }
+ 
+-        Some(Mask { data, size })
++        Some(Mask {
++            data,
++            size,
++            window: None,
++            scratch: None,
++        })
+     }
+ 
+     /// Returns mask's width.
+@@ -136,6 +147,7 @@
+ 
+     pub(crate) fn as_submask(&self) -> SubMaskRef<'_> {
+         SubMaskRef {
++            window: self.window.map(|w| (w, 0, 0)),
+             size: self.size,
+             real_width: self.size.width(),
+             data: &self.data,
+@@ -144,10 +156,19 @@
+ 
+     pub(crate) fn submask(&self, rect: IntRect) -> Option<SubMaskRef<'_>> {
+         let rect = self.size.to_int_rect(0, 0).intersect(&rect)?;
++        if let Some(window) = self.window {
++            return Some(SubMaskRef {
++                window: Some((window, rect.left(), rect.top())),
++                size: rect.size(),
++                real_width: self.size.width(),
++                data: &self.data,
++            });
++        }
+         let row_bytes = self.width() as usize;
+         let offset = rect.top() as usize * row_bytes + rect.left() as usize;
+ 
+         Some(SubMaskRef {
++            window: None,
+             size: rect.size(),
+             real_width: self.size.width(),
+             data: &self.data[offset..],
+@@ -156,21 +177,34 @@
+ 
+     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+         SubPixmapMut {
++            window: self.window.map(|w| (w, 0, 0, 1)),
+             size: self.size,
+             real_width: self.size.width() as usize,
+             data: &mut self.data,
++            scratch: self.scratch.as_mut(),
+         }
+     }
+ 
+     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+         let rect = self.size.to_int_rect(0, 0).intersect(&rect)?;
++        if let Some(window) = self.window {
++            return Some(SubPixmapMut {
++                window: Some((window, rect.left(), rect.top(), 1)),
++                size: rect.size(),
++                real_width: self.size.width() as usize,
++                data: &mut self.data,
++                scratch: self.scratch.as_mut(),
++            });
++        }
+         let row_bytes = self.width() as usize;
+         let offset = rect.top() as usize * row_bytes + rect.left() as usize;
+ 
+         Some(SubPixmapMut {
++            window: None,
+             size: rect.size(),
+             real_width: self.size.width() as usize,
+             data: &mut self.data[offset..],
++            scratch: None,
+         })
+     }
+ 
+@@ -383,6 +417,7 @@
+ 
+ #[derive(Clone, Copy)]
+ pub struct SubMaskRef<'a> {
++    pub window: Option<(IntRect, i32, i32)>,
+     pub data: &'a [u8],
+     pub size: IntSize,
+     pub real_width: u32,
+@@ -391,8 +426,117 @@
+ impl<'a> SubMaskRef<'a> {
+     pub(crate) fn mask_ctx(&self) -> crate::pipeline::MaskCtx<'a> {
+         crate::pipeline::MaskCtx {
++            window: self.window,
+             data: self.data,
+             real_width: self.real_width,
+         }
+     }
+ }
++
++/// Experimental compact clip with canonical scan conversion and tile history.
++pub struct WindowMask {
++    budget: crate::WindowBudget,
++    allocated: usize,
++    pub(crate) inner: Mask,
++}
++impl WindowMask {
++    /// Required live requested bytes for compact alpha and its owned row buffer.
++    /// Callers must sum this with other live window objects for an aggregate limit.
++    pub fn required_bytes(
++        width: u32,
++        height: u32,
++        window: IntRect,
++    ) -> Result<usize, crate::WindowError> {
++        use crate::WindowError;
++        let size = IntSize::from_wh(width, height).ok_or(WindowError::InvalidGeometry)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        (window.width() as usize)
++            .checked_mul(window.height() as usize)
++            .and_then(|n| n.checked_add(crate::WindowScratch::byte_len(width, 1)))
++            .ok_or(WindowError::InvalidGeometry)
++    }
++    /// Required live requested bytes during intersection, including retained storage.
++    pub fn intersection_required_bytes(&self) -> Result<usize, crate::WindowError> {
++        self.allocated
++            .checked_mul(2)
++            .ok_or(crate::WindowError::InvalidGeometry)
++    }
++    /// Allocates exactly one alpha byte per window pixel.
++    pub fn new(
++        width: u32,
++        height: u32,
++        window: IntRect,
++        budget: crate::WindowBudget,
++    ) -> Result<Self, crate::WindowError> {
++        use crate::WindowError;
++        let size = IntSize::from_wh(width, height).ok_or(WindowError::InvalidGeometry)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        let len = (window.width() as usize)
++            .checked_mul(window.height() as usize)
++            .ok_or(WindowError::InvalidGeometry)?;
++        let allocated = Self::required_bytes(width, height, window)?;
++        budget.check(allocated)?;
++        let data = crate::window_zeroed(len)?;
++        let scratch = crate::WindowScratch::new(width, 1)?;
++        Ok(Self {
++            inner: Mask {
++                data,
++                size,
++                window: Some(window),
++                scratch: Some(scratch),
++            },
++            budget,
++            allocated,
++        })
++    }
++    pub(crate) fn matches(&self, size: IntSize, window: IntRect) -> bool {
++        self.inner.size == size && self.inner.window == Some(window)
++    }
++    /// Returns only compact window alpha storage.
++    pub fn data(&self) -> &[u8] {
++        self.inner.data()
++    }
++    /// Returns only compact window alpha storage for explicit caller initialization.
++    pub fn data_mut(&mut self) -> &mut [u8] {
++        self.inner.data_mut()
++    }
++    /// Uses the canonical mask fill, without relocating the path.
++    pub fn fill_path(&mut self, path: &Path, rule: FillRule, aa: bool, transform: Transform) {
++        self.inner.fill_path(path, rule, aa, transform);
++    }
++    /// Uses one additional compact mask, never a canonical-sized mask.
++    pub fn intersect_path(
++        &mut self,
++        path: &Path,
++        rule: FillRule,
++        aa: bool,
++        transform: Transform,
++    ) -> Result<(), crate::WindowError> {
++        let required = self.intersection_required_bytes()?;
++        self.budget.check(required)?;
++        // Complete all destination/mask reserves before changing retained coverage.
++        let mut other = Self::new(
++            self.inner.width(),
++            self.inner.height(),
++            self.inner.window.unwrap(),
++            self.budget,
++        )?;
++        other.fill_path(path, rule, aa, transform);
++        for (a, b) in self.inner.data.iter_mut().zip(other.inner.data.iter()) {
++            *a = crate::color::premultiply_u8(*a, *b);
++        }
++        Ok(())
++    }
++    /// Inverts only the retained window coverage.
++    pub fn invert(&mut self) {
++        self.inner.invert();
++    }
++    /// Clears only the retained window coverage.
++    pub fn clear(&mut self) {
++        self.inner.clear();
++    }
++}
+--- a/src/pipeline/blitter.rs
++++ b/src/pipeline/blitter.rs
+@@ -71,11 +71,19 @@
+         };
+ 
+         // Clear is just a transparent color memset.
+-        if blend_mode == BlendMode::Clear && !paint.anti_alias && mask.is_none() {
++        if blend_mode == BlendMode::Clear
++            && !paint.anti_alias
++            && mask.is_none()
++            && pixmap.window.is_none()
++        {
+             blend_mode = BlendMode::Source;
+             memset2d_color = Some(PremultipliedColorU8::TRANSPARENT);
+         }
+ 
++        // Window destinations use the same pipeline, including for constant color.
++        if pixmap.window.is_some() {
++            memset2d_color = None;
++        }
+         let blit_anti_h_rp = {
+             let mut p = RasterPipelineBuilder::new();
+             p.set_force_hq_pipeline(paint.force_hq_pipeline);
+@@ -187,7 +195,11 @@
+     pub fn new_mask(pixmap: &'a mut SubPixmapMut<'b>) -> Option<Self> {
+         let color = Color::WHITE.premultiply();
+ 
+-        let memset2d_color = Some(color.to_color_u8());
++        let memset2d_color = if pixmap.window.is_some() {
++            None
++        } else {
++            Some(color.to_color_u8())
++        };
+ 
+         let blit_anti_h_rp = {
+             let mut p = RasterPipelineBuilder::new();
+--- a/src/pipeline/mod.rs
++++ b/src/pipeline/mod.rs
+@@ -221,6 +221,7 @@
+ 
+ #[derive(Copy, Clone, Debug, Default)]
+ pub struct MaskCtx<'a> {
++    pub window: Option<(crate::IntRect, i32, i32)>,
+     pub data: &'a [u8],
+     pub real_width: u32,
+ }
+@@ -489,6 +490,85 @@
+         pixmap_src: PixmapRef,
+         pixmap_dst: &mut SubPixmapMut,
+     ) {
++        if let Some((window, tile_x, tile_y, bpp)) = pixmap_dst.window {
++            // Retain the original span origin/length: clipping before pipeline entry
++            // would change SIMD grouping and gradient evaluation. Destination-only
++            // scratch is one canonical tile row, never a full-page allocation.
++            let row_width = pixmap_dst.size.width() as usize;
++            assert!(row_width <= 8191);
++            let buffers = pixmap_dst
++                .scratch
++                .as_mut()
++                .expect("window scratch was preflighted");
++            let scratch = &mut buffers.row;
++            let mask_scratch = &mut buffers.mask;
++            for y in rect.y()..rect.y() + rect.height() {
++                let global_y = tile_y + y as i32;
++                if global_y < window.top() || global_y >= window.bottom() {
++                    continue;
++                }
++                let left = (tile_x + rect.x() as i32).max(window.left());
++                let right = (tile_x + (rect.x() + rect.width()) as i32).min(window.right());
++                if left >= right {
++                    continue;
++                }
++                scratch.fill(0);
++                let local = (left - tile_x) as usize * bpp;
++                let compact = ((global_y - window.top()) as usize * window.width() as usize
++                    + (left - window.left()) as usize)
++                    * bpp;
++                let len = (right - left) as usize * bpp;
++                scratch[local..local + len]
++                    .copy_from_slice(&pixmap_dst.data[compact..compact + len]);
++                // Zero destination/mask stride maps canonical y to the single scratch row.
++                let mut row = SubPixmapMut {
++                    data: scratch,
++                    size: pixmap_dst.size,
++                    real_width: 0,
++                    window: None,
++                    scratch: None,
++                };
++                let span = ScreenIntRect::from_xywh(rect.x(), y, rect.width(), 1).unwrap();
++                let row_mask = if let Some((bounds, mx, my)) = mask_ctx.window {
++                    mask_scratch.fill(0);
++                    let mask_y = my + y as i32;
++                    if mask_y >= bounds.top() && mask_y < bounds.bottom() {
++                        let ml = (mx + rect.x() as i32).max(bounds.left());
++                        let mr = (mx + (rect.x() + rect.width()) as i32).min(bounds.right());
++                        if ml < mr {
++                            let source = ((mask_y - bounds.top()) as usize
++                                * bounds.width() as usize)
++                                + (ml - bounds.left()) as usize;
++                            let dest = (ml - mx) as usize;
++                            let count = (mr - ml) as usize;
++                            mask_scratch[dest..dest + count]
++                                .copy_from_slice(&mask_ctx.data[source..source + count]);
++                        }
++                    }
++                    MaskCtx {
++                        data: mask_scratch,
++                        real_width: 0,
++                        window: None,
++                    }
++                } else {
++                    mask_ctx
++                };
++                self.run(
++                    &span,
++                    AAMaskCtx {
++                        pixels: aa_mask_ctx.pixels,
++                        stride: aa_mask_ctx.stride,
++                        shift: aa_mask_ctx.shift,
++                    },
++                    row_mask,
++                    pixmap_src,
++                    &mut row,
++                );
++                pixmap_dst.data[compact..compact + len]
++                    .copy_from_slice(&scratch[local..local + len]);
++            }
++            return;
++        }
+         match self.kind {
+             RasterPipelineKind::High {
+                 ref functions,
+--- a/src/pixmap.rs
++++ b/src/pixmap.rs
+@@ -190,6 +190,8 @@
+     /// Returns a container that references Pixmap's data.
+     pub fn as_mut(&mut self) -> PixmapMut {
+         PixmapMut {
++            scratch: None,
++            window: None,
+             data: &mut self.data,
+             size: self.size,
+         }
+@@ -444,6 +446,8 @@
+ /// The data is not aligned, therefore width == stride.
+ #[derive(PartialEq)]
+ pub struct PixmapMut<'a> {
++    scratch: Option<crate::WindowScratch>,
++    window: Option<IntRect>,
+     data: &'a mut [u8],
+     size: IntSize,
+ }
+@@ -462,7 +466,12 @@
+             return None;
+         }
+ 
+-        Some(PixmapMut { data, size })
++        Some(PixmapMut {
++            data,
++            size,
++            window: None,
++            scratch: None,
++        })
+     }
+ 
+     /// Creates a new `Pixmap` from the current data.
+@@ -523,9 +532,11 @@
+     /// Creates `SubPixmapMut` that contains the whole `PixmapMut`.
+     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+         SubPixmapMut {
++            window: self.window.map(|rect| (rect, 0, 0, 4)),
+             size: self.size(),
+             real_width: self.width() as usize,
+             data: self.data,
++            scratch: self.scratch.as_mut(),
+         }
+     }
+ 
+@@ -534,13 +545,24 @@
+     /// Returns `None` when `Pixmap`'s rect doesn't contain `rect`.
+     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+         let rect = self.size.to_int_rect(0, 0).intersect(&rect)?;
++        if let Some(window) = self.window {
++            return Some(SubPixmapMut {
++                window: Some((window, rect.left(), rect.top(), 4)),
++                size: rect.size(),
++                real_width: self.width() as usize,
++                data: self.data,
++                scratch: self.scratch.as_mut(),
++            });
++        }
+         let row_bytes = self.width() as usize * BYTES_PER_PIXEL;
+         let offset = rect.top() as usize * row_bytes + rect.left() as usize * BYTES_PER_PIXEL;
+ 
+         Some(SubPixmapMut {
++            window: None,
+             size: rect.size(),
+             real_width: self.width() as usize,
+             data: &mut self.data[offset..],
++            scratch: None,
+         })
+     }
+ }
+@@ -566,6 +588,8 @@
+ /// This is because `SubPixmapMut.data` references more "data" than it actually allowed to access.
+ /// On the other hand, `PixmapMut.data` can access all it's data and it's stored linearly.
+ pub struct SubPixmapMut<'a> {
++    pub scratch: Option<&'a mut crate::WindowScratch>,
++    pub window: Option<(IntRect, i32, i32, usize)>,
+     pub data: &'a mut [u8],
+     pub size: IntSize,
+     pub real_width: usize,
+@@ -601,3 +625,192 @@
+     let row_bytes = min_row_bytes(size)?;
+     compute_data_len(size, row_bytes.get())
+ }
++
++/// Experimental compact destination. All rendering coordinates remain canonical.
++/// Only listed drawing methods are exposed: no canonical-size slice is fabricated.
++pub struct WindowPixmap<'a> {
++    inner: PixmapMut<'a>,
++}
++impl<'a> WindowPixmap<'a> {
++    /// Required live requested bytes: borrowed compact RGBA plus owned row buffers.
++    /// Does not include allocator overhead or upstream path/scan scratch.
++    pub fn required_bytes(
++        width: u32,
++        height: u32,
++        window: IntRect,
++    ) -> Result<usize, crate::WindowError> {
++        use crate::WindowError;
++        let size = IntSize::from_wh(width, height).ok_or(WindowError::InvalidGeometry)?;
++        data_len_for_size(size).ok_or(WindowError::InvalidGeometry)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        data_len_for_size(window.size())
++            .ok_or(WindowError::InvalidGeometry)?
++            .checked_add(crate::WindowScratch::byte_len(width, 4))
++            .ok_or(WindowError::InvalidGeometry)
++    }
++    /// Requires exactly window.width * window.height * 4 destination bytes.
++    pub fn new(
++        data: &'a mut [u8],
++        width: u32,
++        height: u32,
++        window: IntRect,
++        budget: crate::WindowBudget,
++    ) -> Result<Self, crate::WindowError> {
++        use crate::WindowError;
++        let size = IntSize::from_wh(width, height).ok_or(WindowError::InvalidGeometry)?;
++        data_len_for_size(size).ok_or(WindowError::InvalidGeometry)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        let len = data_len_for_size(window.size()).ok_or(WindowError::InvalidGeometry)?;
++        if data.len() != len {
++            return Err(WindowError::InvalidBacking);
++        }
++        let required = Self::required_bytes(width, height, window)?;
++        budget.check(required)?;
++        let scratch = crate::WindowScratch::new(width, 4)?;
++        Ok(Self {
++            inner: PixmapMut {
++                data,
++                size,
++                window: Some(window),
++                scratch: Some(scratch),
++            },
++        })
++    }
++    /// Draws with unmodified canonical rectangle scan conversion.
++    pub fn fill_rect(
++        &mut self,
++        rect: crate::Rect,
++        paint: &crate::Paint,
++        transform: crate::Transform,
++        mask: Option<&crate::Mask>,
++    ) {
++        self.inner.fill_rect(rect, paint, transform, mask);
++    }
++    /// Draws with unmodified canonical path and tile mutation history.
++    pub fn fill_path(
++        &mut self,
++        path: &crate::Path,
++        paint: &crate::Paint,
++        rule: crate::FillRule,
++        transform: crate::Transform,
++        mask: Option<&crate::Mask>,
++    ) {
++        self.inner.fill_path(path, paint, rule, transform, mask);
++    }
++    /// Draws a canonical source image using the existing pattern pipeline.
++    pub fn draw_pixmap(
++        &mut self,
++        x: i32,
++        y: i32,
++        source: crate::PixmapRef,
++        paint: &crate::PixmapPaint,
++        transform: crate::Transform,
++        mask: Option<&crate::Mask>,
++    ) {
++        self.inner.draw_pixmap(x, y, source, paint, transform, mask);
++    }
++}
++
++impl WindowPixmap<'_> {
++    /// Draws an existing canonical stroke, including hairlines.
++    pub fn stroke_path(
++        &mut self,
++        path: &crate::Path,
++        paint: &crate::Paint,
++        stroke: &crate::Stroke,
++        transform: crate::Transform,
++        mask: Option<&crate::Mask>,
++    ) {
++        self.inner.stroke_path(path, paint, stroke, transform, mask);
++    }
++}
++
++impl WindowPixmap<'_> {
++    /// Rejects a clip from another canonical canvas or window without drawing.
++    pub fn fill_path_masked(
++        &mut self,
++        path: &crate::Path,
++        paint: &crate::Paint,
++        rule: crate::FillRule,
++        transform: crate::Transform,
++        mask: &crate::WindowMask,
++    ) -> Result<(), crate::WindowError> {
++        if !mask.matches(self.inner.size, self.inner.window.unwrap()) {
++            return Err(crate::WindowError::ForeignMask);
++        }
++        self.inner
++            .fill_path(path, paint, rule, transform, Some(&mask.inner));
++        Ok(())
++    }
++    /// Multiplies the compact destination by the corresponding compact clip.
++    pub fn apply_window_mask(
++        &mut self,
++        mask: &crate::WindowMask,
++    ) -> Result<(), crate::WindowError> {
++        if !mask.matches(self.inner.size, self.inner.window.unwrap()) {
++            return Err(crate::WindowError::ForeignMask);
++        }
++        for (pixel, alpha) in self.inner.data.chunks_exact_mut(4).zip(mask.inner.data()) {
++            // Match apply_mask's lowp DestinationIn rounding, not premultiply_u8.
++            for channel in pixel {
++                *channel = ((u16::from(*channel) * u16::from(*alpha) + 255) >> 8) as u8;
++            }
++        }
++        Ok(())
++    }
++}
++
++impl WindowPixmap<'_> {
++    /// Rejects clips not aligned with this exact canonical canvas and window.
++    pub fn fill_rect_masked(
++        &mut self,
++        rect: crate::Rect,
++        paint: &crate::Paint,
++        transform: crate::Transform,
++        mask: &crate::WindowMask,
++    ) -> Result<(), crate::WindowError> {
++        if !mask.matches(self.inner.size, self.inner.window.unwrap()) {
++            return Err(crate::WindowError::ForeignMask);
++        }
++        self.inner
++            .fill_rect(rect, paint, transform, Some(&mask.inner));
++        Ok(())
++    }
++    /// Draws a source image under an exactly aligned compact clip.
++    pub fn draw_pixmap_masked(
++        &mut self,
++        x: i32,
++        y: i32,
++        source: crate::PixmapRef,
++        paint: &crate::PixmapPaint,
++        transform: crate::Transform,
++        mask: &crate::WindowMask,
++    ) -> Result<(), crate::WindowError> {
++        if !mask.matches(self.inner.size, self.inner.window.unwrap()) {
++            return Err(crate::WindowError::ForeignMask);
++        }
++        self.inner
++            .draw_pixmap(x, y, source, paint, transform, Some(&mask.inner));
++        Ok(())
++    }
++    /// Draws a canonical stroke under an exactly aligned compact clip.
++    pub fn stroke_path_masked(
++        &mut self,
++        path: &crate::Path,
++        paint: &crate::Paint,
++        stroke: &crate::Stroke,
++        transform: crate::Transform,
++        mask: &crate::WindowMask,
++    ) -> Result<(), crate::WindowError> {
++        if !mask.matches(self.inner.size, self.inner.window.unwrap()) {
++            return Err(crate::WindowError::ForeignMask);
++        }
++        self.inner
++            .stroke_path(path, paint, stroke, transform, Some(&mask.inner));
++        Ok(())
++    }
++}

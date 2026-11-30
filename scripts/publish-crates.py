@@ -3,14 +3,16 @@
 
   publish-crates.py wait-index NAME VERSION          poll the crates.io index for NAME VERSION
   publish-crates.py drop-v8-patch                    resolve turbo-dom-v8 from crates.io
-  publish-crates.py publish [--dry-run]              turbo-dom -> -layout -> -raster -> -browser-env
+  publish-crates.py publish [--dry-run]              turbo-dom -> -layout -> -tiny-skia -> -raster -> -browser-env
 
 `publish` is idempotent: a crate whose version is already on crates.io is skipped
 (registry versions are immutable), every other crate is published with
 `cargo publish -p NAME` (Cargo's packaged-consumer verification stays on) and the
 next crate starts only after the previous version is listed in the crates.io sparse
 index, so its verification build resolves it. turbo-dom-v8 publishes before this, from
-its generated crate, through crates/turbo-dom-v8/scripts/release.py.
+its generated crate, through the separately gated Chrome 158 release route.
+The tiny-skia derivative is independently versioned in pins.json and is published
+from its generated manifest before raster, with normal package verification.
 
 `drop-v8-patch` removes the root manifest's pre-publish `[patch.crates-io]` (the
 turbo-dom-v8 candidate branch) and re-locks only turbo-dom-v8, so turbo-dom-browser-env
@@ -28,7 +30,7 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-ORDER = ["turbo-dom", "turbo-dom-layout", "turbo-dom-raster", "turbo-dom-browser-env"]
+ORDER = ["turbo-dom", "turbo-dom-layout", "turbo-dom-tiny-skia", "turbo-dom-raster", "turbo-dom-browser-env"]
 USER_AGENT = "turbo-dom-release (https://github.com/miaskiewicz/turbo-dom)"
 
 
@@ -109,6 +111,7 @@ def drop_v8_patch(cargo="cargo"):
     if "patch" in tomllib.loads(stripped):
         raise ValueError("Cargo.toml still has a patch table")
     manifest.write_text(stripped)
+    subprocess.run([sys.executable, str(REPO / "scripts/prepare-generated.py"), "--download"], cwd=REPO, check=True)
     subprocess.run([cargo, "update", "-p", "turbo-dom-v8"], cwd=REPO, check=True)
     tree = subprocess.run([cargo, "tree", "-p", "turbo-dom-browser-env", "-i", "turbo-dom-v8", "--depth", "0"],
                           cwd=REPO, check=True, capture_output=True, text=True).stdout
@@ -118,14 +121,18 @@ def drop_v8_patch(cargo="cargo"):
 
 
 def workspace_version(name):
+    if name == "turbo-dom-tiny-skia":
+        return json.loads((REPO / "crates" / name / "pins.json").read_text())["version"]
     return tomllib.loads((REPO / "crates" / name / "Cargo.toml").read_text())["package"]["version"]
 
 
 def publish(dry_run=False, cargo="cargo"):
+    subprocess.run([sys.executable, str(REPO / "scripts/prepare-generated.py"), "--download"], cwd=REPO, check=True)
     for name in ORDER:
+        location = ["--manifest-path", str(REPO / "crates/turbo-dom-tiny-skia/crate/Cargo.toml")] if name == "turbo-dom-tiny-skia" else ["-p", name]
         version = workspace_version(name)
         if dry_run:
-            subprocess.run([cargo, "package", "-p", name, "--list", "--allow-dirty"], cwd=REPO, check=True,
+            subprocess.run([cargo, "package", *location, "--list", "--allow-dirty"], cwd=REPO, check=True,
                            stdout=subprocess.DEVNULL)
             print(f"{name} {version}: package list ok (dry run)")
             continue
@@ -133,7 +140,7 @@ def publish(dry_run=False, cargo="cargo"):
             print(f"{name} {version} is already on crates.io; skipping", flush=True)
         else:
             print(f"publishing {name} {version}", flush=True)
-            subprocess.run([cargo, "publish", "-p", name, "--allow-dirty"], cwd=REPO, check=True)
+            subprocess.run([cargo, "publish", *location, "--allow-dirty"], cwd=REPO, check=True)
         wait_index(name, version)
 
 

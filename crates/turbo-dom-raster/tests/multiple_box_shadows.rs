@@ -7,17 +7,21 @@ fn fixture() -> Value {
     serde_json::from_str(include_str!("fixtures/multiple_box_shadow_chrome159.json")).unwrap()
 }
 
-fn svg_pixels(svg: &str) -> resvg::tiny_skia::Pixmap {
-    use resvg::{tiny_skia, usvg};
+fn svg_pixels(svg: &str) -> tiny_skia::Pixmap {
+    use resvg::usvg;
     let tree = usvg::Tree::from_str(svg, &usvg::Options::default()).unwrap();
     let size = tree.size().to_int_size();
-    let mut pixels = tiny_skia::Pixmap::new(size.width(), size.height()).unwrap();
+    let mut pixels = resvg::tiny_skia::Pixmap::new(size.width(), size.height()).unwrap();
     resvg::render(
         &tree,
-        tiny_skia::Transform::identity(),
+        resvg::tiny_skia::Transform::identity(),
         &mut pixels.as_mut(),
     );
-    pixels
+    tiny_skia::Pixmap::from_vec(
+        pixels.take(),
+        tiny_skia::IntSize::from_wh(size.width(), size.height()).unwrap(),
+    )
+    .unwrap()
 }
 
 fn scene(html: &str) -> PreparedScreenshot {

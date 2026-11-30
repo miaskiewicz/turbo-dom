@@ -113,6 +113,8 @@ else
   fi
   cp -cR "$repo/crates/turbo-dom-v8/crate" "$run/source/crates/turbo-dom-v8/crate"
   python3 "$run/source/crates/turbo-dom-v8/scripts/generate_158.py" --archive "$source_archive" --output "$run/source/crates/turbo-dom-v8/crate" --check > "$run/generator-check.log"
+  cp -cR "$repo/crates/turbo-dom-tiny-skia/crate" "$run/source/crates/turbo-dom-tiny-skia/crate"
+  python3 "$run/source/crates/turbo-dom-tiny-skia/scripts/generate.py" --output "$run/source/crates/turbo-dom-tiny-skia/crate" --check > "$run/tiny-skia-generator-check.log"
   source_manifest "$run/source" > "$run/source-manifest.json"
   shasum -a 256 "$run/candidate.patch" "$source_archive" > "$run/source-inputs.sha256"
   cp -cR "$tools/browser-env-target" "$run/target"

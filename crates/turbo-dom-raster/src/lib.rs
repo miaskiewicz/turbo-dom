@@ -43,6 +43,7 @@ mod paint_canvas_gpu;
 mod paint_png;
 mod paint_svg;
 mod prepared;
+mod raster_target;
 mod scene;
 mod scene_work;
 mod selection;
@@ -63,6 +64,16 @@ mod shadow_layers;
 #[cfg(test)]
 mod stacking_tests;
 pub use prepared::PreparedScreenshot;
+/// Operation-local requested heap and culling counters for canonical region painting.
+pub use raster_target::WindowAllocations as RegionPaintStats;
+
+/// Region pixels, operation-local paint work and requested heap payload.
+pub struct PaintedRegion {
+    pub region: ScreenshotRegion,
+    pub work: SceneWorkStats,
+    pub allocations: RegionPaintStats,
+}
+
 mod rrect;
 mod style_extract;
 mod tile_cell;
