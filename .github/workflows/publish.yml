@@ -25,7 +25,6 @@ concurrency:
 
 env:
   RUST_TOOLCHAIN: 1.98.0
-  RUSTY_V8_VERSION: 150.4.0
   CARGO_TERM_COLOR: always
   TZ: UTC
 
@@ -47,7 +46,10 @@ jobs:
         run: python scripts/check-versions.py --tag "${{ github.ref_name }}"
       - name: Require a verified 158 release SDK and packaging route
         run: |
-          echo 'Chrome 158 uses a patched native SDK. The crates release job still packages the historical 150 fork and must be migrated and validated before a release tag.' >&2
+          # Source-only #480 draft: reviewed SDK delivery is not configured.
+          # This prints all missing target/variant pins and bundle paths. No URL fallback.
+          python crates/turbo-dom-v8/scripts/release_158.py preflight --sdk-root "$RUNNER_TEMP/reviewed-v8-158-sdk"
+          echo '158 publication remains disabled until portable SDK delivery and all extracted-package target gates are reviewed.' >&2
           exit 1
       - name: The retired dual selector-engine gate is not in the tagged tree
         run: sh scripts/check-no-selector-dual.sh
@@ -68,21 +70,15 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - name: Guard — the retired dual selector-engine gate is not in the published tree
         run: sh scripts/check-no-selector-dual.sh
-      - name: Prebuilt rusty_v8 archive (packaged-consumer verification builds link V8)
+      - name: Chrome 158 publication route is not yet activated
         run: |
-          mkdir -p "$RUNNER_TEMP/rusty_v8"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rusty_v8/v8.a.gz" \
-            "https://github.com/denoland/rusty_v8/releases/download/v${RUSTY_V8_VERSION}/librusty_v8_release_x86_64-unknown-linux-gnu.a.gz"
-          gunzip -f "$RUNNER_TEMP/rusty_v8/v8.a.gz"
-          echo "RUSTY_V8_ARCHIVE=$RUNNER_TEMP/rusty_v8/v8.a" >> "$GITHUB_ENV"
-      - name: Generate turbo-dom-v8 from the pinned inputs
-        run: python crates/turbo-dom-v8/scripts/generate.py --download --write
-      - name: Publish turbo-dom-v8 (release.py; verifies an already-published 150.4.0 instead)
-        run: python crates/turbo-dom-v8/scripts/release.py --out "$RUNNER_TEMP/turbo-dom-v8-release" --publish
-      - name: Wait for turbo-dom-v8 in the crates.io index
-        run: python scripts/publish-crates.py wait-index turbo-dom-v8 "$(python -c 'import json; print(json.load(open("crates/turbo-dom-v8/pins.json"))["version"])')"
-      - name: Resolve turbo-dom-v8 from crates.io (drop the pre-publish candidate [patch])
-        run: python scripts/publish-crates.py drop-v8-patch
+          # Never call historical generate.py/release.py for a 158 release.
+          # release_158.py provides matrix preflight, actual package verification
+          # and read-only registry identity comparison. SDK delivery, per-target
+          # verification aggregation and upload authorization remain release blockers.
+          python crates/turbo-dom-v8/scripts/release_158.py preflight --sdk-root "$RUNNER_TEMP/reviewed-v8-158-sdk"
+          echo '158 registry upload and downstream patch removal are disabled pending reviewed release integration.' >&2
+          exit 1
       - name: Publish turbo-dom -> turbo-dom-layout -> turbo-dom-raster -> turbo-dom-browser-env
         run: python scripts/publish-crates.py publish
 

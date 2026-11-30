@@ -1,5 +1,42 @@
 # Publishing turbo-dom
 
+## Chrome 158 publisher source draft (#480)
+
+The tag workflow remains blocked. Its 158 branch no longer downloads the stock
+150 archive or invokes the historical 150 generator/publisher. Historical
+`release.py` and its tests are preserved for the historical distribution.
+
+`crates/turbo-dom-v8/scripts/release_158.py` is an additive preparation route:
+
+- `preflight --sdk-root DIR` requires all four maintained native targets, each in
+  `default` and `simdutf` variants, under `DIR/<target>/<variant>/`. Every bundle
+  must pass `sdk_bundle_158.py` against reviewed source, patch, generated-tree,
+  runtime, archive and binding pins. Missing pins/files produce structured
+  `SDK_MATRIX_INCOMPLETE` failures with every affected pair and path. There is no
+  upstream download fallback or fabricated artifact URL.
+- `prepare --sdk-root DIR --out NEW_DIR --archive PINNED_SOURCE --target TARGET
+  --variant VARIANT` first verifies the entire matrix, then uses `package_158.py`
+  to regenerate/compare source and run actual Cargo extracted-package verification
+  for the selected target. It never uses `--no-verify`; this is one target's
+  compile receipt, not SDK runtime or all-platform acceptance.
+- `registry-check --candidate FILE.crate` is an explicit read-only network check.
+  Only the registry version API's 404 means absent. Existing versions must match
+  all extracted bytes except Cargo-generated `Cargo.lock` and
+  `.cargo_vcs_info.json`; manifest, license, binding, build script and all reviewed
+  source remain compared. Denied downloads and differing bytes are fatal.
+
+The script deliberately has no `--publish` option. Before enabling publication,
+reviewed portable SDK delivery must exist for the full matrix; actual package
+verification receipts must be collected on each target/variant and checked
+against the exact same candidate distribution; SDK/runtime/platform gates and
+registry policy must pass. The final upload path must retain version-tag checks,
+existing-version byte comparison, actual Cargo verification and post-upload
+registry comparison before downstream patch removal. Neither preflight success
+nor preparation authorizes upload. No URL, target proof, publication or release
+acceptance is asserted by this source draft.
+
+## Historical release procedure
+
 The Chrome 158 candidate currently fails closed in the tag workflow preflight.
 The historical 150 fork publisher below is preserved and must not package the
 158 source. The additive offline [158 SDK/package preparation](crates/turbo-dom-v8/PACKAGING-158.md)
