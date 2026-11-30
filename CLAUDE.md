@@ -80,11 +80,14 @@ or a coverage exclusion. Its
 crate publishes from `publish.yml` on a `v*` tag (after turbo-dom-v8, before turbo-dom-layout). See
 `RUST_PORT_PLAN.md`.
 
-**`crates/turbo-dom-v8` is generated, not vendored.** turbo-dom's rusty_v8 150.4 fork (interceptor
-ShouldThrowOnError + isolate weak-teardown fixes, `v8::FORK_SHOULD_THROW_FIX`) is kept as pins +
-patches + `scripts/generate.py`; the crate is written to the gitignored `crates/turbo-dom-v8/crate/`
-and built standalone (the root workspace excludes it, so the base gates never need V8). See
-[crates/turbo-dom-v8/README.md](crates/turbo-dom-v8/README.md) for generate/check/test/release.
+**`crates/turbo-dom-v8` is generated, not vendored.** The v0.8.8 development graph
+uses the Chrome 158 / V8 15.8.62.31 fork, maintained as `pins-158.json`, licensed
+inputs, reviewed patches and `scripts/generate_158.py`. Generated crate source goes
+under the gitignored `crates/turbo-dom-v8/crate/`; native execution requires its
+matching hash-verified SDK and bindings. Clean base Cargo resolution needs the
+generated manifest, but does not build or select a native SDK. Historical 150
+inputs remain separately reproducible. See
+[crates/turbo-dom-v8/README.md](crates/turbo-dom-v8/README.md) for the contract.
 Generator tests: `python3 -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_*.py'`.
 
 **`crates/turbo-dom-rav1d` is generated the same way.** It is rav1d 1.1.0, plus upstream's

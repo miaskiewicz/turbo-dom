@@ -23,14 +23,18 @@ and the publish order.
 
 ## Packages
 
-The DOM packages share version 0.8.7. Before registry publication, local
-consumers use `[patch.crates-io]` overrides for a verified release-branch
-revision. After publication, consumers can resolve 0.8.7 from the registry. The independently versioned V8 fork remains published at 150.4.2
-and uses the official V8 150.4.0 archive; the AVIF decoder fork `turbo-dom-rav1d`
-remains 1.1.0. The isolated canonical-window integration uses the unpublished,
-independently pinned `turbo-dom-tiny-skia` 0.11.4 derivative for raster only; stock
-resvg retains upstream tiny-skia. Its [source and package checks](crates/turbo-dom-tiny-skia/README.md)
-do not imply publication or release acceptance.
+The table lists the published 0.8.7 product family and independently versioned
+V8 150.4.2 fork (from the official V8 150.4.0 archive). The **v0.8.8 development
+graph** keeps product manifests at 0.8.7 until release preparation, but uses the
+generated Chrome 158 / V8 15.8.62.31 candidate with matching verified SDK/bindings.
+See the [development graph](docs/CONSOLIDATION.md) before using local overrides;
+this is not a registry availability claim. The AVIF decoder fork
+`turbo-dom-rav1d` remains 1.1.0.
+
+The development raster implementation also uses the unpublished, independently
+pinned `turbo-dom-tiny-skia` 0.11.4 derivative; stock resvg retains upstream
+tiny-skia. Its [source and package checks](crates/turbo-dom-tiny-skia/README.md)
+and scoped codec CI do not imply publication or full release acceptance.
 
 | package | registry | version | what it is | used by |
 |---|---|---|---|---|
