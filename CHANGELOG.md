@@ -9,6 +9,13 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Reuse exact encodings of 32 common CSS wire field names while preserving all
+  fresh descriptor, value, cycle and error checks; unfamiliar names retain the
+  generic encoder. Seven packed Vitest ABBA blocks measured 0.37% lower wall time
+  (six wins), with whole-suite CPU effectively flat. JavaScript remains the default;
+  this does not establish backend parity. See the
+  [measurement receipt](docs/benchmarks/css-key-encoding-2026-11-30.json).
+
 - Restart stateful selector preparation when document ownership, tree, live state
   or private volatile state changes during an attempt. Discard partial projections,
   preserve selector conversion/error ordering and retain the bounded retry budget.

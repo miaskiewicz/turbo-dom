@@ -1,8 +1,8 @@
 # v0.8.8 release notes (unreleased)
 
-This summary describes integrated `release/0.8.8` changes through runtime commit
-`9e34ed0819de2be32b85edd8b9366b7c65c81c03`. It is not a publication or full-matrix
-acceptance receipt. Package manifests remain at 0.8.7 pending release preparation.
+This summary describes integrated changes on `release/0.8.8`. Linked measurement
+receipts identify their exact source and acceptance scope. This is not a
+publication or full-matrix acceptance receipt. Package manifests remain at 0.8.7 pending release preparation.
 The [changelog](../CHANGELOG.md#unreleased--v088) contains the detailed changes;
 [PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
 
@@ -20,6 +20,11 @@ in the [request](native-css-request-protocol.md) and
 prefix reuse reduced native replay CPU by 10.38% and packed Vitest wall time by
 0.99% against its matched preceding implementation. These are incremental results,
 not JavaScript parity. See the [receipt](benchmarks/css-style-prefix-reuse-2026-11-29.json).
+A later independent field-name encoding change measured 0.37% lower packed wall
+time across seven ABBA blocks (six wins), with whole-suite CPU effectively flat.
+All fresh validation remains; unknown names use the generic path. This is not a
+new JavaScript-parity result. See its [receipt](benchmarks/css-key-encoding-2026-11-30.json).
+
 The [README](../README.md#experimental-css-backend-selection-v088-development)
 retains same-package comparisons and their workload and timing qualifications.
 

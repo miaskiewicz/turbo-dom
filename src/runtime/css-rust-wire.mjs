@@ -3,6 +3,41 @@
 const parse = JSON.parse;
 const stringify = JSON.stringify;
 const scalarString = String;
+// Exact encodings of common ABI field names; unfamiliar names keep generic encoding.
+const quotedCssFields = {__proto__:null,
+"treeScope":"\"treeScope\"",
+"selectorId":"\"selectorId\"",
+"itemId":"\"itemId\"",
+"rootId":"\"rootId\"",
+"domainId":"\"domainId\"",
+"matches":"\"matches\"",
+"value":"\"value\"",
+"abiVersion":"\"abiVersion\"",
+"limits":"\"limits\"",
+"status":"\"status\"",
+"id":"\"id\"",
+"maxNesting":"\"maxNesting\"",
+"maxOutputUnits":"\"maxOutputUnits\"",
+"maxTotalUnits":"\"maxTotalUnits\"",
+"computation":"\"computation\"",
+"scopeDepth":"\"scopeDepth\"",
+"implicitScopeRoot":"\"implicitScopeRoot\"",
+"pseudo":"\"pseudo\"",
+"inputUnits":"\"inputUnits\"",
+"targets":"\"targets\"",
+"kind":"\"kind\"",
+"unitBases":"\"unitBases\"",
+"retainedUnits":"\"retainedUnits\"",
+"width":"\"width\"",
+"height":"\"height\"",
+"viewport":"\"viewport\"",
+"subjectId":"\"subjectId\"",
+"parentId":"\"parentId\"",
+"path":"\"path\"",
+"inline":"\"inline\"",
+"hostOf":"\"hostOf\"",
+"assignedSlot":"\"assignedSlot\""
+};
 // Snapshot every own descriptor, including symbols, before recursing. A Proxy
 // may delete a key or change another value while its descriptors are read.
 const ownKeys = Reflect.ownKeys;
@@ -83,7 +118,7 @@ function recordData(properties, active, memo) {
   const property = properties[name];
   if (!property.enumerable) continue;
   const encoded = field(property, active, memo);
-  result += separator + stringify(name) + ':' + encoded;
+  result += separator + (quotedCssFields[name] ?? stringify(name)) + ':' + encoded;
   separator = ',';
  }
  return result + '}';

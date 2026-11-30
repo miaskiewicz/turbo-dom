@@ -1,0 +1,471 @@
+{
+  "recordedAt": "2026-11-30",
+  "baseCommit": "a3224e120cdfe27e20661392c635713e094cb512",
+  "candidate": "fixed encodings of32common JSON ABI field names",
+  "defaultCssBackend": "js",
+  "nativeRebuiltForComparison": true,
+  "nativeBuild": [
+    {
+      "label": "css",
+      "features": "napi-bind,css-backend",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-j1",
+        "-p",
+        "turbo-dom-parser",
+        "--no-default-features",
+        "--features",
+        "napi-bind,css-backend"
+      ],
+      "seconds": 147.25044091697782,
+      "sha256": "284daef9b16dc4d6c5c85f181b34bad472076a40db8f3e3bd658021ca840cd7e"
+    },
+    {
+      "label": "parser",
+      "features": "napi-bind",
+      "command": [
+        "cargo",
+        "build",
+        "--release",
+        "--locked",
+        "--offline",
+        "-j1",
+        "-p",
+        "turbo-dom-parser",
+        "--no-default-features",
+        "--features",
+        "napi-bind"
+      ],
+      "seconds": 7.114920457999688,
+      "sha256": "95f948df6d45837f3c09b040542f282b67940f43f03291138d30cc5a93d0d76a"
+    }
+  ],
+  "sourceSHA256": {
+    "src/runtime/css-rust-wire.mjs": "d0d2ce65a0b8cb62eff295239bf818fdefc13316fd9cd057cc1091b70eda0d0b",
+    "test/css-wire-key-quotes.test.mjs": "cf96f642f4f33c089ca6c722583b311b174a38a4401f28cd5606c7465eac3881"
+  },
+  "scope": "Independent candidate vs unchanged Rust CSS wire mode; original capture guard, same native artifact, fixtures, parser and public protocol defaults. No numeric-array or shared-guard combination.",
+  "mechanism": "Only immutable field-name encodings are prequoted; unknown names use original stringify. Every fresh own-descriptor, value, cycle, symbol and error check remains. No DOM cache or invalidation permission is reused.",
+  "correctness": {
+    "testsPassed": 1275,
+    "testsFailed": 0,
+    "coverage": {
+      "lines": 100,
+      "functions": 100,
+      "branches": 97.31,
+      "floors": {
+        "lines": 100,
+        "functions": 100,
+        "branches": 97.3
+      }
+    },
+    "conformance": "pass",
+    "complexity": "pinned oxlint1.87.0 configured CC<=9 pass"
+  },
+  "packed": {
+    "protocol": {
+      "order": [
+        "baseline",
+        "candidate",
+        "candidate",
+        "baseline"
+      ],
+      "blocksPerCandidate": 7,
+      "warmup": "both arms once before each seven-block screen",
+      "candidates": [
+        "key-quotes"
+      ],
+      "acceptance": "screen only, fresh correctness and full coverage required before promotion; no timing-based exclusions",
+      "guard": "sampled compute-name50%/VM150%, same classifier as prior ABBA harness; desktop background qualified",
+      "source": "a3224e12",
+      "cache": false,
+      "configLoader": "native",
+      "maxWorkers": 1,
+      "fixtures": 29
+    },
+    "blocks": 7,
+    "measuredInvocations": 28,
+    "testsPerInvocation": 29,
+    "summary": {
+      "key-quotes": {
+        "wallMs": {
+          "medianDeltaPct": -0.36700395564110977,
+          "deltas": [
+            -2.553772804685839,
+            -0.36700395564110977,
+            -1.80495261424497,
+            0.018071950013553995,
+            -0.15620863291118114,
+            -0.8062888142765012,
+            -0.03230511049241436
+          ],
+          "wins": 6
+        },
+        "cpuMs": {
+          "medianDeltaPct": -0.20745864451174878,
+          "deltas": [
+            -2.0562674513070034,
+            -0.20745864451174878,
+            -1.68822352945871,
+            0.2676073013736957,
+            0.09345652060586129,
+            -0.8756014920832111,
+            0.059850196961552804
+          ],
+          "wins": 4
+        },
+        "callbackMs": {
+          "medianDeltaPct": -1.0111767050723253,
+          "deltas": [
+            -7.086636094879806,
+            -1.2017453962112068,
+            -0.9219959312448567,
+            -0.38314000593342445,
+            -0.41897100162061607,
+            -1.1637738471794723,
+            -1.0111767050723253
+          ],
+          "wins": 7
+        }
+      }
+    },
+    "rows": [
+      {
+        "wallMs": 1606.0608749976382,
+        "cpuMs": 1865.627,
+        "callbackMs": 318.77349699999996,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 0,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1558.7836669874378,
+        "cpuMs": 1820.4199999999998,
+        "callbackMs": 276.133082,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 0,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1515.7341670128517,
+        "cpuMs": 1766.255,
+        "callbackMs": 262.748127,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 0,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1549.0308330045082,
+        "cpuMs": 1796.348,
+        "callbackMs": 261.20895800000005,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 0,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1509.962915966753,
+        "cpuMs": 1754.109,
+        "callbackMs": 263.08149799999995,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 1,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1502.3760000476614,
+        "cpuMs": 1749.257,
+        "callbackMs": 260.2784170000001,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 1,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1487.814416992478,
+        "cpuMs": 1729.988,
+        "callbackMs": 257.00804200000005,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 1,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1491.24204198597,
+        "cpuMs": 1732.369,
+        "callbackMs": 260.49704199999996,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 1,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1494.8703330010176,
+        "cpuMs": 1732.69,
+        "callbackMs": 262.047873,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 2,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1475.9807090158574,
+        "cpuMs": 1719.864,
+        "callbackMs": 259.5496660000001,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 2,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1487.012457975652,
+        "cpuMs": 1729.9099999999999,
+        "callbackMs": 259.484247,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 2,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1522.5864999811165,
+        "cpuMs": 1776.3239999999998,
+        "callbackMs": 261.81604400000003,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 2,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1495.8955830079503,
+        "cpuMs": 1731.8629999999998,
+        "callbackMs": 262.073999,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 3,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1494.953458022792,
+        "cpuMs": 1735.5649999999998,
+        "callbackMs": 260.845039,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 3,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1492.4917920143344,
+        "cpuMs": 1736.612,
+        "callbackMs": 261.302624,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 3,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1491.0098749678582,
+        "cpuMs": 1731.0469999999998,
+        "callbackMs": 262.081915,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 3,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1474.5470840134658,
+        "cpuMs": 1711.985,
+        "callbackMs": 261.0708789999999,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 4,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1468.9710829989053,
+        "cpuMs": 1706.376,
+        "callbackMs": 258.84921,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 4,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1466.5490000043064,
+        "cpuMs": 1711.237,
+        "callbackMs": 258.03491900000006,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 4,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1465.5657089897431,
+        "cpuMs": 1702.437,
+        "callbackMs": 257.98795599999994,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 4,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1499.6379579533823,
+        "cpuMs": 1739.255,
+        "callbackMs": 260.96371200000004,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 5,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1479.6254580141976,
+        "cpuMs": 1719.6470000000002,
+        "callbackMs": 262.25525000000005,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 5,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1485.6827920302749,
+        "cpuMs": 1724.003,
+        "callbackMs": 259.751372,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 5,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1489.7735829581507,
+        "cpuMs": 1734.814,
+        "callbackMs": 267.18941799999993,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 5,
+        "slot": 3,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1481.1128749861382,
+        "cpuMs": 1720.287,
+        "callbackMs": 257.235295,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 6,
+        "slot": 0,
+        "label": "baseline"
+      },
+      {
+        "wallMs": 1514.1250420128927,
+        "cpuMs": 1755.4479999999999,
+        "callbackMs": 264.9516719999999,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 6,
+        "slot": 1,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1494.6152920019813,
+        "cpuMs": 1738.694,
+        "callbackMs": 259.99662400000005,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 6,
+        "slot": 2,
+        "label": "key-quotes"
+      },
+      {
+        "wallMs": 1528.5997500177473,
+        "cpuMs": 1771.765,
+        "callbackMs": 273.0753790000001,
+        "pass": 29,
+        "candidate": "key-quotes",
+        "block": 6,
+        "slot": 3,
+        "label": "baseline"
+      }
+    ],
+    "packageAndDependencyIdentityBeforeAfter": true,
+    "samePackageDifferentFile": "src/runtime/css-rust-wire.mjs",
+    "fixtureCount": 7
+  },
+  "supportingDiagnostic": {
+    "source": "a3224e12",
+    "privateConstantNames": [
+      "treeScope",
+      "selectorId",
+      "itemId",
+      "rootId",
+      "domainId",
+      "matches",
+      "value",
+      "abiVersion",
+      "limits",
+      "status",
+      "id",
+      "maxNesting",
+      "maxOutputUnits",
+      "maxTotalUnits",
+      "computation",
+      "scopeDepth",
+      "implicitScopeRoot",
+      "pseudo",
+      "inputUnits",
+      "targets",
+      "kind",
+      "unitBases",
+      "retainedUnits",
+      "width",
+      "height",
+      "viewport",
+      "subjectId",
+      "parentId",
+      "path",
+      "inline",
+      "hostOf",
+      "assignedSlot"
+    ],
+    "instrumentedEncodes": 38948,
+    "coveredEncodes": 29792,
+    "status": "source-only hypothesis; no performance or full-gate acceptance",
+    "retention": "fixed32constantkey encodings; no mutable DOM cache or invalidation change"
+  },
+  "interpretation": "Small repeatable wall-time gain:0.37% matched-block median,6/7wins. Whole-suite CPU effectively flat(-0.21%,4/7wins). No isolated encoder CPU/allocation claim.",
+  "limitations": [
+    "Sampled compute-process guard does not establish continuous machine isolation; desktop background remains.",
+    "Warm both arms once, then seven continuous ABBA blocks; do not combine ratios with other protocol windows.",
+    "No fresh candidate-versus-JavaScript acceptance measurement: this does not establish a reduced~7.5%JS gap or the5%target.",
+    "No backend-default switch, PR, tag or publication."
+  ],
+  "localEvidence": "/private/tmp/css-parity-20261130/key-screen"
+}
