@@ -1,0 +1,5180 @@
+{
+  "schema": 1,
+  "capturedAtUtc": "2026-11-30T07:31:32.542Z",
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "playwrightVersion": "1.61.0",
+  "metadataUrl": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "metadata": {
+    "timestamp": "2026-11-29T22:11:36.422Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8192.0",
+        "revision": "1757210"
+      }
+    }
+  },
+  "metadataSha256": "6dcabf2dfb5cffb20d7aef75019a24ce07e15bab2e2150b0ec781559ed2b04f6",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "sources": {
+    "probe.js": "f3ecb81627a6e536c84fbb73bc179217ce94f459086e6c1df1a599df1e6b1707",
+    "cases.json": "3782c7c1a8dfb63a83d4d9b7eacd44b00e1a4b7ff60b48f472fc658f4cdb2ce7",
+    "collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  },
+  "result": {
+    "cases": {
+      "removeChild/remove": {
+        "name": "removeChild/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "removeChild/reparent": {
+        "name": "removeChild/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "removeChild/adopt": {
+        "name": "removeChild/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/remove": {
+        "name": "appendChild/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/reparent": {
+        "name": "appendChild/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/adopt": {
+        "name": "appendChild/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/cycle": {
+        "name": "appendChild/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'appendChild' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/reference": {
+        "name": "appendChild/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/destination-adopt": {
+        "name": "appendChild/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/remove": {
+        "name": "insertBefore/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/reparent": {
+        "name": "insertBefore/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/adopt": {
+        "name": "insertBefore/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/cycle": {
+        "name": "insertBefore/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/reference": {
+        "name": "insertBefore/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/destination-adopt": {
+        "name": "insertBefore/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "reference"
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/remove": {
+        "name": "replaceChild/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/reparent": {
+        "name": "replaceChild/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/adopt": {
+        "name": "replaceChild/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/cycle": {
+        "name": "replaceChild/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/reference": {
+        "name": "replaceChild/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/destination-adopt": {
+        "name": "replaceChild/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/remove": {
+        "name": "append/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/reparent": {
+        "name": "append/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/adopt": {
+        "name": "append/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/cycle": {
+        "name": "append/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'append' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/reference": {
+        "name": "append/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/destination-adopt": {
+        "name": "append/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/remove": {
+        "name": "replaceChildren/remove",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/reparent": {
+        "name": "replaceChildren/reparent",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/adopt": {
+        "name": "replaceChildren/adopt",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/cycle": {
+        "name": "replaceChildren/cycle",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/reference": {
+        "name": "replaceChildren/reference",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-adopt": {
+        "name": "replaceChildren/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/remove": {
+        "name": "appendPair/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/reparent": {
+        "name": "appendPair/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/adopt": {
+        "name": "appendPair/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/cycle": {
+        "name": "appendPair/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'append' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/reference": {
+        "name": "appendPair/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/destination-adopt": {
+        "name": "appendPair/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/remove": {
+        "name": "replaceChildrenPair/remove",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/reparent": {
+        "name": "replaceChildrenPair/reparent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "third",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/adopt": {
+        "name": "replaceChildrenPair/adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/cycle": {
+        "name": "replaceChildrenPair/cycle",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "records": [
+          {
+            "target": "target",
+            "added": [
+              "right"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/reference": {
+        "name": "replaceChildrenPair/reference",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/destination-adopt": {
+        "name": "replaceChildrenPair/destination-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/noop": {
+        "name": "appendChild/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/same-parent": {
+        "name": "appendChild/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/old-adopt": {
+        "name": "appendChild/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/noop": {
+        "name": "insertBefore/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "reference"
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/same-parent": {
+        "name": "insertBefore/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "reference"
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/old-adopt": {
+        "name": "insertBefore/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/noop": {
+        "name": "replaceChild/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/same-parent": {
+        "name": "replaceChild/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/old-adopt": {
+        "name": "replaceChild/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/noop": {
+        "name": "append/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/same-parent": {
+        "name": "append/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/old-adopt": {
+        "name": "append/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/noop": {
+        "name": "appendPair/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/same-parent": {
+        "name": "appendPair/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/old-adopt": {
+        "name": "appendPair/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/noop": {
+        "name": "replaceChildren/noop",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/same-parent": {
+        "name": "replaceChildren/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference",
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/old-adopt": {
+        "name": "replaceChildren/old-adopt",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/noop": {
+        "name": "replaceChildrenPair/noop",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/same-parent": {
+        "name": "replaceChildrenPair/same-parent",
+        "duringBlur": [
+          {
+            "right": [
+              "reference",
+              "target"
+            ],
+            "left": [],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/old-adopt": {
+        "name": "replaceChildrenPair/old-adopt",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/destination-add": {
+        "name": "appendChild/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "extra",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "extra",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/old-reinsert": {
+        "name": "appendChild/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/destination-add": {
+        "name": "insertBefore/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference",
+          "extra"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "reference"
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/old-reinsert": {
+        "name": "insertBefore/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "reference"
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/destination-add": {
+        "name": "replaceChild/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "extra",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": "extra"
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "extra",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/old-reinsert": {
+        "name": "replaceChild/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/destination-add": {
+        "name": "append/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "extra",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "extra",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "append/old-reinsert": {
+        "name": "append/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/destination-add": {
+        "name": "appendPair/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "extra",
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": "extra",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "appendPair/old-reinsert": {
+        "name": "appendPair/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-add": {
+        "name": "replaceChildren/destination-add",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "extra",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "extra",
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/old-reinsert": {
+        "name": "replaceChildren/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference",
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/destination-add": {
+        "name": "replaceChildrenPair/destination-add",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [],
+            "previous": "reference",
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [
+              "reference",
+              "extra"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildrenPair/old-reinsert": {
+        "name": "replaceChildrenPair/old-reinsert",
+        "duringBlur": [
+          {
+            "right": [
+              "reference"
+            ],
+            "left": [
+              "target"
+            ],
+            "referenceParent": "right"
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "#text"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "reference"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target",
+              "#text"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/observer-disconnect": {
+        "name": "replaceChildren/observer-disconnect",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/observer-take": {
+        "name": "replaceChildren/observer-take",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": [],
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/observer-register": {
+        "name": "replaceChildren/observer-register",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-remove-added": {
+        "name": "replaceChildren/destination-remove-added",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "extra"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-nonadjacent": {
+        "name": "replaceChildren/destination-nonadjacent",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "first",
+          "extra",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "right",
+            "added": [
+              "extra"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "first"
+            ],
+            "removed": [],
+            "previous": null,
+            "next": "extra"
+          },
+          {
+            "target": "right",
+            "added": [
+              "target"
+            ],
+            "removed": [],
+            "previous": "extra",
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-adjacent": {
+        "name": "replaceChildren/destination-adjacent",
+        "duringBlur": [
+          {
+            "right": [],
+            "left": [
+              "target"
+            ],
+            "referenceParent": null
+          }
+        ],
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "extra",
+          "last",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "records": [
+          {
+            "target": "left",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "right",
+            "added": [
+              "extra",
+              "last",
+              "target"
+            ],
+            "removed": [
+              "reference"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "lateRecords": [],
+        "duringRecords": null,
+        "recovery": true,
+        "residue": true
+      }
+    }
+  }
+}

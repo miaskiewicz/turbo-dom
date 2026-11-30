@@ -6,8 +6,13 @@ use turbo_dom_parser::rtdom::mutations::{MutationEvent, MutationRecord};
 #[derive(Default)]
 struct Registry {
     observers: RefCell<Vec<v8::Weak<v8::Object>>>,
+    child_lists: RefCell<Vec<Rc<RefCell<child_lists::Accumulator>>>>,
     notification: RefCell<Option<v8::Weak<v8::Function>>>,
 }
+
+#[path = "mutation_child_lists.rs"]
+mod child_lists;
+pub(super) use child_lists::{begin as begin_child_list, ChildListScope};
 
 thread_local! {
     static ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -73,6 +78,28 @@ pub(super) fn quiet<R>(
         return operation(scope);
     }
     flush(scope);
+    quiet_without_flush(scope, operation)
+}
+
+// A trusted consumer run by flush may adopt the destination. Resolve its owner
+// after that callback, before selecting the suppression state or native handles.
+pub(super) fn quiet_for_node<R>(
+    scope: &mut v8::PinScope,
+    parent: v8::Local<v8::Object>,
+    operation: impl FnOnce(&mut v8::PinScope) -> R,
+) -> R {
+    flush(scope);
+    let _owner = DomScope::for_object(scope, parent);
+    quiet_without_flush(scope, operation)
+}
+
+fn quiet_without_flush<R>(
+    scope: &mut v8::PinScope,
+    operation: impl FnOnce(&mut v8::PinScope) -> R,
+) -> R {
+    if !recording() {
+        return operation(scope);
+    }
     let id = DOM_ID.with(std::cell::Cell::get);
     SUPPRESSED.with(|depths| *depths.borrow_mut().entry(id).or_default() += 1);
     let _guard = Suppression(id);
@@ -87,9 +114,163 @@ pub(super) fn child_list(
     previous_sibling: Option<Handle>,
     next_sibling: Option<Handle>,
 ) {
-    if !recording() || added.is_empty() && removed.is_empty() {
+    let _ = child_list_mode(
+        scope,
+        parent,
+        added,
+        removed,
+        (previous_sibling, next_sibling),
+        true,
+        true,
+    );
+}
+
+pub(super) fn inserted_after_staged(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    added: Vec<Handle>,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) {
+    let _ = child_list_mode(
+        scope,
+        parent,
+        added,
+        Vec::new(),
+        (previous, next),
+        false,
+        true,
+    );
+}
+
+pub(super) fn consume_staged<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    added: &[v8::Global<v8::Object>],
+    removed: &[v8::Global<v8::Object>],
+    previous: Option<&v8::Global<v8::Object>>,
+    next: Option<&v8::Global<v8::Object>>,
+) {
+    let Some(consumer) = consumer(scope) else {
+        return;
+    };
+    if added.is_empty() && removed.is_empty() {
         return;
     }
+    let mut ancestors = Vec::new();
+    let mut current = Some(parent);
+    with_tree(|tree| {
+        while let Some(node) = current {
+            ancestors.push(node);
+            current = tree.parent(node);
+        }
+    });
+    let owner = DOM_ID.with(|id| id.get());
+    let handles = added
+        .iter()
+        .filter_map(|node| {
+            let node = v8::Local::new(scope, node);
+            (dom_id_of(scope, node) == owner)
+                .then(|| handle_of(scope, node))
+                .flatten()
+        })
+        .collect();
+    let event = MutationEvent {
+        record: MutationRecord::ChildList {
+            target: parent,
+            added: handles,
+            removed: Vec::new(),
+        },
+        inclusive_ancestors: ancestors,
+        previous_sibling: None,
+        next_sibling: None,
+        attribute_namespace: None,
+    };
+    let event = payload(scope, &event);
+    for (name, objects) in [("added", added), ("removed", removed)] {
+        let values = objects
+            .iter()
+            .map(|node| v8::Local::new(scope, node).into())
+            .collect::<Vec<_>>();
+        let values = v8::Array::new_with_elements(scope, &values);
+        set_prop(scope, event, name, values.into());
+        set_prop(
+            scope,
+            event,
+            if name == "added" {
+                "addedNodes"
+            } else {
+                "removedNodes"
+            },
+            values.into(),
+        );
+    }
+    for (name, node) in [("previousSibling", previous), ("nextSibling", next)] {
+        let value = node
+            .map(|node| v8::Local::new(scope, node).into())
+            .unwrap_or_else(|| v8::null(scope).into());
+        set_prop(scope, event, name, value);
+    }
+    consume(scope, consumer, event);
+}
+
+pub(super) fn staged_child_list<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    removed: Handle,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    child_list_mode(
+        scope,
+        parent,
+        Vec::new(),
+        vec![removed],
+        (previous, next),
+        false,
+        true,
+    )
+}
+
+/// Physical effects after RemoveChildren already announced its original snapshot.
+pub(super) fn removed_after_will_remove<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    removed: Handle,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    child_list_mode(
+        scope,
+        parent,
+        Vec::new(),
+        vec![removed],
+        (previous, next),
+        false,
+        false,
+    )
+}
+
+/// Blink's WillRemoveChildren observes the original children before focus events,
+/// independently of the physical removals that remain possible afterward.
+pub(super) fn will_remove_child(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    removed: Handle,
+    previous: Option<Handle>,
+    next: Option<Handle>,
+) {
+    let event = child_list_event(parent, Vec::new(), vec![removed], (previous, next));
+    let event = payload(scope, &event);
+    child_lists::route(scope, event);
+}
+
+fn child_list_event(
+    parent: Handle,
+    added: Vec<Handle>,
+    removed: Vec<Handle>,
+    siblings: (Option<Handle>, Option<Handle>),
+) -> MutationEvent {
     let ancestors = with_tree(|tree| {
         let mut ancestors = Vec::new();
         let mut node = Some(parent);
@@ -100,17 +281,32 @@ pub(super) fn child_list(
         ancestors
     })
     .unwrap_or_default();
-    let event = MutationEvent {
+    MutationEvent {
         record: MutationRecord::ChildList {
             target: parent,
             added,
             removed,
         },
         inclusive_ancestors: ancestors,
-        previous_sibling,
-        next_sibling,
+        previous_sibling: siblings.0,
+        next_sibling: siblings.1,
         attribute_namespace: None,
-    };
+    }
+}
+
+fn child_list_mode<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    added: Vec<Handle>,
+    removed: Vec<Handle>,
+    siblings: (Option<Handle>, Option<Handle>),
+    notify_consumer: bool,
+    notify_observers: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    if !recording() || added.is_empty() && removed.is_empty() {
+        return None;
+    }
+    let event = child_list_event(parent, added, removed, siblings);
     let observers = scope
         .get_slot::<Rc<Registry>>()
         .cloned()
@@ -127,22 +323,32 @@ pub(super) fn child_list(
     shadow_slots::mutation(scope, &native_event);
     html_media::mutation(&native_event);
     let consumer = consumer(scope);
-    if !observers.is_empty() || custom_elements::reactions_active(scope) || consumer.is_some() {
+    let projected = if !observers.is_empty()
+        || custom_elements::reactions_active(scope)
+        || consumer.is_some()
+    {
         #[cfg(test)]
         PAYLOADS_BUILT.with(|built| built.set(built.get() + 1));
         let event = payload(scope, &native_event);
         custom_elements::mutation(scope, event);
-        for observer in observers {
+        let routed = !notify_observers || child_lists::route(scope, event);
+        for observer in observers.into_iter().filter(|_| !routed) {
             if let Some(queue) = function(scope, observer, "queue") {
                 let receiver = v8::undefined(scope);
                 queue.call(scope, receiver.into(), &[event.into()]);
             }
         }
-        if let Some(consumer) = consumer {
-            consume(scope, consumer, event);
+        if notify_consumer {
+            if let Some(consumer) = consumer {
+                consume(scope, consumer, event);
+            }
         }
-    }
+        Some(event)
+    } else {
+        None
+    };
     script_state::inactive_mutation(&native_event);
+    projected
 }
 
 fn key<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> v8::Local<'s, v8::Private> {
@@ -404,7 +610,12 @@ fn native<'s>(
     let object = v8::Local::<v8::Object>::try_from(args.get(1)).expect("an object");
     match operation.as_str() {
         "register" => {
-            for (name, index) in [("queue", 2), ("notify", 3)] {
+            for (name, index) in [
+                ("queue", 2),
+                ("notify", 3),
+                ("captureChildList", 4),
+                ("transients", 5),
+            ] {
                 let private = key(scope, name);
                 object.set_private(scope, private, args.get(index));
             }
@@ -650,7 +861,8 @@ fn deliver_event(
         set_prop(scope, event, name, value);
     }
     custom_elements::mutation(scope, event);
-    for observer in observers {
+    let routed = child_lists::route(scope, event);
+    for observer in observers.iter().filter(|_| !routed) {
         if let Some(queue) = function(scope, *observer, "queue") {
             let receiver = v8::undefined(scope);
             queue.call(scope, receiver.into(), &[event.into()]);

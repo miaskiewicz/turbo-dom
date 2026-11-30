@@ -49,3 +49,17 @@ pub(super) enum ProjectionOutcome {
     Restart,
     Unavailable,
 }
+
+/// One attempt's already-reported hook error, rooted across the error event's guest code.
+#[derive(Default)]
+pub(super) struct ReportedProjectionError(Option<v8::Global<v8::Value>>);
+
+impl ReportedProjectionError {
+    pub(super) fn record(&mut self, scope: &v8::PinScope, error: v8::Local<v8::Value>) {
+        self.0 = Some(v8::Global::new(scope, error));
+    }
+
+    pub(super) fn take(&mut self) -> Option<v8::Global<v8::Value>> {
+        self.0.take()
+    }
+}

@@ -262,9 +262,44 @@ pub fn adopt<'s>(
         html_popover::attribute_node_change(scope, source_handle, None);
         with_tree_mut(|tree| capture(tree, source_handle)).ok_or("Node tree unavailable")??
     };
+    let (source_parent, removed_focus) = {
+        let _source = DomScope::for_object(scope, node);
+        let parent = with_tree(|tree| tree.parent(source_handle))
+            .flatten()
+            .map(|handle| wrap(scope, handle));
+        (parent, focus_removal_begin(scope, source_handle, true))
+    };
+    let (source_id, source_handle, source) = if removed_focus.is_some() {
+        let _source = DomScope::for_object(scope, node);
+        let owner = dom_id_of(scope, node);
+        let handle = handle_of(scope, node).ok_or("Illegal invocation")?;
+        let parent = source_parent
+            .filter(|&parent| dom_id_of(scope, parent) == owner)
+            .and_then(|parent| handle_of(scope, parent));
+        if with_tree(|tree| tree.parent(handle)).flatten() != parent
+            || (source_parent.is_some() && parent.is_none())
+        {
+            if let Some(focus) = removed_focus {
+                focus_removal_end(scope, focus);
+            }
+            throw_dom_error(scope, "NotFoundError", "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+            return Err("NotFoundError");
+        }
+        if owner != target_id {
+            document_stream::check_adoption(handle)?;
+        }
+        let source =
+            with_tree_mut(|tree| capture(tree, handle)).ok_or("Node tree unavailable")??;
+        (owner, handle, source)
+    } else {
+        (source_id, source_handle, source)
+    };
     if source_id == target_id {
         let _source = DomScope::for_object(scope, node);
         detach_adopted_source(scope, source_handle);
+        if let Some(focus) = removed_focus {
+            focus_removal_end(scope, focus);
+        }
         return Ok(node);
     }
     custom_elements::adopting(scope, node);
@@ -432,6 +467,9 @@ pub fn adopt<'s>(
     });
     template_contents::relocate(scope, node);
     custom_elements::adopted(scope, node);
+    if let Some(focus) = removed_focus {
+        focus_removal_end(scope, focus);
+    }
     Ok(node)
 }
 

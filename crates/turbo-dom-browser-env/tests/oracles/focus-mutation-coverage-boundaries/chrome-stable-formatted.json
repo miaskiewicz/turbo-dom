@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "capturedAtUtc": "2026-11-30T10:10:43.090Z",
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "playwrightVersion": "1.61.0",
+  "metadataUrl": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "metadata": {
+    "timestamp": "2026-11-29T22:11:36.422Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8192.0",
+        "revision": "1757210"
+      }
+    }
+  },
+  "metadataSha256": "6dcabf2dfb5cffb20d7aef75019a24ce07e15bab2e2150b0ec781559ed2b04f6",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "sources": {
+    "probe.js": "4661f803f157c229d7754aedebff28c903559e5f9883de76e4b051b03c489b47",
+    "cases.json": "0e0d186c8fc0e854ddcb29c5a9620b906279e7d28800ca8f3964b78767e5a5da",
+    "collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  },
+  "result": {
+    "cases": {
+      "focused-replace-retains-following-sibling": {
+        "name": "focused-replace-retains-following-sibling",
+        "result": true,
+        "events": [
+          "blur"
+        ],
+        "source": [],
+        "destination": [
+          "target",
+          "tail"
+        ],
+        "oldParent": null,
+        "targetParent": "destination",
+        "records": [
+          {
+            "target": "source",
+            "added": [],
+            "removed": [
+              "target"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "destination",
+            "added": [
+              "target"
+            ],
+            "removed": [
+              "old"
+            ],
+            "previous": null,
+            "next": "tail"
+          }
+        ],
+        "recovery": true
+      },
+      "focused-old-self-removal": {
+        "name": "focused-old-self-removal",
+        "result": true,
+        "events": [
+          "blur"
+        ],
+        "source": [
+          "target"
+        ],
+        "destination": [],
+        "oldParent": null,
+        "targetParent": "source",
+        "records": [
+          {
+            "target": "destination",
+            "added": [],
+            "removed": [
+              "old"
+            ],
+            "previous": null,
+            "next": null
+          },
+          {
+            "target": "destination",
+            "added": [],
+            "removed": [
+              "old"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "recovery": true
+      },
+      "focused-old-stays-until-replacement": {
+        "name": "focused-old-stays-until-replacement",
+        "result": true,
+        "events": [
+          "blur"
+        ],
+        "source": [
+          "target"
+        ],
+        "destination": [],
+        "oldParent": null,
+        "targetParent": "source",
+        "records": [
+          {
+            "target": "destination",
+            "added": [],
+            "removed": [
+              "old"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "recovery": true
+      },
+      "fragment-cycle-remains-atomic": {
+        "name": "fragment-cycle-remains-atomic",
+        "result": "HierarchyRequestError",
+        "events": [
+          true,
+          true,
+          true
+        ],
+        "source": [
+          "target"
+        ],
+        "destination": [
+          "old",
+          "tail"
+        ],
+        "oldParent": "destination",
+        "targetParent": "source",
+        "records": [],
+        "recovery": true
+      },
+      "fragment-inserts-in-order": {
+        "name": "fragment-inserts-in-order",
+        "result": [
+          0,
+          true,
+          true
+        ],
+        "events": [],
+        "source": [],
+        "destination": [
+          "old",
+          "target",
+          "source",
+          "tail"
+        ],
+        "oldParent": "destination",
+        "targetParent": "destination",
+        "records": [
+          {
+            "target": "destination",
+            "added": [
+              "target",
+              "source"
+            ],
+            "removed": [],
+            "previous": "old",
+            "next": "tail"
+          }
+        ],
+        "recovery": true
+      },
+      "doctype-rejected-before-removal": {
+        "name": "doctype-rejected-before-removal",
+        "result": "HierarchyRequestError",
+        "events": [
+          true,
+          true,
+          true
+        ],
+        "source": [
+          "target"
+        ],
+        "destination": [
+          "old",
+          "tail"
+        ],
+        "oldParent": "destination",
+        "targetParent": "source",
+        "records": [],
+        "recovery": true
+      },
+      "shadow-root-rejected-before-removal": {
+        "name": "shadow-root-rejected-before-removal",
+        "result": "returned",
+        "events": [
+          false,
+          false,
+          true
+        ],
+        "source": [
+          "target"
+        ],
+        "destination": [],
+        "oldParent": null,
+        "targetParent": "source",
+        "records": [
+          {
+            "target": "destination",
+            "added": [],
+            "removed": [
+              "old",
+              "tail"
+            ],
+            "previous": null,
+            "next": null
+          }
+        ],
+        "recovery": true
+      }
+    }
+  }
+}

@@ -71,6 +71,13 @@ const DRIVER: &str = r#"(() => {
 
 /// Run an async committed probe and return its resolved JSON value.
 pub(in super::super) fn run(probe: &str) -> serde_json::Value {
+    run_with_setup(probe, |_| {})
+}
+
+pub(in super::super) fn run_with_setup(
+    probe: &str,
+    setup: fn(&mut v8::PinScope),
+) -> serde_json::Value {
     super::super::tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -85,6 +92,7 @@ pub(in super::super) fn run(probe: &str) -> serde_json::Value {
     bind_method(scope, global, "__hostFocused", host_focused);
     run_js(scope, DRIVER);
     capture_popover_scheduler(scope);
+    setup(scope);
     let source = format!(
         "Promise.resolve({}).then(JSON.stringify, error => {{ throw String(error && error.stack || error); }})",
         probe.trim().trim_end_matches(';')

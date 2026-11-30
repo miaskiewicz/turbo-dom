@@ -113,6 +113,7 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
         if let Some(context) = context.to_local(scope) {
             context.remove_slot::<EventRecordAccessor>();
             context.remove_slot::<HostEventDispatcher>();
+            context.remove_slot::<FocusEventFactory>();
             context.remove_slot::<InlineHandlerSetter>();
             context.remove_slot::<EngineTaskScope>();
             #[cfg(feature = "host-internals")]
@@ -696,6 +697,7 @@ struct FormSubmissionDispatcher(v8::Weak<v8::Function>);
 struct FormValueReader(v8::Weak<v8::Function>);
 struct FormEntryListReader(v8::Weak<v8::Function>);
 struct FormDataEventDispatcher(v8::Weak<v8::Function>);
+struct FocusEventFactory(v8::Weak<v8::Function>);
 /// turbo-dom#484 timer regression: engine-task bracket for the per-listener
 /// microtask drain. Captured from the `__engineTaskScope(fn)` bootstrap hook
 /// and invoked from Rust (surf's timer runner, our test harness) so a
@@ -755,6 +757,7 @@ fn_slots!([
     FormValueReader,
     FormEntryListReader,
     FormDataEventDispatcher,
+    FocusEventFactory,
     EventRecordAccessor,
     HostEventDispatcher,
     InlineHandlerSetter,
@@ -2036,7 +2039,7 @@ fn el_append_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    if dom_mutations::insert_inputs(scope, parent, &[child], None, &[]) {
+    if dom_mutations::insert_inputs_node_named(scope, parent, &[child], None, &[], "appendChild") {
         rv.set(args.get(0));
     }
 }
@@ -2057,11 +2060,22 @@ fn el_remove_child<'s>(
         throw_dom_error(
             scope,
             "NotFoundError",
-            "The node is not a child of this parent",
+            "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.",
         );
         return;
     }
-    html_popover::disconnect(scope, child, true);
+    let child_node = wrap(scope, child);
+    disconnect_node(scope, child_node, true);
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let parent = handle_of(scope, args.this()).expect("retained parent");
+    let child = handle_of(scope, child_node)
+        .filter(|_| dom_id_of(scope, child_node) == dom_id_of(scope, args.this()));
+    let Some(child) = child
+        .filter(|&child| with_tree(|tree| tree.parent(child) == Some(parent)).unwrap_or(false))
+    else {
+        throw_dom_error(scope, "NotFoundError", "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+        return;
+    };
     range_live::removing(scope, child);
     with_tree_mut(|tree| tree.remove_child(parent, child));
     form_checked_state::owner_changes();
@@ -2084,7 +2098,14 @@ fn el_replace_child<'s>(
         return;
     };
     let reference = with_tree(|tree| tree.next_sibling(old)).flatten();
-    if dom_mutations::insert_inputs(scope, parent, &[child], reference, &[old]) {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[child],
+        reference,
+        &[old],
+        "replaceChild",
+    ) {
         rv.set(args.get(1));
     }
 }
@@ -2707,9 +2728,12 @@ fn el_replace_children<'s>(
     let Some(nodes) = resolve_nodes(scope, &args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(scope, h, &nodes, "replaceChildren")
+    else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let h = handle_of(scope, args.this()).expect("retained destination");
     let removed = with_tree(|tree| tree.children(h)).unwrap_or_default();
     dom_mutations::replace_inputs(scope, h, &nodes, &removed);
 }
@@ -3208,7 +3232,14 @@ fn el_insert_before<'s>(
         };
         Some(reference)
     };
-    if dom_mutations::insert_inputs(scope, parent, &[child], reference, &[]) {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[child],
+        reference,
+        &[],
+        "insertBefore",
+    ) {
         rv.set(args.get(0));
     }
 }
@@ -3975,7 +4006,7 @@ fn throw_invalid_selector(scope: &mut v8::PinScope, node: Handle, operation: &st
 
 #[path = "selector_projection_attempt.rs"]
 mod selector_projection_attempt;
-use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt};
+use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt, ReportedProjectionError};
 
 #[cfg(test)]
 fn rewrite_pseudo_selector(
@@ -4000,12 +4031,29 @@ fn rewrite_pseudo_selector_attempt(
     receipt: ProjectionReceipt,
 ) -> ProjectionOutcome {
     v8::tc_scope!(let scope, scope);
-    let value = rewrite_pseudo_selector_stages(scope, node, scalar, subject_local, strict, receipt);
+    let mut reported_error = ReportedProjectionError::default();
+    let value = rewrite_pseudo_selector_stages(
+        scope,
+        node,
+        scalar,
+        subject_local,
+        strict,
+        receipt,
+        &mut reported_error,
+    );
     if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return ProjectionOutcome::Unavailable;
     }
     if !receipt.is_current() {
+        // Reporting the private hook failure already ran guest code. Replaying that
+        // failed call would report it again; stale paths cannot be matched either.
+        if let Some(error) = reported_error.take() {
+            let error = v8::Local::new(scope, error);
+            scope.throw_exception(error);
+            scope.rethrow();
+            return ProjectionOutcome::Unavailable;
+        }
         return ProjectionOutcome::Restart;
     }
     match value {
@@ -4021,6 +4069,7 @@ fn rewrite_pseudo_selector_stages(
     subject_local: bool,
     strict: bool,
     receipt: ProjectionReceipt,
+    reported_error: &mut ReportedProjectionError,
 ) -> Option<String> {
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
@@ -4033,7 +4082,7 @@ fn rewrite_pseudo_selector_stages(
             0 => html_popover::selector(scope, node, &transformed)?,
             1 => html_dialog::selector(scope, node, &transformed)?,
             2 if strict => interest_invokers::selector_strict(scope, node, &transformed)?,
-            2 => interest_invokers::selector(scope, node, &transformed)?,
+            2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             _ => view_transitions::selector(scope, node, &transformed)?,
@@ -4453,7 +4502,9 @@ fn set_inner_html<'s>(
     if template_contents::set_html(scope, node, &html) {
         return;
     }
-    html_popover::disconnect(scope, h, false);
+    disconnect_node(scope, node, false);
+    let _current_owner = DomScope::for_object(scope, args.holder());
+    let h = handle_of(scope, args.holder()).expect("retained markup target");
     range_live::replacing_children(scope, h);
     let mark = custom_elements::event_mark(scope);
     with_tree_mut(|t| t.set_inner_html_utf16(h, &html));
@@ -4644,36 +4695,344 @@ fn get_prefix(
 thread_local! {
     /// the focused element handle (document.activeElement). userEvent.type targets it.
     static ACTIVE: RefCell<Option<Handle>> = const { RefCell::new(None) };
+    static FOCUS_SEQUENCE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+fn focus_changed() -> u64 {
+    FOCUS_SEQUENCE.with(|sequence| {
+        let next = sequence.get().wrapping_add(1);
+        sequence.set(next);
+        next
+    })
+}
+/// Captured construction avoids guest constructor/property lookups during focus mutation.
+fn focus_event_with_origin(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    ty: &str,
+    related: Option<v8::Local<v8::Object>>,
+    removal: bool,
+) {
+    let node = v8::Local::new(scope, node);
+    let related = related.map(|node| v8::Local::new(scope, node));
+    let _owner = DomScope::for_object(scope, node);
+    let owner = DOM_ID.with(std::cell::Cell::get);
+    let context = DOM_CONTEXTS
+        .with(|contexts| {
+            contexts
+                .borrow()
+                .get(&owner)
+                .and_then(|context| context.to_local(scope))
+        })
+        .or_else(|| node.get_creation_context(scope));
+    let Some(context) = context else {
+        return;
+    };
+    let Some(factory) = context
+        .get_slot::<FocusEventFactory>()
+        .and_then(|slot| slot.0.to_local(scope))
+    else {
+        return;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let name = v8::String::new(scope, ty).unwrap();
+    let bubbles = v8::Boolean::new(scope, matches!(ty, "focusin" | "focusout"));
+    let related: v8::Local<v8::Value> = related
+        .map(Into::into)
+        .unwrap_or_else(|| v8::null(scope).into());
+    let removal = v8::Boolean::new(scope, removal);
+    let receiver = v8::undefined(scope);
+    if let Some(event) = factory
+        .call(
+            scope,
+            receiver.into(),
+            &[name.into(), bubbles.into(), related, removal.into()],
+        )
+        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+    {
+        dispatch_host_event(scope, event, node);
+    }
+}
+
+fn focus_event(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    ty: &str,
+    related: Option<v8::Local<v8::Object>>,
+) {
+    focus_event_with_origin(scope, node, ty, related, false);
+}
+fn focus_removal_event(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, ty: &str) {
+    focus_event_with_origin(scope, node, ty, None, true);
+}
+
+/// Focus removal runs before detachment. The caller revalidates its original parent after
+/// author listeners: a blur listener may move or adopt the node instead of removing it.
+fn focus_removal_target(root: Handle, include_root: bool) -> Option<Handle> {
+    let active = ACTIVE.with(|active| *active.borrow());
+    active.filter(|&active| {
+        with_tree(|tree| {
+            if !is_connected(tree, active) || (!include_root && active == root) {
+                return false;
+            }
+            let mut ancestor = Some(active);
+            while let Some(node) = ancestor {
+                if node == root {
+                    return true;
+                }
+                ancestor = tree.parent(node).or_else(|| tree.shadow_host(node));
+            }
+            false
+        })
+        .unwrap_or(false)
+    })
+}
+fn focus_removal_begin<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: Handle,
+    include_root: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    focus_removal_start(scope, root, include_root, true)
+}
+fn focus_removal_start<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: Handle,
+    include_root: bool,
+    new_sequence: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let active = focus_removal_target(root, include_root)?;
+    // Pin the wrapper through both events even if the first listener detaches/collects it.
+    let node = wrap(scope, active);
+    ACTIVE.with(|value| *value.borrow_mut() = None);
+    if new_sequence {
+        focus_changed();
+    }
+    if let Some(document) = document_stream::focus_child_document(scope, node) {
+        retire_frame_focus(scope, document);
+        return None;
+    }
+    focus_removal_event(scope, node, "blur");
+    Some(node)
+}
+
+fn focus_removal_end(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) {
+    let _owner = DomScope::for_object(scope, node);
+    if handle_of(scope, node).is_some() {
+        focus_removal_event(scope, node, "focusout");
+    }
+}
+fn focus_removing(scope: &mut v8::PinScope, root: Handle, include_root: bool) {
+    if let Some(node) = focus_removal_begin(scope, root, include_root) {
+        focus_removal_end(scope, node);
+    }
+}
+
 /// Native `HTMLElement.focus()` — like a real browser / jsdom: blur the previously-focused element
 /// (blur + bubbling focusout), make this the activeElement, then fire focus + bubbling focusin. The
 /// bubbling focusout/focusin reach React's delegated onBlur/onFocus at the root container. userEvent
 /// drives blur-on-tab purely through native focus(), so this must dispatch the events itself.
-fn el_focus(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>) {
+    let mut current = Some(v8::Local::new(scope, document));
+    let mut visited = std::collections::HashSet::new();
+    while let Some(document) = current {
+        let _owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return;
+        }
+        current = ACTIVE.with(|value| value.replace(None)).and_then(|handle| {
+            let node = wrap(scope, handle);
+            document_stream::focus_child_document(scope, node)
+        });
+    }
+}
+
+fn focus_child_blur(scope: &mut v8::PinScope, frame: v8::Local<v8::Object>) -> bool {
+    let Some(document) = document_stream::focus_child_document(scope, frame) else {
+        return false;
+    };
+    let mut document = document;
+    let mut ancestors = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    loop {
+        let _owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return true;
+        }
+        let active = ACTIVE
+            .with(|value| *value.borrow())
+            .map(|handle| wrap(scope, handle));
+        if let Some(child) =
+            active.and_then(|node| document_stream::focus_child_document(scope, node))
+        {
+            ancestors.push((document, active.expect("active frame")));
+            document = child;
+            continue;
+        }
+        let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        ACTIVE.with(|value| *value.borrow_mut() = None);
+        if let Some(node) = active {
+            focus_event(scope, node, "blur", None);
+            focus_event(scope, node, "focusout", None);
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+            for (document, frame) in ancestors {
+                let _owner = DomScope::for_object(scope, document);
+                if ACTIVE.with(|value| *value.borrow()) == handle_of(scope, frame) {
+                    ACTIVE.with(|value| *value.borrow_mut() = None);
+                }
+            }
+        }
+        return true;
+    }
+}
+fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
+    let Some(root) = with_tree(|tree| tree.root()) else {
+        return false;
+    };
+    let mut document = wrap(scope, root);
+    let mut visited = std::collections::HashSet::new();
+    loop {
+        let _document_owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return false;
+        }
+        let Some(frame) = document_stream::focus_parent_frame(scope, document) else {
+            return true;
+        };
+        if document_stream::focus_child_document(scope, frame) != Some(document) {
+            return false;
+        }
+        let _owner = DomScope::for_object(scope, frame);
+        let frame_owner = dom_id_of(scope, frame);
+        if !node_has_window_owner(scope, frame) {
+            return false;
+        }
+        let Some(handle) = handle_of(scope, frame)
+            .filter(|&node| with_tree(|tree| is_connected(tree, node)).unwrap_or(false))
+        else {
+            return false;
+        };
+        let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        let previous = ACTIVE.with(|value| value.replace(None));
+        if let Some(previous) = previous.filter(|&node| node != handle) {
+            let node = wrap(scope, previous);
+            if !focus_child_blur(scope, node) {
+                focus_event(scope, node, "blur", None);
+                focus_event(scope, node, "focusout", None);
+            }
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+            return false;
+        }
+        // The parent blur may move/adopt/remove the as-yet-unfocused frame without
+        // changing the focus sequence. Resolve its genuine identity and edge again.
+        let _current_owner = DomScope::for_object(scope, frame);
+        if dom_id_of(scope, frame) != frame_owner
+            || !node_has_window_owner(scope, frame)
+            || document_stream::focus_child_document(scope, frame) != Some(document)
+            || document_stream::focus_parent_frame(scope, document) != Some(frame)
+        {
+            return false;
+        }
+        let Some(handle) = handle_of(scope, frame)
+            .filter(|&node| with_tree(|tree| is_connected(tree, node)).unwrap_or(false))
+        else {
+            return false;
+        };
+        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        document = wrap(
+            scope,
+            with_tree(|tree| tree.root()).expect("installed parent"),
+        );
+    }
+}
+
+/// Existing disconnection policies run before focus removal: interest/popover
+/// state must already reflect the removing steps while blur handlers still see a connected node.
+fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, include_root: bool) {
+    let _owner = DomScope::for_object(scope, node);
+    if let Some(handle) = handle_of(scope, node) {
+        html_popover::disconnect(scope, handle, include_root);
+    }
+    let _current_owner = DomScope::for_object(scope, node);
+    if let Some(handle) = handle_of(scope, node) {
+        focus_removing(scope, handle, include_root);
+    }
+}
+
+fn el_focus<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    if html_dialog::blocks_focus(h) {
+    if !node_has_window_owner(scope, args.this())
+        || !with_tree(|tree| is_connected(tree, h)).unwrap_or(false)
+        || html_dialog::blocks_focus(h)
+    {
         return;
     }
     let prev = ACTIVE.with(|a| *a.borrow());
     if prev == Some(h) {
         return;
     }
-    ACTIVE.with(|a| *a.borrow_mut() = Some(h));
-    // Only blur a previously-focused element that is still attached. A detached `prev` is a stale
-    // pointer left by a prior, now-unmounted tree (testing-library cleanup); dispatching blur/focusout
-    // on it walks a detached subtree and would corrupt the focus transition into the new element.
-    if let Some(p) = prev.filter(|&p| with_tree(|t| is_connected(t, p)).unwrap_or(false)) {
-        dispatch_synthetic(scope, p, "blur", false, false);
-        dispatch_synthetic(scope, p, "focusout", true, false);
+    let previous = prev
+        .filter(|&p| with_tree(|t| is_connected(t, p)).unwrap_or(false))
+        .map(|handle| wrap(scope, handle));
+    let node = args.this();
+    let previous_frame = previous
+        .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
+    if !previous_frame {
+        ACTIVE.with(|a| *a.borrow_mut() = None);
     }
-    dispatch_synthetic(scope, h, "focus", false, false);
-    dispatch_synthetic(scope, h, "focusin", true, false);
+    let sequence = focus_changed();
+    let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
+    if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+        ACTIVE.with(|a| *a.borrow_mut() = None);
+    }
+    if let Some(p) = previous {
+        focus_event(scope, p, "blur", Some(node));
+        let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
+        focus_event(scope, p, "focusout", related);
+    }
+    if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+        return;
+    }
+    let _current_owner = DomScope::for_object(scope, node);
+    let expected_owner = dom_id_of(scope, node);
+    if handle_of(scope, node)
+        .is_some_and(|handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))
+    {
+        if !focus_frame_chain(scope) {
+            return;
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+            return;
+        }
+        let _latest_owner = DomScope::for_object(scope, node);
+        if dom_id_of(scope, node) != expected_owner || !node_has_window_owner(scope, node) {
+            return;
+        }
+        let Some(handle) = handle_of(scope, node)
+            .filter(|&handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))
+        else {
+            return;
+        };
+        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        focus_event(scope, node, "focus", previous);
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+            focus_event(scope, node, "focusin", previous);
+        }
+    }
     selection::focused(scope, args.this());
 }
-fn el_blur(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+fn el_blur<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
@@ -4682,8 +5041,9 @@ fn el_blur(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v
         return;
     }
     ACTIVE.with(|a| *a.borrow_mut() = None);
-    dispatch_synthetic(scope, h, "blur", false, false);
-    dispatch_synthetic(scope, h, "focusout", true, false);
+    focus_changed();
+    focus_event(scope, args.this(), "blur", None);
+    focus_event(scope, args.this(), "focusout", None);
 }
 /// `document.activeElement` → the focused element, or `<body>`.
 fn get_active_element(
@@ -4815,15 +5175,29 @@ fn parent_insert<'s>(
     let Some(nodes) = resolve_nodes(scope, args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(
+        scope,
+        parent,
+        &nodes,
+        if prepend { "prepend" } else { "append" },
+    ) else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let parent = handle_of(scope, args.this()).expect("retained destination");
     let reference = if prepend {
         with_tree(|tree| tree.first_child(parent)).flatten()
     } else {
         None
     };
-    dom_mutations::insert_inputs(scope, parent, &nodes, reference, &[]);
+    dom_mutations::insert_inputs_named(
+        scope,
+        parent,
+        &nodes,
+        reference,
+        &[],
+        if prepend { "prepend" } else { "append" },
+    );
 }
 fn el_remove_self(
     scope: &mut v8::PinScope,
@@ -4836,7 +5210,20 @@ fn el_remove_self(
     };
     let parent = with_tree(|t| NodeRef::new(t, h).parent().map(|p| p.handle())).flatten();
     if let Some(p) = parent {
-        html_popover::disconnect(scope, h, true);
+        let parent_node = wrap(scope, p);
+        disconnect_node(scope, args.this(), true);
+        let _current_owner = DomScope::for_object(scope, args.this());
+        let h = handle_of(scope, args.this()).expect("retained removal node");
+        let current_parent = (dom_id_of(scope, parent_node) == dom_id_of(scope, args.this()))
+            .then(|| handle_of(scope, parent_node))
+            .flatten();
+        if current_parent
+            .is_none_or(|p| with_tree(|tree| tree.parent(h) != Some(p)).unwrap_or(true))
+        {
+            throw_dom_error(scope, "NotFoundError", "Failed to execute 'remove' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+            return;
+        }
+        let p = current_parent.expect("revalidated parent");
         range_live::removing(scope, h);
         with_tree_mut(|t| t.remove_child(p, h));
         form_checked_state::owner_changes();
@@ -5574,8 +5961,10 @@ fn set_text_content<'s>(
         return;
     }
     let txt = String::from_utf16_lossy(&units);
+    disconnect_node(scope, args.holder(), false);
+    let _current_owner = DomScope::for_object(scope, args.holder());
+    let h = handle_of(scope, args.holder()).expect("retained text target");
     html_popover::attribute_node_change(scope, h, Some(&txt));
-    html_popover::disconnect(scope, h, false);
     if with_tree(|tree| matches!(tree.node_type_id(h), 3 | 4 | 7 | 8)).unwrap_or(false) {
         range_live::replacing_data(scope, h, 0, character_units(h).len(), units.len());
     } else {
@@ -6108,7 +6497,7 @@ fn run_dispatch_phases(
     path_entries: &[EventPathEntry],
     bubbles: bool,
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
     let reached_target = run_capture_phase(
@@ -6141,7 +6530,7 @@ fn run_capture_phase(
     event_obj: v8::Local<v8::Object>,
     path_entries: &[EventPathEntry],
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) -> bool {
     let mut reached_target = false;
@@ -6154,8 +6543,8 @@ fn run_capture_phase(
         set_targets(scope, index);
         match entry.node {
             None => event_listeners::phase(scope, event_obj, true),
-            Some(node) => {
-                fire(scope, node, true, entry.adjusted.is_some());
+            Some(_) => {
+                fire(scope, index, true, entry.adjusted.is_some());
             }
         }
     }
@@ -6173,7 +6562,7 @@ fn run_bubble_phase(
     bubbles: bool,
     reached_target: bool,
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
     for (index, entry) in path_entries.iter().copied().enumerate() {
@@ -6186,8 +6575,8 @@ fn run_bubble_phase(
         set_targets(scope, index);
         match entry.node {
             None => event_listeners::phase(scope, event_obj, false),
-            Some(node) => {
-                fire(scope, node, false, entry.adjusted.is_some());
+            Some(_) => {
+                fire(scope, index, false, entry.adjusted.is_some());
             }
         }
     }
@@ -6198,31 +6587,164 @@ fn finalize_dispatch_targets(
     record: v8::Local<v8::Object>,
     path_entries: &[EventPathEntry],
     related_value: Option<v8::Local<v8::Value>>,
+    clear: bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
-    let Some(last) = path_entries
+    let Some(index) = path_entries
         .iter()
-        .rev()
-        .position(|entry| entry.adjusted.is_some())
+        .rposition(|entry| entry.adjusted.is_some())
     else {
         return;
     };
-    let index = path_entries.len() - 1 - last;
     set_targets(scope, index);
-    let entry = path_entries[index];
-    let clear = with_tree(|tree| {
-        [entry.adjusted, entry.related]
-            .into_iter()
-            .flatten()
-            .any(|node| tree.is_shadow_root(shadow_html::tree_root(tree, node)))
-    })
-    .unwrap_or(false);
     if clear {
         let null = v8::null(scope);
         set_prop(scope, record, "target", null.into());
         if related_value.is_some() {
             set_prop(scope, record, "adjustedRelatedTarget", null.into());
         }
+    }
+}
+
+/// An event path is fixed before listeners run. Keep its genuine wrappers, not raw
+/// source-owner handles: adoption plus collection may reclaim those old aliases.
+struct RetainedEventEntry<'s> {
+    node: Option<v8::Local<'s, v8::Object>>,
+    adjusted: Option<v8::Local<'s, v8::Object>>,
+    related: Option<v8::Local<'s, v8::Object>>,
+    closed_scope: Option<usize>,
+}
+struct ClosedEventScope {
+    parent: Option<usize>,
+    depth: usize,
+}
+struct RetainedEventPath<'s> {
+    entries: Vec<RetainedEventEntry<'s>>,
+    scopes: Vec<ClosedEventScope>,
+    clear: bool,
+}
+fn closed_event_scope(
+    node: Handle,
+    cache: &mut HashMap<Handle, Option<usize>>,
+    scopes: &mut Vec<ClosedEventScope>,
+) -> Option<usize> {
+    with_tree(|tree| {
+        let first = shadow_html::tree_root(tree, node);
+        let mut root = first;
+        let mut lineage = Vec::new();
+        let mut parent = loop {
+            if let Some(scope) = cache.get(&root) {
+                break *scope;
+            }
+            if !tree.is_shadow_root(root) {
+                cache.insert(root, None);
+                break None;
+            }
+            let closed = DOM.with(|dom| {
+                dom.borrow()
+                    .as_ref()
+                    .and_then(|dom| dom.shadow_modes.get(&root))
+                    .is_some_and(|mode| mode == "closed")
+            });
+            lineage.push((root, closed));
+            let host = tree
+                .shadow_host(root)
+                .expect("a genuine shadow root retains its host");
+            root = shadow_html::tree_root(tree, host);
+        };
+        for (root, closed) in lineage.into_iter().rev() {
+            if closed {
+                let depth = parent.map_or(0, |index| scopes[index].depth + 1);
+                let index = scopes.len();
+                scopes.push(ClosedEventScope { parent, depth });
+                parent = Some(index);
+            }
+            cache.insert(root, parent);
+        }
+        cache[&first]
+    })
+    .flatten()
+}
+fn retained_event_visible(path: &RetainedEventPath, item: usize, current: usize) -> bool {
+    let Some(wanted) = path.entries[item].closed_scope else {
+        return true;
+    };
+    let depth = path.scopes[wanted].depth;
+    let mut current = path.entries[current].closed_scope;
+    while let Some(scope) = current {
+        if scope == wanted {
+            return true;
+        }
+        if path.scopes[scope].depth <= depth {
+            return false;
+        }
+        current = path.scopes[scope].parent;
+    }
+    false
+}
+fn retain_event_path<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    entries: &[EventPathEntry],
+    shadow: bool,
+) -> RetainedEventPath<'s> {
+    // Only shadow paths build a temporary tree-scope index. The retained snapshot
+    // stores entries plus distinct enclosing closed scopes: each entry points to
+    // its innermost scope, sharing ancestors even beyond a noncomposed path.
+    // No DOM traversal or visibility matrix survives into callbacks.
+    let mut scopes = Vec::new();
+    let mut cache = HashMap::new();
+    let nodes = entries
+        .iter()
+        .map(|entry| {
+            let node = entry.node.map(|handle| wrap(scope, handle));
+            let adjusted = entry.adjusted.map(|handle| {
+                if Some(handle) == entry.node {
+                    node.expect("same path node")
+                } else {
+                    wrap(scope, handle)
+                }
+            });
+            let related = entry.related.map(|handle| {
+                if Some(handle) == entry.node {
+                    node.expect("same path node")
+                } else if Some(handle) == entry.adjusted {
+                    adjusted.expect("same adjusted node")
+                } else {
+                    wrap(scope, handle)
+                }
+            });
+            let closed_scope = if shadow {
+                entry
+                    .node
+                    .and_then(|node| closed_event_scope(node, &mut cache, &mut scopes))
+            } else {
+                None
+            };
+            RetainedEventEntry {
+                node,
+                adjusted,
+                related,
+                closed_scope,
+            }
+        })
+        .collect::<Vec<_>>();
+    let clear = entries
+        .iter()
+        .rev()
+        .find(|entry| entry.adjusted.is_some())
+        .is_some_and(|entry| {
+            with_tree(|tree| {
+                [entry.adjusted, entry.related]
+                    .into_iter()
+                    .flatten()
+                    .any(|node| tree.is_shadow_root(shadow_html::tree_root(tree, node)))
+            })
+            .unwrap_or(false)
+        });
+    RetainedEventPath {
+        entries: nodes,
+        scopes,
+        clear,
     }
 }
 
@@ -6402,38 +6924,38 @@ fn el_dispatch_event<'s>(
         skip,
         shadow,
     } = build_event_path(scope, record, target, &ty);
-    // composedPath() as seen from `current`: the path minus closed shadow trees `current` is
-    // outside of.
+    let retained = retain_event_path(scope, &path_entries, shadow);
     let set_path = |scope: &mut v8::PinScope<'_, '_>, current: Option<Handle>| {
-        let visible = path_entries
+        let current = path_entries
             .iter()
-            .filter(|entry| !shadow || event_path_visible(entry.node, current))
-            .map(|entry| entry.node)
-            .collect::<Vec<_>>();
-        let mut values: Vec<v8::Local<v8::Value>> = Vec::with_capacity(visible.len());
-        for node in visible {
-            match (node, window) {
-                (Some(node), _) => values.push(wrap(scope, node).into()),
-                (None, Some(window)) => values.push(window.into()),
-                (None, None) => {}
-            }
-        }
+            .position(|entry| entry.node == current)
+            .unwrap_or(0);
+        let values = retained
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| retained_event_visible(&retained, *index, current))
+            .filter_map(|(_, entry)| match (entry.node, window) {
+                (Some(node), _) => Some(node.into()),
+                (None, Some(window)) => Some(window.into()),
+                (None, None) => None,
+            })
+            .collect::<Vec<v8::Local<v8::Value>>>();
         let path = v8::Array::new_with_elements(scope, &values);
         set_prop(scope, record, "path", path.into());
     };
     // Before invoking path entry `index`: the target is the shadow-adjusted target of the
     // nearest entry at or below it that has one; the relatedTarget is the entry's own.
     let set_targets = |scope: &mut v8::PinScope<'_, '_>, index: usize| {
-        let adjusted = path_entries[..=index]
+        let value = retained.entries[..=index]
             .iter()
             .rev()
             .find_map(|entry| entry.adjusted)
-            .unwrap_or(target);
-        let value = wrap(scope, adjusted);
+            .unwrap_or(target_node);
         set_prop(scope, record, "target", value.into());
         if let Some(original) = related_value {
-            let related = match (path_entries[index].related, related_node) {
-                (Some(node), Some(_)) => wrap(scope, node).into(),
+            let related = match (retained.entries[index].related, related_node) {
+                (Some(node), Some(_)) => node.into(),
                 _ => original,
             };
             set_prop(scope, record, "adjustedRelatedTarget", related);
@@ -6455,17 +6977,23 @@ fn el_dispatch_event<'s>(
     // Set when a listener's call ended by execution termination: the dispatch stops there.
     let terminated = std::cell::Cell::new(false);
     let mut fire =
-        |scope: &mut v8::PinScope, node_h: Handle, want_capture: bool, at_target: bool| -> bool {
+        |scope: &mut v8::PinScope, index: usize, want_capture: bool, at_target: bool| -> bool {
             if get_bool_prop(scope, record, "stop") && !at_target {
                 return false;
             }
+            let cur_node = retained.entries[index]
+                .node
+                .expect("native invocation target");
+            let _current_owner = DomScope::for_object(scope, cur_node);
+            let Some(node_h) = handle_of(scope, cur_node) else {
+                return false;
+            };
             let listeners: Vec<event_listeners::Listener> = LISTENERS.with(|m| {
                 m.borrow()
                     .get(&(node_h, ty.clone()))
                     .cloned()
                     .unwrap_or_default()
             });
-            let cur_node = wrap(scope, node_h);
             set_prop(scope, record, "currentTarget", cur_node.into());
             let phase = v8::Integer::new(
                 scope,
@@ -6548,7 +7076,14 @@ fn el_dispatch_event<'s>(
     }
     // After dispatch the target / relatedTarget are the outermost entry's, cleared when either
     // is still inside a shadow tree.
-    finalize_dispatch_targets(scope, record, &path_entries, related_value, &set_targets);
+    finalize_dispatch_targets(
+        scope,
+        record,
+        &path_entries,
+        related_value,
+        retained.clear,
+        &set_targets,
+    );
     let not_prevented = !get_bool_prop(scope, record, "defaultPrevented");
     let null = v8::null(scope);
     let phase = v8::Integer::new(scope, 0);
@@ -6572,6 +7107,10 @@ fn el_dispatch_event<'s>(
         html_invokers::activate(scope, event_obj, activation, target);
     }
     if args.data().is_true() {
+        let _current_target_owner = DomScope::for_object(scope, target_node);
+        let Some(target) = handle_of(scope, target_node) else {
+            return;
+        };
         interest_invokers::observe(scope, event_obj, target, &ty);
         if not_prevented && ty == "keydown" {
             focus_group::keydown(scope, event_obj, target);
@@ -6703,40 +7242,6 @@ fn event_path(
 
 /// Does `composedPath()` called while `current` (`None` = the window) is the current target
 /// include `item`: every closed shadow root `item` is inside must also hold `current`.
-fn event_path_visible(item: Option<Handle>, current: Option<Handle>) -> bool {
-    let Some(item) = item else {
-        return true;
-    };
-    let closed = |root: Handle| {
-        DOM.with(|dom| {
-            dom.borrow()
-                .as_ref()
-                .and_then(|state| state.shadow_modes.get(&root))
-                .is_some_and(|mode| mode == "closed")
-        })
-    };
-    let chain = |tree: &Tree, node: Option<Handle>| {
-        let mut roots = Vec::new();
-        let mut cursor = node;
-        while let Some(node) = cursor {
-            let root = shadow_html::tree_root(tree, node);
-            if !tree.is_shadow_root(root) {
-                break;
-            }
-            roots.push(root);
-            cursor = tree.shadow_host(root);
-        }
-        roots
-    };
-    let Some((item_roots, current_roots)) =
-        with_tree(|tree| (chain(tree, Some(item)), chain(tree, current)))
-    else {
-        return true;
-    };
-    item_roots
-        .into_iter()
-        .all(|root| !closed(root) || current_roots.contains(&root))
-}
 
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum CheckKind {
@@ -10832,6 +11337,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     selection::install(scope);
     editing::install(scope);
     capture_bootstrap_callback::<FormDataEventDispatcher>(scope, global, "__captureFormDataEvent");
+    capture_bootstrap_callback::<FocusEventFactory>(scope, global, "__captureFocusEvent");
     capture_bootstrap_callback::<FormEntryListReader>(scope, global, "__captureFormEntries");
     capture_bootstrap_callback::<FormSubmissionDispatcher>(
         scope,
@@ -13695,3 +14201,15 @@ mod interest_transition_poison_engine_compare;
 #[cfg(test)]
 #[path = "interest_show_reentry_compare.rs"]
 mod interest_show_reentry_compare;
+
+#[cfg(test)]
+#[path = "focus_removal_587_compare.rs"]
+mod focus_removal_587_compare;
+
+#[cfg(test)]
+#[path = "focus_reentrant_mutation_compare.rs"]
+mod focus_reentrant_mutation_compare;
+
+#[cfg(test)]
+#[path = "focus_mutation_continuation_compare.rs"]
+mod focus_mutation_continuation_compare;

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "capturedAtUtc": "2026-11-30T10:27:16.334Z",
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "playwrightVersion": "1.61.0",
+  "metadataUrl": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "metadata": {
+    "timestamp": "2026-11-29T22:11:36.422Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8192.0",
+        "revision": "1757210"
+      }
+    }
+  },
+  "metadataSha256": "6dcabf2dfb5cffb20d7aef75019a24ce07e15bab2e2150b0ec781559ed2b04f6",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "sources": {
+    "probe.js": "2e152d5c727069b36eb66ee2e59b8207b02da59a635d2881453b97d898e98003",
+    "cases.json": "a62f8061dafbb30242201454dba2c058dd7ac9de0f07c119b80bc4db6167ea19",
+    "collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  },
+  "result": {
+    "cases": {
+      "refocus-later-sibling": {
+        "name": "refocus-later-sibling",
+        "events": [
+          [
+            "first",
+            "blur",
+            "body"
+          ],
+          [
+            "second",
+            "focus",
+            "second"
+          ],
+          [
+            "second",
+            "focusin",
+            "second"
+          ],
+          [
+            "first",
+            "focusout",
+            "second"
+          ]
+        ],
+        "active": "body",
+        "firstConnected": false,
+        "secondConnected": false,
+        "children": 0,
+        "recovery": true
+      },
+      "destination-self-focused": {
+        "name": "destination-self-focused",
+        "events": [],
+        "active": "destination",
+        "firstConnected": false,
+        "secondConnected": false,
+        "children": 0,
+        "recovery": true
+      }
+    }
+  }
+}

@@ -216,6 +216,25 @@ fn feed<'s>(
     }
     Some(v8::undefined(scope).into())
 }
+fn frame_focus_key<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> v8::Local<'s, v8::Private> {
+    let name = v8::String::new(scope, name).unwrap();
+    v8::Private::for_api(scope, Some(name))
+}
+pub(super) fn focus_parent_frame<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<v8::Object>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let key = frame_focus_key(scope, "turbo.focus.parent-frame");
+    v8::Local::<v8::Object>::try_from(document.get_private(scope, key)?).ok()
+}
+pub(super) fn focus_child_document<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    frame: v8::Local<v8::Object>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let key = frame_focus_key(scope, "turbo.focus.child-document");
+    v8::Local::<v8::Object>::try_from(frame.get_private(scope, key)?).ok()
+}
+
 fn frame<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<'s, v8::Value>,
@@ -236,6 +255,20 @@ fn frame<'s>(
     {
         let scope = &mut v8::ContextScope::new(scope, context);
         install_independent_html(scope, "<html><head></head><body></body></html>");
+        let _child_owner = DomScope::enter(
+            context
+                .get_slot::<DomContextId>()
+                .expect("installed frame context")
+                .0,
+        );
+        let document = wrap(
+            scope,
+            with_tree(|tree| tree.root()).expect("installed frame"),
+        );
+        let key = frame_focus_key(scope, "turbo.focus.parent-frame");
+        document.set_private(scope, key, frame.into());
+        let key = frame_focus_key(scope, "turbo.focus.child-document");
+        frame.set_private(scope, key, document.into());
     }
     if scope.is_execution_terminating() {
         return None;
