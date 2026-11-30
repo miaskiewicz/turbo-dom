@@ -9,8 +9,10 @@ import argparse
 import hashlib
 import json
 import subprocess
+import sys
 from pathlib import Path
 from native_source_identity import require_clean_checkout
+from native_windows_158 import verify as verify_windows_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 PINS = json.loads((ROOT / "pins-158.json").read_text())
@@ -27,6 +29,8 @@ def run(directory, *args):
 def verify(source):
     if git(source, "rev-parse", "HEAD") != PINS["source"]["commit"]:
         raise ValueError("rusty_v8 source commit differs from pin")
+    if sys.platform == "win32":
+        verify_windows_tools(source)
     v8 = source / "v8"
     if git(v8, "rev-parse", "HEAD^{tree}") != PINS["v8"]["patched_tree"]:
         raise ValueError("patched V8 tree differs from Chrome/Deno/timezone pin")
