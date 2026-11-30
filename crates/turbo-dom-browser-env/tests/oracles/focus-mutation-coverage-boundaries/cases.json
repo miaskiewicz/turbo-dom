@@ -1,0 +1,9 @@
+[
+  "focused-replace-retains-following-sibling",
+  "focused-old-self-removal",
+  "focused-old-stays-until-replacement",
+  "fragment-cycle-remains-atomic",
+  "fragment-inserts-in-order",
+  "doctype-rejected-before-removal",
+  "shadow-root-rejected-before-removal"
+]

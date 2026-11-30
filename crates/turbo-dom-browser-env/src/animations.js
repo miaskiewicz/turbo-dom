@@ -11,6 +11,8 @@
   'use strict';
   const Native = globalThis.__animationsNative; delete globalThis.__animationsNative;
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
+  ns.visibilityFlatPath = element => Native('renderingPath', element);
+  ns.visibilityFlatPathCurrent = (element, path) => Native('renderingPathCurrent', element, path);
   ns.admitEffectTransform=text=>Native('value','transform',text);
   const apply = Reflect.apply, construct = Reflect.construct, define = Object.defineProperty, create = Object.create;
   const ownKeys = Reflect.ownKeys, getOwnDescriptor = Object.getOwnPropertyDescriptor, setPrototype = Object.setPrototypeOf, getPrototype = Object.getPrototypeOf, sameValue = Object.is;

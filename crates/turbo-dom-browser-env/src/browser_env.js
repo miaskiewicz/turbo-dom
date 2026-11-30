@@ -2150,7 +2150,8 @@
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
-      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent); } catch(e){}
+      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
+      if(!cs.pseudo&&cssApply(computedStyleNativeNamespace,cs.el,[])==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
   }
   function computedBucketMatches(el,sheets,bucketIndex,bucketOrder,pseudo,matched){
@@ -2783,6 +2784,16 @@
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);var related=(init||{}).relatedTarget||null;if(related!==null&&!(related instanceof g.EventTarget))throw new TypeError('relatedTarget must be an EventTarget');$call($wmSet,focusStates,this,{relatedTarget:related});relatedRecord(this,related);}
     }
     relatedGetter(FocusEvent.prototype,focusStates);tagEvent(FocusEvent,'FocusEvent');g.FocusEvent=FocusEvent;
+    var focusClock=g.performance&&typeof g.performance.now==='function'?g.performance.now.bind(g.performance):function(){return focusDateNow()-eventClockOrigin;},focusDateNow=Date.now;
+    var focusTrustedGetter=function(){return eventRecord(this).trusted;};
+    if(__ns.makeNativeFunction)focusTrustedGetter=__ns.makeNativeFunction(focusTrustedGetter,'get isTrusted',0);
+    g.__captureFocusEvent=function(type,bubbles,related,removal){
+      var event=$create(FocusEvent.prototype);
+      setEventRecord(event,{__proto__:null,type:type,bubbles:bubbles,cancelable:false,composed:true,defaultPrevented:false,target:null,currentTarget:null,stop:false,stopImmediate:false,eventPhase:0,timeStamp:focusClock(),trusted:false,dispatching:false,passive:false,path:[],relatedTarget:related,relatedAdjusted:false,adjustedRelatedTarget:null,nativeFocusRemoval:removal});
+      $def(event,'isTrusted',{__proto__:null,get:focusTrustedGetter,enumerable:true});
+      $call($wmSet,uiStates,event,{__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null});
+      $call($wmSet,focusStates,event,{__proto__:null,relatedTarget:related});return event;
+    };
     class PointerEvent extends MouseEvent {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state={pointerId:intValue(init.pointerId),width:numberValue(init.width,1),height:numberValue(init.height,1),pressure:numberValue(init.pressure),tangentialPressure:numberValue(init.tangentialPressure),tiltX:intValue(init.tiltX),tiltY:intValue(init.tiltY),twist:intValue(init.twist)>>>0,pointerType:stringValue(init.pointerType),isPrimary:!!init.isPrimary,altitudeAngle:numberValue(init.altitudeAngle,Math.PI/2),azimuthAngle:numberValue(init.azimuthAngle),persistentDeviceId:intValue(init.persistentDeviceId)};$call($wmSet,pointerStates,this,state);}
     }

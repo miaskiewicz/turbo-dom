@@ -300,6 +300,8 @@ pub fn parse_html_document(html: &str) -> Node {
 )]
 #[derive(Default, Debug, PartialEq)]
 pub struct Soa {
+    /// The parser decides this before DOM mutations; do not infer it from a doctype later.
+    pub compat_mode: &'static str,
     pub node_type: Vec<u8>,    // DOM nodeType
     pub ns: Vec<u8>,           // 0 html, 1 svg, 2 math
     pub tag_id: Vec<u32>,      // index into tag_names (elements); 0 otherwise
@@ -588,7 +590,9 @@ fn soa_from_rcdom(html: &str) -> (Soa, &'static str) {
     let dom = parse_document_dom(html, opts());
     let mut b = soa_builder(0);
     b.alloc(&dom.document, -1);
-    (b.soa, compat_mode(dom.quirks_mode.get()))
+    let mode = compat_mode(dom.quirks_mode.get());
+    b.soa.compat_mode = mode;
+    (b.soa, mode)
 }
 
 /// The arena path: html5ever builds into an [`Arena`], read into the `SoA` in one pass.
@@ -604,7 +608,9 @@ fn soa_from_arena(html: &str) -> (Soa, &'static str) {
     let mut b = soa_builder(nodes.len());
     b.alloc_arena(&nodes);
     drop(nodes);
-    (b.soa, compat_mode(arena.quirks.get()))
+    let mode = compat_mode(arena.quirks.get());
+    b.soa.compat_mode = mode;
+    (b.soa, mode)
 }
 
 // ============================ Arena tree sink ============================
@@ -1382,6 +1388,12 @@ mod tests {
             "<!DOCTYPE html PUBLIC \"p\" \"s\"><!--c--><template>t</template>",
         );
         assert_eq!(mode, "CSS1Compat");
+        assert_eq!(soa.compat_mode, mode);
+        assert_eq!(parse_html_soa("<p>").compat_mode, "BackCompat");
+        assert_eq!(
+            parse_html_soa("<select><selectedcontent></select>").compat_mode,
+            "BackCompat"
+        );
         // document, doctype, comment, html, head, template, content, "t", body
         assert_eq!(soa.node_type, [9, 10, 8, 1, 1, 1, 11, 3, 1]);
         assert_eq!(soa.strings, ["html", "p", "s", "c", "t"].map(String::from));

@@ -1,0 +1,1197 @@
+{
+  "sourceCommit": "183887ff146dd5f7d6daacf0bce9dd88fb272493",
+  "adapters": [
+    {
+      "backend": "napi",
+      "inputCount": 198,
+      "structureDifferences": 0,
+      "compatibilityDifferences": 98,
+      "differences": [
+        {
+          "id": "rcdata_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "rawtext_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "script_data_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "plaintext_newlines_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "tag_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_double_quoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_single_quoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_unquoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_start_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_start_dash_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_dash_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_before_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "bogus_doctype_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_whitespace",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_solidus",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_equals",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_quote",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_value_whitespace",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_value_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_newlines",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_unquoted_specials",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_value_quoted_missing_space",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_char_refs",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_before_attribute_value",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_in_attribute_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_bang",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_less_than",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_bang_dash_other",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open_close",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang_dash_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "markup_declaration_bogus",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "markup_declaration_eof_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_eof_in_keyword",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_public_double_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_public_single_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_before_doctype_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_between_doctype_identifiers",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_bogus_doctype",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_doctype_system_single",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_no_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_single_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_empty_system_table",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_frameset_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "end_tag_open_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_end_tag_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_tag_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_named_prefix_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_bogus_name_space",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_bogus_name_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_bogus_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_named_prefix",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_numeric",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_octothorpe",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_no_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_invalid",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_hex_no_digits",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_limits",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "declarative_shadow_root_not_attached",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "annotation_xml_integration_point",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "form_association",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "foreign_attributes_prefixed",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "meta_charset",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_clone",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_first_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_last_selected",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_replaces_markup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_after_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_multiple",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_in_selected_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_in_other_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_twice",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_optgroup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_implied_end",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_outside_select",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_nested",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_no_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_first",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_all_disabled",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_optgroup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_selected",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_datalist",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_template_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_wrapped_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_uppercase",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "script_end_tags",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        }
+      ]
+    },
+    {
+      "backend": "wasm",
+      "inputCount": 198,
+      "structureDifferences": 0,
+      "compatibilityDifferences": 98,
+      "differences": [
+        {
+          "id": "rcdata_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "rawtext_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "script_data_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "plaintext_newlines_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "tag_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_double_quoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_single_quoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_unquoted_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_start_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_start_dash_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_dash_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_before_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_name_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "bogus_doctype_nul",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_whitespace",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_solidus",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_equals",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_name_quote",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_value_whitespace",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "before_attribute_value_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_newlines",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_unquoted_specials",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "after_attribute_value_quoted_missing_space",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "attribute_value_char_refs",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_before_attribute_value",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_in_attribute_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_bang",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_less_than",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_less_than_bang_dash_other",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open_close",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_nested_open_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "comment_end_bang_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_comment_less_than_bang_dash_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "markup_declaration_bogus",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "markup_declaration_eof_dash",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_eof_in_keyword",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_public_double_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_public_single_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_before_doctype_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_between_doctype_identifiers",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_bogus_doctype",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_doctype_system_single",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_no_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_single_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_transitional_empty_system_table",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "doctype_frameset_empty_system",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "end_tag_open_gt",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_end_tag_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_tag_open",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_named_prefix_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_bogus_name_space",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_bogus_name_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_bogus_name",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_named_prefix",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_numeric",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "eof_char_ref_octothorpe",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_no_semicolon",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_invalid",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_hex_no_digits",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "char_ref_numeric_limits",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "declarative_shadow_root_not_attached",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "annotation_xml_integration_point",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "form_association",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "foreign_attributes_prefixed",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "meta_charset",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_clone",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_first_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_last_selected",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_replaces_markup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_after_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_multiple",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_in_selected_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_in_other_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_twice",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_optgroup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_implied_end",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_outside_select",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_nested",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_no_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_first",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_all_disabled",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_optgroup",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_disabled_selected",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_datalist",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_template_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_wrapped_option",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "selectedcontent_uppercase",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        },
+        {
+          "id": "script_end_tags",
+          "field": "compatMode",
+          "expected": "BackCompat",
+          "actual": "CSS1Compat"
+        }
+      ]
+    }
+  ]
+}

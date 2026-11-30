@@ -23,6 +23,8 @@ fn pending_projection_case(setup: &str) {
         let mark = v8::Function::new(scope, mark_pseudo_reentry).unwrap();
         let key = v8::String::new(scope, "__markProjectionDraft").unwrap();
         global.set(scope, key.into(), mark.into());
+        run(scope, "globalThis.__projectionTasks=[]; globalThis.setTimeout=callback=>{__projectionTasks.push(callback); return __projectionTasks.length;}");
+        capture_popover_scheduler(scope);
         assert_eq!(run(scope, setup), "ready");
         assert_eq!(
             run(
@@ -67,7 +69,7 @@ fn pending_projection_case(setup: &str) {
                 const fresh = __projectionHost.querySelector(__projectionSelector);
                 return JSON.stringify([first === __projectionExpected,
                     fresh === __projectionExpected, first === fresh,
-                    __projectionHost.ownerDocument === document, conversions,
+                    __projectionHost.ownerDocument === (globalThis.__projectionOwner || document), conversions,
                     __projectionCheck(), __projectionTrace]);
             })()",
         );
@@ -78,10 +80,8 @@ fn pending_projection_case(setup: &str) {
             at_reaction > before,
             "reaction preceded classifier enumeration"
         );
-        assert_eq!(
-            actual,
-            r#"[true,true,true,true,1,true,["query-start","reaction","query-end"]]"#
-        );
+        let expected = run(scope, "JSON.stringify([true,true,true,true,1,true,globalThis.__projectionExpectedTrace || ['query-start','reaction','query-end']])");
+        assert_eq!(actual, expected);
         reset();
     }
     clear_interface_records(isolate);
@@ -280,4 +280,78 @@ fn projection_revision_marker_does_not_add_a_lifecycle_checkpoint() {
         reset();
     }
     clear_interface_records(isolate);
+}
+
+// A pending host-native reaction is injected exactly as in the controls above.
+// This combines the two fixes; it does not assert public Chrome query-time reachability.
+fn combined_focus_selector_cases() {
+    for pseudo in [":popover-open", ":interest-target"] {
+        pending_projection_case(&format!(
+            r#"(() => {{
+            globalThis.__projectionHost = document.createElement('section');
+            __projectionHost.id = 'receiver';
+            __projectionHost.innerHTML = '<button id=inv interestfor=target style="interest-delay-start:0s">inv</button><div id=target popover=manual><input id=checked type=checkbox checked></div>';
+            const destination = document.createElement('button');
+            document.body.append(__projectionHost, destination);
+            const inv = __projectionHost.firstElementChild;
+            const target = inv.nextElementSibling;
+            const checked = target.firstElementChild;
+            const foreign = document.implementation.createHTMLDocument('foreign');
+            let retainedBlur, retainedOut, focusCount = 0;
+            destination.addEventListener('focus', () => {{ focusCount++; __projectionTrace.push('focus'); }});
+            inv.focus();
+            while (__projectionTasks.length) __projectionTasks.shift()();
+            if (!inv.matches(':interest-source') || !target.matches(':interest-target') || !target.matches(':popover-open')) throw Error('real interest must be shown before injection');
+            inv.addEventListener('blur', event => {{
+                retainedBlur = event;
+                __projectionTrace.push('blur');
+                destination.focus();
+                foreign.body.append(__projectionHost);
+                __projectionTrace.push('adopted');
+            }});
+            inv.addEventListener('focusout', event => {{
+                if (event.target !== inv) return;
+                retainedOut = event;
+                __projectionTrace.push('focusout');
+            }});
+            globalThis.__projectionOwner = foreign;
+            globalThis.__projectionSelector = '{pseudo} > :checked';
+            if (__projectionHost.querySelector(__projectionSelector) !== checked) throw Error('initial projected identity must match');
+            globalThis.__projectionExpected = null;
+            globalThis.__projectionExpectedTrace = ['query-start','reaction','blur','focus','adopted','focusout','query-end'];
+            globalThis.__projectionMutate = () => inv.remove();
+            globalThis.__projectionCheck = () => focusCount === 1
+                && document.activeElement === destination
+                && __projectionHost.ownerDocument === foreign
+                && foreign.getElementById('receiver') === __projectionHost
+                && __projectionHost.querySelector(':checked') === checked
+                && checked.ownerDocument === foreign
+                && !target.matches(':popover-open') && !target.matches(':interest-target')
+                && !inv.matches(':interest-source') && !inv.isConnected
+                && retainedBlur.target === inv && retainedOut.target === inv
+                && retainedBlur.type === 'blur' && retainedOut.type === 'focusout';
+            return 'ready';
+        }})()"#
+        ));
+    }
+}
+
+#[test]
+fn combined_focus_removal_restarts_popover_and_interest_projection() {
+    combined_focus_selector_cases();
+}
+
+#[test]
+fn combined_focus_removal_restarts_projection_after_snapshot() {
+    tests::init_v8();
+    snapshot_blob().expect("combined control requires the captured focus and projection factories");
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let _restore = Restore(previous);
+    combined_focus_selector_cases();
 }

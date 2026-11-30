@@ -7,6 +7,7 @@
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
 import { DOMRect } from './dom-rect.mjs';
+import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange } from './css-invalidation.mjs';
 import {
@@ -61,7 +62,7 @@ function cachedQS(node, sel) {
   cache.set(sel, { v, r });
   return r;
 }
-import { Buffer } from './buffer.mjs';
+import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
 import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
@@ -263,6 +264,9 @@ function clearDisconnectedFocus(doc) {
 // Original-storage certificates are lexical and read-only to CSS consumers.
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet();
+const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
+const cssNativeElementKind = {};
+const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
 function cssNativeArray(source) {
@@ -280,14 +284,17 @@ function cssNativeAttrs(source) {
   }
   return result;
 }
-let cssNativeNodeBrand;
+let cssNativeNodeBrand, cssNativeElementBrand;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
 // ------------------------------------------------------------------ Node ----
 export class Node extends EventTarget {
   #cssNative;
-  static { cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value; }
+  static {
+    cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
+    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;
+  }
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
   static COMMENT_NODE = COMMENT_NODE;
@@ -295,8 +302,9 @@ export class Node extends EventTarget {
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
   static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;
 
-  constructor(ownerDocument) {
+  constructor(ownerDocument, nativeKind = undefined) {
     super();
+    this.#cssNative = nativeKind;
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
@@ -640,7 +648,7 @@ export class Element extends Node {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
-    super(ownerDocument);
+    super(ownerDocument, cssNativeElementKind);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -1122,6 +1130,10 @@ export class Element extends Node {
     doc.__setActive(doc.body, false);
     this.dispatchEvent(new FocusEvent('blur'));
     this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  }
+  checkVisibility(options = undefined) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    return checkElementVisibility(this, options, visibilityPrototypeSupported);
   }
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }
@@ -2486,6 +2498,7 @@ export class MutationObserver {
 
 // ----------------------------------------------------------- Document ----
 export class Document extends Node {
+  #compatMode = 'CSS1Compat';
   #cssTracked = 0;
   static {
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
@@ -2522,6 +2535,7 @@ export class Document extends Node {
     if (inert !== undefined) return inert;
     const doc = new Document();
     doc.__buf = this.__buf;
+    doc.#compatMode = this.#compatMode;
     doc.__inert = true;
     doc.__version = ++VERSION;
     return (this.__inert = doc);
@@ -2531,6 +2545,7 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = new Document();
+    copy.#compatMode = this.#compatMode;
     if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
     return copy;
   }
@@ -2584,6 +2599,8 @@ export class Document extends Node {
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
   __load(soa) {
     this.__buf = new Buffer(soa);
+    // Older injected parser bindings have no metadata and retain their prior default.
+    this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
     this.__idx = 0;          // node 0 is the document
     this.__kids = null;      // drop overlay
     this.__cache = cssNativeArray();       // drop node cache
@@ -2791,7 +2808,7 @@ export class Document extends Node {
   get hidden() { return false; }
   get readyState() { return 'complete'; }
   get characterSet() { return 'UTF-8'; }
-  get compatMode() { return 'CSS1Compat'; }
+  get compatMode() { return this.#compatMode; }
   get __owner() { return this.defaultView; }
 }
 

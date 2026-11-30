@@ -1,0 +1,356 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "check-visibility-probe.js",
+  "probeSha256": "3098fd8bb985449cf04dd0714b875bea2326becffc421c73a59eb444fe45c713",
+  "collector": "check-visibility-chrome-control.mjs",
+  "collectorSha256": "f4f41677b531aceeee4c6e14be1f750caa7b78c11f0dac8a6a12572becd254a9",
+  "styleWitness": {
+    "untilFound": "hidden",
+    "detailsContent": "hidden"
+  },
+  "capturedAtUtc": "2026-11-30T18:40:03.248Z",
+  "result": {
+    "shown": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "hidden": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "zero": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "contents": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "contentsChild": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "opacity": [
+      true,
+      false,
+      false,
+      true,
+      true,
+      true
+    ],
+    "opacityChild": [
+      true,
+      false,
+      false,
+      true,
+      true,
+      true
+    ],
+    "visibility": [
+      true,
+      true,
+      true,
+      false,
+      false,
+      true
+    ],
+    "visibilityChild": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "cv": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "cvChild": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "hiddenAttr": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "untilFound": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "untilChild": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "hiddenOverride": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "hiddenInput": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "template": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "details": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "summary": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "detailsChild": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "svg": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "defs": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "defsRect": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "rect": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "tag:area": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:area": true,
+    "tag:datalist": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:datalist": true,
+    "tag:param": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:param": true,
+    "tag:rp": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:rp": true,
+    "tag:noembed": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:noembed": false,
+    "tag:noframes": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:noframes": true,
+    "tag:basefont": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:basefont": true,
+    "tag:audio": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:audio": false,
+    "tag:dialog": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:dialog": true,
+    "tag:slot": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:slot": true,
+    "tag:embed": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "override:embed": false,
+    "hiddenEmbed": false,
+    "hiddenInputOverride": false,
+    "closedPopover": false,
+    "detached": false,
+    "inert": false,
+    "slottedHidden": false,
+    "slottedShown": true,
+    "unassigned": false,
+    "suppressedFallback": false,
+    "conversion": [
+      "checkOpacity",
+      "checkVisibilityCSS",
+      "contentVisibilityAuto",
+      "opacityProperty",
+      "visibilityProperty"
+    ],
+    "primitives": [
+      true,
+      true,
+      {
+        "name": "TypeError",
+        "message": "Failed to execute 'checkVisibility' on 'Element': The provided value is not of type 'CheckVisibilityOptions'."
+      },
+      {
+        "name": "TypeError",
+        "message": "Failed to execute 'checkVisibility' on 'Element': The provided value is not of type 'CheckVisibilityOptions'."
+      },
+      {
+        "name": "TypeError",
+        "message": "Failed to execute 'checkVisibility' on 'Element': The provided value is not of type 'CheckVisibilityOptions'."
+      },
+      {
+        "name": "TypeError",
+        "message": "Failed to execute 'checkVisibility' on 'Element': The provided value is not of type 'CheckVisibilityOptions'."
+      }
+    ],
+    "brand": [
+      "TypeError"
+    ]
+  }
+}

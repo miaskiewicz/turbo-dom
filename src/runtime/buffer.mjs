@@ -32,6 +32,13 @@ export function readNativeCssBuffer(buffer) { return cssBufferReader(buffer); }
 
 const NS_SHORT = ['', 'svg', 'math'];
 
+// Parser metadata is optional for older injected bindings. Read only an own
+// data field so compatibility lookup cannot introduce an author accessor call.
+export function parsedCompatibilityMode(soa) {
+  const field = cssDescriptor(soa, 'compatMode');
+  return field && cssOwn(field, 'value') && field.value === 'BackCompat' ? 'BackCompat' : 'CSS1Compat';
+}
+
 // Inflate the packed byte blob into named typed-array views (zero-copy).
 // Mirrors the column order in lib.rs JsSoa::from. One ArrayBuffer, ~13 views.
 // Exported so the parse cache can unpack ONCE per HTML (the views are read-only
@@ -67,6 +74,7 @@ export function unpack(soa) {
   const tagNames = table(meta[0]), attrNames = table(meta[1]), attrPrefixes = table(meta[2]),
     attrValues = table(meta[3]), strings = table(meta[4]);
   const result = {
+    compatMode: parsedCompatibilityMode(soa),
     nodeType, ns, tagId, parent, firstChild, nextSib, textId, pubId, sysId,
     attrStart, attrCount, attrNameId, attrValueId, attrPrefixId,
     tagNames, attrNames, attrPrefixes, attrValues, strings,

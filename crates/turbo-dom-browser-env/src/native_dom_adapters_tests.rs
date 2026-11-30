@@ -285,3 +285,43 @@ fn dom_parser_inert_location_is_null_and_brand_checked() {
         "true|false|true|TypeError,TypeError"
     );
 }
+
+#[test]
+fn complete_html_parser_matrix_matches_chrome158() {
+    let bytes = include_bytes!("../tests/fixtures/html_parser_matrix_chrome158.json");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(bytes)),
+        "83b75c741fbe54a5e0af34aa824c133218c1d8d826d4c55b6ab16f4591eb11e3"
+    );
+    let control: serde_json::Value = serde_json::from_slice(bytes).unwrap();
+    assert_eq!(control["chrome"], "158.0.8127.88");
+    let rows = control["documents"].as_array().unwrap();
+    assert_eq!(rows.len(), 198);
+    let inputs: Vec<_> = rows
+        .iter()
+        .map(|row| {
+            serde_json::json!({
+                "id": row["id"], "html": row["html"], "context": row["context"]
+            })
+        })
+        .collect();
+    let source = format!(
+        "JSON.stringify(({})({}))",
+        include_str!("../tests/fixtures/html_parser_matrix.js")
+            .trim()
+            .trim_end_matches(';'),
+        serde_json::to_string(&inputs).unwrap()
+    );
+    let actual: serde_json::Value = serde_json::from_str(&evaluate(&source)).unwrap();
+    let actual = actual.as_array().unwrap();
+    assert_eq!(actual.len(), rows.len());
+    for (got, expected) in actual.iter().zip(rows) {
+        assert_eq!(got["id"], expected["id"]);
+        assert_eq!(got["dump"], expected["dump"], "{}", expected["id"]);
+        assert_eq!(
+            got["compatMode"], expected["compatMode"],
+            "{}",
+            expected["id"]
+        );
+    }
+}

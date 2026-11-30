@@ -1,0 +1,37 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.65.1",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "check-visibility-brand-probe.js",
+  "probeSha256": "451cf14459290e03760ccaf5609aa1dbf816355c755cb8ec5bf5b2f0b812b002",
+  "collector": "check-visibility-brand-chrome-control.mjs",
+  "collectorSha256": "a15d38f0bd9e2417a67188ba1803f1489a191f72200e5b215418a5363609a0c8",
+  "capturedAtUtc": "2026-11-30T18:58:43.845Z",
+  "result": {
+    "textAsElement": {
+      "error": "TypeError",
+      "message": "Illegal invocation",
+      "reads": []
+    },
+    "elementWithoutPrototype": {
+      "value": true,
+      "reads": [
+        "checkOpacity",
+        "checkVisibilityCSS",
+        "contentVisibilityAuto",
+        "opacityProperty",
+        "visibilityProperty"
+      ]
+    }
+  }
+}

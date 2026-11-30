@@ -421,6 +421,9 @@ browser_env.rs: 0.8.3 public TouchEventMode and set_touch_event_mode configure t
 browser_env.js: 0.8.3 independent computed-style mode retains admitted authored text-decoration shorthand through cascade/cache, without computed color synthesis
 browser_env.rs: 0.8.3 public ComputedStyleMode and set_computed_style_mode configure scoped computed serialization
 browser_env.js: 0.8.3 text-decoration compatibility metadata captures declared CSSOM serialization after entries are stored, keeping explicit colors and format-only updates coherent
+browser_env.rs: 0.8.8 turbo-dom#589 installs the owned check_visibility.js module and its native regression module
+browser_env.js: 0.8.8 turbo-dom#589 Chrome-proven hidden-until-found UA content visibility before author cascade
+animations.js: 0.8.8 turbo-dom#589 private native flat-path/current closures, captured and removed by check_visibility.js
 "
 # Crate-owned files under src/ that were not part of the move.
 OWNED="lib.rs crate_surface.rs host_internals.rs test_support.rs css_snapshot.rs option_factory_probe.js option_factory_cases.json option_factory_chrome156.json html_image.js html_image_tests.rs html_image_probe.js html_image_cases.json html_image_chrome156.json custom_elements_defined_probe.js custom_elements_defined_cases.json custom_elements_defined_chrome156.json computed_defaults_probe.js computed_defaults_cases.json computed_defaults_chrome156.json computed_defaults_tests.rs dom_reactions_names_probe.js dom_reactions_names_cases.json dom_reactions_names_chrome156.json dom_reactions_tests.rs dom_adoption_reactions_probe.js dom_adoption_reactions_cases.json dom_adoption_reactions_chrome156.json shadow_events_probe.js shadow_events_cases.json shadow_events_chrome156.json shadow_events_tests.rs html_track_probe.js html_track_cases.json html_track_chrome156.json html_track_tests.rs html_track.js"
@@ -517,6 +520,17 @@ OWNED="$OWNED form_pseudo_valid_setter_chrome158.json form_pseudo_valid_setter_c
 # authored here (#553/#588: 16ee90f8, a35d077b, c275ac66, d50a8906, 995d4c45,
 # f1f3f9b9, 505e7ac0, 42f36248, 52db4ec4; cb89d966 crate-local collector copies).
 OWNED="$OWNED pseudo_reaction_stable_chrome158.json pseudo_reaction_stable_collector.mjs pseudo_reaction_stable_probe.js selector_clone_chrome158.json selector_clone_collector.mjs selector_clone_oracle_tests.rs selector_clone_probe.js selector_coercion_hostile_chrome158.json selector_coercion_hostile_collector.mjs selector_coercion_hostile_probe.js selector_projection_attempt.rs selector_projection_reentry_draft_tests.rs selector_receiver_edge_chrome158.json selector_receiver_edge_probe.js selector_receiver_edge_recorded_collector.mjs selector_receiver_snapshot_regressions.rs selector_receivers_chrome158.json selector_receivers_collector.mjs selector_receivers_engine_compare.rs selector_receivers_probe.js"
+
+
+# Reviewed 0.8.8 focus-removal/selector follow-up tests (#587/#588):
+# 9e48851e focus lifecycle, d3da2dd6 reported-error ordering, 11061e6c reentrant controls.
+OWNED="$OWNED focus_removal_587_compare.rs interest_reported_error_tests.rs focus_reentrant_mutation_compare.rs"
+# 906847c4: source-reviewed focus callback continuation and target-scoped child-list records.
+OWNED="$OWNED mutation_child_lists.rs focus_mutation_continuation_compare.rs"
+
+# 0.8.8 Element.checkVisibility implementation, source-hashed Chrome 158 control and regressions (#589).
+# These files are newly authored producer code, not copied from the original runner binding.
+OWNED="$OWNED check_visibility.js check_visibility_chrome158.json check_visibility_probe.js check_visibility_tests.rs"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}

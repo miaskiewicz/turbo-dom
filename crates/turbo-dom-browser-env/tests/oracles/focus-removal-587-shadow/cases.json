@@ -1,0 +1,16 @@
+[
+	"open",
+	"closed",
+	"nested-closed",
+	"nested-mixed",
+	"closed-slot",
+	"nested-closed-slot",
+	"open-no-active-read",
+	"closed-no-active-read",
+	"nested-closed-no-active-read",
+	"nested-mixed-no-active-read",
+	"closed-slot-no-active-read",
+	"nested-closed-slot-no-active-read",
+	"nested-closed-noncomposed",
+	"nested-closed-noncomposed-no-active-read"
+]
