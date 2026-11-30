@@ -181,3 +181,8 @@ identity before stores, then changes only source lookup. Canonical shader seedin
 scan/tile/SIMD phase, filtering, edge spread and bilinear zero-weight neighbors are
 retained. Plan and borrowed source remain `Send + Sync`; no unsafe or std-only
 synchronization was introduced. The sixth maintained patch is `sparse-source.patch`.
+
+`strict-warnings.patch` is a seventh mechanical patch: explicit borrowed return
+lifetimes, removal of unused private reexports/imports and equivalent test constant
+names. Global `RUSTFLAGS="-D warnings"` checks include this local dependency;
+no warning allow/suppression is added. No-std is also checked with Rust 1.89.

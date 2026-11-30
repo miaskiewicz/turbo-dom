@@ -1,0 +1,134 @@
+--- a/src/wide/mod.rs
++++ b/src/wide/mod.rs
+@@ -29,7 +29,6 @@
+ pub use f32x8_t::f32x8;
+ pub use i32x4_t::i32x4;
+ pub use i32x8_t::i32x8;
+-pub use tiny_skia_path::f32x2;
+ pub use u16x16_t::u16x16;
+ pub use u32x4_t::u32x4;
+ pub use u32x8_t::u32x8;
+--- a/src/edge_builder.rs
++++ b/src/edge_builder.rs
+@@ -241,7 +241,7 @@
+     Combine::No
+ }
+ 
+-pub fn edge_iter(path: &Path) -> PathEdgeIter {
++pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+     PathEdgeIter {
+         path,
+         verb_index: 0,
+--- a/src/pixmap.rs
++++ b/src/pixmap.rs
+@@ -180,7 +180,7 @@
+     }
+ 
+     /// Returns a container that references Pixmap's data.
+-    pub fn as_ref(&self) -> PixmapRef {
++    pub fn as_ref(&self) -> PixmapRef<'_> {
+         PixmapRef {
+             data: &self.data,
+             size: self.size,
+@@ -188,7 +188,7 @@
+     }
+ 
+     /// Returns a container that references Pixmap's data.
+-    pub fn as_mut(&mut self) -> PixmapMut {
++    pub fn as_mut(&mut self) -> PixmapMut<'_> {
+         PixmapMut {
+             scratch: None,
+             window: None,
+@@ -485,7 +485,7 @@
+     }
+ 
+     /// Returns a container that references Pixmap's data.
+-    pub fn as_ref(&self) -> PixmapRef {
++    pub fn as_ref(&self) -> PixmapRef<'_> {
+         PixmapRef {
+             data: self.data,
+             size: self.size,
+@@ -530,7 +530,7 @@
+     }
+ 
+     /// Creates `SubPixmapMut` that contains the whole `PixmapMut`.
+-    pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
++    pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+         SubPixmapMut {
+             window: self.window.map(|rect| (rect, 0, 0, 4)),
+             size: self.size(),
+@@ -543,7 +543,7 @@
+     /// Returns a mutable reference to the pixmap region that intersects the `rect`.
+     ///
+     /// Returns `None` when `Pixmap`'s rect doesn't contain `rect`.
+-    pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
++    pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+         let rect = self.size.to_int_rect(0, 0).intersect(&rect)?;
+         if let Some(window) = self.window {
+             return Some(SubPixmapMut {
+--- a/src/shaders/pattern.rs
++++ b/src/shaders/pattern.rs
+@@ -84,7 +84,7 @@
+         quality: FilterQuality,
+         opacity: f32,
+         transform: Transform,
+-    ) -> Shader {
++    ) -> Shader<'a> {
+         Self::from_source(pixmap.into(), spread_mode, quality, opacity, transform)
+     }
+ 
+--- a/src/edge_clipper.rs
++++ b/src/edge_clipper.rs
+@@ -14,8 +14,6 @@
+ use crate::line_clipper;
+ use crate::path_geometry;
+ 
+-#[cfg(all(not(feature = "std"), feature = "no-std-float"))]
+-use tiny_skia_path::NoStdFloat;
+ 
+ // This is a fail-safe `arr[n..n+3].try_into().unwrap()` alternative.
+ // Everything is checked at compile-time so there is no bound checking and panics.
+--- a/src/painter.rs
++++ b/src/painter.rs
+@@ -15,8 +15,6 @@
+ use crate::scan;
+ 
+ use crate::geom::IntSizeExt;
+-#[cfg(all(not(feature = "std"), feature = "no-std-float"))]
+-use tiny_skia_path::NoStdFloat;
+ 
+ /// A path filling rule.
+ #[derive(Copy, Clone, PartialEq, Debug)]
+--- a/src/path_geometry.rs
++++ b/src/path_geometry.rs
+@@ -6,8 +6,6 @@
+ 
+ use tiny_skia_path::{NormalizedF32, NormalizedF32Exclusive, Point};
+ 
+-#[cfg(all(not(feature = "std"), feature = "no-std-float"))]
+-use tiny_skia_path::NoStdFloat;
+ 
+ pub use tiny_skia_path::path_geometry::{
+     chop_cubic_at2, chop_quad_at, find_cubic_max_curvature, find_unit_quad_roots, new_t_values,
+--- a/src/path64/mod.rs
++++ b/src/path64/mod.rs
+@@ -6,8 +6,6 @@
+ 
+ use tiny_skia_path::{Scalar, SCALAR_MAX};
+ 
+-#[cfg(all(not(feature = "std"), feature = "no-std-float"))]
+-use tiny_skia_path::NoStdFloat;
+ 
+ // Must be first, because of macro scope rules.
+ #[macro_use]
+--- a/tests/integration/path.rs
++++ b/tests/integration/path.rs
+@@ -252,7 +252,7 @@
+     let path = pb.finish().unwrap();
+ 
+     // will produce infinity
+-    assert_eq!(path.transform(Transform::from_scale(std::f32::MAX, std::f32::MAX)), None);
++    assert_eq!(path.transform(Transform::from_scale(f32::MAX, f32::MAX)), None);
+ }
+ 
+ #[test]

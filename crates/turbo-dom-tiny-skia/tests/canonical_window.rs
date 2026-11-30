@@ -140,8 +140,8 @@ mod tests {
             .unwrap();
             $draw!(&mut dst);
         }};
-        (stock,$($rest:tt)*) => {
-            unreachable!()
+        (stock,$data:ident,$width:ident,$height:ident,$x:ident,$y:ident,$w:ident,$h:ident,$draw:ident) => {
+            panic!("stock has no compact destination: canvas{}x{} window({},{},{},{}) backing{}bytes",$width,$height,$x,$y,$w,$h,$data.len())
         };
     }
     scene!(stock_scene, stock);

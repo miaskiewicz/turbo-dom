@@ -110,8 +110,25 @@ fn packaged_compact_source_preserves_pixels_and_refusal() {
     assert!(window::WindowSourceRef::new(&pixels[..4], 2, 1, plan.source_window()).is_err());
 }
 ''')
+    with (consumer / "src/lib.rs").open("a") as output:
+        output.write('''
+#[test]
+fn packaged_region_api_preserves_exact_pixels_and_sparse_sources() {
+    let html = "<body style='margin:0'><div style='width:1024px;height:1024px;background-image:linear-gradient(red,blue);background-size:900px 900px'></div></body>";
+    let scene = turbo_dom_raster::PreparedScreenshot::new(html,"",turbo_dom_raster::Viewport{width:1024,height:1024},&turbo_dom_raster::ImageAssets::new(),&turbo_dom_raster::ScreenshotOptions::default());
+    let rect = turbo_dom_raster::ScreenshotRect{x:895.,y:895.,width:16.,height:16.};
+    let expected=scene.region(rect).unwrap().unwrap();
+    let painted=scene.paint_region(rect).unwrap().unwrap();
+    assert_eq!(painted.region.image,expected.image);
+    assert_eq!(painted.allocations.output_bytes,1024);
+    assert_eq!(painted.allocations.returned_bytes,1024);
+    assert_eq!(painted.allocations.source_requested_pixels,256);
+    assert!(painted.allocations.peak_bytes<65536);
+}
+''')
     (consumer / "tests").mkdir()
-    shutil.copyfile(ROOT / "crates/turbo-dom-tiny-skia/tests/compact_source/filtered.rs", consumer / "tests/filtered.rs")
+    for name in ("filtered.rs", "sparse.rs"):
+        shutil.copyfile(ROOT / "crates/turbo-dom-tiny-skia/tests/compact_source" / name, consumer / "tests" / name)
     run(["cargo", "test", "--offline", "-j1", "--", "--test-threads=1"], out / "consumer.log", consumer, env)
     run(["cargo", "tree", "--offline", "--prefix", "none"], out / "consumer-tree.txt", consumer, env)
     lock = tomllib.loads((consumer / "Cargo.lock").read_text())
@@ -123,7 +140,8 @@ fn packaged_compact_source_preserves_pixels_and_refusal() {
     assert all(p["checksum"] == expected[p["name"]] for p in own)
     assert any(p["name"] == "tiny-skia" for p in lock["package"])
     receipt = {"verified_archives": archives, "version_only_raster_consumer_passed": True,
-               "stock_svg_pixel_passed": True, "filtered_source_controls_passed": True, "local_registry_source": "isolated directory source, no publication",
+               "stock_svg_pixel_passed": True, "filtered_source_controls_passed": True,
+               "sparse_source_controls_passed": True, "public_region_api_exact_and_bounded_passed": True, "local_registry_source": "isolated directory source, no publication",
                "packages": own, "registry_published": False}
     (out / "RESULT.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))

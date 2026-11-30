@@ -41,12 +41,16 @@
       {
         "file": "sparse-source.patch",
         "sha256": "177cd6647dee22e26e8d3121027240aa2d94c2f26cee7ffd82f5b85d5d7c3303"
+      },
+      {
+        "file": "strict-warnings.patch",
+        "sha256": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd"
       }
     ],
     "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
-    "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration."
+    "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration. Mechanical explicit-lifetime and unused-import/constant cleanup; no warning suppression."
   },
   "generated": {
-    "tree_sha256": "d3330142d1dad7383e53b2c89978db540e5fe5dff8633aa04188097816d7a363"
+    "tree_sha256": "ca6e9703e196084857830a396699649ec53b04f8ad3006fc6ac22b54cd2801e2"
   }
 }
