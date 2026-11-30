@@ -74,8 +74,13 @@ must compile **and run** the actual unpacked candidate using the explicit SDK
 route, without `--no-verify`, docs-only flags or other skipped verification. A
 smoke harness may depend on the extracted directory to test those bytes; this
 must never become a path/git dependency or patch in the final published crate.
-Reviewers must verify commands and environments in the hashed logs. The audit
-cannot infer real execution from arbitrary log text.
+Reviewers must verify commands and environments in the hashed logs. Check records
+bind their declared SDK archive/binding hashes and retained log bytes, but the
+helper does **not** mechanically attest which extracted crate those commands
+actually built or executed. Reviewers must verify the executed-crate-to-candidate-
+archive mapping using the package artifact, extracted source and invocation/log
+context. The audit cannot infer real execution or that mapping from arbitrary
+log text.
 
 The preparation receipt must have `cargoPackageVerified:true`,
 `published:false`, and exact package name/version, upstream source commit/archive
