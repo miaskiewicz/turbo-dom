@@ -112,6 +112,17 @@ pub(crate) fn outer_bounds(f: &Fragment, shadows: &[BoxShadow]) -> Option<(f32, 
 }
 
 pub(crate) trait PaintInput {
+    /// Generated tile fragments use resources, not source-selection addresses or
+    /// source shadow layers. Instrumentation can retain its receipt separately.
+    fn tile_input(&self) -> impl PaintInput {
+        TileResources(self.images())
+    }
+
+    // Default hooks monomorphize to no work on the existing unmeasured APIs.
+    fn painted_canvas(&self, _width: u32, _height: u32) {}
+    fn scheduled_fragment(&self) {}
+    fn own_paint(&self) {}
+
     /// Suppress own content only; traversal and ancestor contexts remain active.
     fn paints_own(&self, _fragment: &Fragment) -> bool {
         true
@@ -127,6 +138,13 @@ pub(crate) trait PaintInput {
     }
     fn shadows<'a>(&'a self, fragment: &'a Fragment) -> &'a [BoxShadow] {
         for_fragment(fragment, self.layers())
+    }
+}
+
+struct TileResources<'a>(&'a DecodedAssets);
+impl PaintInput for TileResources<'_> {
+    fn images(&self) -> &DecodedAssets {
+        self.0
     }
 }
 

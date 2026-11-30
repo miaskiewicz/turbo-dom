@@ -1,5 +1,7 @@
 //! Owned layout-to-raster boundary. No DOM serialization or detached relayout.
 use crate::{PaintImages, PreparedScreenshot, Rgba, SceneSelection, SceneSource, SceneSourceError};
+use crate::{SceneWork, SceneWorkStats};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::rc::Rc;
 use turbo_dom_layout::layout_snapshot::{LayoutSnapshot, SourceId};
@@ -34,6 +36,105 @@ pub struct PreparedPaintScene {
 }
 
 impl PreparedPaintScene {
+    /// Import an already computed snapshot. The constructor performs no capture
+    /// or layout; the receipt does not guess how its caller produced the input.
+    pub fn new_with_work(
+        snapshot: LayoutSnapshot,
+        resources: PaintSceneResources,
+    ) -> Result<SceneWork<Self>, String> {
+        Ok(SceneWork {
+            output: Self::new(snapshot, resources)?,
+            work: SceneWorkStats::default(),
+        })
+    }
+
+    /// Measure this call's full-context snapshot entry, not recursive layout
+    /// internals or work previously performed to create the styled input.
+    pub fn from_styled_with_work(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+    ) -> Result<SceneWork<Self>, String> {
+        let work = Cell::new(SceneWorkStats::default());
+        let output = Self::capture_styled(styled, identities, inputs, images, Some(&work))?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Prepare and measure one independent HTML scene. Parsing/styling precedes
+    /// exactly one full-context snapshot operation; paint and copy remain zero.
+    pub fn from_html_with_work(
+        html: &str,
+        css: &str,
+        viewport: crate::Viewport,
+        images: &crate::ImageAssets,
+        options: &crate::ScreenshotOptions<'_>,
+    ) -> Result<SceneWork<Self>, SceneSourceError> {
+        let work = Cell::new(SceneWorkStats::default());
+        let output = Self::capture_html(html, css, viewport, images, options, Some(&work))?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Selected paint with an operation-local work receipt. The primary canvas
+    /// remains page-sized. Visits are dispatches, never a changed-pixel claim.
+    pub fn component_rgba_with_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<SceneWork<crate::DecodedScreenshot>, SceneSourceError> {
+        let work = Cell::new(SceneWorkStats::default());
+        let pixels = self.component_pixmap_work(selection, page, scale, Some(&work))?;
+        let bounds = crate::DevicePixelRect {
+            x: 0,
+            y: 0,
+            width: pixels.width(),
+            height: pixels.height(),
+        };
+        let output = crate::scene_work::copy_pixels(&pixels, bounds, &work)
+            .map_err(SceneSourceError::Paint)?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Paint selected content on the full page canvas, then copy the clipped
+    /// output region. Empty intersections perform neither paint nor copy.
+    pub fn component_region_with_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        rect: crate::ScreenshotRect,
+        scale: f64,
+    ) -> Result<SceneWork<Option<crate::ScreenshotRegion>>, SceneSourceError> {
+        self.validate_component(selection)?;
+        let canvas = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        let work = Cell::new(SceneWorkStats::default());
+        let Some(bounds) =
+            crate::region::clipped_bounds(rect, scale, canvas).map_err(SceneSourceError::Paint)?
+        else {
+            return Ok(SceneWork {
+                output: None,
+                work: work.get(),
+            });
+        };
+        let pixels = self.component_pixmap_work(selection, page, scale, Some(&work))?;
+        let image = crate::scene_work::copy_pixels(&pixels, bounds, &work)
+            .map_err(SceneSourceError::Paint)?;
+        Ok(SceneWork {
+            output: Some(crate::ScreenshotRegion { bounds, image }),
+            work: work.get(),
+        })
+    }
+
     /// Transfer one layout and its immutable resources. Reject malformed decoded
     /// buffers before either painter or an orientation transform reads them.
     pub fn new(snapshot: LayoutSnapshot, resources: PaintSceneResources) -> Result<Self, String> {
@@ -66,6 +167,21 @@ impl PreparedPaintScene {
         inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
         images: PaintImages,
     ) -> Result<Self, String> {
+        Self::capture_styled(styled, identities, inputs, images, None)
+    }
+
+    fn capture_styled(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<Self, String> {
+        if let Some(work) = work {
+            let mut counts = work.get();
+            counts.full_context_capture_calls += 1;
+            work.set(counts);
+        }
         let snapshot = turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_paint(
             styled,
             identities,
@@ -130,6 +246,17 @@ impl PreparedPaintScene {
         images: &crate::ImageAssets,
         options: &crate::ScreenshotOptions<'_>,
     ) -> Result<Self, SceneSourceError> {
+        Self::capture_html(html, css, viewport, images, options, None)
+    }
+
+    fn capture_html(
+        html: &str,
+        css: &str,
+        viewport: crate::Viewport,
+        images: &crate::ImageAssets,
+        options: &crate::ScreenshotOptions<'_>,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<Self, SceneSourceError> {
         if !options.masks.is_empty() {
             return Err(SceneSourceError::UnsupportedCaptureOption("masks"));
         }
@@ -165,7 +292,7 @@ impl PreparedPaintScene {
                     images: &images,
                 };
                 // from_styled owns pixel copies; the resolver borrow ends with layout.
-                Self::from_styled(&styled, &identities, &inputs, decoded.clone())
+                Self::capture_styled(&styled, &identities, &inputs, decoded.clone(), work)
             })
             .map_err(SceneSourceError::Capture)
     }
@@ -281,6 +408,16 @@ impl PreparedPaintScene {
         page: crate::Viewport,
         scale: f64,
     ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
+        self.component_pixmap_work(selection, page, scale, None)
+    }
+
+    fn component_pixmap_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
         self.validate_component(selection)?;
         let mut own = std::collections::HashSet::new();
         crate::selection::fragment_addresses(
@@ -298,6 +435,25 @@ impl PreparedPaintScene {
                 .shadow_layers(),
             own,
         };
+        match work {
+            Some(work) => self.paint_context(
+                &crate::scene_work::WorkPaint {
+                    input: &context,
+                    work,
+                },
+                page,
+                scale,
+            ),
+            None => self.paint_context(&context, page, scale),
+        }
+    }
+
+    fn paint_context(
+        &self,
+        context: &impl crate::shadow_layers::PaintInput,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
         crate::paint_png::paint_scaled_pixmap_with_masks(
             self.snapshot.galley(),
             page.width,
@@ -308,7 +464,7 @@ impl PreparedPaintScene {
                 b: 0,
                 a: 0,
             },
-            &context,
+            context,
             scale,
             &[],
         )
