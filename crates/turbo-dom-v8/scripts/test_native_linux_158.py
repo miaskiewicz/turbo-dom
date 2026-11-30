@@ -71,6 +71,7 @@ class NativeTools(unittest.TestCase):
             bindgen = root / "bindgen"
             elf(bindgen / "bin/bindgen")
             elf(bindgen / "bin/rustfmt")
+            elf(bindgen / "lib/libclang.so")
             def run(*args):
                 if args == ("rustup", "which", "rustc"): return str(cargo_rustc)
                 if args[0] == str(cargo_rustc): return "rustc 1.98.0\nhost: aarch64-unknown-linux-gnu"
@@ -90,13 +91,30 @@ class NativeTools(unittest.TestCase):
             self.assertIn('rustc_version="rustc 1.99.0"', arguments)
             self.assertEqual(recorded["gn_args"]["added_rust_stdlib_libs"], ["gimli"])
             self.assertEqual(recorded["gn_args"]["removed_rust_stdlib_libs"], [])
-            self.assertEqual(len(recorded["sha256"]), 19)
+            self.assertEqual(len(recorded["sha256"]), 20)
             self.assertTrue(all(len(value) == 64 for value in recorded["sha256"].values()))
             (libdir / "libtest-abc.rlib").unlink()
             self.assertEqual(SDK.stdlib_adjustments(source, libdir), (["gimli"], ["test"]))
             (libdir / "libcore-abc.rlib").unlink()
             with self.assertRaisesRegex(ValueError, "incomplete"):
                 SDK.stdlib_adjustments(source, libdir)
+
+    def test_bindgen_prefix_requires_the_selected_native_libclang(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            expected = elf(root / "llvm/libclang.so")
+            prefix = root / "bindgen"
+            with self.assertRaisesRegex(ValueError, "prefix libclang is missing"):
+                SDK.bindgen_libclang(prefix, expected)
+            staged = elf(prefix / "lib/libclang.so", 62)
+            with self.assertRaisesRegex(ValueError, "ARM64 ELF"):
+                SDK.bindgen_libclang(prefix, expected)
+            elf(staged)
+            staged.write_bytes(staged.read_bytes() + b"different")
+            with self.assertRaisesRegex(ValueError, "differs from LLVM"):
+                SDK.bindgen_libclang(prefix, expected)
+            staged.write_bytes(expected.read_bytes())
+            self.assertEqual(SDK.bindgen_libclang(prefix, expected), staged)
 
     def test_gn_drift_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:

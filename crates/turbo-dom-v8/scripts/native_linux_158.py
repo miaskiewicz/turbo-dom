@@ -62,6 +62,16 @@ def gn_literal(value):
     raise ValueError("unexpected GN argument type")
 
 
+def bindgen_libclang(bindgen_root, expected):
+    staged = bindgen_root / "lib/libclang.so"
+    if not staged.is_file():
+        raise ValueError("native bindgen prefix libclang is missing")
+    require_arm64_elf(staged)
+    if digest(staged) != digest(expected):
+        raise ValueError("native bindgen prefix libclang differs from LLVM")
+    return staged
+
+
 def configure(source, bindgen_root, llvm_root, receipt):
     cargo_rustc = output("rustup", "which", "rustc")
     require_arm64_elf(cargo_rustc)
@@ -92,6 +102,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
     if not libclang.is_file():
         raise ValueError("native LLVM libclang is missing")
     require_arm64_elf(libclang)
+    staged_libclang = bindgen_libclang(bindgen_root, libclang)
     values = {
         "clang_version": "24", "rust_sysroot_absolute": sysroot,
         # A real nonempty revision avoids an empty --rustc-revision argument.
@@ -100,7 +111,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
         "v8_metagen_libclang_so": str(libclang),
         "v8_metagen_libclang_bindings_dir": "/usr/lib/python3/dist-packages",
     }
-    artifacts = [Path(cargo_rustc), Path(rustc), Path(clang), libclang,
+    artifacts = [Path(cargo_rustc), Path(rustc), Path(clang), libclang, staged_libclang,
                  bindgen_root / "bin/bindgen", bindgen_root / "bin/rustfmt"]
     for tool in ("ld.lld", "llvm-ar"):
         path = llvm_root / "bin" / tool

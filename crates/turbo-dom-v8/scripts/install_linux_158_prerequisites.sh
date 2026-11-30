@@ -30,5 +30,7 @@ test -s "$builtins"
 rustup toolchain install 1.99.0 --profile minimal --component rustfmt
 native_root="${RUNNER_TEMP:?RUNNER_TEMP required}/turbo-v8-native-bindgen"
 cargo install --locked --version 0.72.0 --root "$native_root" bindgen-cli --jobs 1
+# Chromium passes this prefix-relative directory to bindgen explicitly.
+ln -s /usr/lib/llvm-24/lib "$native_root/lib"
 ln -s "$(rustup which --toolchain 1.99.0 rustfmt)" "$native_root/bin/rustfmt"
 printf 'TURBO_V8_NATIVE_BINDGEN_ROOT=%s\n' "$native_root" >> "${GITHUB_ENV:?GITHUB_ENV required}"
