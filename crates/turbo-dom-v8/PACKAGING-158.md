@@ -85,7 +85,8 @@ Cargo packaged-consumer and downstream receipts for the exact release graph rema
 mandatory.
 
 `.github/workflows/publish.yml` intentionally retains its unconditional 158 blocker
-and the historical 150 route. `release.py` and `generate.py` remain unchanged. This
+and does not invoke the historical 150 route. The separate historical
+`release.py` and `generate.py` helpers remain unchanged. This
 preparation does not authorize a tag, registry write, or replacement of that guard.
 
 Offline tooling controls (synthetic bytes, not SDK acceptance):
@@ -110,3 +111,15 @@ Local detailed receipts are preserved under the preparation worktree's
 `.evidence/sdk-portable/ACTUAL-VERIFICATION-RECEIPT.json`. This is a scoped
 macOS default package/link smoke, not the full fork/browser-env/downstream gate,
 other-platform acceptance, SDK publication or release approval.
+
+## Offline aggregate evidence audit
+
+The next source-only step is `release_158.py audit-plan --evidence FILE.json`.
+[RELEASE-AUDIT-158.md](RELEASE-AUDIT-158.md) specifies every required field and the
+trust boundary. It checks actual local SDK, source archive, crate and log bytes,
+all eight target/variant records, runtime/link/callback/timezone evidence and both
+extracted-consumer build and execution records. It never converts a CI candidate
+manifest into runtime acceptance. A complete local audit still reports
+`releaseReady: false`, `published: false`, `publicationRouteEnabled: false`, and
+unresolved permanent-distribution/authorization blockers. No acceptance records
+or permanent artifact URLs are supplied by this draft.

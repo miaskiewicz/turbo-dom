@@ -563,12 +563,16 @@ npm run conformance        # html5lib-tests report (parser)
 npm run conformance:rtdom  # html5lib-tests through the rtdom tree
 cargo test -p turbo-dom-layout          # + --features svg / perf / serde,test-support
 cargo test -p turbo-dom-raster          # + --features avif / jxl
-python3 crates/turbo-dom-v8/scripts/generate.py --download --write   # generate the V8 fork
-cargo test -p turbo-dom-browser-env --features host-internals,test-support   # needs RUSTY_V8_ARCHIVE
+python3 crates/turbo-dom-v8/scripts/generate_158.py --archive /path/to/pinned-source.tar.gz --write   # generate the 158 candidate
+cargo test -p turbo-dom-browser-env --features host-internals,test-support   # requires matching verified 158 SDK archive + bindings
 npm run complexity:rust    # cc-check --max 9 over tracked Rust except browser-env (install: CLAUDE.md)
 npm run complexity:js      # oxlint complexity <= 9 over src/ (npm runtime)
 ```
 
+The V8 158 candidate requires all four verified SDK environment variables; follow
+[the explicit SDK preparation runbook](crates/turbo-dom-v8/PACKAGING-158.md) before
+building browser-env. The historical 150 generator is not the current build route.
+Publication remains blocked pending platform and distribution evidence.
 [CLAUDE.md](CLAUDE.md) has the complete command list and the design rules.
 
 **Test fonts come from fixtures.** Text-geometry tests load the repository's own font

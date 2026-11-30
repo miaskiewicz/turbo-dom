@@ -26,6 +26,7 @@ class ReleaseBlocked(ValueError):
     def __init__(self, code, detail, **context):
         super().__init__(detail)
         self.receipt = {"releaseReady": False, "published": False,
+                        "publicationRouteEnabled": False,
                         "code": code, "detail": detail, **context}
 
 
@@ -132,6 +133,8 @@ def main(argv=None):
     build.add_argument("--archive", required=True, type=Path)
     build.add_argument("--target", required=True)
     build.add_argument("--variant", required=True, choices=("default", "simdutf"))
+    audit_parser = sub.add_parser("audit-plan", help="offline reviewed-evidence audit; never authorizes publication")
+    audit_parser.add_argument("--evidence", required=True, type=Path)
     compare = sub.add_parser("registry-check")
     compare.add_argument("--candidate", required=True, type=Path)
     args = parser.parse_args(argv)
@@ -143,6 +146,12 @@ def main(argv=None):
         elif args.command == "prepare":
             result = prepare(args.out.resolve(), args.crate.resolve(), args.archive,
                              args.sdk_root, args.target, args.variant, pins)
+        elif args.command == "audit-plan":
+            import audit_release_158
+            try:
+                result = audit_release_158.audit(args.evidence.resolve(), pins)
+            except audit_release_158.EVIDENCE_ERRORS as error:
+                raise ReleaseBlocked("EVIDENCE_INCOMPLETE", str(error)) from error
         else:
             expected = args.candidate.read_bytes()
             payload(expected, pins)
