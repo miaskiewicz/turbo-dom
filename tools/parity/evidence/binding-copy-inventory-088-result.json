@@ -1,0 +1,35 @@
+{
+  "sourceCommit": "5de280838572cbd5d67fd4d1e5c83d910377da67",
+  "runtimeSourceChanged": false,
+  "registeredOwnedAdditions": 60,
+  "verbatim": {
+    "passed": true,
+    "movedFiles": 398,
+    "copyCommit": "308f73a0",
+    "logSha256": "4de4dfbf58602fe279644c1e5bf5b539a0d8b4b7a5d48a1aed098b2ebb2563b4"
+  },
+  "current": {
+    "passed": true,
+    "movedFiles": 398,
+    "printedReviewedSemanticEdits": 133,
+    "logSha256": "e7a56a3da295ead0a68c29260cafe243fb5b3e0975609bbcb1d0ff552c586461"
+  },
+  "newBlackBoxTests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "allScriptTests": {
+    "passed": 115,
+    "failed": 0,
+    "logSha256": "b6ff29361e9e589144a672c6452b37b9908a79d91b3e087234b8906c96ec5886"
+  },
+  "rustfmt": "rustfmt 1.9.0-stable (88d9e12ae1 2026-08-18)",
+  "unknownFilesStillRejected": true,
+  "pendingIntegrationOwnedEntries": [
+    "focus_removal_587_compare.rs",
+    "interest_reported_error_tests.rs",
+    "focus_reentrant_mutation_compare.rs"
+  ],
+  "unreviewedContinuationNotRegistered": "mutation_child_lists.rs",
+  "v8BuildRun": false
+}

@@ -502,6 +502,22 @@ OWNED="$OWNED window_getter_receivers_probe.js window_getter_receivers_chrome158
 # Native host, animation and standalone-window modules added for 0.8.7.
 OWNED="$OWNED animation_ownership.rs animation_rendering.rs animation_tokens.rs cached_own_box.rs cached_own_box_chrome159.json cached_own_box_probe.js document_checkpoint_host.rs dom_parser.js dom_parser.rs native_dom_adapters_chrome159.json native_dom_adapters_probe.js native_dom_adapters_tests.rs presented_effects.rs sampler_diagnostics.rs sampler_refresh_tests.rs sampler_validation_tests.rs selector_preparation.rs termination_recovery.rs window_history.js window_history.rs xpath_value_admission_chrome159.json xpath_value_admission_probe.js"
 
+
+# 0.8.8 document streams and contextual range parser, authored here (da4890c2, #586).
+OWNED="$OWNED document_stream.js document_stream.rs document_stream_chrome158.json document_stream_jsdom.json document_stream_probe.js document_stream_tests.rs range_parser.rs"
+# 0.8.8 native V8 seams: isolate timezone (64a669cc, #501) and optional entry counters (32b1e7b2, #300).
+OWNED="$OWNED timezone.rs native_entry_profile.rs"
+# Chrome 158 primitive and parser controls; exact crate-local copies retain their source hashes
+# (f23ee2d6, 8ec0ce8b, abc8a8d1, 98ab09bd, 0a445dfb; cb89d966 relocation).
+OWNED="$OWNED get_attribute_chrome158_0_8127_88.json get_attribute_stable_probe.js node_type_chrome158_0_8127_88.json node_type_stable_chrome_probe.js tag_name_chrome158_0_8127_88.json tag_name_stable_chrome_probe.js utf16_parser_chrome158.json window_getter_receivers_chrome158_0_8127_88.json select_fragment_chrome158.json select_fragment_stable_collector.mjs select_fragment_stable_probe.js live_mutation_input.json live_mutation_probe.js"
+# Chrome 158 validity and interest lifecycle/prototype controls, authored here for #553
+# (40d20404, bb66a712, f43f7ef4, 1ca1811c, d4fe6de4, b7e92e78).
+OWNED="$OWNED form_pseudo_valid_setter_chrome158.json form_pseudo_valid_setter_collector.mjs form_pseudo_valid_setter_probe.js interest_array_poison_chrome158.json interest_array_poison_chrome_control.mjs interest_array_poison_engine_compare.rs interest_array_poison_probe.js interest_blur_timing_chrome158.json interest_blur_timing_chrome_control.mjs interest_blur_timing_probe.js interest_show_reentry_chrome158.json interest_show_reentry_chrome_control.mjs interest_show_reentry_compare.rs interest_show_reentry_probe.js interest_transition_poison_chrome158.json interest_transition_poison_chrome_control.mjs interest_transition_poison_engine_compare.rs interest_transition_poison_probe.js"
+# Chrome 158 selector clone/coercion/receiver controls and bounded projection attempts,
+# authored here (#553/#588: 16ee90f8, a35d077b, c275ac66, d50a8906, 995d4c45,
+# f1f3f9b9, 505e7ac0, 42f36248, 52db4ec4; cb89d966 crate-local collector copies).
+OWNED="$OWNED pseudo_reaction_stable_chrome158.json pseudo_reaction_stable_collector.mjs pseudo_reaction_stable_probe.js selector_clone_chrome158.json selector_clone_collector.mjs selector_clone_oracle_tests.rs selector_clone_probe.js selector_coercion_hostile_chrome158.json selector_coercion_hostile_collector.mjs selector_coercion_hostile_probe.js selector_projection_attempt.rs selector_projection_reentry_draft_tests.rs selector_receiver_edge_chrome158.json selector_receiver_edge_probe.js selector_receiver_edge_recorded_collector.mjs selector_receiver_snapshot_regressions.rs selector_receivers_chrome158.json selector_receivers_collector.mjs selector_receivers_engine_compare.rs selector_receivers_probe.js"
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
 if [ "${1:-}" = "--turbo-test" ]; then
