@@ -2232,7 +2232,7 @@ fn layout_flow_child(
 /// indefinite (`abs_cb_h == 0`), so a `%`-height / `bottom` inset can't resolve.
 fn defer_this_kid(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
     kbs.position == Position::Absolute
-        && parent.position != Position::Static
+        && contains_positioned(parent)
         && ctx.abs_cb_h == 0.0
         && !(ctx.html_font_metrics && ctx.abs_cb_h_known)
 }
@@ -3197,10 +3197,11 @@ fn apply_content_height_basis(ctx: &mut Ctx, basis: ContentHeightBasis) {
     }
 }
 
-/// Whether a box is the containing block of its `absolute` descendants: a positioned
-/// box (an anonymous inline-flow box never is: it does not inherit `position`).
+/// A positioned box or a recognized transform establishes the padding-box frame
+/// for absolute descendants. Even an identity transform establishes that frame;
+/// anonymous inline-flow boxes inherit neither position nor transforms.
 fn contains_positioned(bs: &BoxStyle) -> bool {
-    bs.position != Position::Static
+    bs.position != Position::Static || bs.transform.is_some()
 }
 
 fn child_height_known(lb: &LayoutBox, height: Option<f32>, inherited: bool) -> bool {
