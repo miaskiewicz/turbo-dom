@@ -14195,3 +14195,7 @@ mod interest_show_reentry_compare;
 #[cfg(test)]
 #[path = "focus_removal_587_compare.rs"]
 mod focus_removal_587_compare;
+
+#[cfg(test)]
+#[path = "focus_reentrant_mutation_compare.rs"]
+mod focus_reentrant_mutation_compare;
