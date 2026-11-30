@@ -4003,7 +4003,7 @@ fn throw_invalid_selector(scope: &mut v8::PinScope, node: Handle, operation: &st
 
 #[path = "selector_projection_attempt.rs"]
 mod selector_projection_attempt;
-use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt};
+use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt, ReportedProjectionError};
 
 #[cfg(test)]
 fn rewrite_pseudo_selector(
@@ -4028,12 +4028,29 @@ fn rewrite_pseudo_selector_attempt(
     receipt: ProjectionReceipt,
 ) -> ProjectionOutcome {
     v8::tc_scope!(let scope, scope);
-    let value = rewrite_pseudo_selector_stages(scope, node, scalar, subject_local, strict, receipt);
+    let mut reported_error = ReportedProjectionError::default();
+    let value = rewrite_pseudo_selector_stages(
+        scope,
+        node,
+        scalar,
+        subject_local,
+        strict,
+        receipt,
+        &mut reported_error,
+    );
     if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return ProjectionOutcome::Unavailable;
     }
     if !receipt.is_current() {
+        // Reporting the private hook failure already ran guest code. Replaying that
+        // failed call would report it again; stale paths cannot be matched either.
+        if let Some(error) = reported_error.take() {
+            let error = v8::Local::new(scope, error);
+            scope.throw_exception(error);
+            scope.rethrow();
+            return ProjectionOutcome::Unavailable;
+        }
         return ProjectionOutcome::Restart;
     }
     match value {
@@ -4049,6 +4066,7 @@ fn rewrite_pseudo_selector_stages(
     subject_local: bool,
     strict: bool,
     receipt: ProjectionReceipt,
+    reported_error: &mut ReportedProjectionError,
 ) -> Option<String> {
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
@@ -4061,7 +4079,7 @@ fn rewrite_pseudo_selector_stages(
             0 => html_popover::selector(scope, node, &transformed)?,
             1 => html_dialog::selector(scope, node, &transformed)?,
             2 if strict => interest_invokers::selector_strict(scope, node, &transformed)?,
-            2 => interest_invokers::selector(scope, node, &transformed)?,
+            2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             _ => view_transitions::selector(scope, node, &transformed)?,
