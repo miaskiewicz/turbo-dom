@@ -41,7 +41,7 @@ class AgentOracleContractTests(unittest.TestCase):
         self.marker = self.base / "node-called"
         self.cargo_marker = self.base / "cargo-called"
         self.executable("biome", "#!/bin/sh\nexit 0\n")
-        self.executable("cargo", '#!/bin/sh\nprintf "%s\\n" "$*" > "$CARGO_MARKER"\n')
+        self.executable("cargo", '#!/bin/sh\nprintf "%s\\n" "$@" > "$CARGO_MARKER"\n')
         self.executable("cargo-tarpaulin", "#!/bin/sh\nexit 0\n")
         self.executable("node", '''#!/bin/sh
 printf '%s\n' "$@" > "$NODE_MARKER"
@@ -155,6 +155,21 @@ exit 1
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("set RUSTY_V8_ARCHIVE", result.stderr)
         self.assertFalse(self.cargo_marker.exists())
+
+    def test_raster_coverage_variants_preserve_ci_timeouts_and_floor(self):
+        for variant, timeout in ((None, "600"), ("avif", "2400"), ("jxl", "600")):
+            with self.subTest(variant=variant):
+                args = ["turbo-dom-raster"] + ([] if variant is None else [variant])
+                result = self.run_script("coverage-crate.sh", *args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                command = self.cargo_marker.read_text().splitlines()
+                self.assertEqual(command[:3], ["tarpaulin", "--engine", "llvm"])
+                self.assertEqual(command[command.index("--timeout") + 1], timeout)
+                self.assertEqual(command[command.index("--fail-under") + 1], "100")
+                if variant is None:
+                    self.assertNotIn("--features", command)
+                else:
+                    self.assertEqual(command[command.index("--features") + 1], variant)
 
     def test_non_v8_crate_does_not_require_sdk(self):
         result = self.run_script("test-crate.sh", "turbo-dom")

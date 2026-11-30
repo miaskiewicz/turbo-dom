@@ -28,7 +28,9 @@ case "$crate" in
   turbo-dom-raster)
     case "$variant" in
       '') ;;
-      avif|jxl) features=(--features "$variant") ;;
+      # Match ci.yml: the instrumented corrupt-AVIF child corpus exceeds 600s.
+      avif) features=(--features "$variant"); timeout=2400 ;;
+      jxl) features=(--features "$variant") ;;
       *) die "turbo-dom-raster variant must be '' | avif | jxl" ;;
     esac ;;
   turbo-dom-browser-env)
