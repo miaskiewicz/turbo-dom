@@ -536,7 +536,7 @@ mod progress {
             .output()
             .unwrap();
         assert_eq!(output.status.code(), Some(23));
-        assert!(output.stderr.is_empty());
+        assert_eq!(output.stderr, [] as [u8; 0]);
         assert_eq!(parent.read(""), case_id(7, 1, 1234));
     }
 

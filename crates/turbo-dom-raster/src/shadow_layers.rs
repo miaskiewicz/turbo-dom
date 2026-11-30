@@ -281,7 +281,7 @@ mod tests {
         assert!(!context.multiple(&f));
         assert_eq!(images.shadows(&f), &[shadow(1)]);
         assert_eq!(context.shadows(&f), images.shadows(&f));
-        assert!(images.shadows(&frame(12, false)).is_empty());
+        assert_eq!(images.shadows(&frame(12, false)), []);
         assert!(context.images().is_empty());
     }
 }
