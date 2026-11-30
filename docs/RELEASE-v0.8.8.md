@@ -38,8 +38,18 @@ retains same-package comparisons and their workload and timing qualifications.
   parser boundaries fail explicitly; see [DOCUMENT-STREAMS.md](DOCUMENT-STREAMS.md).
 - Chrome-backed selector coercion/receiver and interest-lifecycle fixes, prototype
   safety controls, and bounded restart of invalidated stateful projections.
-  The latter includes host-injected controls; it does not settle every public
-  reentry case. See the [projection evidence](../tools/parity/evidence/pseudo-projection-588-source-draft.md).
+  The completed projection audit separates public Chrome evidence from injected
+  stress controls; see the [audit](../tools/parity/evidence/pseudo-projection-588-closeout.md).
+- Focus-removal events before detachment (#587), including shadow paths, adoption,
+  listener reentry and interrupted-removal guards.
+- `Element.checkVisibility` in npm and the native environment (#589), with box
+  existence, flat-tree and option controls. Skipped `content-visibility:auto` state
+  without an authoritative provider fails explicitly; see the
+  [contract](../tools/parity/evidence/check-visibility-589.md).
+- Chrome 158 document/fragment parser controls and actual `compatMode` propagation
+  through native/WASM npm parsing, cloning and reset (#553). The
+  [receipt](../tools/parity/evidence/parser-matrix-553-result.json) records supported
+  entry points and exclusions; it does not claim universal browser parity.
 - Bounded empty deferred-pin storage reuse. Strong handles are still released at
   reconciliation, oversized buffers discarded, and teardown drops the buffer.
   Three confirmation ABBA blocks averaged 0.45% faster UI execution and 0.47% less
@@ -53,7 +63,12 @@ retains same-package comparisons and their workload and timing qualifications.
 - Correct absolute descendant placement in static flex items while preserving
   positioned/transformed containing blocks.
 - Rust page-region capture (#581), with explicit coordinates, rounding, clipping
-  and allocation limits. The current operation paints the prepared page then crops.
+  and allocation limits. The original operation paints the prepared page then crops.
+- Direct `PreparedScreenshot::paint_region` (#582) paints a bounded canonical
+  window with exact reference pixels and explicit allocation/work receipts.
+  Full-context preparation and decoding remain; sparse sources avoid a hidden
+  full-page painting fallback. See the
+  [region contract](../crates/turbo-dom-raster/README.md#direct-prepared-page-region-painting).
 - Exact decoded-RGBA and prepared snapshot comparison (#584), masks, explicit
   transparent-RGB policy and PNG/JSON examples. Unequal dimensions fail; no implicit
   alignment, scaling or perceptual tolerance is added.
@@ -71,11 +86,10 @@ and evidence review do not authorize or perform uploads. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 
-Efficient region painting (#582), remaining component-scene acceptance (#583),
-generic focus removal (#587) and broader selector reentry (#588) are separate
-follow-ups. Local experimental branches are not included by this summary.
-Broader oracle/parity completion is tracked in #553; static Chrome samples and
-specific mutation controls do not establish universal browser parity.
+Retained-page incremental repaint (#585) remains deferred to v0.9.0.
+The APIs above do not establish independent component layout or universal browser
+pixels. Final merged native and codec coverage/CI receipts remain required;
+source-branch controls do not replace acceptance of the final release graph.
 
 The [affected-line mutation evidence](../tools/parity/evidence/affected-mutations-daa4.md)
 accounts for 140 selected mutations across recorded source/feature graphs:
