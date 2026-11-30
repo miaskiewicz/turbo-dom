@@ -178,8 +178,9 @@ retains `sdkCandidatePromotedToReviewedPin:false`, `releaseReady:false`,
 `published:false` and `publicationRouteEnabled:false`. These are scoped execution
 receipts, not automatic promotion into the release audit.
 
-For a final combined-package claim, review successful native execution receipts
-for all eight target/variant pairs, identical canonical distribution payloads,
+For the optional eight-pair aggregate package-execution claim in
+`RELEASE-AUDIT-158.md`, review successful native execution receipts for all eight
+target/variant pairs, identical canonical distribution payloads,
 coherent source/patch identity and explicit SDK hashes, alongside the full fork
 and browser-env runtime gates. The final producer commit's full CI/guards and
 #553 evidence remain separate requirements. A failed, missing, only-compiled,
