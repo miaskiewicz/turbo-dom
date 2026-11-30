@@ -93,8 +93,9 @@ function optionalChecks(styles, options) {
   return true;
 }
 
-export function checkElementVisibility(element, value) {
+export function checkElementVisibility(element, value, prototypeSupported) {
   const options = visibilityOptions(value);
+  if (!prototypeSupported(element)) throw new Error('turbo-dom: checkVisibility CSS capability unavailable for altered Element prototype');
   const read = apply(mapGet, readers, [element.ownerDocument]);
   if (!read || !element.isConnected) return false;
   const styles = {__proto__:null,length:0};

@@ -62,3 +62,26 @@ and automatic-state refusal versus a display:none ancestor.
 
 Full combined native coverage belongs to the final merged #587/#588/#589 graph;
 this isolated change does not claim that final coverage or universal Chrome parity.
+
+
+## Receiver-brand review
+
+A separate freshly recorded Stable control (`check-visibility-brand-probe.js`)
+proves that a genuine Text with Element.prototype is still an illegal receiver
+and reads zero options, while a genuine Element with its prototype erased stays
+branded and converts all five options. The previous prototype-chain proof failed
+both directions; raw RED is retained locally.
+
+The npm implementation now tags Element construction with one private module token
+in Node's already-existing #cssNative slot. It adds no per-element field or
+WeakMap allocation and preserves Node constructor length. The token is not a
+public constructor enum that callers can forge. A normal custom prototype that
+inherits Element remains supported.
+
+A prototype-erased genuine Element passes the private brand and complete option
+conversion. The existing npm CSS/DOM readers cannot authoritatively read that
+object's style without its prototype seam, so the method explicitly reports a
+CSS capability error after conversion. Chrome returns true for the control's
+simple visible element; this difference is recorded as a supported-capability
+boundary, never a false result or Illegal invocation. No broad CSS rewrite or
+native-runtime change is included in this Node-only hardening.

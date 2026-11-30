@@ -139,3 +139,40 @@ test('checkVisibility honors opt-in Rust CSS and propagates strict unknown-sheet
   assert.throws(()=>target.checkVisibility(),/native CSS sheet unknown/);
   assert.equal(calls,0);
 });
+
+
+test('private Element kind survives prototype edits and rejects authentic non-Elements before options', () => {
+  const {document,window}=fresh('');
+  const method=window.Element.prototype.checkVisibility;
+  const text=document.createTextNode('x');document.body.appendChild(text);
+  Object.setPrototypeOf(text,window.Element.prototype);
+  let reads=0;
+  const options={get checkOpacity(){reads++;return false;}};
+  assert.throws(()=>method.call(text,options),error=>error instanceof TypeError && error.message==='Illegal invocation');
+  assert.equal(reads,0);
+  const element=document.createElement('div');document.body.appendChild(element);
+  Object.setPrototypeOf(element,null);
+  const order=[];
+  const dictionary=new Proxy({},{get(_target,key){order.push(key);return false;}});
+  assert.throws(()=>method.call(element,dictionary),/CSS capability unavailable for altered Element prototype/);
+  assert.deepEqual(order,['checkOpacity','checkVisibilityCSS','contentVisibilityAuto','opacityProperty','visibilityProperty']);
+  const sentinel=Error('option error');
+  assert.throws(()=>method.call(element,{get checkOpacity(){throw sentinel;}}),error=>error===sentinel);
+  const custom=Object.create(window.Element.prototype);Object.setPrototypeOf(element,custom);
+  assert.equal(method.call(element),true);
+  assert.throws(()=>method.call(new window.Node(document,{})),TypeError);
+});
+
+
+test('current Stable receiver-brand control records the supported result and explicit legacy capability boundary', () => {
+  const probe=readFileSync(new URL('./fixtures/check-visibility/check_visibility_brand_probe.js',import.meta.url),'utf8');
+  const control=JSON.parse(readFileSync(new URL('./fixtures/check-visibility/check_visibility_brand_chrome158.json',import.meta.url),'utf8'));
+  assert.equal(createHash('sha256').update(probe).digest('hex'),control.probeSha256);
+  const {document,window}=fresh('');
+  const actual=Function('document','Element','return '+probe)(document,window.Element);
+  assert.deepEqual(actual.textAsElement,control.result.textAsElement);
+  assert.equal(control.result.elementWithoutPrototype.value,true);
+  assert.deepEqual(actual.elementWithoutPrototype.reads,control.result.elementWithoutPrototype.reads);
+  assert.equal(actual.elementWithoutPrototype.error,'Error');
+  assert.match(actual.elementWithoutPrototype.message,/CSS capability unavailable for altered Element prototype/);
+});

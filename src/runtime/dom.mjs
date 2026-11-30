@@ -265,6 +265,8 @@ function clearDisconnectedFocus(doc) {
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet();
 const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
+const cssNativeElementKind = {};
+const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
 function cssNativeArray(source) {
@@ -282,14 +284,17 @@ function cssNativeAttrs(source) {
   }
   return result;
 }
-let cssNativeNodeBrand;
+let cssNativeNodeBrand, cssNativeElementBrand;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
 // ------------------------------------------------------------------ Node ----
 export class Node extends EventTarget {
   #cssNative;
-  static { cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value; }
+  static {
+    cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
+    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;
+  }
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
   static COMMENT_NODE = COMMENT_NODE;
@@ -297,8 +302,9 @@ export class Node extends EventTarget {
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
   static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;
 
-  constructor(ownerDocument) {
+  constructor(ownerDocument, nativeKind = undefined) {
     super();
+    this.#cssNative = nativeKind;
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
@@ -642,7 +648,7 @@ export class Element extends Node {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
-    super(ownerDocument);
+    super(ownerDocument, cssNativeElementKind);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -1126,8 +1132,8 @@ export class Element extends Node {
     this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
   }
   checkVisibility(options = undefined) {
-    if (!isNativeCssNode(this) || !cssOriginApply(cssNativeHasInstance, Element, [this])) throw new TypeError('Illegal invocation');
-    return checkElementVisibility(this, options);
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    return checkElementVisibility(this, options, visibilityPrototypeSupported);
   }
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }
