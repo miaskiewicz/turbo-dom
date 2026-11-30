@@ -11,7 +11,7 @@ repo_root=$(cd "$(dirname "$0")/../../.." && pwd)
 if command -v python3 >/dev/null 2>&1; then python_cmd=python3; else python_cmd=python; fi
 source_commit=$("$python_cmd" -c 'import json,sys; print(json.load(open(sys.argv[1]))["source"]["commit"])' "$repo_root/crates/turbo-dom-v8/pins-158.json")
 
-if [[ "$(uname -s)" == Darwin ]] && ! command -v python >/dev/null 2>&1; then
+if ! command -v python >/dev/null 2>&1; then
   # Chromium's GN metagen invokes python even on hosts that only ship python3.
   python_shim=$(mktemp -d "${TMPDIR:-/tmp}/turbo-v8-python.XXXXXXXX")
   trap 'rm -rf "$python_shim"' EXIT
@@ -34,6 +34,19 @@ case "$(uname -s)" in
     ;;
 esac
 "$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/prepare_158_native.py" --source "$source_dir"
+
+if [[ "$(uname -s)" == Linux ]]; then
+  pkg-config --exists glib-2.0 gmodule-2.0 gobject-2.0 gthread-2.0
+  if [[ "$(uname -m)" == aarch64 || "$(uname -m)" == arm64 ]]; then
+    export CLANG_BASE_PATH=/usr/lib/llvm-24
+    export LIBCLANG_PATH="$CLANG_BASE_PATH/lib"
+    export RUSTC_BOOTSTRAP=1
+    native_args=$("$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/native_linux_158.py" \
+      --source "$source_dir" --bindgen-root "${TURBO_V8_NATIVE_BINDGEN_ROOT:?native ARM64 bindgen root required}" \
+      --receipt "$target_dir/native-toolchain-158.json")
+    export GN_ARGS="${GN_ARGS:-} $native_args"
+  fi
+fi
 
 features=()
 if [[ "$variant" == simdutf ]]; then

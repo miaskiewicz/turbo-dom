@@ -151,3 +151,30 @@ passed 913 tests with six ignored against this exact SDK (953.24 seconds); the
 retained `.evidence/chrome158/linux-arm64-browser-env.log` SHA256 is
 `049db42f3023a284ebf0711bb5ce6fd1b705961b55d83089e3bd4c640a72751e`.
 Linux downstream consumer and release distribution gates remain separate.
+
+## Linux CI native toolchain routing
+
+Run `scripts/install_linux_158_prerequisites.sh` on Ubuntu before the source
+build. All Linux jobs require `pkg-config` and `libglib2.0-dev`, including the
+browser-env coverage SDK job. On native Ubuntu 24.04 ARM64, the installer verifies
+the LLVM repository signing-key fingerprint, installs native LLVM 24, libclang
+and its Python bindings, and builds locked bindgen-cli 0.72.0 with one Cargo job.
+It exports `TURBO_V8_NATIVE_BINDGEN_ROOT` through `GITHUB_ENV`.
+
+The source builder routes ARM64 GN to that compiler, the active native rustup
+sysroot and native bindgen. It checks ELF machine identity before executing
+rustc/clang/bindgen/rustfmt or loading libclang. The real nonempty `rustc_version`
+GN argument avoids the earlier local `build/rust/std/BUILD.gn` workaround; no
+V8, ICU or build checkout patch is needed. Standard-library additions/removals
+are derived from the actual native sysroot against the pinned GN declarations,
+including Rust's transitive std archive dependencies. `RUSTC_BOOTSTRAP=1` allows
+the pinned Chromium Rust allocator sources to use their required internal
+features with that native compiler.
+
+`TARGET/native-toolchain-158.json` records full compiler versions, sysroot,
+exact GN arguments and SHA-256 of all selected executable/libclang/stdlib
+artifacts. This receipt describes a source-build toolchain, not an accepted SDK;
+archive/binding hash verification, clean pinned V8/ICU source validation and
+runtime gates are still mandatory. CI SDK rebuild/runtime acceptance remains
+pending for this recipe revision. No x86-64 tool is relabeled or substituted
+for a native ARM64 compiler.
