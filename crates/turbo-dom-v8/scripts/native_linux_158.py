@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -49,6 +50,18 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def gn_literal(value):
+    # GN interpolates $ even within quoted strings; JSON quoting alone is not
+    # sufficient for paths/version text obtained from host tools.
+    if isinstance(value, str):
+        if any(ord(char) < 32 for char in value):
+            raise ValueError("control characters are not supported in GN arguments")
+        return json.dumps(value, ensure_ascii=False).replace("$", "\\$")
+    if isinstance(value, list):
+        return "[" + ", ".join(gn_literal(item) for item in value) + "]"
+    raise ValueError("unexpected GN argument type")
+
+
 def configure(source, bindgen_root, llvm_root, receipt):
     rustc = output("rustup", "which", "rustc")
     require_arm64_elf(rustc)
@@ -84,6 +97,20 @@ def configure(source, bindgen_root, llvm_root, receipt):
     }
     artifacts = [Path(rustc), Path(clang), libclang,
                  bindgen_root / "bin/bindgen", bindgen_root / "bin/rustfmt"]
+    for tool in ("ld.lld", "llvm-ar"):
+        path = llvm_root / "bin" / tool
+        require_arm64_elf(path)
+        artifacts.append(path)
+    builtins = llvm_root / "lib/clang/24/lib/aarch64-unknown-linux-gnu/libclang_rt.builtins.a"
+    if not builtins.is_file():
+        raise ValueError("native compiler-rt builtins archive is missing")
+    artifacts.append(builtins)
+    # These pure Python modules are loaded by the V8 metagen process.
+    bindings = Path("/usr/lib/python3/dist-packages/clang")
+    modules = sorted(bindings.glob("*.py"))
+    if not (bindings / "cindex.py").is_file():
+        raise ValueError("native libclang Python bindings are missing")
+    artifacts.extend(modules)
     artifacts.extend(sorted(libdir.glob("lib*.rlib")))
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps({
@@ -91,9 +118,10 @@ def configure(source, bindgen_root, llvm_root, receipt):
         "clang_identity": output(clang, "--version"),
         "bindgen_identity": output(str(bindgen_root / "bin/bindgen"), "--version"),
         "gn_args": values,
+        "inherited_gn_args": os.environ.get("GN_ARGS", ""),
         "sha256": {str(path): digest(path) for path in artifacts},
     }, indent=2) + "\n")
-    return " ".join(f"{key}={json.dumps(value)}" for key, value in values.items())
+    return " ".join(f"{key}={gn_literal(value)}" for key, value in values.items())
 
 
 def main():

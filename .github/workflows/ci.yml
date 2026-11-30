@@ -384,7 +384,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: native-toolchain-${{ matrix.platform.target }}-${{ matrix.variant }}
-          path: ${{ runner.temp }}/rusty_v8_target/native-toolchain-158.json
+          path: |
+            ${{ runner.temp }}/rusty_v8_target/native-toolchain-158.json
+            ${{ runner.temp }}/rusty_v8_target/release/gn_out/args.gn
           if-no-files-found: warn
       - name: Reject missing and mismatched SDK artifacts
         if: matrix.variant == 'default' && runner.os != 'Windows'

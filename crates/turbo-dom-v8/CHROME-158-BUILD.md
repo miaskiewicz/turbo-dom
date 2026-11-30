@@ -172,8 +172,11 @@ the pinned Chromium Rust allocator sources to use their required internal
 features with that native compiler.
 
 `TARGET/native-toolchain-158.json` records full compiler versions, sysroot,
-exact GN arguments and SHA-256 of all selected executable/libclang/stdlib
-artifacts. This receipt describes a source-build toolchain, not an accepted SDK;
+native and inherited GN arguments and SHA-256 of the selected compiler,
+linker, archiver, libclang, compiler-rt builtins, Python clang modules and Rust
+stdlib artifacts. CI also preserves GN's final `args.gn`. LLVM packages come
+from the authenticated rolling repository; the receipt identifies installed
+bytes, rather than promising a stable package rebuild from a version label. This receipt describes a source-build toolchain, not an accepted SDK;
 archive/binding hash verification, clean pinned V8/ICU source validation and
 runtime gates are still mandatory. CI SDK rebuild/runtime acceptance remains
 pending for this recipe revision. No x86-64 tool is relabeled or substituted
