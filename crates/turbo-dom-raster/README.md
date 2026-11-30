@@ -266,3 +266,15 @@ Single-shadow and shadow-free documents keep the unrecorded layout path. The pub
 layout `FragmentContent::Box::shadow` field remains its first-layer compatibility
 representation; `layout::value::box_shadow_layers` exposes the full computed list
 without changing existing struct literals or exhaustive enum matches.
+
+`cargo run -p turbo-dom-raster --example component_work` demonstrates the explicit
+prepare → source/select → full/selected paint → region-copy stages with
+`SceneWork<T>` receipts. The additive `*_with_work` APIs report work from that
+successful call alone: one full-context snapshot entry for preparation, zero
+capture work when importing an existing `LayoutSnapshot`, actual raster dispatch
+visits and primary canvas pixels, and copied output pixels. Repeated paints do no
+layout. Visits are neither changed pixels nor graphics primitive counts; canvas
+area excludes temporary compositing layers and is not a peak-memory estimate.
+Selected region capture currently paints a page-sized canvas before copying the
+region. An empty clipped region performs no paint or copy. Existing APIs remain
+uninstrumented and retain the same resource, provenance and unsupported guards.

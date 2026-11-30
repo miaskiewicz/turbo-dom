@@ -97,6 +97,7 @@ pub(crate) fn paint_scaled_pixmap_with_masks(
     let (width, height) = crate::screenshot_pixel_size(width, height, scale)?;
     let mut pm =
         Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
+    images.painted_canvas(width, height);
     pm.fill(tiny_skia::Color::from_rgba8(bg.r, bg.g, bg.b, bg.a));
     SCALED.with(|memo| memo.borrow_mut().take());
     paint_fragment(
@@ -235,6 +236,7 @@ fn paint_ancestor_overflow(
 }
 
 fn paint_node(pm: &mut Pixmap, node: &PaintNode<'_>, images: &impl PaintInput, xf: Transform) {
+    images.scheduled_fragment();
     let f = node.fragment;
     // CSS `opacity` (miaskiewicz/turbo-dom#206): the box and its subtree paint into
     // one canvas-sized layer composited at that alpha (a transparency group, so
@@ -513,6 +515,7 @@ fn paint_subtree_node(
         paint_children(pm, node, images, xf);
         return;
     }
+    images.own_paint();
     match &f.content {
         FragmentContent::Box {
             background,
@@ -561,7 +564,7 @@ fn paint_subtree_node(
             xf.pre_concat(glyph_frame(f, *vertical)),
         ),
         FragmentContent::Image(placement) => paint_image(pm, f, placement, images.images(), xf),
-        FragmentContent::Tiles(pattern) => paint_tiles(pm, f, pattern, images.images(), xf),
+        FragmentContent::Tiles(pattern) => paint_tiles(pm, f, pattern, &images.tile_input(), xf),
         FragmentContent::ColumnRule { style, color } => {
             paint_column_rule(pm, f, *style, *color, xf);
         }
@@ -829,7 +832,7 @@ fn paint_tiles(
     pm: &mut Pixmap,
     f: &Fragment,
     pattern: &TilePattern,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     xf: Transform,
 ) {
     if !fragment_finite_positive(f) {
@@ -880,14 +883,14 @@ pub(crate) fn repeats_tiles(pattern: &TilePattern) -> bool {
 /// would be larger than `canvas` pixels.
 pub(crate) fn tile_texture(
     pattern: &TilePattern,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     scale: f32,
     canvas: u64,
 ) -> Option<Pixmap> {
     let (tw, th) = (pattern.tile_width, pattern.tile_height);
     let size = ((tw * scale).ceil() as u32, (th * scale).ceil() as u32);
     if let FragmentContent::Image(placement) = &*pattern.tile {
-        let image = images.get(&placement.name)?;
+        let image = images.images().get(&placement.name)?;
         let (iw, ih) = {
             let oriented = image.oriented(placement.orientation);
             (oriented.width, oriented.height)
@@ -1048,7 +1051,7 @@ fn cell_scale(xf: Transform) -> f32 {
 fn cell_pixmap(
     pattern: &TilePattern,
     cell: &TileCell,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     (xf, canvas): (Transform, u64),
 ) -> Option<Pixmap> {
     let (w, h) = cell.size;
