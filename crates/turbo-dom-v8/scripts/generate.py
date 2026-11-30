@@ -243,7 +243,8 @@ REPOSITORY_BLOB = "https://github.com/miaskiewicz/turbo-dom/blob/main/"
 
 def fork_readme():
     """The fork README for the package (turbo-dom#215), relative links made absolute for crates.io."""
-    text = (CRATE / "README.md").read_text(encoding="utf-8")
+    # The active README describes 158; historical package bytes stay pinned.
+    text = (CRATE / "README-150.md").read_text(encoding="utf-8")
     text = text.replace("](../../", "](" + REPOSITORY_BLOB)
     text = text.replace("](../", "](" + REPOSITORY_BLOB + "crates/")
     return text

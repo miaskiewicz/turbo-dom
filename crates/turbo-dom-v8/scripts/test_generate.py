@@ -322,7 +322,7 @@ class TextEncodingTests(unittest.TestCase):
         with mock.patch.object(Path, "read_text", read_text):
             readme = GENERATE.fork_readme()
             GENERATE.load_pins()
-        source = (GENERATE.CRATE / "README.md").read_bytes().decode("utf-8")
+        source = (GENERATE.CRATE / "README-150.md").read_bytes().decode("utf-8")
         self.assertTrue(any(ord(ch) > 127 for ch in source))
         self.assertEqual(readme.encode("utf-8").count("\u2014".encode("utf-8")), source.count("\u2014"))
 
@@ -355,6 +355,28 @@ class RealArchiveTests(unittest.TestCase):
             self.assertTrue(readme.startswith("# turbo-dom-v8\n"))
             self.assertNotIn("Rusty V8 Binding", readme)
             self.assertIn('package = "turbo-dom-v8"', readme)
+
+    def test_active_readme_is_independent_and_frozen_readme_tampering_fails_pins(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs = root / "inputs"
+            inputs.mkdir()
+            for name in ("patches", "tests"):
+                shutil.copytree(GENERATE.CRATE / name, inputs / name)
+            for name in ("rustfmt.toml", "README-150.md"):
+                shutil.copyfile(GENERATE.CRATE / name, inputs / name)
+            (inputs / "README.md").write_bytes(b"# arbitrary active 158 documentation\n")
+            with mock.patch.object(GENERATE, "CRATE", inputs):
+                output = root / "active-changed"
+                output.mkdir()
+                generated = GENERATE.generate(cached_archive(), output, PINS)
+                self.assertEqual(GENERATE.tree_digest(generated), PINS["generated"]["tree_sha256"])
+                frozen = inputs / "README-150.md"
+                frozen.write_bytes(frozen.read_bytes() + b"\nmodified historical package\n")
+                output = root / "frozen-changed"
+                output.mkdir()
+                with self.assertRaisesRegex(GENERATE.GenerationError, "generated crate differs"):
+                    GENERATE.generate(cached_archive(), output, PINS)
 
     @unittest.skipUnless(shutil.which("cargo"), "cargo not on PATH")
     def test_generated_crate_is_rustfmt_clean(self):

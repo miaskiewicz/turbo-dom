@@ -23,6 +23,8 @@ no active acceptance records, download URLs or automatic artifact promotion.
 The remaining sections describe the historical published 150 fork and its tools.
 Their dependency examples, download behavior and `release.py --publish` commands
 do **not** apply to the current 158 candidate. Never point those tools at 158.
+The historical generator embeds the byte-frozen `README-150.md`, independently
+of this active documentation, so its existing generated-tree pins stay exact.
 
 turbo-dom's fork of [rusty_v8](https://github.com/denoland/rusty_v8): crates.io `v8` 150.4.0
 (upstream revision `5c15a6995c9bb4bacd3e341b59fff32c909c80bf`) plus a small set of reviewed
