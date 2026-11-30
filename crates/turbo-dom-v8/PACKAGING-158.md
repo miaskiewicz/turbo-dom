@@ -78,7 +78,8 @@ Before a future publisher migration, run `sdk_bundle_158.py matrix BUNDLE...` ov
 all eight target/variant directories. The required targets are macOS ARM64, Linux
 ARM64, Linux x64 and Windows x64, each default and simdutf. This command requires
 actual matching bytes and unique reviewed pins for every pair. Today the recorded
-pins cover only macOS ARM64 default/simdutf and Linux ARM64 default; the matrix
+pins cover macOS ARM64 default/simdutf, Linux ARM64 default, and the reviewed
+Windows x64 default/simdutf CI pair; the matrix
 therefore fails closed. Never add hashes or an acceptance statement for an unbuilt
 platform. Even a complete byte matrix is not release approval: native runtime,
 Cargo packaged-consumer and downstream receipts for the exact release graph remain
@@ -123,3 +124,6 @@ manifest into runtime acceptance. A complete local audit still reports
 `releaseReady: false`, `published: false`, `publicationRouteEnabled: false`, and
 unresolved permanent-distribution/authorization blockers. No acceptance records
 or permanent artifact URLs are supplied by this draft.
+
+For repeatable execution of an extracted candidate and exact completed platform
+CI provenance, see [PLATFORM-ACCEPTANCE-158.md](PLATFORM-ACCEPTANCE-158.md).

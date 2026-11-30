@@ -92,5 +92,30 @@
       "tests/timezone_override.rs": "74e3d0e7a3446083a8a6a3c1cd42d70b35bb913ccb476caa1422241fa7e90f5c",
       "LICENSE": "1c6356fb751d45f0c53093ebf8a7f5e580e802f51999178e19d60f3ec39e147d"
     }
+  },
+  "sdk_windows_x64": {
+    "recorded_at_utc": "2026-11-30",
+    "target": "x86_64-pc-windows-msvc",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "d886d46a97b38dec2c43f916b5f6695850b2809ca11f3d4328931bfcd58a2f6a",
+    "src_binding_sha256": "029c85783ef46cd793de3511fab718c8d533fd62049988f1f17b384345f686c0",
+    "ci_repository_commit": "5de280838572cbd5d67fd4d1e5c83d910377da67",
+    "ci_run_id": 46375446888,
+    "ci_job_id": 141701784546,
+    "candidate_artifact_id": 15368089622,
+    "candidate_zip_sha256": "3b5039983937b58325fc587db64efdd7712ed7c8f59e82c8d28f5932adc73b76"
+  },
+  "sdk_windows_x64_simdutf": {
+    "recorded_at_utc": "2026-11-30",
+    "target": "x86_64-pc-windows-msvc",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "d886d46a97b38dec2c43f916b5f6695850b2809ca11f3d4328931bfcd58a2f6a",
+    "src_binding_sha256": "029c85783ef46cd793de3511fab718c8d533fd62049988f1f17b384345f686c0",
+    "ci_repository_commit": "5de280838572cbd5d67fd4d1e5c83d910377da67",
+    "ci_run_id": 46375446888,
+    "ci_job_id": 141701784729,
+    "candidate_artifact_id": 15365449169,
+    "candidate_zip_sha256": "b4ad333854620ea2afe2b3af477e7f4bd0391625b361d0910ae3ed301e624425",
+    "feature": "simdutf"
   }
 }

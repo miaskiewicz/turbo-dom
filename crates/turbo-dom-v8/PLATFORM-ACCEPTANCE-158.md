@@ -1,0 +1,79 @@
+# Chrome 158 platform and package validation
+
+This record distinguishes completed original CI execution from local SDK transfer,
+package execution, and publication. None authorizes a tag or registry write.
+
+## Completed original CI
+
+[Run 46375446888](https://github.com/miaskiewicz/turbo-dom/actions/runs/46375446888)
+executed source `5de280838572cbd5d67fd4d1e5c83d910377da67`:
+
+| Target / variant | Job | Final result |
+| --- | --- | --- |
+| Windows x64 default | 141701784546 | passed |
+| Windows x64 simdutf | 141701784729 | passed |
+| Linux x64 default | 141701784844 | passed, reviewed SDK reuse |
+| Linux x64 simdutf | 141701784593 | passed, reviewed SDK reuse |
+| Linux ARM64 default | 141701784562 | failed generating bindings after native archive completed |
+| Linux ARM64 simdutf | 141701784640 | failed generating bindings after native archive completed |
+
+Each successful job executed fork regressions/doctests, browser-env default and
+host-internals/test-support suites, split installation and startup snapshot
+installation. Strict browser-env Clippy passed in the default Windows and Linux
+x64 jobs; the SIMD jobs intentionally do not duplicate that step. This is not a
+claim that the whole workflow passed: its guards job also failed before the later
+reviewed OWNED inventory correction. The source identities must not be relabeled
+as a later release commit.
+
+The Windows candidate ZIPs were downloaded on November 30 and their SHA-256 and
+every member hash checked against original candidate manifests. Both candidates'
+package/version/source/V8/patch/generated-tree identities equal the current fork
+pins. Original source/run/job/artifact identities accompany the new Windows SDK
+pins. Both archives are `d886d46a97b38dec2c43f916b5f6695850b2809ca11f3d4328931bfcd58a2f6a`;
+both bindings are `029c85783ef46cd793de3511fab718c8d533fd62049988f1f17b384345f686c0`.
+The default ZIP is `3b5039983937b58325fc587db64efdd7712ed7c8f59e82c8d28f5932adc73b76`
+(artifact 15368089622); SIMD is
+`b4ad333854620ea2afe2b3af477e7f4bd0391625b361d0910ae3ed301e624425`
+(artifact 15365449169). These finite CI artifacts are not a permanent SDK service.
+
+ARM64's actual failure is libclang diagnostics from libc++ `cstdint`:
+`reference to unresolved using declaration`, followed by a pointer-to-int cast
+error. Ninja finished all 2408 archive actions. Native tool selection alone did
+not validate Cargo bindgen's resource-header discovery. The additive ARM recipe
+now selects both `CLANG_PATH` and `RUSTY_V8_BINDGEN_RESOURCE_DIR` from the verified
+native LLVM compiler, checks builtin header presence, and runs a real libclang
+C++ integer/pointer/size-width probe before compiling V8. Its tool/header hashes
+and probe-output digest enter the native-toolchain receipt. Offline mock controls
+prove early rejection and command/environment selection; they do not prove that
+this resolves the failed CI job. That requires actual ARM64 execution.
+
+## Repeatable extracted-package execution
+
+`verify_package_158.py` adds an offline validation command, without upload or a
+publisher option. It regenerates the pinned licensed source, packages that
+reference with Cargo, and compares the candidate's entire distribution payload,
+including Cargo's normalized manifest, before extracting anything. Only matching
+bytes are extracted. It then executes the extracted crate's identity, fork-marker,
+callback-ordering and timezone contracts with a verified target/variant SDK:
+
+```sh
+python3 crates/turbo-dom-v8/scripts/verify_package_158.py \
+  --candidate /path/to/turbo-dom-v8-158.0.0.crate \
+  --archive /path/to/pinned-upstream-source.tar.gz \
+  --sdk-bundle /path/to/reviewed-sdk --target aarch64-apple-darwin \
+  --variant default --out /path/to/new-execution-receipt
+```
+
+Cargo runs offline, release, one job and one test thread with the explicit SDK
+archive/binding/hash environment. Docs/source-only build bypass variables are
+removed. Cross-compiling without executing the binaries cannot produce success.
+The receipt binds package/payload/generated-tree/SDK/log hashes and lists exactly
+the executed contracts. It is scoped to that package and native pair, not Deno,
+all browser-env contracts, a complete platform matrix or permanent distribution.
+`releaseReady`, `published` and `publicationRouteEnabled` remain false.
+
+Local raw CI logs and downloaded ZIPs are preserved at
+`/private/tmp/dom-480-platform-evidence/`; preserve them before cleaning scratch
+storage. The canonical original macOS/Linux ARM64 SDKs remain in the V8 oracle
+worktree described in `docs/CHROME-UPDATE-ORACLE.md`. Historical README-150,
+source/patch bytes, generated-tree identities and publication blocks are unchanged.

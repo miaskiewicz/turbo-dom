@@ -6,6 +6,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 
@@ -72,6 +73,37 @@ def bindgen_libclang(bindgen_root, expected):
     return staged
 
 
+
+def bindgen_headers(source, bindgen_root, llvm_root):
+    """Validate the same native libclang/header selection used by Cargo bindgen."""
+    clang = llvm_root / "bin/clang"
+    resource = Path(output(str(clang), "-print-resource-dir"))
+    if not resource.is_absolute() or not resource.is_dir():
+        raise ValueError("native Clang resource directory is missing")
+    headers = [resource / "include" / name for name in ("stdint.h", "stddef.h", "limits.h")]
+    if any(not path.is_file() for path in headers):
+        raise ValueError("native Clang builtin headers are incomplete")
+    env = dict(os.environ, CLANG_PATH=str(clang), LIBCLANG_PATH=str(llvm_root / "lib"))
+    with tempfile.TemporaryDirectory(prefix="v8-native-bindgen-") as temporary:
+        header = Path(temporary) / "integer-types.hpp"
+        header.write_text("#include <cstdint>\n#include <cstddef>\n"
+                          "static_assert(sizeof(std::uintptr_t) == 8);\n"
+                          "static_assert(sizeof(std::uint64_t) == 8);\n"
+                          "static_assert(sizeof(std::size_t) == 8);\n"
+                          "constexpr unsigned TURBO_V8_POINTER_BYTES = sizeof(void*);\n")
+        command = [str(bindgen_root / "bin/bindgen"), str(header),
+                   "--allowlist-var", "TURBO_V8_POINTER_BYTES", "--no-layout-tests", "--",
+                   "-x", "c++", "-std=c++20", "--target=aarch64-unknown-linux-gnu", "-nostdinc++",
+                   "-isystem" + str(source / "buildtools/third_party/libc++"),
+                   "-isystem" + str(source / "third_party/libc++/src/include"),
+                   "-isystem" + str(source / "third_party/libc++abi/src/include"),
+                   "-resource-dir=" + str(resource)]
+        smoke = subprocess.check_output(command, env=env, text=True)
+    # Clang must actually consume the header, not merely report its version.
+    if not re.search(r"pub const TURBO_V8_POINTER_BYTES: [a-z0-9]+ = 8;", smoke):
+        raise ValueError("native bindgen header smoke did not establish the ARM64 pointer width")
+    return resource, headers, hashlib.sha256(smoke.encode()).hexdigest()
+
 def configure(source, bindgen_root, llvm_root, receipt):
     cargo_rustc = output("rustup", "which", "rustc")
     require_arm64_elf(cargo_rustc)
@@ -103,6 +135,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
         raise ValueError("native LLVM libclang is missing")
     require_arm64_elf(libclang)
     staged_libclang = bindgen_libclang(bindgen_root, libclang)
+    resource, builtin_headers, header_smoke = bindgen_headers(source, bindgen_root, llvm_root)
     values = {
         "clang_version": "24", "rust_sysroot_absolute": sysroot,
         # A real nonempty revision avoids an empty --rustc-revision argument.
@@ -127,6 +160,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
     if not (bindings / "cindex.py").is_file():
         raise ValueError("native libclang Python bindings are missing")
     artifacts.extend(modules)
+    artifacts.extend(builtin_headers)
     artifacts.extend(sorted(libdir.glob("lib*.rlib")))
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps({
@@ -134,6 +168,8 @@ def configure(source, bindgen_root, llvm_root, receipt):
         "clang_identity": output(clang, "--version"),
         "bindgen_identity": output(str(bindgen_root / "bin/bindgen"), "--version"),
         "gn_args": values,
+        "bindgen_resource_dir": str(resource),
+        "bindgen_header_smoke_sha256": header_smoke,
         "inherited_gn_args": os.environ.get("GN_ARGS", ""),
         "sha256": {str(path): digest(path) for path in artifacts},
     }, indent=2) + "\n")

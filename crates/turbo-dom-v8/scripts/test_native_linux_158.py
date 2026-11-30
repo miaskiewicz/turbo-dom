@@ -85,7 +85,7 @@ class NativeTools(unittest.TestCase):
             original_path = SDK.Path
             def host_path(value):
                 return bindings if str(value) == "/usr/lib/python3/dist-packages/clang" else original_path(value)
-            with patch.object(SDK, "output", side_effect=run), patch.object(SDK, "Path", side_effect=host_path):
+            with patch.object(SDK, "output", side_effect=run), patch.object(SDK, "Path", side_effect=host_path), patch.object(SDK, "bindgen_headers", return_value=(llvm / "resource", [], "a" * 64)):
                 arguments = SDK.configure(source, bindgen, llvm, receipt)
             recorded = json.loads(receipt.read_text())
             self.assertIn('rustc_version="rustc 1.99.0"', arguments)
@@ -115,6 +115,40 @@ class NativeTools(unittest.TestCase):
                 SDK.bindgen_libclang(prefix, expected)
             staged.write_bytes(expected.read_bytes())
             self.assertEqual(SDK.bindgen_libclang(prefix, expected), staged)
+
+    def test_header_preflight_pins_resource_and_compiler_before_binding(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            resource = root / "llvm/lib/clang/24"
+            (resource / "include").mkdir(parents=True)
+            for name in ("stdint.h", "stddef.h", "limits.h"):
+                (resource / "include" / name).write_text("// native builtin")
+            def generate(command, **kwargs):
+                header = Path(command[1]).read_text()
+                self.assertIn("sizeof(std::uintptr_t) == 8", header)
+                self.assertIn("sizeof(std::uint64_t) == 8", header)
+                self.assertIn("sizeof(std::size_t) == 8", header)
+                self.assertIn("-resource-dir=" + str(resource), command)
+                self.assertIn("--target=aarch64-unknown-linux-gnu", command)
+                self.assertEqual(kwargs["env"]["CLANG_PATH"], str(root / "llvm/bin/clang"))
+                self.assertEqual(kwargs["env"]["LIBCLANG_PATH"], str(root / "llvm/lib"))
+                return "pub const TURBO_V8_POINTER_BYTES: u32 = 8;\n"
+            with patch.object(SDK, "output", return_value=str(resource)), patch.object(SDK.subprocess, "check_output", side_effect=generate):
+                selected, headers, fingerprint = SDK.bindgen_headers(root / "source", root / "bindgen", root / "llvm")
+            self.assertEqual(selected, resource)
+            self.assertEqual(len(headers), 3)
+            self.assertEqual(len(fingerprint), 64)
+            with patch.object(SDK, "output", return_value=str(resource)), patch.object(SDK.subprocess, "check_output", return_value="pub const TURBO_V8_POINTER_BYTES: u32 = 4;"):
+                with self.assertRaisesRegex(ValueError, "pointer width"):
+                    SDK.bindgen_headers(root / "source", root / "bindgen", root / "llvm")
+            (resource / "include/stdint.h").unlink()
+            with patch.object(SDK, "output", return_value=str(resource)), patch.object(SDK.subprocess, "check_output") as generate:
+                with self.assertRaisesRegex(ValueError, "incomplete"):
+                    SDK.bindgen_headers(root / "source", root / "bindgen", root / "llvm")
+                generate.assert_not_called()
+            with patch.object(SDK, "output", return_value="relative"):
+                with self.assertRaisesRegex(ValueError, "directory"):
+                    SDK.bindgen_headers(root / "source", root / "bindgen", root / "llvm")
 
     def test_gn_drift_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:

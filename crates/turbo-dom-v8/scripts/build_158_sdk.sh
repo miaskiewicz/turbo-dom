@@ -37,6 +37,10 @@ if [[ "$(uname -s)" == Linux ]]; then
     export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-$(rustup show active-toolchain | cut -d ' ' -f 1)}"
     export CLANG_BASE_PATH=/usr/lib/llvm-24
     export LIBCLANG_PATH="$CLANG_BASE_PATH/lib"
+    # Cargo bindgen must discover headers with the same native Clang as GN,
+    # rather than an unrelated host/PATH compiler or libclang default resource.
+    export CLANG_PATH="$CLANG_BASE_PATH/bin/clang"
+    export RUSTY_V8_BINDGEN_RESOURCE_DIR="$("$CLANG_PATH" -print-resource-dir)"
     export RUSTC_BOOTSTRAP=1
     native_args=$("$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/native_linux_158.py" \
       --source "$source_dir" --bindgen-root "${TURBO_V8_NATIVE_BINDGEN_ROOT:?native ARM64 bindgen root required}" \
