@@ -253,7 +253,7 @@ fn focus_mutation_consumer_preserves_original_compounds_and_late_errors() {
 fn terminate_blur(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
     scope.terminate_execution();
 }
-fn termination_case() {
+fn termination_case(focus_old: bool) {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
     {
@@ -267,23 +267,41 @@ fn termination_case() {
             .global(scope)
             .create_data_property(scope, key.into(), stop.into());
         v8::tc_scope!(let catch, scope);
-        let source = v8::String::new(catch,r#"
+        let mutation = if focus_old {
+            "old.tabIndex=0;old.addEventListener('blur',stopMutation);old.focus();right.replaceChildren(target);"
+        } else {
+            "target.addEventListener('blur',stopMutation);target.focus();right.replaceChildren(target);"
+        };
+        let source = format!(
+            r#"
             globalThis.left=document.createElement('div');globalThis.right=document.createElement('div');
             globalThis.target=document.createElement('input');globalThis.old=document.createElement('b');
             document.body.append(left,right);left.append(target);right.append(old);
-            globalThis.observer=new MutationObserver(()=>{});observer.observe(right,{childList:true});
-            target.addEventListener('blur',stopMutation);target.focus();right.replaceChildren(target);
-        "#).unwrap();
+            globalThis.observer=new MutationObserver(()=>{{}});observer.observe(right,{{childList:true}});
+            {mutation}
+        "#
+        );
+        let source = v8::String::new(catch, &source).unwrap();
         let value = v8::Script::compile(catch, source, None).and_then(|script| script.run(catch));
         assert!(value.is_none());
         assert!(catch.has_terminated());
         catch.cancel_terminate_execution();
         catch.reset();
-        let source=v8::String::new(catch,r#"(()=>{
-            if(target.parentNode!==left||old.parentNode!==null||right.childNodes.length)throw new Error('terminated blur continued physical mutation '+JSON.stringify([target.parentNode===left,old.parentNode===null,right.childNodes.length,target.parentNode&&target.parentNode.nodeName,right.innerHTML]));
-            observer.takeRecords();const recovery=document.createElement('i');right.appendChild(recovery);
-            const rows=observer.takeRecords();return rows.length===1&&rows[0].addedNodes[0]===recovery;
-        })()"#).unwrap();
+        let check = if focus_old {
+            r#"(()=>{
+                if(target.parentNode!==left||old.parentNode!==right||right.firstChild!==old||right.childNodes.length!==1)return false;
+                if(observer.takeRecords().length!==0)return false;
+                const recovery=document.createElement('i');right.appendChild(recovery);
+                const rows=observer.takeRecords();return rows.length===1&&rows[0].addedNodes[0]===recovery&&old.nextSibling===recovery;
+            })()"#
+        } else {
+            r#"(()=>{
+                if(target.parentNode!==left||old.parentNode!==null||right.childNodes.length)throw new Error('terminated blur continued physical mutation '+JSON.stringify([target.parentNode===left,old.parentNode===null,right.childNodes.length,target.parentNode&&target.parentNode.nodeName,right.innerHTML]));
+                observer.takeRecords();const recovery=document.createElement('i');right.appendChild(recovery);
+                const rows=observer.takeRecords();return rows.length===1&&rows[0].addedNodes[0]===recovery;
+            })()"#
+        };
+        let source = v8::String::new(catch, check).unwrap();
         let value = v8::Script::compile(catch, source, None).and_then(|script| script.run(catch));
         assert!(
             value.is_some_and(|value| value.is_true()),
@@ -301,6 +319,233 @@ fn focus_mutation_termination_does_not_continue_detachment_or_leave_scope() {
     for snapshot in [false, true] {
         let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
         let _restore = RestoreSnapshot(previous);
-        termination_case();
+        termination_case(false);
+        termination_case(true);
     }
+}
+
+// Host robustness: native consumers use the same insertion seam as outerText and
+// document.open. Rejected input must leave both source and destination untouched.
+fn host_insert_boundary(case: &str, expected_error: Option<&str>) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><html><body></body></html>");
+        let source = format!(
+            r#"(()=>{{
+            const parent=document.createElement('div'),source=document.createElement('div');
+            const first=document.createElement('b'),second=document.createElement('i'),sentinel=document.createElement('u');
+            document.body.append(parent,source);source.append(first,second);parent.append(sentinel);
+            const fragment=document.createDocumentFragment();
+            let receiver=parent,input=first,reference=null;
+            const name={case:?};
+            if(name==='text-parent')receiver=document.createTextNode('fixed');
+            if(name==='foreign-reference')reference=second;
+            if(name==='doctype')input=document.implementation.createDocumentType('html','','');
+            if(name==='shadow-root')input=source.attachShadow({{mode:'open'}});
+            if(name==='fragment'||name==='duplicate-fragment'){{fragment.append(first,second);input=fragment;reference=sentinel;}}
+            globalThis.boundary={{parent,source,first,second,sentinel,fragment,receiver,input,reference}};
+            return [receiver,input,reference];
+            }})()"#
+        );
+        let code = v8::String::new(scope, &source).unwrap();
+        let values = v8::Script::compile(scope, code, None)
+            .and_then(|script| script.run(scope))
+            .unwrap();
+        let values = v8::Local::<v8::Array>::try_from(values).unwrap();
+        let parent = values
+            .get_index(scope, 0)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let input = values
+            .get_index(scope, 1)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let reference = values.get_index(scope, 2).unwrap();
+        let reference = if reference.is_null() {
+            None
+        } else {
+            let reference = reference.to_object(scope).unwrap();
+            Some(handle_of(scope, reference).unwrap())
+        };
+        let _owner = DomScope::for_object(scope, parent);
+        let parent = handle_of(scope, parent).unwrap();
+        let input_handle = handle_of(scope, input).unwrap();
+        v8::tc_scope!(let catch, scope);
+        let inserted = if case == "duplicate-fragment" {
+            let inputs = [
+                dom_mutations::Incoming::Node(input),
+                dom_mutations::Incoming::Node(input),
+            ];
+            dom_mutations::insert_inputs(catch, parent, &inputs, reference, &[])
+        } else {
+            dom_mutations::insert(catch, parent, &[input_handle], reference, &[])
+        };
+        assert_eq!(inserted, expected_error.is_none(), "{case}");
+        if let Some(expected_error) = expected_error {
+            let error = catch.exception().unwrap().to_object(catch).unwrap();
+            let key = v8::String::new(catch, "name").unwrap();
+            let name = error.get(catch, key.into()).unwrap();
+            assert_eq!(name.to_rust_string_lossy(catch), expected_error, "{case}");
+            catch.reset();
+        }
+        let check = if expected_error.is_some() {
+            r#"(()=>{const {parent,source,first,second,sentinel,input,receiver}=boundary;
+            return parent.childNodes.length===1&&parent.firstChild===sentinel&&source.childNodes.length===2&&source.firstChild===first&&source.lastChild===second
+                &&(receiver.nodeType!==3||receiver.data==='fixed')&&(input.nodeType!==10||input.parentNode===null);})()"#
+        } else {
+            r#"(()=>{const {parent,source,first,second,sentinel,fragment}=boundary;
+            return source.childNodes.length===0&&fragment.childNodes.length===0&&parent.childNodes.length===3&&parent.firstChild===first&&first.nextSibling===second&&second.nextSibling===sentinel;})()"#
+        };
+        let code = v8::String::new(catch, check).unwrap();
+        let value = v8::Script::compile(catch, code, None)
+            .and_then(|script| script.run(catch))
+            .unwrap();
+        assert!(value.is_true(), "insertion atomicity: {case}");
+        let code = v8::String::new(catch, "boundary.parent.appendChild(document.createElement('em'));boundary.parent.lastChild.localName==='em'").unwrap();
+        let value = v8::Script::compile(catch, code, None)
+            .and_then(|script| script.run(catch))
+            .unwrap();
+        assert!(value.is_true(), "post-error recovery: {case}");
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn focus_mutation_host_insertion_boundaries_preserve_atomicity() {
+    for snapshot in [false, true] {
+        let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
+        let _restore = RestoreSnapshot(previous);
+        for (case, error) in [
+            ("text-parent", Some("HierarchyRequestError")),
+            ("foreign-reference", Some("NotFoundError")),
+            ("doctype", Some("HierarchyRequestError")),
+            ("shadow-root", Some("HierarchyRequestError")),
+            ("fragment", None),
+            ("duplicate-fragment", None),
+        ] {
+            host_insert_boundary(case, error);
+        }
+    }
+}
+
+// The host consumer is deliberately reentrant. This is a native integration
+// contract, separate from the public Chrome controls above.
+fn host_replacement_consumer_case(move_old: bool) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><html><body></body></html>");
+        v8::tc_scope!(let scope, scope);
+        let code = format!(
+            r#"(()=>{{
+            const moveOld={move_old};
+            const left=document.createElement('div'),right=document.createElement('div'),third=document.createElement('div');
+            const target=document.createElement('input'),old=document.createElement('input'),tail=document.createElement('b');
+            document.body.append(left,right,third);left.append(target);right.append(old);
+            if(moveOld)right.append(tail);
+            const rows=[],observer=new MutationObserver(()=>{{}});observer.observe(right,{{childList:true}});
+            let entered=false;
+            if(moveOld){{target.addEventListener('blur',()=>target.setAttribute('data-phase','blur'));target.focus();}}
+            else {{old.addEventListener('blur',()=>old.remove());old.focus();}}
+            globalThis.runReplacementBoundary=()=>{{
+                if(moveOld)right.replaceChild(target,old);else right.replaceChildren();
+                const records=observer.takeRecords();
+                const compound=records.filter(record=>record.addedNodes[0]===target);
+                const valid=moveOld
+                    ?entered&&old.parentNode===null&&third.childNodes.length===0&&right.firstChild===target&&target.nextSibling===tail&&compound.length===1&&compound[0].nextSibling===tail
+                    :right.childNodes.length===0&&old.parentNode===null&&records.length===1&&records[0].removedNodes.length===1&&records[0].removedNodes[0]===old;
+                const consumed=rows.filter(row=>row[0]==='right');
+                const recovery=document.createElement('em');right.append(recovery);const after=observer.takeRecords();
+                return valid&&consumed.length===(moveOld?2:1)&&after.length===1&&after[0].addedNodes[0]===recovery&&right.lastChild===recovery;
+            }};
+            return event=>{{
+                if(moveOld&&!entered&&event.target===target&&event.type==='attributes'){{entered=true;third.appendChild(old);}}
+                if(event.target===right)rows.push(['right',event.addedNodes.length,event.removedNodes.length]);
+            }};
+            }})()"#
+        );
+        let code = v8::String::new(scope, &code).unwrap();
+        let callback = v8::Script::compile(scope, code, None)
+            .and_then(|script| script.run(scope))
+            .unwrap();
+        let callback = v8::Local::<v8::Function>::try_from(callback).unwrap();
+        let _owner = DomScope::enter(context.get_slot::<DomContextId>().unwrap().0);
+        let document = wrap(scope, with_tree(Tree::root).unwrap());
+        assert!(install_mutation_consumer(scope, document, callback));
+        let code = v8::String::new(scope, "runReplacementBoundary()").unwrap();
+        let value = v8::Script::compile(scope, code, None).and_then(|script| script.run(scope));
+        assert!(
+            value.is_some_and(|value| value.is_true()),
+            "host replacement boundary move_old={move_old}: {:?}",
+            scope
+                .exception()
+                .map(|value| value.to_rust_string_lossy(scope))
+        );
+        remove_mutation_consumer(scope, document);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn focus_mutation_host_replacement_reentry_preserves_records_and_recovers() {
+    for snapshot in [false, true] {
+        let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(snapshot));
+        let _restore = RestoreSnapshot(previous);
+        host_replacement_consumer_case(false);
+        host_replacement_consumer_case(true);
+    }
+}
+
+const COVERAGE_BOUNDARY_CONTROLS: &[Control] = &[Control {
+    probe: include_str!("../tests/oracles/focus-mutation-coverage-boundaries/probe.js"),
+    cases: include_str!("../tests/oracles/focus-mutation-coverage-boundaries/cases.json"),
+    collector: include_str!("../tests/oracles/focus-mutation-coverage-boundaries/collect.mjs"),
+    sources: include_str!("../tests/oracles/focus-mutation-coverage-boundaries/source-sha256.json"),
+    receipt: include_str!(
+        "../tests/oracles/focus-mutation-coverage-boundaries/chrome-stable-formatted.json"
+    ),
+    receipt_hash: "d3fd6693ce4573294f9c9b272a7aff616528344d731988869f7df54b8ac2a269",
+    count: 7,
+}];
+
+#[test]
+fn focus_mutation_fragment_and_removal_boundaries_match_chrome() {
+    compare_controls(COVERAGE_BOUNDARY_CONTROLS);
+}
+
+#[test]
+fn focus_mutation_fragment_and_removal_boundaries_match_chrome_snapshot() {
+    tests::init_v8();
+    snapshot_blob().unwrap();
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = RestoreSnapshot(previous);
+    compare_controls(COVERAGE_BOUNDARY_CONTROLS);
+}
+
+const REMOVAL_SNAPSHOT_CONTROLS: &[Control] = &[Control {
+    probe: include_str!("../tests/oracles/focus-removal-semantic-snapshot/probe.js"),
+    cases: include_str!("../tests/oracles/focus-removal-semantic-snapshot/cases.json"),
+    collector: include_str!("../tests/oracles/focus-removal-semantic-snapshot/collect.mjs"),
+    sources: include_str!("../tests/oracles/focus-removal-semantic-snapshot/source-sha256.json"),
+    receipt: include_str!(
+        "../tests/oracles/focus-removal-semantic-snapshot/chrome-stable-formatted.json"
+    ),
+    receipt_hash: "b129f1cffdbe76cabf5fd97a2fddbf99ee8e971e8d1135316d876afec6921cdc",
+    count: 5,
+}];
+
+#[test]
+fn focus_mutation_removed_snapshot_inverses_match_chrome() {
+    compare_controls(REMOVAL_SNAPSHOT_CONTROLS);
 }
