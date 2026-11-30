@@ -43,6 +43,20 @@ mod paint_canvas_gpu;
 mod paint_png;
 mod paint_svg;
 mod prepared;
+mod scene;
+mod selection;
+pub use image_paint::{
+    AssetResolver as PaintImageResolver, DecodedAssets as PaintImages, DecodedImage as PaintImage,
+};
+pub use scene::{PaintSceneResources, PreparedPaintScene};
+pub use selection::{SceneSelection, SceneSource, SceneSourceError};
+mod region;
+pub use region::{DecodedScreenshot, DevicePixelRect, ScreenshotRegion};
+mod visual_diff;
+pub use visual_diff::{
+    compare_prepared_screenshots, compare_screenshots, compare_screenshots_with_options,
+    DiffCapture, DiffOptions, ScreenshotDiff, SnapshotDiff, TransparentRgb,
+};
 mod shadow_layers;
 #[cfg(test)]
 mod stacking_tests;

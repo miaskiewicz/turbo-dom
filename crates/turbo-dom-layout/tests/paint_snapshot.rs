@@ -1,0 +1,357 @@
+use turbo_dom_layout::layout_snapshot::{
+    snapshot_html_styled_tree_with_paint, snapshot_html_styled_tree_with_text, SnapshotInputs,
+    SourceId, SourceIdentity,
+};
+use turbo_dom_layout::{
+    ComputedStyle, Diagnostics, FontRegistry, ImageCtx, NoImages, StyledElement, StyledNode, Tag,
+};
+
+fn node(properties: &[(&str, &str)]) -> StyledNode {
+    StyledNode::Element(StyledElement {
+        tag: Tag::Html("div".into()),
+        source: None,
+        attrs: vec![],
+        children: vec![],
+        style: ComputedStyle::from_pairs(
+            [("display", "block"), ("width", "20px"), ("height", "10px")]
+                .into_iter()
+                .chain(properties.iter().copied()),
+        ),
+    })
+}
+
+#[test]
+fn paint_evidence_is_opt_in_without_changing_native_geometry() {
+    let fonts = FontRegistry::new();
+    let image_ctx = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &image_ctx,
+    };
+    let forest = [node(&[("transform", "translate(10px, 20px)")])];
+    let identities = [SourceIdentity {
+        id: SourceId(7),
+        path: vec![0],
+    }];
+    let ordinary = snapshot_html_styled_tree_with_text(
+        &forest,
+        &identities,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let painted = snapshot_html_styled_tree_with_paint(
+        &forest,
+        &identities,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(ordinary.paint_metadata().is_none());
+    assert!(painted.paint_metadata().unwrap().supports_component_paint());
+    assert_eq!(ordinary.fragments(), painted.fragments());
+    assert_eq!(ordinary.paint_order(), painted.paint_order());
+}
+
+#[test]
+fn retained_effect_evidence_cannot_be_changed_by_later_style_edits() {
+    let fonts = FontRegistry::new();
+    let image_ctx = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &image_ctx,
+    };
+    let mut forest = [node(&[])];
+    let identities = [SourceIdentity {
+        id: SourceId(7),
+        path: vec![0],
+    }];
+    let first = snapshot_html_styled_tree_with_paint(
+        &forest,
+        &identities,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    forest[0] = node(&[("backdrop-filter", "blur(2px)")]);
+    let second = snapshot_html_styled_tree_with_paint(
+        &forest,
+        &identities,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(first.paint_metadata().unwrap().supports_component_paint());
+    let metadata = second.paint_metadata().unwrap();
+    assert!(!metadata.supports_component_paint());
+    assert_eq!(metadata.unsupported_effects()[0].path, [0]);
+    assert_eq!(
+        metadata.unsupported_effects()[0].property,
+        "backdrop-filter"
+    );
+}
+
+#[test]
+fn unmapped_styled_nodes_cannot_be_assumed_neutral_or_disappear_from_evidence() {
+    let fonts = FontRegistry::new();
+    let image_ctx = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &image_ctx,
+    };
+    let forest = [node(&[]), node(&[("filter", "blur(2px)")])];
+    let identities = [SourceIdentity {
+        id: SourceId(7),
+        path: vec![0],
+    }];
+    let snapshot = snapshot_html_styled_tree_with_paint(
+        &forest,
+        &identities,
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let metadata = snapshot.paint_metadata().unwrap();
+    assert!(!metadata.supports_component_paint());
+    assert_eq!(metadata.unsupported_effects()[0].path, [1]);
+}
+
+fn paint_capture(
+    forest: &[StyledNode],
+    identities: &[SourceIdentity],
+) -> turbo_dom_layout::layout_snapshot::LayoutSnapshot {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    snapshot_html_styled_tree_with_paint(forest, identities, &inputs, &mut Diagnostics::default())
+        .unwrap()
+}
+
+#[test]
+fn certified_2d_transforms_and_lossy_or_malformed_refusals_are_public_metadata_contracts() {
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    let supported = [
+        "none",
+        "translate(10px,20px)",
+        "translateX(1em)",
+        "translateY(10%)",
+        "scale(1.5)",
+        "scaleX(2)",
+        "scaleY(2)",
+        "matrix(1,0,0,1,20,20)",
+        "rotate(20deg)",
+        "rotateZ(0.1turn)",
+        "skewX(10deg)",
+        "skewY(10deg)",
+        "rotate(1rad)",
+        "rotate(0)",
+    ];
+    for transform in supported {
+        let snapshot = paint_capture(&[node(&[("transform", transform)])], &ids);
+        assert!(
+            snapshot
+                .paint_metadata()
+                .unwrap()
+                .supports_component_paint(),
+            "{transform}"
+        );
+    }
+    let unsupported = [
+        "translate",
+        "translate(2px",
+        "rotate(1deg) translate(10px,0)",
+        "perspective(100px)",
+        "translate3d(1px,2px,3px)",
+        "scale(foo)",
+        "translate(auto)",
+        "rotate(bad)",
+    ];
+    for transform in unsupported {
+        let snapshot = paint_capture(&[node(&[("transform", transform)])], &ids);
+        let metadata = snapshot.paint_metadata().unwrap();
+        assert!(!metadata.supports_component_paint(), "{transform}");
+        assert_eq!(metadata.unsupported_effects()[0].property, "transform");
+    }
+}
+
+#[test]
+fn effect_evidence_rejects_active_nonlocal_values_and_accepts_inactive_inverses() {
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    let cases = [
+        ("filter", "none", "blur(1px)"),
+        ("backdrop-filter", "none", "blur(1px)"),
+        ("perspective", "none", "100px"),
+        ("clip-path", "none", "circle(50%)"),
+        ("mask-image", "none", "url(mask)"),
+        ("text-shadow", "none", "1px 1px red"),
+        ("border-image-source", "none", "url(border)"),
+        ("animation-name", "none", "move"),
+        ("transition-property", "none", "opacity"),
+        ("view-transition-name", "none", "named"),
+        ("translate", "none", "10px"),
+        ("rotate", "none", "20deg"),
+        ("scale", "none", "2"),
+        ("mix-blend-mode", "normal", "multiply"),
+        ("background-blend-mode", "normal", "screen"),
+        ("transform-style", "flat", "preserve-3d"),
+    ];
+    for (property, inactive, active) in cases {
+        for (value, expected) in [(inactive, true), (active, false)] {
+            let snapshot = paint_capture(&[node(&[(property, value)])], &ids);
+            assert_eq!(
+                snapshot
+                    .paint_metadata()
+                    .unwrap()
+                    .supports_component_paint(),
+                expected,
+                "{property}: {value}"
+            );
+        }
+    }
+    for contain in ["paint", "strict", "content", "LAYOUT PAINT"] {
+        let snapshot = paint_capture(&[node(&[("contain", contain)])], &ids);
+        assert!(!snapshot
+            .paint_metadata()
+            .unwrap()
+            .supports_component_paint());
+    }
+    for property in [
+        "transition-duration",
+        "transition-delay",
+        "animation-duration",
+        "animation-delay",
+    ] {
+        for (value, expected) in [("0s", true), ("0ms,0s", true), ("1s", false)] {
+            let snapshot = paint_capture(&[node(&[(property, value)])], &ids);
+            assert_eq!(
+                snapshot
+                    .paint_metadata()
+                    .unwrap()
+                    .supports_component_paint(),
+                expected,
+                "{property}: {value}"
+            );
+        }
+    }
+    let snapshot = paint_capture(&[node(&[("transform-origin", "10px 20px 1px")])], &ids);
+    assert!(!snapshot
+        .paint_metadata()
+        .unwrap()
+        .supports_component_paint());
+}
+
+#[test]
+fn native_opaque_presentation_context_cannot_be_reconstructed_from_scalar_styles() {
+    let mut opaque = node(&[]);
+    if let StyledNode::Element(element) = &mut opaque {
+        element.style = element.style.clone().with_stacking_context();
+        assert!(element.style.has_stacking_context());
+    }
+    let snapshot = paint_capture(
+        &[opaque],
+        &[SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        }],
+    );
+    let metadata = snapshot.paint_metadata().unwrap();
+    assert!(!metadata.supports_component_paint());
+    assert_eq!(
+        metadata.unsupported_effects()[0].property,
+        "-internal-presentation-context"
+    );
+}
+
+#[test]
+fn complete_owned_shadow_lists_resolve_source_fonts_and_preserve_all_layers() {
+    let forest = [node(&[
+        ("font-size", "2em"),
+        ("box-shadow", "1em 0 red,2em 0 blue"),
+    ])];
+    let snapshot = paint_capture(
+        &forest,
+        &[SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        }],
+    );
+    let metadata = snapshot.paint_metadata().unwrap();
+    assert!(metadata.supports_component_paint());
+    let node_id = snapshot
+        .fragments()
+        .iter()
+        .find(|fragment| fragment.source_id == Some(SourceId(1)))
+        .unwrap()
+        .layout_node_id;
+    let layers = &metadata.shadow_layers()[&node_id];
+    assert_eq!(layers.len(), 2);
+    assert_eq!((layers[0].offset_x, layers[1].offset_x), (32, 64));
+    assert_eq!(
+        [layers[0].color.r, layers[0].color.g, layers[0].color.b],
+        [255, 0, 0]
+    );
+    assert_eq!(
+        [layers[1].color.r, layers[1].color.g, layers[1].color.b],
+        [0, 0, 255]
+    );
+}
+
+#[test]
+fn partial_source_maps_do_not_infer_shadow_ownership_from_an_ancestor() {
+    let mut parent = node(&[("box-shadow", "5px 0 red,10px 0 blue")]);
+    if let StyledNode::Element(element) = &mut parent {
+        element
+            .children
+            .push(node(&[("box-shadow", "5px 0 green,10px 0 yellow")]));
+    }
+    let snapshot = paint_capture(
+        &[parent],
+        &[SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        }],
+    );
+    let metadata = snapshot.paint_metadata().unwrap();
+    assert!(metadata.unsupported_effects().is_empty());
+    assert!(!metadata.supports_component_paint());
+    for layers in metadata.shadow_layers().values() {
+        assert_eq!(
+            [layers[0].color.r, layers[0].color.g, layers[0].color.b],
+            [255, 0, 0]
+        );
+    }
+    assert!(!metadata.shadow_layers().is_empty());
+    let unowned = paint_capture(&[node(&[("box-shadow", "5px 0 red,10px 0 blue")])], &[]);
+    assert!(unowned.sources().is_empty());
+    assert!(!unowned.paint_metadata().unwrap().supports_component_paint());
+    assert!(unowned.paint_metadata().unwrap().shadow_layers().is_empty());
+}

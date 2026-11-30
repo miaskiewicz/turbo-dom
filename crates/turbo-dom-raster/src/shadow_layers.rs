@@ -112,6 +112,11 @@ pub(crate) fn outer_bounds(f: &Fragment, shadows: &[BoxShadow]) -> Option<(f32, 
 }
 
 pub(crate) trait PaintInput {
+    /// Suppress own content only; traversal and ancestor contexts remain active.
+    fn paints_own(&self, _fragment: &Fragment) -> bool {
+        true
+    }
+
     fn images(&self) -> &DecodedAssets;
     fn layers(&self) -> Option<&ShadowLayers> {
         None
@@ -281,7 +286,7 @@ mod tests {
         assert!(!context.multiple(&f));
         assert_eq!(images.shadows(&f), &[shadow(1)]);
         assert_eq!(context.shadows(&f), images.shadows(&f));
-        assert!(images.shadows(&frame(12, false)).is_empty());
+        assert_eq!(images.shadows(&frame(12, false)), []);
         assert!(context.images().is_empty());
     }
 }

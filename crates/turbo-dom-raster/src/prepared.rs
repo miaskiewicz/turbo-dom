@@ -28,6 +28,106 @@ pub struct PreparedScreenshot {
 }
 
 impl PreparedScreenshot {
+    pub(crate) fn from_scene(
+        scene: &crate::PreparedPaintScene,
+        width: u32,
+        height: u32,
+        background: Rgba,
+        scale: f64,
+    ) -> Self {
+        Self {
+            galley: scene.snapshot.galley().clone(),
+            decoded: scene.resources.images.clone(),
+            shadow_layers: {
+                let mut layers = scene.resources.shadow_layers.clone();
+                if let Some(metadata) = scene.snapshot.paint_metadata() {
+                    layers.extend(
+                        metadata
+                            .shadow_layers()
+                            .iter()
+                            .map(|(key, value)| (*key, value.clone())),
+                    );
+                }
+                layers
+            },
+            width,
+            height,
+            background,
+            scale,
+            masks: Vec::new(),
+        }
+    }
+
+    /// Full prepared canvas dimensions in device pixels, with the same scale and
+    /// allocation-budget validation as painting. Does not paint or allocate pixels.
+    pub fn pixel_size(&self) -> Result<(u32, u32), String> {
+        crate::screenshot_pixel_size(self.width, self.height, self.scale)
+    }
+
+    /// Paint the full canvas to straight-alpha RGBA8 without encoding it.
+    /// The same source canvas size and resource policies as [`Self::png`] apply.
+    pub fn rgba(&self) -> Result<crate::DecodedScreenshot, String> {
+        let pixels = self.pixmap()?;
+        crate::region::copy_pixels(
+            &pixels,
+            crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: pixels.width(),
+                height: pixels.height(),
+            },
+        )
+    }
+
+    /// Capture a rectangle in CSS pixels relative to the snapshot's page origin.
+    /// Uses the preparation's `device_scale`, floors left/top and ceils right/bottom
+    /// in device pixels, then clips to the existing canvas. Coordinates and dimensions
+    /// are widened from `f32` to `f64`; endpoint addition and scaling use ordinary
+    /// IEEE-754 `f64` evaluation before rounding, not exact rational arithmetic.
+    /// At that precision a tiny positive extent can collapse to an empty interval;
+    /// this returns `None`, just like an empty clipped intersection. Invalid/empty
+    /// requested rectangles return an error.
+    ///
+    /// All overlapping content, background and masks are preserved. This first
+    /// implementation paints the full canvas before copying the selected pixels;
+    /// a small region never bypasses the full-source canvas budget. It performs no
+    /// scroll, viewport resize, subtree selection or PNG encode/decode round trip.
+    /// SVG region capture is not provided by this raster-only operation.
+    pub fn region(
+        &self,
+        rect: crate::ScreenshotRect,
+    ) -> Result<Option<crate::ScreenshotRegion>, String> {
+        let canvas = self.pixel_size()?;
+        let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
+            return Ok(None);
+        };
+        let pixels = self.pixmap()?;
+        let image = crate::region::copy_pixels(&pixels, bounds)?;
+        Ok(Some(crate::ScreenshotRegion { bounds, image }))
+    }
+
+    /// SVG region output has no defined clipping contract yet. Use [`Self::region`]
+    /// for raster pixels; the full-scene [`Self::svg`] API is unchanged.
+    pub fn svg_region(&self, _rect: crate::ScreenshotRect) -> Result<String, String> {
+        Err("SVG region capture is unsupported; use raster region capture".into())
+    }
+
+    fn pixmap(&self) -> Result<tiny_skia::Pixmap, String> {
+        let context = crate::shadow_layers::PaintContext {
+            images: &self.decoded,
+            layers: &self.shadow_layers,
+        };
+        paint_png::paint_scaled_pixmap_with_masks(
+            &self.galley,
+            self.width,
+            self.height,
+            self.background,
+            &context,
+            self.scale,
+            &self.masks,
+        )
+    }
+
     /// Snapshot all inputs, decode resources and perform one layout pass.
     #[must_use]
     pub fn new(

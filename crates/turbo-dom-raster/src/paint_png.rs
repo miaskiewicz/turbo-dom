@@ -81,6 +81,19 @@ pub(crate) fn paint_scaled_with_masks(
     scale: f64,
     masks: &[crate::ScreenshotMask],
 ) -> Result<Vec<u8>, String> {
+    let pm = paint_scaled_pixmap_with_masks(galley, width, height, bg, images, scale, masks)?;
+    pm.encode_png().map_err(|e| format!("png encode: {e}"))
+}
+
+pub(crate) fn paint_scaled_pixmap_with_masks(
+    galley: &Fragment,
+    width: u32,
+    height: u32,
+    bg: Rgba,
+    images: &impl PaintInput,
+    scale: f64,
+    masks: &[crate::ScreenshotMask],
+) -> Result<Pixmap, String> {
     let (width, height) = crate::screenshot_pixel_size(width, height, scale)?;
     let mut pm =
         Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
@@ -93,7 +106,7 @@ pub(crate) fn paint_scaled_with_masks(
         Transform::from_scale(scale as f32, scale as f32),
     );
     crate::masks::paint_png(&mut pm, masks, scale as f32);
-    pm.encode_png().map_err(|e| format!("png encode: {e}"))
+    Ok(pm)
 }
 
 /// The `window` (x, y, width, height) of the image scaled to `size` px, memoized for
@@ -496,6 +509,10 @@ fn paint_subtree_node(
     xf: Transform,
 ) {
     let f = node.fragment;
+    if !images.paints_own(f) {
+        paint_children(pm, node, images, xf);
+        return;
+    }
     match &f.content {
         FragmentContent::Box {
             background,

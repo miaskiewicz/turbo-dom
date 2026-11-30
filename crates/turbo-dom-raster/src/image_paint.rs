@@ -627,6 +627,7 @@ fn decode_svg(bytes: &[u8]) -> Option<DecodedImage> {
 impl DecodedImage {
     /// Re-encode as a PNG (for SVG data-URIs). `None` on an encode failure or a
     /// degenerate size.
+    #[must_use]
     pub fn to_png(&self) -> Option<Vec<u8>> {
         let img = image::RgbaImage::from_raw(self.width, self.height, self.rgba.clone())?;
         let mut out = Cursor::new(Vec::new());
