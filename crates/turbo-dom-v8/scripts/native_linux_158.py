@@ -87,6 +87,7 @@ def bindgen_headers(source, bindgen_root, llvm_root):
     with tempfile.TemporaryDirectory(prefix="v8-native-bindgen-") as temporary:
         header = Path(temporary) / "integer-types.hpp"
         header.write_text("#include <cstdint>\n#include <cstddef>\n"
+                          "static_assert(sizeof(void*) == 8);\n"
                           "static_assert(sizeof(std::uintptr_t) == 8);\n"
                           "static_assert(sizeof(std::uint64_t) == 8);\n"
                           "static_assert(sizeof(std::size_t) == 8);\n"
@@ -103,8 +104,8 @@ def bindgen_headers(source, bindgen_root, llvm_root):
                    "-resource-dir=" + str(resource)]
         smoke = subprocess.check_output(command, env=env, text=True)
     # Clang must actually consume the header, not merely report its version.
-    if not re.search(r"\bpub\s+const\s+TURBO_V8_POINTER_BYTES\s*:\s*[a-z0-9]+\s*=\s*8\s*;", smoke):
-        raise ValueError("native bindgen header smoke did not establish the ARM64 pointer width")
+    if not re.search(r"\bpub\s+const\s+TURBO_V8_POINTER_BYTES\s*:\s*[^;=]+\s*=\s*8\s*;", smoke):
+        raise ValueError("native bindgen header smoke did not establish the ARM64 pointer width: " + repr(smoke[:2000]))
     return resource, headers, hashlib.sha256(smoke.encode()).hexdigest()
 
 def configure(source, bindgen_root, llvm_root, receipt):
