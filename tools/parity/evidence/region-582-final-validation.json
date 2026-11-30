@@ -1,5 +1,5 @@
 {
-  "status": "local gates passed; authoritative codec coverage pending",
+  "status": "all scoped local/package/codec gates passed",
   "source": "95adb968a343847016c673f587829aa73a0b6922",
   "localGates": {
     "source": "95adb968a343847016c673f587829aa73a0b6922",
@@ -137,27 +137,82 @@
     "qualification": "Single quiet illustrative invocation, not matched multi-run throughput claim; cold preparation includes full-context parse/style/layout. This fixture has no external image assets, no decode workload, and performs no encoding. Three paints reuse the same immutable preparation."
   },
   "ci": {
-    "run": 46511073332,
+    "run_id": 46511073332,
     "url": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46511073332",
-    "source": "95adb968a343847016c673f587829aa73a0b6922",
-    "requiredFloors": {
-      "default": 100,
-      "avif": 100,
-      "jxl": 100
-    },
-    "status": "all strict/native passed; default and JXL coverage100%; AVIF coverage pending",
-    "completed": {
+    "source_commit": "95adb968a343847016c673f587829aa73a0b6922",
+    "floor_percent": 100,
+    "status": "ALL THREE SUCCESS",
+    "features": {
       "default": {
+        "job_id": 142174234808,
+        "artifact_id": 15422448509,
+        "strict": "success",
+        "native": "success",
+        "coverage": "success",
         "covered": 5199,
         "coverable": 5199,
-        "nativeTopLevelCases": 568
+        "native_top_level_passed": 568,
+        "native_failed": 0,
+        "native_ignored": 0,
+        "zip_sha256": "6f4302188d6a65acf14290091d3462acb234f531d22b03435ba9c7f77a2650ed",
+        "report_sha256": "84dd33270a6cb60b96ceac14361cef74e325929b2f31f80684123b126523472d",
+        "decoded_job_log_sha256": "51e9c66c1c09afa583b383487e5131fbe1f9814b96199a367d1467f21d54f6aa",
+        "report_files": 38,
+        "all_report_sources_match_exact_git_archive": true
       },
       "jxl": {
+        "job_id": 142174235487,
+        "artifact_id": 15423937360,
+        "strict": "success",
+        "native": "success",
+        "coverage": "success",
         "covered": 5225,
         "coverable": 5225,
-        "nativeTopLevelCases": 571
+        "native_top_level_passed": 571,
+        "native_failed": 0,
+        "native_ignored": 0,
+        "zip_sha256": "38a6a368db3cb2bdf42ca3056bbdf354670e0f76b2e1c2862ef9fa4da1bcd23e",
+        "report_sha256": "585e7e1420201a97ea4090c9dce2ea46b03d9e860ff38f4297c2f5ea324d9426",
+        "decoded_job_log_sha256": "929332abc2f55b15619c346f110d6b403288778655b345176168ec663ce77d0c",
+        "report_files": 38,
+        "all_report_sources_match_exact_git_archive": true
+      },
+      "avif": {
+        "job_id": 142174235445,
+        "artifact_id": 15424444696,
+        "strict": "success",
+        "native": "success",
+        "coverage": "success",
+        "covered": 5339,
+        "coverable": 5339,
+        "native_top_level_passed": 589,
+        "native_failed": 0,
+        "native_ignored": 1,
+        "zip_sha256": "a338156696cb77927dbe9df54ee109f567cf866fb1066a568cb2424fcf32a200",
+        "report_sha256": "63dacb3776cd16d3ba76fdd52fb822a117f8fee2679723aa3d5eb1a66663540d",
+        "decoded_job_log_sha256": "57256ed7bcd62d7de71c9ca26d856f99f9c84cc1d1043879db427f3081efdc14",
+        "report_files": 38,
+        "all_report_sources_match_exact_git_archive": true,
+        "ignored_helper_qualification": {
+          "name": "avif::tests::corrupt_avif_fuzz_child",
+          "reason": "Existing process-isolation harness helper; explicitly run with --ignored by the passing corrupt_avifs_are_broken_images_never_a_process_abort parent test in both native and instrumented coverage phases. No capability/test waiver."
+        }
       }
-    }
+    },
+    "generator_portability_followup": {
+      "commit": "3c57141171afbeec4550e75b5d5f59d23c0cd5a6",
+      "scope": "Metadata uses explicit UTF-8 bytes and patches applied via Git for Windows bootstrap; no pins, patches, Rust, Cargo, runtime or test-source changes",
+      "parent_receipt": "Causal old writer trap RED;12/12 generator controls GREEN; historical/final source identities unchanged",
+      "generated_tree_sha256": "cbd40574c26359ed15ede2c030a6bde28a7d5837fddb79d696d1db51e29b9ae1",
+      "ci_qualification": "CI is exact95adb968 renderer source; followup generator output is byte-identical. Windows runtime acceptance is not claimed."
+    },
+    "all_three_jobs_success": true,
+    "all_three_coverage_floors_unchanged": true,
+    "all_three_artifact_digests_match_github": true,
+    "all_three_report_source_contents_match_frozen_commit": true,
+    "no_ci_failures_on_final_frozen_run": true,
+    "no_local_build_test_or_timing_process_active": true
   },
-  "limitations": "Full-context style/layout and eager resource preparation remain. Heap receipts exclude allocator overhead and prepared resources; they are not RSS. Unknown dependencies replay conservatively or refuse explicitly. No independent component layout or incremental repaint claim. Earlier96.63%JXL failed run and diagnostic-only preTLS coverage retained; no floor/timeout/complexity changes."
+  "limitations": "Full-context style/layout and eager resource preparation remain. Heap receipts exclude allocator overhead and prepared resources; they are not RSS. Unknown dependencies replay conservatively or refuse explicitly. No independent component layout or incremental repaint claim. Earlier96.63%JXL failed run and diagnostic-only preTLS coverage retained; no floor/timeout/complexity changes.",
+  "currentSourceEquivalence": "All renderer Rust/Cargo/tests and maintained patch/pin bytes equal authoritative95adb968. Generator-only3c571411 preserves exact cbd40574 generated tree, with causal12/12 offline controls; documentation/CI tooling changes do not replace full release CI."
 }

@@ -330,7 +330,7 @@ exported web initializer and explicit bytes/module injection remain supported.
 See `tools/release/npm-css-dedup-review-0.8.7.md` for measured host-only receipts
 and the separate, unimplemented optional-platform-package proposal.
 
-## Experimental canonical-window tiny-skia derivative
+## Canonical-window raster implementation dependency
 
 `turbo-dom-tiny-skia` 0.11.4 has independent reviewed source/archive pins in
 `crates/turbo-dom-tiny-skia/pins.json`; it does not follow the DOM release version.
@@ -342,7 +342,7 @@ Clean Cargo entrypoints first run `python3 scripts/prepare-generated.py --downlo
 (source preparation only; the separate V8 SDK policy stays fail-closed). The
 publisher waits for the generated derivative's registry entry before packaging
 raster. Every actual package keeps Cargo's verification enabled. The existing V8
-publication blockers remain in force; no publication is authorized by this draft.
+publication blockers remain in force; no publication is authorized by these source proofs.
 
 The local `verify-package.py` and `verify-raster-package.py` controls under the
 derivative's scripts directory create actual archives, verify them and execute

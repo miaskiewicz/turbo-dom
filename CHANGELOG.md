@@ -63,8 +63,11 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
   allocations; explicit work/allocation receipts describe their measured scope.
   Preparation still performs full-context style/layout and resource decoding.
   See the [region contract](crates/turbo-dom-raster/README.md#direct-prepared-page-region-painting).
-  operation paints the prepared page then crops; direct bounded painting is
-  tracked separately in #582.
+  Final default/AVIF/JXL CI passed their unchanged 100% floors (5,199 / 5,339 /
+  5,225 covered lines), with actual version-only archive consumers and diagnostics
+  disabled. See the [final receipt](tools/parity/evidence/region-582-final-validation.json).
+  operation still paints the prepared page then crops; the direct API below
+  performs bounded painting.
 - Add exact decoded-RGBA and prepared page/region snapshot comparisons, exclusion
   masks, explicit transparent-RGB handling, pixel metrics and PNG/JSON examples
   (#584). Unequal dimensions fail explicitly; no automatic alignment, scaling or
