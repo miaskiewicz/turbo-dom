@@ -227,6 +227,18 @@ parseBuffer, parseFragment })` or set it as `globalThis.__TURBO_DOM_PARSER__`. T
 
 ### Rust crates
 
+The **v0.8.8 development branch** adds native raster page regions and exact
+snapshot diffs, plus owned full-context component/composed-source paint scenes.
+`PreparedScreenshot::region` currently paints the page then crops;
+`compare_prepared_screenshots` compares prepared pages or fixed regions without
+implicit scaling or alignment. `PreparedPaintScene` can suppress unrelated own
+paint while retaining captured layout context. Trusted composed input is required
+for closed shadow content. These are Rust APIs, not an npm raster surface.
+See [the scene contract](crates/turbo-dom-raster/COMPONENT-SCENES.md),
+[examples](crates/turbo-dom-raster/examples), and
+[validation scope](tools/parity/evidence/raster-capture-scenes-088.md).
+The dependency versions below describe the published release.
+
 ```toml
 [dependencies]
 turbo-dom = "0.8.7"

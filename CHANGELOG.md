@@ -7,6 +7,29 @@ at the time); this file reconstructs them from history.
 
 ## [Unreleased — v0.8.8]
 
+- Add native Rust page-region captures with explicit CSS/device coordinates,
+  outward rounding, canvas clipping and allocation limits (#581). The initial
+  operation paints the prepared page then crops; efficient window painting is
+  tracked separately in #582.
+- Add exact decoded-RGBA and prepared page/region snapshot comparisons, exclusion
+  masks, explicit transparent-RGB handling, pixel metrics and PNG/JSON examples
+  (#584). Unequal dimensions fail explicitly; no automatic alignment, scaling or
+  perceptual threshold is implied.
+- Add owned, full-context component and composed-source paint scenes (#583), with
+  scene-bound identities, retained resources/shadow layers and ancestor
+  transform/clip/opacity preservation. Closed-root inputs require trusted capture;
+  unsupported effects fail explicitly. These Rust APIs do not add an npm raster
+  surface or independent component layout. See the
+  [scene contract](crates/turbo-dom-raster/COMPONENT-SCENES.md) and
+  [executed raster gates](tools/parity/evidence/raster-capture-scenes-088.md).
+- Correct absolute descendant placement in static flex items while preserving
+  positioned and transformed containing blocks, with independent Chrome controls.
+- Move the native browser-environment development graph to the generated Chrome
+  158 / V8 15.8.62.31 fork, including task-boundary callbacks, per-context timezone
+  overrides and primitive Fast API bindings (#383, #501, #300). SDK/platform and
+  distribution validation remain separate release gates; publication stays
+  blocked. This does not switch the npm CSS backend or claim universal parity.
+
 - Add genuine incremental UTF-16 HTML document streams to the native browser
   environment (#586), preserving created/iframe document ownership, retained
   nodes, parser insertion points, listener-reset behavior, readiness and collection roots.
