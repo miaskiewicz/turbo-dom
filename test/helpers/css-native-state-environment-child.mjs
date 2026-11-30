@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {nativeCssSuffix,detectNativeMusl} from '../../src/runtime/css-native-loader.mjs';
 const require=createRequire(import.meta.url);
-const native=require('../../native-css/turbo-dom-css.darwin-arm64.node');
+const suffix=nativeCssSuffix(process.platform,process.arch,process.platform==='linux'&&detectNativeMusl(require));
+assert.ok(suffix,`Unsupported native CSS test platform: ${process.platform}-${process.arch}`);
+const nativePath=require.resolve(`../../native-css/turbo-dom-css.${suffix}.node`);
+const native=require(nativePath);
 const calls={resolve:0,fused:0,serialize:0};
 function observe(owner,name,key){const original=owner[name];owner[name]=function(...args){calls[key]++;return Reflect.apply(original,this,args)}}
 observe(native.PreparedStylesV1.prototype,'resolveMatchingV1','resolve');
@@ -43,6 +47,6 @@ env.reset('<!doctype html><html><head><style>#c{color:blue;width:25px}</style></
 const fresh=env.window.getComputedStyle(env.document.getElementById('c'));
 assert.equal(fresh.color,'rgb(0, 0, 255)');assert.equal(fresh.width,'25px');assert.equal(old.color,'rgb(12, 34, 56)');
 const after=Object.keys(require.cache).filter(path=>path.endsWith('.node'));
-assert.equal(before.length,1);assert.deepEqual(after,before);assert.match(before[0],/native-css/);
+assert.deepEqual(before,[nativePath]);assert.deepEqual(after,before);assert.match(before[0],/native-css/);
 if(mode==='native-state-v1'){assert.ok(calls.fused>=2);assert.equal(calls.serialize,0)}else{assert.equal(calls.fused,0);assert.ok(calls.resolve>=2);assert.ok(calls.serialize>=2)}
 console.log(JSON.stringify({mode,calls,modules:after,color:fresh.color,width:fresh.width,oldColor:old.color}));
