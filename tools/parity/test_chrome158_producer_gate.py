@@ -16,6 +16,8 @@ class ProducerGateTests(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 gate.validate_fixtures(Path(directory))
 
+    @patch.object(gate.sys, "platform", "darwin")
+    @patch.object(gate.platform, "machine", lambda: "arm64")
     def test_sdk_requires_both_paths_and_recorded_hashes(self):
         with self.assertRaises(ValueError):
             gate.validate_sdk({})
@@ -24,9 +26,33 @@ class ProducerGateTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate.validate_sdk({"ARCHIVE": artifact.name, "HASH": "wrong"})
 
+    @patch.object(gate.sys, "platform", "darwin")
+    @patch.object(gate.platform, "machine", lambda: "arm64")
     def test_source_build_override_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "V8_FROM_SOURCE"):
             gate.validate_sdk({"V8_FROM_SOURCE": "1"})
+
+    def test_unreviewed_platforms_are_rejected(self):
+        for system, machine in (("linux", "arm64"), ("linux", "x86_64"),
+                                ("darwin", "x86_64"), ("win32", "arm64")):
+            with self.subTest(system=system, machine=machine), \
+                    patch.object(gate.sys, "platform", system), \
+                    patch.object(gate.platform, "machine", return_value=machine):
+                with self.assertRaisesRegex(ValueError, "macOS arm64 SDK"):
+                    gate.validate_sdk({})
+
+    @patch.object(gate.sys, "platform", "darwin")
+    @patch.object(gate.platform, "machine", lambda: "arm64")
+    def test_reviewed_sdk_bytes_are_accepted(self):
+        with tempfile.TemporaryDirectory() as directory:
+            artifact = Path(directory) / "sdk"
+            artifact.write_bytes(b"reviewed SDK fixture")
+            digest = gate.sha(artifact)
+            with patch.object(gate, "SDK", {"ARCHIVE": ("HASH", digest)}):
+                gate.validate_sdk({"ARCHIVE": str(artifact), "HASH": digest})
+                artifact.write_bytes(b"changed")
+                with self.assertRaisesRegex(ValueError, "recorded SDK hash"):
+                    gate.validate_sdk({"ARCHIVE": str(artifact), "HASH": digest})
 
     def test_changed_probe_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
