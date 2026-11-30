@@ -1,6 +1,12 @@
 //! Native insertion validation and Chrome155 variadic conversion effects.
 use super::*;
 
+#[derive(Clone, Copy)]
+struct InsertionMethod<'a> {
+    name: &'a str,
+    interface: &'static str,
+}
+
 /// Validate the complete result before detaching any existing node. In particular,
 /// rtdom's ordinary-node insertion primitives do not themselves reject cycles.
 struct Plan {
@@ -147,7 +153,199 @@ pub(super) fn insert(
     reference: Option<Handle>,
     remove: &[Handle],
 ) -> bool {
-    insert_mode(scope, parent, incoming, reference, remove, false)
+    insert_mode(scope, parent, incoming, reference, remove, false, None)
+}
+
+fn owned_handle(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    owner: u64,
+) -> Option<Handle> {
+    (dom_id_of(scope, node) == owner)
+        .then(|| handle_of(scope, node))
+        .flatten()
+}
+
+fn insertion_cycle_error(scope: &mut v8::PinScope, method: Option<InsertionMethod<'_>>) {
+    let message = method.map(|method| {
+        format!(
+            "Failed to execute '{}' on '{}': The new child element contains the parent.",
+            method.name, method.interface
+        )
+    });
+    throw_dom_error(
+        scope,
+        "HierarchyRequestError",
+        message
+            .as_deref()
+            .unwrap_or("A template host cannot enter its content"),
+    );
+}
+
+fn insertion_not_found(
+    scope: &mut v8::PinScope,
+    method: Option<InsertionMethod<'_>>,
+    reason: &str,
+) {
+    let message = method.map(|method| {
+        format!(
+            "Failed to execute '{}' on '{}': {reason}",
+            method.name, method.interface
+        )
+    });
+    throw_dom_error(scope, "NotFoundError", message.as_deref().unwrap_or(reason));
+}
+fn source_parent<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let _owner = DomScope::for_object(scope, node);
+    handle_of(scope, node)
+        .and_then(|handle| with_tree(|tree| tree.parent(handle)).flatten())
+        .map(|parent| wrap(scope, parent))
+}
+fn detach_planned_input<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    original_parent: Option<v8::Local<'s, v8::Object>>,
+    keep_parent: Option<v8::Local<'s, v8::Object>>,
+    method: Option<InsertionMethod<'_>>,
+) -> Option<()> {
+    disconnect_node(scope, node, true);
+    let _owner = DomScope::for_object(scope, node);
+    let owner = dom_id_of(scope, node);
+    let handle = handle_of(scope, node)?;
+    let parent = original_parent.and_then(|parent| owned_handle(scope, parent, owner));
+    if with_tree(|tree| tree.parent(handle)).flatten() != parent
+        || (original_parent.is_some() && parent.is_none())
+    {
+        insertion_not_found(scope, method, "The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+        return None;
+    }
+    if original_parent.is_some() && original_parent != keep_parent {
+        range_live::removing(scope, handle);
+        with_tree_mut(|tree| tree.remove_child(parent.expect("validated source parent"), handle));
+        mutation_observers::flush(scope);
+    }
+    Some(())
+}
+fn checked_reference(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    reference: Option<v8::Local<v8::Object>>,
+    owner: u64,
+    method: Option<InsertionMethod<'_>>,
+) -> Option<Option<Handle>> {
+    let Some(reference) = reference else {
+        return Some(None);
+    };
+    let handle = owned_handle(scope, reference, owner)
+        .filter(|&handle| with_tree(|tree| tree.parent(handle) == Some(parent)).unwrap_or(false));
+    if let Some(handle) = handle {
+        return Some(Some(handle));
+    }
+    insertion_not_found(
+        scope,
+        method,
+        "The node before which the new node is to be inserted is not a child of this node.",
+    );
+    None
+}
+fn relocated_replacements<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: v8::Local<'s, v8::Object>,
+    removed: Vec<v8::Local<'s, v8::Object>>,
+    method: Option<InsertionMethod<'_>>,
+) -> Option<Vec<v8::Local<'s, v8::Object>>> {
+    let mut retained = Vec::new();
+    for node in removed {
+        if source_parent(scope, node) == Some(parent) {
+            retained.push(node);
+        } else {
+            // The old child was validated before source removal. Blink removes a
+            // child moved by blur from its new parent, retaining that child's owner.
+            let current = source_parent(scope, node);
+            detach_planned_input(scope, node, current, None, method)?;
+        }
+    }
+    Some(retained)
+}
+fn replan_after_focus<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent_object: v8::Local<'s, v8::Object>,
+    original: Plan,
+    replace_all: bool,
+    method: Option<InsertionMethod<'_>>,
+) -> Option<Plan> {
+    let inputs = original
+        .nodes
+        .iter()
+        .map(|&node| wrap(scope, node))
+        .collect::<Vec<_>>();
+    let removed = original
+        .remove
+        .iter()
+        .map(|&node| wrap(scope, node))
+        .collect::<Vec<_>>();
+    let reference_object = original.reference.map(|node| wrap(scope, node));
+    let parents = inputs
+        .iter()
+        .map(|&node| source_parent(scope, node))
+        .collect::<Vec<_>>();
+    for &node in &removed {
+        disconnect_node(scope, node, true);
+    }
+    for (&node, parent) in inputs.iter().zip(parents) {
+        detach_planned_input(
+            scope,
+            node,
+            parent,
+            replace_all.then_some(parent_object),
+            method,
+        )?;
+    }
+    let _owner = DomScope::for_object(scope, parent_object);
+    let parent = handle_of(scope, parent_object)?;
+    let owner = dom_id_of(scope, parent_object);
+    checked_reference(scope, parent, reference_object, owner, method)?;
+    let removed = relocated_replacements(scope, parent_object, removed, method)?;
+    let document = wrap(scope, with_tree(|tree| tree.root())?);
+    for &node in &inputs {
+        if dom_id_of(scope, node) != owner {
+            document_basics::adopt(scope, document, node).ok()?;
+        }
+    }
+    let _latest_owner = DomScope::for_object(scope, parent_object);
+    let parent = handle_of(scope, parent_object)?;
+    let owner = dom_id_of(scope, parent_object);
+    let incoming = inputs
+        .into_iter()
+        .map(|node| owned_handle(scope, node, owner))
+        .collect::<Option<Vec<_>>>()?;
+    let reference = checked_reference(scope, parent, reference_object, owner, method)?;
+    let remove = if replace_all {
+        with_tree(|tree| tree.children(parent))?
+    } else {
+        removed
+            .into_iter()
+            .map(|node| owned_handle(scope, node, owner))
+            .collect::<Option<Vec<_>>>()?
+    };
+    match with_tree(|tree| plan(tree, parent, &incoming, reference, &remove, replace_all))? {
+        Ok(plan) => Some(plan),
+        Err("HierarchyRequestError") => {
+            insertion_cycle_error(scope, method);
+            None
+        }
+        Err(name) => {
+            throw_dom_error(
+                scope,
+                name,
+                "The requested mutation would create an invalid DOM tree",
+            );
+            None
+        }
+    }
 }
 
 fn insert_mode(
@@ -157,11 +355,12 @@ fn insert_mode(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    method: Option<InsertionMethod<'_>>,
 ) -> bool {
     // Mutations run inside an entered, installed DOM.
     let result = with_tree(|tree| plan(tree, parent, incoming, reference, remove, replace_all))
         .expect("installed document");
-    let plan = match result {
+    let prepared_plan = match result {
         Ok(plan) => plan,
         Err(name) => {
             throw_dom_error(
@@ -172,9 +371,29 @@ fn insert_mode(
             return false;
         }
     };
-    for &node in plan.remove.iter().chain(plan.nodes.iter()) {
-        if with_tree(|tree| tree.parent(node).is_some()).unwrap_or(false) {
-            html_popover::disconnect(scope, node, true);
+    let needs_focus = prepared_plan
+        .nodes
+        .iter()
+        .chain(&prepared_plan.remove)
+        .any(|&node| focus_removal_target(node, true).is_some());
+    let parent_object = wrap(scope, parent);
+    let plan = if needs_focus {
+        let Some(plan) =
+            replan_after_focus(scope, parent_object, prepared_plan, replace_all, method)
+        else {
+            return false;
+        };
+        plan
+    } else {
+        prepared_plan
+    };
+    let _owner = DomScope::for_object(scope, parent_object);
+    let parent = handle_of(scope, parent_object).expect("retained parent");
+    if !needs_focus {
+        for &node in plan.remove.iter().chain(plan.nodes.iter()) {
+            if with_tree(|tree| tree.parent(node).is_some()).unwrap_or(false) {
+                html_popover::disconnect(scope, node, true);
+            }
         }
     }
     // Detach the complete sequence before insertion, as the DOM insertion algorithm does.
@@ -379,7 +598,12 @@ fn detach_input<'s>(
     let _source = DomScope::for_object(scope, object);
     let handle = handle_of(scope, object)?;
     if let Some(parent) = with_tree(|tree| tree.parent(handle)).flatten() {
-        html_popover::disconnect(scope, handle, true);
+        disconnect_node(scope, object, true);
+        if dom_id_of(scope, object) != DOM_ID.with(|id| id.get())
+            || with_tree(|tree| tree.parent(handle) != Some(parent)).unwrap_or(true)
+        {
+            return Some(());
+        }
         range_live::removing(scope, handle);
         with_tree_mut(|tree| tree.remove_child(parent, handle));
         mutation_observers::flush(scope);
@@ -593,7 +817,56 @@ pub(super) fn insert_inputs<'s>(
     reference: Option<Handle>,
     remove: &[Handle],
 ) -> bool {
-    insert_inputs_mode(scope, parent, incoming, reference, remove, false)
+    insert_inputs_mode(scope, parent, incoming, reference, remove, false, None)
+}
+
+pub(super) fn insert_inputs_named<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    incoming: &[Incoming<'s>],
+    reference: Option<Handle>,
+    remove: &[Handle],
+    method: &str,
+) -> bool {
+    let interface = match with_tree(|tree| tree.node_type_id(parent)) {
+        Some(9) => "Document",
+        Some(11) => "DocumentFragment",
+        _ => "Element",
+    };
+    insert_inputs_mode(
+        scope,
+        parent,
+        incoming,
+        reference,
+        remove,
+        false,
+        Some(InsertionMethod {
+            name: method,
+            interface,
+        }),
+    )
+}
+
+pub(super) fn insert_inputs_node_named<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    parent: Handle,
+    incoming: &[Incoming<'s>],
+    reference: Option<Handle>,
+    remove: &[Handle],
+    method: &str,
+) -> bool {
+    insert_inputs_mode(
+        scope,
+        parent,
+        incoming,
+        reference,
+        remove,
+        false,
+        Some(InsertionMethod {
+            name: method,
+            interface: "Node",
+        }),
+    )
 }
 
 pub(super) fn replace_inputs<'s>(
@@ -602,7 +875,7 @@ pub(super) fn replace_inputs<'s>(
     incoming: &[Incoming<'s>],
     remove: &[Handle],
 ) -> bool {
-    insert_inputs_mode(scope, parent, incoming, None, remove, true)
+    insert_inputs_mode(scope, parent, incoming, None, remove, true, None)
 }
 
 fn insert_inputs_mode<'s>(
@@ -612,16 +885,13 @@ fn insert_inputs_mode<'s>(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    method: Option<InsertionMethod<'_>>,
 ) -> bool {
     let parent_object = wrap(scope, parent);
     for input in incoming {
         if let Incoming::Node(node) = input {
             if template_contents::host_ancestor(scope, parent_object, *node) {
-                throw_dom_error(
-                    scope,
-                    "HierarchyRequestError",
-                    "A template host cannot enter its content",
-                );
+                insertion_cycle_error(scope, method);
                 return false;
             }
         }
@@ -652,9 +922,16 @@ fn insert_inputs_mode<'s>(
             return false;
         }
     };
-    // invariant: an installed DOM tree is in scope
-    let root = with_tree(|tree| tree.root()).unwrap();
-    let document = wrap(scope, root);
+    let cross_owner = planned.iter().any(
+        |input| matches!(input, Prepared::Node(node) if dom_id_of(scope, node.object) != owner),
+    );
+    let retained_reference = cross_owner.then(|| reference.map(|node| wrap(scope, node)));
+    let retained_remove = cross_owner.then(|| {
+        remove
+            .iter()
+            .map(|&node| wrap(scope, node))
+            .collect::<Vec<_>>()
+    });
     for input in &planned {
         if let Prepared::Node(node) = input {
             if dom_id_of(scope, node.object) != owner {
@@ -674,11 +951,46 @@ fn insert_inputs_mode<'s>(
             }
         }
     }
-    // Fragment/ShadowRoot containers stay in their original document. Adopt
-    // exactly the expanded children, preserving the container's native identity.
+    let original_parents = planned
+        .iter()
+        .map(|input| match input {
+            Prepared::Node(node) => source_parent(scope, node.object),
+            Prepared::Text(_) => None,
+        })
+        .collect::<Vec<_>>();
+    for (input, original_parent) in planned.iter().zip(original_parents) {
+        if let Prepared::Node(node) = input {
+            if dom_id_of(scope, node.object) != dom_id_of(scope, parent_object) {
+                if detach_planned_input(scope, node.object, original_parent, None, method).is_none()
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    let _destination = DomScope::for_object(scope, parent_object);
+    let parent = handle_of(scope, parent_object).expect("retained destination");
+    let owner = dom_id_of(scope, parent_object);
+    let reference_object =
+        retained_reference.unwrap_or_else(|| reference.map(|node| wrap(scope, node)));
+    let Some(_) = checked_reference(scope, parent, reference_object, owner, method) else {
+        return false;
+    };
+    let removed_objects =
+        retained_remove.unwrap_or_else(|| remove.iter().map(|&node| wrap(scope, node)).collect());
+    let Some(removed_objects) =
+        relocated_replacements(scope, parent_object, removed_objects, method)
+    else {
+        return false;
+    };
     for input in &planned {
         if let Prepared::Node(node) = input {
-            if dom_id_of(scope, node.object) != owner {
+            let _current_destination = DomScope::for_object(scope, parent_object);
+            if dom_id_of(scope, node.object) != dom_id_of(scope, parent_object) {
+                let document = wrap(
+                    scope,
+                    with_tree(|tree| tree.root()).expect("installed destination"),
+                );
                 if let Err(error) = document_basics::adopt(scope, document, node.object) {
                     let name = if error == document_stream::ADOPTION_UNSUPPORTED {
                         "NotSupportedError"
@@ -691,8 +1003,44 @@ fn insert_inputs_mode<'s>(
             }
         }
     }
+    let _latest_destination = DomScope::for_object(scope, parent_object);
+    let parent = handle_of(scope, parent_object).expect("retained destination");
+    let owner = dom_id_of(scope, parent_object);
+    let Some(reference) = checked_reference(scope, parent, reference_object, owner, method) else {
+        return false;
+    };
+    let Some(remove) = removed_objects
+        .into_iter()
+        .map(|node| owned_handle(scope, node, owner))
+        .collect::<Option<Vec<_>>>()
+    else {
+        insertion_not_found(
+            scope,
+            method,
+            "The destination changed document during replacement",
+        );
+        return false;
+    };
+    if planned.iter().any(
+        |input| matches!(input, Prepared::Node(node) if dom_id_of(scope, node.object) != owner),
+    ) {
+        insertion_not_found(
+            scope,
+            method,
+            "The destination document changed during node adoption",
+        );
+        return false;
+    }
     let handles = materialize_planned(scope, owner, planned);
-    insert_mode(scope, parent, &handles, reference, remove, replace_all)
+    insert_mode(
+        scope,
+        parent,
+        &handles,
+        reference,
+        &remove,
+        replace_all,
+        method,
+    )
 }
 
 /// Turn each planned input into its concrete `Handle`: adopted nodes come across by handle,

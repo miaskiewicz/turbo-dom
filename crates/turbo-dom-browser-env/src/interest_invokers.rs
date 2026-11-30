@@ -76,6 +76,14 @@ pub(super) fn observe(
     target: Handle,
     ty: &str,
 ) {
+    // Removing steps already handle attention silently. Treating their still-connected
+    // blur as an ordinary focus transfer cancels a pending interest default action.
+    if ty == "blur"
+        && event_record(scope, event)
+            .is_some_and(|record| get_bool_prop(scope, record, "nativeFocusRemoval"))
+    {
+        return;
+    }
     if !matches!(ty, "focus" | "blur" | "mouseover" | "mouseout" | "keydown") {
         return;
     }
