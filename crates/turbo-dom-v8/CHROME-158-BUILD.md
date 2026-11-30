@@ -161,8 +161,9 @@ the LLVM repository signing-key fingerprint, installs native LLVM 24, libclang
 and its Python bindings, and builds locked bindgen-cli 0.72.0 with one Cargo job.
 It exports `TURBO_V8_NATIVE_BINDGEN_ROOT` through `GITHUB_ENV`.
 
-The source builder routes ARM64 GN to that compiler, the active native rustup
-sysroot and native bindgen. It checks ELF machine identity before executing
+The source builder routes ARM64 GN to that compiler, the native Rust 1.99.0
+sysroot and native bindgen, matching the successful canonical ARM64 build.
+This SDK-only Rust selection does not change the root Cargo toolchain. It checks ELF machine identity before executing
 rustc/clang/bindgen/rustfmt or loading libclang. The real nonempty `rustc_version`
 GN argument avoids the earlier local `build/rust/std/BUILD.gn` workaround; no
 V8, ICU or build checkout patch is needed. Standard-library additions/removals

@@ -56,6 +56,7 @@ class NativeTools(unittest.TestCase):
             for name in ("std", "core", "alloc", "compiler_builtins", "libc", "proc_macro", "rustc_std_workspace_core", "test", "gimli"):
                 (libdir / f"lib{name}-abc.rlib").write_bytes(name.encode())
             rustc = elf(sysroot / "bin/rustc")
+            cargo_rustc = elf(root / "cargo-rust/bin/rustc")
             llvm = root / "llvm"
             elf(llvm / "bin/clang")
             elf(llvm / "lib/libclang.so")
@@ -71,9 +72,11 @@ class NativeTools(unittest.TestCase):
             elf(bindgen / "bin/bindgen")
             elf(bindgen / "bin/rustfmt")
             def run(*args):
-                if args == ("rustup", "which", "rustc"): return str(rustc)
+                if args == ("rustup", "which", "rustc"): return str(cargo_rustc)
+                if args[0] == str(cargo_rustc): return "rustc 1.98.0\nhost: aarch64-unknown-linux-gnu"
+                if args == ("rustup", "which", "--toolchain", "1.99.0", "rustc"): return str(rustc)
                 if args[0] == str(rustc):
-                    return {("-vV",): "host: aarch64-unknown-linux-gnu", ("--version",): "rustc 1.98.0", ("--print", "sysroot"): str(sysroot), ("--print", "target-libdir"): str(libdir)}[args[1:]]
+                    return {("-vV",): "host: aarch64-unknown-linux-gnu", ("--version",): "rustc 1.99.0", ("--print", "sysroot"): str(sysroot), ("--print", "target-libdir"): str(libdir)}[args[1:]]
                 if args[0].endswith("/clang"):
                     return "aarch64-unknown-linux-gnu" if args[-1] == "-dumpmachine" else "clang version 24.0.0"
                 return "bindgen 0.72.0" if args[0].endswith("/bindgen") else "rustfmt 1.98.0"
@@ -84,10 +87,10 @@ class NativeTools(unittest.TestCase):
             with patch.object(SDK, "output", side_effect=run), patch.object(SDK, "Path", side_effect=host_path):
                 arguments = SDK.configure(source, bindgen, llvm, receipt)
             recorded = json.loads(receipt.read_text())
-            self.assertIn('rustc_version="rustc 1.98.0"', arguments)
+            self.assertIn('rustc_version="rustc 1.99.0"', arguments)
             self.assertEqual(recorded["gn_args"]["added_rust_stdlib_libs"], ["gimli"])
             self.assertEqual(recorded["gn_args"]["removed_rust_stdlib_libs"], [])
-            self.assertEqual(len(recorded["sha256"]), 18)
+            self.assertEqual(len(recorded["sha256"]), 19)
             self.assertTrue(all(len(value) == 64 for value in recorded["sha256"].values()))
             (libdir / "libtest-abc.rlib").unlink()
             self.assertEqual(SDK.stdlib_adjustments(source, libdir), (["gimli"], ["test"]))

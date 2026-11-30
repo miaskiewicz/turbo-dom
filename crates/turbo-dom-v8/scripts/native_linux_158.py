@@ -63,7 +63,12 @@ def gn_literal(value):
 
 
 def configure(source, bindgen_root, llvm_root, receipt):
-    rustc = output("rustup", "which", "rustc")
+    cargo_rustc = output("rustup", "which", "rustc")
+    require_arm64_elf(cargo_rustc)
+    cargo_rust_identity = output(cargo_rustc, "-vV")
+    if "host: aarch64-unknown-linux-gnu" not in cargo_rust_identity:
+        raise ValueError("Cargo compiler is not native ARM64")
+    rustc = output("rustup", "which", "--toolchain", "1.99.0", "rustc")
     require_arm64_elf(rustc)
     identity = output(rustc, "-vV")
     if "host: aarch64-unknown-linux-gnu" not in identity:
@@ -95,7 +100,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
         "v8_metagen_libclang_so": str(libclang),
         "v8_metagen_libclang_bindings_dir": "/usr/lib/python3/dist-packages",
     }
-    artifacts = [Path(rustc), Path(clang), libclang,
+    artifacts = [Path(cargo_rustc), Path(rustc), Path(clang), libclang,
                  bindgen_root / "bin/bindgen", bindgen_root / "bin/rustfmt"]
     for tool in ("ld.lld", "llvm-ar"):
         path = llvm_root / "bin" / tool
@@ -114,7 +119,7 @@ def configure(source, bindgen_root, llvm_root, receipt):
     artifacts.extend(sorted(libdir.glob("lib*.rlib")))
     receipt.parent.mkdir(parents=True, exist_ok=True)
     receipt.write_text(json.dumps({
-        "rust_identity": identity, "rust_sysroot": sysroot,
+        "rust_identity": identity, "cargo_rust_identity": cargo_rust_identity, "rust_sysroot": sysroot,
         "clang_identity": output(clang, "--version"),
         "bindgen_identity": output(str(bindgen_root / "bin/bindgen"), "--version"),
         "gn_args": values,

@@ -38,6 +38,9 @@ esac
 if [[ "$(uname -s)" == Linux ]]; then
   pkg-config --exists glib-2.0 gmodule-2.0 gobject-2.0 gthread-2.0
   if [[ "$(uname -m)" == aarch64 || "$(uname -m)" == arm64 ]]; then
+    # Preserve the caller's Cargo compiler when cd enters upstream's checkout
+    # (whose rust-toolchain.toml otherwise silently selects Rust 1.91).
+    export RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-$(rustup show active-toolchain | cut -d ' ' -f 1)}"
     export CLANG_BASE_PATH=/usr/lib/llvm-24
     export LIBCLANG_PATH="$CLANG_BASE_PATH/lib"
     export RUSTC_BOOTSTRAP=1
