@@ -1,4 +1,6 @@
 name: CI
+# Candidate-branch-only selector; a green partial run is not full release CI.
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only && format('PARTIAL raster-only {0} (not full CI)', github.sha) || github.event.pull_request.title || github.event.head_commit.message || github.ref_name }}
 
 # One job family per published unit (docs/CONSOLIDATION.md, "CI"):
 #   base         turbo-dom + turbo-dom-parser (npm addon: napi matrix, WASM, JS suites)
@@ -16,6 +18,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      raster_candidate_only:
+        description: 'PARTIAL candidate validation only: raster and its three coverage rows; never full CI acceptance'
+        type: boolean
+        default: false
       reuse_reviewed_linux_x64_sdk:
         description: 'Validation only: reuse finite reviewed run 46354648489 SDK candidates (expires December 14)'
         type: boolean
@@ -51,6 +57,7 @@ env:
 jobs:
   # ---- base: build napi prebuilt binaries across platforms (bundled into the npm package) ----
   build:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: base / napi ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -135,6 +142,7 @@ jobs:
 
   # ---- base: turbo-dom + turbo-dom-parser tests, clippy and the JS suites on Linux ----
   test:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: base / test (linux-x64)
     runs-on: ubuntu-latest
     # Escalate ALL Rust compiler warnings in our crates to hard errors. Deps are
@@ -218,6 +226,7 @@ jobs:
 
   # ---- base: WASM fallback build ----
   wasm:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: base / wasm fallback
     runs-on: ubuntu-latest
     steps:
@@ -238,6 +247,7 @@ jobs:
 
   # ---- turbo-dom-layout ----
   layout:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: layout (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -290,7 +300,7 @@ jobs:
 
   # ---- turbo-dom-raster ----
   raster:
-    name: raster (${{ matrix.os }})
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only && 'PARTIAL raster' || 'raster' }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -310,6 +320,14 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: raster
+      - name: Mark PARTIAL raster scope and bound concurrency
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only }}
+        run: |
+          echo 'CARGO_BUILD_JOBS=1' >> "$GITHUB_ENV"
+          echo 'RUST_TEST_THREADS=1' >> "$GITHUB_ENV"
+          echo '### PARTIAL raster-only candidate validation; not full CI acceptance' >> "$GITHUB_STEP_SUMMARY"
+          test "$(git rev-parse HEAD)" = "${{ github.sha }}"
+          cargo metadata --locked --no-deps --format-version 1 > /dev/null
       - name: Clippy
         run: cargo clippy -p turbo-dom-raster --all-targets -- -D warnings
       - name: Test
@@ -344,6 +362,7 @@ jobs:
 
   # ---- turbo-dom-v8 (generated fork) + turbo-dom-browser-env ----
   v8:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     permissions:
       contents: read
       actions: read
@@ -494,6 +513,7 @@ jobs:
 
   # ---- MSRV for the 1.89 crates (turbo-dom-v8 / -browser-env declare 1.91) ----
   msrv:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: msrv 1.89 (turbo-dom, -layout, -raster)
     runs-on: ubuntu-latest
     steps:
@@ -516,6 +536,7 @@ jobs:
 
   # ---- guards: rustfmt, versions, retired dual selector-engine gate, verify-copied reviews, script self-tests ----
   guards:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: guards
     runs-on: ubuntu-latest
     steps:
@@ -582,6 +603,7 @@ jobs:
   # records its one-time move and subsequent reviewed changes, not an upstream copy.
   # Chrome probe changes require regenerating their source-hashed controls.
   complexity-rust:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: complexity / rust (cc <= 9)
     runs-on: ubuntu-latest
     env:
@@ -616,6 +638,7 @@ jobs:
           { echo '### Rust functions above cc 9'; echo '```'; grep 'cyclomatic complexity' complexity.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   complexity-js:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
     name: complexity / js (cc <= 9)
     runs-on: ubuntu-latest
     steps:
@@ -648,29 +671,14 @@ jobs:
     permissions:
       contents: read
       actions: read
-    name: coverage (${{ matrix.label || matrix.crate }} >= ${{ matrix.floor }}%)
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only && 'PARTIAL coverage' || 'coverage' }} (${{ matrix.label || matrix.crate }} >= ${{ matrix.floor }}%)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { crate: turbo-dom,             floor: 100, features: '' }
-          - { crate: turbo-dom,             floor: 100, features: '--features computed-style-grammar', label: turbo-dom-computed-style-grammar }
-          - { crate: turbo-dom-parser,      floor: 100, features: '', files: 'src/core.rs' }
-          - { crate: turbo-dom-layout,      floor: 99.8, features: '' }
-          - { crate: turbo-dom-layout,      floor: 99.8, features: '--features turbo-dom-layout/svg,turbo-dom-layout/perf,turbo-dom-layout/serde,turbo-dom-layout/test-support', label: turbo-dom-layout-all-features }
-          - { crate: turbo-dom-raster,      floor: 100, features: '' }
-          # The avif lib binary runs the corrupt-AVIF fuzz corpus in a child process; since
-          # turbo-dom#535 it decodes single-threaded (the price of catching every rav1d
-          # panic), so it exceeds 600s instrumented ("Timed out waiting for test response" on
-          # corrupt_avifs_are_broken_images_never_a_process_abort). Not a hang.
-          - { crate: turbo-dom-raster,      floor: 100, features: '--features avif', label: turbo-dom-raster-avif, timeout: 2400 }
-          - { crate: turbo-dom-raster,      floor: 100, features: '--features jxl', label: turbo-dom-raster-jxl }
-          # timeout: tarpaulin's --timeout bounds a WHOLE test binary's run, not one test. The
-          # browser-env lib binary (~555 V8 tests) takes ~600s instrumented on ubuntu-latest, so the
-          # old 600 cut it off mid-run ("Timed out waiting for test response" on whichever test was
-          # running at exactly +600s; turbo-dom#235). Not a hang.
-          - { crate: turbo-dom-browser-env, floor: 97.6, features: '--features host-internals,test-support', timeout: 2400 }
+        include: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only && '[{"crate":"turbo-dom-raster","floor":100,"features":""},{"crate":"turbo-dom-raster","floor":100,"features":"--features avif","label":"turbo-dom-raster-avif","timeout":2400},{"crate":"turbo-dom-raster","floor":100,"features":"--features jxl","label":"turbo-dom-raster-jxl"}]' || '[{"crate":"turbo-dom","floor":100,"features":""},{"crate":"turbo-dom","floor":100,"features":"--features computed-style-grammar","label":"turbo-dom-computed-style-grammar"},{"crate":"turbo-dom-parser","floor":100,"features":"","files":"src/core.rs"},{"crate":"turbo-dom-layout","floor":99.8,"features":""},{"crate":"turbo-dom-layout","floor":99.8,"features":"--features turbo-dom-layout/svg,turbo-dom-layout/perf,turbo-dom-layout/serde,turbo-dom-layout/test-support","label":"turbo-dom-layout-all-features"},{"crate":"turbo-dom-raster","floor":100,"features":""},{"crate":"turbo-dom-raster","floor":100,"features":"--features avif","label":"turbo-dom-raster-avif","timeout":2400},{"crate":"turbo-dom-raster","floor":100,"features":"--features jxl","label":"turbo-dom-raster-jxl"},{"crate":"turbo-dom-browser-env","floor":97.6,"features":"--features host-internals,test-support","timeout":2400}]') }}
+        # Partial rows are the exact existing default/AVIF/JXL rows: floors100; AVIF2400.
+        # All ordinary events retain all nine original rows and their exact budgets.
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -688,6 +696,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: coverage-${{ matrix.label || matrix.crate }}
+      - name: Record PARTIAL raster candidate source and tools
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only }}
+        env:
+          EXPECTED_SOURCE_SHA: ${{ github.sha }}
+          COVERAGE_SCOPE: ${{ matrix.label || matrix.crate }}
+        run: python3 tools/parity/raster-candidate-ci/receipt.py --out coverage/${{ matrix.label || matrix.crate }}/candidate-source.json
       - name: Install Linux Chrome 158 coverage SDK prerequisites
         if: matrix.crate == 'turbo-dom-browser-env'
         run: |
@@ -742,11 +756,24 @@ jobs:
             ${{ runner.temp }}/rusty_v8_target/release/gn_out/args.gn
           if-no-files-found: error
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only) }}
         run: >-
           cargo tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}
           --include-files '${{ matrix.files || format('crates/{0}/src/*', matrix.crate) }}'
           --timeout ${{ matrix.timeout || 600 }} --out Json --out Stdout --output-dir coverage/${{ matrix.label || matrix.crate }}
           --fail-under ${{ matrix.floor }}
+      - name: PARTIAL tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_candidate_only }}
+        env:
+          CARGO_BUILD_JOBS: "1"
+          RUST_TEST_THREADS: "1"
+        shell: bash
+        run: >-
+          cargo tarpaulin --locked --jobs 1 --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}
+          --include-files '${{ matrix.files || format('crates/{0}/src/*', matrix.crate) }}'
+          --timeout ${{ matrix.timeout || 600 }} --out Json --out Stdout --output-dir coverage/${{ matrix.label || matrix.crate }}
+          --fail-under ${{ matrix.floor }} -- --test-threads=1
+          2>&1 | tee coverage/${{ matrix.label || matrix.crate }}/tarpaulin.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
