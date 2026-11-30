@@ -67,6 +67,21 @@ class PublishedTest(unittest.TestCase):
             pc.published("turbo-dom", "0.6.0", fake({self.API: body}))
 
 
+class ForkPublishTest(unittest.TestCase):
+    def test_fork_manifest_is_published_and_waited_before_raster(self):
+        from unittest.mock import patch
+        calls = []
+        with patch.object(pc.subprocess, "run", side_effect=lambda command, **kwargs: calls.append(command)), \
+             patch.object(pc, "published", return_value=False), \
+             patch.object(pc, "wait_index", side_effect=lambda name, version: calls.append(["wait", name, version])):
+            pc.publish()
+        fork = next(i for i, command in enumerate(calls) if "--manifest-path" in command)
+        self.assertEqual(calls[fork + 1], ["wait", "turbo-dom-tiny-skia", "0.11.4"])
+        raster = next(i for i, command in enumerate(calls) if "publish" in command and "turbo-dom-raster" in command)
+        self.assertLess(fork, raster)
+        self.assertNotIn("--no-verify", calls[fork])
+
+
 class PatchTest(unittest.TestCase):
     def test_strip_the_root_manifest_patch_keeps_everything_else(self):
         text = (pc.REPO / "Cargo.toml").read_text()
@@ -87,8 +102,11 @@ class PatchTest(unittest.TestCase):
         self.assertEqual(pc.strip_patch_section("[a]\nx = 1\n"), "[a]\nx = 1\n")
 
     def test_publish_order_follows_the_dependency_graph(self):
-        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-layout", "turbo-dom-raster", "turbo-dom-browser-env"])
+        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-layout", "turbo-dom-tiny-skia", "turbo-dom-raster", "turbo-dom-browser-env"])
         for position, name in enumerate(pc.ORDER):
+            if name == "turbo-dom-tiny-skia":
+                self.assertEqual(pc.workspace_version(name), "0.11.4")
+                continue
             deps = tomllib.loads((pc.REPO / "crates" / name / "Cargo.toml").read_text())["dependencies"]
             for dep in deps.values():
                 if isinstance(dep, dict) and "path" in dep:

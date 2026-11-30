@@ -71,6 +71,11 @@ retains same-package comparisons and their workload and timing qualifications.
   positioned/transformed containing blocks.
 - Rust page-region capture (#581), with explicit coordinates, rounding, clipping
   and allocation limits. The original operation paints the prepared page then crops.
+- Direct `PreparedScreenshot::paint_region` (#582) paints a bounded canonical
+  window with exact reference pixels and explicit allocation/work receipts.
+  Full-context preparation and decoding remain; sparse sources avoid a hidden
+  full-page painting fallback. See the
+  [region contract](../crates/turbo-dom-raster/README.md#direct-prepared-page-region-painting).
 - Exact decoded-RGBA and prepared snapshot comparison (#584), masks, explicit
   transparent-RGB policy and PNG/JSON examples. Unequal dimensions fail; no implicit
   alignment, scaling or perceptual tolerance is added.
@@ -80,6 +85,12 @@ retains same-package comparisons and their workload and timing qualifications.
   requires trusted capture. See the [scene contract](../crates/turbo-dom-raster/COMPONENT-SCENES.md)
   and [executed acceptance scope](../tools/parity/evidence/raster-capture-scenes-088.md).
 
+The final region implementation passed strict/native CI and unchanged 100% floors:
+default 5,199/5,199, AVIF 5,339/5,339 and JXL 5,225/5,225 lines. Extracted archive
+consumers also ran with diagnostics disabled. Cold preparation and repeated paint
+receipts retain their measured scope; no independent-layout or balanced throughput
+claim is implied. [Final region evidence](../tools/parity/evidence/region-582-final-validation.json).
+
 ## Remaining release work
 
 V8 SDK portability, platform evidence and distribution remain release gates under
@@ -88,12 +99,10 @@ and evidence review do not authorize or perform uploads. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 
-Direct bounded region painting (#582) remains on its integration branch pending
-new default/AVIF/JXL coverage. Retained-page incremental repaint (#585) remains
-deferred to v0.9.0.
+Retained-page incremental repaint (#585) remains deferred to v0.9.0.
 The APIs above do not establish independent component layout or universal browser
-pixels. Final merged native and codec coverage/CI receipts remain required;
-source-branch controls do not replace acceptance of the final release graph.
+pixels. Scoped native and codec receipts are recorded, including all three unchanged
+100% raster floors. Full release/platform CI and publication gates still apply.
 
 The [affected-line mutation evidence](../tools/parity/evidence/affected-mutations-daa4.md)
 accounts for 140 selected mutations across recorded source/feature graphs:

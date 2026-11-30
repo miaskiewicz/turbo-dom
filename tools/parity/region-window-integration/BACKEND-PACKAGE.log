@@ -1,0 +1,28 @@
+turbo-dom-tiny-skia 0.11.4 installed source reproduces (tree d3330142d1da)
+{
+  "package": {
+    "name": "turbo-dom-tiny-skia",
+    "version": "0.11.4",
+    "source": "registry+https://github.com/rust-lang/crates.io-index",
+    "checksum": "a0ad449cca3105a16483f4cd4659d80d5141060e8737f549df14d86fbbace802",
+    "dependencies": [
+      "arrayref",
+      "arrayvec",
+      "bytemuck",
+      "cfg-if",
+      "log",
+      "png",
+      "tiny-skia-path"
+    ]
+  },
+  "archive_sha256": "a0ad449cca3105a16483f4cd4659d80d5141060e8737f549df14d86fbbace802",
+  "license_sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
+  "packaged_file_count": 188,
+  "cargo_package_verified": true,
+  "version_only_extracted_package_consumer_passed": true,
+  "compact_source_controls_passed": true,
+  "filtered_source_controls_passed": true,
+  "no_std_package_check_passed": true,
+  "registry_published": false,
+  "limitation": "isolated directory source; not registry availability or raster acceptance"
+}

@@ -31,10 +31,10 @@ fn fractional_canvas_background_covers_every_output_pixel() {
         let png = image::load_from_memory(&png).unwrap().to_rgba8();
         let svg = screenshot_svg_with_options(html, "", viewport, &assets, &options).unwrap();
         let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
-        let mut vector = tiny_skia::Pixmap::new(124, 100).unwrap();
+        let mut vector = resvg::tiny_skia::Pixmap::new(124, 100).unwrap();
         resvg::render(
             &tree,
-            tiny_skia::Transform::identity(),
+            resvg::tiny_skia::Transform::identity(),
             &mut vector.as_mut(),
         );
         assert_eq!(png.dimensions(), (124, 100));

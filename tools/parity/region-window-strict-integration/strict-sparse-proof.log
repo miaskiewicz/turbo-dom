@@ -1,0 +1,107 @@
+turbo-dom-tiny-skia 0.11.4 installed source reproduces (tree ca6e9703e196)
+     Locking 19 packages to highest compatible versions
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.5
+   Compiling miniz_oxide v0.9.1
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling bitflags v1.3.2
+   Compiling bytemuck v1.25.2
+   Compiling strict-num v0.1.1
+   Compiling arrayref v0.3.9
+   Compiling tiny-skia-path v0.11.4
+   Compiling png v0.17.16
+   Compiling log v0.4.35
+   Compiling arrayvec v0.7.8
+   Compiling turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+   Compiling tiny-skia v0.11.4
+   Compiling canonical-window-proof v0.0.0 (/var/folders/d0/zxfcybz151j_zkd609664rq80000gn/T/tiny-skia-proof-4d4rr0kn)
+    Finished `release` profile [optimized] target(s) in 10.79s
+     Running unittests src/lib.rs (/private/tmp/issue582-proof-target/release/deps/canonical_window_proof-6caf5f57549ee1ab)
+
+running 10 tests
+test tests::all_blend_modes_match_stock_crop ... ok
+test tests::budgets_and_reserve_failures_leave_retained_storage_unchanged ... ok
+test tests::canonical_window_matches_stock ... ok
+test tests::clear_non_aa_unmasked_matches_stock_crop ... ok
+test tests::compact_apply_matches_all_channel_and_mask_products ... ok
+test tests::compact_mask_pipeline_matches_canonical_mask ... ok
+test tests::destination_scratch_is_preflighted_and_reused ... ok
+test tests::rejects_foreign_mask_windows_without_destination_changes ... ok
+test tests::rejects_invalid_compact_destinations ... ok
+test tests::vertical_third_tile_matches_stock ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.45s
+
+     Running tests/causal.rs (/private/tmp/issue582-proof-target/release/deps/causal-975387de68f710bd)
+
+running 1 test
+test compact_typed_source_keeps_canonical_geometry_at_collapsed_capture_rect ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/differential.rs (/private/tmp/issue582-proof-target/release/deps/differential-7546be197131c505)
+
+running 6 tests
+test tests::compact_masked_source_layer_then_opacity_composition_is_exact ... ok
+test tests::compact_retained_nearest_layer_is_exact_at_canonical_tile_edges ... ok
+test tests::insufficient_capture_and_foreign_plan_fail_before_effects ... ok
+test tests::source_footprint_preserves_large_integer_float_phase ... ok
+test tests::stock_opacity_normalization_is_preserved ... ok
+test tests::tails_and_small_large_coordinate_sources ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.96s
+
+     Running tests/filtered.rs (/private/tmp/issue582-proof-target/release/deps/filtered-53368da59b8cd6cf)
+
+running 10 tests
+test budget_nohit_and_reserve_failures_are_prewrite ... ok
+test clamped_filter_edges_include_four_neighbors ... ok
+test foreign_destination_source_coverage_and_blend_refuse_before_write ... ok
+test nohit_nan_singular_and_typed_quality_refusal ... ok
+test nonzero_original_source_window_is_not_rebased ... ok
+test producer_exact_transforms_reduce_source_under_64k ... ok
+test public_send_sync_is_preserved ... ok
+test rotated_filtered_draw_preserves_nested_aa_clip_compositing ... ok
+test rotated_scaled_fractional_tails_and_alpha_match_unmodified_stock ... ok
+test tile_and_float_boundary_match_stock ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/guards.rs (/private/tmp/issue582-proof-target/release/deps/guards-057e05b5d542ff78)
+
+running 6 tests
+test compact_planning_payload_and_exact_gather_counters ... ok
+test every_missing_source_edge_and_foreign_canvas_reject_without_write ... ok
+test no_retained_store_and_stock_tiny_rect_refusal_are_noops ... ok
+test planning_geometry_budget_and_each_reserve_fail_before_write ... ok
+test public_paint_types_keep_send_and_sync ... ok
+test source_constructors_reject_unrepresentable_canonical_canvas_before_allocation ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/nested.rs (/private/tmp/issue582-proof-target/release/deps/nested-8713e0bd8d098c56)
+
+running 1 test
+test genuine_compact_nested_masked_sourceover_and_destinationout ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sparse.rs (/private/tmp/issue582-proof-target/release/deps/sparse-b50cdfac10d16524)
+
+running 3 tests
+test sparse_minification_and_wrapped_patterns_are_exact ... ok
+test sparse_quality_geometry_and_nohit_refuse_without_effects ... ok
+test sparse_source_identity_and_budget_fail_before_writes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests canonical_window_proof
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

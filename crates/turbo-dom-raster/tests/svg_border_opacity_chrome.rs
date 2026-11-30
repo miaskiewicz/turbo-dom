@@ -4,13 +4,14 @@ use turbo_dom_raster::{screenshot_svg_with_options, ImageAssets, ScreenshotOptio
 
 fn rasterize(svg: &str) -> tiny_skia::Pixmap {
     let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default()).unwrap();
-    let mut pixels = tiny_skia::Pixmap::new(16, 16).unwrap();
+    let mut pixels = resvg::tiny_skia::Pixmap::new(16, 16).unwrap();
     resvg::render(
         &tree,
-        tiny_skia::Transform::identity(),
+        resvg::tiny_skia::Transform::identity(),
         &mut pixels.as_mut(),
     );
-    pixels
+    tiny_skia::Pixmap::from_vec(pixels.take(), tiny_skia::IntSize::from_wh(16, 16).unwrap())
+        .unwrap()
 }
 
 fn capture(html: &str, transparent: bool) -> String {

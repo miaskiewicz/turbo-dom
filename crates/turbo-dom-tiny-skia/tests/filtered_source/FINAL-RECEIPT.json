@@ -1,0 +1,341 @@
+{
+  "status": "PRIVATE_FROZEN_GATES_GREEN_AND_PARENT_FRESH_REVIEW_CLEAR_PENDING_GENERATED_FORK_INTEGRATION",
+  "createdUTC": "2026-11-30T10:47:51.057913+00:00",
+  "source": {
+    "base": {
+      "commit": "aa8e89a24184964484c7356083245212cf6ce9bc",
+      "sourceTree": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7",
+      "source": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/compact-source-fork-integration/crates/turbo-dom-tiny-skia/crate"
+    },
+    "files": [
+      {
+        "path": "src/lib.rs",
+        "sha256": "89a8dd8b0d743f203cab7ae6a05a4949e0e1bedd151831332204a509a8f02f4d"
+      },
+      {
+        "path": "src/pipeline/highp.rs",
+        "sha256": "5b1024c51d19d5472e6ff6e3094197cc13c7ef23153d86a156816c4386f498fa"
+      },
+      {
+        "path": "src/window_source.rs",
+        "sha256": "8b09ae2f30899e2717e99dc8883d45a7d13756d4d66a1271fbf62316649ad6bf"
+      }
+    ],
+    "patchSha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+  },
+  "candidate": "/private/tmp/filtered-window-source-prototype/candidate",
+  "patch": "/private/tmp/filtered-window-source-prototype/filtered-source.patch",
+  "reviewPacket": "/private/tmp/filtered-window-source-prototype/REVIEW.md",
+  "gates": [
+    {
+      "gate": "FINAL-ALL-PROOF",
+      "exitCode": 0,
+      "elapsedSeconds": 29.647539458004758,
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-j1",
+        "--manifest-path",
+        "/private/tmp/filtered-window-source-prototype/harness/Cargo.toml",
+        "--",
+        "--test-threads=1",
+        "--nocapture"
+      ]
+    },
+    {
+      "gate": "FINAL-LIB",
+      "exitCode": 0,
+      "elapsedSeconds": 0.5852792920195498,
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-j1",
+        "--manifest-path",
+        "/private/tmp/filtered-window-source-prototype/candidate/Cargo.toml",
+        "--lib",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "gate": "FINAL-UPSTREAM-IMAGE",
+      "exitCode": 0,
+      "elapsedSeconds": 1.3811200829804875,
+      "command": [
+        "cargo",
+        "test",
+        "--offline",
+        "-j1",
+        "--manifest-path",
+        "/private/tmp/filtered-window-source-prototype/candidate/Cargo.toml",
+        "--test",
+        "integration",
+        "--",
+        "--test-threads=1"
+      ]
+    },
+    {
+      "gate": "FINAL-NOSTD",
+      "exitCode": 0,
+      "elapsedSeconds": 0.17195074999472126,
+      "command": [
+        "cargo",
+        "check",
+        "--offline",
+        "-j1",
+        "--no-default-features",
+        "--features",
+        "no-std-float",
+        "--manifest-path",
+        "/private/tmp/filtered-window-source-prototype/candidate/Cargo.toml"
+      ]
+    },
+    {
+      "gate": "FINAL-CC",
+      "exitCode": 0,
+      "elapsedSeconds": 0.005016667011659592,
+      "command": [
+        "/Users/grzegorz/.cargo/bin/cc-check",
+        "--max",
+        "9",
+        "/private/tmp/filtered-window-source-prototype/candidate/src/window_source.rs"
+      ]
+    },
+    {
+      "gate": "FINAL-FMT",
+      "exitCode": 0,
+      "elapsedSeconds": 0.03926670801592991,
+      "command": [
+        "rustfmt",
+        "--edition",
+        "2018",
+        "--check",
+        "/private/tmp/filtered-window-source-prototype/candidate/src/window_source.rs"
+      ]
+    }
+  ],
+  "counts": {
+    "FINAL-ALL-PROOF": {
+      "passed": 24,
+      "failed": 0,
+      "ignored": 0
+    },
+    "FINAL-LIB": {
+      "passed": 64,
+      "failed": 0,
+      "ignored": 0
+    },
+    "FINAL-UPSTREAM-IMAGE": {
+      "passed": 150,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "newFilteredTests": 10,
+  "allPriorCompactSourceTestsUnchanged": 14,
+  "newCounterDomainUnitTest": 1,
+  "planningCostNoHitAndReserveFailureControl": "harness/tests/filtered.rs::budget_nohit_and_reserve_failures_are_prewrite",
+  "originalFullSourceOracle": "unmodified registry tiny-skia 0.11.4",
+  "producerExactTransformDifferentials": [
+    {
+      "canonicalSource": [
+        900,
+        900
+      ],
+      "destination": [
+        1024,
+        1024
+      ],
+      "retainedWindow": [
+        100,
+        100,
+        16,
+        16
+      ],
+      "filter": "Nearest",
+      "sourceWindow": [
+        69,
+        70,
+        16,
+        16
+      ],
+      "capturedBytes": 1024,
+      "originalFullScaledBytes": 3240000
+    },
+    {
+      "canonicalSource": [
+        900,
+        900
+      ],
+      "destination": [
+        1024,
+        1024
+      ],
+      "retainedWindow": [
+        100,
+        100,
+        16,
+        16
+      ],
+      "filter": "Bilinear",
+      "sourceWindow": [
+        3,
+        146,
+        20,
+        20
+      ],
+      "capturedBytes": 1600,
+      "originalFullScaledBytes": 3240000
+    }
+  ],
+  "producerCausalRED": "/private/tmp/region-image-seam-budget-red.log; actual original-grid resample integration GREEN remains producer-owned and pending",
+  "sourceWindowMeaning": "local to original visible_window-sized Pixmap; producer adds originalWindow origin for original resize grid",
+  "publicLayoutBytes": {
+    "baseline": {
+      "Pattern": 96,
+      "Shader": 96,
+      "Paint": 104
+    },
+    "candidate": {
+      "Pattern": 96,
+      "Shader": 96,
+      "Paint": 104
+    }
+  },
+  "sourceAndPatternFieldsUnchanged": true,
+  "sendSyncVerified": true,
+  "newUnsafe": false,
+  "scope": [
+    "Nearest/Bilinear Pad only",
+    "SourceOver/DestinationOut only",
+    "Complete original geometry/matrix/filter frozen by private plan",
+    "No full-sized fake PixmapRef or transparent missing-pixel substitution",
+    "No full-resample fallback",
+    "Actual AtomicUsize counter domain checked before allocation; u32-limit inverse unit controls cover32-bit",
+    "All new fallible backing/row reserves preflighted before caller writes",
+    "Pure planning cost includes NoHit; distinguishes already-owned target/new replay/probe logical stack state",
+    "Unchanged upstream path/scan allocations, allocator physical overhead, other live objects and general stack frames excluded",
+    "Full source numerical/filter/spread pipeline behavior preserved",
+    "No release/pin/registry changes, activation, publication or benchmark claims"
+  ],
+  "parentFreshReview": {
+    "reviewer": "filtered_source_safety_review",
+    "result": "CLEAR",
+    "frozenPatchSha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74",
+    "reportedViaParent": true
+  },
+  "clippy": {
+    "baselineWarningMessages": 95,
+    "candidateWarningMessages": 95,
+    "newWarningMessages": [],
+    "strictZeroWarningGateClaimed": false,
+    "authoritativeLogs": "CLIPPY-ISOLATED-*",
+    "invalidatedSharedTargetComparison": "CLIPPY-BASELINE.log and CLIPPY-CANDIDATE.log reused diagnostics; not counted"
+  },
+  "logs": [
+    {
+      "path": "ALL-PROOF.log",
+      "sha256": "9ff523d313d5ac7d97a6edcd8d9df31735d911544c06b3a47af56436b3d00f29"
+    },
+    {
+      "path": "CC.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "CLIPPY-BASELINE.log",
+      "sha256": "952fd5e599e01aa4e9be46b04a46ddc35fb08d8d8bfab2ae06b8f4c1d5f0b829"
+    },
+    {
+      "path": "CLIPPY-CANDIDATE.log",
+      "sha256": "2d23fed9545a7c8de457ef4046e56a1b21141caf89a26747a493225614d56ca6"
+    },
+    {
+      "path": "CLIPPY-ISOLATED-baseline.log",
+      "sha256": "1ad58bd24a28d57a9bf7e0bafd81fb8a597eb9fe0a397cc1915244e20c2886b8"
+    },
+    {
+      "path": "CLIPPY-ISOLATED-candidate.log",
+      "sha256": "917665b097df02f82c31edd23931f89f0344c03d85d84ecf8cfff9279dda7fe2"
+    },
+    {
+      "path": "FILTERED-1.log",
+      "sha256": "76cdf0c4f8962c12189e1dd868923aba93246ab8650bef6177c691d4c8f69d75"
+    },
+    {
+      "path": "FILTERED-FINAL.log",
+      "sha256": "e165d2090c09ccbee274e743d6f3637b0cc79f4a98638e785fc6ff9642b69de7"
+    },
+    {
+      "path": "FINAL-ALL-PROOF.log",
+      "sha256": "42a5816363de6811b08ed67683278ff686395a85791c0946c723e1eb0e9f7131"
+    },
+    {
+      "path": "FINAL-CC.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "FINAL-FMT.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "FINAL-LIB.log",
+      "sha256": "d85322dcd2b2d5aeb884ad421ec40e63652b3a49ff8c2343b58877fd5d54062e"
+    },
+    {
+      "path": "FINAL-NOSTD.log",
+      "sha256": "503f4239a85aed2d2cc0d1a56ee59f35411eed910d03af4218b43744228f2d5c"
+    },
+    {
+      "path": "FINAL-UPSTREAM-IMAGE.log",
+      "sha256": "6180d047979ca9a23371d8fd67e18681898f93a9f7eebbc81e02fe2f6768ec16"
+    },
+    {
+      "path": "FMT.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "LAYOUT-baseline.log",
+      "sha256": "fb5a98f6f292c200476414257e95ac3bcdf810787d14ca1dd41747260a26d8ce"
+    },
+    {
+      "path": "LAYOUT-candidate.log",
+      "sha256": "f4005c011f22f584ecc7b665596507a761b72b4a34915af34260c6313964199f"
+    },
+    {
+      "path": "LIB.log",
+      "sha256": "932b7750110757c9d5b82503b045e10306da7eae08091d1c343ea3dab567b07a"
+    },
+    {
+      "path": "NOSTD.log",
+      "sha256": "87758ec7b78f7989c5d79ef0639e263675666605730083feacb8553ed596cf6e"
+    },
+    {
+      "path": "UPSTREAM-IMAGE.log",
+      "sha256": "9c21b52114f65e9e04e8d0062fa46e6c96fbc2445c82db822c9168ddf39fbb7d"
+    }
+  ],
+  "testSources": [
+    {
+      "path": "harness/tests/causal.rs",
+      "sha256": "022ccc4c8ffe3c8f54f4b344f15c49dfd29c59d5a759d31d75e6966b733a6214"
+    },
+    {
+      "path": "harness/tests/differential.rs",
+      "sha256": "435131649fc7477c3b4f796fdeeab769dd1c1ffa22d54756d40c4f21e5ccc152"
+    },
+    {
+      "path": "harness/tests/filtered.rs",
+      "sha256": "98a0354aebb672efe043b363d98def9ee55fb0f013bc873acd816429e480aa68"
+    },
+    {
+      "path": "harness/tests/guards.rs",
+      "sha256": "756ebe030fa6d6f22e7bf7ddaeea93946f1c9d3b1943c1c9f00cf2567541255e"
+    },
+    {
+      "path": "harness/tests/nested.rs",
+      "sha256": "46cf219bcac98ed2a6d482b3eb114e07c20541697c7d88b0fb2c803cdf0a673f"
+    }
+  ]
+}

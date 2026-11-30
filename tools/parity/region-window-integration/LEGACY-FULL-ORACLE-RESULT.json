@@ -1,0 +1,57 @@
+{
+  "status": "scoped untimed independent whole-image regression proof; not full582/strict/floors/performance acceptance",
+  "legacy_source_commit": "ffd099f28c275ede5c6bc8c4de50dca529ebb22b",
+  "legacy_tracked_diff": [],
+  "producer_head": "5fe7e6abb5c078cad2c65e15f81a8a5406830502",
+  "producer_is_wip": true,
+  "harness_sha256": "37de123561b65c6a2d7210cbf7679c80d3b77b9d11dfaa04faae9dc8de019608",
+  "harness_copies_identical": true,
+  "fixture_sha256": "5733432222a8403c04113598879f954629aeb3ccb09fa5b93128f79c68012187",
+  "font_policy": "fixture_fonts() on both trees, explicit identical checked-in font assets inherited fromffd099f2",
+  "comparison": "decode each full-canvas publicPreparedScreenshot.png toRGBA; compare dimensions andSHA256ofALLpixelbytes, no crop-only or tolerance",
+  "cases": 11,
+  "exact_matches": 11,
+  "mismatches": [],
+  "case_rows": [
+    "complete-1\t200\t140\t30f0e9a47100e287b5d679b8398cabe8143630c85123ab2b9c6356e81fae9018",
+    "complete-125\t250\t175\t73ff0d33f8f6dd3daef51f214d10eb49883e9e56599c8d409d27992380807b74",
+    "complete-15\t300\t210\t31246f7477708bc84009faffecbec9e9efe2ffbcedbfccf1e8d79cd26fe7a2aa",
+    "complete-2\t400\t280\t10489890e2ff0b64a6b29ca7639c85d401a46b7a3c44b1d6b4c3dad0bb293223",
+    "identity\t1024\t1024\tdd5377abe1ec88243719816785989ee9b2ffe7769f8b772bb13e59bddcc1eed7",
+    "rotate\t1024\t1024\t33c5f7e09c43da8babeced2082eedd564722dae9415744bfc45fe2facf00b6c7",
+    "minify\t1024\t1024\t5592adee50634179e0abaf8505e0cd7228e333a49945743f0dada081123abcbd",
+    "repeat-large\t1024\t1024\tae8017f75d3efe58e5d020722fe2bb2a3b607d918ac19ebc6e226f4fcd33c98d",
+    "origin-1\t48\t16064\t2ac8e264c3be57e310f612b43f5cdb1d0de50516ee6e9e6a56daca38b65e9749",
+    "origin-11\t53\t17670\t47b4589c28e7eea6eba1956f1f8327322b251abb93d9f595a5ead657bb97cf24",
+    "origin-125\t60\t20080\tb09389ac469ce680c29cc147252ad212a3f09b68b26ba514502fab18f32ef131"
+  ],
+  "logs": {
+    "legacy-full-build.log": {
+      "path": "/private/tmp/region-window-exact/.evidence/region-window-integration/legacy-full-build.log",
+      "sha256": "38fcedc524e4f4efde62735af578dc6ad1eff22df960f11234a0e5e380813026"
+    },
+    "producer-full-build.log": {
+      "path": "/private/tmp/region-window-exact/.evidence/region-window-integration/producer-full-build.log",
+      "sha256": "2c8d1d315290d8a10fcfe401a275e3e659ac896550ff970c8c3a022ad2a625c0"
+    },
+    "legacy-full-hashes.tsv": {
+      "path": "/private/tmp/region-window-exact/.evidence/region-window-integration/legacy-full-hashes.tsv",
+      "sha256": "de77b3620e8a9b49ab0fd731b7f9a985f4520527c052dc4ac20054b1576e1868"
+    },
+    "producer-full-hashes.tsv": {
+      "path": "/private/tmp/region-window-exact/.evidence/region-window-integration/producer-full-hashes.tsv",
+      "sha256": "de77b3620e8a9b49ab0fd731b7f9a985f4520527c052dc4ac20054b1576e1868"
+    }
+  },
+  "png_directories": [
+    "/private/tmp/region-window-exact/.evidence/region-window-integration/full-oracle/legacy",
+    "/private/tmp/region-window-exact/.evidence/region-window-integration/full-oracle/producer"
+  ],
+  "assets_policy": "Preserve ignored .evidence harness/PNGs/logs and isolated legacy target/worktree until handoff; no canonical SDK/archive or release source was modified.",
+  "claims_not_made": [
+    "timing comparison",
+    "universal full-API equivalence beyond source review+these11cases",
+    "efficient region memory acceptance",
+    "sparse/minification/Repeat/shadow completion"
+  ]
+}

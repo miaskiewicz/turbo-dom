@@ -57,6 +57,7 @@ def main():
     parser.add_argument("--rounds", type=int, default=15)
     parser.add_argument("--accuracy-gates", action="store_true")
     args = parser.parse_args()
+    subprocess.run(["python3", str(Path(__file__).resolve().parents[1] / "scripts/prepare-generated.py"), "--download"], check=True)
     if args.jobs < 1 or args.iterations < 1 or args.rounds < 3:
         parser.error("positive jobs/iterations and at least three rounds are required")
     args.out = args.out.resolve()

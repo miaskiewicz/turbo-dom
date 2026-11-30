@@ -1,0 +1,353 @@
+   Compiling turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+warning: unused import: `tiny_skia_path::f32x2`
+  --> src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo fix --lib -p turbo-dom-tiny-skia` to apply 8 suggestions)
+warning: use of deprecated constant `std::f32::MAX`: replaced by the `MAX` associated constant on `f32`
+   --> tests/integration/path.rs:255:63
+    |
+255 |     assert_eq!(path.transform(Transform::from_scale(std::f32::MAX, std::f32::MAX)), None);
+    |                                                               ^^^
+    |
+    = note: `#[warn(deprecated)]` on by default
+
+warning: use of deprecated constant `std::f32::MAX`: replaced by the `MAX` associated constant on `f32`
+   --> tests/integration/path.rs:255:78
+    |
+255 |     assert_eq!(path.transform(Transform::from_scale(std::f32::MAX, std::f32::MAX)), None);
+    |                                                                              ^^^
+
+warning: `turbo-dom-tiny-skia` (test "integration") generated 2 warnings
+warning: `turbo-dom-tiny-skia` (lib test) generated 8 warnings (8 duplicates)
+    Finished `release` profile [optimized] target(s) in 5.03s
+     Running unittests src/lib.rs (/private/tmp/issue582-proof-target/release/deps/tiny_skia-c08a4a86522f1d7c)
+
+running 64 tests
+test color::tests::bytemuck_casts_rgba ... ok
+test color::tests::demultiply_u8_1 ... ok
+test color::tests::demultiply_u8_2 ... ok
+test color::tests::demultiply_u8_3 ... ok
+test color::tests::premultiply_u8 ... ok
+test color::tests::premultiply_u8_opaque ... ok
+test geom::screen_int_rect_tests::tests ... ok
+test painter::tests::horizontal ... ok
+test painter::tests::rect ... ok
+test painter::tests::skip ... ok
+test painter::tests::vertical ... ok
+test path_geometry::tests::chop_cubic_at_y_extrema_1 ... ok
+test pipeline::blend_tests::clear_highp ... ok
+test pipeline::blend_tests::clear_lowp ... ok
+test pipeline::blend_tests::color_burn_highp ... ok
+test pipeline::blend_tests::color_dodge_highp ... ok
+test pipeline::blend_tests::color_highp ... ok
+test pipeline::blend_tests::darken_highp ... ok
+test pipeline::blend_tests::darken_lowp ... ok
+test pipeline::blend_tests::destination_atop_highp ... ok
+test pipeline::blend_tests::destination_atop_lowp ... ok
+test pipeline::blend_tests::destination_highp ... ok
+test pipeline::blend_tests::destination_in_highp ... ok
+test pipeline::blend_tests::destination_in_lowp ... ok
+test pipeline::blend_tests::destination_lowp ... ok
+test pipeline::blend_tests::destination_out_highp ... ok
+test pipeline::blend_tests::destination_out_lowp ... ok
+test pipeline::blend_tests::destination_over_highp ... ok
+test pipeline::blend_tests::destination_over_lowp ... ok
+test pipeline::blend_tests::difference_highp ... ok
+test pipeline::blend_tests::difference_lowp ... ok
+test pipeline::blend_tests::exclusion_highp ... ok
+test pipeline::blend_tests::exclusion_lowp ... ok
+test pipeline::blend_tests::hard_light_highp ... ok
+test pipeline::blend_tests::hard_light_lowp ... ok
+test pipeline::blend_tests::hue_highp ... ok
+test pipeline::blend_tests::lighten_highp ... ok
+test pipeline::blend_tests::lighten_lowp ... ok
+test pipeline::blend_tests::luminosity_highp ... ok
+test pipeline::blend_tests::modulate_highp ... ok
+test pipeline::blend_tests::modulate_lowp ... ok
+test pipeline::blend_tests::multiply_highp ... ok
+test pipeline::blend_tests::multiply_lowp ... ok
+test pipeline::blend_tests::overlay_highp ... ok
+test pipeline::blend_tests::overlay_lowp ... ok
+test pipeline::blend_tests::plus_highp ... ok
+test pipeline::blend_tests::plus_lowp ... ok
+test pipeline::blend_tests::saturation_highp ... ok
+test pipeline::blend_tests::screen_highp ... ok
+test pipeline::blend_tests::screen_lowp ... ok
+test pipeline::blend_tests::soft_light_highp ... ok
+test pipeline::blend_tests::source_atop_highp ... ok
+test pipeline::blend_tests::source_atop_lowp ... ok
+test pipeline::blend_tests::source_in_highp ... ok
+test pipeline::blend_tests::source_in_lowp ... ok
+test pipeline::blend_tests::source_out_highp ... ok
+test pipeline::blend_tests::source_out_lowp ... ok
+test pipeline::blend_tests::source_over_highp ... ok
+test pipeline::blend_tests::source_over_lowp ... ok
+test pipeline::blend_tests::xor_highp ... ok
+test pipeline::blend_tests::xor_lowp ... ok
+test window_allocation_tests::impossible_reserve_is_typed_capacity_error ... ok
+test window_source::counter_domain_tests::counter_domain_is_independent_of_compact_width ... ok
+test window_source::filtered_counter_tests::filtered_counter_domain_covers_all_neighbors_before_allocation ... ok
+
+test result: ok. 64 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/integration/main.rs (/private/tmp/issue582-proof-target/release/deps/integration-771951866b0b24b2)
+
+running 150 tests
+test dash::closed ... ok
+test dash::complex ... ok
+test dash::cubic ... ok
+test dash::hairline ... ok
+test dash::line ... ok
+test dash::multi_subpaths ... ok
+test dash::quad ... ok
+test fill::aa_endless_loop ... ok
+test fill::clear_aa ... ok
+test fill::clip_cubic_1 ... ok
+test fill::clip_cubic_2 ... ok
+test fill::clip_line_1 ... ok
+test fill::clip_line_2 ... ok
+test fill::clip_quad ... ok
+test fill::closed_polygon ... ok
+test fill::cubic_curve ... ok
+test fill::even_odd_star ... ok
+test fill::fill_aa ... ok
+test fill::fill_rect ... ok
+test fill::float_rect ... ok
+test fill::float_rect_aa ... ok
+test fill::float_rect_aa_highp ... ok
+test fill::float_rect_clip_bottom_right_aa ... ok
+test fill::float_rect_clip_top_left_aa ... ok
+test fill::float_rect_clip_top_right_aa ... ok
+test fill::horizontal_line ... ok
+test fill::int_rect ... ok
+test fill::int_rect_aa ... ok
+test fill::int_rect_with_ts_clip_right ... ok
+test fill::line_curve ... ok
+test fill::memset2d ... ok
+test fill::memset2d_out_of_bounds ... ok
+test fill::open_polygon ... ok
+test fill::overflow_in_walk_edges_1 ... ok
+test fill::quad_curve ... ok
+test fill::single_line ... ok
+test fill::tiny_float_rect ... ok
+test fill::tiny_float_rect_aa ... ok
+test fill::vertical_line ... ok
+test fill::vertical_lines_merging_bug ... ok
+test fill::winding_star ... ok
+test gradients::conical_greater_radial ... ok
+test gradients::focal_on_circle_radial ... ok
+test gradients::global_opacity ... ok
+test gradients::simple_radial_hq ... ok
+test gradients::simple_radial_lq ... ok
+test gradients::simple_radial_with_ts_hq ... ok
+test gradients::three_stops_evenly_spaced_hq ... ok
+test gradients::three_stops_evenly_spaced_lq ... ok
+test gradients::two_stops_linear_pad_hq ... ok
+test gradients::two_stops_linear_pad_lq ... ok
+test gradients::two_stops_linear_reflect_hq ... ok
+test gradients::two_stops_linear_reflect_lq ... ok
+test gradients::two_stops_linear_repeat_hq ... ok
+test gradients::two_stops_linear_repeat_lq ... ok
+test gradients::two_stops_unevenly_spaced_hq ... ok
+test gradients::two_stops_unevenly_spaced_lq ... ok
+test gradients::well_behaved_radial ... ok
+test hairline::chop_cubic_01 ... ok
+test hairline::clip_cubic_00 ... ok
+test hairline::clip_cubic_05_aa ... ok
+test hairline::clip_hline_bottom_aa ... ok
+test hairline::clip_hline_top_aa ... ok
+test hairline::clip_line_00 ... ok
+test hairline::clip_line_00_v2 ... ok
+test hairline::clip_line_05_aa ... ok
+test hairline::clip_vline_left_aa ... ok
+test hairline::clip_vline_right_aa ... ok
+test hairline::clipped_circle_aa ... ok
+test hairline::cubic_width_00 ... ok
+test hairline::cubic_width_00_aa ... ok
+test hairline::cubic_width_00_round ... ok
+test hairline::cubic_width_05_aa ... ok
+test hairline::cubic_width_05_aa_round ... ok
+test hairline::cubic_width_10_aa ... ok
+test hairline::hline_05 ... ok
+test hairline::hline_05_aa ... ok
+test hairline::hline_05_aa_round ... ok
+test hairline::horish_05_aa ... ok
+test hairline::quad_width_00 ... ok
+test hairline::quad_width_05_aa ... ok
+test hairline::quad_width_05_aa_round ... ok
+test hairline::vertish_05_aa ... ok
+test hairline::vline_05 ... ok
+test hairline::vline_05_aa ... ok
+test hairline::vline_05_aa_round ... ok
+test mask::apply_mask ... ok
+test mask::circle_bottom_right_aa ... ok
+test mask::ignore_memset ... ok
+test mask::ignore_source ... ok
+test mask::intersect_aa ... ok
+test mask::mask_from_alpha ... ok
+test mask::mask_from_luma ... ok
+test mask::rect ... ok
+test mask::rect_aa ... ok
+test mask::rect_ts ... ok
+test mask::skip_dest ... ok
+test mask::stroke ... ok
+test path::circle ... ok
+test path::double_close ... ok
+test path::double_move_to_1 ... ok
+test path::double_move_to_2 ... ok
+test path::empty ... ok
+test path::hor_line ... ok
+test path::invalid_transform ... ok
+test path::large_circle ... ok
+test path::line ... ok
+test path::line_after_close ... ok
+test path::no_move_before_close ... ok
+test path::no_move_before_cubic ... ok
+test path::no_move_before_line ... ok
+test path::no_move_before_quad ... ok
+test path::scale ... ok
+test path::tight_bounds_1 ... ok
+test path::tight_bounds_2 ... ok
+test path::transform ... ok
+test path::translate ... ok
+test path::two_closed_contours ... ok
+test path::two_contours ... ok
+test path::ver_line ... ok
+test pattern::filter_bicubic ... ok
+test pattern::filter_bilinear ... ok
+test pattern::filter_nearest ... ok
+test pattern::filter_nearest_no_ts ... ok
+test pattern::pad_bicubic ... ok
+test pattern::pad_nearest ... ok
+test pattern::reflect_bicubic ... ok
+test pattern::reflect_nearest ... ok
+test pattern::repeat_bicubic ... ok
+test pattern::repeat_nearest ... ok
+test pixmap::clone_rect_1 ... ok
+test pixmap::clone_rect_2 ... ok
+test pixmap::clone_rect_out_of_bound ... ok
+test pixmap::draw_pixmap ... ok
+test pixmap::draw_pixmap_opacity ... ok
+test pixmap::draw_pixmap_ts ... ok
+test pixmap::fill ... ok
+test png::decode_grayscale ... ok
+test png::decode_grayscale_alpha ... ok
+test png::decode_rgb ... ok
+test png::decode_rgba ... ok
+test skia_dash::crbug_124652 ... ok
+test skia_dash::crbug_140642 ... ok
+test skia_dash::infinite_dash ... ok
+test stroke::circle ... ok
+test stroke::round_cap_join ... ok
+test stroke::round_caps_and_large_scale ... ok
+test stroke::zero_len_subpath_butt_cap ... ok
+test stroke::zero_len_subpath_round_cap ... ok
+test stroke::zero_len_subpath_square_cap ... ok
+
+test result: ok. 150 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

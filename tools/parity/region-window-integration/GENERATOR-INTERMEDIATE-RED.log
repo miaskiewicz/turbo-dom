@@ -1,0 +1,17 @@
+..F........
+======================================================================
+FAIL: test_compact_and_filtered_reviewed_files_match_generated_source (__main__.GeneratorTests.test_compact_and_filtered_reviewed_files_match_generated_source)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/scripts/test_generate.py", line 155, in test_compact_and_filtered_reviewed_files_match_generated_source
+    self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: '2ba75f00c7e2e3eeeed3358ed5492fdf809ded0a9e8711fe9b7c181acd449bf4' != '89a8dd8b0d743f203cab7ae6a05a4949e0e1bedd151831332204a509a8f02f4d'
+- 2ba75f00c7e2e3eeeed3358ed5492fdf809ded0a9e8711fe9b7c181acd449bf4
++ 89a8dd8b0d743f203cab7ae6a05a4949e0e1bedd151831332204a509a8f02f4d
+ : src/lib.rs
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.196s
+
+FAILED (failures=1)

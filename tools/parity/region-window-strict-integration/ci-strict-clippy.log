@@ -1,0 +1,12 @@
+   Compiling generic-array v0.14.7
+    Checking typenum v1.20.1
+    Checking turbo-dom v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom)
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+    Checking turbo-dom-layout v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-layout)
+    Checking digest v0.10.7
+    Checking turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+    Checking cpufeatures v0.2.17
+    Checking sha2 v0.10.9
+    Checking turbo-dom-raster v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-raster)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.87s

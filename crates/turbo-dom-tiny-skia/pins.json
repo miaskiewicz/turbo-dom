@@ -1,0 +1,60 @@
+{
+  "package": "turbo-dom-tiny-skia",
+  "version": "0.11.4",
+  "library": "tiny_skia",
+  "repository": "https://github.com/miaskiewicz/turbo-dom",
+  "description": "turbo-dom derivative of tiny-skia 0.11.4 with canonical-window raster support",
+  "upstream": {
+    "package": "tiny-skia",
+    "version": "0.11.4",
+    "repository": "https://github.com/RazrFalcon/tiny-skia",
+    "license": "BSD-3-Clause"
+  },
+  "input": {
+    "archive": "tiny-skia-0.11.4.crate",
+    "url": "https://static.crates.io/crates/tiny-skia/tiny-skia-0.11.4.crate",
+    "archive_sha256": "83d13394d44dae3207b52a326c0c85a8bf87f1541f23b0d143811088497b09ab"
+  },
+  "review": {
+    "status": "accepted",
+    "patches": [
+      {
+        "file": "canonical-window.patch",
+        "sha256": "5f712bb6d37c97d272687f8823f8207f9bc3e30449e8159a40a7581f17239e28"
+      },
+      {
+        "file": "window-api-debug-docs.patch",
+        "sha256": "f25ea6839e372cda6721d03b61be54fd0dcf73bb22467d0d3a2548f7fef70f26"
+      },
+      {
+        "file": "window-row-cc-refactor.patch",
+        "sha256": "60f175db4905dd73559b840c1ea26b32764dfe1da5870ee2cb8862b7876a26e2"
+      },
+      {
+        "file": "compact-source.patch",
+        "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+      },
+      {
+        "file": "filtered-source.patch",
+        "sha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+      },
+      {
+        "file": "sparse-source.patch",
+        "sha256": "177cd6647dee22e26e8d3121027240aa2d94c2f26cee7ffd82f5b85d5d7c3303"
+      },
+      {
+        "file": "strict-warnings.patch",
+        "sha256": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd"
+      },
+      {
+        "file": "thread-local-test-failure.patch",
+        "sha256": "8ed1e153641fd6246769b0b388aeda244ce2cc1453aee28493c0d0e1ab3537b6"
+      }
+    ],
+    "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
+    "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration. Mechanical explicit-lifetime and unused-import/constant cleanup; no warning suppression."
+  },
+  "generated": {
+    "tree_sha256": "cbd40574c26359ed15ede2c030a6bde28a7d5837fddb79d696d1db51e29b9ae1"
+  }
+}

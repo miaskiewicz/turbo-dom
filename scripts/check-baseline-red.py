@@ -77,6 +77,7 @@ def main(argv=None):
     parser.add_argument("--cargo", default="cargo")
     parser.add_argument("cargo_args", nargs=argparse.REMAINDER)
     args = parser.parse_args(argv)
+    subprocess.run(["python3", str(Path(__file__).resolve().parents[1] / "scripts/prepare-generated.py"), "--download"], check=True)
     cargo_args = args.cargo_args[1:] if args.cargo_args[:1] == ["--"] else args.cargo_args
     red = load_list(args.list)
     names = sorted({test for _, test in red})

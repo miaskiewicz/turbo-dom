@@ -1,0 +1,132 @@
+"""Offline controls for the actual CI job predicates and partial raster matrix."""
+import ast
+import itertools
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+WORKFLOW = ROOT / ".github/workflows/ci.yml"
+FULL_JOBS = {"build", "test", "wasm", "layout", "raster", "v8", "msrv",
+             "guards", "complexity-rust", "complexity-js", "coverage"}
+
+
+def job_blocks(text):
+    body = text.split("\njobs:\n", 1)[1]
+    starts = list(re.finditer(r"^  ([a-z][a-z0-9_-]*):\s*$", body, re.M))
+    return {match[1]: body[match.start():starts[i + 1].start() if i + 1 < len(starts) else len(body)]
+            for i, match in enumerate(starts)}
+
+
+def evaluate(node):
+    """Interpret only the boolean/comparison grammar used by these job guards."""
+    if isinstance(node, ast.Constant):
+        return node.value
+    if isinstance(node, ast.BoolOp):
+        values = [evaluate(value) for value in node.values]
+        if isinstance(node.op, ast.And):
+            return all(values)
+        if isinstance(node.op, ast.Or):
+            return any(values)
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
+        return not evaluate(node.operand)
+    if isinstance(node, ast.Compare) and len(node.ops) == 1:
+        left, right = evaluate(node.left), evaluate(node.comparators[0])
+        if isinstance(node.ops[0], ast.Eq):
+            return left == right
+        if isinstance(node.ops[0], ast.NotEq):
+            return left != right
+    raise ValueError(f"unsupported CI condition grammar: {ast.dump(node)}")
+
+
+def selected(blocks, event, raster=False, arm=False):
+    active = set()
+    for name, block in blocks.items():
+        match = re.search(r"^    if:\s*\$\{\{\s*(.*?)\s*\}\}\s*$", block, re.M)
+        if match is None:
+            active.add(name)
+            continue
+        expression = match[1].replace("github.event_name", repr(event))
+        expression = expression.replace("inputs.raster_only", str(raster))
+        expression = expression.replace("inputs.v8_arm64_only", str(arm))
+        expression = expression.replace("&&", " and ").replace("||", " or ")
+        expression = re.sub(r"!(?!=)", "not ", expression)
+        if evaluate(ast.parse(expression.strip(), mode="eval").body):
+            active.add(name)
+    return active
+
+
+class RasterSelectionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.text = WORKFLOW.read_text()
+        cls.jobs = job_blocks(cls.text)
+
+    def test_partial_input_is_manual_boolean_default_false(self):
+        dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
+        self.assertRegex(dispatch, r"raster_only:\n(?:        .*\n)*?        type: boolean\n        default: false")
+        reusable = self.text.split("  workflow_call:\n", 1)[1].split("\nconcurrency:", 1)[0]
+        self.assertNotIn("raster_only", reusable)
+        self.assertNotIn("v8_arm64_only", reusable)
+
+    def test_full_pr_and_reusable_job_sets_are_unchanged(self):
+        for event, raster, arm in itertools.product(("pull_request", "workflow_call"), (False, True), (False, True)):
+            with self.subTest(event=event, raster=raster, arm=arm):
+                self.assertEqual(selected(self.jobs, event, raster, arm), FULL_JOBS)
+        self.assertEqual(selected(self.jobs, "workflow_dispatch"), FULL_JOBS)
+
+    def test_manual_raster_only_has_no_sdk_or_unrelated_jobs(self):
+        self.assertEqual(selected(self.jobs, "workflow_dispatch", raster=True), {"raster-partial"})
+        partial = self.jobs["raster-partial"]
+        self.assertIn("name: PARTIAL raster /", partial)
+        self.assertNotIn("build_158_sdk", partial)
+        self.assertNotIn("RUSTY_V8_ARCHIVE", partial)
+        self.assertNotIn("cargo nextest", partial)
+        self.assertIn("python3 scripts/prepare-generated.py --download", partial)
+
+    def test_existing_arm64_partial_selection_is_preserved(self):
+        self.assertEqual(selected(self.jobs, "workflow_dispatch", arm=True), {"v8"})
+        self.assertIn("inputs.v8_arm64_only", self.jobs["v8"])
+        self.assertIn("PARTIAL ARM64 /", self.jobs["v8"])
+
+    def test_conflicting_manual_modes_fail_closed_without_builds(self):
+        self.assertEqual(selected(self.jobs, "workflow_dispatch", raster=True, arm=True), {"partial-mode-conflict"})
+        guard = self.jobs["partial-mode-conflict"]
+        self.assertIn("exit 1", guard)
+        self.assertNotIn("cargo ", guard)
+
+    def test_exact_three_feature_rows_keep_existing_timeouts(self):
+        partial = self.jobs["raster-partial"]
+        rows = re.findall(r"- \{ label: (\w+), features: '([^']*)', timeout: (\d+) \}", partial)
+        self.assertEqual(rows, [("default", "", "600"), ("avif", "--features avif", "2400"),
+                                ("jxl", "--features jxl", "600")])
+        self.assertIn("fail-fast: false", partial)
+        self.assertIn("runs-on: ubuntu-latest", partial)
+
+    def test_complete_commands_strict_dependency_flags_and_100_floor(self):
+        partial = self.jobs["raster-partial"]
+        for command in ("RUSTFLAGS: '-D warnings'", "cargo-tarpaulin@0.37.5",
+                        "cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings",
+                        "cargo test -p turbo-dom-raster ${{ matrix.features }}",
+                        "cargo tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}",
+                        "--include-files 'crates/turbo-dom-raster/src/*'", "--fail-under 100",
+                        "--timeout ${{ matrix.timeout }} --out Json --out Stdout"):
+            self.assertIn(command, partial)
+        self.assertNotIn("--ignore-tests", partial)
+        self.assertNotIn("--skip", partial)
+        self.assertNotIn("continue-on-error", partial)
+        self.assertNotIn("--no-verify", partial)
+        self.assertIn("if: always()", partial)
+        self.assertIn("name: partial-raster-${{ matrix.label }}", partial)
+
+    def test_normal_raster_and_coverage_commands_still_exist(self):
+        raster, coverage = self.jobs["raster"], self.jobs["coverage"]
+        self.assertIn("run: cargo test -p turbo-dom-raster\n", raster)
+        for feature in ("avif", "jxl"):
+            self.assertIn(f"cargo test -p turbo-dom-raster --features {feature}", raster)
+        for feature in ("", "--features avif", "--features jxl"):
+            self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 100, features: '" + re.escape(feature) + "'")
+
+
+if __name__ == "__main__":
+    unittest.main()

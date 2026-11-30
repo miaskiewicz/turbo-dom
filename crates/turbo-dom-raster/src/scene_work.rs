@@ -19,7 +19,8 @@ pub struct SceneWorkStats {
     /// transparent content, markers and generated tile content; not a count of
     /// primitives or ink. This can exceed `scheduled_fragment_visits`.
     pub own_paint_visits: u64,
-    /// Sum of primary painter canvas areas; excludes temporary compositing layers.
+    /// Sum of primary logical painter canvas areas; excludes temporary layers.
+    /// This is canonical geometry, not a measure of allocated pixel storage.
     pub paint_canvas_pixels: u64,
     /// Successful straight-alpha copy operations, including full-canvas copies.
     pub copy_calls: u64,

@@ -199,12 +199,14 @@ fn unsupported_nonlocal_effects_fail_closed_with_derived_evidence() {
             vec![],
         )];
         let scene = scene(&nodes, false);
-        assert!(!scene
-            .layout()
-            .paint_metadata()
-            .unwrap()
-            .unsupported_effects()
-            .is_empty());
+        assert_ne!(
+            scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .unsupported_effects(),
+            []
+        );
         let selected = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
         assert!(matches!(
             scene.component_rgba(&selected, PAGE, 1.0),
@@ -366,7 +368,7 @@ fn zero_fragment_sources_are_valid_empty_selections_not_missing_sources() {
     )];
     let scene = scene(&nodes, false);
     let selected = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
-    assert!(selected.own_fragment_indices().is_empty());
+    assert_eq!(selected.own_fragment_indices(), &[] as &[usize]);
     let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
     assert!(image.rgba().iter().all(|value| *value == 0));
 }

@@ -2879,10 +2879,10 @@ dependencies = [
  "resvg",
  "serde_json",
  "sha2",
- "tiny-skia",
  "ttf-parser",
  "turbo-dom-layout",
  "turbo-dom-rav1d",
+ "turbo-dom-tiny-skia",
  "wgpu",
 ]
 
@@ -2905,6 +2905,19 @@ dependencies = [
  "strum",
  "to_method",
  "zerocopy 0.7.35",
+]
+
+[[package]]
+name = "turbo-dom-tiny-skia"
+version = "0.11.4"
+dependencies = [
+ "arrayref",
+ "arrayvec",
+ "bytemuck",
+ "cfg-if",
+ "log",
+ "png 0.17.16",
+ "tiny-skia-path",
 ]
 
 [[package]]

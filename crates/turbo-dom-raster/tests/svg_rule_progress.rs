@@ -91,13 +91,13 @@ fn screenshot_child() {
     );
 }
 
-fn rasterize(svg: &str) -> tiny_skia::Pixmap {
+fn rasterize(svg: &str) -> resvg::tiny_skia::Pixmap {
     let tree = resvg::usvg::Tree::from_str(svg, &resvg::usvg::Options::default())
         .expect("well-formed finite SVG output");
-    let mut pixels = tiny_skia::Pixmap::new(64, 64).unwrap();
+    let mut pixels = resvg::tiny_skia::Pixmap::new(64, 64).unwrap();
     resvg::render(
         &tree,
-        tiny_skia::Transform::identity(),
+        resvg::tiny_skia::Transform::identity(),
         &mut pixels.as_mut(),
     );
     pixels
