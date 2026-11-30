@@ -33,12 +33,16 @@
       {
         "file": "compact-source.patch",
         "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+      },
+      {
+        "file": "filtered-source.patch",
+        "sha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
       }
     ],
     "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
-    "scope": "Canonical window plus typed compact source for nearest integer identity Pad SourceOver/DestinationOut; isolated experimental integration, no full #582 acceptance"
+    "scope": "Canonical destination and compact source windows; immutable original-geometry nearest/bilinear Pad filtered plans. Isolated experimental package integration; full producer acceptance pending."
   },
   "generated": {
-    "tree_sha256": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7"
+    "tree_sha256": "c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a"
   }
 }

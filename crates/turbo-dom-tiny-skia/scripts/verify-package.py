@@ -89,7 +89,7 @@ def main():
     assert package["checksum"] == digest(archive)
     receipt = {"package": package, "archive_sha256": digest(archive),
                "license_sha256": digest(extracted / "LICENSE"), "packaged_file_count": len(checksums),
-               "cargo_package_verified": True, "version_only_extracted_package_consumer_passed": True, "compact_source_controls_passed": True,
+               "cargo_package_verified": True, "version_only_extracted_package_consumer_passed": True, "compact_source_controls_passed": True, "filtered_source_controls_passed": True,
                "no_std_package_check_passed": True, "registry_published": False, "limitation": "isolated directory source; not registry availability or raster acceptance"}
     (out / "RESULT.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))

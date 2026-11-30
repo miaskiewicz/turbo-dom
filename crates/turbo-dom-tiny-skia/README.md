@@ -133,3 +133,25 @@ public Pattern/Shader/Paint Send+Sync and preflight the conservative 32-bit Gath
 counter domain. No unsafe code is added. The no-std check requires core atomics;
 no atomics-free embedded support is claimed. Allocation accounting excludes
 unchanged upstream path/scan scratch, allocator overhead and producer resources.
+
+## Fifth reviewed patch: original-geometry filtered source plans
+
+`filtered-source.patch` is appended unchanged after the four prior patches. Its
+three production file hashes and reviewed prototype receipt are preserved in
+`tests/filtered_source/`. `ImageWindowSpec` fixes original source dimensions,
+placement, transform and quality; `ImageWindowPlan` cannot replace that geometry.
+Nearest and bilinear Pad preserve stock sampling and all four original clamped
+neighbors. Full sources retain their original filter dispatch. Bicubic compact
+sources are refused. Pattern/Shader/Paint sizes and Send+Sync remain unchanged.
+
+Planning is a destination-free compact replay. `SourcePlanningCost` distinguishes
+already-owned target storage from additional replay heap and logical probe stack,
+including NoHit; it excludes inherited path/scan scratch and producer resources.
+Checked conservative span/gather counters reject overflow before allocation. All
+new fallible reservations and source/destination/capture checks precede writes.
+
+The generated and extracted version-only consumers retain all 10 destination,
+14 compact-source and 10 filtered-source controls. The extracted raster route
+also runs the stock SVG byte boundary and filtered controls. Actual producer
+original-grid resampling and complete operation budgets remain separate acceptance
+work. No publication, speed or complete #582 acceptance is claimed.

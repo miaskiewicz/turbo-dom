@@ -128,13 +128,30 @@ class GeneratorTests(unittest.TestCase):
                 with self.assertRaisesRegex(g.GenerationError, "missing or linked"):
                     g.main(["--check", "--output", str(Path(directory) / "missing")])
 
-    def test_compact_source_reviewed_files_match_generated_source(self):
-        freeze = json.loads((g.CRATE / "tests/compact_source/SOURCE-FREEZE.json").read_text())
-        self.assertEqual(self.pins["review"]["patches"][-1], {
-            "file": "compact-source.patch", "sha256": freeze["patchSha256"]})
+    def test_compact_and_filtered_reviewed_files_match_generated_source(self):
+        compact = json.loads((g.CRATE / "tests/compact_source/SOURCE-FREEZE.json").read_text())
+        filtered = json.loads((g.CRATE / "tests/filtered_source/SOURCE-FREEZE.json").read_text())
+        self.assertEqual(self.pins["review"]["patches"][3], {
+            "file": "compact-source.patch", "sha256": compact["patchSha256"]})
+        self.assertEqual(self.pins["review"]["patches"][4], {
+            "file": "filtered-source.patch", "sha256": filtered["patchSha256"]})
+        receipt_path = g.CRATE / "tests/filtered_source/FINAL-RECEIPT.json"
+        self.assertEqual(g.sha256(receipt_path.read_bytes()),
+                         "2e1fb5f41531e40179514bb99a3b2041d3ed8eb172d2cd48da88d255ac3b6ecd")
+        for item in json.loads(receipt_path.read_text())["testSources"]:
+            path = g.CRATE / "tests/compact_source" / Path(item["path"]).name
+            self.assertEqual(g.sha256(path.read_bytes()), item["sha256"], str(path))
+        # Prove the unchanged four-patch intermediate as well as the final source.
+        with tempfile.TemporaryDirectory() as directory:
+            root = g.extract(g.archive_bytes(self.pins, False), self.pins, directory)
+            original = copy.deepcopy(self.pins)
+            original["review"]["patches"] = original["review"]["patches"][:4]
+            g.transform(root, original)
+            for item in compact["files"]:
+                self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
         pins, work, root = g.generate(False)
         try:
-            for item in freeze["files"]:
+            for item in filtered["files"]:
                 self.assertEqual(g.sha256((root / item["path"]).read_bytes()), item["sha256"], item["path"])
             self.assertEqual(g.tree_sha256(root), pins["generated"]["tree_sha256"])
         finally:

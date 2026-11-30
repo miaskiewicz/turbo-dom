@@ -1,0 +1,22 @@
+{
+  "base": {
+    "commit": "aa8e89a24184964484c7356083245212cf6ce9bc",
+    "sourceTree": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7",
+    "source": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/compact-source-fork-integration/crates/turbo-dom-tiny-skia/crate"
+  },
+  "files": [
+    {
+      "path": "src/lib.rs",
+      "sha256": "89a8dd8b0d743f203cab7ae6a05a4949e0e1bedd151831332204a509a8f02f4d"
+    },
+    {
+      "path": "src/pipeline/highp.rs",
+      "sha256": "5b1024c51d19d5472e6ff6e3094197cc13c7ef23153d86a156816c4386f498fa"
+    },
+    {
+      "path": "src/window_source.rs",
+      "sha256": "8b09ae2f30899e2717e99dc8883d45a7d13756d4d66a1271fbf62316649ad6bf"
+    }
+  ],
+  "patchSha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+}

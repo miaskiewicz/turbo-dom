@@ -85,7 +85,8 @@ def main():
     (consumer / "Cargo.toml").write_text(
         '[package]\nname = "packaged-raster-consumer"\nversion = "0.0.0"\nedition = "2021"\n[workspace]\n'
         '[dependencies]\nturbo-dom-raster = "=' + version + '"\n'
-        'window = { package = "turbo-dom-tiny-skia", version = "=0.11.4" }\n'
+        'window = { package = "turbo-dom-tiny-skia", version = "=0.11.4", features = ["window-prototype-stats"] }\n'
+        'stock = { package = "tiny-skia", version = "=0.11.4" }\n'
         'image = { version = "0.25", default-features = false, features = ["png"] }\n')
     (consumer / "src/lib.rs").write_text(
         '#[test] fn stock_resvg_rgba_boundary_reaches_fork_raster() {\n'
@@ -109,6 +110,8 @@ fn packaged_compact_source_preserves_pixels_and_refusal() {
     assert!(window::WindowSourceRef::new(&pixels[..4], 2, 1, plan.source_window()).is_err());
 }
 ''')
+    (consumer / "tests").mkdir()
+    shutil.copyfile(ROOT / "crates/turbo-dom-tiny-skia/tests/compact_source/filtered.rs", consumer / "tests/filtered.rs")
     run(["cargo", "test", "--offline", "-j1", "--", "--test-threads=1"], out / "consumer.log", consumer, env)
     run(["cargo", "tree", "--offline", "--prefix", "none"], out / "consumer-tree.txt", consumer, env)
     lock = tomllib.loads((consumer / "Cargo.lock").read_text())
@@ -120,7 +123,7 @@ fn packaged_compact_source_preserves_pixels_and_refusal() {
     assert all(p["checksum"] == expected[p["name"]] for p in own)
     assert any(p["name"] == "tiny-skia" for p in lock["package"])
     receipt = {"verified_archives": archives, "version_only_raster_consumer_passed": True,
-               "stock_svg_pixel_passed": True, "local_registry_source": "isolated directory source, no publication",
+               "stock_svg_pixel_passed": True, "filtered_source_controls_passed": True, "local_registry_source": "isolated directory source, no publication",
                "packages": own, "registry_published": False}
     (out / "RESULT.json").write_text(json.dumps(receipt, indent=2) + "\n")
     print(json.dumps(receipt, indent=2))
