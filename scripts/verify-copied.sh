@@ -518,6 +518,13 @@ OWNED="$OWNED form_pseudo_valid_setter_chrome158.json form_pseudo_valid_setter_c
 # f1f3f9b9, 505e7ac0, 42f36248, 52db4ec4; cb89d966 crate-local collector copies).
 OWNED="$OWNED pseudo_reaction_stable_chrome158.json pseudo_reaction_stable_collector.mjs pseudo_reaction_stable_probe.js selector_clone_chrome158.json selector_clone_collector.mjs selector_clone_oracle_tests.rs selector_clone_probe.js selector_coercion_hostile_chrome158.json selector_coercion_hostile_collector.mjs selector_coercion_hostile_probe.js selector_projection_attempt.rs selector_projection_reentry_draft_tests.rs selector_receiver_edge_chrome158.json selector_receiver_edge_probe.js selector_receiver_edge_recorded_collector.mjs selector_receiver_snapshot_regressions.rs selector_receivers_chrome158.json selector_receivers_collector.mjs selector_receivers_engine_compare.rs selector_receivers_probe.js"
 
+
+# Reviewed 0.8.8 focus-removal/selector follow-up tests (#587/#588):
+# 9e48851e focus lifecycle, d3da2dd6 reported-error ordering, 11061e6c reentrant controls.
+OWNED="$OWNED focus_removal_587_compare.rs interest_reported_error_tests.rs focus_reentrant_mutation_compare.rs"
+# 906847c4: source-reviewed focus callback continuation and target-scoped child-list records.
+OWNED="$OWNED mutation_child_lists.rs focus_mutation_continuation_compare.rs"
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
 if [ "${1:-}" = "--turbo-test" ]; then

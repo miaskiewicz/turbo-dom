@@ -75,21 +75,27 @@ listing them here does not authorize modifying their contents.
 | `utf16_parser_chrome158.json` | 98ab09bd test(oracle): capture Chrome 158 UTF-16 DOMParser |
 | `window_getter_receivers_chrome158_0_8127_88.json` | 0a445dfb test(oracle): verify stable window getter parity |
 
-## Pending integration inventory
+## Reviewed focus/selector integration inventory
 
-The separately reviewed integration graph `54781e4e` has three additional test
-modules absent from the pushed release graph above:
+The follow-on inventory is restricted to five exact paths. Three test modules
+were present in the separately reviewed integration graph `54781e4e`; two paths
+are introduced by the final source-reviewed continuation commit
+`906847c450452572e5637bdb1a3a41c2fe2e14c7`.
 
-| Path | Integration commit | Scope |
+| Path | Addition commit | Scope |
 | --- | --- | --- |
 | `focus_removal_587_compare.rs` | `9e48851e` | Focus-removal oracle comparisons |
 | `interest_reported_error_tests.rs` | `d3da2dd6` | Reported selector-error ordering |
 | `focus_reentrant_mutation_compare.rs` | `11061e6c` | Reentrant mutation oracle comparisons |
+| `mutation_child_lists.rs` | `906847c4` | Target-scoped observer child-list accumulation |
+| `focus_mutation_continuation_compare.rs` | `906847c4` | Public continuation/observer oracles and native host-consumer controls |
 
-Their explicit ownership entries belong with that integration, not this release
-inventory correction. The still-uncommitted `mutation_child_lists.rs` continuation
-implementation is under independent review and is **not** authorized by this
-inventory. Its eventual integration needs its own reviewed ownership entry.
+The continuation's independent review and immutable commit precede its ownership
+registration. Its oracle fixtures are under `tests/oracles/`, outside this
+historical `src/` copy inventory. No wildcard or future module is authorized.
+This ownership update does not replace the final merged runtime, snapshot or
+coverage gates. The original 60-path receipt remains scoped to release
+`5de28083`; the separate follow-on receipt records exact source revisions checked.
 
 ## Validation
 
