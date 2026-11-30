@@ -510,7 +510,7 @@ jobs:
           PACKAGE_TARGET: ${{ matrix.platform.target }}
           PACKAGE_VARIANT: ${{ matrix.variant }}
         run: |
-          source_archive=$(python -c 'import json,sys; sys.path.insert(0,"crates/turbo-dom-v8/scripts"); import generate_158 as g; print(g.source_archive(json.loads(g.PINS_PATH.read_text())))')
+          source_archive=$(python -c 'import json,sys; sys.path.insert(0,"crates/turbo-dom-v8/scripts"); import generate_158 as g; print(g.source_archive(json.loads(g.PINS_PATH.read_text())))' | tr -d '\r')
           sdk_option=(--ci-sdk-candidate "$RUNNER_TEMP/sdk-candidate")
           if [[ -f "$RUNNER_TEMP/sdk-candidate/candidate.json" ]]; then
             python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158"
