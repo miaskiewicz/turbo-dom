@@ -421,3 +421,40 @@ mod tests {
 #[cfg(test)]
 #[path = "prepared_window_tests.rs"]
 mod window_capture_tests;
+
+#[cfg(test)]
+mod region_copy_budget_controls {
+    #[test]
+    fn return_copy_rejects_aggregate_over_budget_before_allocating() {
+        let mut stats = crate::RegionPaintStats {
+            live_bytes: 128 * 1024 * 1024 + 1,
+            output_bytes: 128 * 1024 * 1024,
+            ..Default::default()
+        };
+        let original = stats;
+        assert!(super::admit_region_copy(&mut stats).is_err());
+        assert_eq!(stats, original);
+    }
+    #[test]
+    fn direct_region_outside_canvas_returns_none_without_paint() {
+        let scene = crate::PreparedScreenshot::new(
+            "<div></div>",
+            "",
+            crate::Viewport {
+                width: 8,
+                height: 8,
+            },
+            &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        );
+        assert!(scene
+            .paint_region(crate::ScreenshotRect {
+                x: 20.,
+                y: 20.,
+                width: 1.,
+                height: 1.
+            })
+            .unwrap()
+            .is_none());
+    }
+}

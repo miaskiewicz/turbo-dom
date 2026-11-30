@@ -261,34 +261,34 @@ impl Drop for Reservation {
 impl Account {
     fn reserve(&self, bytes: usize, stage: AllocationStage) -> Result<Reservation, String> {
         let mut ledger = self.0.borrow_mut();
-        let live = ledger
-            .stats
+        let mut next = ledger.stats;
+        let live = next
             .live_bytes
             .checked_add(bytes)
             .ok_or("region payload arithmetic overflow")?;
         if live > ledger.limit {
             return Err("region aggregate payload budget exceeded".into());
         }
-        ledger.stats.live_bytes = live;
-        ledger.stats.peak_bytes = ledger.stats.peak_bytes.max(live);
-        ledger.stats.cumulative_bytes = ledger
-            .stats
+        next.live_bytes = live;
+        next.peak_bytes = next.peak_bytes.max(live);
+        next.cumulative_bytes = next
             .cumulative_bytes
             .checked_add(bytes as u64)
             .ok_or("region allocation counter overflow")?;
         let field = match stage {
-            AllocationStage::Output => &mut ledger.stats.output_bytes,
-            AllocationStage::Layer => &mut ledger.stats.layer_bytes,
-            AllocationStage::Mask => &mut ledger.stats.mask_bytes,
-            AllocationStage::RasterRows => &mut ledger.stats.raster_row_bytes,
-            AllocationStage::Planning => &mut ledger.stats.planning_bytes,
-            AllocationStage::GlyphRow => &mut ledger.stats.glyph_row_bytes,
-            AllocationStage::ImageSource => &mut ledger.stats.image_source_bytes,
-            AllocationStage::ImageScratch => &mut ledger.stats.image_scratch_bytes,
+            AllocationStage::Output => &mut next.output_bytes,
+            AllocationStage::Layer => &mut next.layer_bytes,
+            AllocationStage::Mask => &mut next.mask_bytes,
+            AllocationStage::RasterRows => &mut next.raster_row_bytes,
+            AllocationStage::Planning => &mut next.planning_bytes,
+            AllocationStage::GlyphRow => &mut next.glyph_row_bytes,
+            AllocationStage::ImageSource => &mut next.image_source_bytes,
+            AllocationStage::ImageScratch => &mut next.image_scratch_bytes,
         };
         *field = field
             .checked_add(bytes as u64)
             .ok_or("region stage counter overflow")?;
+        ledger.stats = next;
         Ok(Reservation {
             account: self.clone(),
             bytes,
@@ -300,6 +300,7 @@ impl Account {
         metadata: usize,
     ) -> Result<(), String> {
         let mut ledger = self.0.borrow_mut();
+        let mut next = ledger.stats;
         let replay = cost
             .replay_backing_bytes()
             .checked_add(cost.replay_scratch_bytes())
@@ -308,8 +309,7 @@ impl Account {
         // but are not a second allocation event here. Metadata is recorded once
         // by its retained reservation immediately after this receipt.
         let current_rows = cost.target_bytes() - cost.replay_backing_bytes();
-        let peak = ledger
-            .stats
+        let peak = next
             .live_bytes
             .checked_add(current_rows)
             .and_then(|v| v.checked_add(replay))
@@ -318,24 +318,36 @@ impl Account {
         if peak > ledger.limit {
             return Err("region aggregate planning budget exceeded".into());
         }
-        ledger.stats.peak_bytes = ledger.stats.peak_bytes.max(peak);
-        ledger.stats.planning_bytes = ledger
-            .stats
+        next.peak_bytes = next.peak_bytes.max(peak);
+        next.planning_bytes = next
             .planning_bytes
             .checked_add(replay as u64)
             .ok_or("planning counter overflow")?;
-        ledger.stats.cumulative_bytes = ledger
-            .stats
+        next.cumulative_bytes = next
             .cumulative_bytes
             .checked_add(replay as u64)
             .ok_or("planning counter overflow")?;
-        ledger.stats.planning_stack_bytes =
-            ledger.stats.planning_stack_bytes.max(cost.probe_bytes());
+        next.planning_stack_bytes = next.planning_stack_bytes.max(cost.probe_bytes());
+        ledger.stats = next;
         Ok(())
     }
     fn remaining(&self) -> usize {
         let ledger = self.0.borrow();
         ledger.limit - ledger.stats.live_bytes
+    }
+}
+
+/// Preserve the existing backend/admission diagnostic payloads across checked steps.
+enum CheckedError {
+    Backend(tiny_skia::WindowError),
+    Admission(String),
+}
+impl std::fmt::Debug for CheckedError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Backend(error) => std::fmt::Debug::fmt(error, f),
+            Self::Admission(error) => std::fmt::Debug::fmt(error, f),
+        }
     }
 }
 
@@ -400,91 +412,208 @@ impl WindowTarget {
             None => Ok(self.data),
         }
     }
-    fn raster(&mut self, draw: impl FnOnce(&mut WindowPixmap<'_>)) {
-        if self.error.is_some() {
-            return;
-        }
-        let required = match WindowPixmap::required_bytes(self.width, self.height, self.window) {
-            Ok(required) => required,
+    fn checked<T, E: std::fmt::Debug>(&mut self, result: Result<T, E>) -> Option<T> {
+        match result {
+            Ok(value) => Some(value),
             Err(error) => {
                 self.fail(error);
-                return;
+                None
             }
-        };
-        let Some(_rows) =
-            self.reserve_scratch(required - self.data.len(), AllocationStage::RasterRows)
-        else {
-            return;
-        };
-        match WindowPixmap::new(
+        }
+    }
+    fn raster_step<T>(&mut self, draw: impl FnOnce(&mut WindowPixmap<'_>) -> T) -> Option<T> {
+        if self.error.is_some() {
+            return None;
+        }
+        let required = self.checked(WindowPixmap::required_bytes(
+            self.width,
+            self.height,
+            self.window,
+        ))?;
+        let _rows =
+            self.reserve_scratch(required - self.data.len(), AllocationStage::RasterRows)?;
+        let result = WindowPixmap::new(
             &mut self.data,
             self.width,
             self.height,
             self.window,
             WindowBudget::new(required),
-        ) {
+        );
+        match result {
             Ok(mut target) => {
                 self.account
                     .0
                     .borrow_mut()
                     .stats
                     .raster_window_constructions += 1;
-                draw(&mut target);
+                Some(draw(&mut target))
             }
-            Err(error) => self.error = Some(format!("region raster: {error:?}")),
+            Err(error) => {
+                self.error = Some(format!("region raster: {error:?}"));
+                None
+            }
         }
     }
-
+    fn raster(&mut self, draw: impl FnOnce(&mut WindowPixmap<'_>)) {
+        let _ = self.raster_step(draw);
+    }
     fn plan_source<P>(
         &mut self,
         plan: impl FnOnce(&WindowPixmap<'_>, WindowBudget) -> Result<Option<P>, tiny_skia::WindowError>,
     ) -> Option<P> {
-        if self.error.is_some() {
-            return None;
-        }
         let account = self.account.clone();
-        let mut result = None;
-        let mut admission_error = None;
-        self.raster(|target| {
-            let cost = match target.source_planning_cost() {
-                Ok(cost) => cost,
-                Err(error) => {
-                    result = Some(Err(error));
-                    return;
-                }
-            };
+        let outcome = self.raster_step(|target| {
+            let cost = target
+                .source_planning_cost()
+                .map_err(CheckedError::Backend)?;
             let limit = account.remaining() + cost.target_bytes();
             let bytes = cost.replay_backing_bytes() + cost.replay_scratch_bytes();
-            let replay = match account.reserve(bytes, AllocationStage::Planning) {
-                Ok(replay) => replay,
-                Err(error) => {
-                    admission_error = Some(error);
-                    return;
-                }
-            };
-            result = Some(plan(target, WindowBudget::new(limit)));
-            drop(replay);
-        });
-        if let Some(error) = admission_error {
-            self.fail(error);
-            return None;
+            let _replay = account
+                .reserve(bytes, AllocationStage::Planning)
+                .map_err(CheckedError::Admission)?;
+            plan(target, WindowBudget::new(limit)).map_err(CheckedError::Backend)
+        })?;
+        let result = self.checked(outcome)?;
+        let mut ledger = self.account.0.borrow_mut();
+        ledger.stats.source_planning_calls += 1;
+        if result.is_none() {
+            ledger.stats.source_plan_no_hit += 1;
         }
-        match result? {
-            Ok(Some(plan)) => {
-                self.account.0.borrow_mut().stats.source_planning_calls += 1;
-                Some(plan)
-            }
-            Ok(None) => {
-                let mut ledger = self.account.0.borrow_mut();
-                ledger.stats.source_planning_calls += 1;
-                ledger.stats.source_plan_no_hit += 1;
-                None
-            }
-            Err(error) => {
-                self.fail(error);
-                None
+        result
+    }
+    fn sparse_storage(
+        &mut self,
+        plan: &tiny_skia::SparseSourcePlan,
+    ) -> Option<(Vec<u8>, Reservation, Reservation)> {
+        let metadata = self.reserve_scratch(plan.retained_bytes(), AllocationStage::Planning)?;
+        let bytes = self.checked(
+            plan.source_pixels()
+                .checked_mul(4)
+                .ok_or("sparse source length overflow"),
+        )?;
+        let storage = self.reserve_scratch(bytes, AllocationStage::ImageSource)?;
+        let mut pixels = Vec::new();
+        self.checked(
+            pixels
+                .try_reserve_exact(bytes)
+                .map_err(|_| "sparse source allocation failed"),
+        )?;
+        Some((pixels, metadata, storage))
+    }
+    fn sparse_source(
+        &mut self,
+        spec: tiny_skia::SparseSourceSpec,
+        mut generate: impl FnMut(&mut Self, IntRect) -> Option<(Pixmap, Reservation)>,
+    ) -> Option<bool> {
+        let account = self.account.clone();
+        let outcome = self.raster_step(|target| {
+            let cost = target.source_planning_cost()?;
+            let limit = account.remaining() + cost.target_bytes();
+            target
+                .plan_sparse_source(spec, WindowBudget::new(limit))
+                .map(|plan| (cost, plan))
+        })?;
+        let (cost, plan) = self.checked(outcome)?;
+        let accounting = self.account.record_planning(
+            cost,
+            plan.as_ref()
+                .map_or(0, tiny_skia::SparseSourcePlan::retained_bytes),
+        );
+        self.checked(accounting)?;
+        let Some(plan) = plan else {
+            let mut ledger = self.account.0.borrow_mut();
+            ledger.stats.source_planning_calls += 1;
+            ledger.stats.source_plan_no_hit += 1;
+            return Some(true);
+        };
+        {
+            let mut ledger = self.account.0.borrow_mut();
+            ledger.stats.planning_stack_bytes = ledger
+                .stats
+                .planning_stack_bytes
+                .max(plan.stack_probe_bytes());
+            ledger.stats.source_planning_calls += 2;
+            ledger.stats.source_requested_pixels += plan.source_pixels() as u64;
+            ledger.stats.source_reads += plan.retained_lanes() * 3;
+            ledger.stats.source_gathers += plan.gather_calls() * 3;
+        }
+        let (mut pixels, _metadata, _pixels) = self.sparse_storage(&plan)?;
+        let width = match spec {
+            tiny_skia::SparseSourceSpec::Image(v) => v.source_size().width(),
+            tiny_skia::SparseSourceSpec::Rectangle { source, .. } => source.width(),
+        };
+        if !self.fill_sparse_pixels(&plan, width, &mut pixels, &mut generate) {
+            return Some(self.error.is_some());
+        }
+        let source = plan
+            .source(&pixels)
+            .expect("generated exact ordered coverage");
+        let result = self.raster_step(|target| {
+            target.draw_sparse_source(&plan, source, 1.0, BlendMode::SourceOver)
+        })?;
+        self.checked(result)?;
+        Some(true)
+    }
+    fn layer_step(
+        &mut self,
+        bounds: IntRect,
+        opacity: f32,
+        blend: BlendMode,
+        draw: impl FnOnce(&mut Self),
+    ) -> Option<()> {
+        let plan = self.plan_source(|target, budget| {
+            target.plan_nearest_layer(
+                bounds.x(),
+                bounds.y(),
+                bounds.width(),
+                bounds.height(),
+                budget,
+            )
+        })?;
+        let allocation = Self::allocate(
+            bounds.width(),
+            bounds.height(),
+            plan.source_window(),
+            self.account.clone(),
+            AllocationStage::Layer,
+        );
+        let mut child = self.checked(allocation)?;
+        draw(&mut child);
+        self.checked(child.error.take().map_or(Ok(()), Err))?;
+        let source = WindowSourceRef::new(&child.data, child.width, child.height, child.window)
+            .expect("owned source geometry validated at allocation");
+        let result =
+            self.raster_step(|target| target.draw_nearest_layer(&plan, source, opacity, blend))?;
+        self.checked(result)
+    }
+    fn apply_step(
+        &mut self,
+        path: &Path,
+        rule: FillRule,
+        xf: Transform,
+        invert: bool,
+    ) -> Option<()> {
+        let required = self.checked(WindowMask::required_bytes(
+            self.width,
+            self.height,
+            self.window,
+        ))?;
+        let _mask = self.reserve_scratch(required, AllocationStage::Mask)?;
+        let mut mask = self.checked(WindowMask::new(
+            self.width,
+            self.height,
+            self.window,
+            WindowBudget::new(required),
+        ))?;
+        self.account.0.borrow_mut().stats.mask_constructions += 1;
+        mask.fill_path(path, rule, true, xf);
+        if invert {
+            for alpha in mask.data_mut() {
+                *alpha = 255 - *alpha;
             }
         }
+        let result = self.raster_step(|target| target.apply_window_mask(&mask))?;
+        self.checked(result)
     }
     fn fill_sparse_pixels(
         &mut self,
@@ -542,26 +671,18 @@ impl RasterTarget for WindowTarget {
             captured.width(),
             captured.height(),
         )?;
-        let required = match WindowMask::required_bytes(bounds.width(), bounds.height(), window) {
-            Ok(required) => required,
-            Err(error) => {
-                self.fail(error);
-                return None;
-            }
-        };
+        let required = self.checked(WindowMask::required_bytes(
+            bounds.width(),
+            bounds.height(),
+            window,
+        ))?;
         let storage = self.reserve_scratch(required, AllocationStage::Mask)?;
-        let mut mask = match WindowMask::new(
+        let mut mask = self.checked(WindowMask::new(
             bounds.width(),
             bounds.height(),
             window,
             WindowBudget::new(required),
-        ) {
-            Ok(mask) => mask,
-            Err(error) => {
-                self.fail(error);
-                return None;
-            }
-        };
+        ))?;
         self.account.0.borrow_mut().stats.mask_constructions += 1;
         let local =
             Transform::from_translate(-bounds.x() as f32, -bounds.y() as f32).pre_concat(xf);
@@ -675,92 +796,9 @@ impl RasterTarget for WindowTarget {
     fn draw_captured_source(
         &mut self,
         spec: tiny_skia::SparseSourceSpec,
-        mut generate: impl FnMut(&mut Self, IntRect) -> Option<(Pixmap, Self::Reservation)>,
+        generate: impl FnMut(&mut Self, IntRect) -> Option<(Pixmap, Self::Reservation)>,
     ) -> bool {
-        let account = self.account.clone();
-        let mut planned = None;
-        let mut cost = None;
-        self.raster(|target| {
-            let current = match target.source_planning_cost() {
-                Ok(v) => v,
-                Err(e) => {
-                    planned = Some(Err(e));
-                    return;
-                }
-            };
-            let limit = account.remaining() + current.target_bytes();
-            cost = Some(current);
-            planned = Some(target.plan_sparse_source(spec, WindowBudget::new(limit)));
-        });
-        let plan = match planned {
-            Some(Ok(plan)) => plan,
-            Some(Err(e)) => {
-                self.fail(e);
-                return true;
-            }
-            None => return true,
-        };
-        let cost = cost.unwrap();
-        if let Err(error) = self.account.record_planning(
-            cost,
-            plan.as_ref()
-                .map_or(0, tiny_skia::SparseSourcePlan::retained_bytes),
-        ) {
-            self.fail(error);
-            return true;
-        }
-        let Some(plan) = plan else {
-            let mut ledger = self.account.0.borrow_mut();
-            ledger.stats.source_planning_calls += 1;
-            ledger.stats.source_plan_no_hit += 1;
-            return true;
-        };
-        {
-            let mut ledger = self.account.0.borrow_mut();
-            ledger.stats.planning_stack_bytes = ledger
-                .stats
-                .planning_stack_bytes
-                .max(plan.stack_probe_bytes());
-            ledger.stats.source_planning_calls += 2;
-            ledger.stats.source_requested_pixels += plan.source_pixels() as u64;
-            ledger.stats.source_reads += plan.retained_lanes() * 3;
-            ledger.stats.source_gathers += plan.gather_calls() * 3;
-        }
-        let Some(_metadata) =
-            self.reserve_scratch(plan.retained_bytes(), AllocationStage::Planning)
-        else {
-            return true;
-        };
-        let Some(bytes) = plan.source_pixels().checked_mul(4) else {
-            self.fail("sparse source length overflow");
-            return true;
-        };
-        let Some(_pixels) = self.reserve_scratch(bytes, AllocationStage::ImageSource) else {
-            return true;
-        };
-        let mut pixels = Vec::new();
-        if pixels.try_reserve_exact(bytes).is_err() {
-            self.fail("sparse source allocation failed");
-            return true;
-        }
-        let width = match spec {
-            tiny_skia::SparseSourceSpec::Image(v) => v.source_size().width(),
-            tiny_skia::SparseSourceSpec::Rectangle { source, .. } => source.width(),
-        };
-        if !self.fill_sparse_pixels(&plan, width, &mut pixels, &mut generate) {
-            return self.error.is_some();
-        }
-        let source = plan
-            .source(&pixels)
-            .expect("generated exact ordered coverage");
-        let mut status = Ok(());
-        self.raster(|target| {
-            status = target.draw_sparse_source(&plan, source, 1.0, BlendMode::SourceOver);
-        });
-        if let Err(error) = status {
-            self.fail(error);
-        }
-        true
+        self.sparse_source(spec, generate).unwrap_or(true)
     }
     fn capture_region(
         &mut self,
@@ -768,31 +806,20 @@ impl RasterTarget for WindowTarget {
         bounds: IntRect,
         draw: impl FnOnce(&mut Self),
     ) -> Option<(Pixmap, Reservation)> {
-        let mut child = match Self::allocate(
+        let allocation = Self::allocate(
             size.0,
             size.1,
             bounds,
             self.account.clone(),
             AllocationStage::ImageSource,
-        ) {
-            Ok(c) => c,
-            Err(e) => {
-                self.fail(e);
-                return None;
-            }
-        };
+        );
+        let mut child = self.checked(allocation)?;
         draw(&mut child);
-        if let Some(error) = child.error.take() {
-            self.fail(error);
-            return None;
-        }
-        let Some(pixels) = Pixmap::from_vec(
-            child.data,
-            tiny_skia::IntSize::from_wh(bounds.width(), bounds.height()).unwrap(),
-        ) else {
-            self.fail("captured source storage is invalid");
-            return None;
-        };
+        self.checked(child.error.take().map_or(Ok(()), Err))?;
+        let size = tiny_skia::IntSize::from_wh(bounds.width(), bounds.height()).unwrap();
+        let pixels = self.checked(
+            Pixmap::from_vec(child.data, size).ok_or("captured source storage is invalid"),
+        )?;
         Some((pixels, child.storage))
     }
     fn refuse(&mut self, message: &str) {
@@ -824,78 +851,10 @@ impl RasterTarget for WindowTarget {
         blend: BlendMode,
         draw: impl FnOnce(&mut Self),
     ) {
-        let Some(plan) = self.plan_source(|target, budget| {
-            target.plan_nearest_layer(
-                bounds.x(),
-                bounds.y(),
-                bounds.width(),
-                bounds.height(),
-                budget,
-            )
-        }) else {
-            return;
-        };
-        let mut child = match Self::allocate(
-            bounds.width(),
-            bounds.height(),
-            plan.source_window(),
-            self.account.clone(),
-            AllocationStage::Layer,
-        ) {
-            Ok(child) => child,
-            Err(error) => {
-                self.fail(error);
-                return;
-            }
-        };
-        draw(&mut child);
-        if let Some(error) = child.error {
-            self.fail(error);
-            return;
-        }
-        let source = WindowSourceRef::new(&child.data, child.width, child.height, child.window)
-            .expect("owned source geometry validated at allocation");
-        let mut status = Ok(());
-        self.raster(|p| status = p.draw_nearest_layer(&plan, source, opacity, blend));
-        if let Err(error) = status {
-            self.fail(error);
-        }
+        let _ = self.layer_step(bounds, opacity, blend, draw);
     }
     fn apply_path(&mut self, path: &Path, rule: FillRule, xf: Transform, invert: bool) {
-        let required = match WindowMask::required_bytes(self.width, self.height, self.window) {
-            Ok(required) => required,
-            Err(error) => {
-                self.fail(error);
-                return;
-            }
-        };
-        let Some(_mask) = self.reserve_scratch(required, AllocationStage::Mask) else {
-            return;
-        };
-        let mut mask = match WindowMask::new(
-            self.width,
-            self.height,
-            self.window,
-            WindowBudget::new(required),
-        ) {
-            Ok(mask) => mask,
-            Err(error) => {
-                self.fail(error);
-                return;
-            }
-        };
-        self.account.0.borrow_mut().stats.mask_constructions += 1;
-        mask.fill_path(path, rule, true, xf);
-        if invert {
-            for alpha in mask.data_mut() {
-                *alpha = 255 - *alpha;
-            }
-        }
-        let mut status = Ok(());
-        self.raster(|p| status = p.apply_window_mask(&mask));
-        if let Err(error) = status {
-            self.fail(error);
-        }
+        let _ = self.apply_step(path, rule, xf, invert);
     }
 }
 
@@ -1005,3 +964,7 @@ mod canonical_boundary_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "raster_target_coverage_tests.rs"]
+mod coverage_controls;

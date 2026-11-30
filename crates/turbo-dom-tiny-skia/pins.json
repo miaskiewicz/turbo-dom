@@ -45,12 +45,16 @@
       {
         "file": "strict-warnings.patch",
         "sha256": "a98eb22cf03a6647009a1bcb5c7c01ef170242ae632abeb52282edef5ce8f7cd"
+      },
+      {
+        "file": "thread-local-test-failure.patch",
+        "sha256": "8ed1e153641fd6246769b0b388aeda244ce2cc1453aee28493c0d0e1ab3537b6"
       }
     ],
     "prototype_source_sha256": "ec79170627e6d06281be4e60a6cf07788c1d72e35d10be057504426299cc45c3",
     "scope": "Canonical destination/compact filtered sources plus exact sparse image and rectangle-pattern source addresses. Isolated candidate; producer/parent acceptance required before integration. Mechanical explicit-lifetime and unused-import/constant cleanup; no warning suppression."
   },
   "generated": {
-    "tree_sha256": "ca6e9703e196084857830a396699649ec53b04f8ad3006fc6ac22b54cd2801e2"
+    "tree_sha256": "cbd40574c26359ed15ede2c030a6bde28a7d5837fddb79d696d1db51e29b9ae1"
   }
 }
