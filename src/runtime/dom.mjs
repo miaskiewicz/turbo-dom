@@ -1594,26 +1594,45 @@ function collectTextContent(kids) {
   }
   return s;
 }
-const LABELABLE_RE = /^(button|input|meter|output|progress|select|textarea)$/;
+const labelableNames = {__proto__: null, button: true, input: true, meter: true, output: true, progress: true, select: true, textarea: true};
+const labelLowercase = String.prototype.toLowerCase;
 const labelKinds = new WeakMap(), labelDocumentRoots = new WeakSet();
-let labelRoot, labelChildren, labelAttributeReader;
+let labelRoot, labelChildren;
 function registerLabelKind(element, name, namespace) {
-  if (namespace === '' && (name === 'label' || LABELABLE_RE.test(name))) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
+  if (namespace === '' && (name === 'label' || labelableNames[name] === true)) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
 }
 function labelKind(element) { return cssOriginApply(documentBaseMapGet, labelKinds, [element]); }
-function labelAttribute(element, name) { return cssOriginApply(labelAttributeReader, element, [name]); }
-function findLabelDescendant(root, predicate) {
-  for (const child of cssOriginApply(labelChildren, root, [])) {
-    if (cssNativeElementBrand(child) && predicate(child)) return child;
-    const found = findLabelDescendant(child, predicate);
-    if (found) return found;
+function labelAttribute(element, name) {
+  const attrs = element.__attrs;
+  if (attrs !== undefined) {
+    for (let i = 0; i < attrs.length; i++) if (attrs[i].name === name) return attrs[i].value;
+    return null;
+  }
+  const buffer = element.ownerDocument.__buf;
+  return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
+}
+function walkLabelDescendants(root, visit, leave) {
+  const frames = {__proto__: null, 0: {kids: cssOriginApply(labelChildren, root, []), index: 0, node: null}};
+  let depth = 0;
+  while (depth >= 0) {
+    const frame = frames[depth];
+    if (frame.index === frame.kids.length) {
+      if (frame.node && leave) leave(frame.node);
+      depth--;
+      continue;
+    }
+    const child = frame.kids[frame.index++];
+    if (cssNativeElementBrand(child) && visit(child)) return child;
+    const next = frames[++depth] || (frames[depth] = {__proto__: null});
+    next.kids = cssOriginApply(labelChildren, child, []); next.index = 0; next.node = child;
   }
   return null;
 }
+function findLabelDescendant(root, predicate) { return walkLabelDescendants(root, predicate, null); }
 function isLabelable(el) {
   const kind = labelKind(el);
   return kind !== undefined && kind !== 'label'
-    && !(kind === 'input' && (labelAttribute(el, 'type') || '').toLowerCase() === 'hidden');
+    && !(kind === 'input' && cssOriginApply(labelLowercase, labelAttribute(el, 'type') || '', []) === 'hidden');
 }
 function associatedLabelControl(label) {
   if (labelKind(label) !== 'label') return null;
@@ -1626,6 +1645,7 @@ function associationRoot(element) {
     || cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [root]) ? root : null;
 }
 function explicitLabelControl(label, id) {
+  if (id === '') return null;
   const root = associationRoot(label);
   if (!root) return null;
   // The first ID match blocks later matches even when it is not labelable.
@@ -1635,10 +1655,33 @@ function explicitLabelControl(label, id) {
 function collectAssociatedLabels(el, out) {
   const root = associationRoot(el);
   if (!root) return;
-  findLabelDescendant(root, label => {
-    if (labelKind(label) === 'label' && associatedLabelControl(label) === el) out.push(label);
-    return false;
-  });
+  const state = {id: labelAttribute(el, 'id'), firstId: null,
+    records: {__proto__: null, length: 0}, pending: {__proto__: null, length: 0}, active: {__proto__: null, length: 0}};
+  walkLabelDescendants(root, node => recordLabelAssociation(node, state), node => finishLabelAssociation(node, state));
+  for (let i = 0; i < state.records.length; i++) {
+    const row = state.records[i];
+    const matched = row.id === null ? row.control === el : !!state.id && state.firstId === el && row.id === state.id;
+    if (matched) cssOriginDefine(out, out.length, {value: row.label, writable: true, enumerable: true, configurable: true});
+  }
+}
+function recordLabelAssociation(node, state) {
+  if (state.id && state.firstId === null && labelAttribute(node, 'id') === state.id) state.firstId = node;
+  if (labelKind(node) === 'label') {
+    const row = {label: node, id: labelAttribute(node, 'for'), control: null};
+    state.records[state.records.length++] = row;
+    state.active[state.active.length++] = row;
+    if (row.id === null) state.pending[state.pending.length++] = row;
+  }
+  if (isLabelable(node)) {
+    for (let i = 0; i < state.pending.length; i++) state.pending[i].control = node;
+    state.pending.length = 0;
+  }
+  return false;
+}
+function finishLabelAssociation(node, state) {
+  if (labelKind(node) !== 'label') return;
+  const row = state.active[--state.active.length];
+  if (state.pending[state.pending.length - 1] === row) state.pending.length--;
 }
 function resetControl(el) {
   const tag = el.localName;
@@ -2961,6 +3004,5 @@ installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootN
   doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
 labelRoot = Node.prototype.getRootNode;
 labelChildren = Node.prototype.__children;
-labelAttributeReader = Element.prototype.getAttribute;
 snapshotSetAttribute = Element.prototype.setAttribute;
 installHyperlinkComponents(Element.prototype);
