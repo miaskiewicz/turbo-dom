@@ -21,6 +21,21 @@ import generate_158 as generator
 import sdk_bundle_158 as sdk_bundle
 
 
+def cargo_names(names):
+    """Cargo lists native Windows separators; .crate members always use POSIX names."""
+    result = set()
+    for raw in names:
+        name = raw.replace("\\", "/")
+        path = PurePosixPath(name)
+        if (not name or path.is_absolute() or ".." in path.parts
+                or ":" in name or path.as_posix() != name):
+            raise ValueError("unsafe cargo package --list name")
+        if name in result:
+            raise ValueError("duplicate cargo package --list name")
+        result.add(name)
+    return result
+
+
 def checked_payload(archive, expected_names, source, pins):
     """Reject missing, extra, unsafe or changed packaged source files."""
     prefix = f'{pins["package"]}-{pins["version"]}'
@@ -37,7 +52,7 @@ def checked_payload(archive, expected_names, source, pins):
             if name in payload:
                 raise ValueError("duplicate archive member: " + name)
             payload[name] = package.extractfile(member).read()
-    if set(payload) != set(expected_names):
+    if set(payload) != cargo_names(expected_names):
         raise ValueError("archive file inventory differs from cargo package --list")
     required = {"Cargo.toml", "Cargo.toml.orig", "LICENSE", "build.rs",
                 "src/binding.cc", "src/isolate.rs", "src/function.rs"}

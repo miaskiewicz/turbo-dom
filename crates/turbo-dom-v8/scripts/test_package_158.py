@@ -52,6 +52,16 @@ class Package158Tests(unittest.TestCase):
                     package.checked_payload(self.write_archive(directory, extra=extra), self.names,
                                             self.source, self.pins)
 
+    def test_windows_cargo_list_uses_native_separators_without_changing_archive_names(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = self.write_archive(directory)
+            windows_names = [name.replace("/", "\\") for name in self.names]
+            self.assertEqual(package.checked_payload(archive, windows_names, self.source, self.pins), self.payload)
+            for names in (windows_names + ["src/function.rs"], windows_names + ["../escape"],
+                          windows_names + ["C:\\outside"], windows_names + ["/outside"]):
+                with self.subTest(names=names), self.assertRaises(ValueError):
+                    package.checked_payload(archive, names, self.source, self.pins)
+
     def test_no_publish_option_and_no_nested_output(self):
         with mock.patch.object(package, "prepare") as prepare:
             with self.assertRaises(SystemExit):
