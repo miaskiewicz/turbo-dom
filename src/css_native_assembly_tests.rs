@@ -559,3 +559,116 @@ fn final_assembly_target_moves_context_without_an_extra_clone() {
 }
 
 include!("css_assembly_prefix_tests.rs");
+
+#[test]
+fn native_assembly_graph_validation_reads_each_parent_once() {
+    use crate::css_resolve::retained::assembly::PARENT_READS;
+    for forward in [false, true] {
+        let (mut owner, input, _, _) = assembly_fixture();
+        let count = 1024_u32;
+        let nodes = (2..count + 2)
+            .map(|id| {
+                let parent = if forward {
+                    if id == count + 1 {
+                        1
+                    } else {
+                        id + 1
+                    }
+                } else {
+                    id - 1
+                };
+                json!({"id":id,"parent":parent,"inline":null})
+            })
+            .collect::<Vec<_>>();
+        let graph = json!({"abiVersion":1,"documentId":1,"nodes":nodes});
+        PARENT_READS.with(|reads| reads.set(0));
+        let token = owner
+            .store_assembly_matching(
+                &matching(&input).to_string(),
+                &input["limits"].to_string(),
+                &graph.to_string(),
+            )
+            .unwrap();
+        assert!(token.is_some());
+        assert_eq!(
+            PARENT_READS.with(std::cell::Cell::get),
+            count as usize,
+            "forward={forward}"
+        );
+    }
+}
+
+#[test]
+fn native_assembly_graph_validation_keeps_first_path_error_and_atomic_token() {
+    let (mut owner, input, graph, compact) = assembly_fixture();
+    let facts = matching(&input).to_string();
+    let limits = input["limits"].to_string();
+    let token = owner
+        .store_assembly_matching(&facts, &limits, &graph.to_string())
+        .unwrap()
+        .unwrap();
+    let expected = owner
+        .resolve_assembled(&compact.to_string(), &token)
+        .unwrap();
+    for (parents, error) in [
+        ([2, 99, 1], "InvalidPath"),
+        ([99, 3, 1], "MissingParent"),
+        ([3, 2, 99], "InvalidPath"),
+        ([3, 1, 99], "MissingParent"),
+    ] {
+        let nodes = parents
+            .iter()
+            .enumerate()
+            .map(|(index, parent)| json!({"id":index + 2,"parent":parent,"inline":null}))
+            .collect::<Vec<_>>();
+        let bad = json!({"abiVersion":1,"documentId":1,"nodes":nodes});
+        assert!(owner
+            .store_assembly_matching(&facts, &limits, &bad.to_string())
+            .unwrap_err()
+            .contains(error));
+        assert_eq!(
+            owner
+                .resolve_assembled(&compact.to_string(), &token)
+                .unwrap(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn native_assembly_graph_validation_matches_original_path_order_exhaustively() {
+    fn original_error(parents: &[u32; 3]) -> Option<&'static str> {
+        for start in 2..=4 {
+            let mut id = start;
+            let mut visited = std::collections::BTreeSet::new();
+            while id != 1 {
+                if !visited.insert(id) {
+                    return Some("InvalidPath");
+                }
+                if !(2..=4).contains(&id) {
+                    return Some("MissingParent");
+                }
+                id = parents[id as usize - 2];
+            }
+        }
+        None
+    }
+    let (mut owner, input, _, _) = assembly_fixture();
+    let facts = matching(&input).to_string();
+    let limits = input["limits"].to_string();
+    for first in [1, 2, 3, 4, 99] {
+        for second in [1, 2, 3, 4, 99] {
+            for third in [1, 2, 3, 4, 99] {
+                let parents = [first, second, third];
+                let nodes = [4, 2, 3]
+                    .map(|id| json!({"id":id,"parent":parents[id as usize - 2],"inline":null}));
+                let graph = json!({"abiVersion":1,"documentId":1,"nodes":nodes});
+                let result = owner.store_assembly_matching(&facts, &limits, &graph.to_string());
+                match original_error(&parents) {
+                    Some(error) => assert!(result.unwrap_err().contains(error), "{parents:?}"),
+                    None => assert!(result.unwrap().is_some(), "{parents:?}"),
+                }
+            }
+        }
+    }
+}

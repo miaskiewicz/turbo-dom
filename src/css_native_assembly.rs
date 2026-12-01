@@ -6,6 +6,7 @@ use std::mem::size_of;
 #[cfg(test)]
 thread_local! {
     pub(crate) static ASSEMBLED_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static PARENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static CLONED_CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
@@ -74,10 +75,34 @@ impl Graph {
                     .map_or(0, |v| v.len() * size_of::<u16>());
             graph.nodes.insert(node.id, node);
         }
-        for id in graph.nodes.keys() {
-            graph.path(*id)?;
-        }
+        graph.validate_paths()?;
         Ok(graph)
+    }
+    fn validate_paths(&self) -> Result<(), String> {
+        let mut states = BTreeMap::from([(self.document, true)]);
+        let mut path = Vec::new();
+        // A proven suffix belongs to this immutable graph. Reuse it across
+        // starting nodes without changing their ascending validation order.
+        for start in self.nodes.keys() {
+            let mut id = *start;
+            loop {
+                match states.get(&id) {
+                    Some(true) => break,
+                    Some(false) => return Err(fail("InvalidPath")),
+                    None => {}
+                }
+                #[cfg(test)]
+                PARENT_READS.with(|count| count.set(count.get() + 1));
+                let node = self.nodes.get(&id).ok_or_else(|| fail("MissingParent"))?;
+                states.insert(id, false);
+                path.push(id);
+                id = node.parent;
+            }
+            for id in path.drain(..) {
+                states.insert(id, true);
+            }
+        }
+        Ok(())
     }
     pub(super) fn bytes(&self) -> usize {
         self.bytes
@@ -89,6 +114,8 @@ impl Graph {
             if !visited.insert(id) {
                 return Err(fail("InvalidPath"));
             }
+            #[cfg(test)]
+            PARENT_READS.with(|count| count.set(count.get() + 1));
             let node = self.nodes.get(&id).ok_or_else(|| fail("MissingParent"))?;
             path.push(id);
             id = node.parent;
