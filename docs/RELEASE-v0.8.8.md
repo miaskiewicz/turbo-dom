@@ -17,11 +17,17 @@ The npm runtime resolves anchor/area URL properties, image `src` and form
 constants through runtime/window and shared Jest/Vitest installation (#591), and
 activates label controls for clicks on noninteractive descendants (#592). Fresh
 Chrome 158 controls cover URL conversion ordering, interface descriptors and label
-activation boundaries. The combined fixes passed 1,321 npm tests, 32 Vitest tests
-and 3 Jest tests; runtime coverage was 100% lines/functions and 97.35% branches
-against unchanged floors. These are npm fixes; no native traversal implementation
-is implied. A separate frozen-relative-base/history lifecycle gap remains tracked
-in [#593](https://github.com/miaskiewicz/turbo-dom/issues/593).
+activation boundaries. Frozen relative document bases now retain their original
+resolution across history updates in npm and the native environment (#593).
+Connected base mutations, shadow structural changes, adoption and resets refresh
+the appropriate frozen state; empty base URLs retain their dynamic fallback.
+Authored URL attributes remain unchanged. Base and label classification use privately registered identities, with
+explicit controls for overridden public methods and prototypes.
+
+The final integrated review graph passed 1,365 npm tests, 32 Vitest tests and
+3 Jest tests, with 100% line/function and 97.41% branch coverage. Both adversarial
+review rounds, causal regressions and source-scoped validation are recorded in the
+[review receipt](../tools/parity/evidence/adversarial-review-088.md).
 
 Accepted work reduces selector preparation, encoding, native parsing, projection
 and request assembly costs while retaining fresh validation and bounded caches.
@@ -58,6 +64,9 @@ retains same-package comparisons and their workload and timing qualifications.
   safety controls, and bounded restart of invalidated stateful projections.
   The completed projection audit separates public Chrome evidence from injected
   stress controls; see the [audit](../tools/parity/evidence/pseudo-projection-588-closeout.md).
+- Document stream cleanup clears private Document handler slots and preserves
+  reassignment, using captured operations and own-slot descriptors to avoid
+  inherited prototype getters.
 - Focus-removal events before detachment (#587), including shadow paths, adoption,
   listener reentry and interrupted-removal guards.
 - `Element.checkVisibility` in npm and the native environment (#589), with box
@@ -78,6 +87,10 @@ retains same-package comparisons and their workload and timing qualifications.
 
 ## Layout, capture and visual comparison
 
+- Resolve inherited percentage font sizes consistently in raster metadata and
+  shadow layers; move decoded image storage into owned scenes without an extra
+  RGBA clone. Mechanism-level allocation/work controls are separate from
+  end-to-end performance claims.
 - Correct absolute descendant placement in static flex items while preserving
   positioned/transformed containing blocks.
 - Rust page-region capture (#581), with explicit coordinates, rounding, clipping
@@ -102,14 +115,19 @@ consumers also ran with diagnostics disabled. Cold preparation and repeated pain
 receipts retain their measured scope; no independent-layout or balanced throughput
 claim is implied. [Final region evidence](../tools/parity/evidence/region-582-final-validation.json).
 
+The final adversarial-review graph also passed raster default/AVIF/JXL strict
+CI and unchanged 100% coverage floors (5204/5204, 5344/5344, 5230/5230).
+The [two-round review receipt](../tools/parity/evidence/adversarial-review-088.md)
+records its source identity and qualifications.
+
 ## Remaining release work
 
 The V8 158 implementation and scoped platform/package validation under #480 are
 complete: all 27 jobs passed on native graph `5444d3eb` in
 [CI run 46648251213](https://github.com/miaskiewicz/turbo-dom/actions/runs/46648251213).
 All six Windows/Linux x64/ARM64 default/simdutf lanes executed native and extracted
-package contracts. Existing macOS evidence retains its recorded scope. The newer
-npm fixes above do not change Rust/Cargo/V8 sources; their validation is separate.
+package contracts. Existing macOS evidence retains its recorded scope. Later frozen-base and review fixes change native browser-environment/core sources
+as well as npm; their validation is separate from that earlier platform receipt.
 See the [final native receipt](../tools/parity/evidence/v8-158-final-native-package-ci.md).
 
 Permanent SDK distribution and publisher migration remain release gates. The tag

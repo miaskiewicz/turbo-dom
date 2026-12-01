@@ -11,13 +11,33 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
 - Resolve npm anchor/area URL properties, image `src` and form `action` against
   the document/base URL, retaining authored attributes and preserving setter
-  conversion ordering (#590). The separate frozen-relative-base/history lifecycle
-  gap is tracked in [#593](https://github.com/miaskiewicz/turbo-dom/issues/593).
+  conversion ordering (#590). Preserve frozen relative-base lifecycle across
+  history updates in npm and the native browser environment (#593), including
+  connected base mutations, shadow structural changes, adoption and reset.
+  Empty base URLs retain their dynamic fallback behavior; authored attributes
+  remain unchanged.
 - Expose the standard `NodeFilter` constants through the npm runtime, window and
   shared Jest/Vitest installer, with Chrome-matched interface descriptors (#591).
 - Activate a label's control when clicking its noninteractive descendants, with
   nearest activation-target selection, cancellation, disabled-control and
-  focus-reentry guards (#592).
+  focus-reentry guards (#592). Correct control association for hidden and
+  non-labelable targets, explicit empty `for` values and shadow-root boundaries.
+
+- Validate native CSS assembly ancestry once per immutable node instead of
+  repeatedly walking every ancestor chain; preserve first-error ordering,
+  owner/token checks and resource limits. A 1,024-node chain requires 1,024
+  parent reads instead of 524,800; this is not a measured suite speedup.
+- Keep label association in tree order with captured operations and one-pass
+  traversal, avoiding repeated whole-root searches and inherited descriptor
+  getters.
+- Preserve native document-stream readiness when inherited event-option getters
+  are hostile, and clear private document handler slots on `document.open()` so
+  handler reassignment registers a fresh listener.
+- Resolve inherited percentage font sizes consistently in raster metadata and
+  shadow layers. Move decoded resources into owned scenes without an extra RGBA
+  copy, and avoid repeated root-list searches during CSS shadow capture.
+  Deterministic work/allocation controls establish these mechanisms; they do not
+  claim an end-to-end speed improvement.
 
 - Record a cross-release packed Vitest comparison: the frozen Rust CSS candidate
   was 13.38% slower and used 17.51% more child CPU than published v0.8.6 JS CSS
