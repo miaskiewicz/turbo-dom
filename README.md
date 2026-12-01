@@ -23,8 +23,8 @@ and the publish order.
 
 ## Packages
 
-The table lists the published 0.8.7 product family and independently versioned
-V8 150.4.2 fork (from the official V8 150.4.0 archive). The **v0.8.8 development
+Release **0.8.7** is the last published product family listed below. The
+independently versioned V8 fork is 150.4.2 (from the official V8 150.4.0 archive). The **v0.8.8 development
 graph** keeps product manifests at 0.8.7 until release preparation, but uses the
 generated Chrome 158 / V8 15.8.62.31 candidate with matching verified SDK/bindings.
 See the [development graph](docs/CONSOLIDATION.md) before using local overrides;
