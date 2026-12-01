@@ -9,6 +9,15 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Invalidate legacy JavaScript computed-style caches on dirty form-state changes
+  using existing private CSS checkpoints; unchanged reads retain cache hits. This
+  corrects fresh calls and does not make retained declarations live or add `:focus`
+  support to the legacy resolver.
+- Stop native CSS assembly after retaining the first necessarily budget-failing
+  target, preserving downstream error ordering and owner/token checks. Rejected
+  deep requests avoid materializing unreachable later contexts and paths;
+  existing limits and valid-request behavior remain unchanged.
+
 - Resolve npm anchor/area URL properties, image `src` and form `action` against
   the document/base URL, retaining authored attributes and preserving setter
   conversion ordering (#590). Preserve frozen relative-base lifecycle across

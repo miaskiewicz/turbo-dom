@@ -120,6 +120,17 @@ CI and unchanged 100% coverage floors (5204/5204, 5344/5344, 5230/5230).
 The [two-round review receipt](../tools/parity/evidence/adversarial-review-088.md)
 records its source identity and qualifications.
 
+## Third focused review
+
+The [third-round receipt](../tools/parity/evidence/adversarial-review3-088.md)
+records a corrected legacy JS form-state cache and bounded rejected-request
+native CSS expansion. No new label-association or native lifecycle defect was
+reproduced. Integrated npm validation passed 1,373 tests at 100% line/function
+and 97.41% branch coverage, plus the existing 32 Vitest and 3 Jest tests and
+additional adapter controls. Native browser-environment/core/raster inputs are
+byte-identical to their recorded accepted validation graph; this is not a new
+full platform or mutation sweep.
+
 ## Remaining release work
 
 The V8 158 implementation and scoped platform/package validation under #480 are
