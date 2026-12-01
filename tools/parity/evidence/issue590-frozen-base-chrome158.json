@@ -1,0 +1,18 @@
+{
+  "browser": "158.0.8127.88",
+  "result": {
+    "before": [
+      "https://example.com/shop/assets/",
+      "https://example.com/shop/assets/",
+      "https://example.com/shop/assets/edit"
+    ],
+    "after": [
+      "https://example.com/shop/assets/",
+      "https://example.com/new/assets/",
+      "https://example.com/shop/assets/edit"
+    ]
+  },
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collectorSha256": "090a13ba64b63c728e40ded9c6b838b570562b3ee5d2f5fe1050a299f98c5ebc",
+  "qualification": "Supplementary local actual-Chrome check, separate from approved main #590 differential; executable identity previously verified by wrapper."
+}

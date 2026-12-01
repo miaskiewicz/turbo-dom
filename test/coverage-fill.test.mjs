@@ -1247,7 +1247,7 @@ test('input/anchor reflected string props default "" then reflect the attr', () 
   assert.equal(i.min, '1'); assert.equal(i.max, '9'); assert.equal(i.step, '2');
   i.pattern = '\\d+'; assert.equal(i.pattern, '\\d+');
   i.src = 's'; i.alt = 'a';
-  assert.equal(i.src, 's'); assert.equal(i.alt, 'a');
+  assert.equal(i.src, 'http://localhost/s'); assert.equal(i.alt, 'a');
   i.referrerPolicy = 'no-referrer'; assert.equal(i.referrerPolicy, 'no-referrer');
   i.spellcheck = false; assert.equal(i.spellcheck, false);
   i.spellcheck = true; assert.equal(i.spellcheck, true);
@@ -1255,7 +1255,7 @@ test('input/anchor reflected string props default "" then reflect the attr', () 
   const a = document.createElement('a');
   assert.equal(a.href, ''); assert.equal(a.download, ''); assert.equal(a.rel, '');
   a.href = '/x'; a.download = 'f'; a.rel = 'noopener';
-  assert.equal(a.href, '/x'); assert.equal(a.download, 'f'); assert.equal(a.rel, 'noopener');
+  assert.equal(a.href, 'http://localhost/x'); assert.equal(a.download, 'f'); assert.equal(a.rel, 'noopener');
 });
 
 test('maxLength/minLength/colSpan/rowSpan defaults and reflection', () => {

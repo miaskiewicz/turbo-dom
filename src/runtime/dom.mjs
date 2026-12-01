@@ -6,6 +6,7 @@
 // Mutation promotes the affected node to fully-owned (COW). Reads are transparent
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
+import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents } from './url-reflection.mjs';
 import { DOMRect } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
@@ -330,6 +331,8 @@ export class Node extends EventTarget {
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
     this.__kids = null;          // owned child array once inflated/promoted
   }
+
+  get baseURI() { return documentBaseURL(this.ownerDocument || this); }
 
   // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build
   // handles on first access, memoize for identity. Mutation then operates on __kids
@@ -927,7 +930,7 @@ export class Element extends Node {
   set colSpan(x) { this.setAttribute('colspan', String(x)); }
   get rowSpan() { const v = parseInt(this.getAttribute('rowspan'), 10); return v > 0 ? v : 1; }
   set rowSpan(x) { this.setAttribute('rowspan', String(x)); }
-  get href() { return this.getAttribute('href') ?? ''; }
+  get href() { return reflectedURL(this, 'href'); }
   set href(x) { this.setAttribute('href', x); }
   get download() { return this.getAttribute('download') ?? ''; }
   set download(x) { this.setAttribute('download', x); }
@@ -935,8 +938,10 @@ export class Element extends Node {
   set rel(x) { this.setAttribute('rel', x); }
   get referrerPolicy() { return this.getAttribute('referrerpolicy') ?? ''; }
   set referrerPolicy(x) { this.setAttribute('referrerpolicy', x); }
-  get src() { return this.getAttribute('src') ?? ''; }
+  get src() { return reflectedURL(this, 'src'); }
   set src(x) { this.setAttribute('src', x); }
+  get action() { return reflectedURL(this, 'action'); }
+  set action(x) { this.setAttribute('action', x); }
   get alt() { return this.getAttribute('alt') ?? ''; }
   set alt(x) { this.setAttribute('alt', x); }
 
@@ -2725,9 +2730,8 @@ export class Document extends Node {
   get title() { const t = this.querySelector('title'); return t ? t.textContent : (this.__title || ''); }
   set title(v) { const t = this.querySelector('title'); if (t) t.textContent = v; else this.__title = String(v); }
   get location() { return this.defaultView ? this.defaultView.location : null; }
-  get baseURI() { return (this.defaultView && this.defaultView.location && this.defaultView.location.href) || 'about:blank'; }
-  get URL() { return this.baseURI; }
-  get documentURI() { return this.baseURI; }
+  get URL() { return documentURL(this); }
+  get documentURI() { return documentURL(this); }
   get scrollingElement() { return this.documentElement; }
   get fullscreenElement() { return null; }
   get implementation() {
@@ -2861,3 +2865,5 @@ export function parseDocument(html) {
   doc.__load(soa);
   return doc;
 }
+
+installHyperlinkComponents(Element.prototype);
