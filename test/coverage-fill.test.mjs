@@ -2287,8 +2287,8 @@ test('label.control via for= and implicit nesting; element.labels', () => {
   // i2 labeled by ancestor l2 (implicit)
   assert.equal(i2.labels.length, 1);
   assert.equal(i2.labels[0], l2);
-  // hidden input is not labelable → undefined
-  assert.equal(i3.labels, undefined);
+  // Hidden HTML inputs expose null labels, as in Chrome.
+  assert.equal(i3.labels, null);
   // a non-labelable element → undefined
   assert.equal(document.createElement('div').labels, undefined);
   // a label whose control is something else returns null control for non-label

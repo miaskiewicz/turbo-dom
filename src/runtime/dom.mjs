@@ -250,7 +250,7 @@ function labelInteractive(node) {
   return name === 'img' && node.hasAttribute('usemap');
 }
 function activateLabel(label, target) {
-  const control = label.control;
+  const control = associatedLabelControl(label);
   if (!control || control.contains(target) || disabledState(control) === true) return;
   for (let node = target; node && node !== label; node = node.parentNode) if (labelInteractive(node)) return;
   control.focus();
@@ -698,6 +698,7 @@ export class Element extends Node {
     }
     super(ownerDocument, cssNativeElementKind);
     if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
+    registerLabelKind(this, localName, namespace);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -809,16 +810,12 @@ export class Element extends Node {
   get htmlFor() { return this.getAttribute('for') || ''; }
   set htmlFor(v) { this.setAttribute('for', v); }
   get control() {
-    if (this.localName !== 'label') return null;
-    const id = this.getAttribute('for');
-    if (id) return this.ownerDocument.getElementById(id);
-    return this.querySelector('button,input,select,textarea,meter,output,progress') || null;
+    return associatedLabelControl(this);
   }
   get labels() {
-    if (!isLabelable(this)) return undefined;
+    if (!isLabelable(this)) return labelKind(this) === 'input' ? null : undefined;
     const out = [];
-    if (this.id) collectExplicitLabels(this, out);
-    collectImplicitLabel(this, out);
+    collectAssociatedLabels(this, out);
     return out;
   }
   get className() { return this.getAttribute('class') || ''; }
@@ -1598,13 +1595,50 @@ function collectTextContent(kids) {
   return s;
 }
 const LABELABLE_RE = /^(button|input|meter|output|progress|select|textarea)$/;
-function isLabelable(el) {
-  return LABELABLE_RE.test(el.localName) && !(el.localName === 'input' && el.getAttribute('type') === 'hidden');
+const labelKinds = new WeakMap(), labelDocumentRoots = new WeakSet();
+let labelRoot, labelChildren, labelAttributeReader;
+function registerLabelKind(element, name, namespace) {
+  if (namespace === '' && (name === 'label' || LABELABLE_RE.test(name))) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
 }
-function collectExplicitLabels(el, out) {
-  for (const l of el.ownerDocument.getElementsByTagName('label')) {
-    if (l.getAttribute('for') === el.id) out.push(l);
+function labelKind(element) { return cssOriginApply(documentBaseMapGet, labelKinds, [element]); }
+function labelAttribute(element, name) { return cssOriginApply(labelAttributeReader, element, [name]); }
+function findLabelDescendant(root, predicate) {
+  for (const child of cssOriginApply(labelChildren, root, [])) {
+    if (cssNativeElementBrand(child) && predicate(child)) return child;
+    const found = findLabelDescendant(child, predicate);
+    if (found) return found;
   }
+  return null;
+}
+function isLabelable(el) {
+  const kind = labelKind(el);
+  return kind !== undefined && kind !== 'label'
+    && !(kind === 'input' && (labelAttribute(el, 'type') || '').toLowerCase() === 'hidden');
+}
+function associatedLabelControl(label) {
+  if (labelKind(label) !== 'label') return null;
+  const id = labelAttribute(label, 'for');
+  return id === null ? findLabelDescendant(label, isLabelable) : explicitLabelControl(label, id);
+}
+function associationRoot(element) {
+  const root = cssOriginApply(labelRoot, element, []);
+  return cssOriginApply(cssOriginHas, labelDocumentRoots, [root])
+    || cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [root]) ? root : null;
+}
+function explicitLabelControl(label, id) {
+  const root = associationRoot(label);
+  if (!root) return null;
+  // The first ID match blocks later matches even when it is not labelable.
+  const candidate = findLabelDescendant(root, node => labelAttribute(node, 'id') === id);
+  return candidate && isLabelable(candidate) ? candidate : null;
+}
+function collectAssociatedLabels(el, out) {
+  const root = associationRoot(el);
+  if (!root) return;
+  findLabelDescendant(root, label => {
+    if (labelKind(label) === 'label' && associatedLabelControl(label) === el) out.push(label);
+    return false;
+  });
 }
 function resetControl(el) {
   const tag = el.localName;
@@ -1637,13 +1671,7 @@ function selectValue(el) {
   if (s) return s.value;
   return list.length && !el.multiple ? list[0].value : '';
 }
-function collectImplicitLabel(el, out) {
-  let p = el.parentNode;
-  while (p) {
-    if (p.localName === 'label') { if (p.control === el && !out.includes(p)) out.push(p); break; }
-    p = p.parentNode;
-  }
-}
+
 function valueToTextNode(doc, value) {
   return value === '' || value == null ? null : doc.createTextNode(String(value));
 }
@@ -2590,6 +2618,7 @@ export class Document extends Node {
   }
   constructor() {
     super(null);
+    cssOriginApply(cssOriginAdd, labelDocumentRoots, [this]);
     this.ownerDocument = this;
     this.__buf = null;            // SoA buffer accessor
     this.__cache = cssNativeArray();            // idx -> handle (identity memoization / nodeAt)
@@ -2930,5 +2959,8 @@ installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootN
   node => cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]),
   node => cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]),
   doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
+labelRoot = Node.prototype.getRootNode;
+labelChildren = Node.prototype.__children;
+labelAttributeReader = Element.prototype.getAttribute;
 snapshotSetAttribute = Element.prototype.setAttribute;
 installHyperlinkComponents(Element.prototype);

@@ -1,0 +1,31 @@
+{
+  "base": "9a2da9ac68c51446264779deb7937cc20e231d9c",
+  "persona": "browser standards and hostile npm author",
+  "findings": [
+    "label.control selected nonlabelable and hidden explicit targets, hidden implicit controls, mishandled empty for, and searched owner document rather than same root",
+    "hidden input.labels incorrectly returned undefined, and explicit labels were not scoped to the same shadow tree",
+    "labels list ordering was explicit-before-implicit rather than tree order; detached element/fragment roots incorrectly provided explicit associations and labels lists while disconnected ShadowRoot associations remain valid"
+  ],
+  "chrome": "158.0.8127.88",
+  "officialStableMetadata": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json fetched 2026-12-01",
+  "causalRedLogs": [
+    "/private/tmp/label-association-red.log",
+    "/private/tmp/label-lifecycle-red.log",
+    "/private/tmp/label-topology-red.log"
+  ],
+  "greenLogs": [
+    "/private/tmp/label-final-focused.log",
+    "/private/tmp/label-topology-green.log",
+    "/private/tmp/npm-review2-final-full.log"
+  ],
+  "fullNpm": {
+    "passed": 1355,
+    "failed": 0,
+    "lineCoverage": 100,
+    "functionCoverage": 100,
+    "branchCoverage": 97.41
+  },
+  "scope": "npm runtime only; five fresh append-only Chrome controls total 33 rows, hostile name/type/query/attribute/root getter inverses and parsed lazy SoA/clone/adopt inverses; existing full label/URL/base/visibility/NodeFilter controls. No native compiler or performance claim.",
+  "complexity": "oxlint 1.87.0 configured JS cc <= 9 passed",
+  "limitations": "This is focused standards and hostile-input review plus the full existing npm suite, not a proof of universal browser parity. Captured traversal retains the existing runtime backing-storage contracts; arbitrary replacement of internal storage fields is outside the tested scope."
+}

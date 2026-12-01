@@ -1,0 +1,72 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "1238946cdb1d1c330c4828c52e25bcab0e8b821e329828025b2c368d0f5a6902",
+  "result": [
+    {
+      "name": "closed shadow",
+      "control": "x",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "id changed",
+      "control": null,
+      "labels": []
+    },
+    {
+      "name": "for changed",
+      "control": "y",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "hidden",
+      "control": null,
+      "labels": null
+    },
+    {
+      "name": "visible",
+      "control": "y",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "foreign duplicate ignored",
+      "control": "y",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "detached label",
+      "control": null,
+      "labels": []
+    },
+    {
+      "name": "reattached label",
+      "control": "y",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "implicit after move",
+      "control": "y",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "explicit empty",
+      "control": null,
+      "labels": []
+    },
+    {
+      "name": "detached root itself",
+      "control": null
+    }
+  ]
+}

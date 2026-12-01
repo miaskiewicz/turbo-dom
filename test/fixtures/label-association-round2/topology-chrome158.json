@@ -1,0 +1,30 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "2b17cb0efab0d806e070887b02c77d0a4d22b1a3bd8bbdcbc2566d5ec788330b",
+  "result": [
+    {
+      "kind": "element",
+      "control": "x",
+      "labels": []
+    },
+    {
+      "kind": "fragment",
+      "control": "x",
+      "labels": []
+    },
+    {
+      "kind": "shadow",
+      "control": "x",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "kind": "document",
+      "control": "x",
+      "labels": [
+        "l"
+      ]
+    }
+  ]
+}
