@@ -203,3 +203,32 @@ test('base bookkeeping bypasses overridden public DOM methods like fresh Chrome'
   const {document, window} = createEnvironment('', {url: 'https://example.com/start/list'});
   assert.deepEqual(Function('document', 'history', `return ${probe}`)(document, window.history), control.rows);
 });
+
+test('attached and detached Attr snapshots reject Symbols without mutating base state', () => {
+  const {document, window} = createEnvironment('<base href="assets/">', {url:'https://example.com/start/list'});
+  const base = document.querySelector('base'), attached = base.getAttributeNode('href');
+  window.history.replaceState(null, '', '/new/list');
+  assert.throws(() => { attached.value = Symbol('href'); }, TypeError);
+  assert.equal(base.getAttribute('href'), 'assets/');
+  assert.equal(attached.value, 'assets/');
+  assert.equal(document.baseURI, 'https://example.com/start/assets/');
+  base.removeAttribute('href');
+  base.href = 'replacement/';
+  window.history.replaceState(null, '', '/last/list');
+  assert.throws(() => { attached.value = Symbol('detached'); }, TypeError);
+  assert.equal(attached.value, 'assets/');
+  assert.equal(base.getAttribute('href'), 'replacement/');
+  assert.equal(document.baseURI, 'https://example.com/new/replacement/');
+  const sentinel = {};
+  for (const attr of [attached, base.attributes.getNamedItem('href')]) {
+    let conversions = 0;
+    assert.throws(() => { attr.value = {toString() { conversions++; throw sentinel; }}; }, error => error === sentinel);
+    assert.equal(conversions, 1);
+    assert.equal(base.getAttribute('href'), 'replacement/');
+    assert.equal(document.baseURI, 'https://example.com/new/replacement/');
+  }
+  let conversions = 0;
+  assert.throws(() => { attached.value = {[Symbol.toPrimitive]() { conversions++; return Symbol('converted'); }}; }, TypeError);
+  assert.equal(conversions, 1);
+  assert.equal(attached.value, 'assets/');
+});

@@ -676,7 +676,7 @@ function attributeSnapshot(owner, row, source) {
     configurable: true, enumerable: true,
     get() { return current; },
     set(value) {
-      const serialized = String(value);
+      const serialized = `${value}`;
       if (owner.__attrs.includes(source)) snapshotApply(snapshotSetAttribute, owner, [name, serialized]);
       current = serialized;
     },
