@@ -86,8 +86,8 @@ export function reflectedURL(element, attribute) {
   const raw = element.getAttribute(attribute);
   const doc = element.ownerDocument;
   if (attribute === 'action' && !raw) return documentURL(doc);
-  if (raw === null) return element.localName === 'base' ? documentURL(doc) : '';
-  const base = element.localName === 'base' ? documentURL(doc) : documentBaseURL(doc);
+  if (raw === null) return isBaseElement(element) ? documentURL(doc) : '';
+  const base = isBaseElement(element) ? documentURL(doc) : documentBaseURL(doc);
   const parsed = parseURL(raw, base);
   if (parsed) return parsed.href;
   if (attribute === 'action') return invalidAction(raw);
