@@ -1,5 +1,7 @@
 //! Immutable native assembly inputs belong to one prepared/matching token.
-use super::super::{fail, parse, Context, Limits, ResolveInput, Target, ValidatedMatching};
+use super::super::{
+    add, fail, parse, Context, Limits, ResolveInput, Target, Usage, ValidatedMatching,
+};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem::size_of;
@@ -8,6 +10,7 @@ thread_local! {
     pub(crate) static ASSEMBLED_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static PARENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(crate) static CLONED_CONTEXTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(crate) static COPIED_PATH_UNITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 #[derive(Deserialize)]
@@ -36,6 +39,42 @@ struct Request {
     target_id: u32,
     context: Context,
     limits: Limits,
+}
+struct ExpansionBudget {
+    context_units: Option<usize>,
+    paths: usize,
+    input: usize,
+    limits: Limits,
+}
+impl ExpansionBudget {
+    fn new(context: &Context, limits: Limits) -> Self {
+        let mut usage = Usage::default();
+        let context_units = usage
+            .context(context, None, limits)
+            .ok()
+            .map(|()| usage.input);
+        Self {
+            context_units,
+            paths: 0,
+            input: 0,
+            limits,
+        }
+    }
+    fn includes(&mut self, target: &Target) -> bool {
+        let Some(context_units) = self.context_units else {
+            return false;
+        };
+        add(&mut self.paths, target.path.len(), self.limits.path_nodes)
+            .and_then(|()| {
+                add(
+                    &mut self.input,
+                    target.inline.as_ref().map_or(0, Vec::len),
+                    self.limits.input_units,
+                )
+            })
+            .and_then(|()| add(&mut self.input, context_units, self.limits.input_units))
+            .is_ok()
+    }
 }
 fn validate_context(facts: &ValidatedMatching, document: u32) -> Result<(), String> {
     let context = facts
@@ -124,6 +163,8 @@ impl Graph {
         Ok(path)
     }
     fn target(&self, path: &[u32], index: usize, mut context: Context) -> Target {
+        #[cfg(test)]
+        COPIED_PATH_UNITS.with(|count| count.set(count.get() + path.len() - index));
         let node = &self.nodes[&path[index]];
         context.is_root = node.parent == self.document;
         Target {
@@ -142,6 +183,24 @@ impl Graph {
             container_ancestors: None,
         }
     }
+    fn targets(&self, path: &[u32], context: Context, limits: Limits) -> Vec<Target> {
+        let mut targets = Vec::with_capacity(path.len() - 1);
+        let mut budget = ExpansionBudget::new(&context, limits);
+        for index in (1..path.len() - 1).rev() {
+            #[cfg(test)]
+            CLONED_CONTEXTS.with(|count| count.set(count.get() + 1));
+            let target = self.target(path, index, context.clone());
+            let included = budget.includes(&target);
+            targets.push(target);
+            // Keep the failing target so the resolver still observes all
+            // earlier style/route errors before the original budget error.
+            if !included {
+                return targets;
+            }
+        }
+        targets.push(self.target(path, 0, context));
+        targets
+    }
     pub(super) fn assemble(&self, wire: &str) -> Result<ResolveInput, String> {
         let request: Request = parse(wire)?;
         if request.abi_version != 1 {
@@ -157,13 +216,7 @@ impl Graph {
         if path.len() - 1 > request.limits.targets {
             return Err(fail("ResourceLimit"));
         }
-        let mut targets = Vec::with_capacity(path.len() - 1);
-        for index in (1..path.len() - 1).rev() {
-            #[cfg(test)]
-            CLONED_CONTEXTS.with(|count| count.set(count.get() + 1));
-            targets.push(self.target(&path, index, request.context.clone()));
-        }
-        targets.push(self.target(&path, 0, request.context));
+        let targets = self.targets(&path, request.context, request.limits);
         #[cfg(test)]
         ASSEMBLED_TARGETS.with(|count| count.set(count.get() + targets.len()));
         Ok(ResolveInput {

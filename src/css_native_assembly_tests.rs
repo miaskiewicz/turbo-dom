@@ -561,6 +561,97 @@ fn final_assembly_target_moves_context_without_an_extra_clone() {
 include!("css_assembly_prefix_tests.rs");
 
 #[test]
+fn native_assembly_stops_expansion_at_first_budget_failure() {
+    use crate::css_resolve::retained::assembly::{CLONED_CONTEXTS, COPIED_PATH_UNITS};
+    let (mut owner, input, _, mut compact) = assembly_fixture();
+    let count = 1024_u32;
+    let graph = json!({"abiVersion":1,"documentId":1,"nodes":(2..count+2)
+        .map(|id|json!({"id":id,"parent":id-1,"inline":null})).collect::<Vec<_>>()});
+    let token = owner
+        .store_assembly_matching(
+            &matching(&input).to_string(),
+            &input["limits"].to_string(),
+            &graph.to_string(),
+        )
+        .unwrap()
+        .unwrap();
+    compact["targetId"] = json!(count + 1);
+    compact["limits"]["targets"] = json!(count);
+    for key in ["pathNodes", "inputUnits"] {
+        let mut bad = compact.clone();
+        bad["limits"][key] = json!(0);
+        CLONED_CONTEXTS.with(|count| count.set(0));
+        COPIED_PATH_UNITS.with(|count| count.set(0));
+        assert!(owner
+            .resolve_assembled(&bad.to_string(), &token)
+            .unwrap_err()
+            .contains("ResourceLimit"));
+        assert_eq!(CLONED_CONTEXTS.with(std::cell::Cell::get), 1, "{key}");
+        assert_eq!(COPIED_PATH_UNITS.with(std::cell::Cell::get), 2, "{key}");
+    }
+}
+
+#[test]
+fn native_assembly_cutoff_preserves_full_request_first_errors() {
+    let (mut owner, input, graph, compact) = assembly_fixture();
+    let token = owner
+        .store_assembly_matching(
+            &matching(&input).to_string(),
+            &input["limits"].to_string(),
+            &graph.to_string(),
+        )
+        .unwrap()
+        .unwrap();
+    let projection = assembly_projection().to_string();
+    let mut errors = std::collections::BTreeSet::new();
+    for (pointer, value) in [
+        ("/context/initialColor", json!("invalid(")),
+        ("/context/initialFontSize", json!("invalid(")),
+        ("/context/initialFontFamily", json!("👩‍🔬")),
+        ("/limits/computation/maxTotalUnits", json!(0)),
+        ("/limits/routingContexts", json!(0)),
+        ("/limits/inlineDeclarations", json!(0)),
+        ("/limits/inputUnits", json!(40)),
+        ("/limits/inputUnits", json!(usize::MAX)),
+    ] {
+        for path_nodes in [0, 1, 2, 4, 5, 9, usize::MAX] {
+            let mut short = compact.clone();
+            *short.pointer_mut(pointer).unwrap() = value.clone();
+            short["limits"]["pathNodes"] = json!(path_nodes);
+            let mut full = input.clone();
+            full["limits"] = short["limits"].clone();
+            for row in full["targets"].as_array_mut().unwrap() {
+                let root = row["context"]["isRoot"].clone();
+                row["context"] = short["context"].clone();
+                row["context"]["isRoot"] = root;
+            }
+            let full_wire =
+                json!({"abiVersion":1,"targets":full["targets"],"limits":full["limits"]})
+                    .to_string();
+            let expected = owner.resolve_batch(&full.to_string());
+            if let Err(error) = &expected {
+                errors.insert(error.clone());
+            }
+            assert_eq!(
+                owner.resolve_assembled(&short.to_string(), &token),
+                expected,
+                "{pointer}={value}, path={path_nodes}"
+            );
+            assert_eq!(
+                owner.resolve_assembled_style_state(&short.to_string(), &token, &projection),
+                owner.resolve_style_state(&full_wire, &token, &projection),
+                "state {pointer}={value}, path={path_nodes}"
+            );
+        }
+    }
+    assert!(errors.iter().any(|error| error.contains("ResourceLimit")));
+    assert!(
+        errors.iter().any(|error| !error.contains("ResourceLimit")),
+        "{errors:?}"
+    );
+}
+
+#[test]
 fn native_assembly_graph_validation_reads_each_parent_once() {
     use crate::css_resolve::retained::assembly::PARENT_READS;
     for forward in [false, true] {

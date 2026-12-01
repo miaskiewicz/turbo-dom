@@ -22,6 +22,12 @@ test('native assembly installs deep graphs and preserves failed replacement and 
   }
   assert.throws(() => foreign.prepared.resolveAssembledV1('bad',token),/StaleMatching/);
   assert.throws(() => f.prepared.resolveAssembledV1(JSON.stringify({...request,targetId:1025,limits:{...limits,targets:0}}),token),/ResourceLimit/);
+  for (const key of ['pathNodes','inputUnits']) {
+   const bad = JSON.stringify({...request,targetId:1025,limits:{...limits,targets:1024,[key]:0}});
+   assert.throws(() => f.prepared.resolveAssembledV1(bad,token),/ResourceLimit/);
+   assert.throws(() => f.prepared.resolveAssembledStyleStateV1(bad,token,'bad'),/ResourceLimit/);
+   assert.equal(f.prepared.resolveAssembledV1(wire,token),expected);
+  }
   const forward = {...graph,nodes:nodes.map((node,index)=>({...node,parent:index===1023?0:node.id+1}))};
   const next = store(forward);
   assert.notEqual(next,token);
