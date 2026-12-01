@@ -54,10 +54,7 @@ fn element_url(scope: &mut v8::PinScope, element: v8::Local<v8::Object>) -> Opti
     let _dom = DomScope::for_object(scope, element);
     let handle = handle_of(scope, element)?;
     let href = with_tree(|tree| tree.get_attribute(handle, "href").map(str::to_owned)).flatten()?;
-    let document_url = event_handlers::document_url();
-    let base = form_submission_base_href(scope, element)
-        .and_then(|base| url::Url::parse(&document_url).ok()?.join(&base).ok())
-        .or_else(|| url::Url::parse(&document_url).ok());
+    let base = url::Url::parse(&document_base::url()).ok();
     url::Url::options()
         .base_url(base.as_ref())
         .parse(&href)

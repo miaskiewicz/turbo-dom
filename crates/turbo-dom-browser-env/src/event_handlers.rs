@@ -120,6 +120,7 @@ pub(super) fn erase_for_document_open(nodes: &[Handle]) {
     });
 }
 pub(super) fn changed(scope: &mut v8::PinScope, node: Handle, name: &str) {
+    document_base::attribute_changed(node, name);
     if !name.starts_with("on") {
         return;
     }
@@ -433,13 +434,16 @@ pub(super) fn install(
     };
     DOM.with(|dom| {
         // invariant: natives run under the DomScope of an installed DOM
-        dom.borrow_mut().as_mut().unwrap().event_handlers = State {
+        let mut dom = dom.borrow_mut();
+        let state = dom.as_mut().unwrap();
+        state.event_handlers = State {
             policy,
             base: base.to_owned(),
             sources: HashMap::new(),
             compiled: std::collections::HashSet::new(),
             errors: HashMap::new(),
         };
+        state.document_base.seed(&state.tree, base);
     });
     let attrs = with_tree(|tree| {
         tree.query_selector_all("*")
@@ -496,11 +500,37 @@ pub(super) fn restore_adopted_sources(sources: Vec<AdoptedSource>) {
     });
 }
 impl State {
+    pub(super) fn base_url(&self) -> &str {
+        if self.base.is_empty() {
+            "about:blank"
+        } else {
+            &self.base
+        }
+    }
+
     pub(super) fn sweep_storage(&mut self, tree: &Tree) {
         self.sources.retain(|(node, _), _| tree.is_live(*node));
         self.compiled.retain(|(node, _)| tree.is_live(*node));
         self.errors.retain(|(node, _), _| tree.is_live(*node));
     }
+}
+
+pub(super) fn initialize_document_urls(url: &str, fallback: &str) {
+    DOM.with(|dom| {
+        if let Some(state) = dom.borrow_mut().as_mut() {
+            state.event_handlers.base = url.to_owned();
+            state.document_base.set_fallback(url, fallback);
+            state.document_base.seed(&state.tree, fallback);
+        }
+    });
+}
+
+pub(super) fn set_document_url(url: &str) {
+    DOM.with(|dom| {
+        if let Some(state) = dom.borrow_mut().as_mut() {
+            state.event_handlers.base = url.to_owned();
+        }
+    });
 }
 
 /// Host-installed document URL, never read through guest location accessors.

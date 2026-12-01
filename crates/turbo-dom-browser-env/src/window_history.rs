@@ -45,6 +45,17 @@ fn resolve_callback<'s>(
     }
 }
 
+fn commit(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _result: v8::ReturnValue) {
+    let url = args.get(0).to_rust_string_lossy(scope);
+    let _dom = DomScope::enter(
+        scope
+            .get_current_context()
+            .get_slot::<DomContextId>()
+            .map_or(DOM_ID.with(std::cell::Cell::get), |id| id.0),
+    );
+    event_handlers::set_document_url(&url);
+}
+
 fn schedule(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -58,6 +69,7 @@ fn schedule(
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__historyURL", resolve_callback);
+    bind_method(scope, global, "__historyCommit", commit);
     bind_method(
         scope,
         global,

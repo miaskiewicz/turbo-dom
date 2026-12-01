@@ -128,7 +128,7 @@ fn invoke<'s>(
         "baseURI" => {
             let _owner = DomScope::for_object(scope, receiver);
             handle_of(scope, receiver)?;
-            return key(scope, "about:blank").map(Into::into);
+            return key(scope, &document_base::url()).map(Into::into);
         }
         "contentType" | "view" | "url" | "encoding" => {
             return invoke_document_prop(scope, receiver, &operation);
@@ -221,7 +221,7 @@ fn invoke_document_prop<'s>(
         "encoding" => key(scope, "UTF-8").map(Into::into),
         "url" => record(scope, receiver)
             .and_then(|record| field(scope, record, "nativeUrl"))
-            .or_else(|| key(scope, "about:blank").map(Into::into)),
+            .or_else(|| key(scope, &event_handlers::document_url()).map(Into::into)),
         _ => {
             let active = DOM.with(|state| {
                 state

@@ -667,6 +667,7 @@ fn perform_move<'s>(
     .unwrap_or(0);
     range_live::inserting(scope, handle, index, 1);
     with_tree_mut(|tree| tree.insert_before(handle, moved_handle, reference));
+    document_base::moved(moved_handle);
     custom_elements::moved(scope, moved);
 }
 

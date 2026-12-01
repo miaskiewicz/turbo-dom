@@ -532,6 +532,9 @@ pub fn dump_missing() {
 #[path = "template_contents.rs"]
 mod template_contents;
 
+#[path = "document_base.rs"]
+mod document_base;
+
 struct DomState {
     tree: Tree,
     /// handle → JS node object, for identity (`el === el`).
@@ -550,6 +553,7 @@ struct DomState {
     control_clone: Option<v8::Weak<v8::Function>>,
     css_policy: css_policy::PolicyState,
     event_handlers: event_handlers::State,
+    document_base: document_base::State,
     popover: html_popover::State,
     pointer: pointer_events::State,
     activation: user_activation_gates::State,
@@ -998,6 +1002,7 @@ fn parse_html_tree_with<'s>(
     };
     let template = build_el_template(scope);
     let template = v8::Global::new(scope, template);
+    let document_base = document_base::State::initial(&tree);
     DOM.with(|dom| {
         *dom.borrow_mut() = Some(Box::new(DomState {
             serial: next_tree_serial(),
@@ -1015,6 +1020,7 @@ fn parse_html_tree_with<'s>(
             control_clone,
             css_policy: Default::default(),
             event_handlers: Default::default(),
+            document_base,
             popover: Default::default(),
             pointer: Default::default(),
             activation: Default::default(),
@@ -1790,6 +1796,8 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             }
             s.ownership_dirty = true;
             let result = f(&mut s.tree);
+            s.document_base
+                .refresh(&s.tree, s.event_handlers.base_url(), false);
             bump_mutation_epoch();
             result
         })
@@ -1842,8 +1850,9 @@ fn native_realm_dom_exception(
 }
 /// The binding's document-base URL resolver, `ts.resolveDocumentURL` (miaskiewicz/turbo-dom#71
 /// srcset candidates and `currentSrc`, #73 the reflected `src` / `href` getters): `url` (argument 1) parsed against the base URL of the document of `node`
-/// (argument 0) — its first connected `<base href>` resolved against the document URL, else
-/// the document URL — or `url` unchanged when it does not parse.
+/// (argument 0) — its frozen document base, or the document URL without an effective
+/// base. A base element's own href uses the current document URL. Unparseable URLs
+/// are returned unchanged.
 fn native_resolve_document_url(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -1853,15 +1862,23 @@ fn native_resolve_document_url(
         return;
     };
     let raw = args.get(1).to_rust_string_lossy(scope);
-    let base_href = form_submission_base_href(scope, node);
     let _dom = DomScope::for_object(scope, node);
-    let value = url::Url::parse(&event_handlers::document_url())
-        .ok()
-        .map(|document| {
-            base_href
-                .and_then(|base| document.join(&base).ok())
-                .unwrap_or(document)
+    let own_base = handle_of(scope, node)
+        .and_then(|handle| {
+            with_tree(|tree| {
+                tree.node_type_id(handle) == 1
+                    && tree.namespace_id(handle) == 0
+                    && tree.local_name(handle) == Some("base")
+            })
         })
+        .unwrap_or(false);
+    let base = if own_base {
+        document_base::fallback_url()
+    } else {
+        document_base::url()
+    };
+    let value = url::Url::parse(&base)
+        .ok()
         .and_then(|base| base.join(&raw).ok())
         .map_or(raw, |url| url.to_string());
     if let Some(value) = v8::String::new(scope, &value) {
@@ -2415,25 +2432,13 @@ fn set_css_switch(scope: &mut v8::PinScope, switch: &str, enabled: bool) {
     run_js(scope, &format!("__tsNs.{switch}({enabled})"));
 }
 
-/// First connected document base attribute, read without guest getters.
+/// Frozen URL of the first connected base, read without guest getters.
 pub fn form_submission_base_href(
     scope: &mut v8::PinScope,
     form: v8::Local<v8::Object>,
 ) -> Option<String> {
     let _dom = DomScope::for_object(scope, form);
-    with_tree(|tree| {
-        tree.query_selector_all("base[href]")
-            .iter()
-            .find_map(|&node| {
-                is_connected(tree, node)
-                    .then(|| {
-                        tree.get_attribute(node, "href")
-                            .map(|value| value.to_string())
-                    })
-                    .flatten()
-            })
-    })
-    .flatten()
+    document_base::frozen()
 }
 
 /// Construct a native form entry list after FormData's nullable argument conversion.
@@ -7358,8 +7363,12 @@ fn form_checked_native(
 
 // Chromium retains a canonical serialization even when a special URL is invalid.
 fn invalid_form_action(raw: &str) -> String {
+    let cleaned = raw
+        .trim_matches(|ch| ch <= '\u{20}')
+        .replace(['\t', '\n', '\r'], "");
+    let raw = cleaned.as_str();
     let Some((scheme, rest)) = raw.split_once("://") else {
-        return raw.to_owned();
+        return url::Url::parse(raw).map_or_else(|_| String::new(), |url| url.into());
     };
     if !matches!(
         scheme.to_ascii_lowercase().as_str(),
@@ -7370,6 +7379,7 @@ fn invalid_form_action(raw: &str) -> String {
     if rest.is_empty() {
         return format!("{}:", scheme.to_ascii_lowercase());
     }
+    let rest = rest.replace('\\', "/");
     let split = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, suffix) = rest.split_at(split);
     let mut result = format!("{}://", scheme.to_ascii_lowercase());
@@ -7396,11 +7406,22 @@ fn invalid_form_action(raw: &str) -> String {
             _ => result.push(ch.to_ascii_lowercase()),
         }
     }
-    if !suffix.starts_with('/') {
-        result.push('/');
-    }
-    result.push_str(suffix);
+    append_invalid_form_suffix(&mut result, scheme, suffix);
     result
+}
+
+fn append_invalid_form_suffix(result: &mut String, scheme: &str, suffix: &str) {
+    let normalized = url::Url::parse(&format!("{scheme}://placeholder.invalid{suffix}"))
+        .expect("a special URL with a fixed valid authority and a path/query/fragment suffix");
+    result.push_str(normalized.path());
+    if let Some(query) = normalized.query() {
+        result.push('?');
+        result.push_str(query);
+    }
+    if let Some(fragment) = normalized.fragment() {
+        result.push('#');
+        result.push_str(fragment);
+    }
 }
 fn labels_factory_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
     // invariant: engine-built name, far below V8's string length limit
@@ -7650,9 +7671,7 @@ fn form_controls_native(
             let value = if raw.is_empty() {
                 document_url
             } else {
-                let base = form_submission_base_href(scope, node)
-                    .and_then(|base| url::Url::parse(&document_url).ok()?.join(&base).ok())
-                    .or_else(|| url::Url::parse(&document_url).ok());
+                let base = url::Url::parse(&document_base::url()).ok();
                 base.and_then(|base| base.join(&raw).ok())
                     .map(|url| url.to_string())
                     .unwrap_or_else(|| invalid_form_action(&raw))
@@ -11031,6 +11050,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.scripts = script_state::initial(&tree);
         state.parser_scripts = parser_scripts;
         state.nonces = initial_nonces(&tree);
+        state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
         // against this tree's nodes under a reused id.
@@ -11062,6 +11082,7 @@ fn window_dom_state(
     parser_scripts: Vec<Handle>,
     el_template: v8::Global<v8::ObjectTemplate>,
 ) -> DomState {
+    let document_base = document_base::State::initial(&tree);
     DomState {
         serial: next_tree_serial(),
         scripts: script_state::initial(&tree),
@@ -11079,6 +11100,7 @@ fn window_dom_state(
         control_clone: None,
         css_policy: Default::default(),
         event_handlers: Default::default(),
+        document_base,
         popover: Default::default(),
         pointer: Default::default(),
         activation: Default::default(),
