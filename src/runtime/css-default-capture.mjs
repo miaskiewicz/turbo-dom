@@ -566,7 +566,7 @@ function focusedId(snapshot,focused,maximumDepth) {
   if(existing)return existing.id;
   return detachedFocus(focused,document,maximumDepth);
 }
-function selectorRow(record,documentId,snapshot){
+function selectorRow(record,documentId){
     const row={id:record.id,nodeType:{element:1,text:3,comment:8,document:9,doctype:10,shadow:11}[record.kind],parentId:record.parent,ownerDocumentId:documentId,childIds:[]};
     if(row.nodeType===undefined)unsupported('unknown native selector node kind');
     if(record.kind==='element'){
@@ -574,7 +574,7 @@ function selectorRow(record,documentId,snapshot){
       row.attributes=record.attrs.map(attr=>({name:attr.name,value:attr.value,prefix:attr.prefix}));
       row.assignedSlotId=record.assignedSlot;row.state=selectorState(record.element);
     } else if(record.kind==='text'||record.kind==='comment')row.text=data(record.element,'_data');
-    else if(record.kind==='shadow')row.hostId=snapshot.roots.find(root=>root.id===record.id).host;
+    else if(record.kind==='shadow')row.hostId=record.hostOf;
   return row;
 }
 function linkSelectorRows(rows,byId){
@@ -583,7 +583,7 @@ function linkSelectorRows(rows,byId){
 function selectorInput(snapshot,limits) {
   const byId=new NativeMap(),rows=[],documentId=snapshot.documentId;
   for(const record of snapshot.records){
-    const row=selectorRow(record,documentId,snapshot);
+    const row=selectorRow(record,documentId);
     rows.push(row);byId.set(row.id,row);
   }
   linkSelectorRows(rows,byId);
