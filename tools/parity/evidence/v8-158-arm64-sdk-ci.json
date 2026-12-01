@@ -1,0 +1,578 @@
+{
+  "schema": 1,
+  "repositoryCommit": "7a6b7b16e8ddd205fee18da285fe3514b284d148",
+  "runId": 46495582726,
+  "runUrl": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46495582726",
+  "scope": "ARM-only source SDK and fork/browser-env default, host, split and snapshot runtime gates; not latest combined-graph acceptance",
+  "historicalLocalDefaultPin": {
+    "recorded_at_utc": "2026-11-28 15:48:22 UTC",
+    "target": "aarch64-unknown-linux-gnu",
+    "runtime_version": "15.8.62.31-rusty",
+    "archive_sha256": "773d3cf48c615ca0ce48a1154cc245fb037993b6a85e335a92e2e11e15c55946",
+    "src_binding_sha256": "b8155c3f25a1d6ff3dc8f4625db5872f21240bd38552143db0072615d7a5a149",
+    "build_log_sha256": "ae9a253b1755f22355881174cbf3210fc834a378b24960a776076023f2952d3f",
+    "fork_nextest_log_sha256": "683af6fd16689b5e6d4b98afe85ca0634a04ece608b73ded8eaf54f56057d189"
+  },
+  "pairs": [
+    {
+      "variant": "default",
+      "pin": {
+        "recorded_at_utc": "2026-12-01T00:14:05Z",
+        "target": "aarch64-unknown-linux-gnu",
+        "runtime_version": "15.8.62.31-rusty",
+        "archive_sha256": "99138436b9165270589baaead371bd020486e0301354258b7ff3c8737231f572",
+        "src_binding_sha256": "578664df9b6ff434b4d7fddcaeebb2ab1a9aa5a6ff64da101814025480941632",
+        "ci_repository_commit": "7a6b7b16e8ddd205fee18da285fe3514b284d148",
+        "ci_run_id": 46495582726,
+        "ci_job_id": 142119496552,
+        "candidate_artifact_id": 15435765548,
+        "candidate_zip_sha256": "b2349b4c9f077c3505a854f122443c2e65bf9482e3f33adac4667c55349efa88"
+      },
+      "originalCandidate": {
+        "sourceCommit": "7a6b7b16e8ddd205fee18da285fe3514b284d148",
+        "target": "aarch64-unknown-linux-gnu",
+        "variant": "default",
+        "artifactId": 15435765548,
+        "artifactZipSha256": "b2349b4c9f077c3505a854f122443c2e65bf9482e3f33adac4667c55349efa88",
+        "candidateManifestSha256": "41b7ca19d0070f484524b3661403842dea43d8bc5cef54158136838a33f52c9d",
+        "filesSha256": {
+          "librusty_v8.a": "99138436b9165270589baaead371bd020486e0301354258b7ff3c8737231f572",
+          "src_binding.rs": "578664df9b6ff434b4d7fddcaeebb2ab1a9aa5a6ff64da101814025480941632",
+          "args.gn": "76aebf3aa913f29d179ad539af71494de49cffe878df6e607f5fdb47892a15b7",
+          "pins-158.json": "270d85bc06039748e435b33d52c340225442b7901656cfbbe90394b84c12f355",
+          "native-toolchain-158.json": "02765e86409eeee4c6e47c9f748719cb9d05ec99bd51fa3ae034fe356b5bef1e"
+        },
+        "sourceCoreIdentityMatches": true,
+        "sdkBuilt": true,
+        "runtimeAcceptanceEstablished": false,
+        "published": false
+      },
+      "job": {
+        "completedAt": "2026-12-01T00:14:05Z",
+        "conclusion": "success",
+        "databaseId": 142119496552,
+        "name": "PARTIAL ARM64 / v8 + browser-env (aarch64-unknown-linux-gnu, default)",
+        "startedAt": "2026-11-30T19:28:31Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-30T19:28:32Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Identify partial ARM64 diagnostic scope",
+            "number": 2,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Keep checked-out bytes exact (patch hashes are pinned)",
+            "number": 3,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:37Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 4,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:37Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 5,
+            "startedAt": "2026-11-30T19:28:37Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:43Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@master",
+            "number": 6,
+            "startedAt": "2026-11-30T19:28:37Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:44Z",
+            "conclusion": "success",
+            "name": "Generate pinned Chrome 158 Rust crate",
+            "number": 7,
+            "startedAt": "2026-11-30T19:28:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:24Z",
+            "conclusion": "success",
+            "name": "Install Linux Chrome 158 source-build prerequisites",
+            "number": 8,
+            "startedAt": "2026-11-30T19:28:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:24Z",
+            "conclusion": "skipped",
+            "name": "Download reviewed Linux x64 SDK candidate (manual validation only)",
+            "number": 9,
+            "startedAt": "2026-11-30T19:31:24Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:24Z",
+            "conclusion": "skipped",
+            "name": "Verify and restore reviewed candidate without relabeling provenance",
+            "number": 10,
+            "startedAt": "2026-11-30T19:31:24Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:40:46Z",
+            "conclusion": "success",
+            "name": "Build patched Chrome 158 native SDK",
+            "number": 11,
+            "startedAt": "2026-11-30T19:31:24Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:40:47Z",
+            "conclusion": "success",
+            "name": "Preserve fresh SDK candidate bytes and provenance",
+            "number": 12,
+            "startedAt": "2026-11-30T23:40:46Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:40:51Z",
+            "conclusion": "success",
+            "name": "Upload SDK candidate (runtime acceptance is separate)",
+            "number": 13,
+            "startedAt": "2026-11-30T23:40:47Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:40:51Z",
+            "conclusion": "skipped",
+            "name": "Preserve reviewed SDK validation provenance",
+            "number": 14,
+            "startedAt": "2026-11-30T23:40:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:40:52Z",
+            "conclusion": "success",
+            "name": "Preserve native ARM64 source-toolchain receipt",
+            "number": 15,
+            "startedAt": "2026-11-30T23:40:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:44:11Z",
+            "conclusion": "success",
+            "name": "Reject missing and mismatched SDK artifacts",
+            "number": 16,
+            "startedAt": "2026-11-30T23:40:52Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:44:11Z",
+            "conclusion": "success",
+            "name": "Run Swatinem/rust-cache@v2",
+            "number": 17,
+            "startedAt": "2026-11-30T23:44:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:44:12Z",
+            "conclusion": "success",
+            "name": "Run taiki-e/install-action@v2",
+            "number": 18,
+            "startedAt": "2026-11-30T23:44:11Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:45:14Z",
+            "conclusion": "success",
+            "name": "turbo-dom-v8 tests (fork regression tests + build.rs pin test)",
+            "number": 19,
+            "startedAt": "2026-11-30T23:44:12Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:45:17Z",
+            "conclusion": "success",
+            "name": "turbo-dom-v8 doctests",
+            "number": 20,
+            "startedAt": "2026-11-30T23:45:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:52:10Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (default features)",
+            "number": 21,
+            "startedAt": "2026-11-30T23:45:17Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:00:22Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (host-internals, test-support)",
+            "number": 22,
+            "startedAt": "2026-11-30T23:52:10Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:07:22Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (split install path, turbo-dom#249)",
+            "number": 23,
+            "startedAt": "2026-12-01T00:00:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:20Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (startup snapshot install path, turbo-dom#249)",
+            "number": 24,
+            "startedAt": "2026-12-01T00:07:22Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:47Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env clippy (crate is lint-exempt by design; deny new warnings)",
+            "number": 25,
+            "startedAt": "2026-12-01T00:13:20Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:59Z",
+            "conclusion": "success",
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "number": 48,
+            "startedAt": "2026-12-01T00:13:47Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:59Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 49,
+            "startedAt": "2026-12-01T00:13:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:59Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 50,
+            "startedAt": "2026-12-01T00:13:59Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:13:59Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 51,
+            "startedAt": "2026-12-01T00:13:59Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46495582726/job/142119496552"
+      },
+      "jobLogSha256": "ead3a759370b677f9ea0fe6fab4efe06ff43783164b4025bce12071fd0ef70e0"
+    },
+    {
+      "variant": "simdutf",
+      "pin": {
+        "recorded_at_utc": "2026-12-01T00:03:34Z",
+        "target": "aarch64-unknown-linux-gnu",
+        "runtime_version": "15.8.62.31-rusty",
+        "archive_sha256": "99138436b9165270589baaead371bd020486e0301354258b7ff3c8737231f572",
+        "src_binding_sha256": "578664df9b6ff434b4d7fddcaeebb2ab1a9aa5a6ff64da101814025480941632",
+        "ci_repository_commit": "7a6b7b16e8ddd205fee18da285fe3514b284d148",
+        "ci_run_id": 46495582726,
+        "ci_job_id": 142119495937,
+        "candidate_artifact_id": 15434922496,
+        "candidate_zip_sha256": "fc01314ea82367f38d6b5f23a3197c8e519eb72353530db3916e060579b4ebc7",
+        "feature": "simdutf"
+      },
+      "originalCandidate": {
+        "sourceCommit": "7a6b7b16e8ddd205fee18da285fe3514b284d148",
+        "target": "aarch64-unknown-linux-gnu",
+        "variant": "simdutf",
+        "artifactId": 15434922496,
+        "artifactZipSha256": "fc01314ea82367f38d6b5f23a3197c8e519eb72353530db3916e060579b4ebc7",
+        "candidateManifestSha256": "a1b5f463a1bbc6963f3e0f279581d6c61461682b928b35eb5e21e64f7653f3e8",
+        "filesSha256": {
+          "librusty_v8.a": "99138436b9165270589baaead371bd020486e0301354258b7ff3c8737231f572",
+          "src_binding.rs": "578664df9b6ff434b4d7fddcaeebb2ab1a9aa5a6ff64da101814025480941632",
+          "args.gn": "76aebf3aa913f29d179ad539af71494de49cffe878df6e607f5fdb47892a15b7",
+          "pins-158.json": "270d85bc06039748e435b33d52c340225442b7901656cfbbe90394b84c12f355",
+          "native-toolchain-158.json": "7cf5856f40a9c3edd5f18755d9ab57dc12ade9d0958af29eefe63a230defd621"
+        },
+        "sourceCoreIdentityMatches": true,
+        "sdkBuilt": true,
+        "runtimeAcceptanceEstablished": false,
+        "published": false
+      },
+      "job": {
+        "completedAt": "2026-12-01T00:03:34Z",
+        "conclusion": "success",
+        "databaseId": 142119495937,
+        "name": "PARTIAL ARM64 / v8 + browser-env (aarch64-unknown-linux-gnu, simdutf)",
+        "startedAt": "2026-11-30T19:28:32Z",
+        "status": "completed",
+        "steps": [
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Set up job",
+            "number": 1,
+            "startedAt": "2026-11-30T19:28:33Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Identify partial ARM64 diagnostic scope",
+            "number": 2,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:35Z",
+            "conclusion": "success",
+            "name": "Keep checked-out bytes exact (patch hashes are pinned)",
+            "number": 3,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:38Z",
+            "conclusion": "success",
+            "name": "Run actions/checkout@v4",
+            "number": 4,
+            "startedAt": "2026-11-30T19:28:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:38Z",
+            "conclusion": "success",
+            "name": "Run actions/setup-python@v5",
+            "number": 5,
+            "startedAt": "2026-11-30T19:28:38Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:44Z",
+            "conclusion": "success",
+            "name": "Run dtolnay/rust-toolchain@master",
+            "number": 6,
+            "startedAt": "2026-11-30T19:28:38Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:28:45Z",
+            "conclusion": "success",
+            "name": "Generate pinned Chrome 158 Rust crate",
+            "number": 7,
+            "startedAt": "2026-11-30T19:28:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:29Z",
+            "conclusion": "success",
+            "name": "Install Linux Chrome 158 source-build prerequisites",
+            "number": 8,
+            "startedAt": "2026-11-30T19:28:45Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:29Z",
+            "conclusion": "skipped",
+            "name": "Download reviewed Linux x64 SDK candidate (manual validation only)",
+            "number": 9,
+            "startedAt": "2026-11-30T19:31:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T19:31:29Z",
+            "conclusion": "skipped",
+            "name": "Verify and restore reviewed candidate without relabeling provenance",
+            "number": 10,
+            "startedAt": "2026-11-30T19:31:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:43Z",
+            "conclusion": "success",
+            "name": "Build patched Chrome 158 native SDK",
+            "number": 11,
+            "startedAt": "2026-11-30T19:31:29Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:44Z",
+            "conclusion": "success",
+            "name": "Preserve fresh SDK candidate bytes and provenance",
+            "number": 12,
+            "startedAt": "2026-11-30T23:34:43Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:48Z",
+            "conclusion": "success",
+            "name": "Upload SDK candidate (runtime acceptance is separate)",
+            "number": 13,
+            "startedAt": "2026-11-30T23:34:44Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:48Z",
+            "conclusion": "skipped",
+            "name": "Preserve reviewed SDK validation provenance",
+            "number": 14,
+            "startedAt": "2026-11-30T23:34:48Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:49Z",
+            "conclusion": "success",
+            "name": "Preserve native ARM64 source-toolchain receipt",
+            "number": 15,
+            "startedAt": "2026-11-30T23:34:48Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:49Z",
+            "conclusion": "skipped",
+            "name": "Reject missing and mismatched SDK artifacts",
+            "number": 16,
+            "startedAt": "2026-11-30T23:34:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:50Z",
+            "conclusion": "success",
+            "name": "Run Swatinem/rust-cache@v2",
+            "number": 17,
+            "startedAt": "2026-11-30T23:34:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:34:51Z",
+            "conclusion": "success",
+            "name": "Run taiki-e/install-action@v2",
+            "number": 18,
+            "startedAt": "2026-11-30T23:34:50Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:35:49Z",
+            "conclusion": "success",
+            "name": "turbo-dom-v8 tests (fork regression tests + build.rs pin test)",
+            "number": 19,
+            "startedAt": "2026-11-30T23:34:51Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:35:52Z",
+            "conclusion": "success",
+            "name": "turbo-dom-v8 doctests",
+            "number": 20,
+            "startedAt": "2026-11-30T23:35:49Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:42:35Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (default features)",
+            "number": 21,
+            "startedAt": "2026-11-30T23:35:52Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:50:31Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (host-internals, test-support)",
+            "number": 22,
+            "startedAt": "2026-11-30T23:42:35Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-11-30T23:57:23Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (split install path, turbo-dom#249)",
+            "number": 23,
+            "startedAt": "2026-11-30T23:50:31Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:14Z",
+            "conclusion": "success",
+            "name": "turbo-dom-browser-env tests (startup snapshot install path, turbo-dom#249)",
+            "number": 24,
+            "startedAt": "2026-11-30T23:57:23Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:14Z",
+            "conclusion": "skipped",
+            "name": "turbo-dom-browser-env clippy (crate is lint-exempt by design; deny new warnings)",
+            "number": 25,
+            "startedAt": "2026-12-01T00:03:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:27Z",
+            "conclusion": "success",
+            "name": "Post Run Swatinem/rust-cache@v2",
+            "number": 48,
+            "startedAt": "2026-12-01T00:03:14Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:27Z",
+            "conclusion": "success",
+            "name": "Post Run actions/setup-python@v5",
+            "number": 49,
+            "startedAt": "2026-12-01T00:03:27Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:27Z",
+            "conclusion": "success",
+            "name": "Post Run actions/checkout@v4",
+            "number": 50,
+            "startedAt": "2026-12-01T00:03:27Z",
+            "status": "completed"
+          },
+          {
+            "completedAt": "2026-12-01T00:03:27Z",
+            "conclusion": "success",
+            "name": "Complete job",
+            "number": 51,
+            "startedAt": "2026-12-01T00:03:27Z",
+            "status": "completed"
+          }
+        ],
+        "url": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46495582726/job/142119495937"
+      },
+      "jobLogSha256": "8a1e874c6876845de5d907fce61980e5922247dad5ac619bd63e39b22864f0dc"
+    }
+  ],
+  "published": false,
+  "releaseReady": false,
+  "currentGraphAcceptancePending": true
+}

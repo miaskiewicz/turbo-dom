@@ -191,3 +191,34 @@ checks copied bytes again, and records the repository commit and file hashes.
 Its manifest explicitly says runtime acceptance is not established and nothing
 has been published. Subsequent runtime jobs determine acceptance; downloading
 a candidate does not add a reviewed pin, a distribution URL or a release.
+
+## Accepted ARM64 CI SDK candidates
+
+[ARM-only run 46495582726](https://github.com/miaskiewicz/turbo-dom/actions/runs/46495582726)
+completed successfully on source `7a6b7b16e8ddd205fee18da285fe3514b284d148`.
+Both native source builds, missing/mismatched SDK rejection controls, fork tests,
+doctests, and browser-environment default, host-internals, split-install and
+startup-snapshot gates passed; the default job also passed Clippy. The SIMD job
+was `142119495937`; default was `142119496552`. This is actual ARM source/runtime
+proof, not acceptance of subsequent DOM feature changes.
+
+The active default and SIMD pins now reference their separate candidate artifacts
+`15435765548` and `15434922496`. Both produced archive SHA-256
+`99138436b9165270589baaead371bd020486e0301354258b7ff3c8737231f572`
+and binding SHA-256
+`578664df9b6ff434b4d7fddcaeebb2ab1a9aa5a6ff64da101814025480941632`.
+Their ZIPs and native-toolchain receipts remain distinct. The candidates expire
+on December 14, 2026; finite CI reuse fails closed after expiry. Exact job steps,
+original member hashes, ZIP/log hashes and the preceding local default SDK proof
+are preserved in
+[`v8-158-arm64-sdk-ci.json`](../../tools/parity/evidence/v8-158-arm64-sdk-ci.json).
+The original candidate manifests correctly record their build-time acceptance as
+false; completed runtime acceptance is established by the separate successful
+job records, without rewriting the candidate bytes.
+
+Together with the previously accepted macOS ARM64 local builds and Linux/Windows
+x64 CI variants, all eight supported SDK pairs now have native runtime evidence.
+The next combined-graph CI must still verify the current DOM sources and the
+actual extracted package using these reviewed artifacts. This SDK pin update
+changes neither the V8 source/patch/generated identity nor the blocked publisher,
+and does not establish a permanent SDK distribution route or publish a package.
