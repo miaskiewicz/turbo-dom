@@ -782,3 +782,41 @@ fn adversarial_lifecycle_captured_intrinsics_preserve_focus_and_range() {
     );
     reset();
 }
+
+#[test]
+fn document_open_erases_document_handler_slots_and_rearms_new_handler() {
+    let probe = include_str!("../tests/oracles/stream-document-handlers-round2/probe.js");
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/oracles/stream-document-handlers-round2/chrome158.json"
+    ))
+    .unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        expected["probeSha256"]
+    );
+    let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
+    let actual: serde_json::Value = serde_json::from_str(&run(&source)).unwrap();
+    assert_eq!(actual, expected["rows"]);
+}
+
+#[test]
+fn document_open_keeps_foreign_handlers_and_rearms_current_document() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+            const other=document.implementation.createHTMLDocument('');
+            let calls=0;
+            const foreign=()=>{calls+=100;};
+            other.onclick=foreign;
+            document.onclick=()=>{calls+=1000;};
+            document.open();
+            const cleared=document.onclick===null;
+            document.dispatchEvent(new Event('click'));
+            document.onclick=()=>{calls++;};
+            document.dispatchEvent(new Event('click'));
+            other.dispatchEvent(new Event('click'));
+            return [cleared,calls,other.onclick===foreign,typeof document.onclick];
+        })())"#),
+        r#"[true,101,true,"function"]"#
+    );
+}
