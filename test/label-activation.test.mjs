@@ -147,7 +147,7 @@ test('nonactivating hidden inputs and standalone summaries allow label forwardin
   const { createHash } = await import('node:crypto');
   const root = new URL('./fixtures/label-round4/', import.meta.url);
   const source = readFileSync(new URL('probe.js', root), 'utf8');
-  const expected = JSON.parse(readFileSync(new URL('chrome158.json', root), 'utf8'));
+  const expected = JSON.parse(readFileSync(new URL('chrome158-reviewed.json', root), 'utf8'));
   assert.equal(createHash('sha256').update(source).digest('hex'), expected.probeSha256);
   const { document, window } = createEnvironment();
   const actual = runInNewContext(source, { document, MouseEvent: window.MouseEvent });
