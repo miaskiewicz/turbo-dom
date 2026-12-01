@@ -26,3 +26,16 @@ test('base lifecycle identity does not consult the mutable internal namespace mi
   document.head.append(other);
   assert.equal(document.baseURI, 'https://example.com/shop/assets/');
 });
+
+test('supported batch and same-position base moves match Chrome 158', () => {
+  const root = new URL('./fixtures/base-moves-round4/', import.meta.url);
+  const source = readFileSync(new URL('probe.js', root), 'utf8');
+  const control = JSON.parse(readFileSync(new URL('chrome158.json', root), 'utf8'));
+  assert.equal(createHash('sha256').update(source).digest('hex'), control.probeSha256);
+  const { document, window } = createEnvironment(undefined, { url: 'https://example.com/shop/list' });
+  const actual = JSON.parse(JSON.stringify(runInNewContext(source, { document, history: window.history })));
+  // npm has no moveBefore implementation; retain those rows for the native consumer.
+  const supported = rows => rows.filter(row => !row.name.includes('moveBefore'));
+  assert.equal(supported(control.rows).length, 8);
+  assert.deepEqual(supported(actual), supported(control.rows));
+});
