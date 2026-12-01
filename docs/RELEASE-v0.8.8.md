@@ -12,6 +12,17 @@ JavaScript remains the default DOM and CSS backend. `cssBackend: 'rust'` is an
 explicit CSS opt-in; it does not select the standalone Rust browser environment.
 The Node port of the full Rust environment remains unavailable via `domBackend`.
 
+The npm runtime resolves anchor/area URL properties, image `src` and form
+`action` using the document/base URL (#590), exposes the standard `NodeFilter`
+constants through runtime/window and shared Jest/Vitest installation (#591), and
+activates label controls for clicks on noninteractive descendants (#592). Fresh
+Chrome 158 controls cover URL conversion ordering, interface descriptors and label
+activation boundaries. The combined fixes passed 1,321 npm tests, 32 Vitest tests
+and 3 Jest tests; runtime coverage was 100% lines/functions and 97.35% branches
+against unchanged floors. These are npm fixes; no native traversal implementation
+is implied. A separate frozen-relative-base/history lifecycle gap remains tracked
+in [#593](https://github.com/miaskiewicz/turbo-dom/issues/593).
+
 Accepted work reduces selector preparation, encoding, native parsing, projection
 and request assembly costs while retaining fresh validation and bounded caches.
 Optional request/result protocols and their supported combinations are documented

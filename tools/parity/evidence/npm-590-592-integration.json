@@ -1,0 +1,32 @@
+{
+  "issues": [
+    590,
+    591,
+    592
+  ],
+  "integrationCodeCommit": "5a0e6a2621573273ddf04baca73df4b1c806c84a",
+  "baseNativeCiCommit": "5444d3eb6cc4597fe0d141c9db87988a0d3b95fa",
+  "npm": {
+    "testsPassed": 1321,
+    "failed": 0,
+    "lineCoveragePercent": 100,
+    "functionCoveragePercent": 100,
+    "branchCoveragePercent": 97.35,
+    "branchFloorPercent": 97.3
+  },
+  "vitest": {
+    "filesPassed": 9,
+    "testsPassed": 32
+  },
+  "jest": {
+    "suitesPassed": 2,
+    "testsPassed": 3
+  },
+  "jsComplexityMax": 9,
+  "jsComplexityPassed": true,
+  "versionGuardPassed": true,
+  "nativeProductionChanged": false,
+  "nativeTraversalAdded": false,
+  "followupIssue": 593,
+  "published": false
+}

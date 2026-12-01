@@ -9,6 +9,16 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Resolve npm anchor/area URL properties, image `src` and form `action` against
+  the document/base URL, retaining authored attributes and preserving setter
+  conversion ordering (#590). The separate frozen-relative-base/history lifecycle
+  gap is tracked in [#593](https://github.com/miaskiewicz/turbo-dom/issues/593).
+- Expose the standard `NodeFilter` constants through the npm runtime, window and
+  shared Jest/Vitest installer, with Chrome-matched interface descriptors (#591).
+- Activate a label's control when clicking its noninteractive descendants, with
+  nearest activation-target selection, cancellation, disabled-control and
+  focus-reentry guards (#592).
+
 - Record a cross-release packed Vitest comparison: the frozen Rust CSS candidate
   was 13.38% slower and used 17.51% more child CPU than published v0.8.6 JS CSS
   (median across seven ABBA blocks; all 28 runs passed the same 29 tests).
@@ -66,8 +76,6 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
   Final default/AVIF/JXL CI passed their unchanged 100% floors (5,199 / 5,339 /
   5,225 covered lines), with actual version-only archive consumers and diagnostics
   disabled. See the [final receipt](tools/parity/evidence/region-582-final-validation.json).
-  operation still paints the prepared page then crops; the direct API below
-  performs bounded painting.
 - Add exact decoded-RGBA and prepared page/region snapshot comparisons, exclusion
   masks, explicit transparent-RGB handling, pixel metrics and PNG/JSON examples
   (#584). Unequal dimensions fail explicitly; no automatic alignment, scaling or
