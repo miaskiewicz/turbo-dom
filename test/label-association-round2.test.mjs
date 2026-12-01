@@ -5,13 +5,13 @@ import { createHash } from 'node:crypto';
 import { compileFunction, runInNewContext } from 'node:vm';
 import { createEnvironment } from '../src/runtime/index.mjs';
 
-for (const [probe, fixture] of [['probe.js', 'chrome158.json'], ['lifecycle-probe.js', 'lifecycle-chrome158.json'], ['order-probe.js', 'order-chrome158.json'], ['topology-probe.js', 'topology-chrome158.json'], ['disconnected-probe.js', 'disconnected-chrome158.json'], ['empty-id-probe.js', 'empty-id-chrome158.json'], ['intrinsics-probe.js', 'intrinsics-chrome158.json']]) test(`label association and activation match Chrome: ${probe}`, () => {
+for (const [probe, fixture] of [['probe.js', 'chrome158.json'], ['lifecycle-probe.js', 'lifecycle-chrome158.json'], ['order-probe.js', 'order-chrome158.json'], ['topology-probe.js', 'topology-chrome158.json'], ['disconnected-probe.js', 'disconnected-chrome158.json'], ['empty-id-probe.js', 'empty-id-chrome158.json'], ['intrinsics-probe.js', 'intrinsics-chrome158.json'], ['descriptor-probe.js', 'descriptor-chrome158.json']]) test(`label association and activation match Chrome: ${probe}`, () => {
   const root = new URL('./fixtures/label-association-round2/', import.meta.url);
   const source = readFileSync(new URL(probe, root), 'utf8');
   const control = JSON.parse(readFileSync(new URL(fixture, root), 'utf8'));
   assert.equal(createHash('sha256').update(source).digest('hex'), control.probeSha256);
   const { document, window } = createEnvironment('');
-  const actual = probe === 'intrinsics-probe.js' ? compileFunction(`return ${source}`, ['document'])(document)
+  const actual = (probe === 'intrinsics-probe.js' || probe === 'descriptor-probe.js') ? compileFunction(`return ${source}`, ['document'])(document)
     : runInNewContext(source, {document, MouseEvent:window.MouseEvent});
   assert.deepEqual(JSON.parse(JSON.stringify(actual)), control.result);
 });

@@ -57,5 +57,21 @@
       "branchCoverage": 97.41
     },
     "complexity": "Configured oxlint1.87.0 cc<=9 passed; no native source/build or performance acceptance."
+  },
+  "descriptorFollowup": {
+    "base": "99c9fc5f9284a86dfe7a729c9c26202fd189859c",
+    "finding": "Inherited Object.prototype.get/set getters were invoked while converting the new ordinary-prototype property descriptor during input.labels. Both throw in baseline and neither is called by Chrome158.",
+    "fix": "Use a null-prototype descriptor for defining each returned label-list entry.",
+    "oracle": "test/fixtures/label-association-round2/descriptor-chrome158.json",
+    "causalRed": "/private/tmp/label-descriptor-red.log",
+    "green": "/private/tmp/label-descriptor-green.log",
+    "fullNpmLog": "/private/tmp/npm-review2-descriptor-full.log",
+    "fullNpm": {
+      "passed": 1364,
+      "failed": 0,
+      "lineCoverage": 100,
+      "functionCoverage": 100,
+      "branchCoverage": 97.42
+    }
   }
 }

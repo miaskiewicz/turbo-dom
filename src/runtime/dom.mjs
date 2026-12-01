@@ -1661,7 +1661,7 @@ function collectAssociatedLabels(el, out) {
   for (let i = 0; i < state.records.length; i++) {
     const row = state.records[i];
     const matched = row.id === null ? row.control === el : !!state.id && state.firstId === el && row.id === state.id;
-    if (matched) cssOriginDefine(out, out.length, {value: row.label, writable: true, enumerable: true, configurable: true});
+    if (matched) cssOriginDefine(out, out.length, {__proto__: null, value: row.label, writable: true, enumerable: true, configurable: true});
   }
 }
 function recordLabelAssociation(node, state) {
