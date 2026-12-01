@@ -2,11 +2,12 @@
 // document uses the URL frozen at the base element's lifecycle boundary.
 const URLParser = globalThis.URL;
 const apply = Reflect.apply;
-let baseChildren, baseRoot, baseAttribute;
-export function installDocumentBaseIntrinsics(children, root, attribute) {
+let baseChildren, baseRoot, baseAttribute, isBaseElement;
+export function installDocumentBaseIntrinsics(children, root, attribute, isBase) {
   baseChildren = children;
   baseRoot = root;
   baseAttribute = attribute;
+  isBaseElement = isBase;
 }
 function readBaseAttribute(node) { return apply(baseAttribute, node, ['href']); }
 
@@ -21,7 +22,7 @@ function parseURL(value, base) {
 const documentBases = new WeakMap();
 
 function baseInTree(node, hrefOnly) {
-  if (node.localName === 'base' && node.__ns === '' && (!hrefOnly || readBaseAttribute(node) !== null)) return node;
+  if (isBaseElement(node) && (!hrefOnly || readBaseAttribute(node) !== null)) return node;
   return firstBase(node, hrefOnly);
 }
 
@@ -72,7 +73,7 @@ function baseChanged(nodes) {
 }
 
 export function documentBaseAttributeChanged(target, name) {
-  if (target.localName !== 'base' || target.__ns !== '') return;
+  if (!isBaseElement(target)) return;
   if (name !== 'href' && name !== 'target') return;
   if (apply(baseRoot, target, []) === target.ownerDocument) refreshDocumentBase(target.ownerDocument);
 }

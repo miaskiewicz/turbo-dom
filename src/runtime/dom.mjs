@@ -284,7 +284,7 @@ function clearDisconnectedFocus(doc) {
 
 // Original-storage certificates are lexical and read-only to CSS consumers.
 // Public internal fields remain compatible; foreign replacement is refused.
-const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet();
+const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet(), documentBaseElements = new WeakSet();
 const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssNativeElementKind = {};
 const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
@@ -695,6 +695,7 @@ export class Element extends Node {
       if (custom !== null) return custom;
     }
     super(ownerDocument, cssNativeElementKind);
+    if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -2908,6 +2909,14 @@ export function parseDocument(html) {
   return doc;
 }
 
-installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, Element.prototype.getAttribute);
+// The lifecycle is engine work: author-shadowed element names must not run here.
+function documentBaseHref() {
+  const at = this.__attrs;
+  if (at !== undefined) { for (let i = 0; i < at.length; i++) if (at[i].name === 'href') return at[i].value; return null; }
+  const doc = this.ownerDocument, buf = doc && doc.__buf;
+  return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, 'href') : null;
+}
+installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, documentBaseHref,
+  node => cssOriginApply(cssOriginHas, documentBaseElements, [node]));
 snapshotSetAttribute = Element.prototype.setAttribute;
 installHyperlinkComponents(Element.prototype);
