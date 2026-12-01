@@ -820,3 +820,50 @@ fn document_open_keeps_foreign_handlers_and_rearms_current_document() {
         r#"[true,101,true,"function"]"#
     );
 }
+
+#[test]
+fn document_open_handler_cleanup_does_not_expose_inherited_handlers() {
+    let probe = include_str!("../tests/oracles/stream-document-handlers-round2/probe-extra.js");
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/oracles/stream-document-handlers-round2/chrome158-hostile.json"
+    ))
+    .unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        expected["probeSha256"]
+    );
+    let source = format!("JSON.stringify({})", probe.trim().trim_end_matches(';'));
+    let actual: serde_json::Value = serde_json::from_str(&run(&source)).unwrap();
+    assert_eq!(actual, expected["rows"]);
+}
+
+#[test]
+fn document_open_handler_cleanup_uses_captured_null_descriptor() {
+    assert_eq!(
+        run(r#"JSON.stringify((()=>{
+            const d=document.implementation.createHTMLDocument('');
+            const event=new Event('readystatechange');
+            let calls=0,descriptorCalls=0,defineCalls=0;
+            d.onreadystatechange=()=>{calls+=100;};
+            const define=Object.defineProperty;
+            define(Object.prototype,'get',{__proto__:null,configurable:true,get(){descriptorCalls++;throw Error('inherited get');}});
+            define(Object.prototype,'set',{__proto__:null,configurable:true,get(){descriptorCalls++;throw Error('inherited set');}});
+            Object.defineProperty=()=>{defineCalls++;throw Error('authored defineProperty');};
+            let cleared=false,rearmed=false,error=null;
+            try {
+                d.open();cleared=d.onreadystatechange===null;
+                d.onreadystatechange=()=>{calls++;};
+                rearmed=typeof d.onreadystatechange==='function';
+                d.dispatchEvent(event);
+            } catch(e) {error=e.message;}
+            finally {Object.defineProperty=define;delete Object.prototype.get;delete Object.prototype.set;}
+            // Explicit authored operations keep observing page replacements.
+            Object.defineProperty=()=>{defineCalls++;throw Error('authored defineProperty');};
+            let inverse=false;try{Object.defineProperty({},'x',{});}catch{inverse=true;}
+            finally{Object.defineProperty=define;}
+            return [cleared,rearmed,calls,descriptorCalls,defineCalls,error,inverse];
+        })())"#),
+        r#"[true,true,1,0,1,null,true]"#
+    );
+}

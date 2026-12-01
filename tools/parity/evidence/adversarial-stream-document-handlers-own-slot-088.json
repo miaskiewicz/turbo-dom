@@ -1,0 +1,58 @@
+{
+  "reviewedBase": "d681863c3a64926aa4fd758ac7b3d3503d23ad18",
+  "rootIntegratedBase": "b48fc (root integration of d681863c)",
+  "finding": "Deleting the own private Document handlers map exposes Object.prototype.handlers getter/setter during subsequent IDL reads and rearming.",
+  "nativeCausalRed": {
+    "actual": [
+      false,
+      0,
+      "loading",
+      1,
+      "inherited handlers read"
+    ],
+    "expected": [
+      true,
+      2,
+      "complete",
+      0,
+      null
+    ],
+    "passed": 0,
+    "failed": 1
+  },
+  "chromeControl": "crates/turbo-dom-browser-env/tests/oracles/stream-document-handlers-round2/chrome158-hostile.json",
+  "originalControlPreserved": "crates/turbo-dom-browser-env/tests/oracles/stream-document-handlers-round2/chrome158.json",
+  "fix": "Use install-time captured Object.defineProperty and null-prototype descriptor to install an own writable undefined handlers slot, retiring the map without inherited access.",
+  "gates": {
+    "streamNormal": 38,
+    "streamSnapshot": 38,
+    "failed": 0,
+    "includesForeignDocumentInverse": true,
+    "includesInheritedDescriptorGetters": true,
+    "includesReplacedDefinePropertyAndAuthoredCallInverse": true
+  },
+  "sdkBuilt": false,
+  "logs": {
+    "hostile-red": {
+      "path": ".evidence/review2-lifecycle/dom-review2-lifecycle-hostile-red.log",
+      "sha256": "5f601493de0a835ddb2282ad1fec766c152a8a594e1e2a489ff1e7c7403685f0"
+    },
+    "hostile-green": {
+      "path": ".evidence/review2-lifecycle/dom-review2-lifecycle-hostile-green.log",
+      "sha256": "0b099f488201a6e717f351ad8220625f8bc5a0fd874732dde697ca564594b05a"
+    },
+    "hostile-snapshot": {
+      "path": ".evidence/review2-lifecycle/dom-review2-lifecycle-hostile-snapshot.log",
+      "sha256": "329f70595749bdfeb9d214c95e6f826821eff256705e6101cf4c06c88278463b"
+    },
+    "hostile-final-green": {
+      "path": ".evidence/review2-lifecycle/dom-review2-lifecycle-hostile-final-green.log",
+      "sha256": "b7723d9b7679bcc894dbc217181f3e0b98a98b31d6682a2d2e3a9481feb291a6"
+    },
+    "hostile-final-snapshot": {
+      "path": ".evidence/review2-lifecycle/dom-review2-lifecycle-hostile-final-snapshot.log",
+      "sha256": "435298d5589fd57b9fc04d8a5d36b06de3250dc93aec6f12ce5da384ab236476"
+    }
+  },
+  "limitations": "Selected native stream controls; combined-source full workspace and coverage gates remain root-owned."
+}
