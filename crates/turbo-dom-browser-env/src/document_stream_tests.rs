@@ -741,3 +741,44 @@ fn stream_close_events_do_not_read_inherited_event_options() {
     assert_eq!(actual, expected["rows"]);
     reset();
 }
+
+#[test]
+fn adversarial_lifecycle_captured_intrinsics_preserve_focus_and_range() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(
+        scope,
+        "<!doctype html><body><input id=a><input id=b><p id=p>one</p></body>",
+    );
+    let source = v8::String::new(scope, r#"(() => {
+      const a=document.getElementById('a'),b=document.getElementById('b'),p=document.getElementById('p');
+      const r=document.createRange();r.selectNodeContents(p);
+      let focus=0,blur=0; a.addEventListener('focus',()=>focus++);a.addEventListener('blur',()=>blur++);
+      const define=Object.defineProperty, apply=Reflect.apply, weak=WeakMap.prototype.get, originalFocus=FocusEvent;
+      let calls=0; const poison=()=>{calls++;throw Error('uncaptured intrinsic');};
+      try {
+        Object.defineProperty=poison;Reflect.apply=poison;WeakMap.prototype.get=poison;globalThis.FocusEvent=poison;
+        a.focus();b.focus();p.appendChild(document.createTextNode('two'));
+        if(document.activeElement!==b||r.endOffset!==1||focus!==1||blur!==1||calls!==0)throw Error('native lifecycle changed');
+      } finally {Object.defineProperty=define;Reflect.apply=apply;WeakMap.prototype.get=weak;globalThis.FocusEvent=originalFocus;}
+      // Explicit authored invocation continues to observe authored constructor replacement.
+      let inverse=false;globalThis.FocusEvent=poison;
+      try{FocusEvent('focus');}catch{inverse=true;}finally{globalThis.FocusEvent=originalFocus;}
+      return JSON.stringify([focus,blur,r.endOffset,calls,inverse]);
+    })()"#).unwrap();
+    v8::tc_scope!(let scope, scope);
+    let result = v8::Script::compile(scope, source, None).unwrap().run(scope);
+    assert!(
+        result.is_some(),
+        "{}",
+        crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+    );
+    assert_eq!(
+        result.unwrap().to_rust_string_lossy(scope),
+        "[1,1,1,1,true]"
+    );
+    reset();
+}
