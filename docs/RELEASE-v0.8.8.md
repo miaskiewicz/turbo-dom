@@ -87,6 +87,14 @@ retains same-package comparisons and their workload and timing qualifications.
 
 ## Layout, capture and visual comparison
 
+Retained incremental repaint (#585) now builds on frozen prepared scenes. The
+renderer compares every old/new paint input, repaints dependency-safe local
+regions, and returns bounded replacement tiles. Missing mutation hints cannot
+suppress damage. Stale/foreign identities, cancellation, errors and fallback-only
+refusals preserve the previous frame. Topology/resource changes and wider effects
+conservatively use full native repaint. This is not incremental style/layout or a
+new whole-consumer speed claim. See the [API contract](../crates/turbo-dom-raster/RETAINED-REPAINT.md).
+
 - Resolve inherited percentage font sizes consistently in raster metadata and
   shadow layers; move decoded image storage into owned scenes without an extra
   RGBA clone. Mechanism-level allocation/work controls are separate from
@@ -147,7 +155,8 @@ uploads. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 
-Retained-page incremental repaint (#585) remains deferred to v0.9.0.
+Retained-page repaint (#585) is included in v0.8.8 with conservative full fallbacks;
+incremental style/layout and wider incremental effect groups are not implemented.
 The APIs above do not establish independent component layout or universal browser
 pixels. Scoped native and codec receipts are recorded, including all three unchanged
 100% raster floors. Full release/platform CI and publication gates still apply.

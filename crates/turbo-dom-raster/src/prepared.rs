@@ -27,7 +27,7 @@ pub struct PreparedScreenshot {
     shadow_layers: crate::shadow_layers::ShadowLayers,
 }
 
-fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
+pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
     // The straight-alpha return buffer overlaps the retained premultiplied
     // destination. Admit and report that copy before allocating it.
     let returned =

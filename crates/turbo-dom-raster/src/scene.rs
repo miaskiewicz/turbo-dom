@@ -350,7 +350,7 @@ impl PreparedPaintScene {
         Ok(SceneSelection::new(&self.snapshot, source.clone()))
     }
 
-    fn validate(&self, source: &SceneSource) -> Result<(), SceneSourceError> {
+    pub(crate) fn validate(&self, source: &SceneSource) -> Result<(), SceneSourceError> {
         if !Rc::ptr_eq(&self.identity, &source.owner) {
             return Err(SceneSourceError::ForeignScene);
         }

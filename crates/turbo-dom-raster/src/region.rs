@@ -51,6 +51,10 @@ impl DecodedScreenshot {
         &self.rgba
     }
 
+    pub(crate) fn rgba_mut(&mut self) -> &mut [u8] {
+        &mut self.rgba
+    }
+
     /// Encode these straight-alpha pixels. Empty images cannot be PNG encoded.
     pub fn png(&self) -> Result<Vec<u8>, String> {
         use image::ImageEncoder;

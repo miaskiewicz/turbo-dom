@@ -9,6 +9,10 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Add a retained-page repaint API (#585): opaque owner/revision tokens, complete
+  immutable paint comparison, bounded replacement tiles, exact no-op reuse,
+  transactional cancellation/refusal and typed full fallbacks. Preparation still
+  performs full style/layout; broader effects use full native repaint.
 - Invalidate legacy JavaScript computed-style caches on dirty form-state changes
   using existing private CSS checkpoints; unchanged reads retain cache hits. This
   corrects fresh calls and does not make retained declarations live or add `:focus`

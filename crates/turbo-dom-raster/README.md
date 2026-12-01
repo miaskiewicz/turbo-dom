@@ -23,6 +23,13 @@ turbo-dom-raster = "0.8"                                        # MSRV 1.89
 turbo-dom-raster = { version = "0.8", features = ["avif", "jxl"] }
 ```
 
+## Retained updates
+
+[`RetainedRenderer`](RETAINED-REPAINT.md) keeps page pixels across immutable scene
+updates, returns nonoverlapping replacement tiles for proven local paint changes,
+and falls back atomically for wider or unknown effects. Full context style/layout
+still happens when preparing each scene. It does not claim incremental layout.
+
 ## Features
 
 | feature | default | what it does |

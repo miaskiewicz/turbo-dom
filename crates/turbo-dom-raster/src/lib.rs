@@ -33,6 +33,13 @@ mod form_native_chrome_tests;
 mod glyph;
 mod glyph_raster;
 mod image_paint;
+mod retained;
+mod retained_damage;
+pub use retained::{
+    CancellationToken, CanvasDescriptor, FallbackPolicy, FrameDelta, FullRepaintReason, PaintMode,
+    PreparedScene, RenderError, RenderWorkStats, RetainedRenderConfig, RetainedRenderer, RgbaTile,
+    SceneOwner, SceneRevision, UpdateOutcome, UpdateRequest,
+};
 mod jxl;
 mod masks;
 mod paint_canvas;

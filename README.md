@@ -245,6 +245,10 @@ snapshot diffs, plus owned full-context component/composed-source paint scenes.
 implicit scaling or alignment. `PreparedPaintScene` can suppress unrelated own
 paint while retaining captured layout context. Trusted composed input is required
 for closed shadow content. These are Rust APIs, not an npm raster surface.
+`RetainedRenderer` also keeps pixels across prepared scene updates and emits
+replacement tiles for proven local paint changes (#585). Wider changes use atomic
+full fallback; scene preparation still does full style/layout. See the
+[retained repaint contract](crates/turbo-dom-raster/RETAINED-REPAINT.md).
 See [the scene contract](crates/turbo-dom-raster/COMPONENT-SCENES.md),
 [examples](crates/turbo-dom-raster/examples), and
 [validation scope](tools/parity/evidence/raster-capture-scenes-088.md).
