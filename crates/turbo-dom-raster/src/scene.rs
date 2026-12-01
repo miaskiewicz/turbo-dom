@@ -177,18 +177,7 @@ impl PreparedPaintScene {
         images: PaintImages,
         work: Option<&Cell<SceneWorkStats>>,
     ) -> Result<Self, String> {
-        if let Some(work) = work {
-            let mut counts = work.get();
-            counts.full_context_capture_calls += 1;
-            work.set(counts);
-        }
-        let snapshot = turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_paint(
-            styled,
-            identities,
-            inputs,
-            &mut turbo_dom_layout::Diagnostics::default(),
-        )
-        .map_err(|error| error.to_string())?;
+        let snapshot = Self::capture_snapshot(styled, identities, inputs, work)?;
         Self::new(
             snapshot,
             PaintSceneResources {
@@ -196,6 +185,26 @@ impl PreparedPaintScene {
                 shadow_layers: HashMap::new(),
             },
         )
+    }
+
+    fn capture_snapshot(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<LayoutSnapshot, String> {
+        if let Some(work) = work {
+            let mut counts = work.get();
+            counts.full_context_capture_calls += 1;
+            work.set(counts);
+        }
+        turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_paint(
+            styled,
+            identities,
+            inputs,
+            &mut turbo_dom_layout::Diagnostics::default(),
+        )
+        .map_err(|error| error.to_string())
     }
 
     /// Trusted embedder boundary: the caller supplies the already composed,
@@ -264,6 +273,8 @@ impl PreparedPaintScene {
         crate::capture_resources::add_metadata(&mut decoded, options.image_metadata);
         crate::image_paint::add_data_uri_images(&mut decoded, css, html);
         let tree = crate::parse_document(html, css, viewport, &mut decoded, options);
+        #[cfg(test)]
+        tests::observe_image_storage(&decoded);
         turbo_dom_layout::set_media_viewport_height(viewport.height as f32);
         let html_options = turbo_dom_layout::HtmlOptions {
             linked_css: css,
@@ -275,7 +286,7 @@ impl PreparedPaintScene {
         crate::apply_idl_states(&mut styled, options.idl_states);
         let mut identities = Vec::new();
         capture_identities(&styled, &mut Vec::new(), &mut identities);
-        options
+        let snapshot = options
             .with_fonts(|fonts| {
                 let _root_font = turbo_dom_layout::style::root_font_scope(
                     turbo_dom_layout::style::document_root_font_px(&styled),
@@ -291,10 +302,19 @@ impl PreparedPaintScene {
                     fonts,
                     images: &images,
                 };
-                // from_styled owns pixel copies; the resolver borrow ends with layout.
-                Self::capture_styled(&styled, &identities, &inputs, decoded.clone(), work)
+                Self::capture_snapshot(&styled, &identities, &inputs, work)
             })
-            .map_err(SceneSourceError::Capture)
+            .map_err(SceneSourceError::Capture)?;
+        // Layout borrows pixels for intrinsic sizing only. Transfer their owned
+        // storage once the resolver borrow ends instead of duplicating every asset.
+        Self::new(
+            snapshot,
+            PaintSceneResources {
+                images: decoded,
+                shadow_layers: HashMap::new(),
+            },
+        )
+        .map_err(SceneSourceError::Capture)
     }
 
     /// Resolve an exact captured forest path (root, then child indices including
@@ -502,5 +522,96 @@ fn capture_identities(
             capture_identities(&element.children, path, out);
         }
         path.pop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct DecodedStorage {
+        name: String,
+        pointer: usize,
+        bytes: usize,
+    }
+    thread_local! {
+        static IMAGE_STORAGE: std::cell::RefCell<Option<Vec<DecodedStorage>>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    pub(super) fn observe_image_storage(images: &PaintImages) {
+        IMAGE_STORAGE.with(|slot| {
+            if let Some(storage) = slot.borrow_mut().as_mut() {
+                storage.extend(images.iter().map(|(name, image)| DecodedStorage {
+                    name: name.clone(),
+                    pointer: image.rgba.as_ptr() as usize,
+                    bytes: image.rgba.len(),
+                }));
+            }
+        });
+    }
+
+    #[test]
+    fn html_capture_transfers_decoded_pixel_storage_without_copying() {
+        IMAGE_STORAGE.with(|slot| *slot.borrow_mut() = Some(Vec::new()));
+        let rgba = [255, 0, 0, 255].repeat(73 * 59);
+        let png = crate::DecodedScreenshot::new(73, 59, rgba.clone())
+            .unwrap()
+            .png()
+            .unwrap();
+        let images = crate::ImageAssets::from([("pixel".into(), png)]);
+        let page = crate::Viewport {
+            width: 80,
+            height: 65,
+        };
+        let masks = [crate::ScreenshotMask::new(crate::ScreenshotRect {
+            x: 0.0,
+            y: 0.0,
+            width: 1.0,
+            height: 1.0,
+        })];
+        let options = crate::ScreenshotOptions {
+            masks: &masks,
+            ..Default::default()
+        };
+        assert!(matches!(
+            PreparedPaintScene::from_html_with_work("", "", page, &images, &options),
+            Err(SceneSourceError::UnsupportedCaptureOption("masks"))
+        ));
+        IMAGE_STORAGE.with(|slot| assert!(slot.borrow().as_ref().unwrap().is_empty()));
+        let scene = PreparedPaintScene::from_html_with_work(
+            "<body style='margin:0'><img src='pixel' style='display:block'></body>",
+            "",
+            page,
+            &images,
+            &crate::ScreenshotOptions::default(),
+        )
+        .unwrap();
+        let storage = IMAGE_STORAGE.with(|slot| slot.borrow_mut().take().unwrap());
+        assert_eq!(storage.len(), 1);
+        assert_eq!(storage[0].bytes, 17_228);
+        assert_eq!(scene.work.full_context_capture_calls, 1);
+        assert_eq!(scene.output.resources.images["pixel"].rgba, rgba);
+        drop(images);
+        let source = scene.output.source_at_path(&[0, 1, 0]).unwrap();
+        let selected = scene.output.select(&source).unwrap();
+        let painted = scene.output.component_rgba(&selected, page, 1.0).unwrap();
+        assert_eq!((painted.width(), painted.height()), (80, 65));
+        for (index, pixel) in painted.rgba().as_chunks::<4>().0.iter().enumerate() {
+            let expected = if index % 80 < 73 && index / 80 < 59 {
+                [255, 0, 0, 255]
+            } else {
+                [0, 0, 0, 0]
+            };
+            assert_eq!(*pixel, expected);
+        }
+        for storage in storage {
+            assert_eq!(
+                storage.pointer,
+                scene.output.resources.images[&storage.name].rgba.as_ptr() as usize,
+                "fresh HTML scene duplicated {} decoded image bytes",
+                storage.bytes
+            );
+        }
     }
 }
