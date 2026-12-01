@@ -7,5 +7,6 @@
   "scripts/window-getters-stable-chrome-control.mjs": "eac5d3a00921659c3eb53afd7f8acf15779845c235656eeda7f284fe19a708dc",
   "crates/turbo-dom-browser-env/tests/oracles/focus-removal-587/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880",
   "crates/turbo-dom-browser-env/tests/oracles/focus-removal-587-boundaries/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880",
-  "crates/turbo-dom-browser-env/tests/oracles/focus-removal-587-shadow/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  "crates/turbo-dom-browser-env/tests/oracles/focus-removal-587-shadow/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880",
+  "crates/turbo-dom-browser-env/tests/oracles/label-activation-592/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
 }

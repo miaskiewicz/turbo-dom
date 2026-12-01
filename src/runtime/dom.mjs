@@ -237,6 +237,26 @@ function namespaceMismatch(ns, qualified, prefix) {
 }
 const invalidName = (name) => domError('InvalidCharacterError', `The qualified name provided ('${name}') contains the invalid name-start character or invalid character.`);
 
+const labelInteractiveTags = new Set(['button', 'details', 'embed', 'iframe', 'label', 'select', 'textarea']);
+// Interactive descendants have their own behavior; a label must not forward their clicks.
+function labelInteractive(node) {
+  if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+  const name = node.localName;
+  if (labelInteractiveTags.has(name)) return true;
+  if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
+  if (name === 'a') return node.hasAttribute('href');
+  if (name === 'audio' || name === 'video') return node.hasAttribute('controls');
+  return name === 'img' && node.hasAttribute('usemap');
+}
+function activateLabel(label, target) {
+  const control = label.control;
+  if (!control || control.contains(target) || disabledState(control) === true) return;
+  for (let node = target; node && node !== label; node = node.parentNode) if (labelInteractive(node)) return;
+  control.focus();
+  // Focus handlers may disable the control before its synthetic click.
+  if (disabledState(control) !== true) control.click();
+}
+
 // Focus follows the flat tree, including slots in closed shadow roots.
 function canReceiveFocus(element) {
   if (disabledState(element) === true) return false;
@@ -1106,7 +1126,7 @@ export class Element extends Node {
     const tag = this.localName;
     if (tag === 'input') submitIfType(this, (this.getAttribute('type') || 'text').toLowerCase());
     else if (tag === 'button') submitIfType(this, (this.getAttribute('type') || 'submit').toLowerCase());
-    else if (tag === 'label') { const c = this.control; if (c && c !== e.target) c.click(); }
+    else if (tag === 'label') activateLabel(this, e.target);
   }
   focus() {
     if (!canReceiveFocus(this)) return;
