@@ -1,3 +1,4 @@
+import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
 import {validateCssResultProtocol} from './css-result-protocol.mjs';
@@ -313,7 +314,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     getOwnPropertyDescriptor(t, k) {
       const own = Object.getOwnPropertyDescriptor(t, k);
       if (own) return own;
-      if (k in STATIC_BASE) return { configurable: true, enumerable: true, writable: true, value: STATIC_BASE[k] };
+      if (k in STATIC_BASE) return { configurable: true, enumerable: k !== 'NodeFilter', writable: true, value: STATIC_BASE[k] };
       return undefined;
     },
   });
@@ -462,7 +463,7 @@ function makeXHR() {
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
 const STATIC_BASE = {
-  DOMRect, DOMRectReadOnly,
+  NodeFilter, DOMRect, DOMRectReadOnly,
   // DOM + event constructors (cheap class refs)
   Node, Element, Text, Comment, Document, DocumentFragment, DocumentType, EventTarget,
   ShadowRoot,

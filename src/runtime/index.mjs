@@ -1,3 +1,4 @@
+export { NodeFilter } from './node-filter.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
 import {validateCssResultProtocol} from './css-result-protocol.mjs';
 // turbo-dom test runtime — assembles Layers 1–5 into a jsdom-like environment.
