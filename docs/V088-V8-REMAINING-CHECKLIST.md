@@ -1,6 +1,13 @@
 # v0.8.8 V8 validation and restart checklist
 
-Updated 2026-11-29. Original worktree:
+Current update: 2026-12-01. The historical assignment below is superseded for
+platform acceptance by [the final native/package receipt](../tools/parity/evidence/v8-158-final-native-package-ci.md):
+CI on `5444d3eb` passed all 27 jobs, including both Windows variants. Newer npm
+fixes have separate validation and do not change Rust/Cargo/V8 sources. Permanent
+SDK distribution, publisher migration and the full prerelease mutation sweep
+remain outstanding; no tag or publication is authorized by this checklist.
+
+Historical 2026-11-29 assignment. Original worktree:
 `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`.
 
 ## Current authorized scope

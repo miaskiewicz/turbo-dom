@@ -104,9 +104,17 @@ claim is implied. [Final region evidence](../tools/parity/evidence/region-582-fi
 
 ## Remaining release work
 
-V8 SDK portability, platform evidence and distribution remain release gates under
-#480. The tag publisher deliberately fails closed; offline package preparation
-and evidence review do not authorize or perform uploads. Follow
+The V8 158 implementation and scoped platform/package validation under #480 are
+complete: all 27 jobs passed on native graph `5444d3eb` in
+[CI run 46648251213](https://github.com/miaskiewicz/turbo-dom/actions/runs/46648251213).
+All six Windows/Linux x64/ARM64 default/simdutf lanes executed native and extracted
+package contracts. Existing macOS evidence retains its recorded scope. The newer
+npm fixes above do not change Rust/Cargo/V8 sources; their validation is separate.
+See the [final native receipt](../tools/parity/evidence/v8-158-final-native-package-ci.md).
+
+Permanent SDK distribution and publisher migration remain release gates. The tag
+publisher deliberately fails closed; validation does not authorize or perform
+uploads. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 

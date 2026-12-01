@@ -77,14 +77,13 @@ original local `--no-verify` behavior.
 Before a future publisher migration, run `sdk_bundle_158.py matrix BUNDLE...` over
 all eight target/variant directories. The required targets are macOS ARM64, Linux
 ARM64, Linux x64 and Windows x64, each default and simdutf. This command requires
-actual matching bytes and unique reviewed pins for every pair. Today the recorded
-pins cover macOS ARM64 default/simdutf, Linux ARM64 default, and reviewed
-Windows/Linux x64 default/simdutf CI pairs; the Linux ARM64 simdutf pair is still
-missing and the matrix
-therefore fails closed. Never add hashes or an acceptance statement for an unbuilt
-platform. Even a complete byte matrix is not release approval: native runtime,
-Cargo packaged-consumer and downstream receipts for the exact release graph remain
-mandatory.
+actual matching bytes and unique reviewed pins for every pair. Recorded pins now
+cover all eight maintained target/variant pairs, retaining their original build
+provenance. Current Windows/Linux native and packaged/extracted execution is bound
+to the [final receipt](../../tools/parity/evidence/v8-158-final-native-package-ci.md);
+existing macOS proof remains separately scoped. Never add hashes or acceptance
+for an unbuilt platform. A complete byte matrix is not release approval: exact
+graph validation, downstream acceptance and distribution gates remain mandatory.
 
 `.github/workflows/publish.yml` intentionally retains its unconditional 158 blocker
 and does not invoke the historical 150 route. The separate historical
@@ -123,8 +122,8 @@ all eight target/variant records, runtime/link/callback/timezone evidence and bo
 extracted-consumer build and execution records. It never converts a CI candidate
 manifest into runtime acceptance. A complete local audit still reports
 `releaseReady: false`, `published: false`, `publicationRouteEnabled: false`, and
-unresolved permanent-distribution/authorization blockers. No acceptance records
-or permanent artifact URLs are supplied by this draft.
+unresolved permanent-distribution/authorization blockers. Finite execution receipts
+are now recorded separately; this audit command supplies no permanent artifact URLs.
 
 For repeatable execution of an extracted candidate and exact completed platform
 CI provenance, see [PLATFORM-ACCEPTANCE-158.md](PLATFORM-ACCEPTANCE-158.md).

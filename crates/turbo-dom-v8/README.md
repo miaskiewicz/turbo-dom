@@ -13,10 +13,13 @@ Use [PACKAGING-158.md](PACKAGING-158.md) for local source/package preparation an
 [RELEASE-AUDIT-158.md](RELEASE-AUDIT-158.md) for the strictly offline evidence
 audit. The tag workflow retains both unconditional publication blocks; the 158
 helper has no upload command. The maintained matrix is macOS ARM64, Linux ARM64,
-Linux x64 and Windows x64, each default/simdutf. Missing platform evidence and
-permanent SDK distribution remain blockers. A finite CI artifact or successful
-local package compile does not establish publication readiness. This draft adds
-no active acceptance records, download URLs or automatic artifact promotion.
+Linux x64 and Windows x64, each default/simdutf. Actual Windows/Linux native and
+packaged/extracted contracts passed on `5444d3eb`; the
+[final receipt](../../tools/parity/evidence/v8-158-final-native-package-ci.md)
+retains exact CI identities, accepted SDK bytes and the existing macOS scope.
+Permanent SDK distribution and publisher migration remain blockers. A finite CI
+artifact or successful package execution does not establish publication readiness;
+there are no permanent download URLs or automatic artifact promotions.
 
 ## Historical 150 distribution
 

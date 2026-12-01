@@ -54,9 +54,13 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
   WASM npm adapters, document cloning and resets (#553). Expand the immutable
   Chrome 158 parser matrix across document and fragment entry points; see the
   [validation receipt](tools/parity/evidence/parser-matrix-553-result.json).
-- Prepare fail-closed V8 158 SDK generation, source-identity checks and offline
-  release-evidence auditing. Preserve historical V8 150 package inputs separately;
-  preparation does not enable publishing or replace missing platform evidence.
+- Validate the V8 158 native/runtime and actual packaged/extracted contracts on
+  Linux x64, Linux ARM64 and Windows x64, each default/simdutf (#480). All 27 jobs
+  passed on native graph `5444d3eb`; existing macOS evidence retains its original
+  scope. Correct Windows generated-tree ordering and Cargo inventory separators
+  without changing accepted source/SDK bytes. See the [final receipt](tools/parity/evidence/v8-158-final-native-package-ci.md).
+  Permanent SDK distribution, publisher migration and release authorization
+  remain separate prerequisites; no tag or publication is implied.
 
 - Reuse bounded empty deferred-pin storage in the native browser environment,
   releasing strong handles at reconciliation and discarding oversized buffers.
