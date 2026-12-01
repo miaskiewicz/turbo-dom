@@ -1,0 +1,210 @@
+{
+  "issue": 585,
+  "code_commit": "e176ced32b395626ef20719bedde80ebc1e35ba4",
+  "base_release": "478ea72d830317804b8da7a72006c196d833c96b",
+  "status": "accepted: strict complete native feature tests and unchanged 100% line floors passed in all three Linux CI lanes",
+  "ci_run": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46725417475",
+  "scope": "Rust retained-page repaint API; no npm binding, incremental style/layout, universal browser parity or whole-consumer speed claim",
+  "local": {
+    "full_default_instrumented": {
+      "passed": 612,
+      "log": "/private/tmp/dom-585-coverage-v2/full-default.log",
+      "note": "precedes final test-only raw-snapshot and internal budget controls; production code unchanged"
+    },
+    "final_controls": "/private/tmp/dom-585-coverage-v3/passing-controls.log",
+    "combined_avif_jxl_controls": {
+      "passed": 16,
+      "log": "/private/tmp/dom-585-codecs-final.log"
+    },
+    "strict_clippy": "/private/tmp/dom-585-clippy-final.log",
+    "format": "pass",
+    "complexity_max": 9,
+    "raw_llvm": "Local raw LLVM function summaries and physical line views retained at /private/tmp/dom-585-coverage-v3; CI tarpaulin results above are the authoritative floor check."
+  },
+  "mechanism": {
+    "profile": "unoptimized dev, no claims of representative latency; concurrent coverage export/background work, not an exclusive timing window",
+    "rows": 200,
+    "iterations": 8,
+    "correctness": "all readbacks exactly equal fresh full native paint",
+    "output_bytes_per_update": 131072,
+    "full_output_bytes": 8232960,
+    "own_paint_visits": 20,
+    "full_own_paint_visits": 203,
+    "raw": [
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 84961,
+        "iteration": 0,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 34729,
+        "present_us": 2610,
+        "rows": 200,
+        "verification_us": 625
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 87114,
+        "iteration": 1,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 36676,
+        "present_us": 2543,
+        "rows": 200,
+        "verification_us": 475
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 86822,
+        "iteration": 2,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 39209,
+        "present_us": 2664,
+        "rows": 200,
+        "verification_us": 538
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 86850,
+        "iteration": 3,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 36681,
+        "present_us": 2811,
+        "rows": 200,
+        "verification_us": 490
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 88110,
+        "iteration": 4,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 39670,
+        "present_us": 2643,
+        "rows": 200,
+        "verification_us": 528
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 88287,
+        "iteration": 5,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 38436,
+        "present_us": 2514,
+        "rows": 200,
+        "verification_us": 446
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 83322,
+        "iteration": 6,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 34102,
+        "present_us": 2439,
+        "rows": 200,
+        "verification_us": 494
+      },
+      {
+        "cold_prepare_us": 43778,
+        "cold_present_us": 123386,
+        "correctness": "pass",
+        "damaged_pixels": 32768,
+        "full_output_bytes": 8232960,
+        "full_own_visits": 203,
+        "full_paint_us": 85859,
+        "iteration": 7,
+        "mode": "Incremental",
+        "output_bytes": 131072,
+        "paint_own_visits": 20,
+        "peak_paint_bytes": 131072,
+        "prepare_us": 36048,
+        "present_us": 2629,
+        "rows": 200,
+        "verification_us": 456
+      }
+    ]
+  },
+  "production_source_sha256": {
+    "crates/turbo-dom-raster/src/lib.rs": "94bef13581bb0fc2da8045b1bc44bce5a29b796f993da872da48fcb0c2e1df97",
+    "crates/turbo-dom-raster/src/prepared.rs": "d428aa9ef7ca5c627bc246ffbd3fec4273850e1e532d8586adf0bc253d305743",
+    "crates/turbo-dom-raster/src/region.rs": "88ff35bf8949af709f9b917c610ad70bd5d5f235799385d98af7e7cdf815cdcc",
+    "crates/turbo-dom-raster/src/retained.rs": "7764c69ed9a0c29cc997a38427167c74dee7807eb9b44d1ef387edcf7309b293",
+    "crates/turbo-dom-raster/src/retained_damage.rs": "13c0ee0a670ac61a613756890629d710537e39e1b51cd8cfb0511db5d7c69be1",
+    "crates/turbo-dom-raster/src/scene.rs": "2e1a78dba6da48c9b91bcc51506f761512cc5c8bcbbf207e1d5f1965977aff66"
+  },
+  "remaining": "full release/mutation/platform/publication gates remain separate; this is raster-only acceptance, not whole-release acceptance",
+  "ci": {
+    "run": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46725417475",
+    "code_commit": "e176ced32b395626ef20719bedde80ebc1e35ba4",
+    "coverage": {
+      "default": {
+        "covered": 5730,
+        "total": 5730,
+        "percent": 100
+      },
+      "avif": {
+        "covered": 5870,
+        "total": 5870,
+        "percent": 100
+      },
+      "jxl": {
+        "covered": 5756,
+        "total": 5756,
+        "percent": 100
+      }
+    }
+  }
+}

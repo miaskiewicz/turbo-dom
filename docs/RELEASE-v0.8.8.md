@@ -94,6 +94,9 @@ suppress damage. Stale/foreign identities, cancellation, errors and fallback-onl
 refusals preserve the previous frame. Topology/resource changes and wider effects
 conservatively use full native repaint. This is not incremental style/layout or a
 new whole-consumer speed claim. See the [API contract](../crates/turbo-dom-raster/RETAINED-REPAINT.md).
+The raster-only CI gate passed strict checks, complete native tests and 100% line
+coverage in default (5,730/5,730), AVIF (5,870/5,870) and JXL (5,756/5,756).
+[Acceptance receipt](../tools/parity/evidence/retained-repaint-585.json).
 
 - Resolve inherited percentage font sizes consistently in raster metadata and
   shadow layers; move decoded image storage into owned scenes without an extra

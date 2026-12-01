@@ -18,7 +18,7 @@ use turbo_dom_raster::{
 
 // Keep one owner for all captures from this document. `scene` is an immutable
 // Rc<PreparedPaintScene> from from_html/from_styled/from_composed_styled.
-# fn show(scene: Rc<turbo_dom_raster::PreparedPaintScene>) -> Result<(), Box<dyn std::error::Error>> {
+fn show(scene: Rc<turbo_dom_raster::PreparedPaintScene>) -> Result<(), Box<dyn std::error::Error>> {
 let owner = SceneOwner::new();
 let canvas = CanvasDescriptor {
     width: 800, height: 600, scale: 1.0,
@@ -28,9 +28,9 @@ let mut renderer = RetainedRenderer::new(RetainedRenderConfig::default())?;
 let capture = PreparedScene::new(&owner, scene, canvas)?;
 let request = UpdateRequest { expected_base: renderer.revision(), ..Default::default() };
 let outcome = renderer.present(capture, &request)?;
-# let _ = outcome;
-# Ok(())
-# }
+let _ = outcome;
+Ok(())
+}
 ```
 
 Prepare a new complete scene after mutations, reuse the owner, and pass the last
@@ -80,6 +80,8 @@ Tiles never overlap. Apply them by **replacing** bytes, not source-over blending
 It covers viewport, scale/DPR and canvas-background changes. For `Incremental`,
 copy each tile onto the prior frame. No full frame readback/copy is needed to return
 an incremental delta. `readback` is an explicit bounded copy for clients that need it.
+Many disjoint regions repeat scene scheduling, so not every mutation is cheaper
+than full paint; work counters expose that cost.
 
 ## Work and limits
 
