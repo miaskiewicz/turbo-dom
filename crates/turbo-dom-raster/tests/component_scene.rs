@@ -1012,3 +1012,87 @@ fn component_region_empty_intersection_preserves_global_admission() {
         Err(SceneSourceError::UnknownPaintCapabilities)
     ));
 }
+
+#[test]
+fn percentage_parent_fonts_preserve_descendant_shadow_geometry() {
+    for (relative, absolute, pixels) in [
+        ("200%", "32px", 32),
+        ("150%", "24px", 24),
+        ("50%", "8px", 8),
+        ("100%", "16px", 16),
+    ] {
+        let capture = |font| {
+            scene(
+                &[box_node(
+                    &[("font-size", font)],
+                    vec![box_node(
+                        &[
+                            ("width", "10px"),
+                            ("height", "10px"),
+                            ("background", "black"),
+                            ("box-shadow", "1em 1em red, 2em 2em blue"),
+                        ],
+                        vec![],
+                    )],
+                )],
+                false,
+            )
+        };
+        let expected = capture(absolute);
+        let actual = capture(relative);
+        let expected_pixels = expected
+            .screenshot(
+                100,
+                100,
+                turbo_dom_layout::Rgba {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+                1.0,
+            )
+            .unwrap()
+            .rgba()
+            .unwrap();
+        assert_eq!(
+            rgba_at(&expected_pixels, 2 * pixels + 2, 2 * pixels + 2),
+            [0, 0, 255, 255]
+        );
+        let actual_pixels = actual
+            .screenshot(
+                100,
+                100,
+                turbo_dom_layout::Rgba {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+                1.0,
+            )
+            .unwrap()
+            .rgba()
+            .unwrap();
+        assert_eq!(
+            actual_pixels
+                .rgba()
+                .iter()
+                .zip(expected_pixels.rgba())
+                .position(|(actual, expected)| actual != expected),
+            None,
+            "font {relative} must match {absolute}"
+        );
+        let expected_selection = expected
+            .select(&expected.source(SourceId(2)).unwrap())
+            .unwrap();
+        let actual_selection = actual.select(&actual.source(SourceId(2)).unwrap()).unwrap();
+        assert_eq!(
+            actual.component_rgba(&actual_selection, PAGE, 1.0).unwrap(),
+            expected
+                .component_rgba(&expected_selection, PAGE, 1.0)
+                .unwrap(),
+            "selected font {relative}"
+        );
+    }
+}

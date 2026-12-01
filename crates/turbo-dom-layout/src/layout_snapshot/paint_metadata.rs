@@ -1,6 +1,6 @@
 //! Paint evidence must be derived before computed styles disappear into boxes.
 use super::{SourceId, SourceIdentity};
-use crate::layout::value::{box_shadow_layers, parse_px, ResolveCtx};
+use crate::layout::value::{box_shadow_layers, resolve_font_size, ResolveCtx};
 use crate::{BoxShadow, Fragment, FragmentContent, NodeId, StyledNode};
 use std::collections::{BTreeMap, HashMap};
 
@@ -91,11 +91,7 @@ fn visit(
         let id = ids.get(path);
         output.complete_sources &= id.is_some();
         if let StyledNode::Element(element) = node {
-            let font = element
-                .style
-                .get("font-size")
-                .and_then(|v| parse_px(v, parent_font))
-                .unwrap_or(parent_font);
+            let font = resolve_font_size(&element.style, parent_font);
             // A native presentation context can carry effect-class evidence that
             // is not reconstructible from the sampled scalar declarations.
             if element.style.has_stacking_context() {
