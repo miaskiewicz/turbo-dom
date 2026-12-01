@@ -285,6 +285,8 @@ function clearDisconnectedFocus(doc) {
 // Original-storage certificates are lexical and read-only to CSS consumers.
 // Public internal fields remain compatible; foreign replacement is refused.
 const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet(), documentBaseElements = new WeakSet();
+const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new WeakMap(), documentBaseShadowDocuments = new WeakSet();
+const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
 const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssNativeElementKind = {};
 const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
@@ -1269,9 +1271,11 @@ export class Element extends Node {
     if (this.__shadow) throw new Error('NotSupportedError: shadow root already attached');
     const root = new ShadowRoot(this, init.mode || 'open', init.delegatesFocus);
     this.__shadow = root;
+    cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [this, root]);
+    cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, this]);
     if (root.mode === 'open') this.shadowRoot = root;
     const doc = this.ownerDocument;
-    if (doc) { doc.__hasShadow = true; touchCssState(doc); }
+    if (doc) { cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]); doc.__hasShadow = true; touchCssState(doc); }
     return root;
   }
 
@@ -2436,6 +2440,9 @@ function materializeElementAttrs(node) {
   if (node.__attrIdx >= 0 && node.__ns === '') freezeParsedIs(node);
   node.__attrIdx = -1;
 }
+function documentBaseShadowOwnerChanged(node, doc) {
+  if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node])) cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]);
+}
 function adoptInto(node, doc) {
   if (node.ownerDocument === doc) return;
   const old = node.ownerDocument;
@@ -2446,6 +2453,7 @@ function adoptInto(node, doc) {
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
   node.__idx = -1;
   node.ownerDocument = doc;
+  documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
   if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
 }
@@ -2453,6 +2461,7 @@ function adoptInto(node, doc) {
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
   node.ownerDocument = doc;
+  documentBaseShadowOwnerChanged(node, doc);
   const kids = node.__kids;
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);
   if (node.__shadow) rehome(node.__shadow, doc);
@@ -2917,6 +2926,9 @@ function documentBaseHref() {
   return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, 'href') : null;
 }
 installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, documentBaseHref,
-  node => cssOriginApply(cssOriginHas, documentBaseElements, [node]));
+  node => cssOriginApply(cssOriginHas, documentBaseElements, [node]),
+  node => cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]),
+  node => cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]),
+  doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
 snapshotSetAttribute = Element.prototype.setAttribute;
 installHyperlinkComponents(Element.prototype);

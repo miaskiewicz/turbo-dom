@@ -2,12 +2,15 @@
 // document uses the URL frozen at the base element's lifecycle boundary.
 const URLParser = globalThis.URL;
 const apply = Reflect.apply;
-let baseChildren, baseRoot, baseAttribute, isBaseElement;
-export function installDocumentBaseIntrinsics(children, root, attribute, isBase) {
+let baseChildren, baseRoot, baseAttribute, isBaseElement, baseShadowRoot, baseShadowHost, baseShadowDocument;
+export function installDocumentBaseIntrinsics(children, root, attribute, isBase, shadowRoot, shadowHost, shadowDocument) {
   baseChildren = children;
   baseRoot = root;
   baseAttribute = attribute;
   isBaseElement = isBase;
+  baseShadowRoot = shadowRoot;
+  baseShadowHost = shadowHost;
+  baseShadowDocument = shadowDocument;
 }
 function readBaseAttribute(node) { return apply(baseAttribute, node, ['href']); }
 
@@ -27,12 +30,39 @@ function baseInTree(node, hrefOnly) {
 }
 
 function firstBase(node, hrefOnly) {
-  if (node.__kids === null && node.__idx >= 0 && !node.ownerDocument.__buf.soa.tagNames.includes('base')) return null;
+  if (baseChildrenEmpty(node)) return null;
   for (const child of apply(baseChildren, node, [])) {
     const found = baseInTree(child, hrefOnly);
     if (found) return found;
   }
   return null;
+}
+
+// Light selection and shadow-including lifecycle detection have different scopes.
+function baseChildrenEmpty(node) {
+  return node.__kids === null && (node.__idx < 0 || !node.ownerDocument.__buf.soa.tagNames.includes('base'));
+}
+function connectedBaseMutation(node) {
+  const doc = node.ownerDocument;
+  let root = apply(baseRoot, node, []);
+  while (root !== doc) {
+    const host = baseShadowHost(root);
+    if (!host) return false;
+    root = apply(baseRoot, host, []);
+  }
+  return true;
+}
+function containsChangedBase(node) {
+  if (isBaseElement(node)) return true;
+  const shadow = baseShadowRoot(node);
+  if (shadow && changedBaseChildren(shadow)) return true;
+  return changedBaseChildren(node);
+}
+function changedBaseChildren(node) {
+  if (node.__kids === null && node.__idx < 0) return false;
+  if (!baseShadowDocument(node.ownerDocument) && baseChildrenEmpty(node)) return false;
+  for (const child of apply(baseChildren, node, [])) if (containsChangedBase(child)) return true;
+  return false;
 }
 
 function frozenBaseURL(base, doc) {
@@ -58,18 +88,18 @@ export function initializeDocumentBase(doc) {
 }
 
 export function removedDocumentBaseChildren(target) {
-  return apply(baseRoot, target, []) === target.ownerDocument && !!firstBase(target, false);
+  return connectedBaseMutation(target) && changedBaseChildren(target);
 }
 
 export function documentBaseTreeChanged(target, added, removed) {
   const doc = target.ownerDocument;
-  if (apply(baseRoot, target, []) !== doc) return;
+  if (!connectedBaseMutation(target)) return;
   if (removed === true || baseChanged(added) || baseChanged(removed)) refreshDocumentBase(doc);
 }
 
 function baseChanged(nodes) {
   const list = Array.isArray(nodes) ? nodes : nodes ? [nodes] : [];
-  return list.some(node => baseInTree(node, false));
+  return list.some(containsChangedBase);
 }
 
 export function documentBaseAttributeChanged(target, name) {
