@@ -148,7 +148,8 @@ def transform(root, pins):
 
 def tree_sha256(root):
     digest = hashlib.sha256()
-    for path in sorted(root.rglob("*")):
+    # Path ordering is case-insensitive on Windows; the reviewed digest uses POSIX names.
+    for path in sorted(root.rglob("*"), key=lambda path: path.relative_to(root).as_posix()):
         relative = path.relative_to(root).as_posix()
         if relative == "target" or relative.startswith("target/") or relative == "Cargo.lock":
             continue

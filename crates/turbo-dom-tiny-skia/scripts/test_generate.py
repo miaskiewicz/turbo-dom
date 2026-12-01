@@ -80,6 +80,16 @@ class GeneratorTests(unittest.TestCase):
                 with self.assertRaises(g.GenerationError):
                     g.extract(body.getvalue(), self.pins, directory)
 
+    def test_tree_digest_is_independent_of_host_path_order(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ("LICENSE", "Cargo.toml", "alpha.rs", "Zebra.rs"):
+                (root / name).write_bytes(name.encode())
+            canonical = g.tree_sha256(root)
+            windows_order = lambda left, right: str(left).lower() < str(right).lower()
+            with patch.object(Path, "__lt__", windows_order):
+                self.assertEqual(g.tree_sha256(root), canonical)
+
     def test_tree_digest_covers_notices_and_paths(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
