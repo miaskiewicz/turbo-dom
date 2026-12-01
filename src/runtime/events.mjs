@@ -217,8 +217,15 @@ function clickActivationTarget(event, path) {
 function hasActivationBehavior(node) {
   if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
   const name = node.localName;
-  return name === 'input' || name === 'button' || name === 'label' || name === 'summary' ||
+  if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
+  if (name === 'summary') return isDetailsSummary(node);
+  return name === 'button' || name === 'label' ||
     ((name === 'a' || name === 'area') && node.hasAttribute('href'));
+}
+function isDetailsSummary(node) {
+  const parent = node.parentNode;
+  if (parent?.namespaceURI !== 'http://www.w3.org/1999/xhtml' || parent.localName !== 'details') return false;
+  return Array.from(parent.children).find(child => child.namespaceURI === 'http://www.w3.org/1999/xhtml' && child.localName === 'summary') === node;
 }
 function preClickActivation(target) {
   if (target && typeof target.__preClickActivation === 'function') {

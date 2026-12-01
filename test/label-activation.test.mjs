@@ -140,3 +140,23 @@ test('programmatically nested labels select only the nearest label', () => {
   assert.equal(get('c').checked, false);
   assert.equal(get('d').checked, true);
 });
+
+test('nonactivating hidden inputs and standalone summaries allow label forwarding (Chrome 158)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { runInNewContext } = await import('node:vm');
+  const { createHash } = await import('node:crypto');
+  const root = new URL('./fixtures/label-round4/', import.meta.url);
+  const source = readFileSync(new URL('probe.js', root), 'utf8');
+  const expected = JSON.parse(readFileSync(new URL('chrome158.json', root), 'utf8'));
+  assert.equal(createHash('sha256').update(source).digest('hex'), expected.probeSha256);
+  const { document, window } = createEnvironment();
+  const actual = runInNewContext(source, { document, MouseEvent: window.MouseEvent });
+  assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected.rows);
+});
+
+test('only the first HTML summary of a details element owns its activation', () => {
+  const { get, click } = setup('<label for=c><details id=d><div></div><summary id=t>first</summary><summary id=s>second</summary></details></label><input id=c type=checkbox>');
+  click('t');
+  click('s');
+  assert.equal(get('c').checked, false);
+});
