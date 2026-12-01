@@ -5,7 +5,7 @@
   const define=Object.defineProperty, apply=Reflect.apply, make=ns.makeNativeFunction;
   const StringValue=String, TypeErrorValue=TypeError, Exception=ns.DOMException;
   const EventValue=Event, descriptor=Object.getOwnPropertyDescriptor;
-  const own=Object.hasOwn;
+  const own=Object.hasOwn, create=Object.create;
   const seedLocation=ns.seedFrameLocation;delete ns.seedFrameLocation;
   const clear=ns.clearDocumentStreamEvents; delete ns.clearDocumentStreamEvents;
   const contextDocument=g.document, previousReady=descriptor(Document.prototype,'readyState');
@@ -13,7 +13,7 @@
   ns.createNativeFrame=function(element){return native('frame',element);};
   ns.isNativeFrameDocument=function(doc){return native('isdocument',doc);};
   ns.seedNativeFrameLocation=function(doc,url){native('seedframe',doc,url);};
-  function emit(doc,type,bubbles){native('event',doc===g?contextDocument:doc,new EventValue(type,{bubbles:!!bubbles}),doc===g);}
+  function emit(doc,type,bubbles){const init=create(null);init.bubbles=!!bubbles;native('event',doc===g?contextDocument:doc,new EventValue(type,init),doc===g);}
   native('register',function(operation,doc,value){
     if(operation==='seedLocation'){if(seedLocation)seedLocation(value);return;}
     if(operation==='registerReady'){return prepareReady(doc);}

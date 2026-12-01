@@ -710,3 +710,34 @@ fn parser_ranges_survive_native_registry_persistence_and_rehydration() {
     );
     reset();
 }
+
+#[test]
+fn stream_close_events_do_not_read_inherited_event_options() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let probe = include_str!("../tests/oracles/stream-event-init-round1/probe.js");
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../tests/oracles/stream-event-init-round1/chrome158.json"
+    ))
+    .unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes())),
+        expected["probeSha256"]
+    );
+    let code = v8::String::new(scope, probe).unwrap();
+    let actual = v8::Script::compile(scope, code, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let actual = v8::json::stringify(scope, actual)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    let actual: serde_json::Value = serde_json::from_str(&actual).unwrap();
+    assert_eq!(actual, expected["rows"]);
+    reset();
+}

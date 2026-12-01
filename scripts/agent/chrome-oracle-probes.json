@@ -21,5 +21,6 @@
   "test/fixtures/base-identity-round4/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
   "test/fixtures/base-moves-round4/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
   "test/fixtures/base-url-getters-round4/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
-  "test/fixtures/url-invalid-round4/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb"
+  "test/fixtures/url-invalid-round4/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+  "crates/turbo-dom-browser-env/tests/oracles/stream-event-init-round1/collect.mjs": "67fe646d83c2eebf0384ecb8754caabab2ae660d238120488a2395f8b9c0301e"
 }
