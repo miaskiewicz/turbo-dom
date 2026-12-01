@@ -1,0 +1,5213 @@
+{
+  "chrome": "158.0.8127.88",
+  "officialMetadata": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "officialMetadataTimestamp": "2026-12-01T12:25:25.833Z",
+  "probeSha256": "b25159a86115f4ea5250e2da9d486dba2bffbf3a89a5bdac252b1b827020f156",
+  "result": [
+    {
+      "trial": 0,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "5"
+        },
+        {
+          "token": "5",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "6"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 4,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 5,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 6,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 6,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 6,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 6,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 7,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 7,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 7,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 7,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 8,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 8,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 8,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 8,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 9,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 9,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 9,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 9,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": "7"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 10,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 10,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 10,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 10,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 11,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 11,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 11,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 11,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 12,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 12,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 12,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "9"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 12,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "9"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": [
+            "0"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 13,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "9"
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 13,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "9"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 13,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "9"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 13,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "9"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": [
+            "4"
+          ]
+        }
+      ]
+    },
+    {
+      "trial": 14,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 14,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 14,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "6"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 14,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "6"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 15,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 15,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 15,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 15,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 16,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 16,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 16,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 16,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 17,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 17,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 17,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 17,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 18,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 18,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 18,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 18,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 19,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 19,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 19,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 19,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 20,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 20,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0",
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 20,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "6"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 20,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "6"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 21,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 21,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 21,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 21,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 22,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 22,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 22,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 22,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 23,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 23,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 23,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 23,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 24,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 24,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 24,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 24,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 25,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 25,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 25,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 25,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "7"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 26,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 26,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 26,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 26,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 27,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 27,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 27,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 27,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "3"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 28,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 28,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 28,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 28,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": "8"
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": [
+            "0"
+          ]
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 29,
+      "phase": "initial",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": null
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": []
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 29,
+      "phase": "type-id",
+      "items": [
+        {
+          "token": "0",
+          "control": "1"
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 29,
+      "phase": "reorder",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": []
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": null
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    },
+    {
+      "trial": 29,
+      "phase": "adopt-host",
+      "items": [
+        {
+          "token": "0",
+          "control": null
+        },
+        {
+          "token": "1",
+          "labels": [
+            "4"
+          ]
+        },
+        {
+          "token": "3",
+          "labels": []
+        },
+        {
+          "token": "4",
+          "control": "1"
+        },
+        {
+          "token": "5",
+          "labels": null
+        },
+        {
+          "token": "6",
+          "labels": []
+        },
+        {
+          "token": "7",
+          "labels": []
+        },
+        {
+          "token": "8",
+          "labels": []
+        },
+        {
+          "token": "9",
+          "labels": []
+        }
+      ]
+    }
+  ]
+}

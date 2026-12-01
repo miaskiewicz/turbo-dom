@@ -4,7 +4,7 @@
 //
 // PERF: every hot path (parse, querySelectorAll, getElementsBy*, matching, events)
 // NEVER calls getComputedStyle — only test assertions do. So all work here is lazy,
-// gated behind getComputedStyle, and memoized on Document.__version. Zero bytes are
+// gated behind getComputedStyle, and memoized on DOM and live CSS state. Zero bytes are
 // added to any benchmarked path.
 //
 // HONEST: this only ever returns values that come from a REAL matched rule or inline
@@ -17,6 +17,11 @@
 
 import { compareSpecificity, matchesSelector, matchesSlotted, ruleSelectors, specificity } from './selectors.mjs';
 import { COLOR_PROPS, canonicalizeColor } from './color.mjs';
+import { ensureCssState } from './css-invalidation.mjs';
+
+const computedStyles = new WeakMap();
+const computedStyleGet = computedStyles.get.bind(computedStyles);
+const computedStyleSet = computedStyles.set.bind(computedStyles);
 
 const kebab = (s) => s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase());
 
@@ -291,19 +296,25 @@ function resolveCascade(el, doc, v, gcs) {
   return map;
 }
 
+function sameComputedState(cached, document, version, state) {
+  return cached && cached.document === document && cached.version === version && cached.state === state;
+}
+
 // getComputedStyle(el): resolves cascade, memoized per element on the current
-// Document.__version (any style/DOM mutation bumps it → cache auto-invalidates).
+// Document.__version and the private CSS checkpoint. Dirty form state/focus
+// does not advance the broad DOM version; arm tracking only when styles are read.
 export function makeGetComputedStyle() {
   const gcs = (el) => {
     if (!el) return makeProxy(new Map(), -1);
     const doc = el.ownerDocument;
     const v = doc ? (doc.__version || 0) : 0;
-    const cached = el.__computedStyle;
-    if (cached && cached.__v === v) return cached;
+    const state = doc ? ensureCssState(doc) : null;
+    const cached = computedStyleGet(el);
+    if (sameComputedState(cached, doc, v, state)) return cached.proxy;
 
     const map = doc ? resolveCascade(el, doc, v, gcs) : new Map();
     const proxy = makeProxy(map, v);
-    el.__computedStyle = proxy;
+    computedStyleSet(el, {document: doc, version: v, state, proxy});
     return proxy;
   };
   return gcs;

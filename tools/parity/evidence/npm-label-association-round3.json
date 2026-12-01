@@ -1,0 +1,49 @@
+{
+  "base": "402e2eb4f96387237f9f945d80f5d82aeb517248",
+  "persona": "browser standards and hostile npm author",
+  "findings": [
+    {
+      "finding": "Legacy JS getComputedStyle reused its Document.__version-only cache after dirty checked state changed through setters, input/label clicks, radio-group activation and reset.",
+      "classification": "Pre-existing at9a2da9ac; fixed in this review at explicit integration-owner request. No new label-association production defect reproduced.",
+      "fix": "Lazily arm the existing private CSS tracking state on style reads and key a private weak cache by owner document, broad DOM version and CSS checkpoint. No DOM version suppression, new observer, native capture or forced re-resolution on unchanged reads."
+    }
+  ],
+  "chrome": {
+    "version": "158.0.8127.88",
+    "officialMetadata": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "metadataTimestamp": "2026-12-01T12:25:25.833Z",
+    "reverifiedBeforeRecording": true
+  },
+  "controls": {
+    "labels": "30 deterministic mixed HTML/SVG nested trees;120 initial/type-ID/reorder/adopt phases across connected document, fragment, detached element and connected/disconnected shadow roots.104 positive control associations and83 returned label associations.",
+    "formState": "14 fresh-call phases: checked setter/inverse, input click, label click, cancelled click, radio group, reset, focus/blur, ancestor class/inverse and inline style/inverse.",
+    "hostile": "Inherited association state-field getters/setters bypassed; existing constructor/descriptor/intrinsic and6000-node controls retained.",
+    "integration": "Clone/adopt\u2192label activation\u2192style capture in default JS, Rust wire-v1 and Rust context-template-v1 modes.",
+    "cacheCost": "20 unchanged reads return exact same declaration with0 cascade getAttribute callbacks and unchanged empty observer registry. A dirty state write changes checkpoint, forces a fresh declaration, preserves broad DOM version, and subsequent unchanged read hits.",
+    "provenance": "Cross-environment adopt, detached state changes and document replacement inverses pass."
+  },
+  "validation": {
+    "focusedTests": 26,
+    "fullNpmTests": 1373,
+    "failures": 0,
+    "lineCoverage": 100,
+    "functionCoverage": 100,
+    "branchCoverage": 97.41,
+    "cascadeCoverage": "100/100/100",
+    "complexity": "Configured oxlint1.87.0 CC<=9 passed using cached executable; first npx attempt failed network resolution, then exact local1.87 used.",
+    "nativeArtifact": "Existing /private/tmp/dom-593-integration/worktree/native-css/turbo-dom-css.darwin-arm64.node; no native build or timing."
+  },
+  "logs": {
+    "/private/tmp/label-review3-form-current-red.log": "842be644905da5c1190f29d0ad03c29ab487ce8244e2ceb9b91d8ecc21fcbf85",
+    "/private/tmp/label-review3-form-archived-red.log": "a7f936e599c93c4b538a0461e896c6df0b077f801b6c91c31e0aecbd22cdc37c",
+    "/private/tmp/label-review3-form-restored-green.log": "0ca79d1a1a7cbed8e2a2256c2820ae67e2200e0b4749c331d60d6c6524ad9a3f",
+    "/private/tmp/label-review3-focused-final.log": "c3acd7dba42df2368e9fc6b35fa8bc3dba6c21d543707329452bcdce018c7ade",
+    "/private/tmp/label-review3-full.log": "b9c63c5c8c9fff9c818b59a1ae79207f35a6af14a2e2e09bd1e88cf06a07dc2e",
+    "/private/tmp/label-review3-complexity-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "limitations": [
+    "Fresh getComputedStyle calls are corrected; existing legacy declaration proxies remain snapshots, unlike full live browser CSSOM.",
+    "Legacy JS :focus matching remains explicitly unsupported. The append-only state-probe/state-chrome158 control records that separate pre-existing mismatch; the passing form-state control scopes assertions to supported :checked behavior.",
+    "Raw npm backing-field architecture is unchanged. No general DOM parity, performance or native-runtime acceptance claim."
+  ]
+}
