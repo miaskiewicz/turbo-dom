@@ -97,12 +97,15 @@ export function reflectedURL(element, attribute) {
 // Like native browser-env's invalid_form_action: Chromium retains a canonical
 // serialization for invalid special URLs in form.action, unlike anchor.href.
 function invalidAction(raw) {
+  raw = raw.replace(/[\t\n\r]/g, '').replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '');
   const match = /^(https?|ftp|wss?):\/\/([^/?#]*)(.*)$/i.exec(raw);
   if (!match) return raw.includes(':') ? raw : '';
   if (!match[2] && !match[3]) return `${match[1].toLowerCase()}:`;
   const host = match[2].replace(/%[0-9a-f]{2}|%| |[A-Z]/gi, canonicalHostCharacter);
   const suffix = match[3];
-  return `${match[1].toLowerCase()}://${host}${suffix.startsWith('/') ? '' : '/'}${suffix}`;
+  // Host failure must not bypass normal path/query/fragment canonicalization.
+  const parsed = new URLParser(`${match[1]}://url.invalid${suffix.startsWith('/') ? '' : '/'}${suffix}`);
+  return `${match[1].toLowerCase()}://${host}${parsed.pathname}${parsed.search}${parsed.hash}`;
 }
 
 function canonicalHostCharacter(character) {

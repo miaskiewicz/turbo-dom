@@ -232,3 +232,17 @@ test('attached and detached Attr snapshots reject Symbols without mutating base 
   assert.equal(conversions, 1);
   assert.equal(attached.value, 'assets/');
 });
+
+test('invalid special form action canonicalizes its suffix like Chrome 158', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { runInNewContext } = await import('node:vm');
+  const { createHash } = await import('node:crypto');
+  const root = new URL('./fixtures/url-invalid-round4/', import.meta.url);
+  const source = readFileSync(new URL('probe.js', root), 'utf8');
+  const control = JSON.parse(readFileSync(new URL('chrome158.json', root), 'utf8'));
+  assert.equal(createHash('sha256').update(source).digest('hex'), control.probeSha256);
+  const { document } = fresh();
+  assert.deepEqual(JSON.parse(JSON.stringify(runInNewContext(source, { document }))), control.rows);
+  const form = document.createElement('form');
+  for (const [raw] of control.rows) { form.action = raw; assert.equal(form.getAttribute('action'), raw); }
+});

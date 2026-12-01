@@ -1,0 +1,55 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "58b14dfd98d39448ac0e9adb6d4add98ae1eb43bf47e1a1ace32f0fcd3b126ea",
+  "collectorSha256": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    [
+      "http://bad host/a b",
+      "http://bad%20host/a%20b"
+    ],
+    [
+      "http://[INVALID]/a b?q=a b#c d",
+      "http://[invalid]/a%20b?q=a%20b#c%20d"
+    ],
+    [
+      "http://%zz/a/../b",
+      "http://%25zz/b"
+    ],
+    [
+      "http://bad host/😀",
+      "http://bad%20host/%F0%9F%98%80"
+    ],
+    [
+      "http://bad host/a\\b",
+      "http://bad%20host/a/b"
+    ],
+    [
+      " http://bad host/a b ",
+      "http://bad%20host/a%20b"
+    ],
+    [
+      "http://bad host?x=a b",
+      "http://bad%20host/?x=a%20b"
+    ],
+    [
+      "http://user:pa ss@bad host:bad/a b",
+      "http://user:pa%20ss@bad%20host:bad/a%20b"
+    ],
+    [
+      "http://[::1]:bad/a b",
+      "http://[::1]:bad/a%20b"
+    ]
+  ]
+}
