@@ -1,0 +1,152 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "8e9eac9fb2d3d7d979fa0938a32f9e6f54d97edc657a21abc823886ce78a9582",
+  "collectorSha256": "d05fd54d3fc342cd1d369e8a4b73604ce41eb24df1451baaf103b71dd08f5dd0",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "attributes",
+  "rows": [
+    {
+      "label": "getAttributeNode",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "assets/"
+    },
+    {
+      "label": "getNamedItem",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "assets/"
+    },
+    {
+      "label": "item",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "assets/"
+    },
+    {
+      "label": "index",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "assets/"
+    },
+    {
+      "label": "iterator",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "assets/"
+    },
+    {
+      "label": "removed Attr stays detached",
+      "base": "https://example.com/new/other/",
+      "anchor": "https://example.com/new/other/edit",
+      "raw": null,
+      "value": "detached/"
+    },
+    {
+      "label": "replaced Attr does not update new attribute",
+      "base": "https://example.com/new/new/",
+      "anchor": "https://example.com/new/new/edit",
+      "raw": "new/",
+      "value": "detached/"
+    },
+    {
+      "label": "conversion replaces attribute first",
+      "base": "https://example.com/new/replacement/",
+      "anchor": "https://example.com/new/replacement/edit",
+      "raw": "replacement/",
+      "value": "converted/"
+    },
+    {
+      "label": "conversion detaches base before value write",
+      "base": "https://example.com/new/other/",
+      "anchor": "https://example.com/new/other/edit",
+      "raw": "converted/",
+      "value": "converted/"
+    },
+    {
+      "label": "adopted base Attr writes follow owner",
+      "base": "https://example.com/new/other/",
+      "anchor": "https://example.com/new/other/edit",
+      "raw": "adopted/",
+      "value": "adopted/"
+    },
+    {
+      "label": "inactive NamedNodeMap write refreshes first",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "raw": "assets/",
+      "value": "changed/"
+    },
+    {
+      "label": "setAttributeNode replacement detaches old Attr",
+      "base": "https://example.com/new/replacement/",
+      "anchor": "https://example.com/new/replacement/edit",
+      "raw": "replacement/",
+      "value": "detached/"
+    },
+    {
+      "label": "whitespace and empty \"\"",
+      "base": "https://example.com/final/list",
+      "anchor": "https://example.com/final/edit",
+      "raw": "",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \" \"",
+      "base": "https://example.com/final/list",
+      "anchor": "https://example.com/final/edit",
+      "raw": " ",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \"\\t\\n\"",
+      "base": "https://example.com/final/list",
+      "anchor": "https://example.com/final/edit",
+      "raw": "\t\n",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \" #\"",
+      "base": "https://example.com/new/list#",
+      "anchor": "https://example.com/new/edit",
+      "raw": " #",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \"?\"",
+      "base": "https://example.com/new/list?",
+      "anchor": "https://example.com/new/edit",
+      "raw": "?",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \"data:text/plain,x\"",
+      "base": "https://example.com/new/list",
+      "anchor": "https://example.com/new/edit",
+      "raw": "data:text/plain,x",
+      "value": null
+    },
+    {
+      "label": "whitespace and empty \"javascript:1\"",
+      "base": "https://example.com/new/list",
+      "anchor": "https://example.com/new/edit",
+      "raw": "javascript:1",
+      "value": null
+    }
+  ]
+}

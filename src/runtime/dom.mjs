@@ -6,7 +6,7 @@
 // Mutation promotes the affected node to fully-owned (COW). Reads are transparent
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
-import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents } from './url-reflection.mjs';
+import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, installDocumentBaseIntrinsics } from './url-reflection.mjs';
 import { DOMRect } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
@@ -410,7 +410,7 @@ export class Node extends EventTarget {
     node.parentNode = null;
     clearDisconnectedFocus(this.ownerDocument);
     if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);
-    else this.__touch();
+    else this.__touch(null, node);
     if (ce) removedNode(node);
     return node;
   }
@@ -478,7 +478,7 @@ export class Node extends EventTarget {
     for (const n of nodes) assertNotAncestor(this, n);
     const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));
     if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
-    this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(); for (const n of added) this.appendChild(n);
+    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
   }
   // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY
   compareDocumentPosition(other) {
@@ -510,9 +510,9 @@ export class Node extends EventTarget {
   set textContent(value) {
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }
     const removed = observed(this) ? this.__children().slice() : null;
-    this.__detachKids();
+    const removedBases = this.__detachKids();
     this.__kids = cssNativeArray();
-    this.__touch();
+    this.__touch(null, removedBases);
     const text = valueToTextNode(this.ownerDocument, value);
     if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }
     if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);
@@ -521,23 +521,25 @@ export class Node extends EventTarget {
   // bump the document version so getElementsBy* caches invalidate after direct
   // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass
   // insertBefore/removeChild.
-  __touch() { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; if (tracked) noteCssMutation(d, this, previous); } }
+  __touch(added = this, removed = null) { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
 
   // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite
   // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these
   // paths bypass it. Without it a reference held into the replaced subtree keeps reporting
   // the (now unrelated) old parent and walks back up into the live tree.
-  // Reads __kids DIRECTLY, never __children(): an un-inflated buffer-backed child has no
-  // node object yet, so nothing can be holding it — inflating a whole child list just to
-  // null out parent pointers would put an allocation on the React container-clear path.
+  // Parent-pointer cleanup reads __kids directly: un-inflated children have no live
+  // handles. Base discovery separately skips base-free buffer-backed subtrees so
+  // the ordinary React container-clear path retains lazy inflation.
   __detachKids() {
+    const removedBases = removedDocumentBaseChildren(this);
     const kids = this.__kids;
-    if (!kids) return;
+    if (!kids) return removedBases;
     if (liveRanges.length !== 0) liveReplaceAll(this);
     const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;
     for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;
     clearDisconnectedFocus(doc);
     if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);
+    return removedBases;
   }
 
   // Element/Document/Fragment nodeValue is null per spec (CharacterData overrides).
@@ -662,6 +664,27 @@ class ClassList {
   [Symbol.iterator]() { return this.__list()[Symbol.iterator](); }
 }
 
+// Keep the existing Attr snapshot reads while routing writes through the same
+// conversion, mutation and lifecycle hooks as setAttribute.
+const attributeSnapshotSources = new WeakMap();
+const snapshotApply = Reflect.apply;
+let snapshotSetAttribute;
+function attributeSnapshot(owner, row, source) {
+  let current = row.value;
+  const name = source.name;
+  Object.defineProperty(row, 'value', {
+    configurable: true, enumerable: true,
+    get() { return current; },
+    set(value) {
+      const serialized = String(value);
+      if (owner.__attrs.includes(source)) snapshotApply(snapshotSetAttribute, owner, [name, serialized]);
+      current = serialized;
+    },
+  });
+  attributeSnapshotSources.set(row, source);
+  return row;
+}
+
 export class Element extends Node {
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -769,11 +792,11 @@ export class Element extends Node {
     // every access, so a captured reference shrinks as attributes are removed —
     // React 19's releaseSingletonInstance `while (attrs.length)` loop terminates.
     return this.__attributesMap ?? (this.__attributesMap = liveNamedNodeMap(this, () =>
-      (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => ({
+      (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => attributeSnapshot(this, {
         name: a.name, localName: a.name, value: a.value, prefix: a.prefix || null,
         namespaceURI: a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null,
         ownerElement: this,
-      }))));
+      }, a))));
   }
 
   get id() { return this.getAttribute('id') || ''; }
@@ -1178,13 +1201,25 @@ export class Element extends Node {
   setAttributeNS(_ns, name, value) { this.setAttribute(name, value); }
   hasAttributeNS(_ns, name) { return this.hasAttribute(name); }
   removeAttributeNS(_ns, name) { this.removeAttribute(name); }
-  getAttributeNode(name) { const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find((x) => x.name === name); return a ? { name: a.name, value: a.value, ownerElement: this } : null; }
+  getAttributeNode(name) {
+    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find((x) => x.name === name);
+    if (!a) return null;
+    return attributeSnapshot(this, { name: a.name, value: a.value, ownerElement: this }, a);
+  }
   getAttributeNodeNS(_ns, name) { return this.getAttributeNode(name); }
   // Attr-node methods are thin shims over the name-based API (no real Attr class).
   // node.attributes is a LIVE NamedNodeMap (see the getter), so React 19's
   // releaseSingletonInstance `while (attrs.length) removeAttributeNode(attrs[0])`
   // shrinks the map each pass and terminates — not a snapshot that loops forever.
-  setAttributeNode(attr) { const prev = this.getAttributeNode(attr.name); this.setAttribute(attr.name, attr.value); return prev; }
+  setAttributeNode(attr) {
+    const name = String(attr.name), value = String(attr.value);
+    const prev = this.getAttributeNode(name);
+    const source = attributeSnapshotSources.get(attr);
+    const index = this.__attrs.findIndex(row => row.name === name);
+    if (index >= 0 && this.__attrs[index] !== source) this.__attrs[index] = cssNativeAttribute({ ...this.__attrs[index] });
+    this.setAttribute(name, value);
+    return prev;
+  }
   setAttributeNodeNS(attr) { return this.setAttributeNode(attr); }
   removeAttributeNode(attr) { const removed = this.getAttributeNode(attr && attr.name); if (attr && attr.name != null) this.removeAttribute(attr.name); return removed; }
 
@@ -1416,10 +1451,10 @@ function parseMarkup(context, html, doc) {
 function replaceAllWithMarkup(target, context, html) {
   const kids = parseMarkup(context, html, target.ownerDocument);
   const removed = observed(target) ? target.__children().slice() : null;
-  target.__detachKids();
+  const removedBases = target.__detachKids();
   for (let i = 0; i < kids.length; i++) kids[i].parentNode = target;
   target.__kids = cssNativeArray(kids);
-  target.__touch();
+  target.__touch(kids, removedBases);
   if (removed !== null && (kids.length !== 0 || removed.length !== 0)) notifyMutation(target, 'childList', kids.slice(), removed, null, null, null, null);
 }
 
@@ -1634,7 +1669,7 @@ function insertSingle(parent, node, ref) {
   if (ref) kids.splice(i, 0, node); else kids.push(node);
   node.parentNode = parent;
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
-  else parent.__touch();
+  else parent.__touch(node);
   if (hasCeRegistry(parent.ownerDocument)) insertedNode(node);
 }
 function compareBoundaryByHow(r, source, how) {
@@ -2458,11 +2493,16 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   // the document's getElementsBy* caches. Unconditional (independent of observers).
   const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? doc.__version : undefined;
   doc.__version = ++VERSION;
+  updateDocumentBase(target, type, attributeName, added, removed);
   if (tracked) noteCssMutation(doc, target, previousVersion);
   const mo = doc.__mo;
   if (mo && mo.length !== 0) queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling);
   // attributeChangedCallback: queued after the mutation record, like Chrome
   if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue);
+}
+function updateDocumentBase(target, type, attributeName, added, removed) {
+  if (type === 'childList') documentBaseTreeChanged(target, added, removed);
+  else if (type === 'attributes') documentBaseAttributeChanged(target, attributeName);
 }
 // One node, or the node list of a batched change (insertBatch, innerHTML, textContent).
 function recordNodes(nodes) {
@@ -2572,6 +2612,7 @@ export class Document extends Node {
     const copy = new Document();
     copy.#compatMode = this.#compatMode;
     if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
+    refreshDocumentBase(copy);
     return copy;
   }
 
@@ -2639,6 +2680,7 @@ export class Document extends Node {
     this.__ceRegistry = undefined; // the window's globals (customElements) reset with the document
     this.__inert = undefined;      // a new buffer gets a new template contents owner document
     touchCssState(this);
+    initializeDocumentBase(this);
   }
 
   get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE && n.localName === 'html') ?? null; }
@@ -2866,4 +2908,6 @@ export function parseDocument(html) {
   return doc;
 }
 
+installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, Element.prototype.getAttribute);
+snapshotSetAttribute = Element.prototype.setAttribute;
 installHyperlinkComponents(Element.prototype);

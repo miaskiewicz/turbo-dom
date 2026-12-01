@@ -11,5 +11,8 @@
   "crates/turbo-dom-browser-env/tests/oracles/label-activation-592/collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880",
   "scripts/url-properties-chrome-control.mjs": "9f660c05467d9a509acfacc3b122ca7ce391e9a2b47ca546784405fbde796726",
   "scripts/url-setter-conversion-chrome-control.mjs": "2e9beabaa2cea8e17f5d7549a64695eee7d0476a0c7ce7c130f671166899a6d8",
-  "scripts/node-filter-chrome-control.mjs": "e0cf0e7d6eebb87b091c2e4b8a9e085aed109d72226619430f48d657c093526e"
+  "scripts/node-filter-chrome-control.mjs": "e0cf0e7d6eebb87b091c2e4b8a9e085aed109d72226619430f48d657c093526e",
+  "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect.mjs": "a3e35a0ded4736ff03ec4edca218d5502f76fc7c6b0883c5ccd4fb7c9f86e0e7",
+  "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect-attrs.mjs": "d05fd54d3fc342cd1d369e8a4b73604ce41eb24df1451baaf103b71dd08f5dd0",
+  "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect-trusted.mjs": "08cdef34f314057a13c6406163a110d3f557b66f8c46bdc20ab6eb7f2e534e81"
 }

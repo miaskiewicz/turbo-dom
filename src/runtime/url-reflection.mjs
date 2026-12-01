@@ -1,6 +1,14 @@
-// Resolve on every read: base elements, navigation and adoption can change the
-// effective URL without changing the reflected content attribute.
+// A base element reflects href against the current document URL, but the
+// document uses the URL frozen at the base element's lifecycle boundary.
 const URLParser = globalThis.URL;
+const apply = Reflect.apply;
+let baseChildren, baseRoot, baseAttribute;
+export function installDocumentBaseIntrinsics(children, root, attribute) {
+  baseChildren = children;
+  baseRoot = root;
+  baseAttribute = attribute;
+}
+function readBaseAttribute(node) { return apply(baseAttribute, node, ['href']); }
 
 export function documentURL(doc) {
   return doc.defaultView?.location?.href || 'about:blank';
@@ -10,20 +18,74 @@ function parseURL(value, base) {
   try { return new URLParser(value, base); } catch { return null; }
 }
 
-export function documentBaseURL(doc) {
+const documentBases = new WeakMap();
+
+function baseInTree(node, hrefOnly) {
+  if (node.localName === 'base' && node.__ns === '' && (!hrefOnly || readBaseAttribute(node) !== null)) return node;
+  return firstBase(node, hrefOnly);
+}
+
+function firstBase(node, hrefOnly) {
+  if (node.__kids === null && node.__idx >= 0 && !node.ownerDocument.__buf.soa.tagNames.includes('base')) return null;
+  for (const child of apply(baseChildren, node, [])) {
+    const found = baseInTree(child, hrefOnly);
+    if (found) return found;
+  }
+  return null;
+}
+
+function frozenBaseURL(base, doc) {
   const fallback = documentURL(doc);
-  const base = doc.querySelector('base[href]');
-  if (!base) return fallback;
-  const parsed = parseURL(base.getAttribute('href'), fallback);
+  const parsed = parseURL(readBaseAttribute(base), fallback);
   if (!parsed) return 'about:blank';
   return parsed.protocol !== 'data:' && parsed.protocol !== 'javascript:' ? parsed.href : fallback;
+}
+
+// Called by mutation paths before custom-element reactions, never by URL reads.
+// Chromium refreshes it for connected HTML base insertions/removals and
+// href/target mutations, including changes to an inactive base.
+export function refreshDocumentBase(doc) {
+  const base = firstBase(doc, true);
+  documentBases.set(doc, { base, url: base && !/^[\t\n\f\r ]*$/.test(readBaseAttribute(base)) ? frozenBaseURL(base, doc) : null });
+}
+
+export function initializeDocumentBase(doc) {
+  documentBases.delete(doc);
+  // Preserve lazy inflation for the usual base-free parsed document.
+  if (!doc.__buf.soa.tagNames.includes('base')) return;
+  refreshDocumentBase(doc);
+}
+
+export function removedDocumentBaseChildren(target) {
+  return apply(baseRoot, target, []) === target.ownerDocument && !!firstBase(target, false);
+}
+
+export function documentBaseTreeChanged(target, added, removed) {
+  const doc = target.ownerDocument;
+  if (apply(baseRoot, target, []) !== doc) return;
+  if (removed === true || baseChanged(added) || baseChanged(removed)) refreshDocumentBase(doc);
+}
+
+function baseChanged(nodes) {
+  const list = Array.isArray(nodes) ? nodes : nodes ? [nodes] : [];
+  return list.some(node => baseInTree(node, false));
+}
+
+export function documentBaseAttributeChanged(target, name) {
+  if (target.localName !== 'base' || target.__ns !== '') return;
+  if (name !== 'href' && name !== 'target') return;
+  if (apply(baseRoot, target, []) === target.ownerDocument) refreshDocumentBase(target.ownerDocument);
+}
+
+export function documentBaseURL(doc) {
+  return documentBases.get(doc)?.url ?? documentURL(doc);
 }
 
 export function reflectedURL(element, attribute) {
   const raw = element.getAttribute(attribute);
   const doc = element.ownerDocument;
   if (attribute === 'action' && !raw) return documentURL(doc);
-  if (raw === null) return '';
+  if (raw === null) return element.localName === 'base' ? documentURL(doc) : '';
   const base = element.localName === 'base' ? documentURL(doc) : documentBaseURL(doc);
   const parsed = parseURL(raw, base);
   if (parsed) return parsed.href;

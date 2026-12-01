@@ -1,0 +1,452 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "789f058a227b8725680921f657fec6cf7edaf23483c2e07cbe16a1efb30ae8f3",
+  "collectorSha256": "a3e35a0ded4736ff03ec4edca218d5502f76fc7c6b0883c5ccd4fb7c9f86e0e7",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    {
+      "label": "initial base frozen before first read",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/new/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/shop/assets/edit",
+      "image": "https://example.com/shop/assets/image.png",
+      "action": "https://example.com/shop/assets/save"
+    },
+    {
+      "label": "unrelated insertion",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/new/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/shop/assets/edit",
+      "image": "https://example.com/shop/assets/image.png",
+      "action": "https://example.com/shop/assets/save"
+    },
+    {
+      "label": "unrelated base attribute",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/new/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/new/assets/edit",
+      "image": "https://example.com/new/assets/image.png",
+      "action": "https://example.com/new/assets/save"
+    },
+    {
+      "label": "same href write refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/new/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/new/assets/edit",
+      "image": "https://example.com/new/assets/image.png",
+      "action": "https://example.com/new/assets/save"
+    },
+    {
+      "label": "second navigation stays frozen",
+      "url": "https://example.com/last/list",
+      "base": "https://example.com/new/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/last/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/new/assets/edit",
+      "image": "https://example.com/new/assets/image.png",
+      "action": "https://example.com/new/assets/save"
+    },
+    {
+      "label": "href property refreshes",
+      "url": "https://example.com/last/list",
+      "base": "https://example.com/last/next/",
+      "bases": [
+        [
+          "next/",
+          "https://example.com/last/next/"
+        ]
+      ],
+      "anchor": "https://example.com/last/next/edit",
+      "image": "https://example.com/last/next/image.png",
+      "action": "https://example.com/last/next/save"
+    },
+    {
+      "label": "href removal fallback",
+      "url": "https://example.com/last/list",
+      "base": "https://example.com/last/list",
+      "bases": [
+        [
+          null,
+          "https://example.com/last/list"
+        ]
+      ],
+      "anchor": "https://example.com/last/edit",
+      "image": "https://example.com/last/image.png",
+      "action": "https://example.com/last/save"
+    },
+    {
+      "label": "empty href freezes current URL",
+      "url": "https://example.com/last/list",
+      "base": "https://example.com/last/list",
+      "bases": [
+        [
+          "",
+          "https://example.com/last/list"
+        ]
+      ],
+      "anchor": "https://example.com/last/edit",
+      "image": "https://example.com/last/image.png",
+      "action": "https://example.com/last/save"
+    },
+    {
+      "label": "empty href remains frozen",
+      "url": "https://example.com/end/list",
+      "base": "https://example.com/end/list",
+      "bases": [
+        [
+          "",
+          "https://example.com/end/list"
+        ]
+      ],
+      "anchor": "https://example.com/end/edit",
+      "image": "https://example.com/end/image.png",
+      "action": "https://example.com/end/save"
+    },
+    {
+      "label": "no base follows history",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/list",
+      "bases": [],
+      "anchor": "https://example.com/new/edit",
+      "image": "https://example.com/new/image.png",
+      "action": "https://example.com/new/save"
+    },
+    {
+      "label": "detached href freezes at insertion",
+      "url": "https://example.com/insert/list",
+      "base": "https://example.com/insert/detached/",
+      "bases": [
+        [
+          "detached/",
+          "https://example.com/insert/detached/"
+        ]
+      ],
+      "anchor": "https://example.com/insert/detached/edit",
+      "image": "https://example.com/insert/detached/image.png",
+      "action": "https://example.com/insert/detached/save"
+    },
+    {
+      "label": "removed base fallback",
+      "url": "https://example.com/reinsert/list",
+      "base": "https://example.com/reinsert/list",
+      "bases": [],
+      "anchor": "https://example.com/reinsert/edit",
+      "image": "https://example.com/reinsert/image.png",
+      "action": "https://example.com/reinsert/save"
+    },
+    {
+      "label": "reinsert refreshes",
+      "url": "https://example.com/reinsert/list",
+      "base": "https://example.com/reinsert/detached/",
+      "bases": [
+        [
+          "detached/",
+          "https://example.com/reinsert/detached/"
+        ]
+      ],
+      "anchor": "https://example.com/reinsert/detached/edit",
+      "image": "https://example.com/reinsert/detached/image.png",
+      "action": "https://example.com/reinsert/detached/save"
+    },
+    {
+      "label": "same-parent move refreshes",
+      "url": "https://example.com/move/list",
+      "base": "https://example.com/move/detached/",
+      "bases": [
+        [
+          "detached/",
+          "https://example.com/move/detached/"
+        ]
+      ],
+      "anchor": "https://example.com/move/detached/edit",
+      "image": "https://example.com/move/detached/image.png",
+      "action": "https://example.com/move/detached/save"
+    },
+    {
+      "label": "inactive href mutation leaves first frozen",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/one/",
+      "bases": [
+        [
+          "one/",
+          "https://example.com/new/one/"
+        ],
+        [
+          "later/",
+          "https://example.com/new/later/"
+        ]
+      ],
+      "anchor": "https://example.com/new/one/edit",
+      "image": "https://example.com/new/one/image.png",
+      "action": "https://example.com/new/one/save"
+    },
+    {
+      "label": "second becomes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/later/",
+      "bases": [
+        [
+          "later/",
+          "https://example.com/new/later/"
+        ]
+      ],
+      "anchor": "https://example.com/new/later/edit",
+      "image": "https://example.com/new/later/image.png",
+      "action": "https://example.com/new/later/save"
+    },
+    {
+      "label": "new first inserted",
+      "url": "https://example.com/third/list",
+      "base": "https://example.com/third/front/",
+      "bases": [
+        [
+          "front/",
+          "https://example.com/third/front/"
+        ],
+        [
+          "later/",
+          "https://example.com/third/later/"
+        ]
+      ],
+      "anchor": "https://example.com/third/front/edit",
+      "image": "https://example.com/third/front/image.png",
+      "action": "https://example.com/third/front/save"
+    },
+    {
+      "label": "first href removed activates next",
+      "url": "https://example.com/fourth/list",
+      "base": "https://example.com/fourth/later/",
+      "bases": [
+        [
+          null,
+          "https://example.com/fourth/list"
+        ],
+        [
+          "later/",
+          "https://example.com/fourth/later/"
+        ]
+      ],
+      "anchor": "https://example.com/fourth/later/edit",
+      "image": "https://example.com/fourth/later/image.png",
+      "action": "https://example.com/fourth/later/save"
+    },
+    {
+      "label": "first href restored",
+      "url": "https://example.com/fourth/list",
+      "base": "https://example.com/fourth/again/",
+      "bases": [
+        [
+          "again/",
+          "https://example.com/fourth/again/"
+        ],
+        [
+          "later/",
+          "https://example.com/fourth/later/"
+        ]
+      ],
+      "anchor": "https://example.com/fourth/again/edit",
+      "image": "https://example.com/fourth/again/image.png",
+      "action": "https://example.com/fourth/again/save"
+    },
+    {
+      "label": "first reordered after second",
+      "url": "https://example.com/fifth/list",
+      "base": "https://example.com/fifth/later/",
+      "bases": [
+        [
+          "later/",
+          "https://example.com/fifth/later/"
+        ],
+        [
+          "again/",
+          "https://example.com/fifth/again/"
+        ]
+      ],
+      "anchor": "https://example.com/fifth/later/edit",
+      "image": "https://example.com/fifth/later/image.png",
+      "action": "https://example.com/fifth/later/save"
+    },
+    {
+      "label": "href-less base ignored",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/real/",
+      "bases": [
+        [
+          null,
+          "https://example.com/new/list"
+        ],
+        [
+          "real/",
+          "https://example.com/new/real/"
+        ]
+      ],
+      "anchor": "https://example.com/shop/real/edit",
+      "image": "https://example.com/shop/real/image.png",
+      "action": "https://example.com/shop/real/save"
+    },
+    {
+      "label": "data base freezes fallback",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/list",
+      "bases": [
+        [
+          "data:text/plain,x",
+          "data:text/plain,x"
+        ]
+      ],
+      "anchor": "https://example.com/shop/edit",
+      "image": "https://example.com/shop/image.png",
+      "action": "https://example.com/shop/save"
+    },
+    {
+      "label": "javascript base freezes fallback",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/list",
+      "bases": [
+        [
+          "javascript:1",
+          "javascript:1"
+        ]
+      ],
+      "anchor": "https://example.com/shop/edit",
+      "image": "https://example.com/shop/image.png",
+      "action": "https://example.com/shop/save"
+    },
+    {
+      "label": "invalid base frozen result",
+      "url": "https://example.com/new/list",
+      "base": "about:blank",
+      "bases": [
+        [
+          "http://[",
+          "http://["
+        ]
+      ],
+      "anchor": "edit",
+      "image": "image.png",
+      "action": ""
+    },
+    {
+      "label": "source after adoption",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/list",
+      "bases": [],
+      "anchor": "https://example.com/new/edit",
+      "image": "https://example.com/new/image.png",
+      "action": "https://example.com/new/save"
+    },
+    {
+      "label": "foreign before insertion",
+      "url": "about:blank",
+      "base": "about:blank",
+      "bases": [],
+      "anchor": "edit",
+      "image": "image.png",
+      "action": ""
+    },
+    {
+      "label": "foreign after insertion",
+      "url": "about:blank",
+      "base": "about:blank",
+      "bases": [
+        [
+          "assets/",
+          "assets/"
+        ]
+      ],
+      "anchor": "edit",
+      "image": "image.png",
+      "action": ""
+    },
+    {
+      "label": "adopted back to source",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "bases": [
+        [
+          "assets/",
+          "https://example.com/new/assets/"
+        ]
+      ],
+      "anchor": "https://example.com/new/assets/edit",
+      "image": "https://example.com/new/assets/image.png",
+      "action": "https://example.com/new/assets/save"
+    },
+    {
+      "label": "innerHTML replacement refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/after/",
+      "bases": [
+        [
+          "after/",
+          "https://example.com/new/after/"
+        ]
+      ],
+      "anchor": "https://example.com/new/after/edit",
+      "image": "https://example.com/new/after/image.png",
+      "action": "https://example.com/new/after/save"
+    },
+    {
+      "label": "replaceChild refreshes",
+      "url": "https://example.com/replace/list",
+      "base": "https://example.com/replace/replacement/",
+      "bases": [
+        [
+          "replacement/",
+          "https://example.com/replace/replacement/"
+        ]
+      ],
+      "anchor": "https://example.com/replace/replacement/edit",
+      "image": "https://example.com/replace/replacement/image.png",
+      "action": "https://example.com/replace/replacement/save"
+    },
+    {
+      "label": "textContent removes base",
+      "url": "https://example.com/empty/list",
+      "base": "https://example.com/empty/list",
+      "bases": [],
+      "anchor": "https://example.com/empty/edit",
+      "image": "https://example.com/empty/image.png",
+      "action": "https://example.com/empty/save"
+    }
+  ]
+}

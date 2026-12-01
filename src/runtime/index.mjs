@@ -10,6 +10,7 @@ import {validateCssResultProtocol} from './css-result-protocol.mjs';
 //   env.reset('<body>next</body>');
 
 import { Document } from './dom.mjs';
+import { initializeDocumentBase } from './url-reflection.mjs';
 import { createWindow } from './window.mjs';
 import { unpack } from './buffer.mjs';
 import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
@@ -116,6 +117,7 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
 
   // Layer 3: lazy window.
   const win = createWindow(document, options);
+  initializeDocumentBase(document);
 
   return {
     window: win.window,
@@ -130,6 +132,7 @@ export function createEnvironment(html = '<!doctype html><html><head></head><bod
       document.__load(soa);       // drops __cache + __kids overlay, keeps the buffer if reused
       maybePromote();
       win.resetGlobals();
+      initializeDocumentBase(document);
       document.__active = null;
       document.__cookieJar = null;
     },

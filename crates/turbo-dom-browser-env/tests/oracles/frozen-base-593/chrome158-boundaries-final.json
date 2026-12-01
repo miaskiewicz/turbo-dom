@@ -1,0 +1,151 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "6d8d21f6671c07d7c3f5b5e6c09dfc5145467cded4adfe564fbee0be1724357c",
+  "collectorSha256": "a3e35a0ded4736ff03ec4edca218d5502f76fc7c6b0883c5ccd4fb7c9f86e0e7",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "boundaries",
+  "rows": [
+    {
+      "label": "active class does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "active data attribute does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "active target refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "active same target refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "active target removal refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "absent target removal does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "inactive href refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "inactive target refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "inactive class does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "inactive base insertion refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "href-less base insertion refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "inactive base removal refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "href-less base removal refreshes first",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    },
+    {
+      "label": "detached href change does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "detached target change does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "ordinary href change does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/next"
+    },
+    {
+      "label": "SVG base insertion does not refresh",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "href conversion navigates first",
+      "url": "https://example.com/converted/list",
+      "base": "https://example.com/converted/converted/",
+      "anchor": "https://example.com/converted/converted/edit"
+    },
+    {
+      "label": "target conversion navigates first",
+      "url": "https://example.com/converted/list",
+      "base": "https://example.com/converted/assets/",
+      "anchor": "https://example.com/converted/assets/edit"
+    },
+    {
+      "label": "throwing href conversion preserves frozen value",
+      "url": "https://example.com/thrown/list",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit"
+    },
+    {
+      "label": "href conversion replacing active base preserves new insertion",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/replacement/",
+      "anchor": "https://example.com/new/replacement/edit"
+    },
+    {
+      "label": "active same href via attribute node refreshes",
+      "url": "https://example.com/new/list",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit"
+    }
+  ]
+}
