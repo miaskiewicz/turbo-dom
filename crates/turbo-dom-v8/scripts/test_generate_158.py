@@ -90,11 +90,18 @@ class ByteIdentityTests(unittest.TestCase):
                     self.assertEqual(GENERATOR.generate(None, pins, destination), expected)
 
 
+GENERATION_SCRIPTS = ("scripts/generate_158.py", "scripts/prepare-generated.py")
+
+
+def generates_v8(text):
+    return any(script in text for script in GENERATION_SCRIPTS)
+
+
 def generator_job_errors(workflow):
     """Inspect literal job steps without depending on a third-party YAML loader."""
     errors = []
     for job in re.split(r"(?=^  [A-Za-z0-9_-]+:\n)", workflow, flags=re.M):
-        if "scripts/generate_158.py" not in job:
+        if not generates_v8(job):
             continue
         python_ready = False
         for step in re.split(r"(?=^      - )", job, flags=re.M):
@@ -102,7 +109,7 @@ def generator_job_errors(workflow):
                 version = re.search(r"python-version: ['\"]?(\d+)\.(\d+)", step)
                 python_ready = (version is not None and tuple(map(int, version.groups())) >= (3, 11)
                                 and not re.search(r"^        if:", step, re.M))
-            if "run:" in step and "scripts/generate_158.py" in step and not python_ready:
+            if "run:" in step and generates_v8(step) and not python_ready:
                 errors.append(job.splitlines()[0])
     return errors
 
@@ -113,7 +120,7 @@ class WorkflowPythonTests(unittest.TestCase):
         consumers = 0
         for path in sorted(workflows.glob("*.yml")):
             text = path.read_text()
-            if "scripts/generate_158.py" in text:
+            if generates_v8(text):
                 consumers += 1
                 with self.subTest(workflow=path.name):
                     self.assertEqual(generator_job_errors(text), [])
@@ -123,7 +130,7 @@ class WorkflowPythonTests(unittest.TestCase):
         workflow = SCRIPT.resolve().parents[3] / ".github/workflows/ci.yml"
         windows_jobs = 0
         for job in re.split(r"(?=^  [A-Za-z0-9_-]+:\n)", workflow.read_text(), flags=re.M):
-            if "windows-latest" not in job or "scripts/generate_158.py" not in job:
+            if "windows-latest" not in job or not generates_v8(job):
                 continue
             windows_jobs += 1
             with self.subTest(job=job.splitlines()[0]):
@@ -133,15 +140,17 @@ class WorkflowPythonTests(unittest.TestCase):
         self.assertEqual(windows_jobs, 2)
 
     def test_guard_rejects_late_old_and_conditional_python(self):
-        generate = "      - run: python3 crates/turbo-dom-v8/scripts/generate_158.py --write\n"
         setup = ("      - uses: actions/setup-python@v5\n"
                  "        with:\n          python-version: '3.12'\n")
         job = "  build:\n    steps:\n"
-        self.assertEqual(generator_job_errors(job + setup + generate), [])
-        for steps in (generate + setup, setup.replace("3.12", "3.10") + generate,
-                      setup.replace("        with:", "        if: runner.os == 'Linux'\n        with:") + generate):
-            with self.subTest(steps=steps):
-                self.assertEqual(generator_job_errors(job + steps), ["  build:"])
+        for script in GENERATION_SCRIPTS:
+            generate = "      - run: python3 " + script + " --download\n"
+            with self.subTest(script=script):
+                self.assertEqual(generator_job_errors(job + setup + generate), [])
+                for steps in (generate + setup, setup.replace("3.12", "3.10") + generate,
+                              setup.replace("        with:", "        if: runner.os == 'Linux'\n        with:") + generate):
+                    with self.subTest(steps=steps):
+                        self.assertEqual(generator_job_errors(job + steps), ["  build:"])
 
 
 if __name__ == "__main__":
