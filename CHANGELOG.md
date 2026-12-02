@@ -9,6 +9,12 @@ at the time); this file reconstructs them from history.
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
 
+- Skip the native element missing-property diagnostic interceptor when logging is
+  off. Ordinary lookup keeps missing, own, inherited, Symbol and expando behavior;
+  diagnostic logging and select's indexed interceptor remain. The matched native
+  UI experiment improved all three balanced blocks; scope and shipping checks are
+  in the [receipt](tools/parity/evidence/core-interceptor-2026-12-02.md).
+
 - Add a retained-page repaint API (#585): opaque owner/revision tokens, complete
   immutable paint comparison, bounded replacement tiles, exact no-op reuse,
   transactional cancellation/refusal and typed full fallbacks. Preparation still

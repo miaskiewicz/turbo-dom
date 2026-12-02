@@ -54,6 +54,13 @@ retains same-package comparisons and their workload and timing qualifications.
 
 ## Native DOM and V8
 
+- Native element lookup skips the diagnostic named interceptor when logging is
+  off, retaining logging mode and select's indexed handler. Three matched native
+  UI ABBABAAB blocks averaged 4.26% less wall time and 3.50% less child CPU on the
+  recorded frozen turbo-test/V8 graph, with all 7,526 tests passing per run.
+  This is not an npm CSS or latest combined release benchmark; see the
+  [full scope and checks](../tools/parity/evidence/core-interceptor-2026-12-02.md).
+
 - Generated Chrome 158 / V8 15.8.62.31 development graph, task-boundary callbacks
   (#383), per-context timezone overrides (#501), and primitive DOM Fast API calls
   (#300). Downstream V8 consumers must use one coherent fork/SDK/bindings graph.

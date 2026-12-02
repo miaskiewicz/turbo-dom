@@ -343,10 +343,9 @@ pub fn enabled() -> bool {
     true
 }
 
-/// Whether to RECORD missing-member accesses (debug surface map). The interceptor itself is always
-/// installed (for graceful degradation — an unimplemented member returns undefined instead of
-/// crashing the file); recording is the only extra cost and is gated here so production pays nothing
-/// but a cached bool check + a small fall-through. Cached once (no per-access getenv).
+/// Whether to record missing-member accesses (debug surface map). Ordinary lookup already
+/// returns undefined on a miss, so only diagnostic mode installs the named interceptor.
+/// Cached once; startup rehydration builds fresh element templates for this process.
 pub fn log_enabled() -> bool {
     use std::sync::OnceLock;
     static LOG: OnceLock<bool> = OnceLock::new();
@@ -8651,8 +8650,8 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
         tmpl.set(key.into(), v.into());
     }
 
-    // Always-on graceful-degradation interceptor: unimplemented members read as undefined (no
-    // crash); recording the access list is gated by log_enabled() (TURBO_RUST_DOM_LOG).
+    // Ordinary lookup preserves missing/own/inherited properties without a native callback.
+    // Keep the diagnostic interceptor only when missing-member recording is enabled.
     let handler = v8::NamedPropertyHandlerConfiguration::new()
         .getter(ext!(NamedPropertyGetterCallback, missing_getter))
         .setter(ext!(NamedPropertySetterCallback, passthrough_setter))
@@ -8660,7 +8659,9 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
             v8::PropertyHandlerFlags::NON_MASKING
                 | v8::PropertyHandlerFlags::ONLY_INTERCEPT_STRINGS,
         );
-    tmpl.set_named_property_handler(handler);
+    if log_enabled() {
+        tmpl.set_named_property_handler(handler);
+    }
     select_element::indexed_handler(tmpl);
 
     tmpl

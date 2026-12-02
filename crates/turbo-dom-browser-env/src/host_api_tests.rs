@@ -369,6 +369,47 @@ fn absent_member_reads_see_later_own_properties() {
     });
 }
 
+#[test]
+fn ordinary_element_properties_and_missing_member_logging() {
+    with_page("<!doctype html><p id=p></p>", |scope| {
+        MISSING.with(|missing| missing.borrow_mut().clear());
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {
+                const p = document.getElementById('p');
+                const absent = p.__nativeMissingProbe === undefined;
+                const present = '__nativeMissingProbe' in p;
+                p.__nativeMissingProbe = 7;
+                const own = p.__nativeMissingProbe;
+                const symbol = Symbol('native-property');
+                p[symbol] = 9;
+                const proto = Object.getPrototypeOf(p);
+                Object.defineProperty(proto, '__nativeInheritedProbe', {
+                    configurable: true, get() { return 13; }
+                });
+                const inherited = p.__nativeInheritedProbe;
+                delete proto.__nativeInheritedProbe;
+                delete p.__nativeMissingProbe;
+                return [absent, present, own, p[symbol], inherited,
+                    p.__nativeMissingProbe === undefined,
+                    '__nativeMissingProbe' in p];
+            })()"#
+            ),
+            "[true,false,7,9,13,true,false]"
+        );
+        let recorded = MISSING.with(|missing| {
+            missing
+                .borrow()
+                .get("__nativeMissingProbe")
+                .copied()
+                .unwrap_or(0)
+        });
+        assert_eq!(recorded > 0, log_enabled());
+        MISSING.with(|missing| missing.borrow_mut().clear());
+    });
+}
+
 /// The host's form entry-list transaction: entries read the form's controls; while a
 /// FormData-constructor transaction holds the form, no further entry list is built (the
 /// constructing-entry-list flag) until the host finishes it. Finishing anything but a form

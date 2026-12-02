@@ -1,0 +1,2123 @@
+{
+  "date": "2026-12-02",
+  "cohort": {
+    "runnerSource": "35b102f582031bbac7fb8754be22bd418d97e55c",
+    "domBase": "478ea72d830317804b8da7a72006c196d833c96b",
+    "diffSha256": "ca39268bd73d0ee12e682f5376324f48198741c22f9e90996c416863cc7cb1ce",
+    "binarySha256": "84cc26f0f215a67ca8f8c05a38ec6d2528495cc16e24b24d09ce0172371756bb",
+    "rustc": "rustc 1.99.0 (b940084d7 2026-09-28)",
+    "flags": [
+      "TURBO_DOM_EXPERIMENT_PLAIN_NODE_ACCESS",
+      "TURBO_DOM_EXPERIMENT_QUIET_OWNERSHIP"
+    ],
+    "comparison": "one binary, fixedTURBO_BACKGROUND_JIT1, fullUI7526"
+  },
+  "scope": "Frozen older turbo-test source explicitly approved by user; native browser-env full UI workload, not npm/Vitest CSS comparison and not a latest combined release benchmark.",
+  "sequencePerCandidate": "ABBABAAB x3",
+  "workers": 4,
+  "suiteFiles": 485,
+  "testsPerRun": 7526,
+  "validMeasuredRuns": 48,
+  "summary": {
+    "plain": {
+      "baselineWallSeconds": 23.877499999999998,
+      "candidateWallSeconds": 22.859166666666667,
+      "baselineCpuSeconds": 121.6225,
+      "candidateCpuSeconds": 117.36416666666666,
+      "wallPercent": -4.264823927686445,
+      "cpuPercent": -3.501271009339013,
+      "blocks": [
+        {
+          "candidate": "plain",
+          "round": 1,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 24.98,
+          "candidateWallSeconds": 24.0175,
+          "baselineCpuSeconds": 126.9,
+          "candidateCpuSeconds": 122.795,
+          "wallPercent": -3.8530824659727902,
+          "cpuPercent": -3.234830575256109,
+          "pairedWallPercents": [
+            -1.488218272013242,
+            -2.5756336876533226,
+            -1.7415957877683241,
+            -9.14221218961625
+          ],
+          "pairedCpuPercents": [
+            -1.3570615959694443,
+            -2.1444060718014635,
+            -1.4138204924543318,
+            -7.67911727428614
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        },
+        {
+          "candidate": "plain",
+          "round": 2,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 21.755,
+          "candidateWallSeconds": 21.1575,
+          "baselineCpuSeconds": 111.815,
+          "candidateCpuSeconds": 109.3725,
+          "wallPercent": -2.7464950586072123,
+          "cpuPercent": -2.184411751553905,
+          "pairedWallPercents": [
+            -3.041307308216079,
+            -1.6181229773462702,
+            -2.854511970534057,
+            -3.465804066543443
+          ],
+          "pairedCpuPercents": [
+            -2.4398837311723653,
+            -1.395013950139501,
+            -2.259279182356111,
+            -2.6377385667987086
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        },
+        {
+          "candidate": "plain",
+          "round": 3,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 24.8975,
+          "candidateWallSeconds": 23.4025,
+          "baselineCpuSeconds": 126.1525,
+          "candidateCpuSeconds": 119.925,
+          "wallPercent": -6.004618937644346,
+          "cpuPercent": -4.936485602742713,
+          "pairedWallPercents": [
+            -7.408940397350994,
+            -10.134069400630919,
+            -6.220285261489689,
+            -0.2013693113169457
+          ],
+          "pairedCpuPercents": [
+            -6.211281382458433,
+            -8.906566838246766,
+            -5.084480600750929,
+            0.5005164058155209
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        }
+      ],
+      "measuredRuns": 24,
+      "screenOnly": true
+    },
+    "quiet": {
+      "baselineWallSeconds": 23.28916666666667,
+      "candidateWallSeconds": 23.249166666666667,
+      "baselineCpuSeconds": 119.13333333333333,
+      "candidateCpuSeconds": 118.90166666666666,
+      "wallPercent": -0.1717536766021488,
+      "cpuPercent": -0.19445998880806004,
+      "blocks": [
+        {
+          "candidate": "quiet",
+          "round": 1,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 22.060000000000002,
+          "candidateWallSeconds": 22.14,
+          "baselineCpuSeconds": 113.3375,
+          "candidateCpuSeconds": 113.50999999999999,
+          "wallPercent": 0.3626473254759732,
+          "cpuPercent": 0.1522002867541561,
+          "pairedWallPercents": [
+            -1.774123755949808,
+            1.0825439783491042,
+            0.7441860465116301,
+            1.5377446411929174
+          ],
+          "pairedCpuPercents": [
+            -2.012292666498272,
+            0.6658489574207005,
+            0.8434609105749891,
+            1.2615719731348785
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        },
+        {
+          "candidate": "quiet",
+          "round": 2,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 21.77,
+          "candidateWallSeconds": 21.715,
+          "baselineCpuSeconds": 111.83,
+          "candidateCpuSeconds": 111.555,
+          "wallPercent": -0.25264124942581123,
+          "cpuPercent": -0.24590896897075387,
+          "pairedWallPercents": [
+            0.13793103448276334,
+            0.09165902841430373,
+            -1.0054844606946944,
+            -0.23116042533518621
+          ],
+          "pairedCpuPercents": [
+            0.14335633007793724,
+            -0.008926977325474095,
+            -0.9784735812133016,
+            -0.1348072256672994
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        },
+        {
+          "candidate": "quiet",
+          "round": 3,
+          "sequence": "ABBABAAB",
+          "baselineWallSeconds": 26.0375,
+          "candidateWallSeconds": 25.8925,
+          "baselineCpuSeconds": 132.23250000000002,
+          "candidateCpuSeconds": 131.64,
+          "wallPercent": -0.5568891022563749,
+          "cpuPercent": -0.44807441438378115,
+          "pairedWallPercents": [
+            -0.4017677782241935,
+            -3.526734926052333,
+            -1.5290519877675823,
+            3.1799476243920655
+          ],
+          "pairedCpuPercents": [
+            -0.757575757575768,
+            -3.1014124504895046,
+            -1.368112455837045,
+            3.368545467976669
+          ],
+          "runCount": 8,
+          "testsPerRun": 7526,
+          "screenOnly": true
+        }
+      ],
+      "measuredRuns": 24,
+      "screenOnly": true
+    }
+  },
+  "retentionPolicy": "All completed eight-run blocks kept independent of winner. Whole incomplete third interceptor block rejected after epoch/process131.6 vsmonotonic21.789 clock jump; whole block replayed.",
+  "rejectedPartial": {
+    "directory": "candidate-abbabaab-3x-20261202",
+    "phase": "measured-plain-r3",
+    "lastIndex": 4,
+    "processRealSeconds": 131.6,
+    "monotonicSeconds": 21.789356749970466,
+    "epochSeconds": 131.61060976982117
+  },
+  "qualification": "No foreign compute hit guard in retained measured runs. Desktop, Chromium/Codex renderers, Spotlight and VM background activity varied and is recorded per run; this is not a pristine isolated-host claim. No automatic 5% or universal consumer claim.",
+  "decision": {
+    "plain": "keep after shipping correctness/quality gates; all3block means improve wall and CPU",
+    "quiet": "discard; mixed, negligible result, additional complexity not justified"
+  },
+  "measuredRuns": [
+    {
+      "mode": "base",
+      "phase": "measured-plain-r1",
+      "index": 0,
+      "wallSeconds": 24.19,
+      "childCpuSeconds": 123.06,
+      "observedWallSeconds": 24.20161599997664,
+      "epochWallSeconds": 24.201731204986572,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 116.7,
+          "observations": 6
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 103.0,
+          "observations": 9
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 41.7,
+          "observations": 3
+        },
+        {
+          "pid": 10343,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 30.5,
+          "observations": 1
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 30.2,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r1",
+      "index": 1,
+      "wallSeconds": 23.83,
+      "childCpuSeconds": 121.39,
+      "observedWallSeconds": 23.840472000010777,
+      "epochWallSeconds": 23.840606927871704,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 43.8,
+          "observations": 10
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 47.6,
+          "observations": 11
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 54.7,
+          "observations": 4
+        },
+        {
+          "pid": 56001,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 27.6,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r1",
+      "index": 2,
+      "wallSeconds": 23.83,
+      "childCpuSeconds": 121.84,
+      "observedWallSeconds": 23.835807875031605,
+      "epochWallSeconds": 23.83594584465027,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 36.5,
+          "observations": 8
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 93.8,
+          "observations": 11
+        },
+        {
+          "pid": 56001,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 106.5,
+          "observations": 3
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 40.5,
+          "observations": 2
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 100.5,
+          "observations": 1
+        },
+        {
+          "pid": 54458,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 135.4,
+          "observations": 2
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r1",
+      "index": 3,
+      "wallSeconds": 24.46,
+      "childCpuSeconds": 124.51,
+      "observedWallSeconds": 24.465766542009078,
+      "epochWallSeconds": 24.465909004211426,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 33.9,
+          "observations": 12
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 87.7,
+          "observations": 12
+        },
+        {
+          "pid": 54458,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 132.4,
+          "observations": 5
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 28.3,
+          "observations": 1
+        },
+        {
+          "pid": 79930,
+          "name": "Superhuman Helper (Renderer)",
+          "maxCpu": 72.3,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r1",
+      "index": 4,
+      "wallSeconds": 24.26,
+      "childCpuSeconds": 124.11999999999999,
+      "observedWallSeconds": 24.26433316699695,
+      "epochWallSeconds": 24.264475107192993,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 36.0,
+          "observations": 10
+        },
+        {
+          "pid": 54458,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 69.2,
+          "observations": 4
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 66.5,
+          "observations": 10
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 39.4,
+          "observations": 5
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 30.9,
+          "observations": 1
+        },
+        {
+          "pid": 10536,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 59.1,
+          "observations": 2
+        },
+        {
+          "pid": 10537,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 80.3,
+          "observations": 1
+        },
+        {
+          "pid": 50086,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 35.6,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r1",
+      "index": 5,
+      "wallSeconds": 24.69,
+      "childCpuSeconds": 125.89999999999999,
+      "observedWallSeconds": 24.69820250000339,
+      "epochWallSeconds": 24.698346853256226,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 109.4,
+          "observations": 13
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 34.1,
+          "observations": 9
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 40.9,
+          "observations": 4
+        },
+        {
+          "pid": 95475,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 75.4,
+          "observations": 2
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 25.8,
+          "observations": 1
+        },
+        {
+          "pid": 33699,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 105.0,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r1",
+      "index": 6,
+      "wallSeconds": 26.58,
+      "childCpuSeconds": 134.13,
+      "observedWallSeconds": 26.587118250026833,
+      "epochWallSeconds": 26.587274074554443,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 47.4,
+          "observations": 7
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 106.3,
+          "observations": 15
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 38.5,
+          "observations": 4
+        },
+        {
+          "pid": 86870,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 64.2,
+          "observations": 1
+        },
+        {
+          "pid": 86951,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 29.1,
+          "observations": 1
+        },
+        {
+          "pid": 73687,
+          "name": "Google Chrome Helper (Aperitif)",
+          "maxCpu": 43.5,
+          "observations": 1
+        },
+        {
+          "pid": 10634,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 80.9,
+          "observations": 1
+        },
+        {
+          "pid": 10615,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 35.4,
+          "observations": 2
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 174.6,
+          "observations": 3
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r1",
+      "index": 7,
+      "wallSeconds": 24.15,
+      "childCpuSeconds": 123.83,
+      "observedWallSeconds": 24.15780333301518,
+      "epochWallSeconds": 24.157944679260254,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 98.9,
+          "observations": 11
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 43.9,
+          "observations": 8
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 73.0,
+          "observations": 3
+        },
+        {
+          "pid": 10615,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 27.1,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r1",
+      "index": 0,
+      "wallSeconds": 23.11,
+      "childCpuSeconds": 118.77,
+      "observedWallSeconds": 23.118744332983624,
+      "epochWallSeconds": 23.118879795074463,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 107.8,
+          "observations": 1
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 77.5,
+          "observations": 9
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 29.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r1",
+      "index": 1,
+      "wallSeconds": 22.7,
+      "childCpuSeconds": 116.38,
+      "observedWallSeconds": 22.705097041034605,
+      "epochWallSeconds": 22.705229997634888,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 64.0,
+          "observations": 11
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 28.2,
+          "observations": 1
+        },
+        {
+          "pid": 1170,
+          "name": "NotificationCenter",
+          "maxCpu": 26.5,
+          "observations": 1
+        },
+        {
+          "pid": 761,
+          "name": "searchpartyd",
+          "maxCpu": 31.0,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 31.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r1",
+      "index": 2,
+      "wallSeconds": 22.41,
+      "childCpuSeconds": 114.89999999999999,
+      "observedWallSeconds": 22.422493666002993,
+      "epochWallSeconds": 22.422624826431274,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 62.0,
+          "observations": 15
+        },
+        {
+          "pid": 10853,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 34.5,
+          "observations": 1
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 35.0,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 41.2,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r1",
+      "index": 3,
+      "wallSeconds": 22.17,
+      "childCpuSeconds": 114.14,
+      "observedWallSeconds": 22.17968841700349,
+      "epochWallSeconds": 22.17981791496277,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 89.5,
+          "observations": 10
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 40.1,
+          "observations": 1
+        },
+        {
+          "pid": 1,
+          "name": "launchd",
+          "maxCpu": 30.0,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r1",
+      "index": 4,
+      "wallSeconds": 21.66,
+      "childCpuSeconds": 111.19,
+      "observedWallSeconds": 21.66754670802038,
+      "epochWallSeconds": 21.667673110961914,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 122.7,
+          "observations": 7
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 33.7,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r1",
+      "index": 5,
+      "wallSeconds": 21.5,
+      "childCpuSeconds": 110.26,
+      "observedWallSeconds": 21.506906958005857,
+      "epochWallSeconds": 21.507032871246338,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 58.0,
+          "observations": 9
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r1",
+      "index": 6,
+      "wallSeconds": 21.46,
+      "childCpuSeconds": 110.18,
+      "observedWallSeconds": 21.464064290979877,
+      "epochWallSeconds": 21.464190006256104,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 72.8,
+          "observations": 9
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 35.4,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r1",
+      "index": 7,
+      "wallSeconds": 21.79,
+      "childCpuSeconds": 111.57000000000001,
+      "observedWallSeconds": 21.79920458298875,
+      "epochWallSeconds": 21.799332857131958,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 61.3,
+          "observations": 11
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 31.6,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 26.8,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r2",
+      "index": 0,
+      "wallSeconds": 21.75,
+      "childCpuSeconds": 111.61,
+      "observedWallSeconds": 21.756648708018474,
+      "epochWallSeconds": 21.756775856018066,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 81.2,
+          "observations": 8
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r2",
+      "index": 1,
+      "wallSeconds": 21.78,
+      "childCpuSeconds": 111.77,
+      "observedWallSeconds": 21.79300720797619,
+      "epochWallSeconds": 21.793134689331055,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 69.3,
+          "observations": 11
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 30.8,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r2",
+      "index": 2,
+      "wallSeconds": 21.84,
+      "childCpuSeconds": 112.01,
+      "observedWallSeconds": 21.845919791958295,
+      "epochWallSeconds": 21.846046924591064,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 42.3,
+          "observations": 10
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 29.3,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r2",
+      "index": 3,
+      "wallSeconds": 21.82,
+      "childCpuSeconds": 112.02,
+      "observedWallSeconds": 21.832245790981688,
+      "epochWallSeconds": 21.83237385749817,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 94.3,
+          "observations": 11
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 36.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r2",
+      "index": 4,
+      "wallSeconds": 21.66,
+      "childCpuSeconds": 111.32000000000001,
+      "observedWallSeconds": 21.664941791968886,
+      "epochWallSeconds": 21.66506862640381,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 42.3,
+          "observations": 12
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 106.1,
+          "observations": 1
+        },
+        {
+          "pid": 79928,
+          "name": "Superhuman Helper (Renderer)",
+          "maxCpu": 90.3,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r2",
+      "index": 5,
+      "wallSeconds": 21.88,
+      "childCpuSeconds": 112.42,
+      "observedWallSeconds": 21.88915833295323,
+      "epochWallSeconds": 21.889285802841187,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 79.8,
+          "observations": 9
+        },
+        {
+          "pid": 1125,
+          "name": "mediaanalysisd",
+          "maxCpu": 92.7,
+          "observations": 4
+        },
+        {
+          "pid": 1153,
+          "name": "spotlightknowledged.updater",
+          "maxCpu": 116.9,
+          "observations": 5
+        },
+        {
+          "pid": 1060,
+          "name": "speechmaintenanced",
+          "maxCpu": 75.0,
+          "observations": 1
+        },
+        {
+          "pid": 1123,
+          "name": "corespotlightd",
+          "maxCpu": 140.0,
+          "observations": 3
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 41.1,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r2",
+      "index": 6,
+      "wallSeconds": 21.63,
+      "childCpuSeconds": 111.27000000000001,
+      "observedWallSeconds": 21.642831292003393,
+      "epochWallSeconds": 21.642958164215088,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 62.3,
+          "observations": 11
+        },
+        {
+          "pid": 1153,
+          "name": "spotlightknowledged.updater",
+          "maxCpu": 84.3,
+          "observations": 2
+        },
+        {
+          "pid": 1,
+          "name": "launchd",
+          "maxCpu": 28.5,
+          "observations": 1
+        },
+        {
+          "pid": 1125,
+          "name": "mediaanalysisd",
+          "maxCpu": 100.0,
+          "observations": 3
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r2",
+      "index": 7,
+      "wallSeconds": 21.58,
+      "childCpuSeconds": 111.12,
+      "observedWallSeconds": 21.590001082979143,
+      "epochWallSeconds": 21.590126752853394,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 71.8,
+          "observations": 8
+        },
+        {
+          "pid": 50412,
+          "name": "com.docker.backend",
+          "maxCpu": 30.1,
+          "observations": 1
+        },
+        {
+          "pid": 1123,
+          "name": "corespotlightd",
+          "maxCpu": 196.7,
+          "observations": 1
+        },
+        {
+          "pid": 1153,
+          "name": "spotlightknowledged.updater",
+          "maxCpu": 103.4,
+          "observations": 1
+        },
+        {
+          "pid": 1,
+          "name": "launchd",
+          "maxCpu": 30.4,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r2",
+      "index": 0,
+      "wallSeconds": 22.03,
+      "childCpuSeconds": 113.52999999999999,
+      "observedWallSeconds": 22.035269249987323,
+      "epochWallSeconds": 22.035398960113525,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 80.7,
+          "observations": 14
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 39.9,
+          "observations": 1
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 36.5,
+          "observations": 1
+        },
+        {
+          "pid": 1123,
+          "name": "corespotlightd",
+          "maxCpu": 159.6,
+          "observations": 3
+        },
+        {
+          "pid": 1153,
+          "name": "spotlightknowledged.updater",
+          "maxCpu": 150.0,
+          "observations": 4
+        },
+        {
+          "pid": 11411,
+          "name": "(turbo-test-darwi)",
+          "maxCpu": 131.4,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r2",
+      "index": 1,
+      "wallSeconds": 21.36,
+      "childCpuSeconds": 110.76,
+      "observedWallSeconds": 21.369036832998972,
+      "epochWallSeconds": 21.36916208267212,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 63.5,
+          "observations": 11
+        },
+        {
+          "pid": 568,
+          "name": "mds",
+          "maxCpu": 95.5,
+          "observations": 1
+        },
+        {
+          "pid": 1105,
+          "name": "deleted",
+          "maxCpu": 48.6,
+          "observations": 1
+        },
+        {
+          "pid": 1125,
+          "name": "mediaanalysisd",
+          "maxCpu": 66.0,
+          "observations": 6
+        },
+        {
+          "pid": 1973,
+          "name": "TGOnDeviceInferenceProviderService",
+          "maxCpu": 36.6,
+          "observations": 1
+        },
+        {
+          "pid": 1124,
+          "name": "textunderstandingd",
+          "maxCpu": 38.2,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r2",
+      "index": 2,
+      "wallSeconds": 21.28,
+      "childCpuSeconds": 109.56,
+      "observedWallSeconds": 21.289588999992702,
+      "epochWallSeconds": 21.289713859558105,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 61.5,
+          "observations": 8
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r2",
+      "index": 3,
+      "wallSeconds": 21.63,
+      "childCpuSeconds": 111.11,
+      "observedWallSeconds": 21.640953208028805,
+      "epochWallSeconds": 21.641079902648926,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 115.4,
+          "observations": 9
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 44.9,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r2",
+      "index": 4,
+      "wallSeconds": 21.1,
+      "childCpuSeconds": 109.02,
+      "observedWallSeconds": 21.112726374994963,
+      "epochWallSeconds": 21.112849950790405,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 59.3,
+          "observations": 12
+        },
+        {
+          "pid": 11585,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 26.1,
+          "observations": 1
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 51.8,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r2",
+      "index": 5,
+      "wallSeconds": 21.72,
+      "childCpuSeconds": 111.54,
+      "observedWallSeconds": 21.7296070830198,
+      "epochWallSeconds": 21.72973370552063,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 85.4,
+          "observations": 10
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r2",
+      "index": 6,
+      "wallSeconds": 21.64,
+      "childCpuSeconds": 111.08,
+      "observedWallSeconds": 21.645640458969865,
+      "epochWallSeconds": 21.645766735076904,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 68.6,
+          "observations": 8
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r2",
+      "index": 7,
+      "wallSeconds": 20.89,
+      "childCpuSeconds": 108.14999999999999,
+      "observedWallSeconds": 20.902354791993275,
+      "epochWallSeconds": 20.902477741241455,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 29.2,
+          "observations": 1
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 54.9,
+          "observations": 6
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r3",
+      "index": 0,
+      "wallSeconds": 24.16,
+      "childCpuSeconds": 122.68,
+      "observedWallSeconds": 24.16939704102697,
+      "epochWallSeconds": 24.169541835784912,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 38.0,
+          "observations": 10
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 100.9,
+          "observations": 5
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 74.9,
+          "observations": 11
+        },
+        {
+          "pid": 1,
+          "name": "launchd",
+          "maxCpu": 28.3,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r3",
+      "index": 1,
+      "wallSeconds": 22.37,
+      "childCpuSeconds": 115.06,
+      "observedWallSeconds": 22.378360666974913,
+      "epochWallSeconds": 22.37849497795105,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 40.2,
+          "observations": 13
+        },
+        {
+          "pid": 12603,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 37.0,
+          "observations": 1
+        },
+        {
+          "pid": 73681,
+          "name": "Google Chrome",
+          "maxCpu": 38.7,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r3",
+      "index": 2,
+      "wallSeconds": 22.79,
+      "childCpuSeconds": 116.8,
+      "observedWallSeconds": 22.80072141700657,
+      "epochWallSeconds": 22.80085802078247,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 71.5,
+          "observations": 13
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 44.1,
+          "observations": 2
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r3",
+      "index": 3,
+      "wallSeconds": 25.36,
+      "childCpuSeconds": 128.22,
+      "observedWallSeconds": 25.364167292020284,
+      "epochWallSeconds": 25.36431908607483,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 181.5,
+          "observations": 9
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 100.2,
+          "observations": 16
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 48.3,
+          "observations": 20
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r3",
+      "index": 4,
+      "wallSeconds": 23.67,
+      "childCpuSeconds": 121.34,
+      "observedWallSeconds": 23.68006266601151,
+      "epochWallSeconds": 23.680203676223755,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 56.3,
+          "observations": 12
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 44.4,
+          "observations": 12
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 62.2,
+          "observations": 3
+        },
+        {
+          "pid": 11974,
+          "name": "Slack Helper (Renderer)",
+          "maxCpu": 27.7,
+          "observations": 1
+        },
+        {
+          "pid": 1183,
+          "name": "duetexpertd",
+          "maxCpu": 98.2,
+          "observations": 2
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r3",
+      "index": 5,
+      "wallSeconds": 25.24,
+      "childCpuSeconds": 127.83999999999999,
+      "observedWallSeconds": 25.245130624971353,
+      "epochWallSeconds": 25.24528217315674,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 39.2,
+          "observations": 21
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 80.0,
+          "observations": 14
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 200.7,
+          "observations": 8
+        },
+        {
+          "pid": 953,
+          "name": "trustd",
+          "maxCpu": 45.1,
+          "observations": 1
+        },
+        {
+          "pid": 8495,
+          "name": "ChatGPT",
+          "maxCpu": 30.7,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-plain-r3",
+      "index": 6,
+      "wallSeconds": 24.83,
+      "childCpuSeconds": 125.86999999999999,
+      "observedWallSeconds": 24.834292875020765,
+      "epochWallSeconds": 24.834442138671875,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 63.7,
+          "observations": 13
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 37.1,
+          "observations": 15
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 189.4,
+          "observations": 6
+        },
+        {
+          "pid": 1125,
+          "name": "mediaanalysisd",
+          "maxCpu": 28.7,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 52.4,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "plain",
+      "phase": "measured-plain-r3",
+      "index": 7,
+      "wallSeconds": 24.78,
+      "childCpuSeconds": 126.5,
+      "observedWallSeconds": 24.791001750039868,
+      "epochWallSeconds": 24.79115104675293,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 53.7,
+          "observations": 16
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 39.1,
+          "observations": 15
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 213.7,
+          "observations": 7
+        },
+        {
+          "pid": 33699,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 26.1,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 26.8,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r3",
+      "index": 0,
+      "wallSeconds": 24.89,
+      "childCpuSeconds": 126.72,
+      "observedWallSeconds": 24.903258624952286,
+      "epochWallSeconds": 24.903409004211426,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 42.4,
+          "observations": 13
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 77.9,
+          "observations": 11
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 205.4,
+          "observations": 4
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r3",
+      "index": 1,
+      "wallSeconds": 24.79,
+      "childCpuSeconds": 125.75999999999999,
+      "observedWallSeconds": 24.79659633297706,
+      "epochWallSeconds": 24.79674530029297,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 38.5,
+          "observations": 13
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 112.1,
+          "observations": 15
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 40.9,
+          "observations": 5
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 55.6,
+          "observations": 2
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r3",
+      "index": 2,
+      "wallSeconds": 25.44,
+      "childCpuSeconds": 129.66,
+      "observedWallSeconds": 25.446871166990604,
+      "epochWallSeconds": 25.44702410697937,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 44.2,
+          "observations": 11
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 237.6,
+          "observations": 6
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 65.9,
+          "observations": 12
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 31.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r3",
+      "index": 3,
+      "wallSeconds": 26.37,
+      "childCpuSeconds": 133.81,
+      "observedWallSeconds": 26.379072249983437,
+      "epochWallSeconds": 26.379230976104736,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 83.3,
+          "observations": 16
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 38.3,
+          "observations": 15
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 168.4,
+          "observations": 7
+        },
+        {
+          "pid": 953,
+          "name": "trustd",
+          "maxCpu": 38.2,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r3",
+      "index": 4,
+      "wallSeconds": 25.76,
+      "childCpuSeconds": 131.20999999999998,
+      "observedWallSeconds": 25.76765399996657,
+      "epochWallSeconds": 25.767807960510254,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 95.5,
+          "observations": 18
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 34.3,
+          "observations": 6
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 91.1,
+          "observations": 3
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 30.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r3",
+      "index": 5,
+      "wallSeconds": 26.16,
+      "childCpuSeconds": 133.03,
+      "observedWallSeconds": 26.198447291972116,
+      "epochWallSeconds": 26.198604822158813,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 38.1,
+          "observations": 16
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 72.0,
+          "observations": 12
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 70.4,
+          "observations": 2
+        },
+        {
+          "pid": 13546,
+          "name": "Google Chrome Helper (Aperitif Renderer)",
+          "maxCpu": 25.6,
+          "observations": 1
+        },
+        {
+          "pid": 50497,
+          "name": "Docker Desktop Helper (Renderer)",
+          "maxCpu": 29.5,
+          "observations": 1
+        }
+      ]
+    },
+    {
+      "mode": "base",
+      "phase": "measured-quiet-r3",
+      "index": 6,
+      "wallSeconds": 26.73,
+      "childCpuSeconds": 135.37,
+      "observedWallSeconds": 26.739980291982647,
+      "epochWallSeconds": 26.740140914916992,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 108.8,
+          "observations": 16
+        },
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 41.9,
+          "observations": 10
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 212.8,
+          "observations": 7
+        }
+      ]
+    },
+    {
+      "mode": "quiet",
+      "phase": "measured-quiet-r3",
+      "index": 7,
+      "wallSeconds": 27.58,
+      "childCpuSeconds": 139.93,
+      "observedWallSeconds": 27.58764408400748,
+      "epochWallSeconds": 27.587809801101685,
+      "passed": 7526,
+      "inventory": "86a23d2eb772d27a48bbf460e82abcf78f50a785e1f7de8733e5b2e8d5d7a8fa",
+      "contaminants": [],
+      "backgroundPeaks": [
+        {
+          "pid": 612,
+          "name": "WindowServer",
+          "maxCpu": 41.7,
+          "observations": 17
+        },
+        {
+          "pid": 8542,
+          "name": "Codex (Aperitif Renderer)",
+          "maxCpu": 187.4,
+          "observations": 10
+        },
+        {
+          "pid": 31435,
+          "name": "com.apple.Virtualization.VirtualMachine",
+          "maxCpu": 97.2,
+          "observations": 13
+        },
+        {
+          "pid": 8511,
+          "name": "Codex (Aperitif)",
+          "maxCpu": 26.8,
+          "observations": 1
+        },
+        {
+          "pid": 79930,
+          "name": "Superhuman Helper (Renderer)",
+          "maxCpu": 104.1,
+          "observations": 1
+        }
+      ]
+    }
+  ],
+  "rawEvidenceRoot": "/private/tmp/dom-core-cpu-round3",
+  "shippingBase": "6d575412dc7f2789aa6d12b3d57a8617fb7630fb",
+  "shippingSource": "Only default diagnostic-interceptor installation changes; indexed select handler and log-enabled callbacks remain, no experimental env flag or ownership shortcut shipped.",
+  "shippingValidation": {
+    "rustToolchain": "1.98.0",
+    "sdkArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+    "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+    "normal": {
+      "passed": 1051,
+      "failed": 0,
+      "ignored": 6
+    },
+    "snapshot": {
+      "passed": 1051,
+      "failed": 0,
+      "ignored": 6
+    },
+    "loggingNormalPassed": 32,
+    "loggingSnapshotPassed": 32,
+    "steps": [
+      {
+        "label": "normal",
+        "exit": 0,
+        "seconds": 145.05517683300423,
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "-j1",
+          "-p",
+          "turbo-dom-browser-env",
+          "--features",
+          "host-internals,test-support",
+          "--lib",
+          "--",
+          "--test-threads=4"
+        ],
+        "snapshot": false,
+        "diagnosticLogging": "0"
+      },
+      {
+        "label": "snapshot",
+        "exit": 0,
+        "seconds": 109.94548083294649,
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "-j1",
+          "-p",
+          "turbo-dom-browser-env",
+          "--features",
+          "host-internals,test-support",
+          "--lib",
+          "--",
+          "--test-threads=4"
+        ],
+        "snapshot": true,
+        "diagnosticLogging": "0"
+      },
+      {
+        "label": "logging-normal",
+        "exit": 0,
+        "seconds": 1.9830820829956792,
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "-j1",
+          "-p",
+          "turbo-dom-browser-env",
+          "--features",
+          "host-internals,test-support",
+          "--lib",
+          "host_api_tests",
+          "--",
+          "--test-threads=4"
+        ],
+        "snapshot": false,
+        "diagnosticLogging": "1"
+      },
+      {
+        "label": "logging-snapshot",
+        "exit": 0,
+        "seconds": 0.6385068750241771,
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--offline",
+          "-j1",
+          "-p",
+          "turbo-dom-browser-env",
+          "--features",
+          "host-internals,test-support",
+          "--lib",
+          "host_api_tests",
+          "--",
+          "--test-threads=4"
+        ],
+        "snapshot": true,
+        "diagnosticLogging": "1"
+      },
+      {
+        "label": "clippy",
+        "exit": 0,
+        "seconds": 20.841552625002805,
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--offline",
+          "-j1",
+          "-p",
+          "turbo-dom-browser-env",
+          "--features",
+          "host-internals,test-support",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "snapshot": false,
+        "diagnosticLogging": "0"
+      },
+      {
+        "label": "fmt",
+        "exit": 0,
+        "seconds": 0.5094076670357026,
+        "command": [
+          "cargo",
+          "fmt",
+          "-p",
+          "turbo-dom-browser-env",
+          "--check"
+        ],
+        "snapshot": false,
+        "diagnosticLogging": "0"
+      }
+    ],
+    "fullReleaseCoverageClaim": false,
+    "experimentalOwnershipShipped": false
+  }
+}
