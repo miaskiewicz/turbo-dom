@@ -6,6 +6,8 @@ import importlib.util
 import json
 import tomllib
 import unittest
+import urllib.error
+from unittest.mock import patch
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -116,3 +118,13 @@ class PatchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegistryFailureTest(unittest.TestCase):
+    def test_denial_is_not_an_absent_version(self):
+        url = "https://crates.io/api/v1/crates/example/0.8.8"
+        with patch.object(pc.urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 403, "denied", {}, None)):
+            with self.assertRaises(urllib.error.HTTPError):
+                pc.fetch(url)
+        with patch.object(pc.urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 404, "absent", {}, None)):
+            self.assertIsNone(pc.fetch(url))

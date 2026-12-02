@@ -206,7 +206,7 @@ jobs:
       fail-fast: false
       matrix:
         platform:
-          - {os: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {os: ubuntu-latest, target: x86_64-unknown-linux-gnu}
           - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
           - {os: macos-latest, target: aarch64-apple-darwin}
           - {os: windows-latest, target: x86_64-pc-windows-msvc}
@@ -234,6 +234,17 @@ jobs:
         run: |
           python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package" --sdk-bundle "$RUNNER_TEMP/sdk" --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}"
           python crates/turbo-dom-v8/scripts/verify_package_158.py --archive crates/turbo-dom-v8/.download/rusty_v8-548adfd54db42c670e0f3fd42211c3af109c0a73.tar.gz --out "$RUNNER_TEMP/extracted" --candidate "$RUNNER_TEMP/package/target/package/turbo-dom-v8-158.0.0.crate" --sdk-bundle "$RUNNER_TEMP/sdk" --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}"
+      - name: Preserve package diagnostics even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v8-release-debug-${{ matrix.platform.target }}-${{ matrix.variant }}
+          path: |
+            ${{ runner.temp }}/package/package.log
+            ${{ runner.temp }}/package/receipt.json
+            ${{ runner.temp }}/extracted/contracts.log
+            ${{ runner.temp }}/extracted/invocation.json
+          if-no-files-found: warn
       - name: Collect exact package and execution proof
         run: |
           mkdir -p "$RUNNER_TEMP/proof"
@@ -244,7 +255,7 @@ jobs:
           cp "$RUNNER_TEMP/extracted/invocation.json" "$RUNNER_TEMP/proof/invocation.json"
       - uses: actions/upload-artifact@v4
         with:
-          name: v8-release-${{ matrix.platform.target }}-${{ matrix.variant }}
+          name: v8-release-proof-${{ matrix.platform.target }}-${{ matrix.variant }}
           path: ${{ runner.temp }}/proof/
           if-no-files-found: error
 
@@ -265,7 +276,7 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - uses: actions/download-artifact@v4
         with:
-          pattern: v8-release-*
+          pattern: v8-release-proof-*
           path: verified-pairs
       - name: Generate pinned source and restore matching publish SDK
         run: |

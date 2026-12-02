@@ -1,4 +1,4 @@
-# v0.8.8 release notes (unreleased)
+# v0.8.8 release notes
 
 This summary describes integrated changes on `release/0.8.8`. Linked measurement
 receipts identify their exact source and acceptance scope. This is not a
@@ -167,9 +167,11 @@ package contracts. Existing macOS evidence retains its recorded scope. Later fro
 as well as npm; their validation is separate from that earlier platform receipt.
 See the [final native receipt](../tools/parity/evidence/v8-158-final-native-package-ci.md).
 
-Permanent SDK distribution and publisher migration remain release gates. The tag
-publisher deliberately fails closed; validation does not authorize or perform
-uploads. Follow
+The eight matching SDK bundles now have permanent checksum-pinned release assets.
+The active publisher requires eight native packaged/extracted contract jobs, matching
+distributions and post-upload registry verification before dependent publication.
+Product release CI and registry checks remain gates; source validation alone does
+not establish publication. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
 

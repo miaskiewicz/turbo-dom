@@ -209,8 +209,8 @@ or registry override should be introduced.
 Clean Cargo entrypoints first run `python3 scripts/prepare-generated.py --download`
 (source preparation only; the separate V8 SDK policy stays fail-closed). The
 publisher waits for the generated derivative's registry entry before packaging
-raster. Every actual package keeps Cargo's verification enabled. The existing V8
-publication blockers remain in force; no publication is authorized by these source proofs.
+raster. Every actual package keeps Cargo's verification enabled. These local source proofs do not authorize publication on their own; the active
+V8 and product publishing gates above still apply.
 
 The local `verify-package.py` and `verify-raster-package.py` controls under the
 derivative's scripts directory create actual archives, verify them and execute

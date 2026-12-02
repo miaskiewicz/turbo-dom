@@ -96,6 +96,6 @@ gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8
 The native matrix covers Linux x64/ARM64 and Windows x64, default/simdutf; release
 CI also supplies macOS arm64. See the workflow for exact scopes and the
 [recorded V8 acceptance](../tools/parity/evidence/v8-158-final-native-package-ci.md).
-Those frozen receipts do not certify every later source revision. Permanent SDK
-delivery, final exact-source gates and publisher migration remain release gates.
+Those frozen receipts do not certify every later source revision. Permanent SDK delivery is now available through the pinned release helper; final
+exact-source gates and registry verification remain release gates.
 A `v*` tag triggers publishing machinery; never push one without release approval.

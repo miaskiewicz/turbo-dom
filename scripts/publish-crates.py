@@ -51,7 +51,7 @@ def fetch(url):
             return response.read()
     except urllib.error.HTTPError as error:
         error.close()
-        if error.code in (403, 404):
+        if error.code == 404:
             return None
         raise
 

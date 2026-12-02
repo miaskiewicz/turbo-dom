@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -80,7 +81,12 @@ def verify(candidate, source_archive, bundle, target, variant, output, ci_candid
     (output / "invocation.json").write_text(json.dumps(invocation, indent=2) + "\n")
     log = output / "contracts.log"
     with log.open("w") as stream:
-        subprocess.run(command, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
+        try:
+            subprocess.run(command, env=env, stdout=stream, stderr=subprocess.STDOUT, check=True)
+        except subprocess.CalledProcessError:
+            stream.flush()
+            sys.stderr.write(log.read_text(errors="replace"))
+            raise
     receipt = {"target": target, "variant": variant,
                "packageSha256": hashlib.sha256(raw).hexdigest(),
                "packagePayloadSha256": payload_digest(raw, pins),

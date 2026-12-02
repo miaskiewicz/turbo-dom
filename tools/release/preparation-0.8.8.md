@@ -1,6 +1,7 @@
 # v0.8.8 private release preparation — 2026-12-02
 
-Accepted release remains `6d575412dc7f2789aa6d12b3d57a8617fb7630fb`.
+The initial preparation below used `6d575412dc7f2789aa6d12b3d57a8617fb7630fb`.
+The later accepted interceptor runtime is `dfce660f99b15de6c327c14154d2c872c46e1eba`.
 Private branch `codex/088-release-prep` starts with metadata/guard commit
 `0562c0d47c4952072f5d8b2cf75a1847d20ca0dc`. It is not merged into release.
 No PR, tag, SDK upload or registry publication was made.
@@ -46,16 +47,18 @@ Raw local logs/artifacts remain in `/private/tmp/dom-088-release-evidence` and
 
 ## Explicit release gates still open
 
-Both saved native core experiments must receive uncontaminated full-workload
-benchmarks before release. Neither is merged or an accepted speed win. Keep or
-discard using actual suite wall/CPU results and downstream checks, then freeze
-source before the complete final CI/coverage and full mutation sweep.
+Both native core experiments completed three ABBABAAB blocks each on the
+user-approved frozen full UI cohort. The interceptor win was accepted and merged;
+idle-scan removal was flat and discarded. Later npm bulk-descriptor/native-result
+screens were flat and were not merged. See docs/PERFORMANCE.md. No experiment
+remains a release prerequisite.
 
-The cross-platform parser/CSS artifact payload is not assembled here. The artifact
-checker correctly rejects this local subset for missing other-platform files.
-Existing native V8 CI evidence is separate from preparing a complete reviewed
-SDK bundle root. Permanent SDK delivery and fail-closed publisher migration also
-remain mandatory; temporary CI artifacts are not permanent release assets.
+The local npm payload remains a Mac/WASM subset; the release workflow must build
+and validate every other platform artifact. Eight pinned V8 SDK bundles now have
+permanent release assets. The active V8 publication matrix must pass real native
+package/extracted contracts and source comparison before registry upload. Final
+product CI, unchanged coverage floors, full mutations and registry checks remain
+mandatory; no source-only receipt is relabeled as platform acceptance.
 
 Turbo-html2pdf validates accepted 6d575412 in its own fresh chat and will coordinate
 its requested timings. Turbo-test owns the five-consumer acceptance; this prep

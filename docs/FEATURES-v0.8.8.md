@@ -1,8 +1,8 @@
 # v0.8.8 feature guide
 
 This guide describes merged source on `release/0.8.8`, not a published npm or
-crates.io release. The product manifests still identify the published 0.8.7
-family. Final versioning, exact-source gates and distribution remain separate.
+crates.io release. Product manifests are prepared at 0.8.8. Exact-source gates and actual registry
+publication remain separate.
 
 ## npm DOM and CSS
 
@@ -83,6 +83,6 @@ universal browser parity. XML entity expansion limits (#290) remain a v0.9.0 ite
 The three adversarial review rounds added causal regression tests for URL/base,
 form-state, selector/prototype, lifecycle, CSS validation and rendering behavior.
 See [release notes](RELEASE-v0.8.8.md) for frozen validation receipts and remaining
-full release/platform/coverage/mutation gates. Permanent V8 SDK delivery and
-publisher migration remain required. No PR, tag or publication is made by this
+full release/platform/coverage/mutation gates. Permanent pinned V8 SDK assets and a guarded publisher are now prepared; actual
+registry verification remains required. No PR, tag or publication is made by this
 source documentation update.

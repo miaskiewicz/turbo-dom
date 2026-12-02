@@ -532,6 +532,9 @@ OWNED="$OWNED mutation_child_lists.rs focus_mutation_continuation_compare.rs"
 # These files are newly authored producer code, not copied from the original runner binding.
 OWNED="$OWNED check_visibility.js check_visibility_chrome158.json check_visibility_probe.js check_visibility_tests.rs"
 
+# 1bfc7985 (#593): producer-owned frozen document-base lifecycle implementation.
+OWNED="$OWNED document_base.rs"
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
 if [ "${1:-}" = "--turbo-test" ]; then
