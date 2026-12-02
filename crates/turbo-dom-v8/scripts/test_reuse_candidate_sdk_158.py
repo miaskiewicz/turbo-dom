@@ -146,23 +146,14 @@ class WorkflowDefaults(unittest.TestCase):
         self.assertEqual(config["runId"], 46354648489)
         self.assertEqual({entry["artifactId"] for entry in config["variants"].values()},
                          {15352635657, 15352670656})
-        for step in ["Download reviewed Linux x64 SDK candidate (manual validation only)",
-                     "Verify and restore reviewed candidate without relabeling provenance",
-                     "Download reviewed default SDK candidate for manual coverage validation",
-                     "Verify and restore reviewed coverage candidate"]:
-            block = workflow.split("      - name: " + step + "\n", 1)[1].split("      - name:", 1)[0]
-            self.assertIn("if: github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk &&", block)
-        for fragment in workflow.split("uses: actions/download-artifact@v4")[1:]:
-            self.assertIn("run-id: 46354648489", fragment.split("      - name:", 1)[0])
-            self.assertIn("artifact-ids:", fragment.split("      - name:", 1)[0])
-        for step in ["Build patched Chrome 158 native SDK", "Preserve fresh SDK candidate bytes and provenance",
-                     "Build patched Chrome 158 native SDK for browser-env coverage",
-                     "Preserve coverage SDK candidate bytes and provenance"]:
-            block = workflow.split("      - name: " + step + "\n", 1)[1].split("      - name:", 1)[0]
-            self.assertIn("!(github.event_name == 'workflow_dispatch' && inputs.reuse_reviewed_linux_x64_sdk", block)
+        self.assertIn("Restore permanent checksum-pinned Chrome 158 SDK", workflow)
+        self.assertIn("Restore permanent checksum-pinned browser-env coverage SDK", workflow)
+        self.assertNotIn("build_158_sdk.sh", workflow)
         for step in ["Reject missing and mismatched SDK artifacts", "tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)"]:
             block = workflow.split("      - name: " + step + "\n", 1)[1].split("      - name:", 1)[0]
             self.assertNotIn("reuse_reviewed", block)
+        for gate in ("startup snapshot install path", "Verify actual Chrome 158 packaged", "--fail-under ${{ matrix.floor }}"):
+            self.assertIn(gate, workflow)
         self.assertNotIn("reuse_reviewed", (root / ".github/workflows/publish.yml").read_text())
 
 

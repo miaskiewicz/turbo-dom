@@ -24,6 +24,7 @@ on:
     tags: ['v*']
 
 permissions:
+  actions: read
   contents: write   # the napi-prebuilts job attaches .node binaries to the GitHub release
 
 concurrency:
