@@ -1,0 +1,124 @@
+name: V8 Linux 22.04 ABI recovery
+
+# Candidate bytes only. No package upload, release edit, tag, or publication.
+on:
+  push:
+    branches: [codex/v8-158-linux-abi]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v8-linux-abi-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_BUILD_JOBS: 2
+  NUM_JOBS: 2
+  RUST_TOOLCHAIN: 1.98.0
+
+jobs:
+  linux-x64:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Guard tests and generated source
+        run: |
+          python -m unittest discover -s crates/turbo-dom-v8/scripts -p test_linux_abi_158.py
+          python scripts/test_check_glibc_ceiling.py
+          python scripts/prepare-generated.py --download
+      - name: Reproduce old SDK C23 incompatibility without aliases
+        run: |
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py \
+            --out "$RUNNER_TEMP/old-sdk" --target x86_64-unknown-linux-gnu --variant default > "$RUNNER_TEMP/old-sdk.env"
+          python - "$RUNNER_TEMP/old-sdk/librusty_v8.a" <<'PY'
+          import subprocess, sys
+          sys.path.insert(0, 'crates/turbo-dom-v8/scripts')
+          from linux_abi_158 import require_symbols
+          symbols = subprocess.check_output(['nm', '--undefined-only', '--format=posix', sys.argv[1]], text=True)
+          try:
+              require_symbols(symbols)
+          except ValueError as error:
+              if 'newer C23 libc entry points' not in str(error):
+                  raise
+              print('Original SDK RED:', error)
+          else:
+              raise SystemExit('Expected published SDK C23 regression did not reproduce')
+          PY
+      - name: Install source build prerequisites
+        run: bash crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+      - name: Build exact V8 sources against Ubuntu 22.04 headers
+        env:
+          GN_ARGS: use_sysroot=false
+        run: |
+          # Explicit host headers; inherited Chromium sysroots must not select newer libc.
+          bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
+            "$RUNNER_TEMP/v8-source" "$RUNNER_TEMP/v8-target" default >> "$GITHUB_ENV"
+      - name: Audit archive, effective GN arguments and host ABI
+        run: |
+          python crates/turbo-dom-v8/scripts/linux_abi_158.py \
+            --archive "$RUSTY_V8_ARCHIVE" --gn-args "$RUNNER_TEMP/v8-target/release/gn_out/args.gn" \
+            --out "$RUNNER_TEMP/abi-audit"
+          python crates/turbo-dom-v8/scripts/candidate_sdk_158.py \
+            --out "$RUNNER_TEMP/sdk-candidate" --gn-out "$RUNNER_TEMP/v8-target/release/gn_out" \
+            --target x86_64-unknown-linux-gnu --variant default
+      - name: Real browser environment consumer and final ELF ceiling
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/browser-consumer
+        run: |
+          cargo test -j2 -p turbo-dom-browser-env \
+            --config 'patch.crates-io.turbo-dom-v8.path="crates/turbo-dom-v8/crate"' \
+            --features host-internals,test-support --lib -- --test-threads=1
+          mapfile -t binaries < <(find "$CARGO_TARGET_DIR/debug/deps" -maxdepth 1 -type f -executable -name 'turbo_dom_browser_env-*')
+          test "${#binaries[@]}" = 1
+          bash scripts/check-glibc-ceiling.sh "${binaries[@]}"
+      - name: Actual packaged and extracted fork consumers, both variants
+        run: |
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+          python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-candidate"
+          archive=$(python -c 'import json,sys; sys.path.insert(0,"crates/turbo-dom-v8/scripts"); import generate_158 as g; print(g.source_archive(json.loads(g.PINS_PATH.read_text())))')
+          for variant in default simdutf; do
+            if [[ "$variant" == simdutf ]]; then
+              python crates/turbo-dom-v8/scripts/candidate_sdk_158.py \
+                --out "$RUNNER_TEMP/sdk-candidate-simdutf" --gn-out "$RUNNER_TEMP/v8-target/release/gn_out" \
+                --target x86_64-unknown-linux-gnu --variant simdutf
+              candidate="$RUNNER_TEMP/sdk-candidate-simdutf"
+            else
+              candidate="$RUNNER_TEMP/sdk-candidate"
+            fi
+            python crates/turbo-dom-v8/scripts/verify_package_158.py \
+              --candidate "$RUNNER_TEMP/package-candidate/target/package/turbo-dom-v8-158.0.0.crate" \
+              --archive "$archive" --ci-sdk-candidate "$candidate" \
+              --target x86_64-unknown-linux-gnu --variant "$variant" --out "$RUNNER_TEMP/extracted-$variant"
+            for contract in chrome_158_identity fork_marker task_callbacks timezone_override; do
+              mapfile -t binaries < <(find "$RUNNER_TEMP/extracted-$variant/target/x86_64-unknown-linux-gnu/release/deps" \
+                -maxdepth 1 -type f -executable -name "$contract-*")
+              test "${#binaries[@]}" = 1
+              bash scripts/check-glibc-ceiling.sh "${binaries[@]}"
+            done
+          done
+      - name: Preserve candidate and actual gate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v8-x64-22.04-abi-candidate
+          retention-days: 30
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/sdk-candidate*/
+            ${{ runner.temp }}/abi-audit/
+            ${{ runner.temp }}/extracted-*/receipt.json
+            ${{ runner.temp }}/extracted-*/contracts.log
+            ${{ runner.temp }}/extracted-*/invocation.json
