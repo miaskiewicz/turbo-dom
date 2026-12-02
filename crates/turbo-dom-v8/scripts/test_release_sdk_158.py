@@ -54,3 +54,33 @@ class ReleaseSdkTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaises(FileNotFoundError):
                 release.restore(Path(tmp), 'aarch64-apple-darwin', 'default')
+
+
+class DeliveryRevisionTests(unittest.TestCase):
+    def test_revision_has_new_immutable_url_without_changing_crate(self):
+        pins = {'version': '158.0.0'}
+        legacy = {'version': '158.0.0'}
+        self.assertEqual(release.asset_base(legacy, pins),
+                         'https://github.com/miaskiewicz/turbo-dom/releases/download/turbo-dom-v8-158.0.0/')
+        revised = dict(legacy, deliveryRevision=1)
+        self.assertEqual(release.asset_base(revised, pins),
+                         'https://github.com/miaskiewicz/turbo-dom/releases/download/turbo-dom-v8-158.0.0-sdk.1/')
+        self.assertEqual(pins, {'version': '158.0.0'})
+        for revision in [0, -1, True, '1', '../other']:
+            with self.subTest(revision=revision), self.assertRaises(ValueError):
+                release.asset_base(dict(legacy, deliveryRevision=revision), pins)
+        with self.assertRaises(ValueError):
+            release.asset_base({'version': '158.0.1'}, pins)
+
+    def test_restore_downloads_from_revision_and_still_checks_payload(self):
+        manifest = json.loads(release.MANIFEST.read_text())
+        manifest['deliveryRevision'] = 1
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'map.json'
+            path.write_text(json.dumps(manifest))
+            with patch.object(release, 'MANIFEST', path), patch.object(
+                    release.urllib.request, 'urlopen', return_value=io.BytesIO(b'corrupt')) as fetch:
+                with self.assertRaisesRegex(ValueError, 'size or SHA-256'):
+                    release.restore(Path(tmp) / 'out', 'x86_64-unknown-linux-gnu', 'default')
+            self.assertIn('/turbo-dom-v8-158.0.0-sdk.1/', fetch.call_args.args[0].full_url)
+            self.assertFalse((Path(tmp) / 'out').exists())

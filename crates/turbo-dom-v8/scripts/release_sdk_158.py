@@ -10,8 +10,20 @@ import urllib.request
 import generate_158 as generator
 import sdk_bundle_158 as sdk
 
-BASE = 'https://github.com/miaskiewicz/turbo-dom/releases/download/turbo-dom-v8-158.0.0/'
+RELEASES = 'https://github.com/miaskiewicz/turbo-dom/releases/download/'
 MANIFEST = generator.ROOT / 'sdk-release-158.json'
+
+
+def asset_base(manifest, pins):
+    if manifest.get('version') != pins['version']:
+        raise ValueError('release SDK crate version differs from active pins')
+    tag = 'turbo-dom-v8-' + pins['version']
+    if 'deliveryRevision' in manifest:
+        revision = manifest['deliveryRevision']
+        if type(revision) is not int or revision < 1:
+            raise ValueError('SDK delivery revision must be a positive integer')
+        tag += '-sdk.' + str(revision)
+    return RELEASES + tag + '/'
 
 
 def unpack(archive, output, target):
@@ -34,6 +46,7 @@ def restore(output, target, variant):
     manifest = json.loads(MANIFEST.read_text())
     if manifest['sourceIdentity'] != sdk.identity(pins):
         raise ValueError('release SDK source identity differs from active pins')
+    base = asset_base(manifest, pins)
     sdk.sdk_pin(pins, target, variant)
     matches = [r for r in manifest['assets'] if (r['target'], r['variant']) == (target, variant)]
     if len(matches) != 1:
@@ -46,7 +59,7 @@ def restore(output, target, variant):
         return sdk.verify(output, target, variant, pins)
     with tempfile.TemporaryDirectory(prefix='v8-release-sdk-') as tmp:
         archive = Path(tmp) / 'sdk.tar.gz'
-        request = urllib.request.Request(BASE + expected_name, headers={'User-Agent': 'turbo-dom-v8-release'})
+        request = urllib.request.Request(base + expected_name, headers={'User-Agent': 'turbo-dom-v8-release'})
         with urllib.request.urlopen(request, timeout=120) as src, archive.open('wb') as dst:
             import shutil
             shutil.copyfileobj(src, dst)
