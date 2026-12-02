@@ -1,0 +1,501 @@
+# Public Rust API diff, v0.8.7 -> v0.8.8 prepared candidate
+# Baseline aade346fc2ee146bbbf5f8ff15c46d03d4d13521 (v0.8.7).
+# Candidate 0562c0d47c4952072f5d8b2cf75a1847d20ca0dc (private preparation branch).
+# Accepted source base 6d575412dc7f2789aa6d12b3d57a8617fb7630fb; version bump
+# and JS/script guards do not change Rust public signatures.
+# cargo-public-api 0.52.0; rustc 1.101.0-nightly (1c3a65069 2026-11-02).
+# Host aarch64-apple-darwin; cargo +nightly public-api -sss --color never -p <crate>.
+# Features: core default; layout svg,perf,serde,test-support; raster avif,jxl;
+# browser-env host-internals,test-support. Supplemental core computed-style-grammar;
+# supplemental browser-env uses RUSTDOCFLAGS=--document-hidden-items.
+# Both coherent source trees use identical tools. DOCS_RS=1 permits Rustdoc-only
+# extraction without native V8 linking. Baseline uses its generated V8 150 binding;
+# candidate explicitly uses the matching locally verified V8 158 binding with SHA256
+# d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0.
+# No native build, execution, package verification or SDK distribution is proved by
+# this API extraction. Those are separate gates; no SDK was built for this audit.
+# Auto-derived, blanket and auto-trait implementations are omitted by -sss.
+# Platform-only coretext/gpu-metal, simdutf and native SDK overlays are outside scope.
+# No existing public item was removed or changed in this matrix. Additions include
+# document streams, snapshot paint metadata, region/component/diff/retained raster
+# APIs, timezone controls and hidden host document-readiness registration.
+# This does not claim V8 150 and 158 are source/ABI interchangeable. Direct V8
+# consumers need the new coherent fork/SDK and upstream callback adapters, including
+# Promise-returning synthetic-module evaluation. Tiny-skia's separately versioned
+# fork remains a distinct Rust type identity from stock tiny-skia.
+
+## turbo-dom
+# Added 12, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/turbo-dom
++++ v0.8.8-prep/turbo-dom
+@@ -715,6 +715,12 @@
+ pub turbo_dom::rtdom::tree::CollectionReport::after: turbo_dom::rtdom::tree::StorageStats
+ pub turbo_dom::rtdom::tree::CollectionReport::before: turbo_dom::rtdom::tree::StorageStats
+ pub turbo_dom::rtdom::tree::CollectionReport::reclaimed_nodes: usize
++pub struct turbo_dom::rtdom::tree::DocumentStream
++impl turbo_dom::rtdom::tree::DocumentStream
++pub fn turbo_dom::rtdom::tree::DocumentStream::close(&mut self, &mut turbo_dom::rtdom::tree::Tree) -> core::result::Result<(), &'static str>
++pub fn turbo_dom::rtdom::tree::DocumentStream::new(&mut turbo_dom::rtdom::tree::Tree, bool) -> core::result::Result<Self, &'static str>
++pub fn turbo_dom::rtdom::tree::DocumentStream::roots(&self) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
++pub fn turbo_dom::rtdom::tree::DocumentStream::write(&mut self, &mut turbo_dom::rtdom::tree::Tree, &[u16]) -> core::result::Result<(), &'static str>
+ pub struct turbo_dom::rtdom::tree::Handle(_)
+ impl turbo_dom::rtdom::tree::Handle
+ pub const fn turbo_dom::rtdom::tree::Handle::from_raw(u32) -> turbo_dom::rtdom::tree::Handle
+@@ -748,6 +754,8 @@
+ pub turbo_dom::rtdom::tree::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+@@ -1042,6 +1050,8 @@
+ pub turbo_dom::rtdom::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+@@ -1319,6 +1329,8 @@
+ pub turbo_dom::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+
+## turbo-dom-layout
+# Added 11, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/turbo-dom-layout
++++ v0.8.8-prep/turbo-dom-layout
+@@ -937,6 +937,7 @@
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::list_marker_owner(&self, usize) -> core::option::Option<turbo_dom_layout::layout_snapshot::SourceId>
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::native_hit_transform(&self, usize) -> core::option::Option<[f64; 6]>
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::native_world_transform(&self, usize) -> core::option::Option<[f64; 6]>
++pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::paint_metadata(&self) -> core::option::Option<&turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata>
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::paint_order(&self) -> &[usize]
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::source(&self, turbo_dom_layout::layout_snapshot::SourceId) -> core::option::Option<&turbo_dom_layout::layout_snapshot::SnapshotSource>
+ pub fn turbo_dom_layout::layout_snapshot::LayoutSnapshot::sources(&self) -> &[turbo_dom_layout::layout_snapshot::SnapshotSource]
+@@ -980,6 +981,11 @@
+ pub turbo_dom_layout::layout_snapshot::SnapshotInputs::height: f32
+ pub turbo_dom_layout::layout_snapshot::SnapshotInputs::images: &'a turbo_dom_layout::layout::ImageCtx<'a>
+ pub turbo_dom_layout::layout_snapshot::SnapshotInputs::width: f32
++pub struct turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata
++impl turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata
++pub fn turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::shadow_layers(&self) -> &std::collections::hash::map::HashMap<turbo_dom_layout::layout::fragment::NodeId, alloc::vec::Vec<turbo_dom_layout::layout::fragment::BoxShadow>>
++pub fn turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::supports_component_paint(&self) -> bool
++pub fn turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::unsupported_effects(&self) -> &[turbo_dom_layout::layout_snapshot::UnsupportedPaintEffect]
+ pub struct turbo_dom_layout::layout_snapshot::SnapshotSource
+ pub turbo_dom_layout::layout_snapshot::SnapshotSource::descendant_fragment_indices: alloc::vec::Vec<usize>
+ pub turbo_dom_layout::layout_snapshot::SnapshotSource::excluded_from_layout: bool
+@@ -1027,6 +1033,10 @@
+ pub struct turbo_dom_layout::layout_snapshot::SourceTextUnits<'a>
+ pub turbo_dom_layout::layout_snapshot::SourceTextUnits::source_id: turbo_dom_layout::layout_snapshot::SourceId
+ pub turbo_dom_layout::layout_snapshot::SourceTextUnits::units: &'a [u16]
++pub struct turbo_dom_layout::layout_snapshot::UnsupportedPaintEffect
++pub turbo_dom_layout::layout_snapshot::UnsupportedPaintEffect::path: alloc::vec::Vec<usize>
++pub turbo_dom_layout::layout_snapshot::UnsupportedPaintEffect::property: alloc::string::String
++pub turbo_dom_layout::layout_snapshot::UnsupportedPaintEffect::value: alloc::string::String
+ pub struct turbo_dom_layout::layout_snapshot::UsedBoxMetrics
+ pub turbo_dom_layout::layout_snapshot::UsedBoxMetrics::border: turbo_dom_layout::layout::value::Edges
+ pub turbo_dom_layout::layout_snapshot::UsedBoxMetrics::content_height: f32
+@@ -1043,6 +1053,7 @@
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_svg_viewports(&turbo_dom_layout::StyleInput<'_>, &[turbo_dom_layout::layout_snapshot::SourceIdentity], &[turbo_dom_layout::layout_snapshot::SourceId], f32, &turbo_dom_layout::Cascade, &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::SvgSnapshotError>
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_text(&turbo_dom_layout::StyleInput<'_>, &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::Cascade, &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::TextSnapshotError>
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_native_text(&[turbo_dom_layout::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::layout_snapshot::NativeTextOptions<'_>, &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::SvgSnapshotError>
++pub fn turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_paint(&[turbo_dom_layout::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::TextSnapshotError>
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_svg_viewports(&[turbo_dom_layout::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &[turbo_dom_layout::layout_snapshot::SourceId], f32, &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::SvgSnapshotError>
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_text(&[turbo_dom_layout::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::TextSnapshotError>
+ pub fn turbo_dom_layout::layout_snapshot::snapshot_live_tree(&turbo_dom_layout::StyleInput<'_>, &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::Cascade, &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, &mut turbo_dom_layout::error::Diagnostics) -> core::result::Result<turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_layout::layout_snapshot::SnapshotError>
+
+## turbo-dom-raster
+# Added 242, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/turbo-dom-raster
++++ v0.8.8-prep/turbo-dom-raster
+@@ -5,19 +5,241 @@
+ pub turbo_dom_raster::CanvasContent::Rgba::height: u32
+ pub turbo_dom_raster::CanvasContent::Rgba::pixels: alloc::vec::Vec<u8>
+ pub turbo_dom_raster::CanvasContent::Rgba::width: u32
++pub enum turbo_dom_raster::DiffCapture
++pub turbo_dom_raster::DiffCapture::Canvas
++pub turbo_dom_raster::DiffCapture::Region(turbo_dom_raster::ScreenshotRect)
++pub enum turbo_dom_raster::FallbackPolicy
++pub turbo_dom_raster::FallbackPolicy::AllowFullRepaint
++pub turbo_dom_raster::FallbackPolicy::ReturnNeedsFullRepaint
+ pub enum turbo_dom_raster::Format
+ pub turbo_dom_raster::Format::Png
+ pub turbo_dom_raster::Format::Svg
++pub enum turbo_dom_raster::FullRepaintReason
++pub turbo_dom_raster::FullRepaintReason::CanvasChanged
++pub turbo_dom_raster::FullRepaintReason::ContextChanged
++pub turbo_dom_raster::FullRepaintReason::FirstPresentation
++pub turbo_dom_raster::FullRepaintReason::LargeDamage
++pub turbo_dom_raster::FullRepaintReason::ResourcesChanged
++pub turbo_dom_raster::FullRepaintReason::TopologyChanged
++pub turbo_dom_raster::FullRepaintReason::UnboundedContent
++pub turbo_dom_raster::FullRepaintReason::UnknownEffects
++pub enum turbo_dom_raster::PaintMode
++pub turbo_dom_raster::PaintMode::Full
++pub turbo_dom_raster::PaintMode::Incremental
++pub turbo_dom_raster::PaintMode::NoChange
++pub enum turbo_dom_raster::RenderError
++pub turbo_dom_raster::RenderError::BudgetExceeded
++pub turbo_dom_raster::RenderError::Cancelled
++pub turbo_dom_raster::RenderError::ForeignOwner
++pub turbo_dom_raster::RenderError::ForeignSource
++pub turbo_dom_raster::RenderError::InvalidConfig
++pub turbo_dom_raster::RenderError::InvalidRegion
++pub turbo_dom_raster::RenderError::NoFrame
++pub turbo_dom_raster::RenderError::Paint(alloc::string::String)
++pub turbo_dom_raster::RenderError::RevisionExhausted
++pub turbo_dom_raster::RenderError::StaleRevision
++impl core::error::Error for turbo_dom_raster::RenderError
++impl core::fmt::Display for turbo_dom_raster::RenderError
++pub fn turbo_dom_raster::RenderError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
++pub enum turbo_dom_raster::SceneSourceError
++pub turbo_dom_raster::SceneSourceError::Capture(alloc::string::String)
++pub turbo_dom_raster::SceneSourceError::ForeignScene
++pub turbo_dom_raster::SceneSourceError::MissingPath(alloc::vec::Vec<usize>)
++pub turbo_dom_raster::SceneSourceError::MissingSource(turbo_dom_layout::layout_snapshot::SourceId)
++pub turbo_dom_raster::SceneSourceError::NotComposedHost(turbo_dom_layout::layout_snapshot::SourceId)
++pub turbo_dom_raster::SceneSourceError::Paint(alloc::string::String)
++pub turbo_dom_raster::SceneSourceError::UnknownPaintCapabilities
++pub turbo_dom_raster::SceneSourceError::UnsupportedCaptureOption(&'static str)
++pub turbo_dom_raster::SceneSourceError::UnsupportedNativeGeometry(turbo_dom_layout::layout_snapshot::SourceId)
++impl core::error::Error for turbo_dom_raster::SceneSourceError
++impl core::fmt::Display for turbo_dom_raster::SceneSourceError
++pub fn turbo_dom_raster::SceneSourceError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
++pub enum turbo_dom_raster::TransparentRgb
++pub turbo_dom_raster::TransparentRgb::Compare
++pub turbo_dom_raster::TransparentRgb::Ignore
++pub enum turbo_dom_raster::UpdateOutcome
++pub turbo_dom_raster::UpdateOutcome::Applied(alloc::boxed::Box<turbo_dom_raster::FrameDelta>)
++pub turbo_dom_raster::UpdateOutcome::NeedsFullRepaint(turbo_dom_raster::FullRepaintReason)
++pub struct turbo_dom_raster::CancellationToken(_)
++impl turbo_dom_raster::CancellationToken
++pub fn turbo_dom_raster::CancellationToken::cancel(&self)
++pub struct turbo_dom_raster::CanvasDescriptor
++pub turbo_dom_raster::CanvasDescriptor::background: turbo_dom_layout::layout::value::Rgba
++pub turbo_dom_raster::CanvasDescriptor::height: u32
++pub turbo_dom_raster::CanvasDescriptor::scale: f64
++pub turbo_dom_raster::CanvasDescriptor::width: u32
++impl turbo_dom_raster::CanvasDescriptor
++pub fn turbo_dom_raster::CanvasDescriptor::pixel_size(self) -> core::result::Result<(u32, u32), turbo_dom_raster::RenderError>
+ pub struct turbo_dom_raster::CaptureResources
+ pub turbo_dom_raster::CaptureResources::fragments_examined: usize
+ pub turbo_dom_raster::CaptureResources::pixel_urls: alloc::vec::Vec<alloc::string::String>
++pub struct turbo_dom_raster::DecodedScreenshot
++impl turbo_dom_raster::DecodedScreenshot
++pub fn turbo_dom_raster::DecodedScreenshot::height(&self) -> u32
++pub fn turbo_dom_raster::DecodedScreenshot::new(u32, u32, alloc::vec::Vec<u8>) -> core::result::Result<Self, alloc::string::String>
++pub fn turbo_dom_raster::DecodedScreenshot::png(&self) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
++pub fn turbo_dom_raster::DecodedScreenshot::rgba(&self) -> &[u8]
++pub fn turbo_dom_raster::DecodedScreenshot::width(&self) -> u32
++pub struct turbo_dom_raster::DevicePixelRect
++pub turbo_dom_raster::DevicePixelRect::height: u32
++pub turbo_dom_raster::DevicePixelRect::width: u32
++pub turbo_dom_raster::DevicePixelRect::x: u32
++pub turbo_dom_raster::DevicePixelRect::y: u32
++pub struct turbo_dom_raster::DiffOptions<'a>
++pub turbo_dom_raster::DiffOptions::masks: &'a [turbo_dom_raster::DevicePixelRect]
++pub turbo_dom_raster::DiffOptions::transparent_rgb: turbo_dom_raster::TransparentRgb
++pub struct turbo_dom_raster::FrameDelta
++pub turbo_dom_raster::FrameDelta::canvas: turbo_dom_raster::CanvasDescriptor
++pub turbo_dom_raster::FrameDelta::dirty_rects: alloc::vec::Vec<turbo_dom_raster::DevicePixelRect>
++pub turbo_dom_raster::FrameDelta::fallback_reason: core::option::Option<turbo_dom_raster::FullRepaintReason>
++pub turbo_dom_raster::FrameDelta::from: core::option::Option<turbo_dom_raster::SceneRevision>
++pub turbo_dom_raster::FrameDelta::mode: turbo_dom_raster::PaintMode
++pub turbo_dom_raster::FrameDelta::stats: turbo_dom_raster::RenderWorkStats
++pub turbo_dom_raster::FrameDelta::tiles: alloc::vec::Vec<turbo_dom_raster::RgbaTile>
++pub turbo_dom_raster::FrameDelta::to: turbo_dom_raster::SceneRevision
+ pub struct turbo_dom_raster::IdlStates
+ pub turbo_dom_raster::IdlStates::indeterminate_inputs: std::collections::hash::set::HashSet<usize>
++pub struct turbo_dom_raster::PaintImage
++pub turbo_dom_raster::PaintImage::height: u32
++pub turbo_dom_raster::PaintImage::intrinsic: turbo_dom_layout::image::Intrinsic
++pub turbo_dom_raster::PaintImage::placeholder: bool
++pub turbo_dom_raster::PaintImage::rgba: alloc::vec::Vec<u8>
++pub turbo_dom_raster::PaintImage::width: u32
++impl turbo_dom_raster::PaintImage
++pub fn turbo_dom_raster::PaintImage::oriented(&self, turbo_dom_layout::image::formats::Orientation) -> alloc::borrow::Cow<'_, turbo_dom_raster::PaintImage>
++pub fn turbo_dom_raster::PaintImage::scaled_window(&self, (u32, u32), (u32, u32, u32, u32)) -> core::option::Option<tiny_skia::pixmap::Pixmap>
++pub fn turbo_dom_raster::PaintImage::to_png(&self) -> core::option::Option<alloc::vec::Vec<u8>>
++pub struct turbo_dom_raster::PaintImageResolver<'a>(pub &'a turbo_dom_raster::PaintImages)
++impl turbo_dom_layout::image::ImageResolver for turbo_dom_raster::PaintImageResolver<'_>
++pub fn turbo_dom_raster::PaintImageResolver<'_>::intrinsic(&self, &str) -> core::option::Option<turbo_dom_layout::image::Intrinsic>
++pub fn turbo_dom_raster::PaintImageResolver<'_>::resolve(&self, &str) -> core::option::Option<&[u8]>
++pub struct turbo_dom_raster::PaintSceneResources
++pub turbo_dom_raster::PaintSceneResources::images: turbo_dom_raster::PaintImages
++pub turbo_dom_raster::PaintSceneResources::shadow_layers: std::collections::hash::map::HashMap<turbo_dom_layout::layout::fragment::NodeId, alloc::vec::Vec<turbo_dom_layout::layout::fragment::BoxShadow>>
++pub struct turbo_dom_raster::PaintedRegion
++pub turbo_dom_raster::PaintedRegion::allocations: turbo_dom_raster::RegionPaintStats
++pub turbo_dom_raster::PaintedRegion::region: turbo_dom_raster::ScreenshotRegion
++pub turbo_dom_raster::PaintedRegion::work: turbo_dom_raster::SceneWorkStats
++pub struct turbo_dom_raster::PreparedPaintScene
++impl turbo_dom_raster::PreparedPaintScene
++pub fn turbo_dom_raster::PreparedPaintScene::component_region(&self, &turbo_dom_raster::SceneSelection, turbo_dom_raster::Viewport, turbo_dom_raster::ScreenshotRect, f64) -> core::result::Result<core::option::Option<turbo_dom_raster::ScreenshotRegion>, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::component_region_with_work(&self, &turbo_dom_raster::SceneSelection, turbo_dom_raster::Viewport, turbo_dom_raster::ScreenshotRect, f64) -> core::result::Result<turbo_dom_raster::SceneWork<core::option::Option<turbo_dom_raster::ScreenshotRegion>>, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::component_rgba(&self, &turbo_dom_raster::SceneSelection, turbo_dom_raster::Viewport, f64) -> core::result::Result<turbo_dom_raster::DecodedScreenshot, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::component_rgba_with_work(&self, &turbo_dom_raster::SceneSelection, turbo_dom_raster::Viewport, f64) -> core::result::Result<turbo_dom_raster::SceneWork<turbo_dom_raster::DecodedScreenshot>, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::composed_host(&self, turbo_dom_layout::layout_snapshot::SourceId) -> core::result::Result<turbo_dom_raster::SceneSource, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::from_composed_styled(&[turbo_dom_layout::style::cascade::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &[turbo_dom_layout::layout_snapshot::SourceId], &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, turbo_dom_raster::PaintImages) -> core::result::Result<Self, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::from_html(&str, &str, turbo_dom_raster::Viewport, &turbo_dom_raster::ImageAssets, &turbo_dom_raster::ScreenshotOptions<'_>) -> core::result::Result<Self, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::from_html_with_work(&str, &str, turbo_dom_raster::Viewport, &turbo_dom_raster::ImageAssets, &turbo_dom_raster::ScreenshotOptions<'_>) -> core::result::Result<turbo_dom_raster::SceneWork<Self>, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::from_styled(&[turbo_dom_layout::style::cascade::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, turbo_dom_raster::PaintImages) -> core::result::Result<Self, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::from_styled_with_work(&[turbo_dom_layout::style::cascade::StyledNode], &[turbo_dom_layout::layout_snapshot::SourceIdentity], &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>, turbo_dom_raster::PaintImages) -> core::result::Result<turbo_dom_raster::SceneWork<Self>, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::layout(&self) -> &turbo_dom_layout::layout_snapshot::LayoutSnapshot
++pub fn turbo_dom_raster::PreparedPaintScene::new(turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_raster::PaintSceneResources) -> core::result::Result<Self, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::new_with_work(turbo_dom_layout::layout_snapshot::LayoutSnapshot, turbo_dom_raster::PaintSceneResources) -> core::result::Result<turbo_dom_raster::SceneWork<Self>, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::screenshot(&self, u32, u32, turbo_dom_layout::layout::value::Rgba, f64) -> core::result::Result<turbo_dom_raster::PreparedScreenshot, alloc::string::String>
++pub fn turbo_dom_raster::PreparedPaintScene::select(&self, &turbo_dom_raster::SceneSource) -> core::result::Result<turbo_dom_raster::SceneSelection, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::source(&self, turbo_dom_layout::layout_snapshot::SourceId) -> core::result::Result<turbo_dom_raster::SceneSource, turbo_dom_raster::SceneSourceError>
++pub fn turbo_dom_raster::PreparedPaintScene::source_at_path(&self, &[usize]) -> core::result::Result<turbo_dom_raster::SceneSource, turbo_dom_raster::SceneSourceError>
++pub struct turbo_dom_raster::PreparedScene
++impl turbo_dom_raster::PreparedScene
++pub fn turbo_dom_raster::PreparedScene::new(&turbo_dom_raster::SceneOwner, alloc::rcs::rc::Rc<turbo_dom_raster::PreparedPaintScene>, turbo_dom_raster::CanvasDescriptor) -> core::result::Result<Self, turbo_dom_raster::RenderError>
+ pub struct turbo_dom_raster::PreparedScreenshot
+ impl turbo_dom_raster::PreparedScreenshot
+ pub fn turbo_dom_raster::PreparedScreenshot::new(&str, &str, turbo_dom_raster::Viewport, &turbo_dom_raster::ImageAssets, &turbo_dom_raster::ScreenshotOptions<'_>) -> Self
++pub fn turbo_dom_raster::PreparedScreenshot::paint_region(&self, turbo_dom_raster::ScreenshotRect) -> core::result::Result<core::option::Option<turbo_dom_raster::PaintedRegion>, alloc::string::String>
++pub fn turbo_dom_raster::PreparedScreenshot::pixel_size(&self) -> core::result::Result<(u32, u32), alloc::string::String>
+ pub fn turbo_dom_raster::PreparedScreenshot::png(&self) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
++pub fn turbo_dom_raster::PreparedScreenshot::region(&self, turbo_dom_raster::ScreenshotRect) -> core::result::Result<core::option::Option<turbo_dom_raster::ScreenshotRegion>, alloc::string::String>
++pub fn turbo_dom_raster::PreparedScreenshot::rgba(&self) -> core::result::Result<turbo_dom_raster::DecodedScreenshot, alloc::string::String>
++pub fn turbo_dom_raster::PreparedScreenshot::rgba_with_work(&self) -> core::result::Result<turbo_dom_raster::SceneWork<turbo_dom_raster::DecodedScreenshot>, alloc::string::String>
+ pub fn turbo_dom_raster::PreparedScreenshot::svg(&self) -> core::result::Result<alloc::string::String, alloc::string::String>
++pub fn turbo_dom_raster::PreparedScreenshot::svg_region(&self, turbo_dom_raster::ScreenshotRect) -> core::result::Result<alloc::string::String, alloc::string::String>
++pub struct turbo_dom_raster::RegionPaintStats
++pub turbo_dom_raster::RegionPaintStats::certified_own_boxes_skipped: u64
++pub turbo_dom_raster::RegionPaintStats::cumulative_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::glyph_row_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::image_scratch_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::image_source_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::layer_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::live_bytes: usize
++pub turbo_dom_raster::RegionPaintStats::mask_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::mask_constructions: u64
++pub turbo_dom_raster::RegionPaintStats::output_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::peak_bytes: usize
++pub turbo_dom_raster::RegionPaintStats::planning_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::planning_stack_bytes: usize
++pub turbo_dom_raster::RegionPaintStats::raster_row_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::raster_window_constructions: u64
++pub turbo_dom_raster::RegionPaintStats::returned_bytes: u64
++pub turbo_dom_raster::RegionPaintStats::source_gathers: u64
++pub turbo_dom_raster::RegionPaintStats::source_plan_no_hit: u64
++pub turbo_dom_raster::RegionPaintStats::source_planning_calls: u64
++pub turbo_dom_raster::RegionPaintStats::source_reads: u64
++pub turbo_dom_raster::RegionPaintStats::source_requested_pixels: u64
++pub turbo_dom_raster::RegionPaintStats::unknown_effects: u64
++pub turbo_dom_raster::RegionPaintStats::unknown_geometry: u64
++pub turbo_dom_raster::RegionPaintStats::unknown_non_box: u64
++pub turbo_dom_raster::RegionPaintStats::unknown_transform: u64
++pub struct turbo_dom_raster::RenderWorkStats
++pub turbo_dom_raster::RenderWorkStats::capture_calls: u64
++pub turbo_dom_raster::RenderWorkStats::damaged_pixels: u64
++pub turbo_dom_raster::RenderWorkStats::examined_items: u64
++pub turbo_dom_raster::RenderWorkStats::layout_calls: u64
++pub turbo_dom_raster::RenderWorkStats::output_bytes: u64
++pub turbo_dom_raster::RenderWorkStats::paint: turbo_dom_raster::SceneWorkStats
++pub turbo_dom_raster::RenderWorkStats::peak_paint_bytes: u64
++pub turbo_dom_raster::RenderWorkStats::reused_tiles: u64
++pub struct turbo_dom_raster::RetainedRenderConfig
++pub turbo_dom_raster::RetainedRenderConfig::max_frame_bytes: usize
++pub turbo_dom_raster::RetainedRenderConfig::max_resource_bytes: usize
++pub turbo_dom_raster::RetainedRenderConfig::max_scene_items: usize
++pub turbo_dom_raster::RetainedRenderConfig::max_tiles: usize
++pub turbo_dom_raster::RetainedRenderConfig::max_update_bytes: usize
++pub turbo_dom_raster::RetainedRenderConfig::tile_size: u32
++impl core::default::Default for turbo_dom_raster::RetainedRenderConfig
++pub fn turbo_dom_raster::RetainedRenderConfig::default() -> Self
++pub struct turbo_dom_raster::RetainedRenderer
++impl turbo_dom_raster::RetainedRenderer
++pub fn turbo_dom_raster::RetainedRenderer::new(turbo_dom_raster::RetainedRenderConfig) -> core::result::Result<Self, turbo_dom_raster::RenderError>
++pub fn turbo_dom_raster::RetainedRenderer::present(&mut self, turbo_dom_raster::PreparedScene, &turbo_dom_raster::UpdateRequest) -> core::result::Result<turbo_dom_raster::UpdateOutcome, turbo_dom_raster::RenderError>
++pub fn turbo_dom_raster::RetainedRenderer::readback(&self, turbo_dom_raster::DevicePixelRect) -> core::result::Result<turbo_dom_raster::DecodedScreenshot, turbo_dom_raster::RenderError>
++pub fn turbo_dom_raster::RetainedRenderer::reset(&mut self)
++pub fn turbo_dom_raster::RetainedRenderer::revision(&self) -> core::option::Option<turbo_dom_raster::SceneRevision>
++pub struct turbo_dom_raster::RgbaTile
++pub turbo_dom_raster::RgbaTile::bounds: turbo_dom_raster::DevicePixelRect
++pub turbo_dom_raster::RgbaTile::image: turbo_dom_raster::DecodedScreenshot
++impl turbo_dom_raster::RgbaTile
++pub fn turbo_dom_raster::RgbaTile::stride(&self) -> usize
++pub struct turbo_dom_raster::SceneOwner(_)
++impl turbo_dom_raster::SceneOwner
++pub fn turbo_dom_raster::SceneOwner::new() -> Self
++pub struct turbo_dom_raster::SceneRevision
++impl core::cmp::Eq for turbo_dom_raster::SceneRevision
++impl core::cmp::PartialEq for turbo_dom_raster::SceneRevision
++pub fn turbo_dom_raster::SceneRevision::eq(&self, &Self) -> bool
++pub struct turbo_dom_raster::SceneSelection
++impl turbo_dom_raster::SceneSelection
++pub fn turbo_dom_raster::SceneSelection::own_fragment_indices(&self) -> &[usize]
++pub struct turbo_dom_raster::SceneSource
++pub struct turbo_dom_raster::SceneWork<T>
++pub turbo_dom_raster::SceneWork::output: T
++pub turbo_dom_raster::SceneWork::work: turbo_dom_raster::SceneWorkStats
++pub struct turbo_dom_raster::SceneWorkStats
++pub turbo_dom_raster::SceneWorkStats::copied_bytes: u64
++pub turbo_dom_raster::SceneWorkStats::copied_pixels: u64
++pub turbo_dom_raster::SceneWorkStats::copy_calls: u64
++pub turbo_dom_raster::SceneWorkStats::full_context_capture_calls: u64
++pub turbo_dom_raster::SceneWorkStats::own_paint_visits: u64
++pub turbo_dom_raster::SceneWorkStats::paint_calls: u64
++pub turbo_dom_raster::SceneWorkStats::paint_canvas_pixels: u64
++pub turbo_dom_raster::SceneWorkStats::scheduled_fragment_visits: u64
++pub struct turbo_dom_raster::ScreenshotDiff
++pub turbo_dom_raster::ScreenshotDiff::changed_bounds: core::option::Option<turbo_dom_raster::DevicePixelRect>
++pub turbo_dom_raster::ScreenshotDiff::changed_pixels: u64
++pub turbo_dom_raster::ScreenshotDiff::changed_ratio: f64
++pub turbo_dom_raster::ScreenshotDiff::compared_pixels: u64
++pub turbo_dom_raster::ScreenshotDiff::image: turbo_dom_raster::DecodedScreenshot
++pub turbo_dom_raster::ScreenshotDiff::max_channel_difference: u8
++pub turbo_dom_raster::ScreenshotDiff::mean_channel_difference: f64
+ pub struct turbo_dom_raster::ScreenshotMask
+ pub turbo_dom_raster::ScreenshotMask::color: [u8; 4]
+ pub turbo_dom_raster::ScreenshotMask::rect: turbo_dom_raster::ScreenshotRect
+@@ -40,6 +262,22 @@
+ pub turbo_dom_raster::ScreenshotRect::width: f32
+ pub turbo_dom_raster::ScreenshotRect::x: f32
+ pub turbo_dom_raster::ScreenshotRect::y: f32
++pub struct turbo_dom_raster::ScreenshotRegion
++pub turbo_dom_raster::ScreenshotRegion::bounds: turbo_dom_raster::DevicePixelRect
++pub turbo_dom_raster::ScreenshotRegion::image: turbo_dom_raster::DecodedScreenshot
++pub struct turbo_dom_raster::SnapshotDiff
++pub turbo_dom_raster::SnapshotDiff::after: turbo_dom_raster::DecodedScreenshot
++pub turbo_dom_raster::SnapshotDiff::after_bounds: core::option::Option<turbo_dom_raster::DevicePixelRect>
++pub turbo_dom_raster::SnapshotDiff::after_canvas_size: (u32, u32)
++pub turbo_dom_raster::SnapshotDiff::before: turbo_dom_raster::DecodedScreenshot
++pub turbo_dom_raster::SnapshotDiff::before_bounds: core::option::Option<turbo_dom_raster::DevicePixelRect>
++pub turbo_dom_raster::SnapshotDiff::before_canvas_size: (u32, u32)
++pub turbo_dom_raster::SnapshotDiff::diff: turbo_dom_raster::ScreenshotDiff
++pub struct turbo_dom_raster::UpdateRequest
++pub turbo_dom_raster::UpdateRequest::cancellation: turbo_dom_raster::CancellationToken
++pub turbo_dom_raster::UpdateRequest::changed_roots: alloc::vec::Vec<turbo_dom_raster::SceneSource>
++pub turbo_dom_raster::UpdateRequest::expected_base: core::option::Option<turbo_dom_raster::SceneRevision>
++pub turbo_dom_raster::UpdateRequest::fallback: turbo_dom_raster::FallbackPolicy
+ pub struct turbo_dom_raster::Viewport
+ pub turbo_dom_raster::Viewport::height: u32
+ pub turbo_dom_raster::Viewport::width: u32
+@@ -52,6 +290,9 @@
+ pub fn turbo_dom_raster::canvas_ops_rgba(u32, u32, &str) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
+ pub fn turbo_dom_raster::canvas_ops_rgba_with_fonts(u32, u32, &str, &turbo_dom_layout::text::registry::FontRegistry) -> core::result::Result<alloc::vec::Vec<u8>, alloc::string::String>
+ pub fn turbo_dom_raster::capture_resources(&str, &str, turbo_dom_raster::Viewport, &turbo_dom_raster::ImageMetadata, &turbo_dom_raster::ScreenshotOptions<'_>) -> turbo_dom_raster::CaptureResources
++pub fn turbo_dom_raster::compare_prepared_screenshots(&turbo_dom_raster::PreparedScreenshot, &turbo_dom_raster::PreparedScreenshot, turbo_dom_raster::DiffCapture, &turbo_dom_raster::DiffOptions<'_>) -> core::result::Result<turbo_dom_raster::SnapshotDiff, alloc::string::String>
++pub fn turbo_dom_raster::compare_screenshots(&turbo_dom_raster::DecodedScreenshot, &turbo_dom_raster::DecodedScreenshot, turbo_dom_raster::TransparentRgb) -> core::result::Result<turbo_dom_raster::ScreenshotDiff, alloc::string::String>
++pub fn turbo_dom_raster::compare_screenshots_with_options(&turbo_dom_raster::DecodedScreenshot, &turbo_dom_raster::DecodedScreenshot, &turbo_dom_raster::DiffOptions<'_>) -> core::result::Result<turbo_dom_raster::ScreenshotDiff, alloc::string::String>
+ pub fn turbo_dom_raster::delazy_images(&str) -> alloc::string::String
+ pub fn turbo_dom_raster::delazy_tree(&mut turbo_dom::rtdom::tree::Tree) -> bool
+ pub fn turbo_dom_raster::image_urls(&str) -> alloc::vec::Vec<alloc::string::String>
+@@ -75,3 +316,4 @@
+ pub type turbo_dom_raster::CanvasContents = std::collections::hash::map::HashMap<usize, turbo_dom_raster::CanvasContent>
+ pub type turbo_dom_raster::ImageAssets = std::collections::hash::map::HashMap<alloc::string::String, alloc::vec::Vec<u8>>
+ pub type turbo_dom_raster::ImageMetadata = std::collections::hash::map::HashMap<alloc::string::String, turbo_dom_layout::image::Intrinsic>
++pub type turbo_dom_raster::PaintImages = std::collections::hash::map::HashMap<alloc::string::String, turbo_dom_raster::PaintImage>
+
+## turbo-dom-browser-env
+# Added 8, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/turbo-dom-browser-env
++++ v0.8.8-prep/turbo-dom-browser-env
+@@ -441,6 +441,14 @@
+ pub const turbo_dom_browser_env::test_support::XML_FACTORY_ELEMENTS_CHROME155_JSON: &str
+ pub const turbo_dom_browser_env::test_support::XML_FACTORY_ELEMENTS_PROBE_JS: &str
+ pub fn turbo_dom_browser_env::test_support::frame_read_should_throw(&mut v8::scope::PinScope<'_, '_>, &v8::function::PropertyCallbackArguments<'_>) -> bool
++pub mod turbo_dom_browser_env::timezone
++pub enum turbo_dom_browser_env::timezone::TimeZoneError
++pub turbo_dom_browser_env::timezone::TimeZoneError::ContainsNul
++pub turbo_dom_browser_env::timezone::TimeZoneError::InvalidIdentifier
++impl core::error::Error for turbo_dom_browser_env::timezone::TimeZoneError
++impl core::fmt::Display for turbo_dom_browser_env::timezone::TimeZoneError
++pub fn turbo_dom_browser_env::timezone::TimeZoneError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
++pub fn turbo_dom_browser_env::timezone::set_isolate_timezone(&mut v8::isolate::Isolate, core::option::Option<&str>) -> core::result::Result<(), turbo_dom_browser_env::timezone::TimeZoneError>
+ pub struct turbo_dom_browser_env::WindowAlreadyInstalled
+ impl core::error::Error for turbo_dom_browser_env::browser_env::WindowAlreadyInstalled
+ impl core::fmt::Display for turbo_dom_browser_env::browser_env::WindowAlreadyInstalled
+
+## core-grammar
+# Added 12, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/core-grammar
++++ v0.8.8-prep/core-grammar
+@@ -1460,6 +1460,12 @@
+ pub turbo_dom::rtdom::tree::CollectionReport::after: turbo_dom::rtdom::tree::StorageStats
+ pub turbo_dom::rtdom::tree::CollectionReport::before: turbo_dom::rtdom::tree::StorageStats
+ pub turbo_dom::rtdom::tree::CollectionReport::reclaimed_nodes: usize
++pub struct turbo_dom::rtdom::tree::DocumentStream
++impl turbo_dom::rtdom::tree::DocumentStream
++pub fn turbo_dom::rtdom::tree::DocumentStream::close(&mut self, &mut turbo_dom::rtdom::tree::Tree) -> core::result::Result<(), &'static str>
++pub fn turbo_dom::rtdom::tree::DocumentStream::new(&mut turbo_dom::rtdom::tree::Tree, bool) -> core::result::Result<Self, &'static str>
++pub fn turbo_dom::rtdom::tree::DocumentStream::roots(&self) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
++pub fn turbo_dom::rtdom::tree::DocumentStream::write(&mut self, &mut turbo_dom::rtdom::tree::Tree, &[u16]) -> core::result::Result<(), &'static str>
+ pub struct turbo_dom::rtdom::tree::Handle(_)
+ impl turbo_dom::rtdom::tree::Handle
+ pub const fn turbo_dom::rtdom::tree::Handle::from_raw(u32) -> turbo_dom::rtdom::tree::Handle
+@@ -1493,6 +1499,8 @@
+ pub turbo_dom::rtdom::tree::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+@@ -1787,6 +1795,8 @@
+ pub turbo_dom::rtdom::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+@@ -2064,6 +2074,8 @@
+ pub turbo_dom::Tree::version: u64
+ impl turbo_dom::rtdom::tree::Tree
+ pub fn turbo_dom::rtdom::tree::Tree::after(&mut self, turbo_dom::rtdom::tree::Handle, &[turbo_dom::rtdom::tree::Handle])
++pub const fn turbo_dom::rtdom::tree::Tree::allocated_handle_limit(&self) -> u32
++pub fn turbo_dom::rtdom::tree::Tree::any_child(&self, turbo_dom::rtdom::tree::Handle, impl core::ops::function::FnMut(turbo_dom::rtdom::tree::Handle) -> bool) -> bool
+ pub fn turbo_dom::rtdom::tree::Tree::append_child(&mut self, turbo_dom::rtdom::tree::Handle, turbo_dom::rtdom::tree::Handle)
+ pub fn turbo_dom::rtdom::tree::Tree::append_data(&mut self, turbo_dom::rtdom::tree::Handle, &str)
+ pub fn turbo_dom::rtdom::tree::Tree::assigned_nodes(&self, turbo_dom::rtdom::tree::Handle) -> alloc::vec::Vec<turbo_dom::rtdom::tree::Handle>
+
+## browser-hidden
+# Added 10, removed 0 public lines. Reexports may repeat items.
+--- v0.8.7/browser-hidden
++++ v0.8.8-prep/browser-hidden
+@@ -187,6 +187,7 @@
+ pub fn turbo_dom_browser_env::browser_env::host_internals::open_auxiliary_hyperlink<'s>(&mut v8::scope::PinScope<'s, '_>, v8::handle::Local<'s, v8::data::Object>) -> core::option::Option<v8::handle::Local<'s, v8::data::Object>>
+ pub fn turbo_dom_browser_env::browser_env::host_internals::prepare_selector(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Object>, &str) -> core::result::Result<turbo_dom_browser_env::host_internals::PreparedSelector, turbo_dom_browser_env::host_internals::SelectorPreparationError>
+ pub fn turbo_dom_browser_env::browser_env::host_internals::recover_after_termination(&mut v8::scope::PinScope<'_, '_>) -> core::result::Result<(), turbo_dom_browser_env::host_internals::TerminationRecoveryError>
++pub fn turbo_dom_browser_env::browser_env::host_internals::register_document_stream_readiness<'s>(&mut v8::scope::PinScope<'s, '_>, v8::handle::Local<'s, v8::data::Object>) -> core::result::Result<(), &'static str>
+ pub fn turbo_dom_browser_env::browser_env::host_internals::retire_auxiliary_context(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Context>) -> bool
+ pub fn turbo_dom_browser_env::browser_env::host_internals::retire_context(v8::handle::Local<'_, v8::data::Context>)
+ pub fn turbo_dom_browser_env::browser_env::host_internals::run_auxiliary_init_scripts(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Context>) -> bool
+@@ -715,6 +716,7 @@
+ pub fn turbo_dom_browser_env::host_internals::open_auxiliary_hyperlink<'s>(&mut v8::scope::PinScope<'s, '_>, v8::handle::Local<'s, v8::data::Object>) -> core::option::Option<v8::handle::Local<'s, v8::data::Object>>
+ pub fn turbo_dom_browser_env::host_internals::prepare_selector(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Object>, &str) -> core::result::Result<turbo_dom_browser_env::host_internals::PreparedSelector, turbo_dom_browser_env::host_internals::SelectorPreparationError>
+ pub fn turbo_dom_browser_env::host_internals::recover_after_termination(&mut v8::scope::PinScope<'_, '_>) -> core::result::Result<(), turbo_dom_browser_env::host_internals::TerminationRecoveryError>
++pub fn turbo_dom_browser_env::host_internals::register_document_stream_readiness<'s>(&mut v8::scope::PinScope<'s, '_>, v8::handle::Local<'s, v8::data::Object>) -> core::result::Result<(), &'static str>
+ pub fn turbo_dom_browser_env::host_internals::retire_auxiliary_context(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Context>) -> bool
+ pub fn turbo_dom_browser_env::host_internals::retire_context(v8::handle::Local<'_, v8::data::Context>)
+ pub fn turbo_dom_browser_env::host_internals::run_auxiliary_init_scripts(&mut v8::scope::PinScope<'_, '_>, v8::handle::Local<'_, v8::data::Context>) -> bool
+@@ -849,6 +851,14 @@
+ pub const turbo_dom_browser_env::test_support::XML_FACTORY_ELEMENTS_CHROME155_JSON: &str
+ pub const turbo_dom_browser_env::test_support::XML_FACTORY_ELEMENTS_PROBE_JS: &str
+ pub fn turbo_dom_browser_env::test_support::frame_read_should_throw(&mut v8::scope::PinScope<'_, '_>, &v8::function::PropertyCallbackArguments<'_>) -> bool
++pub mod turbo_dom_browser_env::timezone
++pub enum turbo_dom_browser_env::timezone::TimeZoneError
++pub turbo_dom_browser_env::timezone::TimeZoneError::ContainsNul
++pub turbo_dom_browser_env::timezone::TimeZoneError::InvalidIdentifier
++impl core::error::Error for turbo_dom_browser_env::timezone::TimeZoneError
++impl core::fmt::Display for turbo_dom_browser_env::timezone::TimeZoneError
++pub fn turbo_dom_browser_env::timezone::TimeZoneError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
++pub fn turbo_dom_browser_env::timezone::set_isolate_timezone(&mut v8::isolate::Isolate, core::option::Option<&str>) -> core::result::Result<(), turbo_dom_browser_env::timezone::TimeZoneError>
+ pub struct turbo_dom_browser_env::WindowAlreadyInstalled
+ impl core::error::Error for turbo_dom_browser_env::browser_env::WindowAlreadyInstalled
+ impl core::fmt::Display for turbo_dom_browser_env::browser_env::WindowAlreadyInstalled
+

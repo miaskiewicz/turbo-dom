@@ -183,8 +183,10 @@ The [affected-line mutation evidence](../tools/parity/evidence/affected-mutation
 accounts for 140 selected mutations across recorded source/feature graphs:
 108 caught, 31 compiler-unviable and one conditionally equivalent survivor.
 It is not the full 25-shard mutation sweep, which remains a prerelease check.
-Final version synchronization, public API review, required coverage/CI on the
-final graph, portable SDK distribution and publication gates remain necessary.
+Private preparation has aligned versions and recorded the
+[public Rust API audit](../tools/release/public-api-0.8.8.txt). Required coverage/CI
+on the final graph, portable SDK distribution and publication gates remain
+necessary.
 No PR, tag or publication is created by these notes.
 
 ## Required before release

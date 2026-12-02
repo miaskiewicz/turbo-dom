@@ -15,6 +15,15 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
   UI experiment improved all three balanced blocks; scope and shipping checks are
   in the [receipt](tools/parity/evidence/core-interceptor-2026-12-02.md).
 
+Compatibility: the measured Rust API matrix has no removed or changed existing
+items versus v0.8.7; additions are recorded in
+[the public API report](tools/release/public-api-0.8.8.txt). This is not a V8 ABI
+compatibility claim: direct V8 consumers must migrate the coherent fork/SDK graph
+from 150 to 158 and adapt upstream callbacks, including Promise-returning
+synthetic-module evaluation. The separately versioned tiny-skia derivative has
+a distinct Rust type identity from stock tiny-skia. The npm CSS loader requires
+an exact 0.8.8 artifact version; older binaries are rejected rather than reused.
+
 - Add a retained-page repaint API (#585): opaque owner/revision tokens, complete
   immutable paint comparison, bounded replacement tiles, exact no-op reuse,
   transactional cancellation/refusal and typed full fallbacks. Preparation still
