@@ -430,7 +430,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && '[{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"}]' || (inputs.darwin && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]')) }}
+        platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && '[{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"}]' || (inputs.darwin && '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]')) }}
         variant: [default, simdutf]
     defaults:
       run:
@@ -515,6 +515,12 @@ jobs:
         env:
           TURBO_DOM_SNAPSHOT_PATH: "1"
         run: CARGO_TARGET_DIR="$ENV_TARGET_DIR" cargo test -p turbo-dom-browser-env --config "$V8_PATCH" --features "${ENV_V8_FEATURE}host-internals,test-support"
+      - name: V8 x64 consumer must retain the GLIBC 2.35 ceiling
+        if: matrix.platform.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          mapfile -t binaries < <(find "$ENV_TARGET_DIR/debug/deps" -maxdepth 1 -type f -executable -name 'turbo_dom_browser_env-*')
+          test "${#binaries[@]}" -gt 0
+          bash scripts/check-glibc-ceiling.sh "${binaries[@]}"
       - name: turbo-dom-browser-env clippy (crate is lint-exempt by design; deny new warnings)
         if: matrix.variant == 'default'
         run: CARGO_TARGET_DIR="$ENV_TARGET_DIR" cargo clippy -p turbo-dom-browser-env --config "$V8_PATCH" --all-targets --features host-internals,test-support -- -D warnings
