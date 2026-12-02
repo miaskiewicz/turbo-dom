@@ -369,3 +369,87 @@ fn shadow_row_checks_geometry_after_budget_admission() {
         "a fresh admitted row still succeeds"
     );
 }
+
+#[test]
+fn sparse_image_placeholder_flag_does_not_replace_a_successful_capture() {
+    let p = placement(None);
+    let f = Fragment::new(
+        NodeId(0),
+        0.,
+        0.,
+        20.,
+        20.,
+        FragmentContent::Image(p.clone()),
+    );
+    let mut expected = None;
+    for placeholder in [false, true] {
+        let mut image = decoded();
+        image.placeholder = placeholder;
+        let mut window = target(1 << 20);
+        paint_windowed_image(
+            &mut window,
+            &f,
+            &p,
+            &image,
+            ((2, 2), (0, 0, 2, 2)),
+            Transform::from_scale(10., 10.),
+            Transform::identity(),
+        );
+        let pixels = window.finish().unwrap();
+        if let Some(expected) = &expected {
+            assert_eq!(
+                &pixels, expected,
+                "decoded pixels take precedence over placeholder state"
+            );
+        } else {
+            assert!(pixels.iter().any(|&v| v != 0));
+            expected = Some(pixels);
+        }
+    }
+}
+
+#[test]
+fn image_resampling_reports_each_scratch_request_once() {
+    let image = decoded();
+    let size = (7, 5);
+    let crop = (1, 1, 3, 3);
+    let payload = crate::image_paint::scaled_window_payload((2, 2), size, crop).unwrap();
+    assert!(payload.cumulative_scratch > payload.scratch);
+    let mut window = target(1 << 20);
+    let (pixels, reservation) =
+        resampled_capture(&mut window, &image, Orientation::IDENTITY, size, crop, None).unwrap();
+    assert_eq!(
+        window.allocations().image_scratch_bytes,
+        payload.cumulative_scratch as u64
+    );
+    assert_eq!((pixels.width(), pixels.height()), (3, 3));
+    drop(reservation);
+    assert!(window.finish().is_ok());
+}
+
+#[test]
+fn blurred_shadow_reports_all_six_box_pass_scratch_requests() {
+    let s = Silhouette {
+        x: 0.,
+        y: 0.,
+        width: 20.,
+        height: 20.,
+        radii: BorderRadii::ZERO,
+        color: Rgba::new(31, 63, 127, 255),
+    };
+    let mut window =
+        WindowTarget::new(20, 20, IntRect::from_xywh(5, 5, 1, 1).unwrap(), 1 << 20).unwrap();
+    paint_windowed_shadow(
+        &mut window,
+        &s,
+        1,
+        Transform::identity(),
+        (0, 0, 0, 2),
+        (0, 0, 20, 20),
+        (0, 0, 20, 20),
+    );
+    // One demanded pixel needs a 5x5 apron. Three horizontal and three
+    // vertical passes each request one 5-pixel RGBA row (6 * 5 * 4).
+    assert_eq!(window.allocations().image_scratch_bytes, 120);
+    assert!(window.finish().unwrap().iter().any(|&v| v != 0));
+}
