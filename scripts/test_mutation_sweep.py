@@ -155,6 +155,27 @@ class MutationEvidenceTests(unittest.TestCase):
         self.assertLessEqual(len(jobs), 32)
         self.assertEqual(len(jobs), len({job["id"] for job in jobs}))
 
+    def test_paint_batches_fit_the_existing_global_job_budget(self):
+        jobs = ms.matrix("full")["include"]
+        png = [job for job in jobs if job["target"] == "paint_png"]
+        self.assertEqual(len(png), 18)
+        self.assertEqual([job["shard"] for job in png], list(range(18)))
+        self.assertTrue(all(job["shards"] == 18 for job in png))
+        self.assertLessEqual(len(jobs), 32)
+
+    def test_matrix_still_rejects_excess_total_cost(self):
+        plan = json.loads(ms.PLAN.read_text())
+        plan["full_shards"] = {target: 24 for target in ms.TARGETS}
+        with patch.object(ms.json, "loads", return_value=plan):
+            with self.assertRaisesRegex(ValueError, "32-job ceiling"):
+                ms.matrix("full")
+
+    def test_mutation_step_keeps_incremental_and_time_caps(self):
+        workflow = (ms.ROOT / ".github/workflows/mutation-sweep.yml").read_text()
+        step = workflow.split("      - name: Baseline then deterministic mutation shard", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("CARGO_INCREMENTAL: 1", step)
+        self.assertIn("timeout-minutes: 32", step)
+
     def test_targeted_full_recheck_covers_only_the_requested_file(self):
         jobs = ms.matrix("full", "event_handlers")["include"]
         self.assertEqual({job["target"] for job in jobs}, {"event_handlers"})

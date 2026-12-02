@@ -61,7 +61,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      # Separate cloud VMs; same 25 shards and budgets, lower release queue time.
+      # Separate cloud VMs; all mutants retained and existing time budgets unchanged.
       max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.mode }} / ${{ matrix.id }}
@@ -92,6 +92,9 @@ jobs:
         if: matrix.browser
         run: python3 scripts/mutation_sweep.py verify-sdk
       - name: Baseline then deterministic mutation shard
+        # rust-cache sets this to 0; mutation recompiles need the workflow's 1.
+        env:
+          CARGO_INCREMENTAL: 1
         timeout-minutes: 32
         run: >-
           python3 scripts/mutation_sweep.py run

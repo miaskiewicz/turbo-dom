@@ -3,7 +3,7 @@
   "failedSweepRun": 46836550553,
   "failedShard": "event_handlers-3",
   "failedSweepSource": "7c00c69092db5ebc460e08ecabc55e2c683bdf3a",
-  "problem": "Four URL-state mutations escaped the handler-name filter; 895s full baseline exceeded derived fallback900s ceiling. No production bug inferred from filter escape.",
+  "problem": "Four URL-state mutations escaped the handler-name filter; the fallback budget derived from the895s full baseline exceeded the unchanged900s ceiling. No production bug inferred from filter escape.",
   "fix": "Existing Chrome158 base-lifecycle control included in handler filter; new public managed-context URL/history/base-removal regression. No production change, floor, timeout or exclusion change.",
   "nativeControls": [
     {

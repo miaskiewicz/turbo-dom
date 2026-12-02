@@ -184,7 +184,7 @@ pixels. Scoped native and codec receipts are recorded, including all three uncha
 The [affected-line mutation evidence](../tools/parity/evidence/affected-mutations-daa4.md)
 accounts for 140 selected mutations across recorded source/feature graphs:
 108 caught, 31 compiler-unviable and one conditionally equivalent survivor.
-It is not the full 25-shard mutation sweep, which remains a prerelease check.
+It is not the complete configured mutation sweep, which remains a prerelease check.
 Private preparation has aligned versions and recorded the
 [public Rust API audit](../tools/release/public-api-0.8.8.txt). Required coverage/CI
 on the final graph, portable SDK distribution and publication gates remain

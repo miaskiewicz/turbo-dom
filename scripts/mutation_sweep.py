@@ -67,8 +67,8 @@ def matrix(mode, target=""):
     jobs = []
     for target in selected_targets:
         count = 1 if mode == "pilot" else plan["full_shards"][target]
-        if not isinstance(count, int) or not 1 <= count <= 12:
-            raise ValueError("each target must have between 1 and 12 shards")
+        if not isinstance(count, int) or not 1 <= count <= 24:
+            raise ValueError("each target must have between 1 and 24 shards")
         for shard in range(count):
             jobs.append({"id": f"{target}-{shard}", "target": target,
                          "shard": shard, "shards": count, "mode": mode,

@@ -5,7 +5,7 @@
     "event_handlers": 4,
     "worker_scope": 1,
     "trusted_types": 2,
-    "paint_png": 12,
+    "paint_png": 18,
     "paint_svg": 6
   },
   "inventory_reference_commit": "fb00d7c383f253b4050e769a8873eaedecb7bed7",

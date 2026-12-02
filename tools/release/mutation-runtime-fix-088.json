@@ -1,0 +1,24 @@
+{
+  "failedRun": 46842188731,
+  "failedJob": 143325450467,
+  "sourceCommit": "e1a0813f1bbf371811ebb39bc021691da67a8c1f",
+  "cause": "32-minute outer step timeout, not a surviving or timed-out individual mutant",
+  "selected": 90,
+  "completedCaught": 70,
+  "completedUnviable": 2,
+  "completedMissed": 0,
+  "completedTimeouts": 0,
+  "unfinished": 18,
+  "observedIncrementalAfterCache": 0,
+  "fixes": [
+    "Set CARGO_INCREMENTAL=1 explicitly on the mutation step after rust-cache",
+    "Split the same1069 paint_png mutants across18 shards rather than12"
+  ],
+  "globalJobCeiling": 32,
+  "newFullJobCount": 31,
+  "totalInventoryUnchanged": 1653,
+  "perCaseBudgetsUnchanged": true,
+  "outerStepTimeoutMinutesUnchanged": 32,
+  "rawLocalEvidence": "/private/tmp/dom-full-mutation-png0-final",
+  "scriptTestsPassed": 38
+}
