@@ -1,226 +1,91 @@
 # Publishing turbo-dom
 
-## Chrome 158 publisher source draft (#480)
+## v0.8.8 release order
 
-The tag workflow remains blocked. Its 158 branch no longer downloads the stock
-150 archive or invokes the historical 150 generator/publisher. Historical
-`release.py` and its tests are preserved for the historical distribution.
+The owner authorized merge, tag and publication on 2026-12-02. Publish the
+independently versioned **turbo-dom-v8 158.0.0 first**, then merge the green
+0.8.8 release PR with a merge commit and tag that actual merge commit.
+The DOM family and npm package are 0.8.8; tiny-skia remains 0.11.4 and rav1d 1.1.0.
 
-`crates/turbo-dom-v8/scripts/release_158.py` is an additive preparation route:
+## Permanent V8 SDKs and crate prerequisite
 
-- `preflight --sdk-root DIR` requires all four maintained native targets, each in
-  `default` and `simdutf` variants, under `DIR/<target>/<variant>/`. Every bundle
-  must pass `sdk_bundle_158.py` against reviewed source, patch, generated-tree,
-  runtime, archive and binding pins. Missing pins/files produce structured
-  `SDK_MATRIX_INCOMPLETE` failures with every affected pair and path. There is no
-  upstream download fallback or fabricated artifact URL.
-- `prepare --sdk-root DIR --out NEW_DIR --archive PINNED_SOURCE --target TARGET
-  --variant VARIANT` first verifies the entire matrix, then uses `package_158.py`
-  to regenerate/compare source and run actual Cargo extracted-package verification
-  for the selected target. It never uses `--no-verify`; this is one target's
-  compile receipt, not SDK runtime or all-platform acceptance.
-- `audit-plan --evidence FILE.json` validates the offline reviewed evidence schema
-  in [RELEASE-AUDIT-158.md](crates/turbo-dom-v8/RELEASE-AUDIT-158.md). It requires
-  exactly eight SDK/runtime/package records and actual local hashed evidence.
-  Even a complete audit retains permanent-distribution and publication-authorization
-  blockers. It cannot attest that submitted logs were genuinely executed.
-- `registry-check --candidate FILE.crate` is an explicit read-only network check.
-  Only the registry version API's 404 means absent. Existing versions must match
-  all extracted bytes except Cargo-generated `Cargo.lock` and
-  `.cargo_vcs_info.json`; manifest, license, binding, build script and all reviewed
-  source remain compared. Denied downloads and differing bytes are fatal.
+The eight reviewed SDK bundles are permanent assets of
+[the SDK release](https://github.com/miaskiewicz/turbo-dom/releases/tag/turbo-dom-v8-158.0.0).
+`crates/turbo-dom-v8/sdk-release-158.json` binds compressed asset hashes, native
+archive/binding hashes and exact source identity. The SDK tag does not trigger
+the product's `v*` publishing workflow. No engine source or archive was rebuilt
+or relabeled for promotion.
 
-The script deliberately has no `--publish` option. Before enabling publication,
-reviewed portable SDK delivery must exist for the full matrix; actual package
-verification receipts must be collected on each target/variant and checked
-against the exact same candidate distribution; SDK/runtime/platform gates and
-registry policy must pass. The final upload path must retain version-tag checks,
-existing-version byte comparison, actual Cargo verification and post-upload
-registry comparison before downstream patch removal. Neither preflight success
-nor preparation authorizes upload. No URL, target proof, publication or release
-acceptance is asserted by this source draft.
+Restore a target/variant with the pinned helper:
 
-## Release procedure (158 publication remains blocked)
+```sh
+python crates/turbo-dom-v8/scripts/release_sdk_158.py --out /path/to/new/sdk --target x86_64-unknown-linux-gnu --variant default
+```
 
-The Chrome 158 candidate currently fails closed in the tag workflow preflight.
-The historical `generate.py`/`release.py` helpers are preserved for 150 only;
-the procedure below uses the separate 158 preparation route. The additive offline
-[158 SDK/package preparation](crates/turbo-dom-v8/PACKAGING-158.md)
-can verify a locally transferred target/variant SDK bundle and request actual
-Cargo packaged-consumer compilation. It does not upload artifacts or unblock
-publication: the complete native SDK matrix, runtime and downstream release
-gates remain required.
+Its output supplies the four `RUSTY_V8_*` SDK variables. Export them before Cargo.
+The published crate retains explicit matching-SDK enforcement; it never falls
+back to stock upstream archives. Consumers may use permanent assets with this
+helper rather than finite Actions artifacts or local Mac-only paths.
 
-One `vX.Y.Z` tag releases every package of this repository:
+Before the product tag, explicitly dispatch the existing Publish workflow on the
+release ref with `publish_v8_158=true`. Its eight native target/variant jobs run
+actual Cargo package verification and execute extracted identity, marker,
+callback and timezone contracts using those permanent SDK bytes. The dependent
+registry job requires all eight successes, checks exact SDK/log/package hashes,
+compares every distribution's source payload, and only then uploads the fork.
+An existing registry version must match; failed network access is never absence.
+After upload it fetches the registry crate and compares its source bytes again.
+The old 150 publisher is never called. The offline `release_158.py`/audit tools
+remain preparation tools; they do not themselves upload or authorize anything.
 
-| package | registry | version |
-|---|---|---|
-| `turbo-dom-v8` (generated rusty_v8 fork) | crates.io | independent 158.0.0 candidate, not yet published |
-| `turbo-dom` | crates.io | X.Y.Z |
-| `turbo-dom-layout` | crates.io | X.Y.Z |
-| `turbo-dom-raster` | crates.io | X.Y.Z |
-| `turbo-dom-browser-env` | crates.io | X.Y.Z |
-| `@miaskiewicz/turbo-dom` (JS runtime + native/WASM `turbo-dom-parser`) | npm | X.Y.Z |
+## Product release preparation
 
-`turbo-dom-rav1d` (the generated rav1d fork behind turbo-dom-raster's `avif` feature) is
-not released by the tag. It is published by hand, only when its pins change, before any
-turbo-dom-raster that needs it. See [turbo-dom-rav1d](#turbo-dom-rav1d) below.
+Synchronize the parser/npm and four DOM-family versions, path requirements,
+Cargo/npm locks, README and CSS loader admission at 0.8.8. Rebuild parser and CSS
+native/WASM artifacts; all four generated package versions must agree. Run:
 
-The root `turbo-dom-parser` crate is `publish = false` (it ships inside the npm package).
-The source of truth is [`.github/workflows/publish.yml`](./.github/workflows/publish.yml),
-which first runs the whole [`ci.yml`](./.github/workflows/ci.yml) on the tagged commit.
-The repository has no Python package or PyPI publish workflow. Architecture, dependency
-graph and consumer setup: [docs/CONSOLIDATION.md](docs/CONSOLIDATION.md).
+```sh
+python3 scripts/check-versions.py --tag v0.8.8
+npm run check:css:host
+npm run test:cov
+npm run test:vitest
+npm run test:jest
+npm run conformance
+```
 
-## Prepare and verify the release PR
+The full CI workflow is the authoritative platform, Rust test, coverage,
+complexity and artifact matrix; all unchanged floors must pass on the release
+head. Use reviewed SDK delivery, never docs-only build bypasses for execution.
+Keep the public API review and compatibility notes current. Package verification
+must execute, and every `.crate` must fit crates.io's 10 MB limit. See
+[release notes](docs/RELEASE-v0.8.8.md), [building](docs/BUILDING.md) and
+[the preparation receipt](tools/release/preparation-0.8.8.md).
 
-1. Verify the current npm and crates.io versions, then choose the next version.
-2. Update `package.json`, both root entries in `package-lock.json`, the root parser
-   manifest and the four `crates/*/Cargo.toml` versions, the `version = "X.Y.Z"` of every
-   intra-workspace path dependency (turbo-dom-layout -> turbo-dom, turbo-dom-raster ->
-   turbo-dom-layout, turbo-dom-browser-env -> turbo-dom), `Cargo.lock`, the README release
-   line and `CHANGELOG.md`. Align the strict CSS artifact version in
-   `src/runtime/css-artifact.mjs` and its fixtures; do not broaden admission to old
-   binaries. `python3 scripts/check-versions.py` checks that contract too. Rebuild both
-   parser and lazy CSS WASM packages so generated `pkg/package.json`,
-   `pkg-web/package.json`, `pkg-css/package.json` and `pkg-css-web/package.json`
-   versions match. `turbo-dom-v8` keeps its upstream-derived version unless the fork
-   itself changes (review `crates/turbo-dom-v8/pins-158.json` separately; its
-   158.0.0 version is independent of the root release version).
-3. Use the CI toolchain (Rust 1.98.0 with Clippy, rustfmt, `wasm32-unknown-unknown`;
-   Rust 1.89 for the MSRV check), Python 3.11 or newer for the artifact checker,
-   and install npm development dependencies. Supply a reviewed matching 158 target/variant
-   SDK using all four verified variables: `RUSTY_V8_ARCHIVE`,
-   `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH`, and
-   `RUSTY_V8_SRC_BINDING_SHA256`. See the local bundle route in
-   [PACKAGING-158.md](crates/turbo-dom-v8/PACKAGING-158.md); no upstream fallback exists.
-4. Run the local gate (the CI jobs in `ci.yml` are the complete list):
+Create/update the release PR, await green required checks and merge with a merge
+commit. Fetch the actual main merge SHA and verify its two parents. Create an
+annotated `v0.8.8` on that merge commit, then push it. Never tag the branch tip.
+Pushing the tag is publication and requires the owner's explicit authorization.
 
-   ```sh
-   python3 scripts/prepare-generated.py --download # generated source only; explicit V8 SDK policy still applies
-   npm run build                  # parser-only build, unchanged default features
-   npm run build:css              # separate native-css / pkg-css / pkg-css-web
-   npm run check:css:host          # real native + Node WASM ABI; no fallback
-   cargo test -p turbo-dom-parser --lib
-   cargo test -p turbo-dom
-   cargo test -p turbo-dom churn_alloc_gate -- --ignored --nocapture   # alone: process-global allocator
-   cargo clippy -p turbo-dom -p turbo-dom-parser --all-targets -- -D warnings
-   cargo clippy -p turbo-dom-parser --all-targets --no-default-features --features wasm-bind -- -D warnings
-   cargo clippy -p turbo-dom-parser --all-targets --no-default-features --features wasm-runtime -- -D warnings
-   cargo clippy -p turbo-dom-parser --all-targets --no-default-features --features napi-bind,css-backend -- -D warnings
-   cargo clippy -p turbo-dom-parser --all-targets --no-default-features --features wasm-bind,css-backend -- -D warnings
-   cargo test -p turbo-dom-layout && cargo test -p turbo-dom-layout --features svg && cargo test -p turbo-dom-layout --features perf
-   python3 scripts/check-baseline-red.py scripts/baseline-red/turbo-dom-layout-no-default-features.tsv -- -p turbo-dom-layout --no-default-features
-   cargo test -p turbo-dom-raster
-   python3 crates/turbo-dom-v8/scripts/generate_158.py --archive /path/to/pinned-source.tar.gz --write
-   (cd crates/turbo-dom-v8/crate && cargo test)
-   cargo test -p turbo-dom-browser-env --features host-internals,test-support
-   sh scripts/check-no-selector-dual.sh && python3 scripts/check-versions.py
-   npm test && npm run test:vitest && npm run test:jest && npm run conformance
-   ```
+## Product tag workflow
 
-5. Inspect the packages: `npm pack --dry-run --ignore-scripts --json`;
-   `cargo package -p turbo-dom -p turbo-dom-layout -p turbo-dom-raster` (packages and
-   verifies the three together through Cargo's local overlay of unpublished siblings);
-   `cargo package -p turbo-dom-browser-env --no-verify --exclude-lockfile` (it cannot
-   resolve until turbo-dom-v8 is on crates.io; this inspection is not consumer
-   verification). For the fork, use `release_158.py prepare` with the complete
-   reviewed SDK matrix and collect actual extracted-consumer build and execution
-   records for every pair, as specified in the offline audit schema. Every crate
-   must stay under crates.io's 10 MB compressed limit.
-   Record the release's public Rust API diff against the previous release in
-   `tools/release/public-api-X.Y.Z.txt` (`cargo public-api -sss`, CI's features; the
-   header names the tool version and both revisions) and make the CHANGELOG's
-   "Breaking changes" match it. 0.7.0 also keeps its review-round mutation audit in
-   `tools/release/mutation-audit-0.7.0.md`.
-6. Commit without bypassing the configured pre-commit coverage/conformance gate, push
-   the release PR, and wait for every CI job to pass on that exact head revision.
+`publish.yml` runs complete CI with macOS enabled, then verifies synchronized
+versions and the actual registry V8 distribution. The crates job restores the
+permanent Linux SDK, verifies V8 again, removes the temporary V8 patch and
+re-locks, then publishes in dependency order: DOM, layout, tiny-skia derivative,
+raster and browser-env. Existing versions are not overwritten.
 
-## v0.8.8 consumer preparation
+The npm job bundles the five parser and five CSS native artifacts produced by
+that exact CI run, builds/assembles all four WASM targets, validates inventory,
+versions/hashes and Linux glibc <=2.35, then publishes with scripts disabled.
+The separate prebuilts job attaches native parser binaries to the product release.
+The root parser crate is `publish=false`; there is no Python package here.
 
-The current candidate is on `release/0.8.8`; no release PR, tag or publication
-is authorized by the documentation update. The accepted branch still identifies 0.8.7 until the coordinated version-bump
-step. Private release preparation now aligns manifests and CSS artifact admission
-at 0.8.8; those changes are not merged or published. See the
-[release notes and outstanding gates](docs/RELEASE-v0.8.8.md).
-Consumers pin one immutable producer revision for every DOM-family patch and
-refresh their Cargo lockfiles together. A successful build against one family
-member does not establish a coherent dependency graph.
-
-Consumers migrating from before 0.8.7 must also review exhaustive `CascadeOrigin` matches for `Animation` and `Transition`,
-and prefer `Fragment::new` when constructing layout fragments. The new public
-`establishes_stacking_context` field must be supplied by struct literals.
-See the 0.8.7 changelog and its public API report for the full migration surface.
-
-The npm `domBackend` flag defaults to `'js'`. This candidate reports a setup error
-for `'rust'` because the Node browser-env host port is unavailable. Packed
-Rust CSS experiments in the README are explicitly identified by artifact and
-source revision; they do not change the release branch's default CSS resolver.
-
-## Merge, tag and monitor
-
-Merge the green release PR with a **merge commit**. Resolve its actual merge SHA from
-GitHub, fetch it locally and verify both merge parents. Create an annotated `vX.Y.Z` tag
-pointing at that merge commit, then push the tag. Do not tag the PR's branch commit.
-Pushing a `v*` tag is the publish trigger and requires explicit release authorization.
-
-`publish.yml` then runs, in order:
-
-1. **ci** — the full CI workflow on the tag (napi binaries for linux x64 glibc/musl,
-   linux arm64, macOS arm64 and windows x64 are uploaded by its build matrix). Linux
-   binaries build on `ubuntu-22.04` / `ubuntu-22.04-arm` (glibc 2.35), never
-   `ubuntu-latest`: `scripts/check-glibc-ceiling.sh` fails any linux-gnu `.node` that needs
-   a `GLIBC_` version above 2.35 (0.6.0 was built on 26.04 / glibc 2.43 and broke 24.04
-   consumers). The guard names the expected addons and fails on a missing file, an
-   `readelf` failure or a binary with no `GLIBC_` symbols, so it never passes vacuously.
-   It uses `readelf -W --dyn-syms -V`, which reads the arm64 addon on the x64 npm runner
-   (`objdump -T` fails there with "file format not recognized").
-2. **preflight** — `check-versions.py --tag vX.Y.Z` (the tag equals every manifest
-   version), `check-no-selector-dual.sh`, and the unconditional Chrome 158 block.
-3. **crates** — currently stops at its unconditional Chrome 158 publication block.
-   It does not invoke the historical 150 generator or publisher. A separately
-   authorized future implementation must verify permanent SDK delivery, aggregate
-   the exact eight runtime/package records, compare any existing registry version's
-   actual bytes, publish the verified 158 distribution, verify it again from the
-   registry, then remove the pre-publish patch and re-lock. Only then may
-   `scripts/publish-crates.py publish` release the dependent crates in order.
-   `release_158.py` currently has no upload command. Passing local evidence review
-   does not enable this job or authorize removing either unconditional block.
-4. **npm** (`NPM_TOKEN`, after crates) — bundles the ci job's parser and lazy CSS
-   napi artifacts into one scoped package. It requires exactly five parser addons
-   in the package root and five matching `native-css/turbo-dom-css.<platform>.node`
-   addons (linux x64 gnu/musl, linux arm64 gnu, darwin arm64, win32 x64). Unexpected,
-   duplicate, missing or empty native artifacts fail before copying. It builds no
-   native addon: only `build:wasm:pkg`, `build:wasm:web`, `build:css:wasm:pkg` and
-   `build:css:wasm:web`, never `prepublishOnly`. `check:artifacts` then verifies the
-   complete native/WASM file set, all four WASM package versions and WASM headers,
-   and records exact byte sizes/SHA256s. The glibc guard covers parser and CSS GNU
-   addons. `npm publish --ignore-scripts` ships those reviewed files; the job is
-   skipped when that version already exists on npm.
-5. **napi-prebuilts** (`contents: write`, after ci + preflight; turbo-dom#479) — downloads
-   the same `bindings-*` artifacts the ci job uploaded and attaches
-   `turbo-dom-parser.<platform>.node` for `darwin-arm64`, `linux-x64-gnu`,
-   `linux-arm64-gnu` and `win32-x64-msvc` to the GitHub release for the tag. turbo-surf's
-   release pipeline downloads these prebuilts so its playwright-shim's napi path does not
-   need a local Rust build or `TURBO_SURF_NAPI_PATH`.
-
-A failed run is resumed by re-running the failed jobs: every publish step is guarded
-against an existing version. Verify npm's `latest` version and tarball contents (platform
-binaries, WASM metadata) and that every crate version is listed on crates.io. Preserve
-failed job logs and repair a concrete failure before retrying. Registry versions cannot
-be overwritten.
-
-After the tag: consumers drop their pre-publish `[patch.crates-io]` sections and re-lock
-(docs/CONSOLIDATION.md, "How consumers depend on the crates"), in the order turbo-html2pdf
-/ turbo-test / turbo-surf release-deps, then turbo-surf.
-
-## turbo-dom-v8
-
-`turbo-dom-v8` is not part of the workspace: it is generated from pinned inputs into the
-gitignored `crates/turbo-dom-v8/crate/` by `generate_158.py`. The 158 source route
-prepares and audits packages only; publication remains blocked. Historical
-`release.py --publish` belongs to 150 and must never package the 158 candidate. See
-[crates/turbo-dom-v8/README.md](crates/turbo-dom-v8/README.md).
+Monitor every job. Repair actual failures before rerunning failed jobs; registry
+versions are immutable. Verify npm's version and packed payload plus all crate
+versions from their registries. Only after actual registry verification tell
+consumer owners to drop pre-publish patches and re-lock coherently. Validate
+registry-only consumers before their own release. No successful SDK upload alone
+establishes that product publication is complete.
 
 ## turbo-dom-rav1d
 

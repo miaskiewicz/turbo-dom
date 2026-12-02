@@ -187,7 +187,8 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(audit.release.main(["audit-plan", "--evidence", str(evidence)]), 0)
             network.assert_not_called()
         workflow = (Path(__file__).resolve().parents[3] / ".github/workflows/publish.yml").read_text()
-        self.assertEqual(workflow.count("          exit 1"), 2)
+        self.assertIn("needs: v8-release-contracts", workflow)
+        self.assertIn("publish_158.py registry-verify", workflow)
         self.assertNotIn("scripts/release.py --out", workflow)
 
     def test_unsafe_local_paths(self):

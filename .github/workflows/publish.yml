@@ -9,10 +9,17 @@ name: Publish
 #   4. npm       @miaskiewicz/turbo-dom (all napi binaries bundled), skipped if published
 #   5. napi      attach the prebuilt .node binaries to the GitHub release so turbo-surf's
 #                publish step can pull them without a local Rust build (turbo-dom#479)
-# Secrets: CARGO_REGISTRY_TOKEN (crates.io), NPM_TOKEN (npm). Never run by hand: only a
-# pushed tag publishes, and re-running a partially failed run resumes where it stopped.
+# Secrets: CARGO_REGISTRY_TOKEN (crates.io), NPM_TOKEN (npm). The V8 prerequisite
+# publishes through explicit manual dispatch; the DOM family publishes from its tag.
 
 on:
+  workflow_dispatch:
+    inputs:
+      publish_v8_158:
+        description: 'Publish verified V8 158 crate after eight packaged SDK contracts'
+        required: true
+        type: boolean
+        default: false
   push:
     tags: ['v*']
 
@@ -30,11 +37,13 @@ env:
 
 jobs:
   ci:
+    if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
     with:
       darwin: true   # the aarch64-apple-darwin napi binary + macOS jobs (PR CI skips them)
 
   preflight:
+    if: github.event_name == 'push'
     name: preflight (versions + guards)
     runs-on: ubuntu-latest
     steps:
@@ -44,13 +53,15 @@ jobs:
           python-version: '3.12'
       - name: Tag matches every manifest version
         run: python scripts/check-versions.py --tag "${{ github.ref_name }}"
-      - name: Require a verified 158 release SDK and packaging route
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Prepare exact source for registry comparison
         run: |
-          # Source-only #480 draft: reviewed SDK delivery is not configured.
-          # This prints all missing target/variant pins and bundle paths. No URL fallback.
-          python crates/turbo-dom-v8/scripts/release_158.py preflight --sdk-root "$RUNNER_TEMP/reviewed-v8-158-sdk"
-          echo '158 publication remains disabled until portable SDK delivery and all extracted-package target gates are reviewed.' >&2
-          exit 1
+          python scripts/prepare-generated.py --download
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+      - name: Require the published verified V8 158 distribution
+        run: python crates/turbo-dom-v8/scripts/publish_158.py registry-verify
       - name: The retired dual selector-engine gate is not in the tagged tree
         run: sh scripts/check-no-selector-dual.sh
 
@@ -70,19 +81,19 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
       - name: Guard — the retired dual selector-engine gate is not in the published tree
         run: sh scripts/check-no-selector-dual.sh
-      - name: Chrome 158 publication route is not yet activated
+      - name: Restore permanent verified V8 SDK
         run: |
-          # Never call historical generate.py/release.py for a 158 release.
-          # release_158.py provides matrix preflight, actual package verification
-          # and read-only registry identity comparison. SDK delivery, per-target
-          # verification aggregation and upload authorization remain release blockers.
-          python crates/turbo-dom-v8/scripts/release_158.py preflight --sdk-root "$RUNNER_TEMP/reviewed-v8-158-sdk"
-          echo '158 registry upload and downstream patch removal are disabled pending reviewed release integration.' >&2
-          exit 1
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/v8-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
       - name: Prepare checksum-pinned Cargo sources
         run: python scripts/prepare-generated.py --download
-      - name: Publish turbo-dom -> turbo-dom-layout -> turbo-dom-tiny-skia -> turbo-dom-raster -> turbo-dom-browser-env
-        run: python scripts/publish-crates.py publish
+      - name: Verify registry source
+        run: |
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+          python crates/turbo-dom-v8/scripts/publish_158.py registry-verify
+      - name: Resolve verified registry V8, then publish dependent crates
+        run: |
+          python scripts/publish-crates.py drop-v8-patch
+          python scripts/publish-crates.py publish
 
   npm:
     name: npm (@miaskiewicz/turbo-dom)
@@ -185,3 +196,80 @@ jobs:
         with:
           files: release-napi/*.node
           fail_on_unmatched_files: true
+
+  v8-release-contracts:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_v8_158
+    name: V8 registry contract (${{ matrix.platform.target }}, ${{ matrix.variant }})
+    runs-on: ${{ matrix.platform.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - {os: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - {os: macos-latest, target: aarch64-apple-darwin}
+          - {os: windows-latest, target: x86_64-pc-windows-msvc}
+        variant: [default, simdutf]
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_BUILD_JOBS: 1
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Generate exact pinned crate and restore permanent SDK
+        run: |
+          python scripts/prepare-generated.py --download
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/sdk" --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}" >> "$GITHUB_ENV"
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+      - name: Verify actual Cargo package and execute extracted native contracts
+        run: |
+          python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package" --sdk-bundle "$RUNNER_TEMP/sdk" --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}"
+          python crates/turbo-dom-v8/scripts/verify_package_158.py --archive crates/turbo-dom-v8/.download/rusty_v8-548adfd54db42c670e0f3fd42211c3af109c0a73.tar.gz --out "$RUNNER_TEMP/extracted" --candidate "$RUNNER_TEMP/package/target/package/turbo-dom-v8-158.0.0.crate" --sdk-bundle "$RUNNER_TEMP/sdk" --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}"
+      - name: Collect exact package and execution proof
+        run: |
+          mkdir -p "$RUNNER_TEMP/proof"
+          cp "$RUNNER_TEMP/package/target/package/turbo-dom-v8-158.0.0.crate" "$RUNNER_TEMP/proof/candidate.crate"
+          cp "$RUNNER_TEMP/package/receipt.json" "$RUNNER_TEMP/proof/package-receipt.json"
+          cp "$RUNNER_TEMP/extracted/receipt.json" "$RUNNER_TEMP/proof/execution-receipt.json"
+          cp "$RUNNER_TEMP/extracted/contracts.log" "$RUNNER_TEMP/proof/contracts.log"
+          cp "$RUNNER_TEMP/extracted/invocation.json" "$RUNNER_TEMP/proof/invocation.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v8-release-${{ matrix.platform.target }}-${{ matrix.variant }}
+          path: ${{ runner.temp }}/proof/
+          if-no-files-found: error
+
+  v8-registry-publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_v8_158
+    needs: v8-release-contracts
+    runs-on: ubuntu-22.04
+    env:
+      CARGO_BUILD_JOBS: 1
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: v8-release-*
+          path: verified-pairs
+      - name: Generate pinned source and restore matching publish SDK
+        run: |
+          python scripts/prepare-generated.py --download
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
+      - name: Compare eight distributions, publish and verify registry bytes
+        run: python crates/turbo-dom-v8/scripts/publish_158.py publish --evidence-root verified-pairs

@@ -115,8 +115,9 @@ class Release158Tests(unittest.TestCase):
         self.assertNotIn("RUSTY_V8_VERSION: 150", workflow)
         self.assertNotIn("scripts/generate.py --download", workflow)
         self.assertNotIn("scripts/release.py --out", workflow)
-        self.assertIn("release_158.py preflight", workflow)
-        self.assertIn("exit 1", workflow)
+        self.assertIn("publish_158.py registry-verify", workflow)
+        self.assertIn("needs: v8-release-contracts", workflow)
+        self.assertIn("publish_158.py publish --evidence-root", workflow)
 
 
 if __name__ == "__main__":
