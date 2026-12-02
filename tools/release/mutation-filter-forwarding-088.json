@@ -1,0 +1,45 @@
+{
+  "problem": "cargo-mutants forwards trailing arguments to cargo test, so multiple libtest filters require a second separator",
+  "productionChanged": false,
+  "invalidatedMutationRuns": [
+    46861346454,
+    46865459137
+  ],
+  "invalidEvidence": "PNG caught labels from those runs used the wrong multi-filter forwarding and are not accepted",
+  "ordinaryCiAffected": false,
+  "localPng131ProofUnaffected": true,
+  "nativeProbes": [
+    {
+      "tool": "cargo-mutants 27.1.0",
+      "baseline": "actual native tests passed",
+      "mutantsCaughtByFailingTests": 1,
+      "filters": [
+        "paint_png::",
+        "column_rule"
+      ],
+      "cargoArgSeparatorVerified": true,
+      "sourceRestored": true,
+      "logSha256": "6f1ddbcd36f7935e4684952207d117432d22ea97aba67cf8dcf2e70c73ae772c"
+    },
+    {
+      "tool": "cargo-mutants 27.1.0",
+      "baseline": "actual native tests passed",
+      "mutantsCaughtByFailingTests": 3,
+      "filters": [
+        "paint_svg::",
+        "column_rule"
+      ],
+      "cargoArgSeparatorVerified": true,
+      "sourceRestored": true,
+      "logSha256": "c3abbd49c8ff985c9dd370ccfd04e56740d51b2cd727a6d5d4aef0ff997c7308"
+    }
+  ],
+  "negativeControls": [
+    "Cargo argument failure is rejected",
+    "Zero executed tests is rejected"
+  ],
+  "mutationScriptTestsPassed": 40,
+  "fullSweepRerunPending": true,
+  "svgFirstPass": "SVG unit and Chrome column controls; full all-target baseline and survivor fallback retained",
+  "floorsAndTimeoutsUnchanged": true
+}

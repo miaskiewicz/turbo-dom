@@ -33,7 +33,7 @@ fn canonical_context_decodes_tokens_and_keeps_axes_independent() {
         limits(),
     )
     .unwrap();
-    assert!(scroll.names.is_empty());
+    assert_eq!(scroll.names, [] as [std::string::String; 0]);
     assert_eq!(scroll.kind, SizeKind::Normal);
     assert!(scroll.scroll_state);
     for mode in ["vertical-lr", "sideways-lr", "sideways-rl"] {

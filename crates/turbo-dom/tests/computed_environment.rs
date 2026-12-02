@@ -120,7 +120,7 @@ fn missing_axes_stay_unknown_and_existing_truth_evaluator_can_be_decisive() {
     assert!(!other.features.contains_key("height"));
     let none = build_environment_facts(view(Unknown, Unknown), &initial(16.0), limits()).unwrap();
     assert!(none.features.is_empty());
-    assert!(none.value_unit_bases.is_empty());
+    assert_eq!(none.value_unit_bases, [] as [(std::string::String, f64); 0]);
     assert_eq!(
         none.media_unit_bases,
         vec![("em".into(), 16.0), ("rem".into(), 16.0)]

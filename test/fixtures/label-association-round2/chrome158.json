@@ -1,0 +1,68 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "a127b33fa9e0d9dd311bdf7ea8ec411a07d1bfcdbf9cb8ea4ed2bc22ca86f47a",
+  "result": [
+    {
+      "name": "explicit nonlabelable",
+      "control": null,
+      "clicks": []
+    },
+    {
+      "name": "explicit hidden",
+      "control": null,
+      "clicks": []
+    },
+    {
+      "name": "implicit hidden skipped",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    },
+    {
+      "name": "implicit uppercase hidden skipped",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    },
+    {
+      "name": "empty for blocks implicit",
+      "control": null,
+      "clicks": []
+    },
+    {
+      "name": "duplicate nonlabelable first",
+      "control": null,
+      "clicks": []
+    },
+    {
+      "name": "explicit shadow",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    },
+    {
+      "name": "implicit shadow",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    },
+    {
+      "name": "valid explicit",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    },
+    {
+      "name": "valid implicit",
+      "control": "x",
+      "clicks": [
+        "x"
+      ]
+    }
+  ]
+}

@@ -81,7 +81,9 @@ class CachedToolPlans(unittest.TestCase):
                     mock.patch.object(ca, "cargo_target_directory", return_value=configured), \
                     mock.patch.object(ca.shutil, "copyfile") as copy:
                 ca.main()
-            build.assert_called_once()
+            self.assertEqual(build.call_count, 2)
+            self.assertIn("prepare-generated.py", build.call_args_list[0].args[0][1])
+            self.assertEqual(build.call_args_list[1].args[0][0], "cargo")
             copy.assert_called_once_with(configured / "aarch64-apple-darwin/release/libturbo_dom_parser.dylib",
                                          root / "native-css/turbo-dom-css.darwin-arm64.node")
 

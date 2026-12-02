@@ -5,15 +5,15 @@
     "event_handlers": 4,
     "worker_scope": 1,
     "trusted_types": 2,
-    "paint_png": 12,
+    "paint_png": 18,
     "paint_svg": 6
   },
-  "inventory_reference_commit": "b10598144a4029cd87c96309a347b4a52511e5fe",
+  "inventory_reference_commit": "fb00d7c383f253b4050e769a8873eaedecb7bed7",
   "expected_inventory_counts": {
-    "event_handlers": 40,
+    "event_handlers": 45,
     "worker_scope": 11,
     "trusted_types": 98,
-    "paint_png": 937,
+    "paint_png": 1069,
     "paint_svg": 430
   }
 }

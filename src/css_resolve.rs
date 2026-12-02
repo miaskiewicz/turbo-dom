@@ -57,14 +57,14 @@ struct Matching {
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct ResolveInput {
+struct ResolveInput<C = Context> {
     abi_version: u32,
-    targets: Vec<Target>,
+    targets: Vec<Target<C>>,
     limits: Limits,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct Target {
+struct Target<C = Context> {
     id: u32,
     subject_id: Option<u32>,
     parent_id: Option<u32>,
@@ -74,7 +74,7 @@ struct Target {
     scope_depth: u32,
     pseudo: Option<String>,
     inline: Option<Vec<u16>>,
-    context: Context,
+    context: C,
     host_of: Option<u32>,
     assigned_slot: Option<SlotRow>,
     container_ancestors: Option<Vec<ContainerRow>>,
@@ -161,7 +161,7 @@ struct ContextBoundaryRow {
     domain_id: u32,
     matches: Vec<u32>,
 }
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Context {
     initial_color: String,
@@ -171,7 +171,7 @@ struct Context {
     font_size_unit_bases: Vec<(String, f64)>,
     is_root: bool,
 }
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Limits {
     targets: usize,
@@ -191,7 +191,7 @@ struct Limits {
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct ResultRow {
+pub(crate) struct ResultRow {
     id: u32,
     values: BTreeMap<String, Vec<u16>>,
     renderer_values: BTreeMap<String, Vec<u16>>,
@@ -210,7 +210,7 @@ struct DeclaredDecoration {
     inline: bool,
     order: (usize, usize),
 }
-fn origin_name(
+pub(crate) fn origin_name(
     origin: turbo_dom_core::rtdom::computed_css::prepared::CascadeOrigin,
 ) -> &'static str {
     use turbo_dom_core::rtdom::computed_css::prepared::CascadeOrigin;
@@ -548,6 +548,8 @@ fn routes<'a>(
     contexts: &'a [ContextRoot],
     budget: &mut RouteBudget,
 ) -> Result<Option<ValidatedRouteFacts<'a>>, String> {
+    #[cfg(test)]
+    prefix::count(2);
     if contexts.is_empty() {
         if target.host_of.is_some() || target.assigned_slot.is_some() {
             return Err(fail("MissingRouteContext"));
@@ -671,6 +673,8 @@ fn compute_with_answers(
     limits: ResolveLimits,
     answers: &AnswerMaps,
 ) -> Result<ComputedStyle, turbo_dom_core::rtdom::computed_css::resolve::ResolveError> {
+    #[cfg(test)]
+    prefix::count(0);
     match answers {
         AnswerMaps::Legacy(_) => compute_style(prepared, facts, inline, parent, context, limits),
         AnswerMaps::Context(answers) => compute_style_with_context_answers(
@@ -688,26 +692,39 @@ fn compute_with_answers(
     }
 }
 type RendererDefaults = Vec<(&'static str, CssText)>;
-fn style(
+fn renderer_defaults(
+    values: &BTreeMap<String, CssText>,
+    initial: &InitialContext<'_>,
+    limits: turbo_dom_core::rtdom::computed_css::ComputationLimits,
+) -> Result<RendererDefaults, turbo_dom_core::rtdom::computed_css::ComputedCssError> {
+    #[cfg(test)]
+    prefix::count(3);
+    renderer_initial_preferences(values, initial, limits)
+}
+fn style<R: std::borrow::Borrow<ComputedStyle>>(
     mut target: Target,
     prepared: &PreparedStyles,
     parent: Option<&ComputedStyle>,
     limits: Limits,
     input: StyleInput<'_>,
     usage: &mut Usage,
-) -> Result<(ComputedStyle, RendererDefaults), String> {
-    let StyleInput {
-        answers,
-        contexts,
-        route_budget,
-    } = input;
+    compute: impl FnOnce(
+        &PreparedStyles,
+        &TargetFacts<'_>,
+        Option<&CssText>,
+        Option<&ComputedStyle>,
+        &TargetContext<'_>,
+        ResolveLimits,
+        &AnswerMaps,
+    ) -> Result<R, turbo_dom_core::rtdom::computed_css::resolve::ResolveError>,
+) -> Result<(R, RendererDefaults, Context), String> {
     let empty = LegacyAnswers::default();
-    let legacy = match answers {
+    let legacy = match input.answers {
         AnswerMaps::Legacy(legacy) => legacy,
         AnswerMaps::Context(_) => &empty,
     };
     let inline = target.inline.take().map(CssText::from_units);
-    let routes = routes(&target, contexts, route_budget)?;
+    let routes = routes(&target, input.contexts, input.route_budget)?;
     let bases: Vec<_> = target
         .context
         .unit_bases
@@ -752,7 +769,7 @@ fn style(
             retained_units: limits.value_retained_units,
         },
     };
-    with_container_context(
+    let (computed, extra) = with_container_context(
         target.container_ancestors.as_deref(),
         computation,
         |containers| {
@@ -765,24 +782,24 @@ fn style(
                 routes: routes.as_ref(),
                 containers,
             };
-            let computed = compute_with_answers(
+            let computed = compute(
                 prepared,
                 &facts,
                 inline.as_ref(),
                 parent,
                 &context,
                 limits,
-                answers,
+                input.answers,
             )
             .map_err(|error| format!("CSSBackendResolve:{error:?}"))?;
-            usage.result(&computed, renderer_limits)?;
+            usage.result(computed.borrow(), renderer_limits)?;
             let mut retained: turbo_dom_core::rtdom::computed_css::ComputationLimits =
                 renderer_limits.computation.into();
             retained.max_total_units = retained
                 .max_total_units
                 .min(renderer_limits.retained_result_units - usage.output);
-            let extra = renderer_initial_preferences(
-                &computed.values.values,
+            let extra = renderer_defaults(
+                &computed.borrow().values.values,
                 &context.values.initial,
                 retained,
             )
@@ -796,9 +813,21 @@ fn style(
             }
             Ok((computed, extra))
         },
-    )
+    )?;
+    Ok((computed, extra, target.context))
+}
+#[cfg(test)]
+thread_local! { static TRANSPORT_WORK: std::cell::Cell<(usize,usize)> = const { std::cell::Cell::new((0,0)) }; }
+#[cfg(test)]
+pub(crate) fn take_transport_work() -> (usize, usize) {
+    TRANSPORT_WORK.with(|count| count.replace((0, 0)))
 }
 fn result_row(id: u32, style: &ComputedStyle, extra: RendererDefaults) -> ResultRow {
+    #[cfg(test)]
+    TRANSPORT_WORK.with(|count| {
+        let (rows, wires) = count.get();
+        count.set((rows + 1, wires));
+    });
     let mut renderer_values: BTreeMap<_, _> = style
         .values
         .values
@@ -850,6 +879,12 @@ struct Batch<'a> {
     usage: Usage,
     styles: BTreeMap<u32, ComputedStyle>,
     output: Vec<ResultRow>,
+    native_order: Vec<u32>,
+    native_extra: BTreeMap<u32, RendererDefaults>,
+    retain_native: bool,
+    retained_contexts: Option<Vec<Context>>,
+    retain_last_context: bool,
+    last_context: Option<Context>,
     answers: &'a AnswerMaps,
     contexts: &'a [ContextRoot],
     route_budget: RouteBudget,
@@ -865,7 +900,7 @@ impl Batch<'_> {
             .parent_id
             .map(|id| self.styles.get(&id).ok_or_else(|| fail("MissingParent")))
             .transpose()?;
-        let (computed, extra) = style(
+        let (computed, extra, context) = style(
             target,
             self.prepared,
             parent,
@@ -876,9 +911,20 @@ impl Batch<'_> {
                 route_budget: &mut self.route_budget,
             },
             &mut self.usage,
+            compute_with_answers,
         )?;
-        self.output.push(result_row(id, &computed, extra));
+        if self.retain_native {
+            self.native_order.push(id);
+            self.native_extra.insert(id, extra);
+        } else {
+            self.output.push(result_row(id, &computed, extra));
+        }
         self.styles.insert(id, computed);
+        if let Some(contexts) = &mut self.retained_contexts {
+            contexts.push(context);
+        } else if self.retain_last_context {
+            self.last_context = Some(context);
+        }
         Ok(())
     }
 }
@@ -934,7 +980,7 @@ fn parse<T: serde::de::DeserializeOwned>(wire: &str) -> Result<T, String> {
 #[path = "css_retained_matching.rs"]
 pub(super) mod retained;
 
-impl ResolveInput {
+impl<C> ResolveInput<C> {
     fn validate(&self) -> Result<(), String> {
         if self.abi_version != 1 {
             return Err(fail("AbiVersion"));
@@ -968,6 +1014,39 @@ fn apply_matching(
     input: ResolveInput,
     matching: &ValidatedMatching,
 ) -> Result<String, String> {
+    let batch = resolve_targets(prepared, input, matching, false, false, false)?;
+    encode_rows(prepared.is_geometry_only(), batch.output)
+}
+#[cfg(any(feature = "napi-bind", test))]
+fn apply_matching_receipt(
+    prepared: &PreparedStyles,
+    input: ResolveInput,
+    matching: &ValidatedMatching,
+    retain_contexts: bool,
+) -> Result<(String, Option<Vec<Context>>), String> {
+    let batch = resolve_targets(prepared, input, matching, false, retain_contexts, false)?;
+    let response = encode_rows(prepared.is_geometry_only(), batch.output)?;
+    Ok((response, batch.retained_contexts))
+}
+fn encode_rows(geometry_only: bool, rows: Vec<ResultRow>) -> Result<String, String> {
+    #[cfg(test)]
+    TRANSPORT_WORK.with(|count| {
+        let (rows, wires) = count.get();
+        count.set((rows, wires + 1));
+    });
+    serde_json::to_string(
+        &serde_json::json!({"abiVersion":1,"geometryOnly":geometry_only,"targets":rows}),
+    )
+    .map_err(|error| format!("CSSBackendTransport:{error}"))
+}
+fn resolve_targets<'a>(
+    prepared: &'a PreparedStyles,
+    input: ResolveInput,
+    matching: &'a ValidatedMatching,
+    retain_native: bool,
+    retain_contexts: bool,
+    retain_last_context: bool,
+) -> Result<Batch<'a>, String> {
     let limits = input.limits;
     if matching.rows > limits.answer_rows || matching.ids > limits.answer_ids {
         return Err(fail("ResourceLimit"));
@@ -982,6 +1061,12 @@ fn apply_matching(
         },
         styles: BTreeMap::new(),
         output: Vec::new(),
+        native_order: Vec::new(),
+        native_extra: BTreeMap::new(),
+        retain_native,
+        retained_contexts: (retain_contexts && input.targets.len() <= 16).then(Vec::new),
+        retain_last_context,
+        last_context: None,
         answers: &matching.answers,
         contexts: &matching.contexts,
         route_budget: RouteBudget {
@@ -992,10 +1077,55 @@ fn apply_matching(
     for target in input.targets {
         batch.target(target)?;
     }
-    serde_json::to_string(&serde_json::json!({"abiVersion":1,"geometryOnly":prepared.is_geometry_only(),"targets":batch.output}))
-        .map_err(|error| format!("CSSBackendTransport:{error}"))
+    Ok(batch)
+}
+
+#[cfg(any(feature = "napi-bind", test))]
+#[path = "css_native_state.rs"]
+pub(crate) mod native_state;
+#[cfg(any(feature = "napi-bind", test))]
+fn apply_native_state(
+    prepared: &PreparedStyles,
+    input: ResolveInput,
+    matching: &ValidatedMatching,
+) -> Result<native_state::NativeStyleState, String> {
+    apply_state(prepared, input, matching, None)
+}
+#[cfg(any(feature = "napi-bind", test))]
+fn apply_state(
+    prepared: &PreparedStyles,
+    input: ResolveInput,
+    matching: &ValidatedMatching,
+    receipt_allowance: Option<usize>,
+) -> Result<native_state::NativeStyleState, String> {
+    let limits = input.limits;
+    let batch = resolve_targets(
+        prepared,
+        input,
+        matching,
+        true,
+        false,
+        receipt_allowance.is_some(),
+    )?;
+    let mut state = native_state::NativeStyleState::new(
+        prepared.is_geometry_only(),
+        batch.native_order.into_boxed_slice(),
+        batch.styles,
+        batch.native_extra,
+    );
+    if let (Some(context), Some(allowance)) = (batch.last_context, receipt_allowance) {
+        let receipt = prefix::Receipt::new(context, limits);
+        if state.payload_bytes().saturating_add(receipt.bytes()) <= allowance {
+            state.receipt = Some(std::sync::Arc::new(receipt));
+        }
+    }
+    Ok(state)
 }
 
 #[cfg(test)]
 #[path = "css_resolve_context_tests.rs"]
 mod context_tests;
+
+#[cfg(any(feature = "napi-bind", test))]
+#[path = "css_assembly_prefix.rs"]
+pub(crate) mod prefix;

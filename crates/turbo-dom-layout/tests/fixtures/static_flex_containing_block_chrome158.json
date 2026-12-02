@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "capturedAt": "2026-11-30T05:57:25.186Z",
+  "official": {
+    "timestamp": "2026-11-29T22:11:36.422Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8192.0",
+        "revision": "1757210"
+      }
+    }
+  },
+  "chrome": "158.0.8127.88",
+  "binaryHash": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "viewport": [
+    100,
+    100
+  ],
+  "sourceHash": "552bccb2f1d06aa65d6385e4489cbef07dd1edf8aba5bdb6529952d821931541",
+  "probeHash": "d078c6364849324c99d01cee0f7a9227410658e4b7c7fef5137c4f992090738e",
+  "recordingSha256": "17672c1dad056bac137ecdd46af78355372d0feaad65414bcd4478badd0fbb68",
+  "cases": [
+    {
+      "name": "light",
+      "boxes": [
+        {
+          "id": 6,
+          "role": "context",
+          "rect": [
+            10,
+            10,
+            80,
+            60
+          ]
+        },
+        {
+          "id": 7,
+          "role": "",
+          "rect": [
+            10,
+            10,
+            30,
+            20
+          ]
+        },
+        {
+          "id": 8,
+          "role": "selected",
+          "rect": [
+            40,
+            10,
+            20,
+            20
+          ]
+        },
+        {
+          "id": 9,
+          "role": "descendant",
+          "rect": [
+            60,
+            40,
+            10,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-relative",
+      "boxes": [
+        {
+          "id": 6,
+          "role": "context",
+          "rect": [
+            10,
+            10,
+            80,
+            60
+          ]
+        },
+        {
+          "id": 7,
+          "role": "",
+          "rect": [
+            10,
+            10,
+            30,
+            20
+          ]
+        },
+        {
+          "id": 8,
+          "role": "selected",
+          "rect": [
+            40,
+            10,
+            20,
+            20
+          ]
+        },
+        {
+          "id": 9,
+          "role": "descendant",
+          "rect": [
+            90,
+            40,
+            10,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-transformed-item",
+      "boxes": [
+        {
+          "id": 6,
+          "role": "context",
+          "rect": [
+            10,
+            10,
+            80,
+            60
+          ]
+        },
+        {
+          "id": 7,
+          "role": "",
+          "rect": [
+            10,
+            10,
+            30,
+            20
+          ]
+        },
+        {
+          "id": 8,
+          "role": "selected",
+          "rect": [
+            40,
+            10,
+            20,
+            20
+          ]
+        },
+        {
+          "id": 9,
+          "role": "descendant",
+          "rect": [
+            90,
+            40,
+            10,
+            10
+          ]
+        }
+      ]
+    },
+    {
+      "name": "light-static-block",
+      "boxes": [
+        {
+          "id": 6,
+          "role": "context",
+          "rect": [
+            10,
+            10,
+            80,
+            60
+          ]
+        },
+        {
+          "id": 7,
+          "role": "",
+          "rect": [
+            10,
+            10,
+            30,
+            20
+          ]
+        },
+        {
+          "id": 8,
+          "role": "selected",
+          "rect": [
+            40,
+            30,
+            20,
+            20
+          ]
+        },
+        {
+          "id": 9,
+          "role": "descendant",
+          "rect": [
+            60,
+            40,
+            10,
+            10
+          ]
+        }
+      ]
+    }
+  ]
+}

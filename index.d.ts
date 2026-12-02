@@ -34,6 +34,7 @@ export declare function parseRaw(html: string): number
  * objects lazily from this — no eager full-tree allocation. The fast path.
  */
 export interface JsSoa {
+  compatMode: string
   packed: Uint8Array
   n: number
   m: number

@@ -1,0 +1,18 @@
+    Checking turbo-dom-tiny-skia v0.11.4 (/private/tmp/issue582-region-finish/crates/turbo-dom-tiny-skia/crate)
+error: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `-D mismatched-lifetime-syntaxes` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(mismatched_lifetime_syntaxes)]`
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+error: could not compile `turbo-dom-tiny-skia` (lib) due to 1 previous error

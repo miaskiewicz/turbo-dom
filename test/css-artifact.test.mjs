@@ -14,7 +14,7 @@ const raw = () => ({
     return 1;
   },
   cssBackendVersion() {
-    return '0.8.7';
+    return '0.8.8';
   },
   CompiledStylesV1,
 });
@@ -32,7 +32,7 @@ test('normalizes real raw functions and rejects partial/version mismatch without
   assert.deepEqual(normalizeCssArtifact(raw()), { cssAbiVersion: 1, CompiledStylesV1 });
   assert.equal(normalizeCssArtifact({ parse() {} }), null);
   assert.equal(normalizeCssArtifact(null), null);
-  for (const value of [{ cssAbiVersion: 2 }, { ...raw(), cssBackendVersion: '0.9.0' }, { cssAbiVersion: 1 }]) {
+  for (const value of [{ cssAbiVersion: 2 }, { ...raw(), cssBackendVersion: '0.9.0' }, { ...raw(), cssBackendVersion: '0.8.7' }, { cssAbiVersion: 1 }]) {
     assert.throws(() => normalizeCssArtifact(value), TypeError);
   }
   const error = {};
@@ -173,7 +173,7 @@ test('default Linux detection and unsupported native host remain independent', (
   assert.ok(detected.resolve(selection('native')));
 });
 test('numeric artifact descriptors preserve their version contract', () => {
-  assert.deepEqual(normalizeCssArtifact({ cssAbiVersion: 1, cssBackendVersion: '0.8.7', CompiledStylesV1 }), {
+  assert.deepEqual(normalizeCssArtifact({ cssAbiVersion: 1, cssBackendVersion: '0.8.8', CompiledStylesV1 }), {
     cssAbiVersion: 1,
     CompiledStylesV1,
   });
@@ -186,15 +186,17 @@ test('bare host imports without Node or WebAssembly and accepts preinitialized w
     import assert from 'node:assert/strict';
     const context = vm.createContext({ WebAssembly: undefined });
     const backend = new vm.SourceTextModule(fs.readFileSync('src/runtime/css-backend.mjs','utf8'), {context});
+    const parserOrigin = new vm.SourceTextModule(fs.readFileSync('src/runtime/parser-origin.mjs','utf8'), {context});
+    const nativeLoader = new vm.SourceTextModule(fs.readFileSync('src/runtime/css-native-loader.mjs','utf8'), {context});
     const parser = new vm.SourceTextModule(fs.readFileSync('src/runtime/parser.mjs','utf8'), {context, importModuleDynamically() { throw new Error('no Node modules'); }});
     const artifact = new vm.SourceTextModule(fs.readFileSync('src/runtime/css-artifact.mjs','utf8'), {
       context, importModuleDynamically() { throw new Error('no Node modules'); }
     });
-    await artifact.link(spec => spec === './parser.mjs' ? parser : backend);
+    await artifact.link(spec => spec === './parser.mjs' ? parser : spec === './parser-origin.mjs' ? parserOrigin : spec === './css-native-loader.mjs' ? nativeLoader : backend);
     await artifact.evaluate();
     const api = artifact.namespace;
     assert.equal(api.createCssArtifactResolver().resolve({mode:'auto',binding:null,revision:0}), null);
-    const binding = {cssAbiVersion:()=>1,cssBackendVersion:()=> '0.8.7',CompiledStylesV1:class{}};
+    const binding = {cssAbiVersion:()=>1,cssBackendVersion:()=> '0.8.8',CompiledStylesV1:class{}};
     assert.equal(api.createCssArtifactResolver({preinitializedWasm:binding}).resolve({mode:'wasm',binding:null,revision:0}).CompiledStylesV1,binding.CompiledStylesV1);
   `;
   const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], {
@@ -328,4 +330,15 @@ test('artifact UA source capability is optional, strictly validated and not invo
       }),
     (value) => value === error,
   );
+});
+
+test('resolution refusals preserve non-Error values and errors without a module name',()=>{
+ for(const failure of [undefined,null,{code:'MODULE_NOT_FOUND'}, {code:'MODULE_NOT_FOUND',message:''}]) {
+  const require=()=>{throw Error('must not load');};
+  require.resolve=()=>{throw failure;};
+  let caught=false,actual;
+  try{loadCssModule(require,'artifact');}catch(error){caught=true;actual=error;}
+  assert.equal(caught,true);assert.equal(actual,failure);
+ }
+ assert.equal(nativeCssSuffix('android','arm64'),'android-arm64');
 });

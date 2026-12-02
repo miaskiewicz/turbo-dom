@@ -31,3 +31,17 @@ test('all remaining failures are the upstream <select> insertion-mode divergence
       nonSelect.map((f) => `  [${f.file}] ${JSON.stringify(f.t.data)}`).join('\n')
   );
 });
+
+
+test('only the Chrome 158 select-fragment fixture is skipped in its file', () => {
+  const seen = [];
+  const selected = runConformance({
+    onlyFile: 'tests_innerHTML_1.dat',
+    adapter: (fixture) => { seen.push(fixture); return fixture.document; },
+  });
+  assert.equal(selected.totalPass, 80);
+  assert.equal(selected.totalSkip, 1);
+  assert.equal(selected.totalFail, 0);
+  assert.equal(seen.length, 80);
+  assert.equal(seen.some((fixture) => fixture.fragmentContext === 'select' && fixture.data === '<input><option>'), false);
+});

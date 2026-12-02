@@ -107,6 +107,7 @@ mod napi_front {
     // u16 N: attr_count | u8 N: node_type, ns.  JS unpack must mirror this order.
     #[napi(object)]
     pub struct JsSoa {
+        pub compat_mode: String,
         pub packed: Uint8Array,
         pub n: u32,
         pub m: u32,
@@ -190,6 +191,7 @@ mod napi_front {
             let buf = pack_soa_columns(&s);
             let (str_blob, str_meta) = pack_soa_strings(&s);
             JsSoa {
+                compat_mode: s.compat_mode.to_string(),
                 packed: Uint8Array::new(buf),
                 n: n as u32,
                 m: m as u32,

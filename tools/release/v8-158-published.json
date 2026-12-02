@@ -1,0 +1,57 @@
+{
+  "version": "158.0.0",
+  "published": true,
+  "registry": "https://crates.io/crates/turbo-dom-v8/158.0.0",
+  "sdkRelease": "https://github.com/miaskiewicz/turbo-dom/releases/tag/turbo-dom-v8-158.0.0",
+  "workflowRun": "https://github.com/miaskiewicz/turbo-dom/actions/runs/46836546462",
+  "validationSourceCommit": "7c00c69092db5ebc460e08ecabc55e2c683bdf3a",
+  "generatedTreeSha256": "1391a347cb1408b70c1beb3ec7ed4a9c6d452346c6a6ac6227686c48809d6599",
+  "sdkManifestSha256": "7064c894328186cb4c1228209a2a863b72c655d9192cdf1c52812cba0eefe6df",
+  "nativePackagedExtractedPairs": [
+    {
+      "jobId": 143306452513,
+      "name": "V8 registry contract (x86_64-unknown-linux-gnu, default)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306452893,
+      "name": "V8 registry contract (x86_64-unknown-linux-gnu, simdutf)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306452922,
+      "name": "V8 registry contract (aarch64-unknown-linux-gnu, default)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306452928,
+      "name": "V8 registry contract (x86_64-pc-windows-msvc, default)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306452951,
+      "name": "V8 registry contract (aarch64-unknown-linux-gnu, simdutf)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306453046,
+      "name": "V8 registry contract (x86_64-pc-windows-msvc, simdutf)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306453072,
+      "name": "V8 registry contract (aarch64-apple-darwin, simdutf)",
+      "conclusion": "success"
+    },
+    {
+      "jobId": 143306453120,
+      "name": "V8 registry contract (aarch64-apple-darwin, default)",
+      "conclusion": "success"
+    }
+  ],
+  "registryJobId": 143314944241,
+  "publishedRegistrySourceCompared": true,
+  "retainedRegistryJobLogSha256": "90eb01bf0e6b410293504b17dd89edfc3f1f7545a61d518474f638550bd71402",
+  "product088Published": false,
+  "scope": "Independent V8 prerequisite. Product family merge/tag/CI and registry publication are separate."
+}

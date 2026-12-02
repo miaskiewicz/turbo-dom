@@ -15,6 +15,23 @@ on:
   # Opening or updating a PR runs CI; standalone branch pushes do not.
   pull_request:
   workflow_dispatch:
+    inputs:
+      v8_arm64_only:
+        description: 'PARTIAL validation only: ARM64 default+simdutf SDK/contracts, not full release CI'
+        type: boolean
+        default: false
+      raster_only:
+        description: 'PARTIAL validation only: raster default/AVIF/JXL strict tests + 100% coverage; exclusive with v8_arm64_only'
+        type: boolean
+        default: false
+      reuse_reviewed_native_sdks:
+        description: 'Compatibility input: all CI now restores the same reviewed SDK bytes from permanent release assets'
+        type: boolean
+        default: false
+      reuse_reviewed_linux_x64_sdk:
+        description: 'Compatibility input: permanent SDK delivery supersedes finite artifact reuse'
+        type: boolean
+        default: false
   workflow_call:
     inputs:
       darwin:
@@ -37,7 +54,6 @@ permissions:
 
 env:
   RUST_TOOLCHAIN: 1.98.0
-  RUSTY_V8_VERSION: 150.4.0
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
   CARGO_PROFILE_DEV_DEBUG: 0
@@ -45,8 +61,69 @@ env:
   TZ: UTC
 
 jobs:
+  # Manual partial gates are diagnostic only. PR and workflow_call retain the
+  # complete existing matrix; neither partial input is accepted by workflow_call.
+  partial-mode-conflict:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_only && inputs.v8_arm64_only }}
+    name: Reject conflicting partial validation modes
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require one partial mode
+        run: |
+          echo 'raster_only and v8_arm64_only are mutually exclusive.' >&2
+          exit 1
+
+  raster-partial:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.raster_only && !inputs.v8_arm64_only }}
+    name: PARTIAL raster / ${{ matrix.label }} (strict + 100% coverage)
+    runs-on: ubuntu-latest
+    env:
+      RUSTFLAGS: '-D warnings'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { label: default, features: '', timeout: 600 }
+          - { label: avif, features: '--features avif', timeout: 2400 }
+          - { label: jxl, features: '--features jxl', timeout: 600 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify partial selection remains manual and fail-closed
+        run: python3 -m unittest discover -s scripts -p 'test_ci_raster_selection.py'
+      - name: Generate checksum-pinned dependency sources (no V8 SDK build)
+        run: python3 scripts/prepare-generated.py --download
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          components: clippy,llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: partial-raster-${{ matrix.label }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-tarpaulin@0.37.5
+      - name: Strict complete feature target check
+        run: cargo clippy -p turbo-dom-raster --all-targets ${{ matrix.features }} -- -D warnings
+      - name: Complete native feature tests
+        run: cargo test -p turbo-dom-raster ${{ matrix.features }}
+      - name: Actual feature line coverage (unchanged 100% floor)
+        run: >-
+          cargo tarpaulin --engine llvm -p turbo-dom-raster ${{ matrix.features }}
+          --include-files 'crates/turbo-dom-raster/src/*'
+          --timeout ${{ matrix.timeout }} --out Json --out Stdout
+          --output-dir coverage/partial-raster-${{ matrix.label }} --fail-under 100
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: partial-raster-${{ matrix.label }}
+          path: coverage/partial-raster-${{ matrix.label }}
+
   # ---- base: build napi prebuilt binaries across platforms (bundled into the npm package) ----
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / napi ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -58,15 +135,19 @@ jobs:
         # The glibc ceiling guard below enforces it.
         include: ${{ fromJSON(inputs.darwin && '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-musl"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-22.04","target":"x86_64-unknown-linux-musl"},{"os":"ubuntu-22.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
     steps:
+      - name: Keep Windows checkout bytes exact for pinned generator inputs
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
@@ -127,6 +208,7 @@ jobs:
 
   # ---- base: turbo-dom + turbo-dom-parser tests, clippy and the JS suites on Linux ----
   test:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / test (linux-x64)
     runs-on: ubuntu-latest
     # Escalate ALL Rust compiler warnings in our crates to hard errors. Deps are
@@ -137,6 +219,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -205,10 +292,16 @@ jobs:
 
   # ---- base: WASM fallback build ----
   wasm:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: base / wasm fallback
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -220,6 +313,7 @@ jobs:
 
   # ---- turbo-dom-layout ----
   layout:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: layout (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -231,6 +325,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -270,6 +366,7 @@ jobs:
 
   # ---- turbo-dom-raster ----
   raster:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: raster (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -278,6 +375,11 @@ jobs:
         os: ${{ fromJSON(inputs.darwin && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -319,12 +421,16 @@ jobs:
 
   # ---- turbo-dom-v8 (generated fork) + turbo-dom-browser-env ----
   v8:
-    name: v8 + browser-env (${{ matrix.platform.target }}, ${{ matrix.variant }})
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.raster_only }}
+    permissions:
+      contents: read
+      actions: read
+    name: ${{ github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && 'PARTIAL ARM64 / ' || '' }}v8 + browser-env (${{ matrix.platform.target }}, ${{ matrix.variant }})
     runs-on: ${{ matrix.platform.os }}
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(inputs.darwin && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]') }}
+        platform: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only && '[{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"}]' || (inputs.darwin && '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"macos-latest","target":"aarch64-apple-darwin"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]' || '[{"os":"ubuntu-latest","target":"x86_64-unknown-linux-gnu"},{"os":"ubuntu-24.04-arm","target":"aarch64-unknown-linux-gnu"},{"os":"windows-latest","target":"x86_64-pc-windows-msvc"}]')) }}
         variant: [default, simdutf]
     defaults:
       run:
@@ -340,6 +446,9 @@ jobs:
       # candidate branch the root manifest's [patch] names).
       V8_PATCH: patch.crates-io.turbo-dom-v8.path="crates/turbo-dom-v8/crate"
     steps:
+      - name: Identify partial ARM64 diagnostic scope
+        if: github.event_name == 'workflow_dispatch' && inputs.v8_arm64_only
+        run: echo 'Partial ARM64 V8 source SDK/contracts only; other release CI gates are intentionally not run.' >> "$GITHUB_STEP_SUMMARY"
       - name: Keep checked-out bytes exact (patch hashes are pinned)
         run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
@@ -350,36 +459,30 @@ jobs:
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
           components: clippy
-      - name: Generate turbo-dom-v8 (pinned upstream crate + patches -> crates/turbo-dom-v8/crate)
-        run: python crates/turbo-dom-v8/scripts/generate.py --download --write
-      - name: Prebuilt rusty_v8 ${{ env.RUSTY_V8_VERSION }} archive (cache)
-        id: v8-cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/rusty_v8
-          key: rusty-v8-${{ env.RUSTY_V8_VERSION }}-${{ matrix.platform.target }}-${{ matrix.variant }}
-      - name: Prebuilt rusty_v8 archive (download + RUSTY_V8_ARCHIVE)
+      - name: Generate pinned Chrome 158 Rust crate
+        run: python scripts/prepare-generated.py --download
+      - name: Restore permanent checksum-pinned Chrome 158 SDK
         run: |
-          suffix=$([ "${{ matrix.variant }}" = simdutf ] && echo _simdutf || true)
-          case "${{ matrix.platform.target }}" in
-            *windows*) name="rusty_v8${suffix}_release_${{ matrix.platform.target }}.lib" ;;
-            *) name="librusty_v8${suffix}_release_${{ matrix.platform.target }}.a" ;;
-          esac
-          dir="${{ runner.temp }}/rusty_v8"
-          if [ ! -f "$dir/$name" ]; then
-            mkdir -p "$dir"
-            curl -fsSL --retry 3 -o "$dir/$name.gz" \
-              "https://github.com/denoland/rusty_v8/releases/download/v${RUSTY_V8_VERSION}/$name.gz"
-            gunzip -f "$dir/$name.gz"
-          fi
-          echo "RUSTY_V8_ARCHIVE=$dir/$name" >> "$GITHUB_ENV"
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py \
+            --out "$RUNNER_TEMP/rusty_v8_target/release/gn_out/release-sdk" \
+            --target "${{ matrix.platform.target }}" --variant "${{ matrix.variant }}" >> "$GITHUB_ENV"
+      - name: Reject missing and mismatched SDK artifacts
+        if: matrix.variant == 'default' && runner.os != 'Windows'
+        env:
+          CARGO_TOOLCHAIN: ${{ env.RUST_TOOLCHAIN }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target-v8-policy
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk-policy/obj"
+          cp "$RUSTY_V8_ARCHIVE" "$RUNNER_TEMP/sdk-policy/obj/librusty_v8.a"
+          cp "$RUSTY_V8_SRC_BINDING_PATH" "$RUNNER_TEMP/sdk-policy/src_binding.rs"
+          bash crates/turbo-dom-v8/scripts/test_158_sdk_policy.sh "$RUNNER_TEMP/sdk-policy"
       - uses: Swatinem/rust-cache@v2
         with:
           key: v8-${{ matrix.variant }}
           workspaces: . -> target-browser-env-${{ matrix.variant }}
           cache-directories: target-v8-${{ matrix.variant }}
       # Upstream rusty_v8 runs its suite with cargo-nextest (one process per test,
-      # `nextest run --all-targets`, ci.yml at v150.4.0); its tests are not safe to share a
+      # `nextest run --all-targets`; its tests are not safe to share a
       # process: in-process parallel `cargo test` aborts nondeterministically (libc++
       # hardening `vector[] index out of bounds` / SIGSEGV in slots.rs, release_v8_teardown)
       # on the unpatched upstream crate too. Same runner as upstream, same targets. nextest does
@@ -416,12 +519,64 @@ jobs:
         if: matrix.variant == 'default'
         run: CARGO_TARGET_DIR="$ENV_TARGET_DIR" cargo clippy -p turbo-dom-browser-env --config "$V8_PATCH" --all-targets --features host-internals,test-support -- -D warnings
 
+      - name: Verify actual Chrome 158 packaged and extracted contracts
+        id: extracted_package
+        env:
+          PACKAGE_TARGET: ${{ matrix.platform.target }}
+          PACKAGE_VARIANT: ${{ matrix.variant }}
+        run: |
+          source_archive=$(python -c 'import json,sys; sys.path.insert(0,"crates/turbo-dom-v8/scripts"); import generate_158 as g; print(g.source_archive(json.loads(g.PINS_PATH.read_text())))' | tr -d '\r')
+          sdk_option=(--ci-sdk-candidate "$RUNNER_TEMP/sdk-candidate")
+          if [[ -f "$RUNNER_TEMP/sdk-candidate/candidate.json" ]]; then
+            python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158"
+          else
+            # Only the existing reviewed finite-reuse route omits a fresh
+            # same-job candidate. Its actual bytes must still pass active pins.
+            python crates/turbo-dom-v8/scripts/sdk_bundle_158.py create \
+              --archive "$RUSTY_V8_ARCHIVE" --binding "$RUSTY_V8_SRC_BINDING_PATH" \
+              --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT" \
+              --out "$RUNNER_TEMP/package-sdk-bundle"
+            sdk_option=(--sdk-bundle "$RUNNER_TEMP/package-sdk-bundle")
+            python crates/turbo-dom-v8/scripts/package_158.py --out "$RUNNER_TEMP/package-158" \
+              --sdk-bundle "$RUNNER_TEMP/package-sdk-bundle" --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT"
+          fi
+          python crates/turbo-dom-v8/scripts/verify_package_158.py \
+            --candidate "$RUNNER_TEMP/package-158/target/package/turbo-dom-v8-158.0.0.crate" \
+            --archive "$source_archive" "${sdk_option[@]}" \
+            --target "$PACKAGE_TARGET" --variant "$PACKAGE_VARIANT" --out "$RUNNER_TEMP/extracted-158"
+      - name: Preserve packaged and extracted execution evidence
+        if: always() && steps.extracted_package.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: extracted-v8-158-${{ matrix.platform.target }}-${{ matrix.variant }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/package-sdk-bundle/sdk.json
+            ${{ runner.temp }}/package-158/receipt.json
+            ${{ runner.temp }}/package-158/package.log
+            ${{ runner.temp }}/package-158/package-list.log
+            ${{ runner.temp }}/package-158/target/package/turbo-dom-v8-158.0.0.crate
+            ${{ runner.temp }}/extracted-158/receipt.json
+            ${{ runner.temp }}/extracted-158/invocation.json
+            ${{ runner.temp }}/extracted-158/contracts.log
+            ${{ runner.temp }}/extracted-158/reference/receipt.json
+            ${{ runner.temp }}/extracted-158/reference/package.log
+            ${{ runner.temp }}/extracted-158/reference/package-list.log
+            ${{ runner.temp }}/extracted-158/reference/target/package/turbo-dom-v8-158.0.0.crate
+
   # ---- MSRV for the 1.89 crates (turbo-dom-v8 / -browser-env declare 1.91) ----
   msrv:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: msrv 1.89 (turbo-dom, -layout, -raster)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: '1.89'
@@ -435,6 +590,7 @@ jobs:
 
   # ---- guards: rustfmt, versions, retired dual selector-engine gate, verify-copied reviews, script self-tests ----
   guards:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: guards
     runs-on: ubuntu-latest
     steps:
@@ -445,6 +601,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -459,8 +617,15 @@ jobs:
         run: sh scripts/check-no-selector-dual.sh
       - name: turbo-dom-v8 generator + release script self-tests
         run: python -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_*.py'
-      - name: turbo-dom-v8 regenerates to the pinned tree
-        run: python crates/turbo-dom-v8/scripts/generate.py --download --check
+      - name: turbo-dom-v8 158 regenerates to the pinned tree
+        run: python crates/turbo-dom-v8/scripts/generate_158.py --download --check
+      - name: Historical turbo-dom-v8 150 tree remains reproducible
+        run: python crates/turbo-dom-v8/scripts/generate.py --download --check --output "$RUNNER_TEMP/unwritten-v8-150"
+      - name: tiny-skia derivative reproduces and infrastructure controls pass
+        run: |
+          python crates/turbo-dom-tiny-skia/scripts/generate.py --download --check
+          python -m unittest discover -s crates/turbo-dom-tiny-skia/scripts -p 'test_*.py'
+          python -m unittest discover -s scripts -p 'test_prepare_generated.py'
       - name: turbo-dom-rav1d generator self-tests
         run: python -m unittest discover -s crates/turbo-dom-rav1d/scripts -p 'test_*.py'
       - name: turbo-dom-rav1d regenerates to the pinned tree
@@ -497,12 +662,18 @@ jobs:
   # records its one-time move and subsequent reviewed changes, not an upstream copy.
   # Chrome probe changes require regenerating their source-hashed controls.
   complexity-rust:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: complexity / rust (cc <= 9)
     runs-on: ubuntu-latest
     env:
       CC_CHECK_REV: 923c89f791f3a89cb089a59626a25cef0a9cbd5f
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -526,6 +697,7 @@ jobs:
           { echo '### Rust functions above cc 9'; echo '```'; grep 'cyclomatic complexity' complexity.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   complexity-js:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
     name: complexity / js (cc <= 9)
     runs-on: ubuntu-latest
     steps:
@@ -555,6 +727,10 @@ jobs:
   # rather than Rust tests; core.rs is 100% from its own behaviour tests (html5lib-tests and
   # the rtdom_core_chrome156.json control through both the Node and Soa outputs).
   coverage:
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.v8_arm64_only && !inputs.raster_only) }}
+    permissions:
+      contents: read
+      actions: read
     name: coverage (${{ matrix.label || matrix.crate }} >= ${{ matrix.floor }}%)
     runs-on: ubuntu-latest
     strategy:
@@ -580,6 +756,11 @@ jobs:
           - { crate: turbo-dom-browser-env, floor: 97.6, features: '--features host-internals,test-support', timeout: 2400 }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate pinned Chrome 158 Rust crate before Cargo
+        run: python3 scripts/prepare-generated.py --download
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
@@ -590,16 +771,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           key: coverage-${{ matrix.label || matrix.crate }}
-      - name: Prebuilt rusty_v8 archive for turbo-dom-browser-env
-        # The binding resolves turbo-dom-v8 through the root manifest's pre-publish
-        # [patch] (the v8 job tests the freshly generated fork).
+      - name: Restore permanent checksum-pinned browser-env coverage SDK
         if: matrix.crate == 'turbo-dom-browser-env'
         run: |
-          mkdir -p "$RUNNER_TEMP/rusty_v8"
-          curl -fsSL --retry 3 -o "$RUNNER_TEMP/rusty_v8/v8.a.gz" \
-            "https://github.com/denoland/rusty_v8/releases/download/v${RUSTY_V8_VERSION}/librusty_v8_release_x86_64-unknown-linux-gnu.a.gz"
-          gunzip -f "$RUNNER_TEMP/rusty_v8/v8.a.gz"
-          echo "RUSTY_V8_ARCHIVE=$RUNNER_TEMP/rusty_v8/v8.a" >> "$GITHUB_ENV"
+          python crates/turbo-dom-v8/scripts/release_sdk_158.py \
+            --out "$RUNNER_TEMP/coverage-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
       - name: tarpaulin ${{ matrix.label || matrix.crate }} (fail under ${{ matrix.floor }}%)
         run: >-
           cargo tarpaulin --engine llvm -p ${{ matrix.crate }} ${{ matrix.features }}

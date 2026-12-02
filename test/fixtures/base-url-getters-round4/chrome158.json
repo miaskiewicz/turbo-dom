@@ -1,0 +1,59 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "1f3b4f6f89be08145eeedf867a9e2c32d9f667c05d8135f9a64e42402946b20a",
+  "collectorSha256": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    {
+      "tag": "a",
+      "property": "href",
+      "value": "edit",
+      "hooks": 0,
+      "result": "https://example.com/shop/edit",
+      "error": null
+    },
+    {
+      "tag": "base",
+      "property": "href",
+      "value": "assets/",
+      "hooks": 0,
+      "result": "https://example.com/shop/assets/",
+      "error": null
+    },
+    {
+      "tag": "base",
+      "property": "href",
+      "value": null,
+      "hooks": 0,
+      "result": "https://example.com/shop/list",
+      "error": null
+    },
+    {
+      "tag": "img",
+      "property": "src",
+      "value": "image.png",
+      "hooks": 0,
+      "result": "https://example.com/shop/image.png",
+      "error": null
+    },
+    {
+      "tag": "form",
+      "property": "action",
+      "value": "save",
+      "hooks": 0,
+      "result": "https://example.com/shop/save",
+      "error": null
+    }
+  ]
+}

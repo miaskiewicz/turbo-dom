@@ -1,0 +1,23 @@
+{
+  "finding": "Internal document-close EventInit dictionaries read inherited cancelable/composed getters; a thrown getter stops readiness at interactive.",
+  "baseCommit": "6490642f0882fbe0fce113e9c36b1f398d5edea3",
+  "fix": "Capture Object.create at bootstrap and use a null-prototype EventInit dictionary for internal stream events. Public Event constructor semantics are unchanged.",
+  "sourceBeforeSha256": "cec9302516cf987091fd6d58e5271650f83d9c1d57d2560a12fd1710691dcc4c",
+  "sourceAfterSha256": "6a33dd4f35c95e9372a74aff1bc731c90c629ec9f425535700f65f0fd92a67e5",
+  "nativeCausalRed": {
+    "passed": 0,
+    "failed": 1,
+    "observed": "Both inherited option getters ran once, threw and left readiness interactive",
+    "logSha256": "ffdeb6c3f5363bfad3fb0d4ae78acafe571e65802df13499f273219bac4e0171"
+  },
+  "nativeFinal": {
+    "streamTestsPassed": 33,
+    "failed": 0,
+    "logSha256": "7a2dcec3f9f394d2b6cac8eccc6d92603ba6ea09f754cbcd2dcc2d2b69c36a6f"
+  },
+  "chromeControl": "crates/turbo-dom-browser-env/tests/oracles/stream-event-init-round1/chrome158.json",
+  "existingSdkUsed": true,
+  "newSdkBuilt": false,
+  "fullCombinedNativeGates": "pending root integration",
+  "published": false
+}

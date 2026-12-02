@@ -1,0 +1,1 @@
+First compile exited 101: generated upstream edition 2018 requires explicit core::convert::TryFrom import for usize::try_from at window_source.rs:905. Import added; inherited unused f32x2 warning unchanged. Raw tool session 83706. No test executed.

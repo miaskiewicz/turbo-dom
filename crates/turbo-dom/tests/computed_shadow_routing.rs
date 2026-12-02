@@ -184,6 +184,20 @@ fn ordinary_rules_use_only_original_own_tree_scope() {
     );
 }
 #[test]
+fn unrelated_terminal_pseudo_does_not_admit_or_block_ordinary_composed_subject() {
+    for pseudo in ["::selection", "::-webkit-scrollbar"] {
+        let prepared = model(&format!(".x{{color:red}}.x{pseudo}{{color:blue}}"), &[2]);
+        let input = route_facts(&[21, 20], 2);
+        let routes = validated(&input);
+        let answers = answers(&prepared, 21, None);
+        let boundaries = BTreeMap::new();
+        let matched =
+            matching_rules(&prepared, &facts(&routes, &answers, &boundaries), 128).unwrap();
+        assert_eq!(matched.rules().len(), 1, "{pseudo}");
+        assert_eq!(matched.rules()[0].prepared_rule(), 0, "{pseudo}");
+    }
+}
+#[test]
 fn host_sheet_uses_exact_original_host_and_canonical_specificity() {
     let prepared = model(":host(.active){color:red}", &[2]);
     let mut input = route_facts(&[11, 10], 1);
@@ -196,11 +210,11 @@ fn host_sheet_uses_exact_original_host_and_canonical_specificity() {
     assert_eq!(matched.rules()[0].specificity(), (0, 2, 0));
     let input = route_facts(&[12, 11, 10], 1);
     let routes = validated(&input);
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &answers, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -344,11 +358,11 @@ fn relevant_scoped_slotted_route_remains_a_typed_unsupported_capability() {
     ));
     let input = route_facts(&[12, 11, 10], 1);
     let routes = validated(&input);
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 
@@ -429,10 +443,10 @@ fn zero_scope_legacy_pseudo_contract_preserves_unknown_generated_names_and_filte
         pseudo: None,
         ..target
     };
-    assert!(matching_rules(&prepared, &ordinary, 128)
-        .unwrap()
-        .rules()
-        .is_empty());
+    assert_eq!(
+        matching_rules(&prepared, &ordinary, 128).unwrap().rules(),
+        []
+    );
 }
 #[test]
 fn assigned_scope_relevance_does_not_admit_ordinary_rules_without_host_reference() {
@@ -446,11 +460,11 @@ fn assigned_scope_relevance_does_not_admit_ordinary_rules_without_host_reference
     let routes = validated(&input);
     let selectors = answers(&prepared, 12, None);
     let boundaries = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&prepared, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -480,11 +494,11 @@ fn malformed_author_scope_and_host_family_rules_are_discarded_without_fabricated
     let routes = validated(&input);
     let selectors = answers(&invalid, 21, Some(20));
     let boundaries = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&invalid, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
     let invalid = model(":host(.a,.b){color:red}", &[2]);
     assert_eq!(
@@ -492,11 +506,11 @@ fn malformed_author_scope_and_host_family_rules_are_discarded_without_fabricated
         SelectorPolicyInspection::Invalid
     );
     let selectors = BTreeMap::new();
-    assert!(
+    assert_eq!(
         matching_rules(&invalid, &facts(&routes, &selectors, &boundaries), 128)
             .unwrap()
-            .rules()
-            .is_empty()
+            .rules(),
+        []
     );
 }
 #[test]
@@ -705,10 +719,7 @@ fn contextual_scoped_scope_reference_admits_only_the_authentic_host_route() {
     .unwrap();
     assert_eq!(matched.rules().len(), 1);
     assert_eq!(matched.rules()[0].proximity(), 0);
-    assert!(matching_rules(&prepared, &target, 128)
-        .unwrap()
-        .rules()
-        .is_empty());
+    assert_eq!(matching_rules(&prepared, &target, 128).unwrap().rules(), []);
 }
 
 #[test]
@@ -798,26 +809,9 @@ fn contextual_scope_host_does_not_alias_missing_foreign_owners_or_broaden_other_
         Err(MatchError::MissingImplicitRoot)
     ));
     let foreign = model_with_owners("@scope{.x{color:red}}", &[(2, Some(99))]);
-    assert!(matching_rules_with_context_answers(
-        &foreign,
-        &target,
-        ContextAnswers {
-            selectors: &selectors,
-            boundaries: &boundaries
-        },
-        128
-    )
-    .unwrap()
-    .rules()
-    .is_empty());
-    let mut input = route_facts(&[11, 10], 1);
-    input.host_of = Some(2);
-    let routes = validated(&input);
-    let target = facts(&routes, &legacy, &legacy_boundaries);
-    for css in [":scope{color:red}", "@scope(:host){.x{color:red}}"] {
-        let prepared = model_with_owners(css, &[(2, Some(20))]);
-        assert!(matching_rules_with_context_answers(
-            &prepared,
+    assert_eq!(
+        matching_rules_with_context_answers(
+            &foreign,
             &target,
             ContextAnswers {
                 selectors: &selectors,
@@ -826,8 +820,29 @@ fn contextual_scope_host_does_not_alias_missing_foreign_owners_or_broaden_other_
             128
         )
         .unwrap()
-        .rules()
-        .is_empty());
+        .rules(),
+        []
+    );
+    let mut input = route_facts(&[11, 10], 1);
+    input.host_of = Some(2);
+    let routes = validated(&input);
+    let target = facts(&routes, &legacy, &legacy_boundaries);
+    for css in [":scope{color:red}", "@scope(:host){.x{color:red}}"] {
+        let prepared = model_with_owners(css, &[(2, Some(20))]);
+        assert_eq!(
+            matching_rules_with_context_answers(
+                &prepared,
+                &target,
+                ContextAnswers {
+                    selectors: &selectors,
+                    boundaries: &boundaries
+                },
+                128
+            )
+            .unwrap()
+            .rules(),
+            []
+        );
     }
 }
 
@@ -1161,4 +1176,59 @@ fn inconsistent_physical_ancestry_containing_its_declared_shadow_host_is_rejecte
         ),
         Err(MatchError::InvalidRouteFacts)
     ));
+}
+
+#[test]
+fn ordinary_invalid_and_terminal_pseudo_rules_need_no_route_answers() {
+    for selector in [
+        "div[data-x=]",
+        "#target, div[data-x=]",
+        "div:not(.absent, [data-x=])",
+        "::selection",
+        "::-webkit-scrollbar",
+        "#target::before",
+        "#target::after",
+    ] {
+        let prepared = model(
+            &format!("#target{{color:red}} {selector}{{color:blue}}"),
+            &[1],
+        );
+        let input = route_facts(&[12, 11, 10], 1);
+        let routes = validated(&input);
+        let domain = AnswerDomain::new(vec![12]).unwrap();
+        // Only the real element selector has a mechanical answer. Ignored CSS
+        // must not consume an answer or turn missing data into a false match.
+        let answers = BTreeMap::from([(
+            (0, 0, None),
+            MechanicalAnswer::new(domain, vec![12]).unwrap(),
+        )]);
+        let boundaries = BTreeMap::new();
+        let result = matching_rules(&prepared, &facts(&routes, &answers, &boundaries), 128);
+        assert!(result.is_ok(), "{selector}: {:?}", result.as_ref().err());
+        assert_eq!(result.unwrap().rules().len(), 1, "{selector}");
+    }
+}
+
+#[test]
+fn composed_pseudo_and_missing_mechanical_answers_stay_errors() {
+    for selector in ["::part(label)", ":host-context(.outer)"] {
+        let prepared = model(&format!("{selector}{{color:blue}}"), &[1]);
+        let input = route_facts(&[12, 11, 10], 1);
+        let routes = validated(&input);
+        let answers = BTreeMap::new();
+        let boundaries = BTreeMap::new();
+        assert!(matches!(
+            matching_rules(&prepared, &facts(&routes, &answers, &boundaries), 128),
+            Err(MatchError::Route(_))
+        ));
+    }
+    let prepared = model("#target{color:blue}", &[1]);
+    let input = route_facts(&[12, 11, 10], 1);
+    let routes = validated(&input);
+    assert!(matching_rules(
+        &prepared,
+        &facts(&routes, &BTreeMap::new(), &BTreeMap::new()),
+        128
+    )
+    .is_err());
 }

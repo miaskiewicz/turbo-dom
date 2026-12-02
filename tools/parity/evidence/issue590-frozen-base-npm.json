@@ -1,0 +1,12 @@
+{
+  "before": [
+    "https://example.com/shop/assets/",
+    "https://example.com/shop/assets/",
+    "https://example.com/shop/assets/edit"
+  ],
+  "after": [
+    "https://example.com/new/assets/",
+    "https://example.com/new/assets/",
+    "https://example.com/new/assets/edit"
+  ]
+}

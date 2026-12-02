@@ -1,0 +1,164 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "6ab45826d7cb35c91a9b447c3550b260213f2833fddcb970126975cbbd7976e9",
+  "collectorSha256": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    {
+      "name": "replaceChildren lone base",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "replaceChild self",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "insertBefore self",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "appendChild lone base",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "moveBefore self",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "moveBefore null lone base",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "ancestor insertBefore self",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "ancestor moveBefore self",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "ancestor moveBefore null",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/"
+      ]
+    },
+    {
+      "name": "two bases replaceChildren same order",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/",
+        "other/"
+      ]
+    },
+    {
+      "name": "two bases replaceChildren reverse order",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/other/",
+      "anchor": "https://example.com/new/other/item",
+      "error": null,
+      "order": [
+        "other/",
+        "assets/"
+      ]
+    },
+    {
+      "name": "two bases insertBefore same order",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/",
+        "other/"
+      ]
+    },
+    {
+      "name": "two bases moveBefore same order",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/item",
+      "error": null,
+      "order": [
+        "assets/",
+        "other/"
+      ]
+    },
+    {
+      "name": "two bases moveBefore reverse order",
+      "before": "https://example.com/shop/assets/",
+      "after": "https://example.com/new/other/",
+      "anchor": "https://example.com/new/other/item",
+      "error": null,
+      "order": [
+        "other/",
+        "assets/"
+      ]
+    }
+  ]
+}

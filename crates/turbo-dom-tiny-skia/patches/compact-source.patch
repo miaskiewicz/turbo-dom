@@ -1,0 +1,659 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -50,6 +50,8 @@
+ mod path_geometry;
+ mod pipeline;
+ mod pixmap;
++mod window_source;
++pub use window_source::{WindowSource, WindowSourceRef, NearestLayerPlan};
+ mod scan;
+ mod shaders;
+ mod wide;
+@@ -163,6 +165,10 @@
+     AllocationFailed,
+     /// A compact clip belongs to another canvas/window.
+     ForeignMask,
++    /// The compact source or plan does not cover this exact drawing protocol.
++    ForeignSource,
++    /// Only nearest retained-layer blending is admitted.
++    UnsupportedBlend,
+ }
+ #[derive(Clone, PartialEq)]
+ pub(crate) struct WindowScratch {
+--- a/src/painter.rs
++++ b/src/painter.rs
+@@ -475,6 +475,13 @@
+         transform: Transform,
+         mask: Option<&Mask>,
+     ) {
++        self.draw_source(x, y, pixmap.into(), paint, transform, mask);
++    }
++
++    pub(crate) fn draw_source(
++        &mut self, x: i32, y: i32, pixmap: crate::window_source::Source,
++        paint: &PixmapPaint, transform: Transform, mask: Option<&Mask>,
++    ) {
+         let rect = pixmap.size().to_int_rect(x, y).to_rect();
+ 
+         // TODO: SkSpriteBlitter
+@@ -485,7 +492,7 @@
+         let patt_transform = Transform::from_translate(x as f32, y as f32);
+ 
+         let paint = Paint {
+-            shader: Pattern::new(
++            shader: Pattern::from_source(
+                 pixmap,
+                 SpreadMode::Pad, // Pad, otherwise we will get weird borders overlap.
+                 paint.quality,
+@@ -531,7 +538,7 @@
+             &rect,
+             pipeline::AAMaskCtx::default(),
+             mask.as_submask().mask_ctx(),
+-            pixmap_src,
++            pixmap_src.into(),
+             &mut self.as_subpixmap(),
+         );
+     }
+--- a/src/pipeline/blitter.rs
++++ b/src/pipeline/blitter.rs
+@@ -18,7 +18,7 @@
+ 
+ pub struct RasterPipelineBlitter<'a, 'b: 'a> {
+     mask: Option<SubMaskRef<'a>>,
+-    pixmap_src: PixmapRef<'a>,
++    pixmap_src: crate::window_source::Source<'a>,
+     pixmap: &'a mut SubPixmapMut<'b>,
+     memset2d_color: Option<PremultipliedColorU8>,
+     blit_anti_h_rp: RasterPipeline,
+@@ -177,7 +177,7 @@
+         let pixmap_src = match paint.shader {
+             Shader::Pattern(ref patt) => patt.pixmap,
+             // Just a dummy one.
+-            _ => PixmapRef::from_bytes(&[0, 0, 0, 0], 1, 1).unwrap(),
++            _ => PixmapRef::from_bytes(&[0, 0, 0, 0], 1, 1).unwrap().into(),
+         };
+ 
+         Some(RasterPipelineBlitter {
+@@ -228,7 +228,7 @@
+ 
+         Some(RasterPipelineBlitter {
+             mask: None,
+-            pixmap_src: PixmapRef::from_bytes(&[0, 0, 0, 0], 1, 1).unwrap(),
++            pixmap_src: PixmapRef::from_bytes(&[0, 0, 0, 0], 1, 1).unwrap().into(),
+             pixmap,
+             memset2d_color,
+             blit_anti_h_rp,
+--- a/src/pipeline/highp.rs
++++ b/src/pipeline/highp.rs
+@@ -15,7 +15,8 @@
+ and we're using a manual implementation.
+ */
+ 
+-use crate::{PremultipliedColorU8, SpreadMode, PixmapRef};
++use crate::{PremultipliedColorU8, SpreadMode};
++use crate::window_source::Source;
+ 
+ use crate::geom::ScreenIntRect;
+ use crate::pixmap::SubPixmapMut;
+@@ -28,7 +29,7 @@
+ pub struct Pipeline<'a, 'b: 'a> {
+     index: usize,
+     functions: &'a [StageFn],
+-    pixmap_src: PixmapRef<'a>,
++    pixmap_src: Source<'a>,
+     pixmap_dst: &'a mut SubPixmapMut<'b>,
+     ctx: &'a mut super::Context, // TODO: remove mut
+     mask_ctx: super::MaskCtx<'a>,
+@@ -133,7 +134,7 @@
+     aa_mask_ctx: super::AAMaskCtx,
+     mask_ctx: super::MaskCtx,
+     ctx: &mut super::Context,
+-    pixmap_src: PixmapRef,
++    pixmap_src: Source,
+     pixmap_dst: &mut SubPixmapMut,
+ ) {
+     let mut p = Pipeline {
+@@ -291,13 +292,13 @@
+ 
+ pub fn gather(p: &mut Pipeline) {
+     let ix = gather_ix(p.pixmap_src, p.r, p.g);
+-    load_8888(&p.pixmap_src.gather(ix), &mut p.r, &mut p.g, &mut p.b, &mut p.a);
++    load_8888(&p.pixmap_src.gather_retained(ix, p.dx, p.dy, p.tail), &mut p.r, &mut p.g, &mut p.b, &mut p.a);
+ 
+     p.next_stage();
+ }
+ 
+ #[inline(always)]
+-fn gather_ix(pixmap: PixmapRef, mut x: f32x8, mut y: f32x8) -> u32x8 {
++fn gather_ix(pixmap: Source, mut x: f32x8, mut y: f32x8) -> u32x8 {
+     // Exclusive -> inclusive.
+     let w = ulp_sub(pixmap.width() as f32);
+     let h = ulp_sub(pixmap.height() as f32);
+@@ -779,7 +780,7 @@
+ 
+ #[inline(always)]
+ fn sampler_2x2(
+-    pixmap: PixmapRef,
++    pixmap: Source,
+     ctx: &super::SamplerCtx,
+     cx: f32x8, cy: f32x8,
+     wx: &[f32x8; 2], wy: &[f32x8; 2],
+@@ -817,7 +818,7 @@
+ 
+ #[inline(always)]
+ fn sampler_4x4(
+-    pixmap: PixmapRef,
++    pixmap: Source,
+     ctx: &super::SamplerCtx,
+     cx: f32x8, cy: f32x8,
+     wx: &[f32x8; 4], wy: &[f32x8; 4],
+@@ -855,7 +856,7 @@
+ 
+ #[inline(always)]
+ fn sample(
+-    pixmap: PixmapRef, ctx: &super::SamplerCtx, mut x: f32x8, mut y: f32x8,
++    pixmap: Source, ctx: &super::SamplerCtx, mut x: f32x8, mut y: f32x8,
+     r: &mut f32x8, g: &mut f32x8, b: &mut f32x8, a: &mut f32x8,
+ ) {
+     x = tile(x, ctx.spread_mode, pixmap.width() as f32, ctx.inv_width);
+--- a/src/pipeline/mod.rs
++++ b/src/pipeline/mod.rs
+@@ -519,7 +519,7 @@
+         rect: &ScreenIntRect,
+         aa_mask_ctx: AAMaskCtx,
+         mask_ctx: MaskCtx,
+-        pixmap_src: PixmapRef,
++        pixmap_src: crate::window_source::Source,
+         pixmap_dst: &mut SubPixmapMut,
+     ) {
+         if let Some((window, tile_x, tile_y, bpp)) = pixmap_dst.window {
+@@ -570,7 +570,7 @@
+                         shift: aa_mask_ctx.shift,
+                     },
+                     row_mask,
+-                    pixmap_src,
++                    pixmap_src.retained(left - tile_x, right - tile_x, y as i32),
+                     &mut row,
+                 );
+                 pixmap_dst.data[compact..compact + len]
+@@ -645,7 +645,7 @@
+                 p.push(Stage::Store);
+                 let mut p = p.compile();
+                 let rect = pixmap.size().to_screen_int_rect(0, 0);
+-                p.run(&rect, AAMaskCtx::default(), MaskCtx::default(), pixmap_src,
++                p.run(&rect, AAMaskCtx::default(), MaskCtx::default(), pixmap_src.into(),
+                       &mut pixmap.as_mut().as_subpixmap());
+ 
+                 assert_eq!(
+--- a/src/pixmap.rs
++++ b/src/pixmap.rs
+@@ -447,7 +447,7 @@
+ #[derive(PartialEq)]
+ pub struct PixmapMut<'a> {
+     scratch: Option<crate::WindowScratch>,
+-    window: Option<IntRect>,
++    pub(crate) window: Option<IntRect>,
+     data: &'a mut [u8],
+     size: IntSize,
+ }
+@@ -630,7 +630,7 @@
+ /// Only listed drawing methods are exposed: no canonical-size slice is fabricated.
+ #[derive(Debug)]
+ pub struct WindowPixmap<'a> {
+-    inner: PixmapMut<'a>,
++    pub(crate) inner: PixmapMut<'a>,
+ }
+ impl<'a> WindowPixmap<'a> {
+     /// Required live requested bytes: borrowed compact RGBA plus owned row buffers.
+--- a/src/shaders/pattern.rs
++++ b/src/shaders/pattern.rs
+@@ -66,7 +66,7 @@
+ /// mipmap generation, which adds too much complexity.
+ #[derive(Clone, PartialEq, Debug)]
+ pub struct Pattern<'a> {
+-    pub(crate) pixmap: PixmapRef<'a>,
++    pub(crate) pixmap: crate::window_source::Source<'a>,
+     quality: FilterQuality,
+     spread_mode: SpreadMode,
+     pub(crate) opacity: NormalizedF32,
+@@ -85,6 +85,16 @@
+         opacity: f32,
+         transform: Transform,
+     ) -> Shader {
++        Self::from_source(pixmap.into(), spread_mode, quality, opacity, transform)
++    }
++
++    pub(crate) fn from_source(
++        pixmap: crate::window_source::Source<'a>,
++        spread_mode: SpreadMode,
++        quality: FilterQuality,
++        opacity: f32,
++        transform: Transform,
++    ) -> Shader<'a> {
+         Shader::Pattern(Pattern {
+             pixmap,
+             spread_mode,
+--- a/src/window_source.rs
++++ b/src/window_source.rs
+@@ -0,0 +1,421 @@
++//! Nearest retained-layer sources. Canonical sampling and storage are separate.
++use crate::wide::u32x8;
++use crate::{
++    BlendMode, IntRect, IntSize, PixmapPaint, PixmapRef, PremultipliedColorU8, Transform,
++    WindowBudget, WindowError, WindowPixmap,
++};
++use alloc::vec::Vec;
++use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
++
++/// Borrowed, real premultiplied pixels captured from an original source canvas.
++#[derive(Copy, Clone, Debug, PartialEq)]
++pub struct WindowSourceRef<'a> {
++    data: &'a [u8],
++    size: IntSize,
++    window: IntRect,
++}
++impl<'a> WindowSourceRef<'a> {
++    /// The backing must contain exactly the declared capture, including clear pixels.
++    pub fn new(
++        data: &'a [u8],
++        width: u32,
++        height: u32,
++        window: IntRect,
++    ) -> Result<Self, WindowError> {
++        let size = source_size(width, height)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        if data.len() != capture_len(window)? {
++            return Err(WindowError::InvalidBacking);
++        }
++        Ok(Self { data, size, window })
++    }
++    fn pixel(self, index: u32) -> PremultipliedColorU8 {
++        let x = (index % self.size.width()) as i32;
++        let y = (index / self.size.width()) as i32;
++        let offset = ((y - self.window.top()) as usize * self.window.width() as usize
++            + (x - self.window.left()) as usize)
++            * 4;
++        // The plan proved every retained Gather index before any caller write.
++        bytemuck::cast_slice::<u8, PremultipliedColorU8>(self.data)[offset / 4]
++    }
++}
++/// Owned compact source storage; it has no fabricated canonical-sized slice.
++#[derive(Debug)]
++pub struct WindowSource {
++    data: Vec<u8>,
++    size: IntSize,
++    window: IntRect,
++}
++impl WindowSource {
++    /// Allocate a clear capture after geometry and payload-budget admission.
++    pub fn new(
++        width: u32,
++        height: u32,
++        window: IntRect,
++        budget: WindowBudget,
++    ) -> Result<Self, WindowError> {
++        let size = source_size(width, height)?;
++        if !size.to_int_rect(0, 0).contains(&window) {
++            return Err(WindowError::InvalidGeometry);
++        }
++        let len = capture_len(window)?;
++        budget.check(len)?;
++        Ok(Self {
++            data: crate::window_zeroed(len)?,
++            size,
++            window,
++        })
++    }
++    /// The actual compact mutable backing, suitable for WindowPixmap rendering.
++    pub fn data_mut(&mut self) -> &mut [u8] {
++        &mut self.data
++    }
++    /// Borrow the same canonical geometry and capture.
++    pub fn as_ref(&self) -> WindowSourceRef<'_> {
++        WindowSourceRef {
++            data: &self.data,
++            size: self.size,
++            window: self.window,
++        }
++    }
++}
++fn source_size(width: u32, height: u32) -> Result<IntSize, WindowError> {
++    let size = IntSize::from_wh(width, height).ok_or(WindowError::InvalidGeometry)?;
++    IntRect::from_xywh(0, 0, width, height).ok_or(WindowError::InvalidGeometry)?;
++    // Stock rows use signed byte widths and Gather uses a u32 flattened index.
++    if width > i32::MAX as u32 / 4 || width.checked_mul(height).is_none() {
++        return Err(WindowError::InvalidGeometry);
++    }
++    Ok(size)
++}
++fn capture_len(window: IntRect) -> Result<usize, WindowError> {
++    (window.width() as usize)
++        .checked_mul(window.height() as usize)
++        .and_then(|n| n.checked_mul(4))
++        .ok_or(WindowError::InvalidGeometry)
++}
++
++#[derive(Copy, Clone, Debug, Default, PartialEq)]
++pub(crate) struct Footprint {
++    bounds: Option<IntRect>,
++    lanes: u64,
++    gathers: u64,
++}
++// Atomics preserve Pattern/Shader/Paint's existing Send + Sync auto traits.
++// Probe is borrowed only inside the synchronous planning replay.
++#[derive(Debug)]
++struct Probe {
++    left: AtomicU32,
++    top: AtomicU32,
++    right: AtomicU32,
++    bottom: AtomicU32,
++    lanes: AtomicUsize,
++    gathers: AtomicUsize,
++}
++impl Probe {
++    fn new() -> Self {
++        Self {
++            left: AtomicU32::new(u32::MAX),
++            top: AtomicU32::new(u32::MAX),
++            right: AtomicU32::new(0),
++            bottom: AtomicU32::new(0),
++            lanes: AtomicUsize::new(0),
++            gathers: AtomicUsize::new(0),
++        }
++    }
++    fn include(&self, index: u32, width: u32) {
++        let x = index % width;
++        let y = index / width;
++        self.left.fetch_min(x, Ordering::Relaxed);
++        self.top.fetch_min(y, Ordering::Relaxed);
++        self.right.fetch_max(x + 1, Ordering::Relaxed);
++        self.bottom.fetch_max(y + 1, Ordering::Relaxed);
++        self.lanes.fetch_add(1, Ordering::Relaxed);
++    }
++    fn finish(&self) -> Footprint {
++        if self.lanes.load(Ordering::Relaxed) == 0 {
++            return Footprint::default();
++        }
++        Footprint {
++            bounds: IntRect::from_ltrb(
++                self.left.load(Ordering::Relaxed) as i32,
++                self.top.load(Ordering::Relaxed) as i32,
++                self.right.load(Ordering::Relaxed) as i32,
++                self.bottom.load(Ordering::Relaxed) as i32,
++            ),
++            lanes: self.lanes.load(Ordering::Relaxed) as u64,
++            gathers: self.gathers.load(Ordering::Relaxed) as u64,
++        }
++    }
++}
++#[derive(Copy, Clone, Debug)]
++enum Storage<'a> {
++    Full(PixmapRef<'a>),
++    Window(WindowSourceRef<'a>),
++    Probe(IntSize, &'a Probe),
++}
++impl PartialEq for Storage<'_> {
++    fn eq(&self, other: &Self) -> bool {
++        match (self, other) {
++            (Self::Full(a), Self::Full(b)) => a == b,
++            (Self::Window(a), Self::Window(b)) => a == b,
++            (Self::Probe(a, p), Self::Probe(b, q)) => a == b && core::ptr::eq(*p, *q),
++            _ => false,
++        }
++    }
++}
++#[derive(Copy, Clone, Debug, PartialEq)]
++pub(crate) struct Source<'a> {
++    storage: Storage<'a>,
++    retained: Option<(i32, i32, i32)>,
++}
++impl<'a> From<PixmapRef<'a>> for Source<'a> {
++    fn from(full: PixmapRef<'a>) -> Self {
++        Self {
++            storage: Storage::Full(full),
++            retained: None,
++        }
++    }
++}
++impl Source<'_> {
++    pub(crate) fn size(self) -> IntSize {
++        match self.storage {
++            Storage::Full(v) => v.size(),
++            Storage::Window(v) => v.size,
++            Storage::Probe(v, _) => v,
++        }
++    }
++    pub(crate) fn width(self) -> u32 {
++        self.size().width()
++    }
++    pub(crate) fn height(self) -> u32 {
++        self.size().height()
++    }
++    pub(crate) fn retained(mut self, left: i32, right: i32, y: i32) -> Self {
++        self.retained = Some((left, right, y));
++        self
++    }
++    pub(crate) fn gather(self, index: u32x8) -> [PremultipliedColorU8; 8] {
++        match self.storage {
++            Storage::Full(v) => v.gather(index),
++            _ => unreachable!("compact sources admit nearest only"),
++        }
++    }
++    fn retains(self, x: usize, y: usize, lane: usize, tail: usize) -> bool {
++        if lane >= tail {
++            return false;
++        }
++        match self.retained {
++            Some((left, right, row)) => {
++                (x + lane) as i32 >= left && ((x + lane) as i32) < right && y as i32 == row
++            }
++            None => true,
++        }
++    }
++    pub(crate) fn gather_retained(
++        self,
++        index: u32x8,
++        x: usize,
++        y: usize,
++        tail: usize,
++    ) -> [PremultipliedColorU8; 8] {
++        if let Storage::Full(v) = self.storage {
++            return v.gather(index);
++        }
++        if let Storage::Probe(_, cell) = self.storage {
++            cell.gathers.fetch_add(1, Ordering::Relaxed);
++        }
++        let indices: [u32; 8] = bytemuck::cast(index);
++        let mut out = [PremultipliedColorU8::TRANSPARENT; 8];
++        for lane in 0..8 {
++            if self.retains(x, y, lane, tail) {
++                out[lane] = self.read(indices[lane]);
++            }
++        }
++        out
++    }
++    fn read(self, index: u32) -> PremultipliedColorU8 {
++        match self.storage {
++            Storage::Window(v) => v.pixel(index),
++            Storage::Probe(size, cell) => {
++                cell.include(index, size.width());
++                PremultipliedColorU8::TRANSPARENT
++            }
++            Storage::Full(_) => unreachable!(),
++        }
++    }
++}
++/// Immutable receipt from replaying canonical scan conversion and Gather indices.
++#[derive(Copy, Clone, Debug)]
++pub struct NearestLayerPlan {
++    destination: IntSize,
++    window: IntRect,
++    source: IntSize,
++    placement: (i32, i32),
++    footprint: Footprint,
++    planning_bytes: usize,
++}
++impl NearestLayerPlan {
++    /// Smallest enclosing rectangle of source indices used by retained stores.
++    pub fn source_window(&self) -> IntRect {
++        self.footprint.bounds.unwrap()
++    }
++    /// Retained Gather lanes witnessed by the planning replay.
++    pub fn retained_lanes(&self) -> u64 {
++        self.footprint.lanes
++    }
++    /// SIMD Gather invocations in the original retained-row protocol.
++    pub fn gather_calls(&self) -> u64 {
++        self.footprint.gathers
++    }
++    /// Total live compact destination payload plus planning backing and row scratch.
++    pub fn planning_bytes(&self) -> usize {
++        self.planning_bytes
++    }
++    fn validate(
++        &self,
++        destination: IntSize,
++        window: IntRect,
++        source: WindowSourceRef,
++    ) -> Result<(), WindowError> {
++        if self.destination != destination || self.window != window || self.source != source.size {
++            return Err(WindowError::ForeignSource);
++        }
++        if !source.window.contains(&self.source_window()) {
++            return Err(WindowError::ForeignSource);
++        }
++        Ok(())
++    }
++}
++// The admitted rectangle has at most one unmasked span per tile row. Even a
++// one-pixel capture executes that entire original span. Bound the probe counter
++// domain independently of compact backing, including partial first/last tiles.
++fn check_probe_counter_domain(window: IntRect, limit: usize) -> Result<(), WindowError> {
++    let first = window.left() as usize / 8191;
++    let last = (window.right() as usize - 1) / 8191;
++    let columns = last - first + 1;
++    columns
++        .checked_mul(window.height() as usize)
++        .and_then(|rows| rows.checked_mul(1024))
++        .filter(|count| *count <= limit)
++        .ok_or(WindowError::InvalidGeometry)?;
++    Ok(())
++}
++fn planning_storage(
++    destination: IntSize,
++    window: IntRect,
++    budget: WindowBudget,
++) -> Result<(Vec<u8>, usize, usize), WindowError> {
++    let required = WindowPixmap::required_bytes(destination.width(), destination.height(), window)?;
++    let planning_bytes = required
++        .checked_mul(2)
++        .and_then(|n| n.checked_add(core::mem::size_of::<Probe>()))
++        .ok_or(WindowError::InvalidGeometry)?;
++    budget.check(planning_bytes)?;
++    Ok((
++        crate::window_zeroed(capture_len(window)?)?,
++        required,
++        planning_bytes,
++    ))
++}
++impl WindowPixmap<'_> {
++    /// Budget includes the existing destination and a separate compact planning replay.
++    /// Like WindowPixmap, this excludes unchanged upstream path/scan scratch and
++    /// allocator overhead; it does not guarantee recovery from allocator-wide OOM.
++    pub fn plan_nearest_layer(
++        &self,
++        x: i32,
++        y: i32,
++        width: u32,
++        height: u32,
++        budget: WindowBudget,
++    ) -> Result<Option<NearestLayerPlan>, WindowError> {
++        let source = source_size(width, height)?;
++        IntRect::from_xywh(x, y, width, height).ok_or(WindowError::InvalidGeometry)?;
++        let destination = self.inner.size();
++        let window = self.inner.window.unwrap();
++        check_probe_counter_domain(window, usize::MAX)?;
++        let (mut data, required, planning_bytes) = planning_storage(destination, window, budget)?;
++        let mut replay = WindowPixmap::new(
++            &mut data,
++            destination.width(),
++            destination.height(),
++            window,
++            WindowBudget::new(required),
++        )?;
++        let footprint = Probe::new();
++        let input = Source {
++            storage: Storage::Probe(source, &footprint),
++            retained: None,
++        };
++        replay.inner.draw_source(
++            x,
++            y,
++            input,
++            &PixmapPaint::default(),
++            Transform::identity(),
++            None,
++        );
++        let footprint = footprint.finish();
++        Ok(footprint.bounds.map(|_| NearestLayerPlan {
++            destination,
++            window,
++            source,
++            placement: (x, y),
++            footprint,
++            planning_bytes,
++        }))
++    }
++    /// Supports only identity-destination nearest Pad SourceOver/DestinationOut draws.
++    pub fn draw_nearest_layer(
++        &mut self,
++        plan: &NearestLayerPlan,
++        source: WindowSourceRef,
++        opacity: f32,
++        blend: BlendMode,
++    ) -> Result<(), WindowError> {
++        plan.validate(self.inner.size(), self.inner.window.unwrap(), source)?;
++        if !matches!(blend, BlendMode::SourceOver | BlendMode::DestinationOut) {
++            return Err(WindowError::UnsupportedBlend);
++        }
++        let paint = PixmapPaint {
++            opacity,
++            blend_mode: blend,
++            ..PixmapPaint::default()
++        };
++        self.inner.draw_source(
++            plan.placement.0,
++            plan.placement.1,
++            Source {
++                storage: Storage::Window(source),
++                retained: None,
++            },
++            &paint,
++            Transform::identity(),
++            None,
++        );
++        Ok(())
++    }
++}
++
++#[cfg(test)]
++mod counter_domain_tests {
++    use super::*;
++    #[test]
++    fn counter_domain_is_independent_of_compact_width() {
++        let narrow = IntRect::from_xywh(0, 0, 1, 4_194_304).unwrap();
++        assert_eq!(
++            check_probe_counter_domain(narrow, u32::MAX as usize),
++            Err(WindowError::InvalidGeometry)
++        );
++        let below = IntRect::from_xywh(0, 0, 1, 4_194_303).unwrap();
++        assert_eq!(check_probe_counter_domain(below, u32::MAX as usize), Ok(()));
++        let crossing = IntRect::from_xywh(8190, 0, 2, 2_097_152).unwrap();
++        assert_eq!(
++            check_probe_counter_domain(crossing, u32::MAX as usize),
++            Err(WindowError::InvalidGeometry)
++        );
++    }
++}

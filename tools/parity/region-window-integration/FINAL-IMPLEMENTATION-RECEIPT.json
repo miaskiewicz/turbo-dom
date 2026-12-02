@@ -1,0 +1,108 @@
+{
+  "status": "isolated implemented and bounded correctness validated; parent independent review/integration required; no release or performance acceptance",
+  "source_manifest": "FINAL-SOURCE-MANIFEST.json",
+  "public_api": "PreparedScreenshot::paint_region -> Option<PaintedRegion> (legacy region/full png/svg unchanged)",
+  "gates": {
+    "raster_default_suite": {
+      "passed": 555,
+      "failed": 0,
+      "ignored": 0,
+      "log": "PRODUCER-DEFAULT-ALL.log",
+      "note": "includes library308 and integration corpus; final subsequent publiccountertest separate"
+    },
+    "added_public_counter_control": {
+      "passed": 1,
+      "failed": 0,
+      "log": "PUBLIC-SPARSE-COUNTERS.log"
+    },
+    "tiny_stock_differential": {
+      "passed": 37,
+      "failed": 0,
+      "log": "SPARSE-FULL-PROOF.log",
+      "note": "Includes identical canonical mask pixel assertions extracted to a helper for configured CC9, no cases/thresholds removed."
+    },
+    "backend_library": 64,
+    "backend_upstream_images": 150,
+    "generator": 11,
+    "legacy_full_image_hashes": 11,
+    "producer_all_targets_clippy_Dwarnings": true,
+    "raster_fmt": true,
+    "changed_source_and_generated_CC9": true,
+    "no_std_package": true,
+    "version_only_package_consumer": true,
+    "configured_all_tracked_Rust_CC9": true
+  },
+  "package_proof": {
+    "package": {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "a0ad449cca3105a16483f4cd4659d80d5141060e8737f549df14d86fbbace802",
+      "dependencies": [
+        "arrayref",
+        "arrayvec",
+        "bytemuck",
+        "cfg-if",
+        "log",
+        "png",
+        "tiny-skia-path"
+      ]
+    },
+    "archive_sha256": "a0ad449cca3105a16483f4cd4659d80d5141060e8737f549df14d86fbbace802",
+    "license_sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
+    "packaged_file_count": 188,
+    "cargo_package_verified": true,
+    "version_only_extracted_package_consumer_passed": true,
+    "compact_source_controls_passed": true,
+    "filtered_source_controls_passed": true,
+    "no_std_package_check_passed": true,
+    "registry_published": false,
+    "limitation": "isolated directory source; not registry availability or raster acceptance"
+  },
+  "measured_memory": {
+    "minified_image": {
+      "old_enclosing_source_rgba_bytes": 2572816,
+      "new_unique_source_pixels": 324,
+      "new_retained_source_rgba_bytes": 1296,
+      "new_cumulative_source_rgba_bytes": 2592,
+      "tracked_peak_requested_heap_bytes": 13584,
+      "output_backing_bytes": 1024
+    },
+    "repeated_900_texture": {
+      "old_full_source_rgba_bytes": 3240000,
+      "new_unique_source_pixels": 256,
+      "new_retained_source_rgba_bytes": 1024,
+      "new_cumulative_source_rgba_bytes": 2048,
+      "tracked_peak_requested_heap_bytes": 14336,
+      "output_backing_bytes": 1024,
+      "returned_bytes": 1024
+    },
+    "shadow_public_case": {
+      "tracked_peak_requested_heap_bytes": 13312,
+      "new_cumulative_source_rgba_bytes": 57536,
+      "output_backing_bytes": 1024
+    }
+  },
+  "protocol": "two private exact canonical replays, in-place sorted atomic addresses, immutable plan-bound genuine RGBA, source lookup only; original tile/filter/AA/blur grid retained",
+  "preserved_limits": {
+    "canvas_pixels": 268435456,
+    "temporary_payload_bytes": 268435456,
+    "no_hidden_fullpage_fallback": true,
+    "no_quality_or_tolerance_relaxation": true
+  },
+  "qualifications": [
+    "Decoded resources/prepared scene remain eager; no layout or decode savings claimed.",
+    "Heap counters exclude allocator overhead and inherited path/font/scan/display-list metadata; probe/recorder stack reported separately.",
+    "Producer own-target Clippy strict green; generated upstream dependency retains8std/12no_std Rust warnings; no dependency-zero-warning claim.",
+    "Historical receipts and all initial failing logs preserved, not reclassified as current acceptance.",
+    "No independent timing/benchmark performed; example prepared but not executed because Root reserved timing coordination.",
+    "Coverage default/AVIF/JXL100% and final codec feature matrix remain parent integration gates; no floor changes.",
+    "Full raster extracted-package verification and merged release graph acceptance remain separate from this tiny-skia package proof."
+  ],
+  "fixture_corrections": [
+    "New NoHit fixture originally assumed singular shader means no source requests; corrected to disjoint destination without changing production semantics.",
+    "New public source-counter fixture originally used a direct background gradient path; changed to exact established background-image repeated texture fixture to measure intended source path."
+  ],
+  "strict_integration_fixes": "Explicit stock resvg drawing with typed byte transfer into fork where shared test helpers require it; equivalent assertion formatting, no oracle/tolerance changes.",
+  "source_aggregate_sha256": "1fc9a046cf6b1e457dbe11aac7919e9b8cd4dad26c887b6a1804bc69b145688d"
+}

@@ -151,7 +151,7 @@ fn original_html_parser_units_and_marker_entities_match_fresh_chrome() {
         .to_rust_string_lossy(catch);
     let actual: serde_json::Value = serde_json::from_str(&result).unwrap();
     let oracle: serde_json::Value =
-        serde_json::from_str(include_str!("utf16_parser_chrome155.json")).unwrap();
+        serde_json::from_str(include_str!("utf16_parser_chrome158.json")).unwrap();
     for key in [
         "tree",
         "inner",

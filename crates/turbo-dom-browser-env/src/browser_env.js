@@ -547,7 +547,7 @@
       'mix-blend-mode', 'normal', 'isolation', 'auto', 'object-fit', 'fill', 'resize', 'none', 'table-layout', 'auto',
       'transition-duration', '0s', 'transition-property', 'all', 'animation-name', 'none', 'animation-duration', '0s', 'will-change', 'auto',
       'clip-path', 'none', 'content-visibility', 'visible', 'text-overflow', 'clip', 'touch-action', 'auto', 'scroll-behavior', 'auto', 'appearance', 'none',
-      'opacity', '1', 'transform', 'none']);
+      'opacity', '1', 'transform', 'none', 'interest-delay-start', 'normal', 'interest-delay-end', 'normal']);
     add(true, ['text-align', 'start', 'text-transform', 'none', 'text-indent', '0px', 'letter-spacing', 'normal', 'word-spacing', '0px',
       'white-space-collapse', 'collapse', 'text-wrap-mode', 'wrap', 'cursor', 'auto', 'direction', 'ltr', 'writing-mode', 'horizontal-tb',
       'pointer-events', 'auto', 'text-shadow', 'none', 'list-style-type', 'disc', 'list-style-position', 'outside', 'list-style-image', 'none',
@@ -2150,7 +2150,8 @@
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
-      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent); } catch(e){}
+      if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
+      if(!cs.pseudo&&cssApply(computedStyleNativeNamespace,cs.el,[])==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
   }
   function computedBucketMatches(el,sheets,bucketIndex,bucketOrder,pseudo,matched){
@@ -2544,7 +2545,7 @@
     if(noteCascadeRun)noteCascadeRun();
     // Percentage lookup may visit several ancestors before font inheritance asks
     // for the immediate parent again. Reuse each resolved ancestor only in this read.
-    function parentStyle(node){var style=computeStyleSnapshot(node,snapshots);if(deps&&deps[deps.length-2]!==node){deps[deps.length]=node;deps[deps.length]=style;}return style;}
+    function parentStyle(node){var style=computeStyleSnapshot(node,snapshots);if(deps&&deps[deps.length-2]!==node)$c.push(deps,node,style);return style;}
     // An element of a child iframe document (turbo-dom#299) cascades as connected.
     var inFrame = !!el && computedFrameRoot(el) !== null;
     var unavailable = computedStyleUnavailable(el,snapshots,sink,pseudo,inFrame);
@@ -2783,6 +2784,16 @@
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);var related=(init||{}).relatedTarget||null;if(related!==null&&!(related instanceof g.EventTarget))throw new TypeError('relatedTarget must be an EventTarget');$call($wmSet,focusStates,this,{relatedTarget:related});relatedRecord(this,related);}
     }
     relatedGetter(FocusEvent.prototype,focusStates);tagEvent(FocusEvent,'FocusEvent');g.FocusEvent=FocusEvent;
+    var focusClock=g.performance&&typeof g.performance.now==='function'?g.performance.now.bind(g.performance):function(){return focusDateNow()-eventClockOrigin;},focusDateNow=Date.now;
+    var focusTrustedGetter=function(){return eventRecord(this).trusted;};
+    if(__ns.makeNativeFunction)focusTrustedGetter=__ns.makeNativeFunction(focusTrustedGetter,'get isTrusted',0);
+    g.__captureFocusEvent=function(type,bubbles,related,removal){
+      var event=$create(FocusEvent.prototype);
+      setEventRecord(event,{__proto__:null,type:type,bubbles:bubbles,cancelable:false,composed:true,defaultPrevented:false,target:null,currentTarget:null,stop:false,stopImmediate:false,eventPhase:0,timeStamp:focusClock(),trusted:false,dispatching:false,passive:false,path:[],relatedTarget:related,relatedAdjusted:false,adjustedRelatedTarget:null,nativeFocusRemoval:removal});
+      $def(event,'isTrusted',{__proto__:null,get:focusTrustedGetter,enumerable:true});
+      $call($wmSet,uiStates,event,{__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null});
+      $call($wmSet,focusStates,event,{__proto__:null,relatedTarget:related});return event;
+    };
     class PointerEvent extends MouseEvent {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state={pointerId:intValue(init.pointerId),width:numberValue(init.width,1),height:numberValue(init.height,1),pressure:numberValue(init.pressure),tangentialPressure:numberValue(init.tangentialPressure),tiltX:intValue(init.tiltX),tiltY:intValue(init.tiltY),twist:intValue(init.twist)>>>0,pointerType:stringValue(init.pointerType),isPrimary:!!init.isPrimary,altitudeAngle:numberValue(init.altitudeAngle,Math.PI/2),azimuthAngle:numberValue(init.azimuthAngle),persistentDeviceId:intValue(init.persistentDeviceId)};$call($wmSet,pointerStates,this,state);}
     }
@@ -5757,7 +5768,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   Range.prototype.collapse=function(toStart){ if(toStart){ this.endContainer=this.startContainer; this.endOffset=this.startOffset; } else { this.startContainer=this.endContainer; this.startOffset=this.endOffset; } };
   Range.prototype.selectNode=function(n){ this.setStartBefore(n); this.setEndAfter(n); };
   Range.prototype.selectNodeContents=function(n){ this.startContainer=n; this.startOffset=0; this.endContainer=n; this.endOffset=(n.nodeType===3?(n.data||'').length:(n.childNodes?n.childNodes.length:0)); };
-  Range.prototype.cloneRange=function(){ var r=new Range(); var state=rangeRecord(r); state.startContainer=this.startContainer; state.startOffset=this.startOffset; state.endContainer=this.endContainer; state.endOffset=this.endOffset; state.document=this.document; return r; };
+  Range.prototype.cloneRange=function(){ var r=new Range(); var state=rangeRecord(r); state.startContainer=this.startContainer; state.startOffset=this.startOffset; state.endContainer=this.endContainer; state.endOffset=this.endOffset; state.document=this.document; rangeRecord(r,undefined,this,"copy");return r; };
   Range.prototype.comparePoint=function(n,o){ if(__cmp(n,o,this.startContainer,this.startOffset)<0) return -1; if(__cmp(n,o,this.endContainer,this.endOffset)>0) return 1; return 0; };
   Range.prototype.isPointInRange=function(n,o){ return this.comparePoint(n,o)===0; };
   Range.prototype.compareBoundaryPoints=function(how,other){ return __cmp(this.startContainer,this.startOffset,other.startContainer,other.startOffset); };
@@ -5984,8 +5995,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       childWin.matchMedia = __ns.makeNativeFunction(function matchMedia(query){ return __ns.matchMedia(query, childWin); }, 'matchMedia', 1);
     };
     // The child document cascades its own sheets (turbo-dom#299); a srcdoc is its markup.
-    var defineFrameDocument = function(childDoc, childWin, hostEl){
-      __ns.registerFrameRoot(childDoc.documentElement, childWin);
+    var defineFrameDocument = function(childDoc, childWin, hostEl, nativeFrame){
+      __ns.registerFrameRoot(nativeFrame ? childDoc : childDoc.documentElement, childWin);
       var srcdoc = hostEl && hostEl.getAttribute ? hostEl.getAttribute('srcdoc') : null;
       if (srcdoc != null) loadFrameMarkup(childDoc, String(srcdoc));
     };
@@ -6023,14 +6034,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     __ns.makeFrameRealm = function(hostEl, parentWin, createWindow){
       parentWin = parentWin || g;
       if (hostEl && hostEl.__realm) return hostEl.__realm;
-      var childDoc = makeChildDocument();
+      var nativeFrame = typeof createWindow !== 'function' && typeof __ns.createNativeFrame === 'function';
+      var createdNativeFrame = nativeFrame;
+      var childWin = nativeFrame ? __ns.createNativeFrame(hostEl) : typeof createWindow === 'function' ? createWindow() : {};
+      nativeFrame = nativeFrame || (typeof __ns.isNativeFrameDocument === 'function' && __ns.isNativeFrameDocument(childWin.document));
+      var childDoc = nativeFrame ? childWin.document : makeChildDocument();
       var srcAttr = frameSrcOf(hostEl);
       var childOrigin = originOf(srcAttr);
       var parentOrigin = frameParentOrigin(parentWin);
       var wl = {}; // the child window's own event listeners
-      var childWin, parentView;
-      childWin = typeof createWindow === 'function' ? createWindow() : {};
-      Object.assign(childWin, {
+      var parentView;
+      var frameMembers = {
         document: childDoc, closed: false, name: (hostEl && hostEl.name) || '',
         origin: childOrigin, length: 0, frames: [], devicePixelRatio: 1,
         innerWidth: 0, innerHeight: 0, outerWidth: 0, outerHeight: 0, screenX: 0, screenY: 0,
@@ -6056,12 +6070,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           var ports = Array.isArray(transfer)?transfer:(transfer&&transfer.length?Array.prototype.slice.call(transfer):[]);
           deliver(childWin, mkMsgEvent(msg, parentOrigin, parentView, ports));
         },
-      });
+      };
+      if(createdNativeFrame)__ns.seedNativeFrameLocation(childDoc,frameMembers.location);
+      if(nativeFrame){
+        for(var key of ['document','location','navigator','screen','history','requestAnimationFrame','cancelAnimationFrame','getComputedStyle','matchMedia','MediaQueryList','MediaQueryListEvent','atob','btoa','crypto','performance','addEventListener','removeEventListener','dispatchEvent'])delete frameMembers[key];
+      }
+      Object.assign(childWin,frameMembers);
+      // Keep the established cross-document cascade and live media-list bridge
+      // for standalone frames. Supplied native windows retain their host services.
+      if(createdNativeFrame){childWin.getComputedStyle=g.getComputedStyle;childWin.MediaQueryList=g.MediaQueryList;childWin.MediaQueryListEvent=g.MediaQueryListEvent;}
       defineFrameViewport(childWin, hostEl, parentWin);
-      defineFrameMedia(childWin);
-      defineFrameDocument(childDoc, childWin, hostEl);
+      if(!nativeFrame||createdNativeFrame)defineFrameMedia(childWin);
+      defineFrameDocument(childDoc, childWin, hostEl, nativeFrame);
       childWin.window = childWin; childWin.self = childWin; childWin.globalThis = childWin;
-      childDoc.defaultView = childWin;
+      if(!nativeFrame)childDoc.defaultView = childWin;
       // parentView: what the child holds to reach the parent (child.parent / child.top /
       // the e.source it replies through). child → parent: fire the PARENT's listeners;
       // source is the iframe's own contentWindow so the parent can match + reply.
@@ -6280,8 +6302,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.defineProperty(elementProto,'attributes',{get:__ns.makeNativeFunction(function(){getTag.call(this);var owner=this,map=$call($wmGet,mapsByElement,owner);if(map)return map;map=namedFactory(namedMapProto,function(operation,key,value){var entries=nativeAttributes.call(owner),index=/^(0|[1-9]\d*)$/.test(key)?Number(key):null,attribute=index===null?Array.from(entries).find(function(entry){return entry.name===key;}):entries[index];return namedAttrsOp(operation,attribute,entries,index);},true);$c.set(mapRecords,map,owner);if(collectionSet)collectionSet(map,{kind:'NamedNodeMap',owner:owner});$c.set(mapsByElement,owner,map);return map;},'get attributes',0),enumerable:true,configurable:true});
     var isShadowRoot=__ns.domAccessor('__isShadowRoot',false,'Node');
     var probe=d.createElement('div');
+    var fragmentQuery=Object.getOwnPropertyDescriptor(probe,'__fragmentQuerySelector').value;
+    Object.defineProperty(fragmentQuery,'name',{value:'querySelector',configurable:true});
     __ns.cascadeProp=Object.getOwnPropertyDescriptor(probe,'__cascadeProp').value;
-    nativeKeys.push('__attrValue','__attrOwner','__attrSpecified','__cascadeProp','__isShadowRoot','host','mode','containsNode','activeElement');
+    nativeKeys.push('__attrValue','__attrOwner','__attrSpecified','__cascadeProp','__isShadowRoot','__fragmentQuerySelector','host','mode','containsNode','activeElement');
     var constants={ELEMENT_NODE:1,ATTRIBUTE_NODE:2,TEXT_NODE:3,CDATA_SECTION_NODE:4,ENTITY_REFERENCE_NODE:5,ENTITY_NODE:6,PROCESSING_INSTRUCTION_NODE:7,COMMENT_NODE:8,DOCUMENT_NODE:9,DOCUMENT_TYPE_NODE:10,DOCUMENT_FRAGMENT_NODE:11,NOTATION_NODE:12,DOCUMENT_POSITION_DISCONNECTED:1,DOCUMENT_POSITION_PRECEDING:2,DOCUMENT_POSITION_FOLLOWING:4,DOCUMENT_POSITION_CONTAINS:8,DOCUMENT_POSITION_CONTAINED_BY:16,DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC:32};
     Object.keys(constants).forEach(function(name){
       nativeKeys.push(name);
@@ -6373,7 +6397,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     ['querySelector','querySelectorAll','append','prepend','replaceChildren'].forEach(function(name){
       var descriptor=Object.getOwnPropertyDescriptor(d,name)||Object.getOwnPropertyDescriptor(elementProto,name);
       if(descriptor)Object.defineProperty(documentProto,name,descriptor);
-      if(name!=='getElementById')Object.defineProperty(prototypes.DocumentFragment,name,Object.getOwnPropertyDescriptor(elementProto,name));
+      if(name==='querySelector')Object.defineProperty(prototypes.DocumentFragment,name,{value:fragmentQuery,writable:true,configurable:true,enumerable:true});
+      else Object.defineProperty(prototypes.DocumentFragment,name,Object.getOwnPropertyDescriptor(elementProto,name));
     });
     // ChildNode members: Element's and CharacterData's own copies of the shared native operation
     // brand-check their interface (Chrome 156: TypeError, Illegal invocation).
@@ -6531,7 +6556,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var extraTags={HTMLInputElement:['INPUT'],HTMLButtonElement:['BUTTON'],HTMLAnchorElement:['A'],HTMLImageElement:['IMG'],HTMLIFrameElement:['IFRAME'],HTMLScriptElement:['SCRIPT'],HTMLStyleElement:['STYLE'],HTMLMediaElement:['AUDIO','VIDEO']};
         if(extraTags[owner])ownerTags=ownerTags.concat(extraTags[owner]);
         var ownerLocals=new Set(ownerTags.map(function(tag){return tag.toLowerCase();}));
-        ['get','set'].forEach(function(kind){var delegate=descriptor[kind];if(!delegate)return;copy[kind]=__ns.makeNativeFunction(function(){reflectedApply(check,this,[]);if(!reflectedApply(reflectedSetHas,ownerLocals,[reflectedApply(getLocalTag,this,[])]))throw new TypeError('Illegal invocation');var value=reflectedApply(delegate,this,arguments);if(kind==='get'&&(name==='src'||name==='href')){if(owner==='HTMLBaseElement'){if(value&&typeof g.URL==='function'){try{return new g.URL(value,this.ownerDocument.URL||g.location.href).href;}catch(e){}}return value;}var raw=reflectedApply(reflectedGetAttribute,this,[name]);return raw===null?'':__ns.resolveDocumentURL(this,raw);}return value;},kind+' '+name,kind==='get'?0:1);});
+        ['get','set'].forEach(function(kind){var delegate=descriptor[kind];if(!delegate)return;copy[kind]=__ns.makeNativeFunction(function(){reflectedApply(check,this,[]);if(!reflectedApply(reflectedSetHas,ownerLocals,[reflectedApply(getLocalTag,this,[])]))throw new TypeError('Illegal invocation');var value=reflectedApply(delegate,this,arguments);if(kind==='get'&&(name==='src'||name==='href')){if(owner==='HTMLBaseElement'){var baseRaw=reflectedApply(reflectedGetAttribute,this,[name]);return __ns.resolveDocumentURL(this,baseRaw===null?'':baseRaw);}var raw=reflectedApply(reflectedGetAttribute,this,[name]);return raw===null?'':__ns.resolveDocumentURL(this,raw);}return value;},kind+' '+name,kind==='get'?0:1);});
         Object.defineProperty(proto,name,copy);
       });
       delete htmlProto[name];
@@ -6584,6 +6609,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.keys(elementOperations).forEach(function(name){var delegate=elementOperations[name],check=__ns.domAccessor('nodeType',false,'Element');Object.defineProperty(elementProto,name,{value:__ns.makeNativeFunction(function(){check.call(this);if(arguments.length<delegate.length)throw new TypeError(name+' requires '+delegate.length+' arguments');return delegate.apply(this,arguments);},name,delegate.length),writable:true,enumerable:true,configurable:true});});
     // GlobalEventHandlers: HTMLElement, SVGElement and MathMLElement each brand-check (turbo-dom#87).
     var eventHandlers=new WeakMap(),handlerAdd=g.EventTarget.prototype.addEventListener,handlerRemove=g.EventTarget.prototype.removeEventListener;
+    var streamKeys=Object.keys,streamWeakDelete=WeakMap.prototype.delete;
+    __ns.clearDocumentStreamEvents=function(document,nodes){
+      for(var i=0;i<nodes.length;i++)$call(streamWeakDelete,eventHandlers,nodes[i]);
+      if(document===d){
+        if(__ns.clearStreamWindowListeners)__ns.clearStreamWindowListeners();
+        $call(streamWeakDelete,eventHandlers,g);
+        var registry=__ns.winListeners;
+        if(registry){var keys=streamKeys(registry);for(var j=0;j<keys.length;j++)delete registry[keys[j]];}
+      }
+    };
     var handlerNames='abort animationcancel animationend animationiteration animationstart auxclick beforeinput beforematch beforetoggle beforexrselect blur cancel canplay canplaythrough change click close command contentvisibilityautostatechange contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter dragleave dragover dragstart drop durationchange emptied ended error focus formdata gotpointercapture input invalid keydown keypress keyup load loadeddata loadedmetadata loadstart lostpointercapture mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup mousewheel paste pause play playing pointercancel pointerdown pointerenter pointerleave pointermove pointerout pointerover pointerrawupdate pointerup progress ratechange reset resize scroll scrollend scrollsnapchange scrollsnapchanging securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled submit suspend timeupdate toggle transitioncancel transitionend transitionrun transitionstart volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel'.split(' ');
     [['HTMLElement',htmlProto],['SVGElement',prototypes.SVGElement],['MathMLElement',prototypes.MathMLElement]].forEach(function(owner){var checkHandlerReceiver=__ns.domAccessor('nodeType',false,owner[0]);
     handlerNames.forEach(function(type){

@@ -1,0 +1,74 @@
+{
+  "sourceCommit": "d5c809106279cfd8016beb4e68b6e7376d8c7fe4",
+  "packageVersion": "0.8.7",
+  "oracleVersion": "158.0.8127.88",
+  "results": {
+    "originalRawStructural": {
+      "passed": 396,
+      "failed": 0
+    },
+    "originalNpmAggregate": {
+      "passed": 0,
+      "failed": 2
+    },
+    "baselineFieldDiffPerBackend": {
+      "inputs": 198,
+      "structuralDifferences": 0,
+      "compatibilityDifferences": 98
+    },
+    "freshRawAndNpmMatrix": {
+      "passed": 398,
+      "failed": 0
+    },
+    "combinedNativeVariantMatrix": {
+      "passed": 398,
+      "failed": 0
+    },
+    "npmLifecycleAndAccessorGuards": {
+      "passed": 3,
+      "failed": 0
+    },
+    "parserCoreRust": {
+      "passed": 17,
+      "failed": 0,
+      "ignored": 0
+    },
+    "native198Matrix": {
+      "normal": "passed",
+      "snapshot": "passed",
+      "attach": "passed"
+    },
+    "pythonCopies": {
+      "passed": 2,
+      "failed": 0
+    },
+    "strictParserClippy": "passed, all-targets/napi-bind+wasm-bind+css-backend, no lint allowances",
+    "normalCommitHook": {
+      "passed": 1278,
+      "failed": 0,
+      "lineCoverage": 100,
+      "functionCoverage": 100,
+      "branchCoverage": 97.34
+    }
+  },
+  "qualifications": [
+    "Existing V8 SDK reused, no new SDK build",
+    "One pre-existing empty assertion warning was corrected without a Clippy allowance",
+    "No Chrome control value, skip, tolerance, budget or coverage floor changed",
+    "Node wrapper only forces one test-file worker; normal hook unchanged",
+    "Full final merged-graph workspace/platform/coverage/consumer gates remain separate",
+    "Historical 155/156/159 controls retain their original labels and assertions"
+  ],
+  "artifacts": {
+    "nativeParser": "a888a4e6044bcf84769d9c280af5a28c7f8005130c2a91e6947bcb2c19e7c7a5",
+    "combinedNativeCssParser": "c24ded697284aa843de47edc82a56eb944ad4330ce8eae3dae04e8ef8e37d20c",
+    "webWasmGlue": "90e91d45926c9f3e1b0537fc0e8b7dc9012f3d25ef32b1da4fba2ca03d073b81",
+    "webWasm": "39fe5c2310f103444ab0ec48fc9ba6785025333ce95127563b6a1392c0cc5b1f",
+    "nodeWasmGlue": "0537c9ad88ba56168da0a6d6a481732b31c205ca6bd768060a9fa875f879d4fb",
+    "nodeWasm": "39fe5c2310f103444ab0ec48fc9ba6785025333ce95127563b6a1392c0cc5b1f",
+    "baselineCssWasm": "8d09bd55da09030240bbba08f1c1f2b2241de783d9cfbf41bbd49ad8dfef2b3f",
+    "nodeConcurrencyWrapper": "ebc5fa242cc3684b2603b68f1be636ade8582bc944fa106615d499825cb7effa"
+  },
+  "durableReceipt": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/issue-553-oracle-finish/.evidence/parser-matrix-553/FINAL-RECEIPT.json",
+  "durableReceiptSha256": "645a1bcc8c60c76e0779496c1d010b8540edc26c57696785c723aa1dc4a95d33"
+}

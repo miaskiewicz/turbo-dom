@@ -1,0 +1,24 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "e204bbe65751634905d5dbde86ea01c999bf5f361e36d04a85cac20190fd0c35",
+  "collectorSha256": "67fe646d83c2eebf0384ecb8754caabab2ae660d238120488a2395f8b9c0301e",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "boundaries",
+  "rows": [
+    true,
+    2,
+    "complete",
+    0,
+    null
+  ]
+}

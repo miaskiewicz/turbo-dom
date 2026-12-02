@@ -1,0 +1,530 @@
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo fix --lib -p turbo-dom-tiny-skia` to apply 8 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/turbo_dom_raster-8dd344190a51b3db)
+
+running 306 tests
+test canvas_area_tests::chromes_max_canvas_area_is_268_435_456_pixels ... ok
+test border_pixels::tests::fractional_quad_coverage_is_its_pixel_intersection_area ... ok
+test canvas_ops::tests::a_curve_start_is_recovered_through_the_inverse_transform ... ok
+test canvas_ops::tests::curves_with_no_current_point_start_at_their_end_point ... ok
+test canvas_content::tests::an_rgba_bitmap_is_its_own_size_and_must_hold_every_pixel ... ok
+test canvas_ops::tests::flattened_contours_split_at_each_move_and_close ... ok
+test canvas_ops::tests::curves_flatten_to_eight_exact_samples_through_the_transform ... ok
+test canvas_ops::tests::arc_sweeps_follow_the_direction_and_wrap_once ... ok
+test canvas_ops::tests::arcs_flatten_into_64_segments_per_turn_at_least_6 ... ok
+test border_pixels::tests::collapsed_invalid_and_offscreen_transforms_do_not_touch_the_backdrop ... ok
+test canvas_ops::tests::line_widths_scale_by_the_root_of_the_area_scale ... ok
+test border_pixels::tests::absent_zero_width_and_transparent_sides_preserve_the_backdrop ... ok
+test canvas_ops::tests::font_shorthand_defaults_without_a_size_or_family ... ok
+test canvas_ops::tests::font_shorthand_tolerates_whitespace_runs ... ok
+test canvas_ops::tests::matrices_compose_the_canvas_way ... ok
+test canvas_ops::tests::paths_continue_from_the_current_point ... ok
+test border_pixels::tests::a_device_crop_masks_all_four_sides_without_reusing_edge_pixels ... ok
+test canvas_ops::tests::carried_state_becomes_state_ops_before_the_op ... ok
+test canvas_ops::tests::rgba_accepts_fractional_and_percentage_alpha ... ok
+test capture_geometry::tests::empty_overflow_clip_suppresses_children_but_retains_own_box ... ok
+test capture_geometry::tests::scroll_extent_ignores_css_clip_but_respects_ancestor_overflow ... ok
+test canvas_ops::tests::tuples_without_a_name_or_a_text_argument_are_skipped ... ok
+test form_native_chrome_tests::probes_compare_classes_then_chromes_rgb ... ok
+test border_pixels::tests::partially_offscreen_square_and_round_borders_equal_a_larger_capture_crop ... ok
+test glyph_raster::tests::a_slanted_edge_spanning_several_columns_keeps_the_exact_area ... ok
+test glyph_raster::tests::a_square_covers_its_pixels_exactly ... ok
+test glyph_raster::tests::coverage_clips_to_the_window ... ok
+test glyph_raster::tests::dilation_grows_with_the_font_size ... ok
+test glyph_raster::tests::curves_flatten_to_their_area ... ok
+test glyph_raster::tests::edge_transfer_is_linear_for_large_dark_text_and_lighter_for_light_text ... ok
+test glyph_raster::tests::emboldening_grows_outer_contours_and_shrinks_holes ... ok
+test glyph_raster::tests::emboldening_leaves_spikes_and_degenerate_contours ... ok
+test glyph_raster::tests::emboldening_moves_edges_by_a_boxs_support_and_fills_concave_points ... ok
+test glyph_raster::tests::transforms_map_traced_points_and_the_path_serializes ... ok
+test canvas_ops::tests::font_shorthand_weight_and_style_precede_the_size ... ok
+test canvas_content::tests::an_op_log_replays_at_the_canvas_bitmap_size ... ok
+test canvas_area_tests::an_over_area_canvas_is_refused_before_allocating ... ok
+test glyph::tests::traces_map_every_segment_through_the_pen_y_flipped ... ok
+test image_paint::tests::a_png_carrying_xml_metadata_still_decodes_as_png ... ok
+test canvas_ops::tests::glyphs_are_placed_by_their_advances_and_mark_offsets ... ok
+test image_paint::tests::base64_decode_is_the_inverse_of_encode ... ok
+test image_paint::tests::a_scaled_window_is_that_part_of_image_resizes_triangle_output ... ok
+test image_paint::tests::base64_matches_known_vectors ... ok
+test image_paint::tests::decode_data_uri_handles_base64_and_plain_svg ... ok
+test image_paint::tests::add_data_uri_images_recovers_an_inline_svg_mask ... ok
+test image_paint::tests::decodes_a_simple_svg_to_rgba ... ok
+test canvas_ops::tests::a_singular_transform_collapses_text_onto_a_line ... ok
+test image_paint::tests::an_over_budget_image_lays_out_without_decoding ... ok
+test image_paint::tests::inline_svg_becomes_img_carrying_size_and_class ... ok
+test image_paint::tests::inline_svg_nested_is_one_source_and_an_unclosed_svg_is_closed_by_the_parser ... ok
+test canvas_ops::tests::glyph_subpaths_trace_quadratic_and_cubic_faces_into_the_canvas ... ok
+test image_paint::tests::percent_decode_and_css_unescape ... ok
+test image_paint::tests::percent_escapes_decode_anywhere_with_two_hex_digits_after ... ok
+test image_paint::tests::inline_svg_assets_keep_caller_bytes_and_skip_undecodable_sources ... ok
+test image_paint::tests::scaled_pixmaps_need_pixels_and_a_target ... ok
+test image_paint::tests::layout_sizes_through_the_resolver_and_never_gets_bytes ... ok
+test image_paint::tests::img_data_urls_decode_only_src_bearing_data_images_not_already_supplied ... ok
+test image_paint::tests::the_pixel_budget_is_512_mib_of_rgba ... ok
+test image_paint::tests::svg_markup_keeps_xml_whitespace_and_drops_other_controls ... ok
+test image_paint::tests::url_token_scan_takes_data_uris_whole_ignoring_inner_delimiters ... ok
+test image_paint::tests::svg_text_outside_elements_is_not_converted ... ok
+test image_paint::tests::url_tokens_read_unquoted_quoted_escaped_and_cut_off_values ... ok
+test image_paint::truncation_tests::a_size_differing_from_chromes_is_a_failure_line ... ok
+test image_paint::tests::svg_markup_is_namespace_well_formed_xml ... ok
+test image_paint::tests::svg_is_sniffed_from_its_start_or_an_xml_or_doctype_preamble ... ok
+test masks::tests::disjoint_overflow_clip_retains_own_geometry_but_removes_descendants ... ok
+test masks::tests::disjoint_element_clip_removes_own_geometry_and_descendants ... ok
+test paint_canvas::tests::clamps_zero_size_to_valid_png ... ok
+test image_paint::tests::undecodable_avif_and_jpeg_xl_lay_out_at_their_size_without_pixels ... ok
+test canvas_content::tests::canvases_are_keyed_by_their_tree_order ... ok
+test paint_canvas::tests::clear_rect_punches_transparent ... ok
+test paint_canvas::tests::distinct_op_lists_differ ... ok
+test paint_canvas::tests::fill_rect_paints_its_colour ... ok
+test paint_canvas::tests::empty_ops_yield_blank_png_at_size ... ok
+test paint_canvas::tests::straight_alpha_readback_unpremultiplies_with_rounding ... ok
+test paint_canvas::tests::parse_ops_edge_cases ... ok
+test paint_canvas::tests::strokes_need_a_visible_colour_and_a_positive_width ... ok
+test paint_canvas::tests::text_under_a_singular_transform_inks_nothing ... ok
+test image_paint::window_payload_tests::direct_oriented_windows_keep_original_resample_grid_without_a_full_source_copy ... ok
+test paint_canvas::tests::unpremultiply_divides_in_single_precision_rounding_ties_to_even ... ok
+test paint_png::exact_tests::a_half_pixel_wide_or_high_shadow_still_paints ... ok
+test paint_png::exact_tests::an_overflow_clip_with_children_limits_their_ink ... ok
+test paint_png::exact_tests::a_shadow_silhouette_or_inset_hole_below_half_a_pixel_on_one_axis_is_empty ... ok
+test paint_canvas::tests::fill_text_renders_non_blank ... ok
+test paint_png::exact_tests::circle_path_is_none_for_a_non_positive_radius ... ok
+test paint_png::exact_tests::containment_accounts_for_both_origins_and_both_far_edges ... ok
+test paint_png::exact_tests::clip_offsets_are_relative_to_the_fragment_origin ... ok
+test paint_png::exact_tests::device_span_excludes_exact_canvas_edges ... ok
+test paint_canvas::tests::stroke_text_outlines_the_glyphs_fill_text_fills ... ok
+
+running 1 test
+
+running 1 test
+
+running 1 test
+
+running 1 test
+test paint_png::exact_tests::dashed_rules_repeat_two_width_ink_and_one_width_gap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::dotted_and_dashed_helpers_return_on_zero_width_fragments ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test image_paint::truncation_tests::truncated_avifs_decode_like_chrome_156 ... ok
+test paint_png::exact_tests::fragment_finite_positive_rejects_non_finite_and_non_positive_sizes ... ok
+
+running 1 test
+test paint_png::exact_tests::dotted_rules_keep_circle_spacing_and_exclude_a_dot_starting_at_the_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::dashed_rules_repeat_two_width_ink_and_one_width_gap ... ok
+test paint_png::exact_tests::dotted_and_dashed_helpers_return_on_zero_width_fragments ... ok
+test paint_png::exact_tests::glyph_ink_past_its_line_box_is_clipped_by_overflow ... ok
+test paint_png::exact_tests::dotted_rules_keep_circle_spacing_and_exclude_a_dot_starting_at_the_end ... ok
+test paint_png::exact_tests::gradients_follow_the_css_gradient_line ... ok
+test paint_png::exact_tests::multi_shadow_scratch_rejects_nonpainting_geometry_without_erasing_background ... ok
+test paint_png::exact_tests::non_rule_painters_are_a_no_op_on_non_finite_fragments ... ok
+test paint_png::exact_tests::overflow_clips_children_to_the_rounded_padding_box ... ok
+
+running 1 test
+
+running 1 test
+test paint_png::exact_tests::invalid_stroked_geometry_never_paints_or_stalls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::invalid_rule_geometry_never_paints_or_stalls ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test image_paint::shared_layer_tests::image_matrix_decodes_and_sizes_byte_identically ... ok
+test paint_png::exact_tests::curved_visible_shadow_spans_stay_whole_within_the_scratch_limit ... ok
+test paint_png::exact_tests::paint_column_rule_thin_double_paints_a_single_solid_band ... ok
+
+running 1 test
+test paint_png::exact_tests::paint_column_rule_is_a_no_op_on_degenerate_fragments ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::inset_shadow_holes_follow_offsets_spread_and_opaque_cut_alpha ... ok
+test paint_png::exact_tests::paint_gradient_rejects_non_finite_stop_positions ... ok
+test paint_png::exact_tests::paint_round_border_is_a_no_op_on_a_non_finite_position ... ok
+test paint_png::exact_tests::png11_a_zero_width_sides_colour_never_changes_a_rounded_border ... ok
+test paint_png::exact_tests::png11_collapsed_single_padding_axis_does_not_punch_an_inverted_hole ... ok
+test paint_png::exact_tests::png11_uniform_translucent_border_has_no_diagonal_seam ... ok
+test paint_png::exact_tests::png11_unrepresentable_inner_area_preserves_outer_border_pixels ... ok
+
+running 1 test
+
+running 1 test
+test paint_png::exact_tests::paint_dotted_rule_stroked_leading_cap_does_not_overpaint_short_fragments ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::paint_column_rule_is_a_no_op_on_non_finite_fragments ... ok
+test paint_png::exact_tests::png45_circle_paths_keep_analytic_interior_and_exterior_pixels ... ok
+test result: ok
+. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::png45_double_boundary_keeps_a_visible_middle_gap ... ok
+test paint_png::exact_tests::invalid_rule_geometry_never_paints_or_stalls ... ok
+test paint_png::exact_tests::invalid_stroked_geometry_never_paints_or_stalls ... ok
+
+running 1 test
+test paint_png::exact_tests::rounded_borders_paint_each_side_in_its_own_width_and_colour ... ok
+test paint_png::exact_tests::png45_one_pixel_dashes_keep_two_ink_rows_and_one_gap ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+
+running 1 test
+test paint_png::exact_tests::png45_subpixel_dots_keep_cap_spacing_and_partial_last_pixel ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::paint_dotted_rule_stroked_leading_cap_does_not_overpaint_short_fragments ... ok
+
+running 1 test
+test paint_png::exact_tests::rule_helpers_are_a_no_op_on_non_finite_fragments ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::paint_column_rule_is_a_no_op_on_degenerate_fragments ... ok
+test paint_png::exact_tests::paint_column_rule_is_a_no_op_on_non_finite_fragments ... ok
+
+running 1 test
+test paint_png::exact_tests::short_subpixel_dots_survive_large_origin_localization ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+
+running 1 test
+test paint_png::exact_tests::subpixel_dotted_rules_do_not_paint_before_the_fragment ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::exact_tests::png45_one_pixel_dashes_keep_two_ink_rows_and_one_gap ... ok
+test paint_png::exact_tests::rule_helpers_are_a_no_op_on_non_finite_fragments ... ok
+test paint_png::exact_tests::png45_subpixel_dots_keep_cap_spacing_and_partial_last_pixel ... ok
+test paint_png::exact_tests::unblurred_shadows_are_the_offset_spread_silhouette ... ok
+test paint_png::tests::a_marker_paints_nothing_but_its_children_do ... ok
+test paint_png::tests::a_missing_mask_paints_nothing_and_a_missing_image_the_placeholder ... ok
+test paint_png::tests::a_radius_of_half_a_pixel_or_less_paints_square_corners ... ok
+test paint_png::tests::a_repeated_tile_shares_one_scaled_pixmap ... ok
+test paint_png::tests::a_rounded_box_with_a_non_finite_size_paints_nothing ... ok
+test paint_png::tests::a_box_wider_than_8192px_casts_its_blurred_shadow ... ok
+test paint_png::tests::a_tile_texture_is_the_tiles_pixels_within_a_budget ... ok
+test paint_png::tests::a_zero_or_oversized_canvas_is_an_error ... ok
+test paint_png::tests::an_image_touching_the_canvas_edge_has_no_visible_resampling_window ... ok
+test paint_png::tests::an_opacity_layer_covers_only_its_subtree_ink ... ok
+test paint_png::tests::an_undecodable_image_paints_nothing_and_one_without_a_decoder_the_placeholder ... ok
+test paint_png::exact_tests::short_subpixel_dots_survive_large_origin_localization ... ok
+test paint_png::tests::cell_pixmaps_use_device_resolution_only_within_the_pixel_budget ... ok
+test image_paint::truncation_tests::truncated_images_decode_like_chrome_156 ... ok
+test paint_png::tests::clips_with_no_paintable_region_paint_nothing ... ok
+test paint_png::tests::column_rule_steps_require_strictly_forward_coordinates ... ok
+test paint_png::tests::embedded_texture_cells_move_their_positive_origin_to_zero ... ok
+test paint_png::tests::fractional_border_clips_to_the_viewport_and_ignores_empty_boxes ... ok
+test paint_png::tests::fractional_single_pixel_border_preserves_partial_coverage ... ok
+test paint_png::exact_tests::text_lines_fill_each_glyph_outline_at_its_pen_position ... ok
+test paint_png::exact_tests::subpixel_dotted_rules_do_not_paint_before_the_fragment ... ok
+test paint_png::tests::gradients_without_a_paintable_line_paint_nothing ... ok
+test paint_png::tests::image_texture_fitting_the_pixel_budget_preserves_every_source_pixel ... ok
+test paint_png::tests::mask_tint_combines_source_and_colour_opacity ... ok
+test paint_png::tests::inset_and_transparent_shadows_paint_nothing_around_the_box ... ok
+test paint_png::tests::mixed_border_colours_keep_top_bottom_and_vertical_bands ... ok
+test paint_png::tests::multiple_outer_shadows_keep_canvas_offsets_and_exclude_inset_layers ... ok
+test paint_png::tests::only_the_part_of_an_image_the_canvas_shows_is_resampled ... ok
+test paint_png::tests::fractional_texture_sampling_keeps_phase_repeat_axes_and_transformed_edges ... ok
+test paint_png::tests::opacity_composites_the_box_and_its_subtree_as_one_group ... ok
+
+running 1 test
+test paint_png::tests::opacity_groups_keep_hard_shadow_spread_at_fractional_scaled_edges ... ok
+test paint_png::tests::fractional_tiles_too_big_for_a_texture_paint_tile_by_tile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+test paint_png::tests::fractional_tiles_too_big_for_a_texture_paint_tile_by_tile ... ok
+test paint_png::tests::a_shadow_cropped_to_the_canvas_keeps_its_visible_pixels ... ok
+test paint_png::tests::ordinary_children_keep_their_parent_overflow_clip ... ok
+test paint_png::tests::a_bounded_opacity_layer_paints_what_a_canvas_layer_does ... ok
+test paint_png::tests::promoted_children_keep_nonzero_ancestor_clip_origins ... ok
+
+running 1 test
+test paint_png::tests::png45_fractional_texture_budget_preserves_an_opaque_repeated_fill ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.00s
+
+
+running 1 test
+test paint_png::tests::png45_fractional_texture_budget_preserves_an_opaque_repeated_fill ... ok
+test paint_png::tests::rectangle_admission_reports_nonempty_paint_requests ... ok
+test paint_png::tests::rects_two_pixels_wide_or_more_keep_exact_edge_coverage ... ok
+test paint_png::tests::reversed_rounded_rectangles_paint_no_reflected_pixels ... ok
+test paint_png::tests::opacity_groups_keep_image_pixels_rounded_before_scaled_placement ... ok
+test paint_png::tests::public_large_spread_blur_preserves_rounded_visible_shadow_edge ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.02s
+
+test paint_png::tests::round_rects_skip_empty_and_transparent_boxes ... ok
+test paint_png::tests::rounded_rects_follow_their_corner_circles ... ok
+test paint_png::tests::scaled_tile_cells_keep_both_device_axes_and_edge_pixels ... ok
+test paint_png::tests::shadow_blur_caps_at_256px ... ok
+test paint_png::tests::shadow_radii_grow_by_the_spread_scaled_below_it ... ok
+test paint_png::tests::shrunk_images_use_bilinear_filtering_at_fractional_placement ... ok
+test paint_png::tests::public_large_spread_blur_preserves_rounded_visible_shadow_edge ... ok
+test paint_png::tests::tile_textures_scale_box_borders_to_their_device_pixel_size ... ok
+test paint_png::tests::tile_patterns_paint_every_tile_by_shader_or_one_by_one ... ok
+test paint_png::tests::translation_classification_excludes_each_linear_transform_component ... ok
+test paint_png::tests::unequal_square_border_widths_keep_the_declared_outer_edges ... ok
+test paint_png::tests::untranslated_tile_edges_keep_nearest_pixel_coverage ... ok
+test paint_png::tests::vertical_blur_averages_columns_and_repeats_edge_samples ... ok
+test paint_png::tests::visible_tile_regions_exclude_empty_and_disjoint_intersections ... ok
+test paint_png::tests::zoomed_images_cover_the_full_device_resolution ... ok
+test paint_svg::tests::a_marker_emits_nothing_but_its_children_do ... ok
+test paint_svg::tests::backgrounds_need_a_size_a_colour_and_round_past_half_a_pixel ... ok
+test paint_svg::tests::boxes_at_one_origin_get_their_own_gradient_and_shadow_ids ... ok
+test paint_svg::tests::clipped_svg_uses_both_relative_offsets_and_empty_axes ... ok
+test paint_svg::tests::dotted_and_dashed_svg_helpers_return_on_zero_width_fragments ... ok
+test paint_svg::tests::dotted_rule_origin_accounts_for_half_a_pixel_precision ... ok
+test paint_svg::tests::empty_boxes_shadows_and_gradients_emit_nothing ... ok
+test paint_svg::tests::empty_promoted_clips_skip_image_work_on_either_axis ... ok
+test paint_png::tests::translated_tile_patterns_paint_in_phase ... ok
+test paint_svg::tests::gradient_keeps_its_independent_minimum_height ... ok
+test paint_svg::tests::gradient_lines_reach_the_box_corners_along_the_css_angle ... ok
+test paint_svg::tests::images_embed_as_png_data_uris_else_nothing_or_a_placeholder_rect ... ok
+test paint_svg::tests::inset_shadow_integer_blur_boundaries_keep_filter_semantics ... ok
+test paint_svg::tests::inset_shadow_keeps_each_empty_padding_axis_and_positive_offset ... ok
+test paint_svg::tests::non_rule_svg_painters_are_a_no_op_on_non_finite_fragments ... ok
+test paint_svg::tests::opacity_wraps_the_box_and_its_subtree_in_one_group ... ok
+test paint_svg::tests::outer_shadow_keeps_independent_minimum_axes_and_one_pixel_blur ... ok
+test paint_svg::tests::glyph_runs_share_one_pre_blend_filter_per_luminance_class ... ok
+test paint_svg::tests::overflow_clips_children_with_a_clip_path_of_the_padding_box ... ok
+test paint_svg::tests::paint_column_rule_svg_is_a_no_op_on_degenerate_fragments ... ok
+test paint_svg::tests::paint_column_rule_svg_thin_double_emits_one_solid_rect ... ok
+test paint_svg::tests::paint_column_rule_svg_is_a_no_op_on_non_finite_fragments ... ok
+test paint_svg::tests::paint_gradient_svg_rejects_non_finite_stop_positions ... ok
+test paint_svg::tests::paint_inset_shadow_svg_skips_a_border_wider_than_the_fragment ... ok
+test paint_svg::tests::preblend_classes_keep_the_fixed_three_bit_luminances ... ok
+test paint_svg::tests::preblend_darkens_dark_text_and_lightens_light_text_edges ... ok
+test paint_svg::tests::paint_subtree_box_rejects_non_finite_coords ... ok
+test paint_svg::tests::rectangle_emission_reports_only_finite_nonempty_visible_shapes ... ok
+test paint_svg::tests::promoted_svg_children_keep_nonzero_ancestor_clip_origins ... ok
+test paint_svg::tests::rounded_border_omits_each_collapsed_inner_axis_and_absent_side ... ok
+test paint_svg::tests::rounded_borders_fill_the_ring_between_the_outer_and_inner_outlines ... ok
+test form_native_chrome_tests::indeterminate_progress_paints_the_first_frames_blue_bar ... ok
+test paint_svg::tests::rule_svg_helpers_are_a_no_op_on_non_finite_fragments ... ok
+test paint_svg::tests::rule_svg_helpers_reject_each_invalid_axis_independently ... ok
+test paint_svg::tests::scaled_svg_canvas_keeps_css_viewport_and_content_coordinates ... ok
+test paint_svg::tests::shadows_are_the_offset_spread_silhouette_blurred_by_a_filter ... ok
+test paint_svg::tests::square_border_does_not_emit_a_zero_width_mitred_top ... ok
+test paint_svg::tests::square_borders_form_one_ring_with_each_sides_width ... ok
+test paint_png::tests::rotated_shadows_blur_in_one_scratch_until_it_would_exceed_its_bound ... ok
+test paint_png::tests::opacity_groups_keep_real_mark_overhangs_and_remote_glyph_pens ... ok
+test paint_svg::tests::rule_helpers_stop_when_an_advance_is_not_representable ... ok
+test paint_svg::tests::the_document_is_sized_and_filled_with_the_canvas_background ... ok
+test paint_svg::tests::rule_svg_geometry_keeps_independent_pattern_boundaries ... ok
+test paint_svg::tests::transforms_wrap_the_box_about_its_absolute_origin ... ok
+test paint_svg::tests::translated_tile_patterns_are_written_in_phase ... ok
+test paint_svg::tests::transparent_outer_shadow_emits_no_unused_filter ... ok
+test paint_png::tests::nonpositive_opacity_ancestors_keep_visible_descendant_ink ... ok
+test paint_svg::tests::tile_patterns_are_one_pattern_or_their_few_tiles ... ok
+test paint_svg::tests::subpixel_dotted_caps_reject_empty_reversed_and_non_finite_origins ... ok
+test paint_svg::tests::text_emits_one_outline_path_unless_nothing_has_an_outline ... ok
+test paint_svg::tests::text_paths_are_every_glyph_outline_at_its_pen_position ... ok
+test paint_png::exact_tests::blurred_shadows_equal_one_whole_scratch_on_and_off_the_canvas ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.16s
+
+test paint_png::exact_tests::blurred_shadows_equal_one_whole_scratch_on_and_off_the_canvas ... ok
+test prepared::window_capture_tests::window_corpus_tests::narrow_fractional_border_crop_retains_native_identity_path ... ok
+test prepared::window_capture_tests::window_corpus_tests::primitive_phase_discriminators ... ok
+test prepared::window_capture_tests::window_corpus_tests::large_device_origin_fractional_scale_preserves_antialiasing_phase ... ok
+test prepared::tests::repeated_paints_do_not_build_a_layout ... ok
+test prepared::window_capture_tests::window_target_tests::own_box_culling_keeps_descendants_and_reports_unknown_geometry ... ok
+test image_paint::shared_layer_tests::every_sample_value_converts_like_to_rgba8 ... ok
+test raster_target::tests::compact_layers_masks_and_live_budget_are_separate_from_canonical_area ... ok
+test region::precision_tests::endpoint_policy_is_ieee_f64_evaluation_not_exact_rational_arithmetic ... ok
+test region::tests::rejects_invalid_regions_and_decoded_buffers ... ok
+test region::tests::rounds_outward_and_clips_in_device_coordinates ... ok
+test rrect::tests::mitred_bands_end_on_the_corner_diagonals ... ok
+test rrect::tests::only_painted_sides_of_different_colours_are_mixed ... ok
+test rrect::tests::outlines_follow_each_corner_and_square_degenerate_ones ... ok
+test rrect::tests::polygons_close_through_their_points ... ok
+test rrect::tests::shadow_radii_grow_each_corner_axis ... ok
+test rrect::tests::side_regions_meet_on_the_corner_diagonals ... ok
+test shadow_layers::tests::invisible_layers_do_not_expand_opacity_bounds ... ok
+test shadow_layers::tests::legacy_paint_input_and_unrelated_metadata_keep_the_fragment_shadow ... ok
+test shadow_layers::tests::only_table_grids_inherit_the_nearest_real_source ... ok
+test shadow_layers::tests::synthetic_style_ancestors_do_not_hide_owned_descendants ... ok
+test prepared::window_capture_tests::window_corpus_tests::texture_quality_and_shadow_sampling_do_not_change_with_destination_area ... ok
+test stacking_tests::empty_promoted_ancestor_overflow_does_not_leave_unbalanced_svg_groups ... ok
+test stacking_tests::positioned_auto_descendant_paints_above_outside_lower_z_in_png_and_svg ... ok
+test stacking_tests::promoted_descendant_retains_non_context_overflow_clip_in_png_and_svg ... ok
+test stacking_tests::promoted_descendant_retains_legacy_rect_clip_in_png_and_svg ... ok
+test style_extract::tests::a_long_url_is_read_once_and_the_scan_moves_past_it ... ok
+test style_extract::tests::a_real_src_wins_over_lazy_attributes ... ok
+test style_extract::tests::an_unterminated_link_at_the_end_is_not_a_stylesheet ... ok
+test style_extract::tests::css_image_urls_are_deduplicated_and_skip_data_urls ... ok
+test style_extract::tests::delazy_and_image_urls_skip_template_content_and_img_text ... ok
+test style_extract::tests::delazy_does_not_clobber_an_existing_inline_style ... ok
+test style_extract::tests::delazy_escapes_the_lazy_url_it_writes ... ok
+test style_extract::tests::delazy_fills_src_and_reveals_lazy_image ... ok
+test style_extract::tests::delazy_keeps_a_real_data_uri_when_no_lazy_url ... ok
+test style_extract::tests::delazy_keeps_the_doctype_and_its_identifiers ... ok
+test style_extract::tests::delazy_leaves_a_data_uri_src_with_character_references_verbatim ... ok
+test style_extract::tests::delazy_replaces_a_placeholder_data_uri_src_with_the_lazy_url ... ok
+test style_extract::tests::delazy_replaces_a_spacer_src_with_the_lazy_url ... ok
+test style_extract::tests::delazy_survives_gt_inside_attribute_value ... ok
+test style_extract::tests::delazy_takes_largest_srcset_and_skips_when_src_present ... ok
+test style_extract::tests::hrefs_decode_named_and_numeric_references_and_keep_the_rest ... ok
+test style_extract::tests::image_urls_decode_html_entities ... ok
+test style_extract::tests::image_urls_extracts_img_and_background_skipping_data ... ok
+test style_extract::tests::image_urls_in_css_extracts_external_backgrounds ... ok
+test style_extract::tests::image_urls_prefers_lazy_over_a_placeholder_src ... ok
+test style_extract::tests::image_urls_survive_gt_inside_attribute_value ... ok
+test style_extract::tests::rel_is_matched_as_a_whole_attribute_name ... ok
+test style_extract::tests::srcset_candidates_without_a_usable_descriptor_score_one ... ok
+test style_extract::tests::stylesheet_hrefs_decode_html_entities ... ok
+test style_extract::tests::stylesheet_hrefs_extracts_rel_stylesheet ... ok
+test tile_cell::tests::a_cell_holds_its_snapped_tiles ... ok
+test tile_cell::tests::a_cell_spans_the_fewest_steps_that_land_on_a_whole_pixel ... ok
+test tile_cell::tests::a_tile_reaching_into_the_cell_paints_in_it ... ok
+test vertical_upright_tests::upright_svg_paths_skip_blank_glyphs_and_transparent_runs ... ok
+test stacking_tests::promoted_descendant_retains_rounded_clip_in_png_and_svg ... ok
+test paint_png::tests::axis_aligned_shadow_tiles_paint_the_pixels_of_one_whole_scratch ... ok
+test visual_diff::tests::identical_pixels_and_disjoint_changes_keep_exact_area_and_bounds ... ok
+test visual_diff::tests::movement_dimension_mismatch_and_empty_images_do_not_rescale ... ok
+test visual_diff::tests::one_pixel_change_has_exact_channel_metrics_and_bounds ... ok
+test visual_diff::tests::transparent_normalization_is_explicit_and_keeps_visible_alpha_changes ... ok
+test prepared::window_capture_tests::window_target_tests::window_minified_image_enclosing_capture_is_not_yet_sparse ... ok
+test vertical_upright_tests::upright_text_paints_like_chrome_156_svg ... ok
+test form_native_chrome_tests::indeterminate_checkboxes_paint_a_dash_like_chrome_156 ... ok
+test paint_png::exact_tests::blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 305 filtered out; finished in 0.41s
+
+test paint_png::exact_tests::blurred_shadows_tiled_square_aprons_keep_real_blur_neighbours ... ok
+test prepared::window_capture_tests::window_target_tests::canonical_window_first_phase_matches_native_crop_exactly ... ok
+test vertical_upright_tests::upright_text_paints_like_chrome_156_png ... ok
+test form_native_chrome_tests::progress_meter_fall_back_to_shadow_bars_under_appearance_none_or_author_background ... ok
+test prepared::window_capture_tests::window_target_tests::window_repeated_gradient_texture_is_not_yet_bounded_by_roi ... ok
+test prepared::window_capture_tests::window_target_tests::window_image_resample_captures_only_planned_source ... ok
+test paint_png::tests::opacity_groups_keep_signed_shadow_offsets_and_spreads ... ok
+test form_native_chrome_tests::audio_controls_paint_chromes_panel ... ok
+test form_native_chrome_tests::progress_bars_are_native_controls_like_chrome_156 ... ok
+test form_native_chrome_tests::meters_are_native_controls_like_chrome_156 ... ok
+test prepared::window_capture_tests::window_corpus_tests::native_crop_equality_preserves_complete_schedule_and_resources ... ok
+test form_native_chrome_tests::controls_sit_on_a_vertical_lines_central_baseline_like_chrome_156 ... ok
+test form_native_chrome_tests::vertical_controls_turn_like_chrome_156 ... ok
+test raster_target::canonical_boundary_tests::canonical_root_gradient_retains_tile_and_large_float_coordinate_phase ... ok
+
+test result: ok. 306 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+

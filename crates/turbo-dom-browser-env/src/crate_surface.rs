@@ -380,6 +380,7 @@ pub fn replace_document_content<'s>(
         .get_creation_context(scope)
         .ok_or("Document realm unavailable")?;
     let scope = &mut v8::ContextScope::new(scope, context);
+    document_stream::retire();
     let (parsed, parser_nodes) = parse_replacement_document(scope, units);
     let children = {
         let _parsed = DomScope::for_object(scope, parsed);

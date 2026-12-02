@@ -1,0 +1,74 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.61.0",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "setter-conversion-probe.js",
+  "probeSha256": "57baa518e691fb476d1ba197189c0936fa03c1fe166cf3ec7e5f8f8894a109d1",
+  "collector": "url-setter-conversion-chrome-control.mjs",
+  "collectorSha256": "2e9beabaa2cea8e17f5d7549a64695eee7d0476a0c7ce7c130f671166899a6d8",
+  "capturedAtUtc": "2026-12-01T13:26:45.261Z",
+  "result": {
+    "errors": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "missing": [
+      1,
+      "https://created.example/created"
+    ],
+    "invalid": [
+      1,
+      "https://repaired.example/#repaired"
+    ],
+    "changed": [
+      [
+        1,
+        "https://new.example/changed"
+      ],
+      [
+        1,
+        "https://base.example/new/relative#changed"
+      ]
+    ],
+    "adopted": [
+      1,
+      "https://adopted.example/relative?adopted"
+    ],
+    "sameException": true
+  }
+}

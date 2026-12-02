@@ -1,6 +1,6 @@
 [package]
 name = "turbo-dom-browser-env"
-version = "0.8.7"
+version = "0.8.8"
 edition = "2021"
 rust-version = "1.91"
 description = "Browser environment over turbo-dom: the native rtdom <-> V8 DOM binding (window, document, CSSOM, forms, events) used by turbo-test and turbo-surf."
@@ -13,14 +13,14 @@ categories = ["web-programming", "development-tools::testing"]
 [dependencies]
 rustc-hash = "2"
 # V8 bindings: turbo-dom's rusty_v8 fork (crates/turbo-dom-v8), which carries the
-# interceptor ShouldThrowOnError fix. `~150.4` admits fork patch releases only.
-v8 = { package = "turbo-dom-v8", version = "~150.4.2" }
+# interceptor ShouldThrowOnError fix and Chrome Stable 158 native hooks.
+v8 = { package = "turbo-dom-v8", version = "~158.0.0" }
 # The DOM itself. The alias keeps the `turbo_dom_parser::` paths the binding uses.
-turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.7" }
+turbo-dom-parser = { package = "turbo-dom", path = "../turbo-dom", version = "0.8.8" }
 # The shared text stack (font registry, Blink-exact canvas text measurement) behind
 # canvas measureText (turbo-dom#237). Bundled faces only: the host adds the page's
 # @font-face faces and the system fonts it wants with `set_canvas_fonts`.
-turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.7", default-features = false, features = ["bundled-fonts"] }
+turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.8", default-features = false, features = ["bundled-fonts"] }
 # CSS Syntax, selector and declaration validation for the CSSOM facade.
 lightningcss = { version = "1.0.0-alpha.71", default-features = false }
 cssparser = "0.37"
@@ -49,6 +49,10 @@ native-sdk-frame-read = []
 host-internals = []
 # Probe/control/case data constants for embedders' Chrome-parity tests.
 test-support = []
+# Opt-in test-only native callback timing for Chrome Fast API upgrade audits.
+fast-api-profile = []
+# Host-only, opt-in process-wide native entry counts for consumer profiling.
+native-entry-profile = []
 
 [dev-dependencies]
 sha2 = "0.10"
@@ -58,6 +62,10 @@ turbo-dom-layout = { path = "../turbo-dom-layout", features = ["test-support"] }
 [[test]]
 name = "host_internals_api"
 required-features = ["host-internals"]
+
+[[test]]
+name = "native_entry_profile"
+required-features = ["native-entry-profile"]
 
 [[test]]
 name = "test_support_api"

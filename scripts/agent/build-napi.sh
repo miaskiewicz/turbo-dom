@@ -31,5 +31,7 @@ case "$install" in
   none) [ -d node_modules ] || npm ci ;;
 esac
 
+python3 "$REPO/scripts/prepare-generated.py" --download
+
 # napi-rs CLI lives under node_modules; invoke via npx so a pinned version wins.
 exec npx --no-install napi build --platform ${mode:+--release}

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "failedSweepRun": 46836550553,
+  "failedShard": "event_handlers-3",
+  "failedSweepSource": "7c00c69092db5ebc460e08ecabc55e2c683bdf3a",
+  "problem": "Four URL-state mutations escaped the handler-name filter; the fallback budget derived from the895s full baseline exceeded the unchanged900s ceiling. No production bug inferred from filter escape.",
+  "fix": "Existing Chrome158 base-lifecycle control included in handler filter; new public managed-context URL/history/base-removal regression. No production change, floor, timeout or exclusion change.",
+  "nativeControls": [
+    {
+      "label": "original-green",
+      "exit": 0,
+      "seconds": 9.70099487499101,
+      "executed": true,
+      "sourceSha256": "77bb8b04a450157001e1b2d6ddefc76b2cdf55c3c8a55e78e24ad0128a3a3be0",
+      "logSha256": "6cf817386dd8445b4a7eacf4d0af52b58c4087df34ec5e548021706a4849222d"
+    },
+    {
+      "label": "base-empty",
+      "exit": 101,
+      "seconds": 6.858731083048042,
+      "executed": true,
+      "sourceSha256": "c3e0765e1ce53730ded4587de257b9bfd3fbc53d36a35e247459b62c4ebb3eb7",
+      "logSha256": "ae67f94b05110bb27530343f85d841717e8e28c1b8fc189a7d5e92eff7c7d4c9"
+    },
+    {
+      "label": "base-xyzzy",
+      "exit": 101,
+      "seconds": 5.583841708023101,
+      "executed": true,
+      "sourceSha256": "63f7bf5452270c881824fa24414cf7b93a936622c108eb730adba8239c697710",
+      "logSha256": "34e958641d395fc8078fa420afbd2c820e51e78ddc3d356ff35b6bf840327192"
+    },
+    {
+      "label": "initialize-empty",
+      "exit": 101,
+      "seconds": 7.625745499972254,
+      "executed": true,
+      "sourceSha256": "b54a3bf3758971d40fa2805e61e7f0a33a003ff35e39b4d59ba5fc8fa6ad1677",
+      "logSha256": "c7e608196eee1c659f06fcc08c1ddc6b969a8adf5961f650d592b328fa15d5fc"
+    },
+    {
+      "label": "set-url-empty",
+      "exit": 101,
+      "seconds": 6.776194915990345,
+      "executed": true,
+      "sourceSha256": "44f402e44fe51e2e03de788547a438d8e4b4e100dea6ef72df2653d4e2aece00",
+      "logSha256": "f07ed596b9517990dd772fbbd602b8cc7641b19b77847aae1b0db831a0a034b0"
+    },
+    {
+      "label": "restored-green",
+      "exit": 0,
+      "seconds": 8.047697416041046,
+      "executed": true,
+      "sourceSha256": "77bb8b04a450157001e1b2d6ddefc76b2cdf55c3c8a55e78e24ad0128a3a3be0",
+      "logSha256": "c7030f0bca57ee533b1db274111695ed6dc2354ea71d6ec5935f1917473abbd1"
+    }
+  ],
+  "handlerNormalPassed": 28,
+  "handlerSnapshotPassed": 28,
+  "strictAllTargetsClippy": true,
+  "packageFormatting": true,
+  "rawLocalEvidence": "/private/tmp/dom-handler-url-mutation-controls",
+  "mutatedProductionRestored": true
+}

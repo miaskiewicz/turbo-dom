@@ -1,0 +1,87 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -85,6 +85,17 @@
+ #[cfg(feature = "window-prototype-stats")]
+ pub mod window_scratch_stats {
+     use core::sync::atomic::{AtomicUsize, Ordering};
++    #[cfg(feature = "std")]
++    std::thread_local! {
++        static THREAD_FAIL_AFTER: core::cell::Cell<usize> = const {
++            core::cell::Cell::new(usize::MAX)
++        };
++    }
++    /// Injects one reserve failure on this thread only; usize::MAX disables it.
++    #[cfg(feature = "std")]
++    pub fn fail_current_thread_allocation_after(n: usize) {
++        THREAD_FAIL_AFTER.with(|counter| counter.set(n));
++    }
+     static FAIL_AFTER: AtomicUsize = AtomicUsize::new(usize::MAX);
+     static COUNT: AtomicUsize = AtomicUsize::new(0);
+     static BYTES: AtomicUsize = AtomicUsize::new(0);
+@@ -109,6 +120,18 @@
+         FAIL_AFTER.store(n, Ordering::Relaxed);
+     }
+     pub(crate) fn allocation_should_fail() -> bool {
++        #[cfg(feature = "std")]
++        if THREAD_FAIL_AFTER.with(|counter| {
++            let n = counter.get();
++            if n == usize::MAX {
++                false
++            } else {
++                counter.set(if n == 0 { usize::MAX } else { n - 1 });
++                n == 0
++            }
++        }) {
++            return true;
++        }
+         let n = FAIL_AFTER.load(Ordering::Relaxed);
+         if n == usize::MAX {
+             false
+--- a/src/edge_clipper.rs
++++ b/src/edge_clipper.rs
+@@ -13,7 +13,6 @@
+ use crate::edge_builder::{edge_iter, PathEdge, PathEdgeIter};
+ use crate::line_clipper;
+ use crate::path_geometry;
+-
+ 
+ // This is a fail-safe `arr[n..n+3].try_into().unwrap()` alternative.
+ // Everything is checked at compile-time so there is no bound checking and panics.
+--- a/src/painter.rs
++++ b/src/painter.rs
+@@ -477,8 +477,13 @@
+     }
+ 
+     pub(crate) fn draw_source(
+-        &mut self, x: i32, y: i32, pixmap: crate::window_source::Source,
+-        paint: &PixmapPaint, transform: Transform, mask: Option<&Mask>,
++        &mut self,
++        x: i32,
++        y: i32,
++        pixmap: crate::window_source::Source,
++        paint: &PixmapPaint,
++        transform: Transform,
++        mask: Option<&Mask>,
+     ) {
+         let rect = pixmap.size().to_int_rect(x, y).to_rect();
+ 
+--- a/src/path64/mod.rs
++++ b/src/path64/mod.rs
+@@ -5,7 +5,6 @@
+ // found in the LICENSE file.
+ 
+ use tiny_skia_path::{Scalar, SCALAR_MAX};
+-
+ 
+ // Must be first, because of macro scope rules.
+ #[macro_use]
+--- a/src/path_geometry.rs
++++ b/src/path_geometry.rs
+@@ -5,7 +5,6 @@
+ // found in the LICENSE file.
+ 
+ use tiny_skia_path::{NormalizedF32, NormalizedF32Exclusive, Point};
+-
+ 
+ pub use tiny_skia_path::path_geometry::{
+     chop_cubic_at2, chop_quad_at, find_cubic_max_curvature, find_unit_quad_roots, new_t_values,

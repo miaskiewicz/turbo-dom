@@ -1,0 +1,2084 @@
+{
+  "scope": "Complete-prefix reuse versus the same native-assembly implementation without prefix reuse. Not assembly versus default wire requests, and not Rust versus JavaScript parity.",
+  "qualifications": [
+    "Every packed run passed29 tests;7completeABBA blocks.",
+    "Native replay includes NAPI and JavaScript bookkeeping; allocation audit is a separate private debug run, not peak retained heap.",
+    "Sampled guard found no flagged compute conflict in the completed packed comparison; ordinary desktop and VM activity remained.",
+    "Native and packed percentages must not be added."
+  ],
+  "receipts": {
+    "packed": {
+      "source": ".evidence/css-perf-088/parity-program-07/current-opt-in/par19-native-assembly-prefix-prefixpacked04/RESULT.json",
+      "sha256": "0b94914f0ef050d8cc72b71d3075473e1f2ef88cbf547a1316021233f57be4e5",
+      "data": {
+        "qualification": "Source-identified packed arms; all29tests required perrun; machine load recorded; separate correctness and performance acceptance qualifications apply",
+        "left": "v19-native-assembly-prefix-baseline",
+        "right": "v19-native-assembly-prefix-candidate",
+        "blocks": 7,
+        "runnerSha256": "edfc6fa55036d40bf1b69d0111fc64df0a32e83b1070d7e2c50cfb50759e0053",
+        "identity": {
+          "v19-native-assembly-prefix-baseline": {
+            "Cargo.lock": "8e2de4bc5f2dc8b6cfd8b049f09ba9acabf11b50dd8c66ecd9c7fc1c02496a0e",
+            "Cargo.toml": "71b40ddb09181a9876f5cf203aa55dca3f75d36fe16495f2c6ff5727ed3f8f8c",
+            "LICENSE": "9a2fd4fd94d8a8bbceec2880086ce756b347010f889ee198d4ecd195c7c3cc6e",
+            "README.md": "e4e1549004cb58d0edcc08d5cd8a1335c59f3747286d18514d7649dc1505d6ba",
+            "build.rs": "0ce8bb12c26935e6ec89aff7c27dfc182939764e87d75af6f3f9206fcc8196fc",
+            "crates/turbo-dom/Cargo.toml": "343d87b3afcb9aa6331f371d5512d04a5b017239d840e52a222c1fec90ace7de",
+            "crates/turbo-dom/LICENSE": "9a2fd4fd94d8a8bbceec2880086ce756b347010f889ee198d4ecd195c7c3cc6e",
+            "crates/turbo-dom/README.md": "9e4b3d8d6d98ce2562663a89f3337b76cdbbdaf91cefc8dded07da0c6d38e96b",
+            "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-MIT": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3",
+            "crates/turbo-dom-layout/Cargo.toml": "aa706088a759479e2f6702531878baa11ea4cde8a132089213108e96f9e706c6",
+            "crates/turbo-dom-layout/LICENSE": "137d1b6f777b8066b8e4dcccbf659b82c0047dfec1ee94f0e0cf14f0f89e30f1",
+            "crates/turbo-dom-layout/README.md": "c96ab2639cca84a5504f352e64861137011cdf4b772063a103c48e8fbff7ee82",
+            "crates/turbo-dom-layout/assets/fonts/NOTICE.md": "b2f8357e23bf7e6b3551bcf34c37e8483f83c3a97c1ddfb0ca918cee1fc4516d",
+            "crates/turbo-dom-layout/assets/fonts/fira-code/OFL.txt": "1d41e10031ab125302780a05ec4c91d218e47db0c7e37cf315cce5e608cdc25c",
+            "crates/turbo-dom-layout/assets/fonts/ibm-plex-mono/OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+            "crates/turbo-dom-layout/assets/fonts/inter/LICENSE.txt": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+            "crates/turbo-dom-layout/assets/fonts/liberation-serif/LICENSE": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b",
+            "crates/turbo-dom-layout/assets/fonts/pt-serif/OFL.txt": "ddf311c28ddf5a5ad9747649837346b67bed9d356789c3072bb27dbce49e514d",
+            "crates/turbo-dom-layout/assets/fonts/roboto/OFL.txt": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+            "crates/turbo-dom-layout/src/layout/Blink-layout-unit.LICENSE": "e1c81dbba13a7f4b80f34203e87152498966e848ac047c2efa9be7f7bcf56fad",
+            "crates/turbo-dom-layout/src/text/Blink-font-metrics.LICENSE": "4fada1172149da4ad67c25ded347a1d49103d1af87aa909b797dc2461de98ad1",
+            "css-wasm/package.json": "dd8df64034c6a8d267d5f51526ae7a4db4226ae9d894e42247b89f81251d2551",
+            "css-wasm/turbo_dom_css.node.cjs": "7c63b7f09af95a9693b795fd125e47c6178240d02a79a9fee968c7b34a738670",
+            "css-wasm/turbo_dom_css.node.d.cts": "6786dcb3bdda5283433d5d07846284946b7948c62a1333f892cf92f16521d38f",
+            "css-wasm/turbo_dom_css.web.d.mts": "773350cd52b6cc22fdb1bbfc2784de2241e512b3c11faee401c35bc10a9f2cc9",
+            "css-wasm/turbo_dom_css.web.mjs": "17e14c6e30ebc80871b6aa772b05564c4dd3984860cb19f11bdbbe30505d1d73",
+            "css-wasm/turbo_dom_css_bg.wasm": "8d09bd55da09030240bbba08f1c1f2b2241de783d9cfbf41bbd49ad8dfef2b3f",
+            "css-wasm/turbo_dom_css_bg.wasm.d.ts": "7187c56e7cd3ac808ba861d105589a1de6152ad882f508e6a4703643cc688116",
+            "index.d.ts": "7c230b4c061aff08eafcb12b6e08556ae7379d409483bb78e322550be2240b60",
+            "index.js": "5a8daf0fb7647ce53d6bb8b7e2c008e1b6f688bd6b69a1ad5e5a54c9bdce8c4c",
+            "native-css/turbo-dom-css.darwin-arm64.node": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "package.json": "7c37e4c3729cf72bdee83e379719b55ab11fab514ff5cc54488286a6c33e7a14",
+            "pkg/package.json": "960af79d9b7a916e4fc77c5c44f22e59fa1d13cc05e0de0908cb213feea9de04",
+            "pkg/turbo_dom_parser.d.ts": "2f16d062e960b01ad38dce62781e751e7b63ab75ce1e52a216b30308b69a5ea0",
+            "pkg/turbo_dom_parser.js": "0537c9ad88ba56168da0a6d6a481732b31c205ca6bd768060a9fa875f879d4fb",
+            "pkg/turbo_dom_parser_bg.wasm": "005c16b2cca1982de8864ba030064ed99c721e92c89f040fe8c9d71704ac25e8",
+            "pkg/turbo_dom_parser_bg.wasm.d.ts": "5f9aea7fd64303693bb3862962a517a88babdc8d11391055c9fcbd9fd323641e",
+            "pkg-css/package.json": "21c047dc64fd0840d5b639c25fd5dcbd37da74ceb75b0eadb7697225ba4a6389",
+            "pkg-css/turbo_dom_css.d.ts": "6786dcb3bdda5283433d5d07846284946b7948c62a1333f892cf92f16521d38f",
+            "pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+            "pkg-css-web/package.json": "f5a650562ddea52f93defbb66ceb1dd3e6e9926f201bdb856fd381b494809a91",
+            "pkg-css-web/turbo_dom_css.d.ts": "773350cd52b6cc22fdb1bbfc2784de2241e512b3c11faee401c35bc10a9f2cc9",
+            "pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+            "pkg-web/package.json": "7d9b85675e2644cad7fdae7b6872a51ed485b6ad6e5f504ea1884e114ebb16d6",
+            "pkg-web/turbo_dom_parser.d.ts": "6bfe0d27dd462046ace5cc5a709edddbeb3750bf58fa948475acee5de6a7a15d",
+            "pkg-web/turbo_dom_parser.js": "90e91d45926c9f3e1b0537fc0e8b7dc9012f3d25ef32b1da4fba2ca03d073b81",
+            "pkg-web/turbo_dom_parser_bg.wasm": "005c16b2cca1982de8864ba030064ed99c721e92c89f040fe8c9d71704ac25e8",
+            "pkg-web/turbo_dom_parser_bg.wasm.d.ts": "5f9aea7fd64303693bb3862962a517a88babdc8d11391055c9fcbd9fd323641e",
+            "src/core.rs": "536b9c7290614b1160ee2c81719e7e65d03f7b0532bc406c73ce51104304d000",
+            "src/css_assembly_prefix.rs": "ba972f0704decb2ac8eca5a21dd25a5e0426dc451f1af07e67a919874f72601e",
+            "src/css_assembly_prefix_tests.rs": "f580fefa9c90cc89e227297c5251a0da2596b07434db3a4e60180ffac1e1b1fa",
+            "src/css_backend.rs": "e419389d42a6f35352de7b59c65e8d821d4f9b8d82b01c9397d3afdc5b3b00a6",
+            "src/css_input.rs": "aea402ac406024121021ba194c6dd18781dcdb9e71aa243eae281837e57acb48",
+            "src/css_native_assembly.rs": "ffd9f2693560e673169e45256f060b004df94f5fdeec77c540c04fb2231dba85",
+            "src/css_native_assembly_tests.rs": "8af11cc0b6ec6a59cc926aa312aae20f2e3c8990ca85f383a21eb1986ee49de5",
+            "src/css_native_projection.rs": "860e6116301591b296de8e6465cbe05c2bd3631709445e833c7e548c0b3a6e7e",
+            "src/css_native_state.rs": "e7aaa3783c5fe161fb2f9ef3eb4af9ab6ad5b965605b65b1a04151c560a688b5",
+            "src/css_native_state_cache.rs": "7708db7974215d739ba00601fbd2befe0e208e1474f4997699fa94e9b53f6173",
+            "src/css_native_state_tests.rs": "48e7551abfab46558f44806b7d5428613adf0e2b5ed8ab799800985b624145f9",
+            "src/css_preferences.rs": "48b87f9e0dd0267d3a2fc88f84f743a1e18dd46a797021fecdc5962631a57146",
+            "src/css_request_template.rs": "d4202045c515154eadf74c8e04b8a7b59cba83288740def1ce2591b4a506ed30",
+            "src/css_request_template_tests.rs": "952b608fc78bc0bd3f05fd44af515ac0612f2097b3a3a0e79fc3f806ac684002",
+            "src/css_resolve.rs": "06e890c336f672c51b85730fe701efcf2eaa13ca4f7250369835d043982a1aa3",
+            "src/css_resolve_context_tests.rs": "3558fd64aaadc99852ab85a303e9b8731c4f5325aa48387916bdb2a75a442c25",
+            "src/css_retained_matching.rs": "9b7258a33490799808a3465a20444f70cdc85605aaf36aa22dc37a9db98255da",
+            "src/css_retained_multi_tests.rs": "a97e2209633bde2f9332c1a35572b19371967e007da9c01e2c5ab98e33ee65af",
+            "src/css_runtime_policy.rs": "f71f9b891ad29a8054ea19010383b78cd00d71650bf246b2bbd86e7e93f46fc7",
+            "src/css_scene.rs": "313762cd26372c71a8b919322e84cf959518d267bffa066b6a0642e61c4c074f",
+            "src/css_serialize.rs": "e37300d6c76afd1ea3537f579a35ac4c434c865a2a16bd54aa9ebc4bc0b3ec30",
+            "src/css_used.rs": "804eb899d9decb4b396a79e4cf80a15e0a0e63c693f406e0aaa03089a0db747b",
+            "src/environment/install.mjs": "92207c8bc3ba24c0e3f80eff6218c30b8d807896ca92364b687941cd93ba90ca",
+            "src/environment/jest.cjs": "c932cbdb8b717e1acd331e25152044c60af9f0c4a4e32932fca3fd40949c63d8",
+            "src/environment/vitest.mjs": "7e01af8442b64899b403a108c9ca65893462fdc7f0b9db2b870cebfe817a8212",
+            "src/lib.rs": "727ec794543823a4eef99abaf31ce5cc9164ddb8fd127c641e939730e99dc8f9",
+            "src/runtime/buffer.mjs": "657e0937c2562790bbe20cfbe2fd1f02a2d525491b3ababa3096e05256e42306",
+            "src/runtime/cascade.mjs": "cefef4499003a919992548d2252a3703d9751d824509b103f07bd2f1798c55ff",
+            "src/runtime/collections.mjs": "c83bd56ee98ff8ff7ee71f36b524fcb91ddb972ced7cfcdb0c9d19c20bc3dcbe",
+            "src/runtime/color.mjs": "a628968b815ddce8546b6ea69fd6d2a3d4d6ef2071c71bf41dfe8958d78ee194",
+            "src/runtime/css-artifact.mjs": "323a6c69d1a94724dfd25e33950c49fa43b37aa24f4e057f4ccd05235e42f51e",
+            "src/runtime/css-backend.mjs": "0ede6bf8f1f9783d72d86fc5f1aca25384c436458faf87bd8adc6f520b01416a",
+            "src/runtime/css-computed-proxy.mjs": "39c07419abb6f8e90db95e4033ff159d8da87d7a4f9e4f73d628f628ecf4af78",
+            "src/runtime/css-construction-fields.mjs": "47c5b5dc33652b5b94da621651fb9bc1a7cc037f32f1c40e6c61e0c5c32803c4",
+            "src/runtime/css-copied-attributes.mjs": "b8c8eb2ee830eeb90df264522e70ee2d5e1466aa1b2db74ee6fc3a1da55518bf",
+            "src/runtime/css-default-capture.mjs": "49a1a10f50f51329f8d28da8d4a971bfafad4d4c19327530eebad9599138ac0b",
+            "src/runtime/css-default-profile.mjs": "f289d24d7a2a79344869988a16721898ad21683bea416a9169d591cb65322b6a",
+            "src/runtime/css-default-sources.mjs": "c44fcc07c41467443421cd139fc3789752b4e9dc3a44c9af8ac5144dbef29cd1",
+            "src/runtime/css-default.mjs": "66a648d02beb8c3e92abd6ec0428e22a240461ea8c20bd4f60ef2bb3f23958a7",
+            "src/runtime/css-facts-navigator.mjs": "dc2a5da52aa55b19e0f7ef7530989a13843b82cda8d8668960c0fe60ce0d0b57",
+            "src/runtime/css-gcs-factory.mjs": "5ab514189b12fc64ab440a7857441d767193e580ac533d7579140ddbf1546f6e",
+            "src/runtime/css-host-identity.mjs": "c5bf0f3ed58cad013db43d3154e1e81113f8f19133acb8a7357261bd41618396",
+            "src/runtime/css-invalidation.mjs": "f6dace27b08fe9c315729ca059686ff9a5a2796fe4597d9900bf6baf3b08ff2c",
+            "src/runtime/css-match-facts.mjs": "371833e0c15177f6e20fe5ce54a7a7eddfe3be8713aae03c3d16cbaa59d974f5",
+            "src/runtime/css-matching-integrity.mjs": "b72c8713364f4f94a8017afa3368fb9cb7a7d5ef28fb6c6d507fe3d6dc2024a9",
+            "src/runtime/css-native-assembly.mjs": "1560c79fa45c4ef610cb58574856e54191f032ab9011fd27a1081c7d85db9899",
+            "src/runtime/css-native-input-equality.mjs": "8a0d24c06c0f141b7557c3d5d2bf41b3c28378b3cf8c672c584f542b2d253bd2",
+            "src/runtime/css-native-loader.mjs": "52101d4a7f4367be5e3e25f5170d5befad37f06fb214ef81848e48a5a483683f",
+            "src/runtime/css-native-style-state.mjs": "a5334069a1e603f6c28a562bd852647f880b8dd3c2dacfdb74137c069ef84bad",
+            "src/runtime/css-request-protocol.mjs": "1950caad8eba4563f90f1b8219bdd7d115d776b17d548c891884ea7a115b94ca",
+            "src/runtime/css-result-protocol.mjs": "b48b1b758f0c9eb433ff3f5c5157ce1732f53c63b06888380bb54c05e7f0cb51",
+            "src/runtime/css-rust-wire.mjs": "1eaa6509beb99d98d0de1a9b85e4d2327e9bb3c3c249b654081a0233e4513feb",
+            "src/runtime/css-selector-input.mjs": "cdf428d374827ee70706a3a8bc2187bb67211f1cf858ca2e8183a5093a7edc24",
+            "src/runtime/css-shared-adapter.mjs": "84668e30f4f5877288514951ffa7116a7617db0f38fe3afe36e83d59806c96d3",
+            "src/runtime/css-shared-codec.mjs": "5b66457a4f0806cfb0dd7fb58148772609aa2f50b63fb6eff292fd18f496c484",
+            "src/runtime/css-shared-composition.mjs": "e323412294d9006b77b0499445f4d48524a23a699223ef36efbc94d231ab8ace",
+            "src/runtime/css-shared-container.mjs": "034ad6ef588a8acf8c94a9217b502b83b5f627c7989f0b1191ffd986acbb5d02",
+            "src/runtime/css-shared-programs.mjs": "ded4983016903048c1f8a2a40b88d265cdabfa92d88e01ed0414323ad7a38694",
+            "src/runtime/css-shared-routing.mjs": "a6715bab179cee401598369e80a56b830af3ba9032d0cf42f55dc68d3e734bde",
+            "src/runtime/css-shared-scene.mjs": "1603be8385c7b91704b1cf8b5b1fe1a604b8af03fb152ddaff05e39e4f3b16bf",
+            "src/runtime/css-shared-shadow-facts.mjs": "04a0e6021bc09e8667ccdd94f83862e6533189d62e20bee62d0b20ec5d7e7da6",
+            "src/runtime/css-shorthand-table.mjs": "8a9924d4373b5d37e6263d92c7649140959b58602d9befa38b6990f114b7eceb",
+            "src/runtime/css-shorthand.mjs": "11539e5c5f71f34d44e7450213af31d3be585564e0ef658a855e293928a6eb56",
+            "src/runtime/css-sources.mjs": "7d0a0c7387a16fce221e559c4b3e1331ac9e1a64d36b3aec2c34819eeb3927ce",
+            "src/runtime/css-window-environment.mjs": "64a1541301570a50927198eba48f1e5269aa54f78f3e7b4e6cae4a5108d371e6",
+            "src/runtime/cssom-state.mjs": "4190f3e6243dd49fbc27cbee8efa85e17232acbe4e864acbd46d9742b506b09b",
+            "src/runtime/cssom.mjs": "b30a1865d9ea660fb19789f33308a4fa7fc650b7c69251e0ac3d547e98bf8964",
+            "src/runtime/custom-elements.mjs": "7450f3930e2c38b85a39cc6fbbbb85e9b7de8dfafb449b2a77dd4db0c421a422",
+            "src/runtime/dom-rect.mjs": "eecc275609aeb10f9391cdb9931ecadb5ecc1d5407760ed57618efd16df01a7e",
+            "src/runtime/dom.mjs": "460094df8866d031f08d665c1398df4f3a576933a7cc6070a66369fe628a5a96",
+            "src/runtime/events.mjs": "1ab22ec7316986a5f6adf563938ce88f294dc98d193ce62b218c609ae31c2dca",
+            "src/runtime/html-serialize.mjs": "662640c4db5b88cf2565e2c97b97f67f1b9790959500cf585a20f0d5bdf9b8f9",
+            "src/runtime/index.d.ts": "128ec390730fb72f310fd13ab1d19dc9f31e0e79fb63cf26d7321c4c239e5a1f",
+            "src/runtime/index.mjs": "397551dc0b39ca937f2b7fe9e42f94786984b3d0218e7117437603dddb73aea9",
+            "src/runtime/navigation.mjs": "03f3b68ac07031e94b4e6ea7700d00e771d419e12e2e5d1eb1030359fcc90275",
+            "src/runtime/parser-origin.mjs": "8b62531fad87b9b5cf3ef0cf6465f52d304eb60568395378a68225fb45dfebda",
+            "src/runtime/parser.mjs": "450d679c8db5385958afbac459cd986d453a92391518c7d87c2e20d967b17534",
+            "src/runtime/selectors.mjs": "f63346768c60b0bdcbaaeeb915e50a792f37a5abdb1ed08a902d50ff554e47df",
+            "src/runtime/stubs.mjs": "dbc2157798fac77db8e09d750c45975d9a41d902936f061372246bf7a4fbd51b",
+            "src/runtime/svg.mjs": "a9540bf1cbad64312af0c90950c41780c99cbde4af7aa75c96d5c3b99593a93d",
+            "src/runtime/window.mjs": "de21eed5ce74d1980ff4817c09e7a262ac7571d7062910d2d17c33f60becb252",
+            "src/spike.rs": "4f908b7f36c1d2a318cae426fe1e2120f84a01ed56ea80171456311c328dc9f9",
+            "turbo-dom-parser.darwin-arm64.node": "5fb041b666596eb1994ef456e4d62b8ff1d38e6c7261c884782ccbb4baf9abee"
+          },
+          "v19-native-assembly-prefix-candidate": {
+            "Cargo.lock": "8e2de4bc5f2dc8b6cfd8b049f09ba9acabf11b50dd8c66ecd9c7fc1c02496a0e",
+            "Cargo.toml": "71b40ddb09181a9876f5cf203aa55dca3f75d36fe16495f2c6ff5727ed3f8f8c",
+            "LICENSE": "9a2fd4fd94d8a8bbceec2880086ce756b347010f889ee198d4ecd195c7c3cc6e",
+            "README.md": "e4e1549004cb58d0edcc08d5cd8a1335c59f3747286d18514d7649dc1505d6ba",
+            "build.rs": "0ce8bb12c26935e6ec89aff7c27dfc182939764e87d75af6f3f9206fcc8196fc",
+            "crates/turbo-dom/Cargo.toml": "343d87b3afcb9aa6331f371d5512d04a5b017239d840e52a222c1fec90ace7de",
+            "crates/turbo-dom/LICENSE": "9a2fd4fd94d8a8bbceec2880086ce756b347010f889ee198d4ecd195c7c3cc6e",
+            "crates/turbo-dom/README.md": "9e4b3d8d6d98ce2562663a89f3337b76cdbbdaf91cefc8dded07da0c6d38e96b",
+            "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-MIT": "86dd7f026f916daf7511e39951ad8ea8cf55a8db67ae64060dacf829761c18f3",
+            "crates/turbo-dom-layout/Cargo.toml": "aa706088a759479e2f6702531878baa11ea4cde8a132089213108e96f9e706c6",
+            "crates/turbo-dom-layout/LICENSE": "137d1b6f777b8066b8e4dcccbf659b82c0047dfec1ee94f0e0cf14f0f89e30f1",
+            "crates/turbo-dom-layout/README.md": "c96ab2639cca84a5504f352e64861137011cdf4b772063a103c48e8fbff7ee82",
+            "crates/turbo-dom-layout/assets/fonts/NOTICE.md": "b2f8357e23bf7e6b3551bcf34c37e8483f83c3a97c1ddfb0ca918cee1fc4516d",
+            "crates/turbo-dom-layout/assets/fonts/fira-code/OFL.txt": "1d41e10031ab125302780a05ec4c91d218e47db0c7e37cf315cce5e608cdc25c",
+            "crates/turbo-dom-layout/assets/fonts/ibm-plex-mono/OFL.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
+            "crates/turbo-dom-layout/assets/fonts/inter/LICENSE.txt": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+            "crates/turbo-dom-layout/assets/fonts/liberation-serif/LICENSE": "93fed46019c38bbe566b479d22148e2e8a1e85ada614accb0211c37b2c61c19b",
+            "crates/turbo-dom-layout/assets/fonts/pt-serif/OFL.txt": "ddf311c28ddf5a5ad9747649837346b67bed9d356789c3072bb27dbce49e514d",
+            "crates/turbo-dom-layout/assets/fonts/roboto/OFL.txt": "061402327a96aadb0bfb694a960ed289ecd38d383e396243831ab81feb109c41",
+            "crates/turbo-dom-layout/src/layout/Blink-layout-unit.LICENSE": "e1c81dbba13a7f4b80f34203e87152498966e848ac047c2efa9be7f7bcf56fad",
+            "crates/turbo-dom-layout/src/text/Blink-font-metrics.LICENSE": "4fada1172149da4ad67c25ded347a1d49103d1af87aa909b797dc2461de98ad1",
+            "css-wasm/package.json": "dd8df64034c6a8d267d5f51526ae7a4db4226ae9d894e42247b89f81251d2551",
+            "css-wasm/turbo_dom_css.node.cjs": "7c63b7f09af95a9693b795fd125e47c6178240d02a79a9fee968c7b34a738670",
+            "css-wasm/turbo_dom_css.node.d.cts": "6786dcb3bdda5283433d5d07846284946b7948c62a1333f892cf92f16521d38f",
+            "css-wasm/turbo_dom_css.web.d.mts": "773350cd52b6cc22fdb1bbfc2784de2241e512b3c11faee401c35bc10a9f2cc9",
+            "css-wasm/turbo_dom_css.web.mjs": "17e14c6e30ebc80871b6aa772b05564c4dd3984860cb19f11bdbbe30505d1d73",
+            "css-wasm/turbo_dom_css_bg.wasm": "8d09bd55da09030240bbba08f1c1f2b2241de783d9cfbf41bbd49ad8dfef2b3f",
+            "css-wasm/turbo_dom_css_bg.wasm.d.ts": "7187c56e7cd3ac808ba861d105589a1de6152ad882f508e6a4703643cc688116",
+            "index.d.ts": "7c230b4c061aff08eafcb12b6e08556ae7379d409483bb78e322550be2240b60",
+            "index.js": "5a8daf0fb7647ce53d6bb8b7e2c008e1b6f688bd6b69a1ad5e5a54c9bdce8c4c",
+            "native-css/turbo-dom-css.darwin-arm64.node": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "package.json": "7c37e4c3729cf72bdee83e379719b55ab11fab514ff5cc54488286a6c33e7a14",
+            "pkg/package.json": "960af79d9b7a916e4fc77c5c44f22e59fa1d13cc05e0de0908cb213feea9de04",
+            "pkg/turbo_dom_parser.d.ts": "2f16d062e960b01ad38dce62781e751e7b63ab75ce1e52a216b30308b69a5ea0",
+            "pkg/turbo_dom_parser.js": "0537c9ad88ba56168da0a6d6a481732b31c205ca6bd768060a9fa875f879d4fb",
+            "pkg/turbo_dom_parser_bg.wasm": "005c16b2cca1982de8864ba030064ed99c721e92c89f040fe8c9d71704ac25e8",
+            "pkg/turbo_dom_parser_bg.wasm.d.ts": "5f9aea7fd64303693bb3862962a517a88babdc8d11391055c9fcbd9fd323641e",
+            "pkg-css/package.json": "21c047dc64fd0840d5b639c25fd5dcbd37da74ceb75b0eadb7697225ba4a6389",
+            "pkg-css/turbo_dom_css.d.ts": "6786dcb3bdda5283433d5d07846284946b7948c62a1333f892cf92f16521d38f",
+            "pkg-css/turbo_dom_css.js": "341571af51788ac7069c772ee35f0e26e109145f6bf902e05a512f600ec3f26c",
+            "pkg-css-web/package.json": "f5a650562ddea52f93defbb66ceb1dd3e6e9926f201bdb856fd381b494809a91",
+            "pkg-css-web/turbo_dom_css.d.ts": "773350cd52b6cc22fdb1bbfc2784de2241e512b3c11faee401c35bc10a9f2cc9",
+            "pkg-css-web/turbo_dom_css.js": "14eef6d4ab649f9e428c477b3599e3268a249b687455c79440490867a73ff4bd",
+            "pkg-web/package.json": "7d9b85675e2644cad7fdae7b6872a51ed485b6ad6e5f504ea1884e114ebb16d6",
+            "pkg-web/turbo_dom_parser.d.ts": "6bfe0d27dd462046ace5cc5a709edddbeb3750bf58fa948475acee5de6a7a15d",
+            "pkg-web/turbo_dom_parser.js": "90e91d45926c9f3e1b0537fc0e8b7dc9012f3d25ef32b1da4fba2ca03d073b81",
+            "pkg-web/turbo_dom_parser_bg.wasm": "005c16b2cca1982de8864ba030064ed99c721e92c89f040fe8c9d71704ac25e8",
+            "pkg-web/turbo_dom_parser_bg.wasm.d.ts": "5f9aea7fd64303693bb3862962a517a88babdc8d11391055c9fcbd9fd323641e",
+            "src/core.rs": "536b9c7290614b1160ee2c81719e7e65d03f7b0532bc406c73ce51104304d000",
+            "src/css_assembly_prefix.rs": "ba972f0704decb2ac8eca5a21dd25a5e0426dc451f1af07e67a919874f72601e",
+            "src/css_assembly_prefix_tests.rs": "f580fefa9c90cc89e227297c5251a0da2596b07434db3a4e60180ffac1e1b1fa",
+            "src/css_backend.rs": "e419389d42a6f35352de7b59c65e8d821d4f9b8d82b01c9397d3afdc5b3b00a6",
+            "src/css_input.rs": "aea402ac406024121021ba194c6dd18781dcdb9e71aa243eae281837e57acb48",
+            "src/css_native_assembly.rs": "ffd9f2693560e673169e45256f060b004df94f5fdeec77c540c04fb2231dba85",
+            "src/css_native_assembly_tests.rs": "8af11cc0b6ec6a59cc926aa312aae20f2e3c8990ca85f383a21eb1986ee49de5",
+            "src/css_native_projection.rs": "860e6116301591b296de8e6465cbe05c2bd3631709445e833c7e548c0b3a6e7e",
+            "src/css_native_state.rs": "e7aaa3783c5fe161fb2f9ef3eb4af9ab6ad5b965605b65b1a04151c560a688b5",
+            "src/css_native_state_cache.rs": "7708db7974215d739ba00601fbd2befe0e208e1474f4997699fa94e9b53f6173",
+            "src/css_native_state_tests.rs": "48e7551abfab46558f44806b7d5428613adf0e2b5ed8ab799800985b624145f9",
+            "src/css_preferences.rs": "48b87f9e0dd0267d3a2fc88f84f743a1e18dd46a797021fecdc5962631a57146",
+            "src/css_request_template.rs": "d4202045c515154eadf74c8e04b8a7b59cba83288740def1ce2591b4a506ed30",
+            "src/css_request_template_tests.rs": "952b608fc78bc0bd3f05fd44af515ac0612f2097b3a3a0e79fc3f806ac684002",
+            "src/css_resolve.rs": "06e890c336f672c51b85730fe701efcf2eaa13ca4f7250369835d043982a1aa3",
+            "src/css_resolve_context_tests.rs": "3558fd64aaadc99852ab85a303e9b8731c4f5325aa48387916bdb2a75a442c25",
+            "src/css_retained_matching.rs": "9b7258a33490799808a3465a20444f70cdc85605aaf36aa22dc37a9db98255da",
+            "src/css_retained_multi_tests.rs": "a97e2209633bde2f9332c1a35572b19371967e007da9c01e2c5ab98e33ee65af",
+            "src/css_runtime_policy.rs": "f71f9b891ad29a8054ea19010383b78cd00d71650bf246b2bbd86e7e93f46fc7",
+            "src/css_scene.rs": "313762cd26372c71a8b919322e84cf959518d267bffa066b6a0642e61c4c074f",
+            "src/css_serialize.rs": "e37300d6c76afd1ea3537f579a35ac4c434c865a2a16bd54aa9ebc4bc0b3ec30",
+            "src/css_used.rs": "804eb899d9decb4b396a79e4cf80a15e0a0e63c693f406e0aaa03089a0db747b",
+            "src/environment/install.mjs": "92207c8bc3ba24c0e3f80eff6218c30b8d807896ca92364b687941cd93ba90ca",
+            "src/environment/jest.cjs": "c932cbdb8b717e1acd331e25152044c60af9f0c4a4e32932fca3fd40949c63d8",
+            "src/environment/vitest.mjs": "7e01af8442b64899b403a108c9ca65893462fdc7f0b9db2b870cebfe817a8212",
+            "src/lib.rs": "727ec794543823a4eef99abaf31ce5cc9164ddb8fd127c641e939730e99dc8f9",
+            "src/runtime/buffer.mjs": "657e0937c2562790bbe20cfbe2fd1f02a2d525491b3ababa3096e05256e42306",
+            "src/runtime/cascade.mjs": "cefef4499003a919992548d2252a3703d9751d824509b103f07bd2f1798c55ff",
+            "src/runtime/collections.mjs": "c83bd56ee98ff8ff7ee71f36b524fcb91ddb972ced7cfcdb0c9d19c20bc3dcbe",
+            "src/runtime/color.mjs": "a628968b815ddce8546b6ea69fd6d2a3d4d6ef2071c71bf41dfe8958d78ee194",
+            "src/runtime/css-artifact.mjs": "323a6c69d1a94724dfd25e33950c49fa43b37aa24f4e057f4ccd05235e42f51e",
+            "src/runtime/css-backend.mjs": "0ede6bf8f1f9783d72d86fc5f1aca25384c436458faf87bd8adc6f520b01416a",
+            "src/runtime/css-computed-proxy.mjs": "39c07419abb6f8e90db95e4033ff159d8da87d7a4f9e4f73d628f628ecf4af78",
+            "src/runtime/css-construction-fields.mjs": "47c5b5dc33652b5b94da621651fb9bc1a7cc037f32f1c40e6c61e0c5c32803c4",
+            "src/runtime/css-copied-attributes.mjs": "b8c8eb2ee830eeb90df264522e70ee2d5e1466aa1b2db74ee6fc3a1da55518bf",
+            "src/runtime/css-default-capture.mjs": "49a1a10f50f51329f8d28da8d4a971bfafad4d4c19327530eebad9599138ac0b",
+            "src/runtime/css-default-profile.mjs": "f289d24d7a2a79344869988a16721898ad21683bea416a9169d591cb65322b6a",
+            "src/runtime/css-default-sources.mjs": "c44fcc07c41467443421cd139fc3789752b4e9dc3a44c9af8ac5144dbef29cd1",
+            "src/runtime/css-default.mjs": "66a648d02beb8c3e92abd6ec0428e22a240461ea8c20bd4f60ef2bb3f23958a7",
+            "src/runtime/css-facts-navigator.mjs": "dc2a5da52aa55b19e0f7ef7530989a13843b82cda8d8668960c0fe60ce0d0b57",
+            "src/runtime/css-gcs-factory.mjs": "5ab514189b12fc64ab440a7857441d767193e580ac533d7579140ddbf1546f6e",
+            "src/runtime/css-host-identity.mjs": "c5bf0f3ed58cad013db43d3154e1e81113f8f19133acb8a7357261bd41618396",
+            "src/runtime/css-invalidation.mjs": "f6dace27b08fe9c315729ca059686ff9a5a2796fe4597d9900bf6baf3b08ff2c",
+            "src/runtime/css-match-facts.mjs": "371833e0c15177f6e20fe5ce54a7a7eddfe3be8713aae03c3d16cbaa59d974f5",
+            "src/runtime/css-matching-integrity.mjs": "b72c8713364f4f94a8017afa3368fb9cb7a7d5ef28fb6c6d507fe3d6dc2024a9",
+            "src/runtime/css-native-assembly.mjs": "1560c79fa45c4ef610cb58574856e54191f032ab9011fd27a1081c7d85db9899",
+            "src/runtime/css-native-input-equality.mjs": "8a0d24c06c0f141b7557c3d5d2bf41b3c28378b3cf8c672c584f542b2d253bd2",
+            "src/runtime/css-native-loader.mjs": "52101d4a7f4367be5e3e25f5170d5befad37f06fb214ef81848e48a5a483683f",
+            "src/runtime/css-native-style-state.mjs": "a5334069a1e603f6c28a562bd852647f880b8dd3c2dacfdb74137c069ef84bad",
+            "src/runtime/css-request-protocol.mjs": "1950caad8eba4563f90f1b8219bdd7d115d776b17d548c891884ea7a115b94ca",
+            "src/runtime/css-result-protocol.mjs": "b48b1b758f0c9eb433ff3f5c5157ce1732f53c63b06888380bb54c05e7f0cb51",
+            "src/runtime/css-rust-wire.mjs": "1eaa6509beb99d98d0de1a9b85e4d2327e9bb3c3c249b654081a0233e4513feb",
+            "src/runtime/css-selector-input.mjs": "cdf428d374827ee70706a3a8bc2187bb67211f1cf858ca2e8183a5093a7edc24",
+            "src/runtime/css-shared-adapter.mjs": "84668e30f4f5877288514951ffa7116a7617db0f38fe3afe36e83d59806c96d3",
+            "src/runtime/css-shared-codec.mjs": "5b66457a4f0806cfb0dd7fb58148772609aa2f50b63fb6eff292fd18f496c484",
+            "src/runtime/css-shared-composition.mjs": "e323412294d9006b77b0499445f4d48524a23a699223ef36efbc94d231ab8ace",
+            "src/runtime/css-shared-container.mjs": "034ad6ef588a8acf8c94a9217b502b83b5f627c7989f0b1191ffd986acbb5d02",
+            "src/runtime/css-shared-programs.mjs": "ded4983016903048c1f8a2a40b88d265cdabfa92d88e01ed0414323ad7a38694",
+            "src/runtime/css-shared-routing.mjs": "a6715bab179cee401598369e80a56b830af3ba9032d0cf42f55dc68d3e734bde",
+            "src/runtime/css-shared-scene.mjs": "1603be8385c7b91704b1cf8b5b1fe1a604b8af03fb152ddaff05e39e4f3b16bf",
+            "src/runtime/css-shared-shadow-facts.mjs": "04a0e6021bc09e8667ccdd94f83862e6533189d62e20bee62d0b20ec5d7e7da6",
+            "src/runtime/css-shorthand-table.mjs": "8a9924d4373b5d37e6263d92c7649140959b58602d9befa38b6990f114b7eceb",
+            "src/runtime/css-shorthand.mjs": "11539e5c5f71f34d44e7450213af31d3be585564e0ef658a855e293928a6eb56",
+            "src/runtime/css-sources.mjs": "7d0a0c7387a16fce221e559c4b3e1331ac9e1a64d36b3aec2c34819eeb3927ce",
+            "src/runtime/css-window-environment.mjs": "64a1541301570a50927198eba48f1e5269aa54f78f3e7b4e6cae4a5108d371e6",
+            "src/runtime/cssom-state.mjs": "4190f3e6243dd49fbc27cbee8efa85e17232acbe4e864acbd46d9742b506b09b",
+            "src/runtime/cssom.mjs": "b30a1865d9ea660fb19789f33308a4fa7fc650b7c69251e0ac3d547e98bf8964",
+            "src/runtime/custom-elements.mjs": "7450f3930e2c38b85a39cc6fbbbb85e9b7de8dfafb449b2a77dd4db0c421a422",
+            "src/runtime/dom-rect.mjs": "eecc275609aeb10f9391cdb9931ecadb5ecc1d5407760ed57618efd16df01a7e",
+            "src/runtime/dom.mjs": "460094df8866d031f08d665c1398df4f3a576933a7cc6070a66369fe628a5a96",
+            "src/runtime/events.mjs": "1ab22ec7316986a5f6adf563938ce88f294dc98d193ce62b218c609ae31c2dca",
+            "src/runtime/html-serialize.mjs": "662640c4db5b88cf2565e2c97b97f67f1b9790959500cf585a20f0d5bdf9b8f9",
+            "src/runtime/index.d.ts": "128ec390730fb72f310fd13ab1d19dc9f31e0e79fb63cf26d7321c4c239e5a1f",
+            "src/runtime/index.mjs": "397551dc0b39ca937f2b7fe9e42f94786984b3d0218e7117437603dddb73aea9",
+            "src/runtime/navigation.mjs": "03f3b68ac07031e94b4e6ea7700d00e771d419e12e2e5d1eb1030359fcc90275",
+            "src/runtime/parser-origin.mjs": "8b62531fad87b9b5cf3ef0cf6465f52d304eb60568395378a68225fb45dfebda",
+            "src/runtime/parser.mjs": "450d679c8db5385958afbac459cd986d453a92391518c7d87c2e20d967b17534",
+            "src/runtime/selectors.mjs": "f63346768c60b0bdcbaaeeb915e50a792f37a5abdb1ed08a902d50ff554e47df",
+            "src/runtime/stubs.mjs": "dbc2157798fac77db8e09d750c45975d9a41d902936f061372246bf7a4fbd51b",
+            "src/runtime/svg.mjs": "a9540bf1cbad64312af0c90950c41780c99cbde4af7aa75c96d5c3b99593a93d",
+            "src/runtime/window.mjs": "de21eed5ce74d1980ff4817c09e7a262ac7571d7062910d2d17c33f60becb252",
+            "src/spike.rs": "4f908b7f36c1d2a318cae426fe1e2120f84a01ed56ea80171456311c328dc9f9",
+            "turbo-dom-parser.darwin-arm64.node": "5fb041b666596eb1994ef456e4d62b8ff1d38e6c7261c884782ccbb4baf9abee"
+          }
+        },
+        "fixture": {
+          "bucket37.test.jsx": "604c17dc727f4d574a0b192f9e97a7bf1e9404f3910f5744b2f7237da005f09c",
+          "buckets.test.jsx": "cb73207eb88a5c77bf3be92ac8f1d868ea6199dbf43d493819a6e35a3170a8cd",
+          "buckets2.test.jsx": "23b47e106e1c09a011de45fd8198ec539e8213059734a3bb086f38fee6513d5a",
+          "dom.test.jsx": "84f9891e51997bea538f41f2b1769e754944c812421a05e12ed323fd9fc8628e",
+          "forms.test.jsx": "acc38950d9bba42e45385686dce7860b1d17c8abed3d1fe378ea545ad307f2ca",
+          "inputs.test.jsx": "292d9942e32181d1208e8feaa24fa338f078500f11844f5c1d3b8519d6391126",
+          "reentrancy.test.jsx": "54729e0a07832f61684d04287926a68aca4036b4f0931e7aa5abf3be890b9a0d",
+          "setup.js": "91a3c8962a0edcb956206a501d943fe99e1c78c6d4d8b5c9a948a3362c75978c"
+        },
+        "summary": {
+          "wallMs": {
+            "matchedMedianDeltaPct": -0.9870886277469793,
+            "blockDeltasPct": [
+              -3.5805768007292516,
+              -0.8762530071630525,
+              -0.4577240948220207,
+              -0.9870886277469793,
+              -4.069647006746468,
+              0.3049689755580287,
+              -0.9910652359752636
+            ],
+            "wins": 6,
+            "leftMedian": 1582.4357085220981,
+            "rightMedian": 1551.0918335057795
+          },
+          "callbackMs": {
+            "matchedMedianDeltaPct": -1.2976937444451053,
+            "blockDeltasPct": [
+              -3.3549668855712866,
+              -3.4222755480040834,
+              -1.2976937444451053,
+              -0.9833615171864873,
+              -3.294844414819631,
+              0.42297193024241064,
+              0.6633587427431697
+            ],
+            "wins": 5,
+            "leftMedian": 271.860854,
+            "rightMedian": 265.19439349999993
+          },
+          "childCpuMs": {
+            "matchedMedianDeltaPct": -0.8243310574782448,
+            "blockDeltasPct": [
+              -3.7850842407226692,
+              -0.6783459638265099,
+              -0.8243310574782448,
+              -0.9641446372195994,
+              -3.4438028809009147,
+              0.40523151816276304,
+              -0.7872387253326618
+            ],
+            "wins": 6,
+            "leftMedian": 1856.592999999998,
+            "rightMedian": 1816.15
+          }
+        }
+      }
+    },
+    "nativeReplay": {
+      "source": ".evidence/css-perf-088/parity-program-19/native-assembly-prefix/replay-benchmark/results-architecture03/RESULT.json",
+      "sha256": "b887eb90c925cc81edd2ebcf6a485caa0230dcc1db06c1b700e2c23703037618",
+      "data": {
+        "plan": {
+          "blocks": 7,
+          "order": "ABBA",
+          "warmupTraversals": 3,
+          "identities": {
+            "worker": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "runner": "33f687fd308450842eaccd8f1d451802fbfd5c31a05a045e777d2fbc1a18d065",
+            "corpus": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "counters": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "A": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "B": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac"
+          },
+          "repeatsPerProcess": 10,
+          "artifactSHA256": {
+            "A": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "B": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac"
+          },
+          "corpus": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v11/diagnosis/NATIVE-CORPUS.json",
+          "worker": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/replay-benchmark/worker.mjs",
+          "status": "prepared, not executed",
+          "qualification": "Native replay, not packed Vitest acceptance; output equality required on every native result; fresh native owners per traversal."
+        },
+        "outputsEqual": true,
+        "metrics": {
+          "wallMs": {
+            "blockPercentDeltas": [
+              -7.076536719292736,
+              -10.412833135260913,
+              -8.965871291387572,
+              -10.76173031526022,
+              -10.466846517004825,
+              -10.796143091314914,
+              -18.743387619781192
+            ],
+            "medianPercentDelta": -10.466846517004825,
+            "wins": 7,
+            "spread": [
+              -18.743387619781192,
+              -7.076536719292736
+            ]
+          },
+          "cpuMs": {
+            "blockPercentDeltas": [
+              -6.913128751124409,
+              -10.220450670926207,
+              -8.825663959828955,
+              -10.65749138599047,
+              -10.382524159926232,
+              -10.713367670439943,
+              -17.830708890310063
+            ],
+            "medianPercentDelta": -10.382524159926232,
+            "wins": 7,
+            "spread": [
+              -17.830708890310063,
+              -6.913128751124409
+            ]
+          },
+          "resolveMiss": {
+            "blockPercentDeltas": [
+              -20.77434166274549,
+              -23.753122840028006,
+              -22.59069835327154,
+              -23.53007870905851,
+              -23.023867623203607,
+              -23.42625367550495,
+              -29.622075700377092
+            ],
+            "medianPercentDelta": -23.42625367550495,
+            "wins": 7,
+            "spread": [
+              -29.622075700377092,
+              -20.77434166274549
+            ]
+          },
+          "resolveHit": {
+            "blockPercentDeltas": [
+              5.4264882523505475,
+              -1.4014760805184712,
+              -1.993340189725512,
+              -4.537600292510568,
+              -3.748034742414985,
+              -7.110588656269101,
+              -12.019899942015533
+            ],
+            "medianPercentDelta": -3.748034742414985,
+            "wins": 6,
+            "spread": [
+              -12.019899942015533,
+              5.4264882523505475
+            ]
+          },
+          "storeAssemblyMatchingV1": {
+            "blockPercentDeltas": [
+              0.11856705973056769,
+              -2.6468969657120422,
+              -3.018134922358928,
+              -3.897519415120032,
+              -3.4049699418307267,
+              -5.01803604277219,
+              -13.654195743402575
+            ],
+            "medianPercentDelta": -3.4049699418307267,
+            "wins": 6,
+            "spread": [
+              -13.654195743402575,
+              0.11856705973056769
+            ]
+          },
+          "compile": {
+            "blockPercentDeltas": [
+              3.816261572545687,
+              -0.379221927261586,
+              2.073997991204579,
+              -0.503447792378442,
+              -0.7338461605285507,
+              -0.4845318162415957,
+              -10.084225315924877
+            ],
+            "medianPercentDelta": -0.4845318162415957,
+            "wins": 5,
+            "spread": [
+              -10.084225315924877,
+              3.816261572545687
+            ]
+          },
+          "prepare": {
+            "blockPercentDeltas": [
+              13.052481136162864,
+              -1.212134782819596,
+              10.426506993909745,
+              3.292050776072797,
+              0.47846806643530027,
+              -10.060831652082246,
+              -35.23989232327256
+            ],
+            "medianPercentDelta": 0.47846806643530027,
+            "wins": 3,
+            "spread": [
+              -35.23989232327256,
+              13.052481136162864
+            ]
+          }
+        },
+        "rows": [
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 100.407875,
+            "cpuMs": 101.654,
+            "nativeWallMs": {
+              "compile": 28.022624000000004,
+              "metadata": 21.585083,
+              "prepare": 0.2657909999999999,
+              "storeAssemblyMatchingV1": 4.339084000000001,
+              "resolveMiss": 44.017873000000044,
+              "resolveHit": 0.32791399999999854
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 1,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 93.249791,
+            "cpuMs": 94.604,
+            "nativeWallMs": {
+              "compile": 28.940246,
+              "metadata": 22.550785999999995,
+              "prepare": 0.2675829999999999,
+              "storeAssemblyMatchingV1": 4.315702,
+              "resolveMiss": 34.91292699999997,
+              "resolveHit": 0.34001199999999804
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 1,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 93.5285,
+            "cpuMs": 94.771,
+            "nativeWallMs": {
+              "compile": 29.23700000000001,
+              "metadata": 22.303497999999998,
+              "prepare": 0.3351709999999999,
+              "storeAssemblyMatchingV1": 4.368999000000001,
+              "resolveMiss": 34.97268299999994,
+              "resolveHit": 0.348986999999998
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 1,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 100.594417,
+            "cpuMs": 101.785,
+            "nativeWallMs": {
+              "compile": 28.016040000000004,
+              "metadata": 21.606042,
+              "prepare": 0.2673719999999999,
+              "storeAssemblyMatchingV1": 4.335332000000002,
+              "resolveMiss": 44.19295600000006,
+              "resolveHit": 0.32562099999999844
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 1,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.09875,
+            "cpuMs": 102.294,
+            "nativeWallMs": {
+              "compile": 28.065584000000005,
+              "metadata": 21.473170999999986,
+              "prepare": 0.26191499999999984,
+              "storeAssemblyMatchingV1": 4.3655500000000025,
+              "resolveMiss": 44.763996,
+              "resolveHit": 0.3330329999999985
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 2,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 90.842625,
+            "cpuMs": 92.131,
+            "nativeWallMs": {
+              "compile": 28.281628000000005,
+              "metadata": 22.09629,
+              "prepare": 0.26699799999999996,
+              "storeAssemblyMatchingV1": 4.1805460000000005,
+              "resolveMiss": 33.85607400000003,
+              "resolveHit": 0.3268029999999982
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 2,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 90.426667,
+            "cpuMs": 91.663,
+            "nativeWallMs": {
+              "compile": 28.033957000000008,
+              "metadata": 21.841924,
+              "prepare": 0.26242,
+              "storeAssemblyMatchingV1": 4.255997,
+              "resolveMiss": 33.881198,
+              "resolveHit": 0.32607599999999815
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 2,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.239708,
+            "cpuMs": 102.423,
+            "nativeWallMs": {
+              "compile": 28.464374999999993,
+              "metadata": 21.913914000000016,
+              "prepare": 0.2739989999999999,
+              "storeAssemblyMatchingV1": 4.300371,
+              "resolveMiss": 44.07540900000001,
+              "resolveHit": 0.32912599999999803
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 2,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.044292,
+            "cpuMs": 102.264,
+            "nativeWallMs": {
+              "compile": 28.101416,
+              "metadata": 21.514285999999984,
+              "prepare": 0.26079099999999994,
+              "storeAssemblyMatchingV1": 4.366250000000001,
+              "resolveMiss": 44.58958900000004,
+              "resolveHit": 0.3617759999999977
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 3,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 91.391417,
+            "cpuMs": 92.638,
+            "nativeWallMs": {
+              "compile": 28.430041000000003,
+              "metadata": 21.823031000000004,
+              "prepare": 0.2867049999999999,
+              "storeAssemblyMatchingV1": 4.229711000000002,
+              "resolveMiss": 34.470589999999966,
+              "resolveHit": 0.33721699999999816
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 3,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 92.039584,
+            "cpuMs": 93.292,
+            "nativeWallMs": {
+              "compile": 28.804293,
+              "metadata": 22.135202,
+              "prepare": 0.2949599999999999,
+              "storeAssemblyMatchingV1": 4.252963000000001,
+              "resolveMiss": 34.291902999999955,
+              "resolveHit": 0.34413999999999784
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 3,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 100.452667,
+            "cpuMs": 101.664,
+            "nativeWallMs": {
+              "compile": 27.969998,
+              "metadata": 21.400294000000006,
+              "prepare": 0.2659529999999999,
+              "storeAssemblyMatchingV1": 4.380410000000001,
+              "resolveMiss": 44.24016600000006,
+              "resolveHit": 0.3334389999999984
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 3,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.363292,
+            "cpuMs": 102.612,
+            "nativeWallMs": {
+              "compile": 28.30358499999999,
+              "metadata": 21.885282000000004,
+              "prepare": 0.262041,
+              "storeAssemblyMatchingV1": 4.390421,
+              "resolveMiss": 44.26720700000006,
+              "resolveHit": 0.343597999999998
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 4,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 90.270875,
+            "cpuMs": 91.484,
+            "nativeWallMs": {
+              "compile": 28.068918000000004,
+              "metadata": 21.76258699999999,
+              "prepare": 0.27687999999999996,
+              "storeAssemblyMatchingV1": 4.239840000000002,
+              "resolveMiss": 33.78958500000001,
+              "resolveHit": 0.31881999999999866
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 4,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 90.609,
+            "cpuMs": 91.837,
+            "nativeWallMs": {
+              "compile": 28.40296,
+              "metadata": 21.840334,
+              "prepare": 0.2842519999999999,
+              "storeAssemblyMatchingV1": 4.1867090000000005,
+              "resolveMiss": 33.743461,
+              "resolveHit": 0.3286689999999982
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 4,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.329875,
+            "cpuMs": 102.577,
+            "nativeWallMs": {
+              "compile": 28.454037999999994,
+              "metadata": 21.914799999999996,
+              "prepare": 0.2812069999999999,
+              "storeAssemblyMatchingV1": 4.377874,
+              "resolveMiss": 44.046008000000036,
+              "resolveHit": 0.3346679999999984
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 4,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 103.762833,
+            "cpuMs": 105.098,
+            "nativeWallMs": {
+              "compile": 28.90225,
+              "metadata": 22.501209999999997,
+              "prepare": 0.31470999999999993,
+              "storeAssemblyMatchingV1": 4.467954999999999,
+              "resolveMiss": 45.216853999999984,
+              "resolveHit": 0.3458849999999976
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 5,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 92.352917,
+            "cpuMs": 93.513,
+            "nativeWallMs": {
+              "compile": 28.599623999999988,
+              "metadata": 22.475963,
+              "prepare": 0.28674999999999984,
+              "storeAssemblyMatchingV1": 4.2388390000000005,
+              "resolveMiss": 34.54024799999997,
+              "resolveHit": 0.32423999999999875
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 5,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 91.778541,
+            "cpuMs": 93.067,
+            "nativeWallMs": {
+              "compile": 28.534747999999997,
+              "metadata": 22.203793000000008,
+              "prepare": 0.2903309999999999,
+              "storeAssemblyMatchingV1": 4.294081000000001,
+              "resolveMiss": 34.219442,
+              "resolveHit": 0.3387829999999983
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 5,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.894458,
+            "cpuMs": 103.098,
+            "nativeWallMs": {
+              "compile": 28.654500000000002,
+              "metadata": 22.18062599999999,
+              "prepare": 0.25962299999999994,
+              "storeAssemblyMatchingV1": 4.365749999999999,
+              "resolveMiss": 44.109133000000064,
+              "resolveHit": 0.3429559999999981
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 5,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 102.737,
+            "cpuMs": 103.929,
+            "nativeWallMs": {
+              "compile": 28.550624999999997,
+              "metadata": 22.115916,
+              "prepare": 0.290129,
+              "storeAssemblyMatchingV1": 4.433177,
+              "resolveMiss": 45.096891,
+              "resolveHit": 0.344054999999998
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 6,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 92.937583,
+            "cpuMs": 94.18,
+            "nativeWallMs": {
+              "compile": 28.901791000000003,
+              "metadata": 22.54504,
+              "prepare": 0.28091599999999983,
+              "storeAssemblyMatchingV1": 4.212537000000002,
+              "resolveMiss": 34.75058499999998,
+              "resolveHit": 0.3265169999999982
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 6,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 92.122917,
+            "cpuMs": 93.388,
+            "nativeWallMs": {
+              "compile": 28.425624000000003,
+              "metadata": 22.307123999999998,
+              "prepare": 0.30574999999999986,
+              "storeAssemblyMatchingV1": 4.341665,
+              "resolveMiss": 34.482364000000025,
+              "resolveHit": 0.33803799999999795
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 6,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 104.720958,
+            "cpuMs": 106.145,
+            "nativeWallMs": {
+              "compile": 29.055911999999996,
+              "metadata": 22.896534000000003,
+              "prepare": 0.36216299999999996,
+              "storeAssemblyMatchingV1": 4.572956000000001,
+              "resolveMiss": 45.31653700000003,
+              "resolveHit": 0.37137099999999773
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 6,
+            "position": 4,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 101.493,
+            "cpuMs": 102.712,
+            "nativeWallMs": {
+              "compile": 28.636082000000002,
+              "metadata": 21.808004,
+              "prepare": 0.2699149999999999,
+              "storeAssemblyMatchingV1": 4.440759,
+              "resolveMiss": 44.12854300000006,
+              "resolveHit": 0.3310359999999981
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 7,
+            "position": 1,
+            "arm": "A"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 89.987834,
+            "cpuMs": 91.16,
+            "nativeWallMs": {
+              "compile": 27.865748,
+              "metadata": 21.580036000000007,
+              "prepare": 0.30995799999999996,
+              "storeAssemblyMatchingV1": 4.258449,
+              "resolveMiss": 33.777439,
+              "resolveHit": 0.35646299999999803
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 7,
+            "position": 2,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-prefix/candidate.node",
+            "artifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 91.30525,
+            "cpuMs": 92.573,
+            "nativeWallMs": {
+              "compile": 28.379413999999997,
+              "metadata": 22.075911,
+              "prepare": 0.2885859999999999,
+              "storeAssemblyMatchingV1": 4.203875000000001,
+              "resolveMiss": 34.21399100000005,
+              "resolveHit": 0.33694599999999825
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 7,
+            "position": 3,
+            "arm": "B"
+          },
+          {
+            "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/native-assembly-v12/candidate.node",
+            "artifactSHA256": "723b4f645348dba9822a8d63b5a359df92a7342c810912c45a836b18731c7cc4",
+            "workerSHA256": "34af46fe730dcf879b97f01cf19debb9b78630d82f5a1e5fc604fb1ae8ae78e8",
+            "countersSHA256": "bb074de8383e6f02b9f2238758ebfcfd6596c83a3f3909868bb5b7e4b80012ff",
+            "warmupTraversals": 3,
+            "corpusSHA256": "a4a12605aa9baf60281edb9a755475548129e45b729b5d65b036f35cf64e25ac",
+            "outputSHA256": "bb21202e84154a069b4b6380225d3fec71e4ef331528fe8c920a824b992afcb2",
+            "repeats": 10,
+            "counts": {
+              "compile": 60,
+              "metadata": 120,
+              "prepare": 60,
+              "storeAssemblyMatchingV1": 140,
+              "resolveMiss": 680,
+              "resolveHit": 500
+            },
+            "exactOutputs": 1300,
+            "observationalRetainedBytes": 0,
+            "wallMs": 121.618792,
+            "cpuMs": 120.891,
+            "nativeWallMs": {
+              "compile": 33.917082,
+              "metadata": 25.818845999999994,
+              "prepare": 0.6543330000000002,
+              "storeAssemblyMatchingV1": 5.359745000000001,
+              "resolveMiss": 52.48048700000003,
+              "resolveHit": 0.4571069999999971
+            },
+            "qualification": "Identical replay and equality checks both arms; fresh model/matching owners each corpus traversal. Three verified untimed traversals precede reset measurement. Total CPU/wall includes all per-result equality checks, replay bookkeeping and cleanup; per-method native wall excludes those. Hit/miss labels derive from executed private counters, not instrumentation in this production artifact.",
+            "block": 7,
+            "position": 4,
+            "arm": "A"
+          }
+        ]
+      }
+    },
+    "allocations": {
+      "source": ".evidence/css-perf-088/parity-program-19/native-assembly-prefix/allocation-audit/RESULT.json",
+      "sha256": "d0e33898f16b1c038e7c17611be6d763d1fb0a8aee5b5257d84f57311073ec27",
+      "data": {
+        "runs": 2,
+        "exactOutputsPerArmPerRun": 118,
+        "perCallCountsIdenticalBetweenRuns": true,
+        "scope": "existing resolve calls only; compile/prepare/store setup, assertions/JSONdiagnostics/retainedByte reads excluded",
+        "requestedBytesDefinition": "cumulative successful alloc and alloc_zeroed sizes plus new requested size of each realloc; not peak or retained heap",
+        "matchedDelta": {
+          "allocationCallsPercent": -18.461739471277383,
+          "requestedBytesPercent": -16.26200266267658,
+          "allAllocReallocEventsPercent": -17.27978272964741
+        },
+        "totals": {
+          "baseline": {
+            "reads": 118,
+            "allocations": {
+              "allocCalls": 91641,
+              "deallocCalls": 88277,
+              "deallocatedBytes": 4112913,
+              "reallocCalls": 14230,
+              "requestedBytes": 5178177,
+              "zeroedCalls": 0
+            },
+            "work": {
+              "payloadCalls": 68,
+              "backingStylesVisited": 206,
+              "accountingMapEntries": 1144,
+              "accountingPublicKeys": 1,
+              "accountingDefaultEntries": 372,
+              "receiptByteCalls": 0,
+              "receiptBaseEntries": 0,
+              "receiptComparisons": 0,
+              "contextComparisons": 0,
+              "basePairComparisons": 0
+            },
+            "membershipElements": 0,
+            "coreComputations": 206,
+            "reusedComputations": 0
+          },
+          "assemblyNoPrefix": {
+            "reads": 118,
+            "allocations": {
+              "allocCalls": 91844,
+              "deallocCalls": 87905,
+              "deallocatedBytes": 4070587,
+              "reallocCalls": 14199,
+              "requestedBytes": 5092620,
+              "zeroedCalls": 0
+            },
+            "work": {
+              "payloadCalls": 136,
+              "backingStylesVisited": 412,
+              "accountingMapEntries": 2288,
+              "accountingPublicKeys": 2,
+              "accountingDefaultEntries": 744,
+              "receiptByteCalls": 136,
+              "receiptBaseEntries": 544,
+              "receiptComparisons": 0,
+              "contextComparisons": 0,
+              "basePairComparisons": 0
+            },
+            "membershipElements": 0,
+            "coreComputations": 206,
+            "reusedComputations": 0
+          },
+          "candidate": {
+            "reads": 118,
+            "allocations": {
+              "allocCalls": 74888,
+              "deallocCalls": 72091,
+              "deallocatedBytes": 3445818,
+              "reallocCalls": 12831,
+              "requestedBytes": 4264458,
+              "zeroedCalls": 0
+            },
+            "work": {
+              "payloadCalls": 96,
+              "backingStylesVisited": 398,
+              "accountingMapEntries": 3340,
+              "accountingPublicKeys": 2,
+              "accountingDefaultEntries": 652,
+              "receiptByteCalls": 96,
+              "receiptBaseEntries": 384,
+              "receiptComparisons": 95,
+              "contextComparisons": 348,
+              "basePairComparisons": 1392
+            },
+            "membershipElements": 534,
+            "coreComputations": 112,
+            "reusedComputations": 94
+          }
+        },
+        "groups": {
+          "baseline": {
+            "exactHit": {
+              "reads": 50,
+              "allocations": {
+                "allocCalls": 50,
+                "requestedBytes": 5118
+              }
+            },
+            "miss": {
+              "reads": 68,
+              "allocations": {
+                "allocCalls": 91591,
+                "deallocCalls": 88277,
+                "deallocatedBytes": 4112913,
+                "reallocCalls": 14230,
+                "requestedBytes": 5173059
+              }
+            },
+            "prefixReuse": {
+              "reads": 0,
+              "allocations": {}
+            }
+          },
+          "assemblyNoPrefix": {
+            "exactHit": {
+              "reads": 50,
+              "allocations": {
+                "allocCalls": 50,
+                "requestedBytes": 5118
+              }
+            },
+            "miss": {
+              "reads": 68,
+              "allocations": {
+                "allocCalls": 91794,
+                "deallocCalls": 87905,
+                "deallocatedBytes": 4070587,
+                "reallocCalls": 14199,
+                "requestedBytes": 5087502
+              }
+            },
+            "prefixReuse": {
+              "reads": 0,
+              "allocations": {}
+            }
+          },
+          "candidate": {
+            "exactHit": {
+              "reads": 50,
+              "allocations": {
+                "allocCalls": 50,
+                "requestedBytes": 5118
+              }
+            },
+            "miss": {
+              "reads": 68,
+              "allocations": {
+                "allocCalls": 74838,
+                "deallocCalls": 72091,
+                "deallocatedBytes": 3445818,
+                "reallocCalls": 12831,
+                "requestedBytes": 4259340
+              }
+            },
+            "prefixReuse": {
+              "reads": 40,
+              "allocations": {
+                "allocCalls": 3190,
+                "deallocCalls": 2950,
+                "deallocatedBytes": 246046,
+                "reallocCalls": 300,
+                "requestedBytes": 299363
+              }
+            }
+          }
+        },
+        "payloadWorkLabels": [
+          "payloadCalls",
+          "backingStylesVisited",
+          "accountingMapEntries",
+          "accountingPublicKeys",
+          "accountingDefaultEntries",
+          "receiptByteCalls",
+          "receiptBaseEntries",
+          "receiptComparisons",
+          "contextComparisons",
+          "basePairComparisons"
+        ],
+        "sourceUnchanged": true,
+        "privateSourceManifestSHA256": "fa6b631261c569d2ad1e995f2cb64538c791eab0ca436a067cdfebbcb60fda2d",
+        "sealedArtifactSHA256": "2c5e3329eaf155b96137139bf8f2b527fac0b2428c40f4b70a424cadaa70b6ac",
+        "buildQualification": "Private debug Rust test binary with System allocator wrapper. PreparedHandle receives captured &str: JS request construction and JS/N-API conversion excluded. Not an optimized-artifact allocation measurement."
+      }
+    },
+    "packedGuard": {
+      "source": ".evidence/css-perf-088/parity-program-19/guarded-prefixpacked04/STATUS.json",
+      "sha256": "2de8ceec69c9c0125658c212c4274cd56ce29439c1304e6c1eb8075d8d5b2d22",
+      "data": {
+        "startedAt": "2026-11-29T11:19:28.413965+00:00",
+        "runs": [
+          {
+            "label": "native-assembly-prefix",
+            "startedAt": "2026-11-29T11:19:28.414460+00:00",
+            "endedAt": "2026-11-29T11:20:17.128063+00:00",
+            "seconds": 48.71342637500493,
+            "exitCode": 0,
+            "conflicts": []
+          }
+        ],
+        "qualification": "Sampled process guard; not continuous isolation. System background remains recorded.",
+        "endedAt": "2026-11-29T11:20:17.129009+00:00",
+        "outcome": "complete-pending-review"
+      }
+    },
+    "integrationArtifact": {
+      "source": ".evidence/css-perf-088/parity-program-19/style-prefix-integration/ARTIFACT.json",
+      "sha256": "d83dbfbd52fc5bd654e07a34da104fad72959c105257753f2d80f6f11e421f3a",
+      "data": {
+        "sourceCommit": "af142d4e77bd7b79029e0555cd690ee2fc94e1a8",
+        "sourceUnchanged": true,
+        "sourceManifestSHA256": "4da03db19853fbc28716f61d01ad315c68ada85ca6c3e539d4abe6526180bfc5",
+        "baselineSHA256": "01f398e88a836b40064b3fc10eabb4e742a44bd245c77f3ec029d61f4031c945",
+        "candidateSHA256": "e7ec190b5815a25faf5ed5f844d9e490cef9a3f439d82a3fd8c0e6b080aa5952",
+        "artifact": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/candidate.node",
+        "installedCssAddon": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/native-css/turbo-dom-css.darwin-arm64.node",
+        "metadataSHA256": "cd6c61902dd485c31766fb14553a87f5557ac58fb28e20a72f296c30c631d425",
+        "nodeCoverage": "pending",
+        "scope": "Integrated accepted metadata + native Assembly complete-prefix reuse; no parser addon or WASM artifacts changed"
+      },
+      "note": "Full source manifest is retained in the source receipt; selected identity fields are copied here."
+    },
+    "integratedGates": {
+      "source": ".evidence/css-perf-088/parity-program-19/style-prefix-integration/FINAL-GATES.json",
+      "sha256": "572e18784d4a5127bc8820d627520dc4ffc3f1bfa1be1a002a60a72e32cd7ff6",
+      "data": {
+        "nativeTests": 162,
+        "nativeCoverage": {
+          "covered": 1970,
+          "total": 1970,
+          "percent": 100
+        },
+        "node": {
+          "tests": 1270,
+          "pass": 1270,
+          "fail": 0
+        },
+        "nodeCoverageRow": "\u2139 all files                       | 100.00 |    97.32 |  100.00 | ",
+        "nodeStages": [
+          {
+            "stage": "NODE-COVERAGE",
+            "command": [
+              "npm",
+              "run",
+              "--silent",
+              "test:cov"
+            ],
+            "exitCode": 0,
+            "seconds": 6.389706166984979
+          },
+          {
+            "stage": "JS-CC",
+            "command": [
+              "/Users/grzegorz/.npm/_npx/7c17a7f9f130f6db/node_modules/.bin/oxlint",
+              "-c",
+              ".oxlintrc.complexity.json",
+              "src"
+            ],
+            "exitCode": 0,
+            "seconds": 0.08103562495671213
+          },
+          {
+            "stage": "JS-SYNTAX-0",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-default-profile.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.059894666948821396
+          },
+          {
+            "stage": "JS-SYNTAX-1",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-default.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.06088250002358109
+          },
+          {
+            "stage": "JS-SYNTAX-2",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-native-assembly.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.06207529199309647
+          },
+          {
+            "stage": "JS-SYNTAX-3",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-native-style-state.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.06025049998424947
+          },
+          {
+            "stage": "JS-SYNTAX-4",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-request-protocol.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.06065908301388845
+          },
+          {
+            "stage": "JS-SYNTAX-5",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-rust-wire.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.061267249984666705
+          },
+          {
+            "stage": "JS-SYNTAX-6",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/css-shared-adapter.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.0602447499986738
+          },
+          {
+            "stage": "JS-SYNTAX-7",
+            "command": [
+              "node",
+              "--check",
+              "src/runtime/window.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.0610688750166446
+          },
+          {
+            "stage": "JS-SYNTAX-8",
+            "command": [
+              "node",
+              "--check",
+              "test/css-native-assembly.test.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.05982108396710828
+          },
+          {
+            "stage": "JS-SYNTAX-9",
+            "command": [
+              "node",
+              "--check",
+              "test/css-request-protocol.test.mjs"
+            ],
+            "exitCode": 0,
+            "seconds": 0.06591116701019928
+          },
+          {
+            "stage": "WHITESPACE",
+            "command": [
+              "git",
+              "diff",
+              "--check"
+            ],
+            "exitCode": 0,
+            "seconds": 0.015108791994862258
+          }
+        ],
+        "artifactSHA256": "e7ec190b5815a25faf5ed5f844d9e490cef9a3f439d82a3fd8c0e6b080aa5952",
+        "postBuildChanges": [
+          "src/runtime/css-native-assembly.mjs",
+          "test/css-native-assembly.test.mjs"
+        ],
+        "postBuildChangesKind": "Formatting only; normalized Babel ASTs identical, see FORMAT-IDENTITY.json",
+        "rustSourceUnchanged": true,
+        "finalSourceManifestSHA256": "6c1bdac304c391c9aad3f3c243b0b01791f6aa94104cf138945d82057cd620df",
+        "status": "all integrated gates green; slot returned for parent packed verification",
+        "formatScope": "Only two authorized new files via installed Biome. No repository-wide JS formatter is configured."
+      }
+    },
+    "formatIdentity": {
+      "source": ".evidence/css-perf-088/parity-program-19/style-prefix-integration/FORMAT-IDENTITY.json",
+      "sha256": "11046aad5c3f3cd1335b3c1b2d96cd8d86b6cf6306fa05776af27d8e19ada5ea",
+      "data": {
+        "formatter": "/Users/grzegorz/github-flux/turbo-surf/node_modules/@biomejs/biome/bin/biome",
+        "rows": [
+          {
+            "path": "src/runtime/css-native-assembly.mjs",
+            "beforeSHA256": "1560c79fa45c4ef610cb58574856e54191f032ab9011fd27a1081c7d85db9899",
+            "afterSHA256": "3ca6c3adf617c4b4a26c4e1623a38dca3bd25ebb2bd34fe2b690b7767045c7ce",
+            "normalizedASTEqual": true
+          },
+          {
+            "path": "test/css-native-assembly.test.mjs",
+            "beforeSHA256": "b2e189d8f6a537e746500dde33c6019c128c3869beb8cf0f4b0e26bfb3a883ef",
+            "afterSHA256": "f9cb6fc0fc5089d900becb6846cf483a2171e5ba6902c0bb42985ef5aeed0ab0",
+            "normalizedASTEqual": true
+          }
+        ]
+      }
+    },
+    "integratedPacked": {
+      "source": ".evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/RESULT.json",
+      "sha256": "4b1a8ed2c9d6379dfd141a338bd05f9f2f0c5e42f2b0359294fa139381032d65",
+      "data": {
+        "armsManifestSHA256": "946ab49f899929230fa5132375980eab157affcba1ae125a6e65588c5f8de544",
+        "runnerSHA256": "e900fa285171962e90803734c4e79bff945155ad295a152f0f270d20e21f8003",
+        "qualification": "Correctness only; not a benchmark",
+        "runs": [
+          {
+            "arm": "accepted-state",
+            "sentinel": true,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/accepted-state-sentinel.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/accepted-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1"
+            },
+            "startedAt": "2026-11-29T11:32:49.480501+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:50.332630+00:00",
+            "passed": 1,
+            "reportSHA256": "3221a95289177f70871b37f6aaaff1fc4ca9d6aeffa0f9a90e3bc1d129d871ac",
+            "protocolWitness": {
+              "request": "wire-v1",
+              "result": "native-state-v1",
+              "method": "resolveStyleStateV1",
+              "calls": 4
+            }
+          },
+          {
+            "arm": "accepted-state",
+            "sentinel": false,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/accepted-state-shared29.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/accepted-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1"
+            },
+            "startedAt": "2026-11-29T11:32:50.386203+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:51.989411+00:00",
+            "passed": 29,
+            "reportSHA256": "f3af44f23838d71c6eff7a32791cc9fba1a8b6c2f36bf21f80efc769bebe2e71"
+          },
+          {
+            "arm": "integrated-assembly-state",
+            "sentinel": true,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/integrated-assembly-state-sentinel.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/integrated-assembly-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "native-assembly-v1"
+            },
+            "startedAt": "2026-11-29T11:32:52.048239+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:52.812872+00:00",
+            "passed": 1,
+            "reportSHA256": "bdad4cd776c57a8f5608535129f7ed18e9e9e820d584a28b3b103b78c2f1a104",
+            "protocolWitness": {
+              "request": "native-assembly-v1",
+              "result": "native-state-v1",
+              "method": "resolveAssembledStyleStateV1",
+              "calls": 4
+            }
+          },
+          {
+            "arm": "integrated-assembly-state",
+            "sentinel": false,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/integrated-assembly-state-shared29.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/integrated-assembly-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "native-assembly-v1"
+            },
+            "startedAt": "2026-11-29T11:32:52.867872+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:54.438648+00:00",
+            "passed": 29,
+            "reportSHA256": "357ecbc3216926eaa370a5ed2daefd08b73b2d21af5583b4f3e16d98636e133a"
+          },
+          {
+            "arm": "integrated-state",
+            "sentinel": true,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/integrated-state-sentinel.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/integrated-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1"
+            },
+            "startedAt": "2026-11-29T11:32:54.495730+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:55.143849+00:00",
+            "passed": 1,
+            "reportSHA256": "53b2f5be28e36c1d991c90a946115dfe0afc9c74f737e348292cf05d757710a1",
+            "protocolWitness": {
+              "request": "wire-v1",
+              "result": "native-state-v1",
+              "method": "resolveStyleStateV1",
+              "calls": 4
+            }
+          },
+          {
+            "arm": "integrated-state",
+            "sentinel": false,
+            "command": [
+              "node",
+              "node_modules/vitest/vitest.mjs",
+              "run",
+              "--config",
+              "vitest.config.mjs",
+              "--maxWorkers=1",
+              "--reporter=json",
+              "--outputFile",
+              "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/packed-verification-final1/integrated-state-shared29.json"
+            ],
+            "cwd": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/release-088-experiments/.evidence/css-perf-088/parity-program-19/style-prefix-integration/final-packed/integrated-state/consumer",
+            "env": {
+              "CONSUMER_ENV": "turbo-dom",
+              "TURBO_DOM_PARSER": "native",
+              "CONSUMER_CSS_BACKEND": "rust",
+              "CONSUMER_CSS_RESULT_PROTOCOL": "native-state-v1",
+              "CONSUMER_CSS_REQUEST_PROTOCOL": "wire-v1"
+            },
+            "startedAt": "2026-11-29T11:32:55.198004+00:00",
+            "exitCode": 0,
+            "endedAt": "2026-11-29T11:32:56.792163+00:00",
+            "passed": 29,
+            "reportSHA256": "789eded66a7283b0a1e1e9db7ced5a44a8bac20af5e1853fb9b87bc900e9dddb"
+          }
+        ],
+        "complete": true
+      }
+    }
+  },
+  "integration": {
+    "nativeTests": {
+      "passed": 162,
+      "failed": 0
+    },
+    "checkedRustLines": {
+      "covered": 1970,
+      "total": 1970,
+      "includes": [
+        "core575",
+        "metadata63"
+      ]
+    },
+    "node": {
+      "passed": 1270,
+      "failed": 0,
+      "linesPercent": 100,
+      "functionsPercent": 100,
+      "branchesPercent": 97.32
+    },
+    "strict": "Clippy, fmt, Rust/JS complexity9 passed",
+    "status": "Passed: native, Node, strict gates and all three packed arms",
+    "packed": "Accepted native-state, integrated assembly/native-state and integrated ordinary native-state:29tests plus1native-methodsentinel each, all passed."
+  }
+}

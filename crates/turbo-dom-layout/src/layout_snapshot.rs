@@ -19,6 +19,8 @@ mod fixed_containing;
 mod geometry;
 mod hit_geometry;
 mod metrics;
+mod paint_metadata;
+pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
@@ -176,6 +178,7 @@ pub struct SnapshotSource {
 }
 
 pub struct LayoutSnapshot {
+    paint_metadata: Option<SnapshotPaintMetadata>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -201,6 +204,13 @@ pub struct LayoutSnapshot {
 }
 
 impl LayoutSnapshot {
+    /// Paint evidence captured from the complete styled forest before layout.
+    /// Incomplete source provenance cannot certify component isolation.
+    #[must_use]
+    pub fn paint_metadata(&self) -> Option<&SnapshotPaintMetadata> {
+        self.paint_metadata.as_ref()
+    }
+
     /// The list item whose `::marker` fragment `fragment_index` is (a sourceless marker
     /// box, its symbol shape or its text; miaskiewicz/turbo-dom#128), if it is one.
     #[must_use]
@@ -462,6 +472,34 @@ pub fn snapshot_html_styled_tree_with_text(
     checked_text_capture(snapshot, exceeded)
 }
 
+/// Capture continuous HTML layout plus immutable paint-source/effect evidence.
+/// This additive route scans the complete styled forest. Ordinary geometry-only
+/// snapshots retain no paint proof and pay no metadata capture cost.
+pub fn snapshot_html_styled_tree_with_paint(
+    styled: &[StyledNode],
+    identities: &[SourceIdentity],
+    inputs: &SnapshotInputs,
+    diags: &mut Diagnostics,
+) -> Result<LayoutSnapshot, TextSnapshotError> {
+    let mut snapshot = snapshot_html_styled_tree_with_text(styled, identities, inputs, diags)?;
+    let mut metadata = paint_metadata::capture(styled, identities, inputs.width);
+    let owners = snapshot
+        .fragments
+        .iter()
+        .map(|fragment| {
+            (
+                fragment.layout_node_id,
+                fragment
+                    .source_id
+                    .or_else(|| fragment.source_ancestors.last().copied()),
+            )
+        })
+        .collect();
+    metadata.remap(&snapshot.galley, &owners);
+    snapshot.paint_metadata = Some(metadata);
+    Ok(snapshot)
+}
+
 /// Style a live forest using the continuous HTML text geometry policy.
 pub fn snapshot_html_live_tree_with_text(
     input: &StyleInput<'_>,
@@ -681,6 +719,7 @@ fn capture_styled_with_plan(
     let text_runs = text.map_or_else(Vec::new, |text| text.collect(&galley, &fragments));
     let paint_order = geometry::paint_order(&galley);
     let mut snapshot = LayoutSnapshot {
+        paint_metadata: None,
         galley,
         fragments,
         paint_order,

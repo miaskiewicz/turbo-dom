@@ -1,0 +1,73 @@
+--- a/src/pipeline/mod.rs
++++ b/src/pipeline/mod.rs
+@@ -481,6 +481,38 @@
+     pub ctx: Context,
+ }
+ 
++impl MaskCtx<'_> {
++    fn window_row<'a>(
++        &'a self,
++        rect: &ScreenIntRect,
++        y: u32,
++        scratch: &'a mut [u8],
++    ) -> MaskCtx<'a> {
++        if let Some((bounds, mx, my)) = self.window {
++            scratch.fill(0);
++            let mask_y = my + y as i32;
++            if mask_y >= bounds.top() && mask_y < bounds.bottom() {
++                let ml = (mx + rect.x() as i32).max(bounds.left());
++                let mr = (mx + (rect.x() + rect.width()) as i32).min(bounds.right());
++                if ml < mr {
++                    let source = ((mask_y - bounds.top()) as usize * bounds.width() as usize)
++                        + (ml - bounds.left()) as usize;
++                    let dest = (ml - mx) as usize;
++                    let count = (mr - ml) as usize;
++                    scratch[dest..dest + count].copy_from_slice(&self.data[source..source + count]);
++                }
++            }
++            MaskCtx {
++                data: scratch,
++                real_width: 0,
++                window: None,
++            }
++        } else {
++            *self
++        }
++    }
++}
++
+ impl RasterPipeline {
+     pub fn run(
+         &mut self,
+@@ -529,30 +561,7 @@
+                     scratch: None,
+                 };
+                 let span = ScreenIntRect::from_xywh(rect.x(), y, rect.width(), 1).unwrap();
+-                let row_mask = if let Some((bounds, mx, my)) = mask_ctx.window {
+-                    mask_scratch.fill(0);
+-                    let mask_y = my + y as i32;
+-                    if mask_y >= bounds.top() && mask_y < bounds.bottom() {
+-                        let ml = (mx + rect.x() as i32).max(bounds.left());
+-                        let mr = (mx + (rect.x() + rect.width()) as i32).min(bounds.right());
+-                        if ml < mr {
+-                            let source = ((mask_y - bounds.top()) as usize
+-                                * bounds.width() as usize)
+-                                + (ml - bounds.left()) as usize;
+-                            let dest = (ml - mx) as usize;
+-                            let count = (mr - ml) as usize;
+-                            mask_scratch[dest..dest + count]
+-                                .copy_from_slice(&mask_ctx.data[source..source + count]);
+-                        }
+-                    }
+-                    MaskCtx {
+-                        data: mask_scratch,
+-                        real_width: 0,
+-                        window: None,
+-                    }
+-                } else {
+-                    mask_ctx
+-                };
++                let row_mask = mask_ctx.window_row(rect, y, mask_scratch);
+                 self.run(
+                     &span,
+                     AAMaskCtx {

@@ -13,7 +13,7 @@ All in `scripts/agent/`. Each supports `--help`.
 | [`build-napi.sh`](../scripts/agent/build-napi.sh) | Build the native html5ever addon with the shared cache env. Needed before any `npm test` / commit that touches `src/` or `test/`. |
 | [`test-crate.sh CRATE [TEST]`](../scripts/agent/test-crate.sh) | `cargo test -p CRATE` with the right features and `CARGO_TARGET_DIR`. |
 | [`coverage-crate.sh CRATE [VARIANT]`](../scripts/agent/coverage-crate.sh) | Tarpaulin against the ci.yml floor for that crate. |
-| [`record-chrome-control.sh PROBE [OUT]`](../scripts/agent/record-chrome-control.sh) | Biome-format, then run a `scripts/*-chrome-control.mjs` probe against the cached Chrome 156. |
+| [`record-chrome-control.sh PROBE OUT`](../scripts/agent/record-chrome-control.sh) | Verify the explicit Stable Chrome binary, format the probe, and write a new versioned control without overwriting history. |
 | [`check-versions.sh`](../scripts/agent/check-versions.sh) | The version-sync guard (every manifest + lockfile + WASM pkg). |
 | [`verify-copied.sh`](../scripts/agent/verify-copied.sh) | Run all three S1/S5 "verify copied" guards. |
 | [`release-prep.sh X.Y.Z`](../scripts/agent/release-prep.sh) | Bump every manifest, re-lock, rebuild WASM, run the guards. Does **not** tag or publish. |
@@ -31,35 +31,38 @@ env var of the same name.
 | name | default | what |
 |---|---|---|
 | `CACHE_ROOT` | `~/.cache/turbo-consolidation` | parent dir |
-| `CHROME156` | `$CACHE_ROOT/chrome156/chrome-headless-shell-mac-arm64/chrome-headless-shell` | Chrome for Testing 156 (oracle for every control) |
-| `V8_ARCHIVE` → `RUSTY_V8_ARCHIVE` | `$CACHE_ROOT/v8cache/librusty_v8_simdutf_release_aarch64-apple-darwin.a.gz` | prebuilt rusty_v8 150.4 static lib (for turbo-dom-browser-env / turbo-dom-v8) |
-| `TARGET_DIR` → `CARGO_TARGET_DIR` | `$CACHE_ROOT/target/turbo-dom` | one shared cargo target across every helper |
+| `CHROME156` | `$CACHE_ROOT/chrome156/chrome-headless-shell-mac-arm64/chrome-headless-shell` | Historical Chrome 156 controls only |
+| `CHROME_EXECUTABLE` | Explicit reviewed path | Current Chrome Stable control binary; exact version checked by the recording helper |
+| `V8_ARCHIVE` → `RUSTY_V8_ARCHIVE` | Explicit patched Chrome 158 SDK | Set its `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH`, and `RUSTY_V8_SRC_BINDING_SHA256` too; browser-env helpers check both file hashes before Cargo |
+| `TARGET_DIR` → `CARGO_TARGET_DIR` | Worktree-local `crates/turbo-dom-v8/.download/target-agent-158` | Cargo target isolated from other worktrees |
 | scratchpad target | your agent session's `/private/tmp/.../scratchpad/target` | use this only if you need an isolated target for one experiment; the default shared one caches across sessions |
 
 Run `bash scripts/agent/lib.sh --help` to verify each path exists on the host.
 
-## Chrome 156 control probes
+## Chrome Stable control probes
 
-All probes live at `scripts/*-chrome-control.mjs` and share one contract:
+Only the probes listed by path and source hash in `scripts/agent/chrome-oracle-probes.json` are approved for the recording helper. These probes honor this contract:
 
 ```sh
 node scripts/FOO-chrome-control.mjs [--chrome PATH] [--out FILE]
 ```
 
-Required chromium.launch args (locked in every probe, don't change them):
+Most approved probes use these chromium.launch args:
 
 ```
 headless: true, args: ["--use-mock-keychain", "--password-store=basic"]
 ```
 
-A new probe copies the top of an existing one (e.g. `scripts/paint-chrome-control.mjs`)
-for the chromePath / playwright-core resolution. Then record with:
+The Stable window-getter probe retains the older control's default launch flags
+for comparison and records that choice. Record each probe's actual environment.
+
+A new probe must support both explicit arguments and write only its requested output. Format and review its source, then add its path and SHA256 to the allowlist before recording with:
 
 ```bash
-scripts/agent/record-chrome-control.sh my-new-probe
+CHROME_EXECUTABLE=/path/to/reviewed/chrome scripts/agent/record-chrome-control.sh my-new-probe crates/turbo-dom/tests/fixtures/my_new_probe_chrome158.json
 ```
 
-The wrapper biome-formats the probe first, so the commit stays lint-clean.
+The wrapper requires a fresh output path, verifies the exact version and executable SHA256 in `scripts/agent/chrome-oracle-pin.json`, checks Biome formatting and rejects source hashes that differ from the reviewed allowlist. It does not modify probe source. Set `BIOME_BIN` to a reviewed formatter executable when it is not installed in this worktree; the wrapper fails on a missing formatter. Historical probes outside the allowlist may have hardcoded destinations and must not be run through the wrapper. Update the Chrome pin only after reviewing a new Stable release. See [CHROME-UPDATE-ORACLE.md](CHROME-UPDATE-ORACLE.md) for the full source, binary, runtime and parity process.
 
 ## Coverage floors (ci.yml, blocking)
 

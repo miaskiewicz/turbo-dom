@@ -36,6 +36,9 @@ macro_rules! ext {
 
 pub mod browser_env;
 pub mod css_snapshot;
+#[cfg(feature = "native-entry-profile")]
+pub mod native_entry_profile;
+pub mod timezone;
 
 pub use turbo_dom_parser::rtdom::css_values;
 

@@ -27,7 +27,221 @@ pub struct PreparedScreenshot {
     shadow_layers: crate::shadow_layers::ShadowLayers,
 }
 
+pub(crate) fn admit_region_copy(allocations: &mut crate::RegionPaintStats) -> Result<(), String> {
+    // The straight-alpha return buffer overlaps the retained premultiplied
+    // destination. Admit and report that copy before allocating it.
+    let returned =
+        usize::try_from(allocations.output_bytes).map_err(|_| "region return size overflow")?;
+    let copy_peak = allocations
+        .live_bytes
+        .checked_add(returned)
+        .ok_or("region copy size overflow")?;
+    if copy_peak > 256 * 1024 * 1024 {
+        return Err("region aggregate copy budget exceeded".into());
+    }
+    allocations.peak_bytes = allocations.peak_bytes.max(copy_peak);
+    allocations.cumulative_bytes = allocations
+        .cumulative_bytes
+        .checked_add(returned as u64)
+        .ok_or("region copy counter overflow")?;
+    allocations.returned_bytes = returned as u64;
+    Ok(())
+}
+
 impl PreparedScreenshot {
+    pub(crate) fn from_scene(
+        scene: &crate::PreparedPaintScene,
+        width: u32,
+        height: u32,
+        background: Rgba,
+        scale: f64,
+    ) -> Self {
+        Self {
+            galley: scene.snapshot.galley().clone(),
+            decoded: scene.resources.images.clone(),
+            shadow_layers: {
+                let mut layers = scene.resources.shadow_layers.clone();
+                if let Some(metadata) = scene.snapshot.paint_metadata() {
+                    layers.extend(
+                        metadata
+                            .shadow_layers()
+                            .iter()
+                            .map(|(key, value)| (*key, value.clone())),
+                    );
+                }
+                layers
+            },
+            width,
+            height,
+            background,
+            scale,
+            masks: Vec::new(),
+        }
+    }
+
+    /// Full prepared canvas dimensions in device pixels, with the same scale and
+    /// allocation-budget validation as painting. Does not paint or allocate pixels.
+    pub fn pixel_size(&self) -> Result<(u32, u32), String> {
+        crate::screenshot_pixel_size(self.width, self.height, self.scale)
+    }
+
+    /// Paint the full canvas to straight-alpha RGBA8 without encoding it.
+    /// The same source canvas size and resource policies as [`Self::png`] apply.
+    pub fn rgba(&self) -> Result<crate::DecodedScreenshot, String> {
+        let pixels = self.pixmap()?;
+        crate::region::copy_pixels(
+            &pixels,
+            crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: pixels.width(),
+                height: pixels.height(),
+            },
+        )
+    }
+
+    /// Full paint and copy with operation-local work counters. No layout occurs.
+    pub fn rgba_with_work(&self) -> Result<crate::SceneWork<crate::DecodedScreenshot>, String> {
+        let work = std::cell::Cell::new(crate::SceneWorkStats::default());
+        let context = crate::shadow_layers::PaintContext {
+            images: &self.decoded,
+            layers: &self.shadow_layers,
+        };
+        let measured = crate::scene_work::WorkPaint {
+            input: &context,
+            work: &work,
+        };
+        let pixels = paint_png::paint_scaled_pixmap_with_masks(
+            &self.galley,
+            self.width,
+            self.height,
+            self.background,
+            &measured,
+            self.scale,
+            &self.masks,
+        )?;
+        let bounds = crate::DevicePixelRect {
+            x: 0,
+            y: 0,
+            width: pixels.width(),
+            height: pixels.height(),
+        };
+        let output = crate::scene_work::copy_pixels(&pixels, bounds, &work)?;
+        Ok(crate::SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Capture a rectangle in CSS pixels relative to the snapshot's page origin.
+    /// Uses the preparation's `device_scale`, floors left/top and ceils right/bottom
+    /// in device pixels, then clips to the existing canvas. Coordinates and dimensions
+    /// are widened from `f32` to `f64`; endpoint addition and scaling use ordinary
+    /// IEEE-754 `f64` evaluation before rounding, not exact rational arithmetic.
+    /// At that precision a tiny positive extent can collapse to an empty interval;
+    /// this returns `None`, just like an empty clipped intersection. Invalid/empty
+    /// requested rectangles return an error.
+    ///
+    /// All overlapping content, background and masks are preserved. This first
+    /// implementation paints the full canvas before copying the selected pixels;
+    /// a small region never bypasses the full-source canvas budget. It performs no
+    /// scroll, viewport resize, subtree selection or PNG encode/decode round trip.
+    /// SVG region capture is not provided by this raster-only operation.
+    pub fn region(
+        &self,
+        rect: crate::ScreenshotRect,
+    ) -> Result<Option<crate::ScreenshotRegion>, String> {
+        let canvas = self.pixel_size()?;
+        let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
+            return Ok(None);
+        };
+        let pixels = self.pixmap()?;
+        let image = crate::region::copy_pixels(&pixels, bounds)?;
+        Ok(Some(crate::ScreenshotRegion { bounds, image }))
+    }
+
+    /// Paint directly into a canonical-coordinate region-sized destination.
+    ///
+    /// Uses the same prepared layout, DPR, canvas admission and copy arithmetic
+    /// as [`Self::region`]. Proven disjoint own boxes are skipped; descendants
+    /// remain scheduled. Unknown bounds conservatively replay the original paint
+    /// operation (recorded in `allocations.unknown_*`), never omit it. Resources
+    /// stay decoded in this snapshot; no layout or PNG encoding occurs here.
+    ///
+    /// Temporary sources use exact canonical sparse sampling and shadow halos.
+    /// Budget or unsupported backend operations return an explicit error without
+    /// returning partial pixels; there is no hidden full-page raster fallback.
+    pub fn paint_region(
+        &self,
+        rect: crate::ScreenshotRect,
+    ) -> Result<Option<crate::PaintedRegion>, String> {
+        let canvas = self.pixel_size()?;
+        let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
+            return Ok(None);
+        };
+        let work = std::cell::Cell::new(crate::SceneWorkStats::default());
+        let context = crate::shadow_layers::PaintContext {
+            images: &self.decoded,
+            layers: &self.shadow_layers,
+        };
+        let input = crate::scene_work::WorkPaint {
+            input: &context,
+            work: &work,
+        };
+        let (raw, mut allocations) = paint_png::window_pixels_with_stats(
+            &self.galley,
+            canvas,
+            bounds,
+            self.background,
+            &input,
+            self.scale,
+            &self.masks,
+        )?;
+        let pixmap = tiny_skia::Pixmap::from_vec(
+            raw,
+            tiny_skia::IntSize::from_wh(bounds.width, bounds.height).unwrap(),
+        )
+        .ok_or("region pixel storage invalid")?;
+        admit_region_copy(&mut allocations)?;
+        let image = crate::scene_work::copy_pixels(
+            &pixmap,
+            crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: bounds.width,
+                height: bounds.height,
+            },
+            &work,
+        )?;
+        Ok(Some(crate::PaintedRegion {
+            region: crate::ScreenshotRegion { bounds, image },
+            work: work.get(),
+            allocations,
+        }))
+    }
+
+    /// SVG region output has no defined clipping contract yet. Use [`Self::region`]
+    /// for raster pixels; the full-scene [`Self::svg`] API is unchanged.
+    pub fn svg_region(&self, _rect: crate::ScreenshotRect) -> Result<String, String> {
+        Err("SVG region capture is unsupported; use raster region capture".into())
+    }
+
+    fn pixmap(&self) -> Result<tiny_skia::Pixmap, String> {
+        let context = crate::shadow_layers::PaintContext {
+            images: &self.decoded,
+            layers: &self.shadow_layers,
+        };
+        paint_png::paint_scaled_pixmap_with_masks(
+            &self.galley,
+            self.width,
+            self.height,
+            self.background,
+            &context,
+            self.scale,
+            &self.masks,
+        )
+    }
+
     /// Snapshot all inputs, decode resources and perform one layout pass.
     #[must_use]
     pub fn new(
@@ -201,5 +415,46 @@ mod tests {
             .unwrap();
         }
         assert_eq!(crate::LAYOUT_PASSES.with(std::cell::Cell::get), before + 4);
+    }
+}
+
+#[cfg(test)]
+#[path = "prepared_window_tests.rs"]
+mod window_capture_tests;
+
+#[cfg(test)]
+mod region_copy_budget_controls {
+    #[test]
+    fn return_copy_rejects_aggregate_over_budget_before_allocating() {
+        let mut stats = crate::RegionPaintStats {
+            live_bytes: 128 * 1024 * 1024 + 1,
+            output_bytes: 128 * 1024 * 1024,
+            ..Default::default()
+        };
+        let original = stats;
+        assert!(super::admit_region_copy(&mut stats).is_err());
+        assert_eq!(stats, original);
+    }
+    #[test]
+    fn direct_region_outside_canvas_returns_none_without_paint() {
+        let scene = crate::PreparedScreenshot::new(
+            "<div></div>",
+            "",
+            crate::Viewport {
+                width: 8,
+                height: 8,
+            },
+            &crate::ImageAssets::new(),
+            &crate::ScreenshotOptions::default(),
+        );
+        assert!(scene
+            .paint_region(crate::ScreenshotRect {
+                x: 20.,
+                y: 20.,
+                width: 1.,
+                height: 1.
+            })
+            .unwrap()
+            .is_none());
     }
 }

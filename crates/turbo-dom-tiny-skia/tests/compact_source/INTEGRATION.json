@@ -1,0 +1,223 @@
+{
+  "scope": "Isolated experimental generated-fork integration, not release/#582 full acceptance",
+  "baseCommit": "561c20124c1b02b45c61d6d52bcea9a377f3b9ea",
+  "originalDerivativeTree": "be98765cf5aad50cf81d900c5b29454bc725465a5d3c2f8dfd6ff1b34388d0cc",
+  "generatedTree": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7",
+  "patches": [
+    {
+      "file": "canonical-window.patch",
+      "sha256": "5f712bb6d37c97d272687f8823f8207f9bc3e30449e8159a40a7581f17239e28"
+    },
+    {
+      "file": "window-api-debug-docs.patch",
+      "sha256": "f25ea6839e372cda6721d03b61be54fd0dcf73bb22467d0d3a2548f7fef70f26"
+    },
+    {
+      "file": "window-row-cc-refactor.patch",
+      "sha256": "60f175db4905dd73559b840c1ea26b32764dfe1da5870ee2cb8862b7876a26e2"
+    },
+    {
+      "file": "compact-source.patch",
+      "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+    }
+  ],
+  "prototypeReceipt": "/private/tmp/compact-layer-window-prototype/RECEIPT.json",
+  "prototypeReceiptSHA256": "66231e31a397bceb4dd00faf8ad657e009f7a8a46a77447429c6a7f4e6c65ba6",
+  "reviewedSourceFreeze": "tests/compact_source/SOURCE-FREEZE.json",
+  "generatedProof": {
+    "existingCanonicalControls": 10,
+    "compactSourceControls": 14,
+    "failed": 0,
+    "ignored": 0
+  },
+  "nativeTests": {
+    "library": 63,
+    "upstreamImages": 150,
+    "failed": 0,
+    "ignored": 0
+  },
+  "forkPackage": {
+    "package": {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "493057076843ffd3cf3738f69a19c20113df57bd7b7e905d2fd0f1116015286c",
+      "dependencies": [
+        "arrayref",
+        "arrayvec",
+        "bytemuck",
+        "cfg-if",
+        "log",
+        "png",
+        "tiny-skia-path"
+      ]
+    },
+    "archive_sha256": "493057076843ffd3cf3738f69a19c20113df57bd7b7e905d2fd0f1116015286c",
+    "license_sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
+    "packaged_file_count": 188,
+    "cargo_package_verified": true,
+    "version_only_extracted_package_consumer_passed": true,
+    "compact_source_controls_passed": true,
+    "no_std_package_check_passed": true,
+    "registry_published": false,
+    "limitation": "isolated directory source; not registry availability or raster acceptance"
+  },
+  "rasterPackageReceipt": "/private/tmp/compact-source-raster-package/RESULT.json",
+  "versionOnlyRasterConsumerControls": 2,
+  "generatorTests": 11,
+  "releaseToolingTests": 117,
+  "installedTamperModesRejected": [
+    "edited",
+    "missing",
+    "extra",
+    "symlink"
+  ],
+  "newAPIComplexityMax": 9,
+  "limitsUnchanged": true,
+  "noUnsafeAdded": true,
+  "logs": "/private/tmp/compact-source-integration-gates",
+  "limitations": [
+    "Nearest integer identity Pad SourceOver/DestinationOut only",
+    "No general filtered image admission",
+    "No full producer memory or paint-work bound",
+    "Inherited upstream allocation scratch excluded",
+    "No publication, push or release branch change",
+    "No benchmark or speed claim",
+    "No atomics-free embedded portability claim"
+  ],
+  "npmGate": {
+    "command": "npm run --silent test:cov",
+    "tests": 1271,
+    "passed": 1271,
+    "failed": 0,
+    "skipped": 0,
+    "lineCoveragePercent": 100,
+    "functionCoveragePercent": 100,
+    "branchCoveragePercent": 97.31,
+    "branchFloorPercent": 97.3,
+    "assetProvenance": "/private/tmp/compact-source-integration-gates/npm-asset-provenance.json",
+    "CSS": "Rebuilt normal nodejs/web tools then normal shared assembly, all exit0",
+    "earlierInvalidAttempt": "Assembly/npm invoked before web bindgen completed and failed missing payload, preserved *-early-missing-web.log; final invocation waited for successful web exit"
+  },
+  "archiveQualification": "Standalone fork and raster-chain fork differ only in Cargo.lock; every other archive member is byte-identical. Both exact archives were Cargo-verified and exercised through independent version-only consumers.",
+  "rasterPackage": {
+    "verified_archives": [
+      {
+        "name": "turbo-dom-tiny-skia",
+        "version": "0.11.4",
+        "sha256": "febaf1735425956deae2374fddc3dd6094b7faf3759bb35f71b8e9bca98540c5"
+      },
+      {
+        "name": "turbo-dom",
+        "version": "0.8.7",
+        "sha256": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7"
+      },
+      {
+        "name": "turbo-dom-layout",
+        "version": "0.8.7",
+        "sha256": "207d85ac368e4287c6df71a98c6d42aae4916f8b2b95391b309c011016bf7ff8"
+      },
+      {
+        "name": "turbo-dom-raster",
+        "version": "0.8.7",
+        "sha256": "f3c0b231df6566c5dd2f8a1cb4e96482e203a1dcdc42eeee9b54a41e680d6b12"
+      }
+    ],
+    "version_only_raster_consumer_passed": true,
+    "stock_svg_pixel_passed": true,
+    "local_registry_source": "isolated directory source, no publication",
+    "packages": [
+      {
+        "name": "turbo-dom",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7",
+        "dependencies": [
+          "cssparser",
+          "html5ever",
+          "log",
+          "markup5ever_rcdom",
+          "rustc-hash",
+          "smallvec",
+          "smol_str",
+          "unicode-bidi"
+        ]
+      },
+      {
+        "name": "turbo-dom-layout",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "207d85ac368e4287c6df71a98c6d42aae4916f8b2b95391b309c011016bf7ff8",
+        "dependencies": [
+          "core-foundation",
+          "core-text",
+          "encoding_rs",
+          "jpeg-decoder",
+          "png 0.18.1",
+          "resvg",
+          "rustybuzz",
+          "self_cell",
+          "taffy",
+          "thiserror",
+          "turbo-dom",
+          "unicode-bidi",
+          "unicode-linebreak"
+        ]
+      },
+      {
+        "name": "turbo-dom-raster",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "f3c0b231df6566c5dd2f8a1cb4e96482e203a1dcdc42eeee9b54a41e680d6b12",
+        "dependencies": [
+          "image",
+          "serde_json",
+          "ttf-parser",
+          "turbo-dom-layout",
+          "turbo-dom-tiny-skia"
+        ]
+      },
+      {
+        "name": "turbo-dom-tiny-skia",
+        "version": "0.11.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "febaf1735425956deae2374fddc3dd6094b7faf3759bb35f71b8e9bca98540c5",
+        "dependencies": [
+          "arrayref",
+          "arrayvec",
+          "bytemuck",
+          "cfg-if",
+          "log",
+          "png 0.17.16",
+          "tiny-skia-path"
+        ]
+      }
+    ],
+    "registry_published": false
+  },
+  "logSHA256": {
+    "css-assembly-early-missing-web.log": "90365d1c8103165fc9204d16a7cfe8c2098bd6c498eebd48b574b81357e9e323",
+    "css-assembly.log": "fe1fd0be03a8a1d4ff3edb72b49fe77851e8a45657f80c1a9a44c587ddf4d762",
+    "css-nodejs.log": "1c0e75c15ba0e357fda5626096b6e6cc93c7c5171ff9fff4aecd7bdea1dba8e1",
+    "css-web.log": "e1b243c1d073c11f23e0405ccbcf35516be7c8146f4868f0cb5c3e785152d77d",
+    "generator.log": "c39db4c78344d9d8a34cf49bb1141157afe35b86db99a9fe7cac2fe25d859cb5",
+    "images.log": "fb199b7030e6fde6bc5f0ed3c865b6a63777a765706921f22ba0208bb36ca35f",
+    "lib.log": "94b39e37cc23fa3d1edff7f7d09871f8864cf11496c22e87a226ec0509fe7062",
+    "new-api-cc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "new-api-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "npm-coverage-early-missing-web.log": "fbf1b1e3aee44199ec6d206bc6b5bc7712c226a4ac14426eaa483414bab7f0d7",
+    "npm-coverage.log": "e0d20a680304f58154c7777dd292ddcd9e3aff63f42d5083b44a649e83bf2cec",
+    "package.log": "6ef454c76045f90036c513450060e25a1245c9472b3fba317612fe52aa90d32d",
+    "proof.log": "3931baea9f7fb091b3af2bc834772df5757258619828f9c58f1f732abf0432f4",
+    "raster-package.log": "da3efa5b61230cb8a5fbaf740bf4ec93ab8cbaa856f09a4efa20c1db95026cbf",
+    "tooling.log": "99f22b0921f6e58198fa4d32c33f25404ab61b65a715bbec672fbc47fadd8173",
+    "versions.log": "e061f74dbd4c87a911dc2be699bec94ad0e45d2eb9ac64fcd7bdf49659bb912d"
+  },
+  "normalCommitHook": ".githooks/pre-commit, no bypass; crate-only changes do not trigger its npm conditional, so npm coverage/conformance was explicitly run first",
+  "stagedWhitespaceQualification": {
+    "diagnostics": 14,
+    "onlyPath": "patches/compact-source.patch",
+    "allLines": "Literal single-space unified-diff context lines; exact reviewed patch preserved, not stripped",
+    "codeTrailingWhitespace": false
+  }
+}

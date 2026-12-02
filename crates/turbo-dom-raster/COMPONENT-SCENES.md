@@ -1,0 +1,188 @@
+# Owned component scenes
+
+`PreparedPaintScene` retains one full-context `LayoutSnapshot`, immutable decoded
+image/canvas pixels and all captured shadow layers. Text fragments retain their
+font programs. There is no global scene cache or live DOM dependency.
+
+`PreparedScreenshot::new` keeps its existing independent HTML screenshot behavior.
+The additive `PreparedPaintScene::from_html` prepares an independent HTML document
+with source identities. It does not recover shadow content from serialized HTML.
+Nonempty `ScreenshotOptions.masks` are explicitly rejected with a typed
+`UnsupportedCaptureOption` error instead of discarding privacy/redaction overlays;
+legacy `PreparedScreenshot::new` retains its mask behavior. Output dimensions,
+background and scale remain explicit parameters of the paint methods.
+`scene.screenshot(width, height, background, scale)` prepares a whole-scene raster
+or SVG convenience view without another layout or resource decode.
+
+A native embedder can use `from_styled` with its fully styled whole-scene forest,
+complete source identities, layout inputs and owned decoded pixels. Alternatively
+it can transfer `snapshot_html_styled_tree_with_paint` plus resources to `new`.
+Ordinary geometry-only snapshot APIs retain no paint evidence and selected paint
+fails closed. No caller Boolean or `Fragment` inspection certifies effects.
+
+```rust,ignore
+let scene = PreparedPaintScene::from_html(
+    "<body style='margin:0'><div style='width:20px;height:10px;background:red'></div></body>",
+    "", viewport, &images, &options,
+)?;
+// Paths index the captured styled forest, including text nodes, not selectors.
+// Inspect scene.layout().sources() to obtain the exact path or SourceId.
+let source = scene.source_at_path(&[0, 1, 0])?;
+let selected = scene.select(&source)?;
+let page_aligned = scene.component_rgba(&selected, viewport, 1.0)?;
+let anchored = scene.component_region(&selected, viewport, anchor_rect, 1.0)?;
+```
+
+For both an open host and a host with an embedder-owned closed root, the native
+capture API is the same:
+
+```rust,ignore
+let scene = PreparedPaintScene::from_composed_styled(
+    &whole_composed_styled_forest, &complete_source_identities,
+    &[host_source_id], &layout_inputs, owned_decoded_pixels,
+)?;
+let host = scene.composed_host(host_source_id)?;
+let selected = scene.select(&host)?;
+let image = scene.component_rgba(&selected, viewport, scale)?;
+```
+
+The embedder must already own access to the closed root, capture assigned slots
+and nested scopes, resolve inherited/custom properties, and include ancestors and
+siblings that affect layout. This API grants no closed-root access and takes no
+raw ShadowRoot handle. A root is not assigned a synthetic box. Selecting the host
+includes its captured composed descendants; it does not imply a visual-bounds
+union or an invented ShadowRoot border box.
+
+Selected paint walks the original whole-scene context schedule. It suppresses
+unrelated and ancestor **own** paint while retaining ancestor transforms, clips
+and opacity groups, and records promoted/split/anonymous fragment provenance.
+Backdrop/filter/blend/mask and other known unsupported effects refuse selection.
+The transform certificate currently admits only a single fully consumed finite
+2D function; 3D, multiple-function lists, independent transforms and unsupported
+paint containment fail closed. Unclassified native presentation-context evidence
+also refuses selection. The
+capability proof is scoped to the native modeled paint effects, not browser or
+pixel parity. Native captures are responsible for the completeness of their input
+forest; a detached forest is an independent scene, not an in-page optimization.
+
+Output alignment is explicit. `component_rgba` paints onto a transparent page-sized
+canvas. `component_region` suppresses neighbors first, then clips a requested page
+rectangle and returns its device-pixel origin alongside anchored pixels. This is
+different from `PreparedScreenshot::region`, which includes all overlapping page
+paint. Shadow/overflow expansion is included where it falls within the explicit
+page canvas/anchor; no automatic visual-bounds expansion is promised. Zero-fragment
+sources yield transparent pixels; a missing source is an error.
+
+Tokens from another scene are foreign even if their numeric SourceId matches.
+An old immutable scene and its tokens remain valid after the live document changes
+or a replacement capture removes that source. This is deliberately not a live-node
+lifetime. A screenshot convenience view owns its retained resources and remains
+valid when the original scene and caller inputs are dropped.
+
+The focused gates passed 31 raster scene/alias/Chrome tests, eight public
+paint-metadata controls and 84 affected layout controls (including four independent
+containing-block controls) on Rust 1.98.0 with one Cargo job/test thread. All earlier fixture failures, capability/resource
+RED runs and native coordinate RED runs remain under
+`/private/tmp/raster-component-scene-evidence`.
+
+The fresh independent Chrome Stable 158.0.8127.88 recording compares six text-free
+cases: static and positioned flex-item inverses, a transformed static flex item,
+an ordinary static block inverse, and open/closed hosts with nested opposite-mode
+roots and slot-assigned content. The trusted test adapter retains closed roots at
+creation, traverses the actual composed tree, and captures computed style/source
+identities. Visibility-only own-paint isolation leaves geometry unchanged; it is
+not a locator crop. Sixty interior RGBA observations and 28 border boxes match
+native output. This is scoped fixture evidence, not universal pixel or live V8
+consumer parity. The collector verifies official current Stable metadata, the
+executable hash, runtime identity and source hashes before recording.
+
+The control exposed a native coordinate defect: locally laying out a static flex
+item and translating its complete subtree afterward also moved absolute
+descendants owned by an outer containing block. The separable layout correction
+uses global placement and preserves legitimate positioned/transformed item
+containing blocks. Relative-item and ordinary-block inverses remain controls.
+
+Component admission additionally consults existing captured unsupported native
+inline/SVG geometry flags, including when the requested source appears unrelated.
+It returns a typed `UnsupportedNativeGeometry` refusal without recomputation or
+assuming independence. Existing whole-scene legacy convenience behavior remains
+unchanged.
+
+Final default raster coverage executed 532 passing tests and covered 4,217/4,217
+lines (100%, unchanged floor). Final default layout coverage executed 1,310 passing
+tests and covered 20,142/20,182 lines (99.8018%, unchanged 99.8% floor), including
+134/134 lines in the new paint-metadata module. All-target strict Clippy, package
+format checks and configured Rust/JS complexity checks passed. The workspace-wide
+format check still reports a pre-existing browser-environment test formatting
+difference outside these changes. Combined AVIF/JXL feature compilation and all
+31 new scene/alias/Chrome controls also passed on Rust 1.98.0. This bounded gate
+does not run the corrupt-file corpus; full AVIF corpus acceptance remains separate
+and is not established by these results.
+
+
+### Measured operation receipts
+
+Run `cargo run -p turbo-dom-raster --example component_work` for an executable
+prepare → select → full/selected paint → crop example. Additive `*_with_work`
+methods return `SceneWork<T>` with work performed by that successful call alone.
+Preparation counts entry into the actual full-context styled snapshot/layout
+operation once; it does not count recursive layout internals. Importing a
+`LayoutSnapshot` reports zero capture work rather than attributing the caller's
+previous layout. Painting and region capture report zero new capture work.
+
+`paint_calls` counts actual primary raster invocations after canvas allocation;
+`paint_canvas_pixels` records their page-sized canvas area, excluding temporary
+layers. `scheduled_fragment_visits` counts scene-schedule dispatches before opacity
+rejection. `own_paint_visits` counts actual own-content dispatches after selection
+and clipping, including generated tile content, transparent content and markers.
+Generated tiles use resource-only inputs with the same local collector, so own
+visits may exceed scheduled visits. Neither count denotes changed pixels or
+primitive drawing calls. `copy_calls`, `copied_pixels` and `copied_bytes` record
+successful output copies. Selected region capture still paints the complete page
+canvas before copying the clipped region; an empty intersection skips both.
+No receipt is returned on error. Existing methods retain unmeasured no-op hooks,
+with no process-global counters or per-fragment instrumentation allocation.
+
+### Acceptance map
+
+The executable examples are `examples/component_work.rs` for a light-DOM scene
+and `examples/composed_component.rs` for the trusted composed capture boundary.
+The latter runs the same API for open and closed host inputs; it does not create
+or access a guest ShadowRoot. Actual slot assignment and nested open/closed root
+capture are independently exercised by the source-hashed Chrome collector and
+`tests/component_scene_chrome.rs`.
+
+| Contract | Offline control |
+| --- | --- |
+| Sibling flex sizing and own-paint suppression | `component_scene.rs`, `component_scene_chrome.rs` |
+| Inherited custom properties and sibling grid auto-track sizing | `component_scene_context.rs` |
+| Ancestor transform, clip, opacity, promoted descendants and overflow shadows | `component_scene.rs` |
+| Split-inline/table aliases and all retained shadow layers | `component_scene_aliases.rs` |
+| Foreign tokens, missing/replaced sources, zero fragments and immutable old captures | `component_scene.rs`, `component_scene_context.rs` |
+| Owned image/canvas pixels, malformed resource rejection and unsupported effects | `component_scene.rs`, `scene_work.rs` |
+| Real prepare, scheduled/own paint and output-copy counts, including empty regions | `scene_work.rs` |
+
+The counters implementation is identical to the scoped CI graft
+`05dd8460a7838d4b0d95b046be60d08e3f6f835f`. The
+[partial raster run](https://github.com/miaskiewicz/turbo-dom/actions/runs/46400462256)
+passed Linux strict Clippy/tests for default, AVIF and JXL, with unchanged 100%
+coverage floors: default 4,336/4,336, AVIF 4,476/4,476 and JXL 4,362/4,362 lines.
+This is raster-scoped evidence; unrelated workflow jobs were intentionally
+skipped. It does not establish an npm raster API, independent component layout,
+universal browser pixels, or acceptance of a later efficient-window backend.
+
+The release-based acceptance follow-up adds only tests, documentation and the
+composed example. Its 42 focused scene/alias/Chrome/context/work controls pass
+unchanged; the three additional context controls explicitly test inherited CSS
+variables, sibling-dependent grid track placement and source removal in a new
+capture while an owned older scene remains usable.
+The final release-based default suite passed 543 tests with no failures or ignores;
+all-target strict Clippy, raster formatting and the configured CC9 check passed.
+Both executable examples ran successfully. These final tests reuse the identical
+covered production implementation above; they introduce no new layout or painter
+code and do not replace the separate efficient-region acceptance.
+
+The retained six-case Chrome control remains an exact historical Stable
+158.0.8127.88 / V8 15.8.62.31 recording. No browser is launched by offline tests.
+Any new recording must independently check current official Stable metadata and
+binary identity before capture; historical fixture identities must not be relabeled.

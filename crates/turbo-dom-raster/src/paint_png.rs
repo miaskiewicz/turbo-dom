@@ -3,8 +3,9 @@
 //! are scaled into their box, others fall back to a placeholder. Content past the
 //! pixmap edge is clipped by tiny-skia, giving a viewport-clipped screenshot.
 
+use crate::raster_target::RasterTarget;
 use tiny_skia::{
-    FillRule, GradientStop, LinearGradient, Mask, Paint, Path, PathBuilder, Pixmap, PixmapPaint,
+    FillRule, GradientStop, IntRect, LinearGradient, Paint, Path, PathBuilder, Pixmap, PixmapPaint,
     Point, Rect, SpreadMode, Transform,
 };
 use turbo_dom_layout::layout::paint::PaintNode;
@@ -81,9 +82,23 @@ pub(crate) fn paint_scaled_with_masks(
     scale: f64,
     masks: &[crate::ScreenshotMask],
 ) -> Result<Vec<u8>, String> {
+    let pm = paint_scaled_pixmap_with_masks(galley, width, height, bg, images, scale, masks)?;
+    pm.encode_png().map_err(|e| format!("png encode: {e}"))
+}
+
+pub(crate) fn paint_scaled_pixmap_with_masks(
+    galley: &Fragment,
+    width: u32,
+    height: u32,
+    bg: Rgba,
+    images: &impl PaintInput,
+    scale: f64,
+    masks: &[crate::ScreenshotMask],
+) -> Result<Pixmap, String> {
     let (width, height) = crate::screenshot_pixel_size(width, height, scale)?;
     let mut pm =
         Pixmap::new(width, height).ok_or_else(|| format!("bad canvas {width}x{height}"))?;
+    images.painted_canvas(width, height);
     pm.fill(tiny_skia::Color::from_rgba8(bg.r, bg.g, bg.b, bg.a));
     SCALED.with(|memo| memo.borrow_mut().take());
     paint_fragment(
@@ -93,7 +108,7 @@ pub(crate) fn paint_scaled_with_masks(
         Transform::from_scale(scale as f32, scale as f32),
     );
     crate::masks::paint_png(&mut pm, masks, scale as f32);
-    pm.encode_png().map_err(|e| format!("png encode: {e}"))
+    Ok(pm)
 }
 
 /// The `window` (x, y, width, height) of the image scaled to `size` px, memoized for
@@ -108,6 +123,18 @@ type ScaledKey = (
 thread_local! {
     static SCALED: std::cell::RefCell<Option<(ScaledKey, Option<Rc<Pixmap>>)>> =
         const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(test)]
+pub(crate) type ImageAllocationWitness = ((u32, u32), (u32, u32, u32, u32), usize);
+#[cfg(test)]
+type ImagePlanWitness = ((u32, u32), (u32, u32, u32, u32), Transform, bool);
+#[cfg(test)]
+thread_local! {
+    pub(crate) static TEXTURE_PLAN_WITNESS: std::cell::RefCell<Vec<(Rect,Transform,Transform,bool)>> = const {std::cell::RefCell::new(Vec::new())};
+    pub(crate) static TEXTURE_ALLOCATION_WITNESS: std::cell::RefCell<Vec<(u32,u32,usize)>> = const { std::cell::RefCell::new(Vec::new()) };
+    pub(crate) static IMAGE_PLAN_WITNESS: std::cell::RefCell<Vec<ImagePlanWitness>> = const { std::cell::RefCell::new(Vec::new()) };
+    pub(crate) static IMAGE_ALLOCATION_WITNESS: std::cell::RefCell<Vec<ImageAllocationWitness>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 fn scaled(
@@ -131,6 +158,11 @@ fn scaled(
             .oriented(orientation)
             .scaled_window(size, window)
             .map(Rc::new);
+        #[cfg(test)]
+        if let Some(pixels) = &pixmap {
+            IMAGE_ALLOCATION_WITNESS
+                .with(|trace| trace.borrow_mut().push((size, window, pixels.data().len())));
+        }
         *memo = Some((key, pixmap.clone()));
         pixmap
     })
@@ -170,12 +202,17 @@ fn compose_transform(xf: Transform, f: &Fragment, t: &BoxTransform) -> Transform
     xf.pre_concat(m)
 }
 
-fn paint_fragment(pm: &mut Pixmap, f: &Fragment, images: &impl PaintInput, xf: Transform) {
+fn paint_fragment(
+    pm: &mut impl RasterTarget,
+    f: &Fragment,
+    images: &impl PaintInput,
+    xf: Transform,
+) {
     paint_scheduled(pm, &PaintNode::new(f), images, xf, 0);
 }
 
 fn paint_scheduled(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     node: &PaintNode<'_>,
     images: &impl PaintInput,
     xf: Transform,
@@ -203,7 +240,7 @@ fn paint_scheduled(
 }
 
 fn paint_ancestor_overflow(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     node: &PaintNode<'_>,
     images: &impl PaintInput,
     xf: Transform,
@@ -221,7 +258,13 @@ fn paint_ancestor_overflow(
     }
 }
 
-fn paint_node(pm: &mut Pixmap, node: &PaintNode<'_>, images: &impl PaintInput, xf: Transform) {
+fn paint_node(
+    pm: &mut impl RasterTarget,
+    node: &PaintNode<'_>,
+    images: &impl PaintInput,
+    xf: Transform,
+) {
+    images.scheduled_fragment();
     let f = node.fragment;
     // CSS `opacity` (miaskiewicz/turbo-dom#206): the box and its subtree paint into
     // one canvas-sized layer composited at that alpha (a transparency group, so
@@ -233,14 +276,15 @@ fn paint_node(pm: &mut Pixmap, node: &PaintNode<'_>, images: &impl PaintInput, x
             else {
                 return;
             };
-            let mut layer = Pixmap::new(w, h).expect("layer within the canvas");
             let local = Transform::from_translate(-x0 as f32, -y0 as f32).pre_concat(xf);
-            paint_opaque_node(&mut layer, node, images, local);
-            let paint = PixmapPaint {
-                opacity: f.opacity,
-                ..PixmapPaint::default()
-            };
-            pm.draw_pixmap(x0, y0, layer.as_ref(), &paint, Transform::identity(), None);
+            pm.paint_layer(
+                tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
+                f.opacity,
+                tiny_skia::BlendMode::SourceOver,
+                |layer| {
+                    paint_opaque_node(layer, node, images, local);
+                },
+            );
         }
         return;
     }
@@ -340,12 +384,12 @@ fn shadow_ink_bounds(
 
 /// [`paint_fragment`] for a box painted at full opacity.
 #[cfg(test)]
-fn paint_opaque(pm: &mut Pixmap, f: &Fragment, images: &impl PaintInput, xf: Transform) {
+fn paint_opaque(pm: &mut impl RasterTarget, f: &Fragment, images: &impl PaintInput, xf: Transform) {
     paint_opaque_node(pm, &PaintNode::new(f), images, xf);
 }
 
 fn paint_opaque_node(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     node: &PaintNode<'_>,
     images: &impl PaintInput,
     xf: Transform,
@@ -369,7 +413,7 @@ fn paint_opaque_node(
 /// possibly transformed, space), masked to that region and composited source-over. An
 /// empty region paints nothing.
 fn paint_clipped_node(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     node: &PaintNode<'_>,
     clip: ClipRect,
     images: &impl PaintInput,
@@ -393,11 +437,11 @@ fn paint_clipped_node(
 /// Run `paint` into a layer covering `path`'s device bounds (`path` in the space `xf`
 /// maps from), keep only what falls inside `path`, and composite the layer onto `pm`.
 /// A path whose bounds miss the canvas paints nothing.
-fn paint_masked(
-    pm: &mut Pixmap,
+fn paint_masked<T: RasterTarget>(
+    pm: &mut T,
     path: &Path,
     xf: Transform,
-    paint: impl FnOnce(&mut Pixmap, Transform),
+    paint: impl FnOnce(&mut T, Transform),
 ) {
     let span = path
         .clone()
@@ -406,19 +450,15 @@ fn paint_masked(
     let Some((x0, y0, w, h)) = span else {
         return;
     };
-    let mut layer = Pixmap::new(w, h).expect("clip layer within the canvas");
-    let mut mask = Mask::new(w, h).expect("clip mask within the canvas");
     let local = Transform::from_translate(-x0 as f32, -y0 as f32).pre_concat(xf);
-    paint(&mut layer, local);
-    mask.fill_path(path, FillRule::Winding, true, local);
-    layer.apply_mask(&mask);
-    pm.draw_pixmap(
-        x0,
-        y0,
-        layer.as_ref(),
-        &PixmapPaint::default(),
-        Transform::identity(),
-        None,
+    pm.paint_layer(
+        tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
+        1.0,
+        tiny_skia::BlendMode::SourceOver,
+        |layer| {
+            paint(layer, local);
+            layer.apply_path(path, FillRule::Winding, local, false);
+        },
     );
 }
 
@@ -436,9 +476,14 @@ fn device_span(bounds: Rect, w: u32, h: u32) -> Option<(i32, i32, u32, u32)> {
 /// Paint `f`'s children in stacking order, clipped to its `overflow` region
 /// (miaskiewicz/turbo-dom#253) when it has one: an empty region paints none of them, and
 /// children all inside a square region paint directly.
-fn paint_children(pm: &mut Pixmap, node: &PaintNode<'_>, images: &impl PaintInput, xf: Transform) {
+fn paint_children<T: RasterTarget>(
+    pm: &mut T,
+    node: &PaintNode<'_>,
+    images: &impl PaintInput,
+    xf: Transform,
+) {
     let f = node.fragment;
-    let paint = |pm: &mut Pixmap, xf: Transform| {
+    let paint = |pm: &mut T, xf: Transform| {
         // Paint children back-to-front in CSS stacking order (§9.9), not raw DOM
         // order, so `position`/`z-index` boxes (menus, modals) layer correctly.
         for child in &node.children {
@@ -485,17 +530,43 @@ pub(crate) fn within(f: &Fragment, (x, y, w, h): rrect::Rect) -> bool {
 }
 
 /// Paint a fragment's own content, then its children in stacking order.
-fn paint_subtree(pm: &mut Pixmap, f: &Fragment, images: &impl PaintInput, xf: Transform) {
+fn paint_subtree(
+    pm: &mut impl RasterTarget,
+    f: &Fragment,
+    images: &impl PaintInput,
+    xf: Transform,
+) {
     paint_subtree_node(pm, &PaintNode::new(f), images, xf);
 }
 
-fn paint_subtree_node(
-    pm: &mut Pixmap,
+fn paint_subtree_node<T: RasterTarget>(
+    pm: &mut T,
     node: &PaintNode<'_>,
     images: &impl PaintInput,
     xf: Transform,
 ) {
     let f = node.fragment;
+    if !images.paints_own(f) {
+        paint_children(pm, node, images, xf);
+        return;
+    }
+    if T::WINDOWED && pm.cull_own_box(f, xf, !images.shadows(f).is_empty()) {
+        // This is an own-content certificate. Context-owned descendants still
+        // traverse their original schedule even when the parent's fill misses.
+        paint_children(pm, node, images, xf);
+        return;
+    }
+    images.own_paint();
+    paint_own_content(pm, f, images, xf);
+    paint_children(pm, node, images, xf);
+}
+
+fn paint_own_content(
+    pm: &mut impl RasterTarget,
+    f: &Fragment,
+    images: &impl PaintInput,
+    xf: Transform,
+) {
     match &f.content {
         FragmentContent::Box {
             background,
@@ -544,13 +615,12 @@ fn paint_subtree_node(
             xf.pre_concat(glyph_frame(f, *vertical)),
         ),
         FragmentContent::Image(placement) => paint_image(pm, f, placement, images.images(), xf),
-        FragmentContent::Tiles(pattern) => paint_tiles(pm, f, pattern, images.images(), xf),
+        FragmentContent::Tiles(pattern) => paint_tiles(pm, f, pattern, &images.tile_input(), xf),
         FragmentContent::ColumnRule { style, color } => {
             paint_column_rule(pm, f, *style, *color, xf);
         }
         FragmentContent::Marker(_) => {}
     }
-    paint_children(pm, node, images, xf);
 }
 
 /// Paint a multicol `column-rule` fragment ([`FragmentContent::ColumnRule`];
@@ -559,7 +629,7 @@ fn paint_subtree_node(
 /// stamps dashes `2 * width` long on period `3 * width`, double paints two
 /// bands each `floor(width / 3)` thick at the long edges.
 fn paint_column_rule(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     style: ColumnRuleStyle,
     color: Rgba,
@@ -597,7 +667,7 @@ fn paint_column_rule(
 /// `[0, 2 * stroke_width]`, which pixel-snaps the dot column and paints pure
 /// black at the rule centre. We mirror that path for the floored case so the
 /// probe at the rule centre reads `rgb(0, 0, 0)` like Chrome.
-fn paint_dotted_rule(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) {
+fn paint_dotted_rule(pm: &mut impl RasterTarget, f: &Fragment, color: Rgba, xf: Transform) {
     // Guard `f.width <= 0.0` BEFORE flooring: a zero- or negative-width
     // fragment must paint nothing, and `max(1.0)` would otherwise coerce it
     // into the sub-pixel fallback below. (The outer `paint_column_rule`
@@ -639,7 +709,7 @@ fn paint_dotted_rule(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) 
 /// disk would spread to adjacent columns at ~20 % coverage each, so pixel
 /// snapping is load-bearing.
 fn paint_dotted_rule_stroked(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     cx: f32,
     y_top: f32,
     height: f32,
@@ -650,7 +720,7 @@ fn paint_dotted_rule_stroked(
 }
 
 fn paint_pixel_dots(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     px_left: f32,
     (y_top, height): (f32, f32),
     color: Rgba,
@@ -704,7 +774,7 @@ fn circle_path(cx: f32, cy: f32, r: f32) -> Option<Path> {
 
 /// Stamp dashes of length `2 * width` down the rule, period `3 * width` (Blink's
 /// `kDashedStroke`: a `width` gap between each dash).
-fn paint_dashed_rule(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) {
+fn paint_dashed_rule(pm: &mut impl RasterTarget, f: &Fragment, color: Rgba, xf: Transform) {
     // R1 M1: reject non-finite sizes — `period <= 0.0` is false for
     // `NaN` and `Infinity`, which would otherwise step the loop at
     // undefined coordinates (`dash_top += NaN` never terminates
@@ -756,7 +826,7 @@ fn column_rule_space(y: f32, period: f32, xf: Transform) -> (f32, Transform) {
 /// Paint two bands at the long edges, each `floor(width / 3)` thick, matching
 /// the CSS `double` border style (CSS Backgrounds 3 §4.2). Below 3 px the
 /// painter falls back to one solid band so a thin double rule still shows.
-fn paint_double_rule(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) {
+fn paint_double_rule(pm: &mut impl RasterTarget, f: &Fragment, color: Rgba, xf: Transform) {
     // Finite widths at least three give bands at least one pixel wide.
     // Rectangle admission rejects all invalid derived bounds before painting.
     if f.width < 3.0 {
@@ -776,7 +846,7 @@ fn paint_double_rule(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) 
 /// `inset` swap the two (the rule is vertical, so the two "halves" are
 /// vertical bands running the rule's full height).
 fn paint_shaded_rule(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     style: ColumnRuleStyle,
     color: Rgba,
@@ -808,11 +878,11 @@ fn paint_shaded_rule(
 /// over the part of its box the canvas shows: one [`TileCell`] (a whole-pixel super-period
 /// of the snapped tiles) drawn into a pixmap and repeated by a pattern shader, else (one
 /// tile, or a cell larger than the canvas: big tiles, few of them) tile by tile.
-fn paint_tiles(
-    pm: &mut Pixmap,
+fn paint_tiles<T: RasterTarget>(
+    pm: &mut T,
     f: &Fragment,
     pattern: &TilePattern,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     xf: Transform,
 ) {
     if !fragment_finite_positive(f) {
@@ -826,8 +896,11 @@ fn paint_tiles(
         return;
     };
     // The scratch budget is the authoritative number of pixels in the canvas.
-    let canvas = pm.pixels().len() as u64;
+    let canvas = u64::from(pm.width()) * u64::from(pm.height());
     if tiles.next().is_some() {
+        if T::WINDOWED && paint_windowed_tiles(pm, pattern, images, (region, first), xf, canvas) {
+            return;
+        }
         if repeats_tiles(pattern) {
             if let Some(texture) = tile_texture(pattern, images, cell_scale(xf), canvas) {
                 fill_texture(pm, &texture, pattern, (region, first), xf);
@@ -847,6 +920,166 @@ fn paint_tiles(
     }
 }
 
+struct WindowTextureGeometry {
+    size: (u32, u32),
+    at: Transform,
+    origin: (f32, f32),
+    extent: (f32, f32),
+    repeats: (bool, bool),
+}
+fn repeated_texture_geometry(
+    pattern: &TilePattern,
+    images: &impl PaintInput,
+    xf: Transform,
+) -> Option<WindowTextureGeometry> {
+    let (tw, th) = (pattern.tile_width, pattern.tile_height);
+    let mut size = (
+        (tw * cell_scale(xf)).ceil() as u32,
+        (th * cell_scale(xf)).ceil() as u32,
+    );
+    if let FragmentContent::Image(placement) = &*pattern.tile {
+        let image = images.images().get(&placement.name)?;
+        let (iw, ih) = placement
+            .orientation
+            .displayed_size(image.width, image.height);
+        size = (size.0.min(iw), size.1.min(ih));
+    }
+    Some(WindowTextureGeometry {
+        size,
+        at: Transform::from_scale(size.0 as f32 / tw, size.1 as f32 / th),
+        origin: (pattern.x, pattern.y),
+        extent: (tw, th),
+        repeats: (pattern.step_x > 0., pattern.step_y > 0.),
+    })
+}
+fn cell_texture_geometry(
+    cell: &TileCell,
+    xf: Transform,
+    canvas: u64,
+) -> Option<WindowTextureGeometry> {
+    let (w, h) = cell.size;
+    let pixels = |scale: f32| ((w * scale) as u64).saturating_mul((h * scale) as u64);
+    let scale = Some(cell_scale(xf))
+        .filter(|&v| pixels(v) <= canvas)
+        .or_else(|| (pixels(1.0) <= canvas).then_some(1.0))?;
+    Some(WindowTextureGeometry {
+        size: ((w * scale) as u32, (h * scale) as u32),
+        at: Transform::from_scale(scale, scale),
+        origin: cell.origin,
+        extent: cell.size,
+        repeats: cell.repeats,
+    })
+}
+fn pattern_rectangle(
+    (region, first): (rrect::Rect, rrect::Rect),
+    repeats: (bool, bool),
+) -> Option<Rect> {
+    let x = if repeats.0 { region.0 } else { first.0 };
+    let y = if repeats.1 { region.1 } else { first.1 };
+    let w = if repeats.0 { region.2 } else { first.2 };
+    let h = if repeats.1 { region.3 } else { first.3 };
+    Rect::from_xywh(x, y, w, h)
+}
+// Reconstruct the full painter's texture geometry; capture real demanded rows.
+fn paint_windowed_tiles<T: RasterTarget>(
+    pm: &mut T,
+    pattern: &TilePattern,
+    images: &impl PaintInput,
+    region: (rrect::Rect, rrect::Rect),
+    xf: Transform,
+    canvas: u64,
+) -> bool {
+    let repeat = repeats_tiles(pattern);
+    let cell = TileCell::new(pattern, region.1);
+    let geometry = if repeat {
+        repeated_texture_geometry(pattern, images, xf)
+    } else {
+        cell_texture_geometry(&cell, xf, canvas)
+    };
+    let Some(g) = geometry else {
+        return false;
+    };
+    if g.size.0 == 0 || g.size.1 == 0 || u64::from(g.size.0) * u64::from(g.size.1) > canvas {
+        return false;
+    }
+    let Some(rect) = pattern_rectangle(region, g.repeats) else {
+        return true;
+    };
+    let source_transform = Transform::from_translate(g.origin.0, g.origin.1)
+        .pre_scale(g.extent.0 / g.size.0 as f32, g.extent.1 / g.size.1 as f32);
+    let quality = if repeat || !only_translates(xf) {
+        tiny_skia::FilterQuality::Bilinear
+    } else {
+        tiny_skia::FilterQuality::Nearest
+    };
+    let spec = tiny_skia::SparseSourceSpec::Rectangle {
+        source: tiny_skia::IntSize::from_wh(g.size.0, g.size.1).unwrap(),
+        rect,
+        source_transform,
+        transform: xf,
+        quality,
+        spread: SpreadMode::Repeat,
+        anti_alias: !only_translates(xf),
+    };
+    pm.draw_captured_source(spec, |target, capture| {
+        capture_texture(target, pattern, images, &cell, &g, repeat, capture)
+    })
+}
+fn capture_texture<T: RasterTarget>(
+    target: &mut T,
+    pattern: &TilePattern,
+    images: &impl PaintInput,
+    cell: &TileCell,
+    g: &WindowTextureGeometry,
+    repeat: bool,
+    capture: IntRect,
+) -> Option<(Pixmap, T::Reservation)> {
+    if repeat {
+        if let FragmentContent::Image(placement) = &*pattern.tile {
+            return resampled_capture(
+                target,
+                images.images().get(&placement.name)?,
+                placement.orientation,
+                g.size,
+                (
+                    capture.x() as u32,
+                    capture.y() as u32,
+                    capture.width(),
+                    capture.height(),
+                ),
+                placement.tint,
+            );
+        }
+    }
+    target.capture_region(g.size, capture, |child| {
+        // Preserve instrumentation but not host shadow maps for synthetic NodeId(0).
+        let resources = images.tile_input();
+        if repeat {
+            let content = Fragment::new(
+                turbo_dom_layout::NodeId(0),
+                0.,
+                0.,
+                pattern.tile_width,
+                pattern.tile_height,
+                (*pattern.tile).clone(),
+            );
+            paint_subtree(child, &content, &resources, g.at);
+        } else {
+            for (x, y, w, h) in cell.tiles(pattern) {
+                let content = Fragment::new(
+                    turbo_dom_layout::NodeId(0),
+                    x,
+                    y,
+                    w,
+                    h,
+                    (*pattern.tile).clone(),
+                );
+                paint_subtree(child, &content, &resources, g.at);
+            }
+        }
+    })
+}
+
 /// Whether every repeated axis of `pattern` steps by exactly its tile (`repeat`,
 /// `round`, not `space`): Chrome then draws one tile image repeated every tile size,
 /// fractional or not, bilinear-filtered, so the pixels a tile edge crosses blend
@@ -863,14 +1096,14 @@ pub(crate) fn repeats_tiles(pattern: &TilePattern) -> bool {
 /// would be larger than `canvas` pixels.
 pub(crate) fn tile_texture(
     pattern: &TilePattern,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     scale: f32,
     canvas: u64,
 ) -> Option<Pixmap> {
     let (tw, th) = (pattern.tile_width, pattern.tile_height);
     let size = ((tw * scale).ceil() as u32, (th * scale).ceil() as u32);
     if let FragmentContent::Image(placement) = &*pattern.tile {
-        let image = images.get(&placement.name)?;
+        let image = images.images().get(&placement.name)?;
         let (iw, ih) = {
             let oriented = image.oriented(placement.orientation);
             (oriented.width, oriented.height)
@@ -889,6 +1122,12 @@ pub(crate) fn tile_texture(
         return None;
     }
     let mut texture = Pixmap::new(size.0, size.1)?;
+    #[cfg(test)]
+    TEXTURE_ALLOCATION_WITNESS.with(|trace| {
+        trace
+            .borrow_mut()
+            .push((size.0, size.1, texture.data().len()));
+    });
     let content = Fragment::new(
         turbo_dom_layout::NodeId(0),
         0.0,
@@ -950,7 +1189,7 @@ pub(crate) fn texture_cell(
 /// does not repeat); the region's edges are anti-aliased under a scale, rotation or
 /// skew.
 fn fill_texture(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     texture: &Pixmap,
     pattern: &TilePattern,
     (region, first): (rrect::Rect, rrect::Rect),
@@ -989,6 +1228,12 @@ fn fill_texture(
         ..Paint::default()
     };
     if let Some(rect) = Rect::from_xywh(x, y, w, h) {
+        #[cfg(test)]
+        TEXTURE_PLAN_WITNESS.with(|trace| {
+            trace
+                .borrow_mut()
+                .push((rect, to_layer, xf, paint.anti_alias));
+        });
         pm.fill_rect(rect, &paint, xf, None);
     }
 }
@@ -1031,7 +1276,7 @@ fn cell_scale(xf: Transform) -> f32 {
 fn cell_pixmap(
     pattern: &TilePattern,
     cell: &TileCell,
-    images: &DecodedAssets,
+    images: &impl PaintInput,
     (xf, canvas): (Transform, u64),
 ) -> Option<Pixmap> {
     let (w, h) = cell.size;
@@ -1061,7 +1306,7 @@ fn cell_pixmap(
 /// rotation or skew they are filtered and the region's edges anti-aliased, as Chrome
 /// draws a scaled or rotated background (0.7.0 round-3 review, finding 3).
 fn fill_pattern(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     tile: &Pixmap,
     (region, first, cell): (rrect::Rect, rrect::Rect, &TileCell),
     xf: Transform,
@@ -1103,8 +1348,8 @@ fn fill_pattern(
 /// not supply or this build cannot decode (`DecodedImage::placeholder`).
 /// A `mask-image` placement (`tint` set) is stencilled: the source's alpha selects
 /// where the tint colour paints (Wikipedia's monochrome SVG UI glyphs).
-fn paint_image(
-    pm: &mut Pixmap,
+fn paint_image<T: RasterTarget>(
+    pm: &mut T,
     f: &Fragment,
     placement: &turbo_dom_layout::ImagePlacement,
     images: &DecodedAssets,
@@ -1132,32 +1377,145 @@ fn paint_image(
     let Some(window) = visible_window(place, size, (pm.width(), pm.height())) else {
         return;
     };
-    match (
-        scaled(decoded, placement.orientation, size, window),
-        placement.tint,
-    ) {
-        (Some(src), tint) => {
-            let stencilled = tint.map(|tint| tint_pixmap(&src, tint));
-            let quality = if only_translates(xf) {
-                tiny_skia::FilterQuality::Nearest
-            } else {
-                tiny_skia::FilterQuality::Bilinear
-            };
-            let paint = PixmapPaint {
-                quality,
-                ..PixmapPaint::default()
-            };
-            let src = stencilled.as_ref().unwrap_or(&src);
-            let at = Transform::from_translate(window.0 as f32, window.1 as f32);
-            pm.draw_pixmap(0, 0, src.as_ref(), &paint, place.pre_concat(at), None);
-        }
-        // A missing mask paints nothing (no placeholder box for a glyph), nor does an
-        // image whose pixels did not decode; a missing real image shows the neutral
-        // placeholder.
-        (None, Some(_)) => {}
-        (None, None) if !decoded.placeholder => {}
-        (None, None) => fill_rect(pm, f.x, f.y, f.width, f.height, IMAGE_PLACEHOLDER, xf),
+    #[cfg(test)]
+    IMAGE_PLAN_WITNESS.with(|trace| {
+        trace.borrow_mut().push((
+            size,
+            window,
+            place.pre_concat(Transform::from_translate(window.0 as f32, window.1 as f32)),
+            only_translates(xf),
+        ));
+    });
+    if T::WINDOWED {
+        paint_windowed_image(pm, f, placement, decoded, (size, window), place, xf);
+        return;
     }
+    if let Some(src) = scaled(decoded, placement.orientation, size, window) {
+        let stencilled = placement.tint.map(|tint| tint_pixmap(&src, tint));
+        let quality = if only_translates(xf) {
+            tiny_skia::FilterQuality::Nearest
+        } else {
+            tiny_skia::FilterQuality::Bilinear
+        };
+        let paint = PixmapPaint {
+            quality,
+            ..PixmapPaint::default()
+        };
+        let src = stencilled.as_ref().unwrap_or(&src);
+        let at = Transform::from_translate(window.0 as f32, window.1 as f32);
+        pm.draw_image(0, 0, src.as_ref(), paint, place.pre_concat(at), None);
+    } else if placement.tint.is_none() && decoded.placeholder {
+        // Missing masks and undecodable images paint nothing; only a missing
+        // real image uses the neutral placeholder.
+        fill_rect(pm, f.x, f.y, f.width, f.height, IMAGE_PLACEHOLDER, xf);
+    }
+}
+
+fn paint_windowed_image<T: RasterTarget>(
+    pm: &mut T,
+    f: &Fragment,
+    placement: &turbo_dom_layout::ImagePlacement,
+    decoded: &crate::image_paint::DecodedImage,
+    (size, window): ((u32, u32), (u32, u32, u32, u32)),
+    place: Transform,
+    xf: Transform,
+) {
+    let quality = if only_translates(xf) {
+        tiny_skia::FilterQuality::Nearest
+    } else {
+        tiny_skia::FilterQuality::Bilinear
+    };
+    let source_transform =
+        place.pre_concat(Transform::from_translate(window.0 as f32, window.1 as f32));
+    let Ok(spec) = tiny_skia::ImageWindowSpec::new(
+        tiny_skia::IntSize::from_wh(window.2, window.3).unwrap(),
+        (0, 0),
+        source_transform,
+        quality,
+    ) else {
+        pm.refuse("canonical image source geometry is unsupported");
+        return;
+    };
+    let handled = pm.draw_captured_source(
+        tiny_skia::SparseSourceSpec::Image(spec),
+        |target, capture| {
+            let capture = (
+                window.0 + capture.x() as u32,
+                window.1 + capture.y() as u32,
+                capture.width(),
+                capture.height(),
+            );
+            resampled_capture(
+                target,
+                decoded,
+                placement.orientation,
+                size,
+                capture,
+                placement.tint,
+            )
+        },
+    );
+    if !handled && placement.tint.is_none() && decoded.placeholder {
+        fill_rect(pm, f.x, f.y, f.width, f.height, IMAGE_PLACEHOLDER, xf);
+    }
+}
+
+fn resampled_capture<T: RasterTarget>(
+    target: &mut T,
+    image: &crate::image_paint::DecodedImage,
+    orientation: turbo_dom_layout::image::Orientation,
+    size: (u32, u32),
+    window: (u32, u32, u32, u32),
+    tint: Option<Rgba>,
+) -> Option<(Pixmap, T::Reservation)> {
+    if image.width == 0 || image.height == 0 {
+        return None;
+    }
+    let source = orientation.displayed_size(image.width, image.height);
+    let Some(payload) = crate::image_paint::scaled_window_payload(source, size, window) else {
+        target.refuse("image resample payload overflows its admitted source geometry");
+        return None;
+    };
+    let storage = target.reserve_scratch(
+        payload.pixels,
+        crate::raster_target::AllocationStage::ImageSource,
+    )?;
+    let _scratch = target.reserve_scratch(
+        payload.scratch,
+        crate::raster_target::AllocationStage::ImageScratch,
+    )?;
+    let Some(mut pixels) = image.scaled_window_oriented(size, window, orientation) else {
+        target.refuse("admitted image resampling failed");
+        return None;
+    };
+    target.record_extra_requested(
+        payload.cumulative_scratch - payload.scratch,
+        crate::raster_target::AllocationStage::ImageScratch,
+    );
+    if let Some(tint) = tint {
+        for pixel in pixels.pixels_mut() {
+            *pixel = tinted_pixel(*pixel, tint);
+        }
+    }
+    #[cfg(test)]
+    IMAGE_ALLOCATION_WITNESS
+        .with(|trace| trace.borrow_mut().push((size, window, pixels.data().len())));
+    Some((pixels, storage))
+}
+
+fn tinted_pixel(
+    source: tiny_skia::PremultipliedColorU8,
+    tint: Rgba,
+) -> tiny_skia::PremultipliedColorU8 {
+    let scale = |channel: u8, alpha: u8| ((u32::from(channel) * u32::from(alpha)) / 255) as u8;
+    let alpha = scale(source.alpha(), tint.a);
+    tiny_skia::PremultipliedColorU8::from_rgba(
+        scale(tint.r, alpha),
+        scale(tint.g, alpha),
+        scale(tint.b, alpha),
+        alpha,
+    )
+    .expect("premultiplied")
 }
 
 /// Stencil `tint` through a mask pixmap: each output pixel is `tint` with its alpha
@@ -1165,16 +1523,8 @@ fn paint_image(
 /// nothing paints; where opaque the full tint shows.
 fn tint_pixmap(src: &Pixmap, tint: Rgba) -> Pixmap {
     let mut out = Pixmap::new(src.width(), src.height()).expect("mask pixmap");
-    let scale = |c: u8, a: u8| ((u32::from(c) * u32::from(a)) / 255) as u8;
-    for (o, s) in out.pixels_mut().iter_mut().zip(src.pixels()) {
-        let a = scale(s.alpha(), tint.a);
-        *o = tiny_skia::PremultipliedColorU8::from_rgba(
-            scale(tint.r, a),
-            scale(tint.g, a),
-            scale(tint.b, a),
-            a,
-        )
-        .expect("premultiplied");
+    for (out, source) in out.pixels_mut().iter_mut().zip(src.pixels()) {
+        *out = tinted_pixel(*source, tint);
     }
     out
 }
@@ -1188,7 +1538,7 @@ fn solid(c: Rgba) -> Paint<'static> {
 
 /// Axis-aligned CSS backgrounds snap their paint edges to device pixels. Keep
 /// layout fractional; transformed shapes retain their antialiased coverage.
-fn fill_background(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) {
+fn fill_background(pm: &mut impl RasterTarget, f: &Fragment, color: Rgba, xf: Transform) {
     let (x, y, width, height) = if xf.is_identity() {
         let x = f.x.round();
         let y = f.y.round();
@@ -1204,13 +1554,13 @@ fn fill_background(pm: &mut Pixmap, f: &Fragment, color: Rgba, xf: Transform) {
     fill_rect(pm, x, y, width, height, color, xf);
 }
 
-fn fill_rect(pm: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, c: Rgba, xf: Transform) {
+fn fill_rect(pm: &mut impl RasterTarget, x: f32, y: f32, w: f32, h: f32, c: Rgba, xf: Transform) {
     fill_admitted_rect(pm, x, y, w, h, c, xf);
 }
 
 /// Paint a finite nonempty rectangle and report whether it was admitted.
 fn fill_admitted_rect(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     x: f32,
     y: f32,
     w: f32,
@@ -1243,7 +1593,7 @@ fn fill_admitted_rect(
 }
 
 /// Paint one border ring; differently coloured square sides share pixel coverage.
-fn paint_border(pm: &mut Pixmap, f: &Fragment, b: &BorderEdges, xf: Transform) {
+fn paint_border(pm: &mut impl RasterTarget, f: &Fragment, b: &BorderEdges, xf: Transform) {
     if !fragment_finite_positive(f) {
         return;
     }
@@ -1274,7 +1624,13 @@ pub(crate) fn rrect_path(rect: rrect::Rect, radii: &BorderRadii) -> Option<Path>
 }
 
 /// Fill a rectangle with elliptical corner radii.
-fn fill_rrect(pm: &mut Pixmap, rect: rrect::Rect, radii: &BorderRadii, c: Rgba, xf: Transform) {
+fn fill_rrect(
+    pm: &mut impl RasterTarget,
+    rect: rrect::Rect,
+    radii: &BorderRadii,
+    c: Rgba,
+    xf: Transform,
+) {
     if rect.2 <= 0.0 || rect.3 <= 0.0 || c.a == 0 {
         return;
     }
@@ -1287,7 +1643,7 @@ fn fill_rrect(pm: &mut Pixmap, rect: rrect::Rect, radii: &BorderRadii, c: Rgba, 
 #[cfg(test)]
 #[allow(clippy::too_many_arguments)] // geometry + colour + the inherited transform
 fn fill_round_rect(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     x: f32,
     y: f32,
     w: f32,
@@ -1302,7 +1658,7 @@ fn fill_round_rect(
 /// Multiple outer shadows share the border-box knockout, including a transparent
 /// box. The bounded group never erases pixels already painted behind this element.
 fn paint_outer_layers(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     radii: &BorderRadii,
     input: &impl PaintInput,
@@ -1328,23 +1684,16 @@ fn paint_outer_layers(
         return;
     };
     let local = Transform::from_translate(-x as f32, -y as f32).pre_concat(xf);
-    let mut layer = Pixmap::new(w, h).expect("shadow layer within canvas");
-    // An alpha-0 shadow would composite nothing; skipping it only saves the work. `!= 0`
-    // (not `> 0` on the unsigned alpha) leaves no equivalent `>=` mutant (turbo-dom#487).
-    for sh in shadows.iter().rev().filter(|s| !s.inset && s.color.a != 0) {
-        paint_box_shadow(&mut layer, f, radii, sh, local);
-    }
-    let mut mask = Mask::new(w, h).expect("shadow mask within canvas");
-    mask.fill_path(&hole, FillRule::Winding, true, local);
-    mask.invert();
-    layer.apply_mask(&mask);
-    pm.draw_pixmap(
-        x,
-        y,
-        layer.as_ref(),
-        &PixmapPaint::default(),
-        Transform::identity(),
-        None,
+    pm.paint_layer(
+        tiny_skia::IntRect::from_xywh(x, y, w, h).unwrap(),
+        1.0,
+        tiny_skia::BlendMode::SourceOver,
+        |layer| {
+            for sh in shadows.iter().rev().filter(|s| !s.inset && s.color.a != 0) {
+                paint_box_shadow(layer, f, radii, sh, local);
+            }
+            layer.apply_path(&hole, FillRule::Winding, local, true);
+        },
     );
 }
 
@@ -1354,7 +1703,7 @@ fn paint_outer_layers(
 /// under the box. A `blur` of 0 fills the silhouette directly. This is what makes
 /// an overlay card/modal read as raised chrome rather than a flat rectangle.
 fn paint_box_shadow(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     border_radius: &BorderRadii,
     sh: &BoxShadow,
@@ -1390,7 +1739,7 @@ fn paint_box_shadow(
 }
 
 fn paint_inset_layers(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     border: &BorderEdges,
     radii: &BorderRadii,
@@ -1407,7 +1756,7 @@ fn paint_inset_layers(
 /// shrunk by `spread` (its radius shrunk with it) and blurred by `blur`. Like Chrome it
 /// paints over the background and under the border, never outside the padding box.
 fn paint_inset_shadow(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     border: &BorderEdges,
     border_radius: &BorderRadii,
@@ -1431,44 +1780,43 @@ fn paint_inset_shadow(
         return;
     };
     let xf = Transform::from_translate(-x0 as f32, -y0 as f32).pre_concat(xf);
-    let mut layer = Pixmap::new(w, h).expect("a layer within the canvas");
-    fill_rrect(&mut layer, (px, py, pw, ph), &pr, sh.color, xf);
-    let spread = sh.spread as f32;
-    let hole = Silhouette {
-        x: px + sh.offset_x as f32 + spread,
-        y: py + sh.offset_y as f32 + spread,
-        width: pw - 2.0 * spread,
-        height: ph - 2.0 * spread,
-        radii: pr.inset(spread, spread, spread, spread),
-        color: Rgba { a: 255, ..sh.color },
-    };
-    if hole.width >= 0.5 && hole.height >= 0.5 {
-        let mut cut = Pixmap::new(w, h).expect("a layer within the canvas");
-        let blur = shadow_blur(sh);
-        if blur == 0.0 {
-            fill_rrect(
-                &mut cut,
-                (hole.x, hole.y, hole.width, hole.height),
-                &hole.radii,
-                hole.color,
-                xf,
-            );
-        } else {
-            blurred_shadow(&mut cut, &hole, blur, xf, SHADOW_TILE, MAX_SHADOW_SCRATCH);
-        }
-        let out = PixmapPaint {
-            blend_mode: tiny_skia::BlendMode::DestinationOut,
-            ..PixmapPaint::default()
-        };
-        layer.draw_pixmap(0, 0, cut.as_ref(), &out, Transform::identity(), None);
-    }
-    pm.draw_pixmap(
-        x0,
-        y0,
-        layer.as_ref(),
-        &PixmapPaint::default(),
-        Transform::identity(),
-        None,
+    pm.paint_layer(
+        tiny_skia::IntRect::from_xywh(x0, y0, w, h).unwrap(),
+        1.0,
+        tiny_skia::BlendMode::SourceOver,
+        |layer| {
+            fill_rrect(layer, (px, py, pw, ph), &pr, sh.color, xf);
+            let spread = sh.spread as f32;
+            let hole = Silhouette {
+                x: px + sh.offset_x as f32 + spread,
+                y: py + sh.offset_y as f32 + spread,
+                width: pw - 2.0 * spread,
+                height: ph - 2.0 * spread,
+                radii: pr.inset(spread, spread, spread, spread),
+                color: Rgba { a: 255, ..sh.color },
+            };
+            if hole.width >= 0.5 && hole.height >= 0.5 {
+                layer.paint_layer(
+                    tiny_skia::IntRect::from_xywh(0, 0, w, h).unwrap(),
+                    1.0,
+                    tiny_skia::BlendMode::DestinationOut,
+                    |cut| {
+                        let blur = shadow_blur(sh);
+                        if blur == 0.0 {
+                            fill_rrect(
+                                cut,
+                                (hole.x, hole.y, hole.width, hole.height),
+                                &hole.radii,
+                                hole.color,
+                                xf,
+                            );
+                        } else {
+                            blurred_shadow(cut, &hole, blur, xf, SHADOW_TILE, MAX_SHADOW_SCRATCH);
+                        }
+                    },
+                );
+            }
+        },
     );
 }
 
@@ -1510,8 +1858,8 @@ struct Silhouette {
 /// edges, so under a rotation or skew the visible part is blurred in one scratch while it
 /// is at most `max_scratch` px a side (beyond that it is tiled, the seams' pixels sampled
 /// and covered per tile).
-fn blurred_shadow(
-    pm: &mut Pixmap,
+fn blurred_shadow<T: RasterTarget>(
+    pm: &mut T,
     s: &Silhouette,
     blur: f32,
     xf: Transform,
@@ -1566,6 +1914,18 @@ fn blurred_shadow(
             // The tile plus the blur's reach on every side, within the padded silhouette.
             let (gx0, gy0) = ((tx - reach).max(0), (ty - reach).max(0));
             let (gx1, gy1) = ((cx1 + reach).min(tw), (cy1 + reach).min(th));
+            if T::WINDOWED {
+                paint_windowed_shadow(
+                    pm,
+                    s,
+                    r,
+                    xf,
+                    (ox, oy, margin, reach),
+                    (tx, ty, cx1, cy1),
+                    (gx0, gy0, gx1, gy1),
+                );
+                continue;
+            }
             // At most `tile + 2 * reach` (< 3000) px a side: within tiny-skia's limits.
             let mut scratch =
                 Pixmap::new((gx1 - gx0) as u32, (gy1 - gy0) as u32).expect("bounded shadow tile");
@@ -1619,7 +1979,7 @@ fn blurred_shadow(
 /// the centre, its half-length the CSS `|w·sinθ| + |h·cosθ|` projection so the 0%
 /// and 100% stops land at the box's extreme corners along the line.
 fn paint_gradient(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     border_radius: &BorderRadii,
     g: &CssGradient,
@@ -1682,6 +2042,93 @@ fn box_blur(pm: &mut Pixmap, radius: usize) {
     }
 }
 
+fn paint_windowed_shadow<T: RasterTarget>(
+    pm: &mut T,
+    s: &Silhouette,
+    r: usize,
+    xf: Transform,
+    (ox, oy, margin, reach): (i32, i32, i32, i32),
+    (tx, ty, cx1, cy1): (i32, i32, i32, i32),
+    (gx0, gy0, gx1, gy1): (i32, i32, i32, i32),
+) {
+    let size = ((gx1 - gx0) as u32, (gy1 - gy0) as u32);
+    let core = Rect::from_xywh(
+        (tx - gx0) as f32,
+        (ty - gy0) as f32,
+        (cx1 - tx) as f32,
+        (cy1 - ty) as f32,
+    )
+    .unwrap();
+    let place = xf.pre_concat(Transform::from_translate(
+        (ox + gx0) as f32,
+        (oy + gy0) as f32,
+    ));
+    let spec = tiny_skia::SparseSourceSpec::Rectangle {
+        source: tiny_skia::IntSize::from_wh(size.0, size.1).unwrap(),
+        rect: core,
+        source_transform: Transform::identity(),
+        transform: place,
+        quality: tiny_skia::FilterQuality::Nearest,
+        spread: SpreadMode::Pad,
+        anti_alias: false,
+    };
+    pm.draw_captured_source(spec, |target, capture| {
+        // Three H/V box passes have Chebyshev dependency radius 3*r. Clamp
+        // only at the ORIGINAL scratch edges; the additional +1 is conservative.
+        let left = (capture.left() - reach).max(0);
+        let top = (capture.top() - reach).max(0);
+        let right = (capture.right() + reach).min(size.0 as i32);
+        let bottom = (capture.bottom() + reach).min(size.1 as i32);
+        let expanded = IntRect::from_ltrb(left, top, right, bottom).unwrap();
+        let (mut scratch, _storage) = target.capture_region(size, expanded, |child| {
+            fill_rrect(
+                child,
+                (
+                    (margin - gx0) as f32,
+                    (margin - gy0) as f32,
+                    s.width,
+                    s.height,
+                ),
+                &s.radii,
+                s.color,
+                Transform::identity(),
+            );
+        })?;
+        let bytes = (scratch.width().max(scratch.height()) as usize).checked_mul(4)?;
+        let _blur =
+            target.reserve_scratch(bytes, crate::raster_target::AllocationStage::ImageScratch)?;
+        box_blur(&mut scratch, r);
+        target.record_extra_requested(
+            (scratch.width() as usize + scratch.height() as usize) * 4 * 3 - bytes,
+            crate::raster_target::AllocationStage::ImageScratch,
+        );
+        let bytes = capture.width() as usize * 4;
+        let (mut pixels, output) = shadow_capture_row(target, capture.width())?;
+        let from = ((capture.top() - top) as usize * scratch.width() as usize
+            + (capture.left() - left) as usize)
+            * 4;
+        pixels
+            .data_mut()
+            .copy_from_slice(&scratch.data()[from..from + bytes]);
+        Some((pixels, output))
+    });
+}
+
+fn shadow_capture_row<T: RasterTarget>(
+    target: &mut T,
+    width: u32,
+) -> Option<(Pixmap, T::Reservation)> {
+    let output = target.reserve_scratch(
+        width as usize * 4,
+        crate::raster_target::AllocationStage::ImageSource,
+    )?;
+    let Some(pixels) = Pixmap::new(width, 1) else {
+        target.refuse("shadow capture allocation failed");
+        return None;
+    };
+    Some((pixels, output))
+}
+
 /// One horizontal box-blur pass with a running window sum (clamp-extended edges).
 fn box_blur_horizontal(data: &mut [u8], w: usize, h: usize, r: usize) {
     let win = (2 * r + 1) as u32;
@@ -1727,7 +2174,7 @@ fn box_blur_vertical(data: &mut [u8], w: usize, h: usize, r: usize) {
 /// painted side has one colour, else each side's part of the ring in its colour, the sides
 /// meeting on each corner's diagonal ([`rrect::side_region`]).
 fn paint_round_border(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     f: &Fragment,
     b: &BorderEdges,
     radii: &BorderRadii,
@@ -1793,7 +2240,7 @@ pub(crate) fn upright_turn(upright: bool, (x, y): (f32, f32)) -> Transform {
 }
 
 fn paint_text(
-    pm: &mut Pixmap,
+    pm: &mut impl RasterTarget,
     (f, upright): (&Fragment, bool),
     glyphs: &[PositionedGlyph],
     face: &FontFace,
@@ -5894,3 +6341,146 @@ mod exact_tests {
         assert_eq!(actual.data(), expected.data());
     }
 }
+
+pub(crate) fn window_pixels_with_stats(
+    galley: &Fragment,
+    canvas: (u32, u32),
+    bounds: crate::DevicePixelRect,
+    bg: Rgba,
+    images: &impl PaintInput,
+    scale: f64,
+    masks: &[crate::ScreenshotMask],
+) -> Result<(Vec<u8>, crate::raster_target::WindowAllocations), String> {
+    let capture = tiny_skia::IntRect::from_xywh(
+        bounds.x as i32,
+        bounds.y as i32,
+        bounds.width,
+        bounds.height,
+    )
+    .unwrap();
+    let mut target =
+        crate::raster_target::WindowTarget::new(canvas.0, canvas.1, capture, 256 * 1024 * 1024)?;
+    images.painted_canvas(canvas.0, canvas.1);
+    let color = tiny_skia::Color::from_rgba8(bg.r, bg.g, bg.b, bg.a)
+        .premultiply()
+        .to_color_u8();
+    for pixel in target.data_mut().as_chunks_mut::<4>().0 {
+        pixel.copy_from_slice(&[color.red(), color.green(), color.blue(), color.alpha()]);
+    }
+    SCALED.with(|memo| memo.borrow_mut().take());
+    paint_fragment(
+        &mut target,
+        galley,
+        images,
+        Transform::from_scale(scale as f32, scale as f32),
+    );
+    crate::masks::paint_png(&mut target, masks, scale as f32);
+    let stats = target.allocations();
+    Ok((target.finish()?, stats))
+}
+#[cfg(test)]
+pub(crate) fn window_pixels_for_test(
+    galley: &Fragment,
+    canvas: (u32, u32),
+    bounds: crate::DevicePixelRect,
+    bg: Rgba,
+    images: &impl PaintInput,
+    scale: f64,
+    masks: &[crate::ScreenshotMask],
+) -> Result<Vec<u8>, String> {
+    window_pixels_with_stats(galley, canvas, bounds, bg, images, scale, masks)
+        .map(|result| result.0)
+}
+
+#[cfg(test)]
+pub(crate) use window_pixels_with_stats as window_pixels_with_stats_for_test;
+
+#[cfg(test)]
+mod region_shadow_halo_tests {
+    use super::*;
+    use crate::raster_target::WindowTarget;
+    fn extract(p: &Pixmap, area: IntRect) -> Vec<u8> {
+        let mut bytes = Vec::new();
+        for y in area.top()..area.bottom() {
+            let from = (y as usize * p.width() as usize + area.left() as usize) * 4;
+            bytes.extend_from_slice(&p.data()[from..from + area.width() as usize * 4]);
+        }
+        bytes
+    }
+    #[test]
+    fn sparse_shadow_keeps_original_whole_tiled_clamp_and_halo() {
+        for (x, y) in [(18.5, 15.25), (-10.5, -9.25)] {
+            let s = Silhouette {
+                x,
+                y,
+                width: 51.25,
+                height: 43.75,
+                radii: BorderRadii::uniform(17.),
+                color: Rgba {
+                    r: 93,
+                    g: 71,
+                    b: 209,
+                    a: 197,
+                },
+            };
+            for transform in [
+                Transform::identity(),
+                Transform::from_rotate_at(17., 40., 40.),
+            ] {
+                for (tile, max) in [(7, 1), (2048, 8192)] {
+                    let mut reference = Pixmap::new(120, 100).unwrap();
+                    blurred_shadow(&mut reference, &s, 9., transform, tile, max);
+                    for area in [
+                        IntRect::from_xywh(10, 11, 17, 19).unwrap(),
+                        IntRect::from_xywh(39, 40, 12, 8).unwrap(),
+                    ] {
+                        let mut target =
+                            WindowTarget::new(120, 100, area, 4 * 1024 * 1024).unwrap();
+                        blurred_shadow(&mut target, &s, 9., transform, tile, max);
+                        assert_eq!(
+                            target.finish().unwrap(),
+                            extract(&reference, area),
+                            "{x}/{y}/{transform:?}/{tile}/{area:?}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+    #[test]
+    fn insufficient_shadow_halo_changes_real_pixels() {
+        let s = Silhouette {
+            x: 18.,
+            y: 15.,
+            width: 51.,
+            height: 43.,
+            radii: BorderRadii::uniform(17.),
+            color: Rgba {
+                r: 93,
+                g: 71,
+                b: 209,
+                a: 197,
+            },
+        };
+        let area = IntRect::from_xywh(18, 15, 10, 10).unwrap();
+        let mut full = Pixmap::new(120, 100).unwrap();
+        blurred_shadow(&mut full, &s, 9., Transform::identity(), 2048, 8192);
+        let mut target = WindowTarget::new(120, 100, area, 4 * 1024 * 1024).unwrap();
+        // Original single scratch is 69x61 at (9,6). An apron of zero wrongly
+        // clamp-extends each demanded row before three vertical blur passes.
+        paint_windowed_shadow(
+            &mut target,
+            &s,
+            5,
+            Transform::identity(),
+            (9, 6, 9, 0),
+            (0, 0, 69, 61),
+            (0, 0, 69, 61),
+        );
+        assert_ne!(target.finish().unwrap(), extract(&full, area));
+    }
+}
+
+#[cfg(test)]
+#[path = "paint_region_coverage_tests.rs"]
+mod region_coverage_tests;

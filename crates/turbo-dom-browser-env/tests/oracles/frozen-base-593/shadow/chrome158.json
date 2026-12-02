@@ -1,0 +1,115 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "eedab6d05c73bb3e996f11c084990ed6f494a22a373e6b97a914095b84d98030",
+  "collectorSha256": "bad39b7176b9487ae25ddc325c06e1bd2d481433dcd82f17684df5a6d39cbb07",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    {
+      "label": "shadow base insertion",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow base href write",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow base same href write",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow base target write",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow base class stays irrelevant",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow base removal",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow host removal",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow host insertion",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "detached shadow href stays irrelevant",
+      "base": "https://example.com/shop/assets/",
+      "anchor": "https://example.com/shop/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow innerHTML replacement",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow moveBefore self",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    },
+    {
+      "label": "shadow host moveBefore self",
+      "base": "https://example.com/new/assets/",
+      "anchor": "https://example.com/new/assets/edit",
+      "lightBases": [
+        "https://example.com/new/assets/"
+      ]
+    }
+  ]
+}

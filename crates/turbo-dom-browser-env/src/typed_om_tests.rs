@@ -62,7 +62,7 @@ fn pin(
 }
 
 // Runs the SAME probe scripts/typed-om-chrome-control.mjs captured in Chrome 156 and compares
-// every section; the three pinned rows are environment or engine deltas asserted exactly.
+// every section; the remaining pinned rows are environment or engine deltas asserted exactly.
 #[test]
 fn typed_om_matches_chrome156_control() {
     let probe = include_str!("typed_om_probe.js");
@@ -93,21 +93,6 @@ fn typed_om_matches_chrome156_control() {
         |ours, chrome| {
             assert_eq!(chrome[1]["s"], "10px");
             assert_eq!(ours[1]["s"], "42px");
-        },
-    );
-    // KNOWN_GAP: the standalone harness document has an about:blank base URL (it ignores the
-    // <base> element), so computed url() stays relative; Chrome resolves it against <base>.
-    pin(
-        &mut actual,
-        &expected,
-        "computedStyled",
-        "background-image",
-        |ours, chrome| {
-            assert_eq!(
-                chrome[1][0]["s"],
-                "url(\"https://typed-om.test/assets/a.png\")"
-            );
-            assert_eq!(ours[1][0]["s"], "url(\"a.png\")");
         },
     );
     let mismatches: Vec<String> = expected

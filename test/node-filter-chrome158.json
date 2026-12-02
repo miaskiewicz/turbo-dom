@@ -1,0 +1,134 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.61.0",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "node-filter-probe.js",
+  "probeSha256": "2974e757b32ed1d8034fd4a609005bbf56a95e7e8d9bd2c3db4240ed6abb98dd",
+  "collector": "node-filter-chrome-control.mjs",
+  "collectorSha256": "e0cf0e7d6eebb87b091c2e4b8a9e085aed109d72226619430f48d657c093526e",
+  "capturedAtUtc": "2026-12-01T13:23:30.579Z",
+  "result": {
+    "type": "function",
+    "name": "NodeFilter",
+    "length": 0,
+    "hasPrototype": false,
+    "functionPrototype": true,
+    "constants": {
+      "FILTER_ACCEPT": {
+        "value": 1,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "FILTER_REJECT": {
+        "value": 2,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "FILTER_SKIP": {
+        "value": 3,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_ALL": {
+        "value": 4294967295,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_ELEMENT": {
+        "value": 1,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_ATTRIBUTE": {
+        "value": 2,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_TEXT": {
+        "value": 4,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_CDATA_SECTION": {
+        "value": 8,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_ENTITY_REFERENCE": {
+        "value": 16,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_ENTITY": {
+        "value": 32,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_PROCESSING_INSTRUCTION": {
+        "value": 64,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_COMMENT": {
+        "value": 128,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_DOCUMENT": {
+        "value": 256,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_DOCUMENT_TYPE": {
+        "value": 512,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_DOCUMENT_FRAGMENT": {
+        "value": 1024,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      },
+      "SHOW_NOTATION": {
+        "value": 2048,
+        "writable": false,
+        "enumerable": true,
+        "configurable": false
+      }
+    },
+    "call": [
+      "TypeError",
+      "Illegal constructor"
+    ],
+    "construct": [
+      "TypeError",
+      "N is not a constructor"
+    ],
+    "hasAcceptNode": false
+  }
+}

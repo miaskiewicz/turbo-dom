@@ -1,0 +1,77 @@
+{
+  "base": "9a2da9ac68c51446264779deb7937cc20e231d9c",
+  "persona": "browser standards and hostile npm author",
+  "findings": [
+    "label.control selected nonlabelable and hidden explicit targets, hidden implicit controls, mishandled empty for, and searched owner document rather than same root",
+    "hidden input.labels incorrectly returned undefined, and explicit labels were not scoped to the same shadow tree",
+    "labels list ordering was explicit-before-implicit rather than tree order; detached element/fragment roots incorrectly provided explicit associations and labels lists while disconnected ShadowRoot associations remain valid"
+  ],
+  "chrome": "158.0.8127.88",
+  "officialStableMetadata": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json fetched 2026-12-01",
+  "causalRedLogs": [
+    "/private/tmp/label-association-red.log",
+    "/private/tmp/label-lifecycle-red.log",
+    "/private/tmp/label-topology-red.log"
+  ],
+  "greenLogs": [
+    "/private/tmp/label-final-focused.log",
+    "/private/tmp/label-topology-green.log",
+    "/private/tmp/npm-review2-final-full.log"
+  ],
+  "fullNpm": {
+    "passed": 1355,
+    "failed": 0,
+    "lineCoverage": 100,
+    "functionCoverage": 100,
+    "branchCoverage": 97.41
+  },
+  "scope": "npm runtime only; five fresh append-only Chrome controls total 33 rows, hostile name/type/query/attribute/root getter inverses and parsed lazy SoA/clone/adopt inverses; existing full label/URL/base/visibility/NodeFilter controls. No native compiler or performance claim.",
+  "complexity": "oxlint 1.87.0 configured JS cc <= 9 passed",
+  "limitations": "This is focused standards and hostile-input review plus the full existing npm suite, not a proof of universal browser parity. Captured traversal retains the existing runtime backing-storage contracts; arbitrary replacement of internal storage fields is outside the tested scope.",
+  "followup": {
+    "base": "6bde9457db88145975585b138e97874dfc41b034",
+    "findings": [
+      "RegExp.prototype.test, String.prototype.toLowerCase and Array iterator page replacements intercepted label construction/association",
+      "input.labels repeated a full first-ID search for each explicit label",
+      "explicit empty for matched an empty element ID contrary to a fresh Chrome control"
+    ],
+    "fix": "Private null-prototype label-name table; captured lowercase/raw attribute reads; iterative indexed DFS with null-prototype frames; one root pass builds tree-ordered associations. Each pending implicit label receives its first labelable descendant once; explicit first-ID resolution is performed once per input.labels read.",
+    "causalRed": "/private/tmp/label-recheck-exact-baseline-red.log",
+    "emptyIdRed": "/private/tmp/label-empty-id-red.log",
+    "green": "/private/tmp/label-recheck-final-focused.log",
+    "cost": {
+      "labels": 80,
+      "nodes": 86,
+      "baselineChildReads": 13772,
+      "candidateChildReads": 172,
+      "candidateAttributeReads": 168,
+      "proof": "Every node is entered/left once; each label is recorded once and consumed from the pending list at most once. Child and attribute reads are O(N+L), independent of the number of matching labels."
+    },
+    "deepTree": "6000 publicly appended connected descendants passed; baseline also passed at that depth, so no reproduced stack-overflow claim. Candidate traversal no longer recurses.",
+    "controls": "Original five controls/33 observations unchanged. Two additional append-only Chrome controls cover three empty-ID cases and hostile RegExp/String/Array replacements. Intrinsic control executes in the runtime host realm; standalone per-intrinsic regressions independently reproduced each baseline callout.",
+    "fullNpm": {
+      "passed": 1363,
+      "failed": 0,
+      "lineCoverage": 100,
+      "functionCoverage": 100,
+      "branchCoverage": 97.41
+    },
+    "complexity": "Configured oxlint1.87.0 cc<=9 passed; no native source/build or performance acceptance."
+  },
+  "descriptorFollowup": {
+    "base": "99c9fc5f9284a86dfe7a729c9c26202fd189859c",
+    "finding": "Inherited Object.prototype.get/set getters were invoked while converting the new ordinary-prototype property descriptor during input.labels. Both throw in baseline and neither is called by Chrome158.",
+    "fix": "Use a null-prototype descriptor for defining each returned label-list entry.",
+    "oracle": "test/fixtures/label-association-round2/descriptor-chrome158.json",
+    "causalRed": "/private/tmp/label-descriptor-red.log",
+    "green": "/private/tmp/label-descriptor-green.log",
+    "fullNpmLog": "/private/tmp/npm-review2-descriptor-full.log",
+    "fullNpm": {
+      "passed": 1364,
+      "failed": 0,
+      "lineCoverage": 100,
+      "functionCoverage": 100,
+      "branchCoverage": 97.42
+    }
+  }
+}

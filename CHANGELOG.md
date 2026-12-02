@@ -5,6 +5,250 @@ environment for vitest/jest. Format based on [Keep a Changelog](https://keepacha
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
+<a id="unreleased--v088"></a>
+<a id="v088"></a>
+
+## [0.8.8] - 2026-12-02
+
+See the [release summary and outstanding gates](docs/RELEASE-v0.8.8.md).
+
+- Skip the native element missing-property diagnostic interceptor when logging is
+  off. Ordinary lookup keeps missing, own, inherited, Symbol and expando behavior;
+  diagnostic logging and select's indexed interceptor remain. The matched native
+  UI experiment improved all three balanced blocks; scope and shipping checks are
+  in the [receipt](tools/parity/evidence/core-interceptor-2026-12-02.md).
+
+Compatibility: the measured Rust API matrix has no removed or changed existing
+items versus v0.8.7; additions are recorded in
+[the public API report](tools/release/public-api-0.8.8.txt). This is not a V8 ABI
+compatibility claim: direct V8 consumers must migrate the coherent fork/SDK graph
+from 150 to 158 and adapt upstream callbacks, including Promise-returning
+synthetic-module evaluation. The separately versioned tiny-skia derivative has
+a distinct Rust type identity from stock tiny-skia. The npm CSS loader requires
+an exact 0.8.8 artifact version; older binaries are rejected rather than reused.
+
+- Add a retained-page repaint API (#585): opaque owner/revision tokens, complete
+  immutable paint comparison, bounded replacement tiles, exact no-op reuse,
+  transactional cancellation/refusal and typed full fallbacks. Preparation still
+  performs full style/layout; broader effects use full native repaint.
+- Invalidate legacy JavaScript computed-style caches on dirty form-state changes
+  using existing private CSS checkpoints; unchanged reads retain cache hits. This
+  corrects fresh calls and does not make retained declarations live or add `:focus`
+  support to the legacy resolver.
+- Stop native CSS assembly after retaining the first necessarily budget-failing
+  target, preserving downstream error ordering and owner/token checks. Rejected
+  deep requests avoid materializing unreachable later contexts and paths;
+  existing limits and valid-request behavior remain unchanged.
+
+- Resolve npm anchor/area URL properties, image `src` and form `action` against
+  the document/base URL, retaining authored attributes and preserving setter
+  conversion ordering (#590). Preserve frozen relative-base lifecycle across
+  history updates in npm and the native browser environment (#593), including
+  connected base mutations, shadow structural changes, adoption and reset.
+  Empty base URLs retain their dynamic fallback behavior; authored attributes
+  remain unchanged.
+- Expose the standard `NodeFilter` constants through the npm runtime, window and
+  shared Jest/Vitest installer, with Chrome-matched interface descriptors (#591).
+- Activate a label's control when clicking its noninteractive descendants, with
+  nearest activation-target selection, cancellation, disabled-control and
+  focus-reentry guards (#592). Correct control association for hidden and
+  non-labelable targets, explicit empty `for` values and shadow-root boundaries.
+
+- Validate native CSS assembly ancestry once per immutable node instead of
+  repeatedly walking every ancestor chain; preserve first-error ordering,
+  owner/token checks and resource limits. A 1,024-node chain requires 1,024
+  parent reads instead of 524,800; this is not a measured suite speedup.
+- Keep label association in tree order with captured operations and one-pass
+  traversal, avoiding repeated whole-root searches and inherited descriptor
+  getters.
+- Preserve native document-stream readiness when inherited event-option getters
+  are hostile, and clear private document handler slots on `document.open()` so
+  handler reassignment registers a fresh listener.
+- Resolve inherited percentage font sizes consistently in raster metadata and
+  shadow layers. Move decoded resources into owned scenes without an extra RGBA
+  copy, and avoid repeated root-list searches during CSS shadow capture.
+  Deterministic work/allocation controls establish these mechanisms; they do not
+  claim an end-to-end speed improvement.
+
+- Record a cross-release packed Vitest comparison: the frozen Rust CSS candidate
+  was 13.38% slower and used 17.51% more child CPU than published v0.8.6 JS CSS
+  (median across seven ABBA blocks; all 28 runs passed the same 29 tests).
+  Runtime/parser artifacts and release code also differ; this is not isolated CSS
+  attribution. JavaScript remains the default. See the
+  [complete result](docs/benchmarks/css-v086-js-v088-rust-2026-11-30.json).
+
+- Reuse exact encodings of 32 common CSS wire field names while preserving all
+  fresh descriptor, value, cycle and error checks; unfamiliar names retain the
+  generic encoder. Seven packed Vitest ABBA blocks measured 0.37% lower wall time
+  (six wins), with whole-suite CPU effectively flat. JavaScript remains the default;
+  this does not establish backend parity. See the
+  [measurement receipt](docs/benchmarks/css-key-encoding-2026-11-30.json).
+
+- Restart stateful selector preparation when document ownership, tree, live state
+  or private volatile state changes during an attempt. Discard partial projections,
+  preserve selector conversion/error ordering and retain the bounded retry budget.
+  Audit guest reentry at selector projection callouts, revalidate intermediate
+  reads and preserve exception/termination behavior (#588). Public Chrome controls
+  and host-injected stress controls have separate scopes; see the
+  [audit](tools/parity/evidence/pseudo-projection-588-closeout.md).
+- Align native interest lifecycle behavior and selector coercion/receiver controls
+  with the recorded Chrome 158 oracle; isolate validity and interest projection
+  from inherited prototype setters.
+- Dispatch focus-removal events before detaching focused content (#587), preserving
+  shadow paths, listener reentry, adoption and termination guards across direct
+  removal and content-replacement APIs.
+- Add `Element.checkVisibility` to npm and the native browser environment (#589),
+  with genuine Element branding, option conversion, flat-tree box existence,
+  visibility/opacity options and explicit unsupported skipped-content checks.
+  See the [supported contract](tools/parity/evidence/check-visibility-589.md).
+- Preserve the parser's actual document compatibility mode through native and
+  WASM npm adapters, document cloning and resets (#553). Expand the immutable
+  Chrome 158 parser matrix across document and fragment entry points; see the
+  [validation receipt](tools/parity/evidence/parser-matrix-553-result.json).
+- Validate the V8 158 native/runtime and actual packaged/extracted contracts on
+  Linux x64, Linux ARM64 and Windows x64, each default/simdutf (#480). All 27 jobs
+  passed on native graph `5444d3eb`; existing macOS evidence retains its original
+  scope. Correct Windows generated-tree ordering and Cargo inventory separators
+  without changing accepted source/SDK bytes. See the [final receipt](tools/parity/evidence/v8-158-final-native-package-ci.md).
+  Permanent SDK distribution, publisher migration and release authorization
+  remain separate prerequisites; no tag or publication is implied.
+
+- Reuse bounded empty deferred-pin storage in the native browser environment,
+  releasing strong handles at reconciliation and discarding oversized buffers.
+  Three confirmation ABBA blocks averaged 0.45% faster UI execution and 0.47%
+  less child CPU on macOS arm64; the larger initial result did not reproduce.
+  See the [scoped measurements](tools/parity/evidence/deferred-pin-storage-088.json).
+
+- Add native Rust page-region captures with explicit CSS/device coordinates,
+  outward rounding, canvas clipping and allocation limits (#581). The initial
+  operation paints the prepared page then crops.
+- Add `PreparedScreenshot::paint_region` for bounded direct page-region painting
+  (#582), retaining canonical sampling, ancestor effects and exact full-paint/crop
+  pixels. Sparse source plans avoid full-page destination and filtered-source
+  allocations; explicit work/allocation receipts describe their measured scope.
+  Preparation still performs full-context style/layout and resource decoding.
+  See the [region contract](crates/turbo-dom-raster/README.md#direct-prepared-page-region-painting).
+  Final default/AVIF/JXL CI passed their unchanged 100% floors (5,199 / 5,339 /
+  5,225 covered lines), with actual version-only archive consumers and diagnostics
+  disabled. See the [final receipt](tools/parity/evidence/region-582-final-validation.json).
+- Add exact decoded-RGBA and prepared page/region snapshot comparisons, exclusion
+  masks, explicit transparent-RGB handling, pixel metrics and PNG/JSON examples
+  (#584). Unequal dimensions fail explicitly; no automatic alignment, scaling or
+  perceptual threshold is implied.
+- Add owned, full-context component and composed-source paint scenes (#583), with
+  scene-bound identities, retained resources/shadow layers and ancestor
+  transform/clip/opacity preservation. Closed-root inputs require trusted capture;
+  unsupported effects fail explicitly. These Rust APIs do not add an npm raster
+  surface or independent component layout. See the
+  [scene contract](crates/turbo-dom-raster/COMPONENT-SCENES.md) and
+  [executed raster gates](tools/parity/evidence/raster-capture-scenes-088.md).
+- Correct absolute descendant placement in static flex items while preserving
+  positioned and transformed containing blocks, with independent Chrome controls.
+- Move the native browser-environment development graph to the generated Chrome
+  158 / V8 15.8.62.31 fork, including task-boundary callbacks, per-context timezone
+  overrides and primitive Fast API bindings (#383, #501, #300). SDK/platform and
+  distribution validation remain separate release gates; publication stays
+  blocked. This does not switch the npm CSS backend or claim universal parity.
+
+- Add genuine incremental UTF-16 HTML document streams to the native browser
+  environment (#586), preserving created/iframe document ownership, retained
+  nodes, parser insertion points, listener-reset behavior, readiness and collection roots.
+  Standalone native iframes retain a distinct document realm. Unsupported live
+  script, template and custom-element parser boundaries fail explicitly; see
+  [the supported contract](docs/DOCUMENT-STREAMS.md).
+
+- Add opt-in `cssRequestProtocol: 'native-assembly-v1'` for Rust-owned target
+  assembly and complete-prefix style reuse. Preserve fresh validation, matching
+  ownership, renderer defaults, quotas and callback errors. Against the same
+  assembly implementation without reuse, native replay CPU fell 10.38%; packed
+  Vitest wall time fell 0.99% and CPU 0.82% (six of seven ABBA wins each). A separate
+  audit found 18.46% fewer allocation calls. JavaScript and wire transport remain
+  defaults. See the [contract](docs/native-css-request-protocol.md#native-request-assembly)
+  and [receipt](docs/benchmarks/css-style-prefix-reuse-2026-11-29.json).
+
+- Stream compiled CSS metadata from borrowed Rust views while preserving exact
+  serialized bytes and the insertion-order encoder fallback. Native replay CPU
+  fell 11.81% across seven ABBA blocks; packed Vitest wall time fell 0.59% and CPU
+  0.87% (six wins). Allocation calls fell 65.04% and cumulatively requested bytes
+  61.55% for six identical metadata outputs. No CSS backend default or cache
+  invalidation changed. See [the experiment report](docs/benchmarks/css-architecture-experiments-2026-11-28.md).
+
+- Serialize native request-template envelopes directly into a bounded initially
+  reserved buffer, preserving exact JSON bytes and using checked UTF-8 conversion.
+  Across 14 real installation responses, allocations fell from 141 to 14 and
+  isolated serialization CPU fell 20.27% (seven of seven ABBA blocks). Native
+  replay CPU fell 1.54% (five wins); packed wall and CPU remained effectively flat.
+  The existing request-template opt-in and JS default are unchanged. See
+  [the benchmark receipt](docs/benchmarks/css-template-envelope-2026-11-28.json).
+
+- Reuse exact successful native-state CSS projections under the existing shared
+  cache limit, preserving owner/token checks and fresh projection validation.
+  The 118-request replay performed 68 projections instead of 118, with unchanged
+  style-resolution hits. Native CPU fell 1.32%; packed Vitest wall time fell 0.87%
+  and CPU 1.20% (six of seven ABBA blocks each). JavaScript and wire transport
+  remain defaults. See [the measured receipt](docs/benchmarks/css-projection-reuse-2026-11-28.json).
+
+- Record a fresh same-package comparison of all three supported Rust CSS modes
+  against legacy JavaScript after integration. Seven ABBA blocks per mode passed
+  all 29 tests; whole-suite wall gaps were 6.15% for wire transport, 8.51% for
+  request templates and 8.59% for native-state results. Separate windows do not
+  establish a protocol ranking; the 2% target remains unmet and JS stays default.
+  See [the full benchmark receipt](docs/benchmarks/css-protocols-vs-js-2026-11-28.json).
+
+- Add optional `cssRequestProtocol: 'context-template-v1'` under the existing Rust
+  CSS backend. Reuse bounded successful native contexts while retaining fresh
+  request validation, quotas, ownership and callback errors. Default wire transport
+  is unchanged; combining context templates with native-state results fails explicitly.
+  The independent packed suite improved 0.705% across seven ABBA blocks, with flat
+  CPU; native replay CPU did not improve. See the
+  [request protocol contract](docs/native-css-request-protocol.md).
+
+- Add explicit `cssResultProtocol: 'native-state-v1'` for Rust CSS. Retain typed
+  results in Rust and project computed-style snapshots without a full JSON result
+  round-trip. Preserve owner, quota, disposal and used-value behavior; unsupported
+  selected capabilities fail explicitly. `wire-v1` and JavaScript remain defaults.
+  Native replay CPU fell 5.12%; packed Vitest remained effectively flat. See the
+  [protocol contract](docs/native-css-result-protocol.md) and
+  [benchmark receipt](docs/benchmarks/css-native-style-state-2026-11-28.json).
+
+- Retain up to eight exact successful native CSS requests under the existing
+  payload limits and fresh owner/token checks. The authentic native replay used
+  11.55% less CPU; packed Vitest remained effectively flat. Errors and changed
+  inputs still validate normally; JavaScript remains the default CSS backend.
+  See [benchmark results](docs/benchmarks/css-exact-success-cache-2026-11-28.json).
+
+- Reuse bounded encoded fragments for privately decoded user-agent CSS text.
+  Keep fresh captures and full validation of all other request fields, and preserve
+  custom-provider callbacks and errors. Packed Vitest used 2.36% less wall time
+  and 3.89% less CPU than the preceding Rust build in seven ABBA blocks. A separate
+  legacy JavaScript comparison remains 11.11% slower; JavaScript stays the default.
+  See [benchmark results](docs/benchmarks/css-private-ua-2026-11-27.json).
+
+- Reuse one bounded encoded array fragment after fresh descriptor, cycle and scalar
+  validation; preserve mutation, callback and error behavior on every read.
+
+- Retain immutable unscoped query rows within a compiled selector program while
+  still collecting fresh matching answers and checking scope, dependencies and quotas.
+
+- Reuse validated selector navigators for exactly equal private captures and fresh
+  quotas; retain full DOM capture and owner, mutation, state and limit checks.
+
+- Reuse bounded successful native computed-style results only for exact retained
+  matching requests, after fresh validation; preserve callback, quota and disposal behavior.
+
+- Encode validated CSS wire values directly, avoiding a second copied object graph;
+  preserve descriptor snapshots, proxy error order and scalar serialization.
+
+- Added an experimental `cssBackend: 'rust'` opt-in for npm, Vitest and Jest,
+  separate from `domBackend`. JavaScript remains the default CSS engine.
+- Reuse private selector inputs only after complete fresh capture and validation;
+  preserve owner, mutation, shadow, state and quota checks.
+- Explicit native Rust CSS environments can share one built-in N-API addon for
+  parsing and CSS. Already selected or injected parsers remain unchanged.
+- Ignore canonically invalid ordinary selector rules and nonmatching ordinary
+  terminal pseudo-elements when captured route facts are supplied. Preserve strict
+  errors for valid unsupported selectors and composed selector routes.
+
 ## [0.8.7] — 2026-11-27
 
 Rust source compatibility requires attention in layout consumers. Exhaustive

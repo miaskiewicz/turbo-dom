@@ -28,6 +28,10 @@ impl CheckpointState {
 }
 
 impl Tree {
+    pub(super) fn document_incarnation(&self) -> u64 {
+        self.checkpoint.checkpoint.incarnation
+    }
+
     /// A connected-document checkpoint, or `None` for an unaccounted version or
     /// uncertain shadow graph. Full [`Self::version`] checks still guard live reads.
     #[must_use]

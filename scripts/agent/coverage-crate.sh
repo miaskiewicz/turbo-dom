@@ -28,13 +28,15 @@ case "$crate" in
   turbo-dom-raster)
     case "$variant" in
       '') ;;
-      avif|jxl) features=(--features "$variant") ;;
+      # Match ci.yml: the instrumented corrupt-AVIF child corpus exceeds 600s.
+      avif) features=(--features "$variant"); timeout=2400 ;;
+      jxl) features=(--features "$variant") ;;
       *) die "turbo-dom-raster variant must be '' | avif | jxl" ;;
     esac ;;
   turbo-dom-browser-env)
     floor=97.6; timeout=2400
     features=(--features host-internals,test-support)
-    need_path "V8_ARCHIVE" "$V8_ARCHIVE" ;;
+    require_158_sdk ;;
   *) die "unknown crate: $crate" ;;
 esac
 
@@ -43,8 +45,9 @@ command -v cargo-tarpaulin >/dev/null 2>&1 \
   || die "cargo-tarpaulin not installed. Install: cargo install --locked cargo-tarpaulin@0.37.5"
 
 cd "$REPO"
+python3 "$REPO/scripts/prepare-generated.py" --download
 set -x
-exec cargo tarpaulin --engine llvm -p "$crate" "${features[@]}" \
+exec cargo tarpaulin --engine llvm -p "$crate" ${features[@]+"${features[@]}"} \
   --include-files "$files" \
   --timeout "$timeout" --out Stdout --output-dir "coverage/$label" \
   --fail-under "$floor"

@@ -8,10 +8,11 @@
   -browser-env) carry the same version;
 - every intra-workspace path dependency also names that version (`version = "X.Y.Z"`,
   required to publish), and turbo-dom-browser-env requires turbo-dom-v8 `~<pins
-  version without patch>`; `crates/turbo-dom-v8/pins.json` keeps its upstream-derived
+  version without patch>`; raster normal/dev tiny-skia aliases name the independently
+  pinned turbo-dom-tiny-skia version; `crates/turbo-dom-v8/pins-158.json` keeps its upstream-derived
   version;
 - `Cargo.lock` locks the root crate and the four workspace crates at that version and
-  turbo-dom-v8 at the pins version (exactly one entry each; `cargo metadata --locked`
+  turbo-dom-v8 and turbo-dom-tiny-skia at their pins versions (one entry each; `cargo metadata --locked`
   would otherwise fail in CI);
 - README's "Release **X.Y.Z**" line names it, and every README dependency snippet
   (`turbo-dom… = "X.Y"` / `{ version = "X.Y…"`) names this release's `X.Y`;
@@ -44,16 +45,18 @@ def dependencies(toml):
 def path_dependency_errors(where, toml, version):
     errors = []
     for name, spec in dependencies(toml):
-        if isinstance(spec, dict) and "path" in spec and spec.get("version") != version:
+        if isinstance(spec, dict) and "path" in spec and spec.get("package") != "turbo-dom-tiny-skia" and spec.get("version") != version:
             errors.append(f'{where}: path dependency {name} needs version = "{version}"'
                           f" (has {spec.get('version')!r})")
     return errors
 
 
-def lock_errors(lock_text, version, v8_version):
+def lock_errors(lock_text, version, v8_version, tiny_skia_version=None):
     """Cargo.lock entries of our packages that disagree with the release versions."""
     expected = {name: version for name in ["turbo-dom-parser", *CRATES]}
     expected["turbo-dom-v8"] = v8_version
+    if tiny_skia_version is not None:
+        expected["turbo-dom-tiny-skia"] = tiny_skia_version
     locked = {}
     for package in tomllib.loads(lock_text).get("package", []):
         if package["name"] in expected:
@@ -77,6 +80,27 @@ def snippet_errors(where, text, version):
     return errors
 
 
+def tiny_skia_errors(pins, raster, generated=None):
+    errors = []
+    version = pins["version"]
+    for section in ("dependencies", "dev-dependencies"):
+        spec = raster.get(section, {}).get("tiny-skia", {})
+        if not isinstance(spec, dict) or spec.get("package") != pins["package"] or spec.get("version") != "=" + version:
+            errors.append(f"raster {section}: tiny-skia must alias {pins['package']} ={version}")
+    if generated is not None and (generated["package"]["name"], generated["package"]["version"], generated["lib"]["name"]) != (pins["package"], version, "tiny_skia"):
+        errors.append("generated tiny-skia derivative package/version/lib identity disagrees with pins")
+    return errors
+
+
+def css_artifact_version_errors(source, version):
+    expected = re.escape(version)
+    if not re.search(r"backendVersion !== ['\"]" + expected + r"['\"]", source):
+        return [f"CSS artifact admission must require version {version}"]
+    if f"expected ABI 1, version {version})" not in source:
+        return [f"CSS artifact error must name version {version}"]
+    return []
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tag")
@@ -84,6 +108,7 @@ def main(argv=None):
     errors = []
     package = json.loads((REPO / "package.json").read_text())
     version = package["version"]
+    errors += css_artifact_version_errors((REPO / "src/runtime/css-artifact.mjs").read_text(), version)
     lock = json.loads((REPO / "package-lock.json").read_text())
     found = {
         "package-lock.json": lock["version"],
@@ -98,12 +123,16 @@ def main(argv=None):
     for where, value in found.items():
         if value != version:
             errors.append(f"{where} is {value}, package.json is {version}")
-    pins = json.loads((REPO / "crates/turbo-dom-v8/pins.json").read_text())
+    pins = json.loads((REPO / "crates/turbo-dom-v8/pins-158.json").read_text())
     v8_req = "~" + pins["version"]
     env_v8 = dict(dependencies(manifest("crates/turbo-dom-browser-env/Cargo.toml")))["v8"]
     if env_v8.get("package") != "turbo-dom-v8" or env_v8.get("version") != v8_req:
         errors.append(f"turbo-dom-browser-env must depend on turbo-dom-v8 {v8_req} (has {env_v8})")
-    errors += lock_errors((REPO / "Cargo.lock").read_text(), version, pins["version"])
+    skia = json.loads((REPO / "crates/turbo-dom-tiny-skia/pins.json").read_text())
+    generated_path = REPO / "crates/turbo-dom-tiny-skia/crate/Cargo.toml"
+    generated = tomllib.loads(generated_path.read_text()) if generated_path.exists() else None
+    errors += tiny_skia_errors(skia, manifest("crates/turbo-dom-raster/Cargo.toml"), generated)
+    errors += lock_errors((REPO / "Cargo.lock").read_text(), version, pins["version"], skia["version"])
     for readme in READMES:
         errors += snippet_errors(readme, (REPO / readme).read_text(), version)
     if not re.search(rf"^Release \*\*{re.escape(version)}\*\*", (REPO / "README.md").read_text(), re.M):

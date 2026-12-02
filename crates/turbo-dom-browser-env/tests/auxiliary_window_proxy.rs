@@ -971,10 +971,17 @@ fn reflect_set_navigation_reports_native_admission_and_incumbent_source() {
 #[test]
 fn window_getter_receivers_match_chrome158_before_and_after_retirement() {
     const PROBE: &str = include_str!("../src/window_getter_receivers_probe.js");
-    let control: serde_json::Value = serde_json::from_str(include_str!(
+    let historical: serde_json::Value = serde_json::from_str(include_str!(
         "../src/window_getter_receivers_chrome158.json"
     ))
     .unwrap();
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "../src/window_getter_receivers_chrome158_0_8127_88.json"
+    ))
+    .unwrap();
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(control["channel"], "Stable");
+    assert_eq!(control["result"], historical["result"]);
     assert_eq!(
         control["probeSha256"],
         format!("{:x}", Sha256::digest(PROBE.as_bytes()))

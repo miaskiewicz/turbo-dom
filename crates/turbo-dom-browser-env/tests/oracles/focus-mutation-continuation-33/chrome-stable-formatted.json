@@ -1,0 +1,863 @@
+{
+  "schema": 1,
+  "capturedAtUtc": "2026-11-30T07:05:27.716Z",
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "playwrightVersion": "1.61.0",
+  "metadataUrl": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "metadata": {
+    "timestamp": "2026-11-29T22:11:36.422Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8192.0",
+        "revision": "1757210"
+      }
+    }
+  },
+  "metadataSha256": "6dcabf2dfb5cffb20d7aef75019a24ce07e15bab2e2150b0ec781559ed2b04f6",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "sources": {
+    "probe.js": "f2866f8aea9e22702948ec51619b2291a17c6744fec131e49ee5c5a028ba1e15",
+    "cases.json": "cd27bc0f50ff5cd30d6f50b9f18bbdef2fe64bcdf25b427b7673c1e9599fabfd",
+    "collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  },
+  "result": {
+    "cases": {
+      "removeChild/remove": {
+        "name": "removeChild/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "removeChild/reparent": {
+        "name": "removeChild/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "removeChild/adopt": {
+        "name": "removeChild/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/remove": {
+        "name": "appendChild/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/reparent": {
+        "name": "appendChild/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/adopt": {
+        "name": "appendChild/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'appendChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/cycle": {
+        "name": "appendChild/cycle",
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'appendChild' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/reference": {
+        "name": "appendChild/reference",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "appendChild/destination-adopt": {
+        "name": "appendChild/destination-adopt",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/remove": {
+        "name": "insertBefore/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/reparent": {
+        "name": "insertBefore/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/adopt": {
+        "name": "insertBefore/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/cycle": {
+        "name": "insertBefore/cycle",
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/reference": {
+        "name": "insertBefore/reference",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'insertBefore' on 'Node': The node before which the new node is to be inserted is not a child of this node."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "insertBefore/destination-adopt": {
+        "name": "insertBefore/destination-adopt",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target",
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/remove": {
+        "name": "replaceChild/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/reparent": {
+        "name": "replaceChild/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/adopt": {
+        "name": "replaceChild/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/cycle": {
+        "name": "replaceChild/cycle",
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'replaceChild' on 'Node': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/reference": {
+        "name": "replaceChild/reference",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChild/destination-adopt": {
+        "name": "replaceChild/destination-adopt",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "append/remove": {
+        "name": "append/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "append/reparent": {
+        "name": "append/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "append/adopt": {
+        "name": "append/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'append' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "append/cycle": {
+        "name": "append/cycle",
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'append' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": "right",
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "append/reference": {
+        "name": "append/reference",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "append/destination-adopt": {
+        "name": "append/destination-adopt",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "reference",
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": "right",
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/remove": {
+        "name": "replaceChildren/remove",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/reparent": {
+        "name": "replaceChildren/reparent",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "third",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [
+          "target"
+        ],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/adopt": {
+        "name": "replaceChildren/adopt",
+        "outcome": {
+          "kind": "throw",
+          "name": "NotFoundError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/cycle": {
+        "name": "replaceChildren/cycle",
+        "outcome": {
+          "kind": "throw",
+          "name": "HierarchyRequestError",
+          "message": "Failed to execute 'replaceChildren' on 'Element': The new child element contains the parent."
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": null,
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": false,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/reference": {
+        "name": "replaceChildren/reference",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "document",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "document",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      },
+      "replaceChildren/destination-adopt": {
+        "name": "replaceChildren/destination-adopt",
+        "outcome": {
+          "kind": "return"
+        },
+        "events": [
+          "blur",
+          "focusout"
+        ],
+        "parent": "right",
+        "owner": "foreign",
+        "active": "body",
+        "left": [],
+        "right": [
+          "target"
+        ],
+        "third": [],
+        "rightOwner": "foreign",
+        "referenceParent": null,
+        "connected": true,
+        "recovery": true,
+        "residue": true
+      }
+    }
+  }
+}

@@ -21,6 +21,872 @@ fn selector_work() -> (usize, usize) {
     SELECTOR_WORK.with(|work| (work.grammar_parses.get(), work.rewrites.get()))
 }
 
+#[cfg(feature = "fast-api-profile")]
+#[test]
+fn fast_timing_profile_aggregates_samples_and_respects_disabled_state() {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            FAST_TIMING.with(|timing| *timing.borrow_mut() = None);
+        }
+    }
+    let _reset = Reset;
+    FAST_TIMING.with(|timing| *timing.borrow_mut() = None);
+    assert!(fast_timing_start().is_none());
+    fast_timing_finish([1, 2, 3, 4, 5, 6]);
+    fast_timing_conversion(Some(std::time::Instant::now()));
+    FAST_TIMING.with(|timing| assert!(timing.borrow().is_none()));
+
+    let mut phases = [7, 8, 9, 10, 11, 12];
+    fast_timing_mark(&mut None, &mut phases, 2);
+    assert_eq!(phases, [7, 8, 9, 10, 11, 12]);
+
+    FAST_TIMING.with(|timing| *timing.borrow_mut() = Some(FastTiming::default()));
+    assert!(fast_timing_start().is_some());
+    let mut started = Some(std::time::Instant::now());
+    let mut marked = [u128::MAX; 6];
+    fast_timing_mark(&mut started, &mut marked, 2);
+    assert_ne!(marked[2], u128::MAX);
+    assert_eq!(&marked[..2], &[u128::MAX; 2]);
+    assert_eq!(&marked[3..], &[u128::MAX; 3]);
+    fast_timing_finish([1, 2, 3, 4, 5, 6]);
+    fast_timing_finish([6, 5, 4, 3, 2, 1]);
+    fast_timing_conversion(None);
+    FAST_TIMING.with(|timing| timing.borrow_mut().as_mut().unwrap().conversion_ns = 7);
+    let conversion = std::time::Instant::now()
+        .checked_sub(std::time::Duration::from_secs(1))
+        .unwrap();
+    let before = conversion.elapsed().as_nanos();
+    fast_timing_conversion(Some(conversion));
+    let after = conversion.elapsed().as_nanos();
+    FAST_TIMING.with(|timing| {
+        let timing = timing.borrow();
+        let timing = timing.as_ref().unwrap();
+        assert_eq!(timing.calls, 2);
+        assert_eq!(timing.phases_ns, [7; 6]);
+        assert_eq!(timing.conversions, 1);
+        assert!((7 + before..=7 + after).contains(&timing.conversion_ns));
+    });
+}
+
+struct EpochGcProbe {
+    document: v8::Weak<v8::Object>,
+    node: v8::Weak<v8::Object>,
+    observation: Option<(bool, bool)>,
+    calls: usize,
+}
+
+thread_local! {
+    static EPOCH_GC_PROBE: std::cell::RefCell<Option<EpochGcProbe>> = const { std::cell::RefCell::new(None) };
+}
+
+struct EpochGcProbeGuard;
+impl Drop for EpochGcProbeGuard {
+    fn drop(&mut self) {
+        EPOCH_GC_PROBE.with(|state| {
+            state.borrow_mut().take();
+        });
+    }
+}
+
+// This is installed directly as a V8 callback, without the DOM ownership wrapper.
+fn force_epoch_gc(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    scope.low_memory_notification();
+    EPOCH_GC_PROBE.with(|state| {
+        if let Some(probe) = state.borrow_mut().as_mut() {
+            probe.calls += 1;
+            probe.observation = Some((!probe.document.is_empty(), !probe.node.is_empty()));
+        }
+    });
+}
+
+/// Producer-local entry inventory for #300. Run on the exact rebuilt engine with
+/// `cargo test -p turbo-dom-browser-env fast_api_entry_profile -- --ignored --nocapture`.
+/// Counts identify candidates; they are not a speedup or parity gate.
+#[test]
+#[ignore = "diagnostic native-entry inventory"]
+fn fast_api_entry_profile() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<body><main id=root><p class=row data-x=1>x</p></main>",
+        );
+        PROFILE_NATIVE_ENTRIES.with(|entries| *entries.borrow_mut() = Some(HashMap::new()));
+        let result = run(
+            scope,
+            r"(() => {
+              const root = document.getElementById('root');
+              const row = root.firstChild;
+              let count = 0;
+              for (let i = 0; i < 2000; i++) {
+                count += row.hasAttribute('data-x') ? 1 : 0;
+                count += row.matches('.row') ? 1 : 0;
+                count += root.hasChildNodes() ? 1 : 0;
+                count += row.nodeType;
+                count += row.parentNode === root ? 1 : 0;
+                count += document.querySelectorAll('.row').length;
+              }
+              return String(count);
+            })()",
+        );
+        assert_eq!(result, "12000");
+        let rows = take_native_entry_profile();
+        assert!(!rows.is_empty());
+        for (name, count) in rows.iter().take(20) {
+            println!("{count}\t{name}");
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+macro_rules! epoch_fast_controls {
+    ($lifecycle:ident, $gc:ident, $computed:ident, $slow:ident, $overloads:ident, $args:ident, $calls:ident, $epoch:ident) => {
+#[test]
+fn $lifecycle() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        let global = scope.get_current_context().global(scope);
+        let template = fast_method_template(
+            scope,
+            "__testFastCssomEpoch",
+            $slow,
+            &$overloads,
+            $args.as_ptr(),
+        );
+        let function = template.get_function(scope).unwrap();
+        let key = v8::String::new(scope, "__testFastCssomEpoch").unwrap();
+        function.set_name(key);
+        global.set(scope, key.into(), function.into());
+        bind_method(scope, global, "__testSlowCssomEpoch", $slow);
+        let before = $calls.with(std::cell::Cell::get);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                const epoch = globalThis.__testFastCssomEpoch;
+                    if (epoch.name !== '__testFastCssomEpoch' || epoch.length !== 0 ||
+                        Object.hasOwn(epoch, 'prototype') ||
+                        !Function.prototype.toString.call(epoch).includes('[native code]')) {
+                        throw new Error('fast method shape changed');
+                    }
+                    let rejected = false;
+                    try { new epoch(); } catch (e) { rejected = e instanceof TypeError; }
+                    if (!rejected) throw new Error('fast method accepted construction');
+                globalThis.fastEpoch = () => epoch();
+                %PrepareFunctionForOptimization(fastEpoch);
+                fastEpoch();
+                %OptimizeFunctionOnNextCall(fastEpoch);
+                return String(Object.is(fastEpoch(), __testSlowCssomEpoch()));
+            })()"
+            ),
+            "true"
+        );
+        assert!($calls.with(std::cell::Cell::get) > before);
+        let before = $calls.with(std::cell::Cell::get);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                    function extra() { return __testFastCssomEpoch(globalThis); }
+                    %PrepareFunctionForOptimization(extra); extra();
+                    %OptimizeFunctionOnNextCall(extra);
+                    return String(Object.is(extra(), __testSlowCssomEpoch(globalThis)));
+                })()"
+            ),
+            "true"
+        );
+        assert_eq!($calls.with(std::cell::Cell::get), before);
+        let original = $epoch.with(std::cell::Cell::get);
+        $epoch.with(|epoch| epoch.set((1u64 << 53) + 1));
+        assert_eq!(
+            run(
+                scope,
+                "String(Object.is(fastEpoch(), __testSlowCssomEpoch()))"
+            ),
+            "true"
+        );
+        $epoch.with(|epoch| epoch.set(original));
+        assert_eq!(
+            run(scope, "globalThis.root = document.getElementById('root'); globalThis.records = []; new MutationObserver(r => records.push(...r)).observe(root, {childList:true}); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "root").unwrap();
+        let root = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let root = v8::Local::<v8::Object>::try_from(root).unwrap();
+        let handle = handle_of(scope, root).unwrap();
+        with_tree_mut(|tree| {
+            let child = tree.create_element("span");
+            tree.append_child(handle, child);
+        });
+        let before = $calls.with(std::cell::Cell::get);
+        run(scope, "String(fastEpoch())");
+        assert!($calls.with(std::cell::Cell::get) > before);
+        scope.perform_microtask_checkpoint();
+        assert_eq!(run(scope, "String(records.length)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.connected = 0; customElements.define('x-fast-epoch', class extends HTMLElement { connectedCallback() { connected++; } }); globalThis.pendingCustom = document.createElement('x-fast-epoch'); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "pendingCustom").unwrap();
+        let custom = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let custom = v8::Local::<v8::Object>::try_from(custom).unwrap();
+        let custom_handle = handle_of(scope, custom).unwrap();
+        with_tree_mut(|tree| tree.append_child(handle, custom_handle));
+        run(scope, "String(fastEpoch())");
+        assert_eq!(run(scope, "String(connected)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.video = document.createElement('video'); globalThis.pendingSource = document.createElement('source'); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "video").unwrap();
+        let video = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let video = v8::Local::<v8::Object>::try_from(video).unwrap();
+        let video_handle = handle_of(scope, video).unwrap();
+        let source = v8::String::new(scope, "pendingSource").unwrap();
+        let child = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let child = v8::Local::<v8::Object>::try_from(child).unwrap();
+        let child_handle = handle_of(scope, child).unwrap();
+        with_tree_mut(|tree| tree.append_child(video_handle, child_handle));
+        run(scope, "String(fastEpoch())");
+        assert_eq!(run(scope, "String(video.networkState)"), "3");
+        for checkpoint in [
+            "method:pinned",
+            "method:called",
+            "method:flushed",
+            "method:reconciled",
+        ] {
+            v8::tc_scope!(let caught, scope);
+            let before = $calls.with(std::cell::Cell::get);
+            TERMINATE_AT.with(|at| at.set(Some((checkpoint, Some(false)))));
+            let source = v8::String::new(caught, "fastEpoch()").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none(), "{checkpoint}: optimized call completed");
+            assert!(caught.has_terminated(), "{checkpoint}: no termination");
+            assert!($calls.with(std::cell::Cell::get) > before);
+            assert!(TERMINATE_AT.with(|at| at.replace(None)).is_none());
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn $gc() {
+    fn eval_object<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        source: &str,
+    ) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root></main>");
+        let global = scope.get_current_context().global(scope);
+        let template = fast_method_template(
+            scope,
+            "__testFastCssomEpoch",
+            $slow,
+            &$overloads,
+            $args.as_ptr(),
+        );
+        let function = template.get_function(scope).unwrap();
+        let key = v8::String::new(scope, "__testFastCssomEpoch").unwrap();
+        function.set_name(key);
+        global.set(scope, key.into(), function.into());
+        bind_method(scope, global, "__testSlowCssomEpoch", $slow);
+        let gc = v8::Function::new(scope, force_epoch_gc).unwrap();
+        let key = v8::String::new(scope, "__testForceEpochGc").unwrap();
+        global.set(scope, key.into(), gc.into());
+        for (index, (name, call, expect_fast)) in [
+            ("slow", "__testSlowCssomEpoch.call(receiver)", false),
+            ("fast", "__testFastCssomEpoch.call(receiver)", true),
+            (
+                "extra argument",
+                "__testFastCssomEpoch.call(receiver, __epochExtra)",
+                false,
+            ),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let setup = format!(
+                r"(() => {{
+                globalThis.__reactionCount = 0;
+                globalThis.__converted = 0;
+                globalThis.__epochExtra = {{ [Symbol.toPrimitive]() {{ __converted++; throw Error('converted'); }} }};
+                customElements.define('x-epoch-gc-{index}', class extends HTMLElement {{
+                    connectedCallback() {{
+                        globalThis.__foreignNode = null;
+                        __testForceEpochGc();
+                        __reactionCount++;
+                    }}
+                }});
+                globalThis.__pendingCustom = document.createElement('x-epoch-gc-{index}');
+                (() => {{ const foreign = document.implementation.createHTMLDocument('foreign');
+                    globalThis.__foreignNode = foreign.createElement('div');
+                    __foreignNode.marker = 'owned'; }})();
+                globalThis.__epochCall = function(receiver) {{ return {call}; }};
+                %PrepareFunctionForOptimization(__epochCall);
+                __epochCall(__foreignNode);
+                %OptimizeFunctionOnNextCall(__epochCall);
+                __epochCall(__foreignNode);
+                return 'ready';
+            }})()"
+            );
+            assert_eq!(run(scope, &setup), "ready", "{name}");
+            let expected = run(scope, "String(__testSlowCssomEpoch.call(__foreignNode))");
+            let (root_handle, custom_handle, probe) = {
+                v8::scope!(let inner, scope);
+                let root = eval_object(inner, "document.getElementById('root')");
+                let custom = eval_object(inner, "__pendingCustom");
+                let foreign = eval_object(inner, "__foreignNode");
+                let document = eval_object(inner, "__foreignNode.ownerDocument");
+                let owner = tagged_owner(inner, foreign).flatten().unwrap();
+                assert_ne!(
+                    owner,
+                    DOM_ID.with(std::cell::Cell::get),
+                    "{name}: receiver must belong to a different document"
+                );
+                (
+                    handle_of(inner, root).unwrap(),
+                    handle_of(inner, custom).unwrap(),
+                    EpochGcProbe {
+                        document: v8::Weak::new(inner, document),
+                        node: v8::Weak::new(inner, foreign),
+                        observation: None,
+                        calls: 0,
+                    },
+                )
+            };
+            EPOCH_GC_PROBE.with(|state| *state.borrow_mut() = Some(probe));
+            let _probe_guard = EpochGcProbeGuard;
+            scope.low_memory_notification();
+            EPOCH_GC_PROBE.with(|state| {
+                let state = state.borrow();
+                let probe = state.as_ref().unwrap();
+                assert!(
+                    !probe.document.is_empty(),
+                    "{name}: foreign document lost while receiver is held"
+                );
+                assert!(
+                    !probe.node.is_empty(),
+                    "{name}: foreign receiver lost before call"
+                );
+            });
+            with_tree_mut(|tree| tree.append_child(root_handle, custom_handle));
+            let before = $calls.with(std::cell::Cell::get);
+            {
+                v8::scope!(let inner, scope);
+                assert_eq!(
+                    run(inner, "String(__epochCall(__foreignNode))"),
+                    expected,
+                    "{name}"
+                );
+            }
+            let after = $calls.with(std::cell::Cell::get);
+            if expect_fast {
+                assert!(after > before, "{name}: optimized callback not used");
+            } else {
+                assert_eq!(after, before, "{name}: expected slow callback");
+            }
+            assert_eq!(
+                run(scope, "[__reactionCount, __converted].join(',')"),
+                "1,0",
+                "{name}"
+            );
+            EPOCH_GC_PROBE.with(|state| {
+                let state = state.borrow();
+                let probe = state.as_ref().unwrap();
+                assert_eq!(probe.calls, 1, "{name}: reaction did not force GC");
+                assert_eq!(
+                    probe.observation,
+                    Some((true, true)),
+                    "{name}: receiver or its owner was collected during GC"
+                );
+            });
+            // Weak controls must clear once the reaction has dropped the last JS
+            // receiver reference and this native call has returned.
+            {
+                v8::scope!(let inner, scope);
+                flush_ownership(inner);
+            }
+            for _ in 0..3 {
+                scope.low_memory_notification();
+            }
+            sweep_collected_documents();
+            let probe = EPOCH_GC_PROBE.with(|state| state.borrow_mut().take().unwrap());
+            assert!(
+                probe.node.is_empty(),
+                "{name}: node weak control stayed live"
+            );
+            assert!(
+                probe.document.is_empty(),
+                "{name}: document weak control stayed live"
+            );
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn $computed() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<style>main { color: red }</style><main id=root>x</main>",
+        );
+        let before = $calls.with(std::cell::Cell::get);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                const root = document.getElementById('root');
+                const rule = document.styleSheets[0].cssRules[0];
+                function read() { rule.style.color = 'red'; return getComputedStyle(root).color; }
+                %PrepareFunctionForOptimization(read);
+                for (let i = 0; i < 20000; i++) read();
+                %OptimizeFunctionOnNextCall(read);
+                return read();
+            })()"
+            ),
+            "rgb(255, 0, 0)"
+        );
+        assert!(
+            $calls.with(std::cell::Cell::get) > before,
+            "computed-style calls never reached the optimized CSSOM epoch callback"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+    };
+}
+
+epoch_fast_controls!(
+    optimized_cssom_epoch_matches_slow_and_preserves_callback_lifecycle,
+    cssom_epoch_gc_preserves_foreign_owner_during_reactions,
+    cssom_epoch_fast_call_is_used_by_computed_style,
+    cssom_epoch,
+    FAST_CSSOM_EPOCH_OVERLOADS,
+    FAST_CSSOM_EPOCH_ARGS,
+    FAST_CSSOM_EPOCH_CALLS,
+    CSSOM_EPOCH
+);
+epoch_fast_controls!(
+    optimized_style_state_epoch_matches_slow_and_preserves_callback_lifecycle,
+    style_state_epoch_gc_preserves_foreign_owner_during_reactions,
+    style_state_epoch_fast_call_is_used_by_computed_style,
+    style_state_epoch,
+    FAST_STYLE_STATE_EPOCH_OVERLOADS,
+    FAST_STYLE_STATE_EPOCH_ARGS,
+    FAST_STYLE_STATE_EPOCH_CALLS,
+    STYLE_STATE_EPOCH
+);
+epoch_fast_controls!(
+    optimized_cssom_structure_epoch_matches_slow_and_preserves_callback_lifecycle,
+    cssom_structure_epoch_gc_preserves_foreign_owner_during_reactions,
+    cssom_structure_epoch_fast_call_is_used_by_computed_style,
+    cssom_structure_epoch,
+    FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS,
+    FAST_CSSOM_STRUCTURE_EPOCH_ARGS,
+    FAST_CSSOM_STRUCTURE_EPOCH_CALLS,
+    CSSOM_STRUCTURE_EPOCH
+);
+
+#[test]
+fn optimized_has_child_nodes_uses_fast_api_and_preserves_brand_error() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        let result = run(
+            scope,
+            r"(() => {
+                const root = globalThis.oldRoot = document.getElementById('root');
+                const call = globalThis.fastCall = x => x.hasChildNodes();
+                %PrepareFunctionForOptimization(call);
+                if (!call(root)) throw new Error('slow result');
+                %OptimizeFunctionOnNextCall(call);
+                if (!call(root)) throw new Error('fast result');
+                let illegal = false;
+                try { Node.prototype.hasChildNodes.call({}); }
+                catch (e) { illegal = e instanceof TypeError && e.message === 'Illegal invocation'; }
+                return String(illegal);
+            })()",
+        );
+        assert_eq!(result, "true");
+        assert!(
+            FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "optimized call did not enter the V8 fast callback"
+        );
+        assert_eq!(
+            run(scope, "globalThis.records = []; new MutationObserver(r => records.push(...r)).observe(oldRoot, {childList: true}); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "oldRoot").unwrap();
+        let root = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let root = v8::Local::<v8::Object>::try_from(root).unwrap();
+        let handle = handle_of(scope, root).unwrap();
+        with_tree_mut(|tree| {
+            let child = tree.create_element("span");
+            tree.append_child(handle, child);
+        });
+        let fast_before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert!(
+            FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > fast_before
+        );
+        scope.perform_microtask_checkpoint();
+        assert_eq!(run(scope, "String(records.length)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.connected = 0; customElements.define('x-fast', class extends HTMLElement { connectedCallback() { connected++; } }); globalThis.pendingCustom = document.createElement('x-fast'); 'ready'"),
+            "ready"
+        );
+        let source = v8::String::new(scope, "pendingCustom").unwrap();
+        let custom = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let custom = v8::Local::<v8::Object>::try_from(custom).unwrap();
+        let custom_handle = handle_of(scope, custom).unwrap();
+        with_tree_mut(|tree| tree.append_child(handle, custom_handle));
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert_eq!(run(scope, "String(connected)"), "1");
+        assert_eq!(
+            run(scope, "globalThis.video = document.createElement('video'); document.body.appendChild(video); globalThis.pendingSource = document.createElement('source'); pendingSource.src = 'clip.mp4'; String(video.networkState)"),
+            "0"
+        );
+        let source = v8::String::new(scope, "video").unwrap();
+        let video = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let video = v8::Local::<v8::Object>::try_from(video).unwrap();
+        let video_handle = handle_of(scope, video).unwrap();
+        let source = v8::String::new(scope, "pendingSource").unwrap();
+        let media_source = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let media_source = v8::Local::<v8::Object>::try_from(media_source).unwrap();
+        let source_handle = handle_of(scope, media_source).unwrap();
+        with_tree_mut(|tree| tree.append_child(video_handle, source_handle));
+        assert_eq!(run(scope, "String(fastCall(oldRoot))"), "true");
+        assert_eq!(run(scope, "String(video.networkState)"), "3");
+        for checkpoint in [
+            "method:pinned",
+            "method:called",
+            "method:flushed",
+            "method:reconciled",
+        ] {
+            v8::tc_scope!(let caught, scope);
+            let fast_before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            TERMINATE_AT.with(|at| at.set(Some((checkpoint, Some(false)))));
+            let source = v8::String::new(caught, "fastCall(oldRoot)").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none(), "{checkpoint}: optimized call completed");
+            assert!(caught.has_terminated(), "{checkpoint}: no termination");
+            assert!(
+                FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > fast_before,
+                "{checkpoint}: fast callback was not invoked"
+            );
+            assert!(
+                TERMINATE_AT.with(|at| at.replace(None)).is_none(),
+                "{checkpoint}: optimized call skipped checkpoint"
+            );
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        reset();
+        install_with_html(scope, "<body><main id=new></main>");
+        assert_eq!(
+            run(
+                scope,
+                "try { fastCall(oldRoot); 'missed'; } catch (e) { e.name + ': ' + e.message; }"
+            ),
+            "TypeError: Illegal invocation"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<body><main id=root data-x=1></main><svg id=vector></svg>",
+        );
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                const root = globalThis.oldAttributeRoot = document.getElementById('root');
+                const vector = document.getElementById('vector');
+                root.setAttribute('é', 'yes');
+                root.setAttribute('dÉ', 'yes');
+                vector.setAttribute('data-X', 'yes');
+                vector.setAttribute('dÉ', 'yes');
+                const call = globalThis.attributeCall = (node, name) => node.hasAttribute(name);
+                %PrepareFunctionForOptimization(call);
+                if (!call(root, 'data-x')) throw new Error('slow result');
+                %OptimizeFunctionOnNextCall(call);
+                if (!call(root, 'data-x')) throw new Error('fast result');
+                const checks = [
+                  call(root, 'DATA-X'), call(root, 'é'),
+                  call(root, 'DÉ'), !call(vector, 'DÉ'), call(vector, 'dÉ'),
+                  call(vector, 'data-X'), !call(vector, 'DATA-X'),
+                ];
+                const longName = 'D'.repeat(70);
+                root.setAttribute(longName.toLowerCase(), 'yes');
+                checks.push(call(root, longName));
+                let wrong = false, missing = false, symbol = false, coerced = false;
+                try { Element.prototype.hasAttribute.call({}, 'x'); }
+                catch (e) { wrong = e instanceof TypeError && e.message === 'Illegal invocation'; }
+                try { Element.prototype.hasAttribute.call(root); }
+                catch (e) { missing = e instanceof TypeError; }
+                try { call(root, Symbol('x')); }
+                catch (e) { symbol = e instanceof TypeError; }
+                coerced = call(root, {toString() { return 'data-x'; }});
+                return String(checks.every(Boolean) && wrong && missing && symbol && coerced);
+            })()"
+            ),
+            "true"
+        );
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "optimized string call did not enter the hasAttribute fast callback"
+        );
+        // Literal strings avoid a cons-string representation forcing V8 onto the slow
+        // overload; check each length separately so the counter proves fast entry.
+        for length in [63, 64, 65] {
+            let name = "D".repeat(length);
+            let source = format!(
+                "oldAttributeRoot.setAttribute('{}','yes'); %PrepareFunctionForOptimization(attributeCall); attributeCall(oldAttributeRoot,'{}'); %OptimizeFunctionOnNextCall(attributeCall); 'ready'",
+                name.to_ascii_lowercase(), name
+            );
+            assert_eq!(run(scope, &source), "ready");
+            let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            let source = format!("attributeCall(oldAttributeRoot,'{name}')");
+            assert_eq!(run(scope, &source), "true", "attribute length {length}");
+            assert!(
+                FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+                "attribute length {length} did not enter the fast callback"
+            );
+        }
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(run(scope, "attributeCall(oldAttributeRoot,'DÉ')"), "true");
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "Latin-1 name did not enter the hasAttribute fast callback"
+        );
+        reset();
+        install_with_html(scope, "<body><main id=new></main>");
+        assert_eq!(
+            run(scope, "try { attributeCall(oldAttributeRoot, 'data-x'); 'missed'; } catch (e) { e.name + ': ' + e.message; }"),
+            "TypeError: Illegal invocation"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+/// Paired same-isolate diagnostic. The slow control uses the same ownership
+/// callback and prototype lookup as the public method, without a fast overload.
+#[test]
+#[ignore = "manual paired V8 fast-call measurement"]
+fn fast_api_has_child_nodes_benchmark() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        let source = v8::String::new(scope, "Node.prototype").unwrap();
+        let prototype = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let prototype = v8::Local::<v8::Object>::try_from(prototype).unwrap();
+        bind_method(scope, prototype, "slowHasChildNodes", el_has_child_nodes);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root = document.getElementById('root');
+                   globalThis.fast = x => x.hasChildNodes();
+                   globalThis.slow = x => x.slowHasChildNodes();
+                   %PrepareFunctionForOptimization(fast);
+                   %PrepareFunctionForOptimization(slow);
+                   fast(root); slow(root);
+                   %OptimizeFunctionOnNextCall(fast);
+                   %OptimizeFunctionOnNextCall(slow);
+                   String(Number(fast(root)) + Number(slow(root)))"
+            ),
+            "2"
+        );
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        for (label, function) in [
+            ("fast", "fast"),
+            ("slow", "slow"),
+            ("slow", "slow"),
+            ("fast", "fast"),
+        ] {
+            let source = format!(
+                "(() => {{ let total = 0; for (let i = 0; i < 500000; i++) total += {function}(root); return String(total); }})()"
+            );
+            let start = std::time::Instant::now();
+            assert_eq!(run(scope, &source), "500000");
+            println!("{label}\t{:?}", start.elapsed());
+        }
+        assert!(FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+#[ignore = "manual paired V8 one-byte attribute measurement"]
+fn fast_api_has_attribute_benchmark() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        let source = v8::String::new(scope, "Element.prototype").unwrap();
+        let prototype = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        let prototype = v8::Local::<v8::Object>::try_from(prototype).unwrap();
+        bind_method(scope, prototype, "slowHasAttribute", el_has_attribute);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root = document.getElementById('root');
+                globalThis.fastAttr = x => x.hasAttribute('data-x');
+                globalThis.slowAttr = x => x.slowHasAttribute('data-x');
+                %PrepareFunctionForOptimization(fastAttr);
+                %PrepareFunctionForOptimization(slowAttr);
+                fastAttr(root); slowAttr(root);
+                %OptimizeFunctionOnNextCall(fastAttr);
+                %OptimizeFunctionOnNextCall(slowAttr);
+                String(Number(fastAttr(root)) + Number(slowAttr(root)))"
+            ),
+            "2"
+        );
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        for (label, function) in [
+            ("fast", "fastAttr"),
+            ("slow", "slowAttr"),
+            ("slow", "slowAttr"),
+            ("fast", "fastAttr"),
+        ] {
+            let source = format!(
+                "(() => {{ let total = 0; for (let i = 0; i < 500000; i++) total += {function}(root); return String(total); }})()"
+            );
+            let start = std::time::Instant::now();
+            assert_eq!(run(scope, &source), "500000");
+            println!("{label}\t{:?}", start.elapsed());
+        }
+        assert!(FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "fast-api-profile")]
+#[test]
+#[ignore = "manual lifecycle and string-conversion profile"]
+fn fast_api_lifecycle_profile() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1><p>x</p></main>");
+        assert_eq!(
+            run(
+                scope,
+                "globalThis.root = document.getElementById('root'); 'ready'"
+            ),
+            "ready"
+        );
+        FAST_TIMING.with(|timing| *timing.borrow_mut() = Some(FastTiming::default()));
+        assert_eq!(
+            run(scope, "(() => { let n=0; for (let i=0;i<100000;i++) n += root.hasAttribute('data-x'); return String(n); })()"),
+            "100000"
+        );
+        let timing = FAST_TIMING.with(|timing| timing.borrow_mut().take().unwrap());
+        println!(
+            "hasAttribute callbacks={} conversions={} phases_ns={:?} conversion_ns={}",
+            timing.calls, timing.conversions, timing.phases_ns, timing.conversion_ns
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
 #[test]
 fn a_repeated_selector_is_parsed_once_and_plain_selectors_skip_the_rewrites() {
     tests::init_v8();
@@ -60,6 +926,56 @@ fn a_repeated_selector_is_parsed_once_and_plain_selectors_skip_the_rewrites() {
         let (final_parses, final_rewrites) = selector_work();
         assert_eq!(final_parses - after_parses, 1);
         assert_eq!(final_rewrites - after_rewrites, 10);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn shared_selector_text_preserves_coercion_reentrancy_and_state() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(
+            scope,
+            "<body><div id=a class=target></div><input id=i></body>",
+        );
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+                  const target = document.getElementById('a');
+                  const marker = Error('coercion');
+                  let coercions = 0;
+                  const selector = { toString() {
+                    coercions++;
+                    target.classList.add('ready');
+                    if (!target.matches('.ready')) throw Error('reentrant match');
+                    return '.ready';
+                  }};
+                  const answers = [
+                    target.matches(selector), target.closest(selector) === target,
+                    document.querySelector(selector) === target,
+                    document.querySelectorAll(selector).length === 1,
+                    document.body.querySelector(selector) === target,
+                    document.body.querySelectorAll(selector).length === 1,
+                  ];
+                  const throwing = { toString() { throw marker; } };
+                  try { target.matches(throwing); answers.push(false); }
+                  catch (error) { answers.push(error === marker); }
+                  const input = document.getElementById('i');
+                  input.required = true;
+                  answers.push(input.matches(':required'));
+                  input.required = false;
+                  answers.push(!input.matches(':required'));
+                  return String([...answers, coercions]);
+                })()",
+            ),
+            "true,true,true,true,true,true,true,true,true,6"
+        );
         reset();
     }
     clear_interface_records(isolate);
@@ -664,6 +1580,115 @@ fn dom_accessor_dispatch_reuses_raw_views() {
     clear_interface_records(isolate);
 }
 
+/// The projected nodeType getter can reuse the kind computed during its existing
+/// brand check without creating a raw template view.
+#[test]
+fn projected_node_type_reuses_validated_kind() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><div id=a>x</div></body>");
+        assert_eq!(run(scope, "globalThis.ntNode = document.getElementById('a'); globalThis.ntGet = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get; 'ready'"), "ready");
+        // A cold read and a warm read must both use the direct branch. A distinct
+        // projected property remains on the existing raw-view path.
+        let cold_direct = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get);
+        let cold_views = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
+        assert_eq!(run(scope, "String(ntGet.call(ntNode))"), "1");
+        assert_eq!(
+            NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get) - cold_direct,
+            1
+        );
+        assert_eq!(RAW_VIEWS_BUILT.with(std::cell::Cell::get) - cold_views, 0);
+        scope.low_memory_notification();
+        assert_eq!(run(scope, "String(ntGet.call(ntNode))"), "1");
+        assert_eq!(
+            NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get) - cold_direct,
+            2
+        );
+        let before_other = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get);
+        assert_eq!(run(scope, "ntNode.nodeName"), "DIV");
+        assert_eq!(
+            NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get),
+            before_other
+        );
+        let views_before = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
+        let direct_before = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get);
+        assert_eq!(run(scope, "let total = 0; for (let i = 0; i < 1000; i++) total += ntGet.call(ntNode); String(total)"), "1000");
+        assert_eq!(RAW_VIEWS_BUILT.with(std::cell::Cell::get) - views_before, 0);
+        assert_eq!(
+            NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get) - direct_before,
+            1000
+        );
+        assert_eq!(
+            run(
+                scope,
+                r#"(() => {
+          const values = [document, document.body, document.createTextNode('x'),
+            document.createComment('x'), document.createDocumentFragment(),
+            document.createAttribute('a'), document.implementation.createDocumentType('html', '', '')];
+          const types = values.map(x => ntGet.call(x)).join(',');
+          const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+          const math = document.createElementNS('http://www.w3.org/1998/Math/MathML', 'math');
+          const foreignDoc = document.implementation.createHTMLDocument('foreign');
+          const foreign = foreignDoc.createElement('span');
+          const before = ntGet.call(foreign);
+          document.adoptNode(foreign);
+          const after = ntGet.call(foreign);
+          let error; try { ntGet.call({}); } catch (e) { error = e.name + ':' + e.message; }
+          let proxyError; try { ntGet.call(new Proxy(ntNode, {})); } catch (e) { proxyError = e.name; }
+          return types + '|' + [ntGet.call(svg), ntGet.call(math), before, after].join(',') + '|' + error + '|' + proxyError;
+        })()"#
+            ),
+            "9,1,3,8,11,2,10|1,1,1,1|TypeError:Illegal invocation|TypeError"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn projected_node_type_across_realms_and_adoption() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let root = v8::Context::new(scope, Default::default());
+        let child = v8::Context::new(scope, Default::default());
+        let token = v8::String::new(scope, "node-type-origin").unwrap();
+        root.set_security_token(token.into());
+        child.set_security_token(token.into());
+        for context in [root, child] {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            install_independent_html(scope, "<!doctype html><body>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, root);
+        let global = root.global(scope);
+        let key = v8::String::new(scope, "peerForTest").unwrap();
+        let child_global = child.global(scope);
+        global.set(scope, key.into(), child_global.into());
+        assert_eq!(
+            run(
+                scope,
+                r#"(() => {
+            const foreign = peerForTest.document.createElement('span');
+            const ownGet = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get;
+            const peerGet = Object.getOwnPropertyDescriptor(peerForTest.Node.prototype, 'nodeType').get;
+            const before = [ownGet.call(foreign), peerGet.call(foreign)];
+            document.adoptNode(foreign);
+            const after = [ownGet.call(foreign), peerGet.call(foreign)];
+            return before.concat(after).join(',');
+        })()"#
+            ),
+            "1,1,1,1"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
 fn crossings() -> usize {
     NATIVE_CROSSINGS.with(std::cell::Cell::get)
 }
@@ -970,6 +1995,1661 @@ fn title_search_keeps_document_order_and_mutation_semantics() {
         })()"
             ),
             r#"["head","body title","changed","svg","head","","title","inserted",""]"#
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+// Scratch diagnostic. Separate V8 context, not the bridged iframe implementation.
+#[test]
+fn node_type_independent_context_matches_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("node_type_stable_chrome_probe.js");
+    let receipt: serde_json::Value =
+        serde_json::from_str(include_str!("node_type_chrome158_0_8127_88.json")).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let child_global = {
+            let inner = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(inner, "<!doctype html><body>child</body>");
+            child.global(inner)
+        };
+        let parent_global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__oracleChildWindow").unwrap();
+        parent_global.set(scope, key.into(), child_global.into());
+        let setup = run(scope, "JSON.stringify([typeof __oracleChildWindow.Node, typeof __oracleChildWindow.TypeError, __oracleChildWindow.Node !== Node, __oracleChildWindow.document !== document])");
+        assert_eq!(
+            setup, "[\"function\",\"function\",true,true]",
+            "independent child context lacks a distinct installed realm"
+        );
+        let expression = format!("JSON.stringify(({probe})(__oracleChildWindow))");
+        let actual: serde_json::Value = serde_json::from_str(&run(scope, &expression)).unwrap();
+        let mut differences = Vec::new();
+        crate::browser_env::reference_target::probe_harness::differences(
+            "result",
+            &actual,
+            &receipt["result"],
+            &mut differences,
+        );
+        assert!(
+            differences.is_empty(),
+            "Chrome nodeType differences:\n{}",
+            differences.join("\n")
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+struct NodeTypeRawGuard(bool);
+impl NodeTypeRawGuard {
+    fn new(force: bool) -> Self {
+        Self(NODE_TYPE_FORCE_RAW.with(|value| value.replace(force)))
+    }
+}
+impl Drop for NodeTypeRawGuard {
+    fn drop(&mut self) {
+        NODE_TYPE_FORCE_RAW.with(|value| value.set(self.0));
+    }
+}
+
+#[test]
+fn node_type_raw_and_shortcut_lifecycle_and_termination() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root></main></body>");
+        let mut outcomes = Vec::new();
+        for raw in [false, true] {
+            let _guard = NodeTypeRawGuard::new(raw);
+            run(scope, "globalThis.ntForeign = document.implementation.createHTMLDocument('foreign'); globalThis.ntForeignNode = ntForeign.createElement('span'); 'ready'");
+            RAW_VIEWS.with(|views| views.borrow_mut().1.clear());
+            let direct_before = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get);
+            let raw_before = NODE_TYPE_RAW_CALLS.with(std::cell::Cell::get);
+            let built_before = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
+            let result = run(
+                scope,
+                r"(() => {
+                const get = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get;
+                return JSON.stringify([get.call(ntForeignNode), get.call(ntForeignNode)]);
+            })()",
+            );
+            let direct = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get) - direct_before;
+            let raw_calls = NODE_TYPE_RAW_CALLS.with(std::cell::Cell::get) - raw_before;
+            assert_eq!((direct, raw_calls), if raw { (0, 2) } else { (2, 0) });
+            let built = RAW_VIEWS_BUILT.with(std::cell::Cell::get) - built_before;
+            if raw {
+                assert_eq!(built, 1, "raw cold/warm pool");
+            } else {
+                assert_eq!(built, 0);
+            }
+            outcomes.push(result);
+            for checkpoint in [
+                "node-type:entered",
+                "node-type:validated",
+                if raw {
+                    "node-type:raw-return"
+                } else {
+                    "node-type:direct-return"
+                },
+            ] {
+                v8::tc_scope!(let caught, scope);
+                TERMINATE_AT.with(|at| at.set(Some((checkpoint, Some(false)))));
+                let source = v8::String::new(caught, "Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get.call(document)").unwrap();
+                let result =
+                    v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+                assert!(result.is_none(), "{checkpoint} completed");
+                assert!(caught.has_terminated(), "{checkpoint} did not terminate");
+                assert!(
+                    TERMINATE_AT.with(|at| at.replace(None)).is_none(),
+                    "checkpoint not reached"
+                );
+                caught.cancel_terminate_execution();
+                caught.reset();
+            }
+            assert_eq!(run(scope, "String(document.nodeType)"), "9");
+        }
+        assert_eq!(outcomes[0], outcomes[1]);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn node_type_raw_and_direct_pending_mutation_reaction_and_gc() {
+    fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root></main></body>");
+        let mut outcomes = Vec::new();
+        for (index, raw) in [false, true].into_iter().enumerate() {
+            let _guard = NodeTypeRawGuard::new(raw);
+            let setup = format!(
+                r"(() => {{
+                globalThis.ntReactions = 0; globalThis.ntRecords = 0;
+                globalThis.ntObserver = new MutationObserver(records => ntRecords += records.length); ntObserver.observe(document.getElementById('root'), {{ childList: true }});
+                customElements.define('x-node-type-{index}', class extends HTMLElement {{ connectedCallback() {{ ntReactions++; }} }});
+                globalThis.ntPending = document.createElement('x-node-type-{index}');
+                (() => {{ const doc = document.implementation.createHTMLDocument('foreign'); globalThis.ntReceiver = doc.createElement('div'); }})();
+                globalThis.ntGetter = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeType').get;
+                return 'ready';
+            }})()"
+            );
+            assert_eq!(run(scope, &setup), "ready");
+            let (root, custom, node, document) = {
+                v8::scope!(let inner, scope);
+                let root = object(inner, "document.getElementById('root')");
+                let custom = object(inner, "ntPending");
+                let node = object(inner, "ntReceiver");
+                let document = object(inner, "ntReceiver.ownerDocument");
+                assert_ne!(
+                    tagged_owner(inner, node).flatten().unwrap(),
+                    DOM_ID.with(std::cell::Cell::get)
+                );
+                (
+                    handle_of(inner, root).unwrap(),
+                    handle_of(inner, custom).unwrap(),
+                    v8::Weak::new(inner, node),
+                    v8::Weak::new(inner, document),
+                )
+            };
+            scope.low_memory_notification();
+            assert!(
+                !node.is_empty() && !document.is_empty(),
+                "foreign owner must be live while held"
+            );
+            with_tree_mut(|tree| tree.append_child(root, custom));
+            let direct_before = NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get);
+            let raw_before = NODE_TYPE_RAW_CALLS.with(std::cell::Cell::get);
+            let state = run(scope, "JSON.stringify([ntReactions, ntRecords, ntGetter.call(ntReceiver), ntReactions, ntRecords])");
+            assert_eq!(
+                NODE_TYPE_DIRECT_CALLS.with(std::cell::Cell::get) - direct_before,
+                usize::from(!raw)
+            );
+            assert_eq!(
+                NODE_TYPE_RAW_CALLS.with(std::cell::Cell::get) - raw_before,
+                usize::from(raw)
+            );
+            scope.perform_microtask_checkpoint();
+            let after = run(scope, "JSON.stringify([ntReactions, ntRecords])");
+            outcomes.push((state, after));
+            run(
+                scope,
+                "ntObserver.disconnect(); ntReceiver = null; ntPending = null; 'released'",
+            );
+            {
+                v8::scope!(let inner, scope);
+                flush_ownership(inner);
+            }
+            for _ in 0..3 {
+                scope.low_memory_notification();
+            }
+            sweep_collected_documents();
+            assert!(node.is_empty(), "foreign node must be collectable");
+            assert!(document.is_empty(), "foreign owner must be collectable");
+        }
+        assert_eq!(
+            outcomes[0], outcomes[1],
+            "accessors changed pending mutation/reaction state"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn collection_record_get_keeps_each_native_callback_boundary() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        collection_records::register(scope);
+        let before = NATIVE_CROSSINGS.with(std::cell::Cell::get);
+        assert_eq!(run(scope, "(() => { const o = {}; return [__getCollectionRecord(o), __getCollectionRecord(o), __getCollectionRecord(o)].every(x => x === undefined) ? 'ok' : 'bad'; })()"), "ok");
+        assert_eq!(NATIVE_CROSSINGS.with(std::cell::Cell::get) - before, 3);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn collection_get_boundaries_deliver_pending_reactions_and_observer_records() {
+    fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root></main></body>");
+        collection_records::register(scope);
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            globalThis.collectionEvents = [];
+            globalThis.collectionObserver = new MutationObserver(() => collectionEvents.push('observer'));
+            collectionObserver.observe(document.getElementById('root'), { childList: true });
+            customElements.define('x-collection-boundary', class extends HTMLElement {
+                connectedCallback() { collectionEvents.push('connected'); }
+            });
+            globalThis.collectionPending = document.createElement('x-collection-boundary');
+            globalThis.collectionObject = {};
+            return 'ready';
+        })()"
+            ),
+            "ready"
+        );
+        let root = object(scope, "document.getElementById('root')");
+        let pending = object(scope, "collectionPending");
+        let root = handle_of(scope, root).unwrap();
+        let pending = handle_of(scope, pending).unwrap();
+        with_tree_mut(|tree| tree.append_child(root, pending));
+        PROFILE_NATIVE_ENTRIES.with(|entries| *entries.borrow_mut() = Some(HashMap::new()));
+        let trace = run(
+            scope,
+            r"(() => {
+            const result = [collectionEvents.join(',')];
+            __getCollectionRecord(collectionObject);
+            result.push(collectionEvents.join(','), collectionObserver.takeRecords().length);
+            __getCollectionRecord(collectionObject);
+            result.push(collectionEvents.join(','), collectionObserver.takeRecords().length);
+            return JSON.stringify(result);
+        })()",
+        );
+        let callbacks: usize = take_native_entry_profile()
+            .into_iter()
+            .filter(|(name, _)| name.contains("collection_records::get_callback"))
+            .map(|(_, count)| count)
+            .sum();
+        assert_eq!(callbacks, 2, "distinct JS calls must cross both boundaries");
+        let result: serde_json::Value = serde_json::from_str(&trace).unwrap();
+        assert_eq!(result[0], "");
+        assert_eq!(result[1], "connected");
+        assert_eq!(result[2], 1);
+        assert_eq!(result[3], "connected");
+        assert_eq!(result[4], 0);
+        run(scope, "collectionObserver.disconnect(); 'done'");
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn collection_get_termination_retains_ownership_checkpoints() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        collection_records::register(scope);
+        assert_eq!(
+            run(scope, "globalThis.collectionObject = {}; 'ready'"),
+            "ready"
+        );
+        for (checkpoint, expected_calls) in [
+            ("method:pinned", 0),
+            ("method:called", 1),
+            ("method:flushed", 1),
+            ("method:reconciled", 1),
+        ] {
+            v8::tc_scope!(let caught, scope);
+            let before = NATIVE_CROSSINGS.with(std::cell::Cell::get);
+            TERMINATE_AT.with(|at| at.set(Some((checkpoint, Some(false)))));
+            let source =
+                v8::String::new(caught, "__getCollectionRecord(collectionObject)").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none(), "{checkpoint} completed");
+            assert!(caught.has_terminated(), "{checkpoint} did not terminate");
+            assert!(
+                TERMINATE_AT.with(|at| at.replace(None)).is_none(),
+                "checkpoint was not reached"
+            );
+            assert_eq!(
+                NATIVE_CROSSINGS.with(std::cell::Cell::get) - before,
+                expected_calls,
+                "{checkpoint}"
+            );
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        assert_eq!(
+            run(scope, "String(__getCollectionRecord(collectionObject))"),
+            "undefined"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn get_attribute_first_match_reentrant_and_utf16_control() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><div id=a DATA-X='parsed'></div></body>");
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            const e = document.getElementById('a');
+            const first = e.getAttribute('DATA-X');
+            const arg = { toString() { e.setAttribute('data-x', 'during'); return 'DATA-X'; } };
+            const converted = e.getAttribute(arg);
+            const lone = String.fromCharCode(0xd800);
+            e.setAttribute('data-u', lone); const attr = e.getAttributeNode('data-u');
+            const units = e.getAttribute('data-u').charCodeAt(0);
+            attr.value = 'changed'; const attached = e.getAttribute('data-u');
+            e.setAttributeNS('urn:a','p:shared','first');
+            e.setAttributeNS('urn:b','p:shared','second');
+            const before = e.getAttribute('p:shared');
+            e.removeAttributeNS('urn:a','shared'); const after = e.getAttribute('p:shared');
+            const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+            svg.setAttribute('viewBox','x');
+            return JSON.stringify([first, converted, units, attached, before, after, svg.getAttribute('viewBox'), svg.getAttribute('viewbox')]);
+        })()"
+            ),
+            r#"["parsed","during",55296,"changed","first","second","x",null]"#
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+/// The unmodified Chrome probe and immutable receipt are compared leaf by leaf.
+#[test]
+fn get_attribute_matches_chrome158_stable_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("get_attribute_stable_probe.js");
+    let receipt: serde_json::Value =
+        serde_json::from_str(include_str!("get_attribute_chrome158_0_8127_88.json")).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["platform"], "mac-arm64");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        receipt["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let hash = format!("{:x}", Sha256::digest(probe.as_bytes()));
+    assert_eq!(
+        hash,
+        "4741387fbf7dc3b74261d1a392c1dc0530287b839dbd169fc53bee6fe899113b"
+    );
+    assert_eq!(receipt["probeSha256"], hash);
+    let expression = format!("({probe})()");
+    let actual = crate::browser_env::reference_target::probe_harness::run(&expression);
+    let mut differences = Vec::new();
+    crate::browser_env::reference_target::probe_harness::differences(
+        "result",
+        &actual,
+        &receipt["result"],
+        &mut differences,
+    );
+    assert!(
+        differences.is_empty(),
+        "Chrome getAttribute differences:\n{}",
+        differences.join("\n")
+    );
+}
+
+struct TagNameRawGuard(bool);
+impl TagNameRawGuard {
+    fn new(force: bool) -> Self {
+        Self(TAG_NAME_FORCE_RAW.with(|value| value.replace(force)))
+    }
+}
+impl Drop for TagNameRawGuard {
+    fn drop(&mut self) {
+        TAG_NAME_FORCE_RAW.with(|value| value.set(self.0));
+    }
+}
+
+#[test]
+fn tag_name_raw_and_direct_pending_mutation_reaction_and_gc() {
+    fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root></main></body>");
+        let mut outcomes = Vec::new();
+        for (index, raw) in [false, true].into_iter().enumerate() {
+            let _guard = TagNameRawGuard::new(raw);
+            let setup = format!(
+                r"(() => {{
+                globalThis.ntReactions = 0; globalThis.ntRecords = 0;
+                globalThis.ntObserver = new MutationObserver(records => ntRecords += records.length); ntObserver.observe(document.getElementById('root'), {{ childList: true }});
+                customElements.define('x-tag-name-{index}', class extends HTMLElement {{ connectedCallback() {{ ntReactions++; }} }});
+                globalThis.ntPending = document.createElement('x-tag-name-{index}');
+                (() => {{ const doc = document.implementation.createHTMLDocument('foreign'); globalThis.ntReceiver = doc.createElement('div'); }})();
+                globalThis.ntGetter = Object.getOwnPropertyDescriptor(Element.prototype, 'tagName').get;
+                return 'ready';
+            }})()"
+            );
+            assert_eq!(run(scope, &setup), "ready");
+            let (root, custom, node, document) = {
+                v8::scope!(let inner, scope);
+                let root = object(inner, "document.getElementById('root')");
+                let custom = object(inner, "ntPending");
+                let node = object(inner, "ntReceiver");
+                let document = object(inner, "ntReceiver.ownerDocument");
+                assert_ne!(
+                    tagged_owner(inner, node).flatten().unwrap(),
+                    DOM_ID.with(std::cell::Cell::get)
+                );
+                (
+                    handle_of(inner, root).unwrap(),
+                    handle_of(inner, custom).unwrap(),
+                    v8::Weak::new(inner, node),
+                    v8::Weak::new(inner, document),
+                )
+            };
+            scope.low_memory_notification();
+            assert!(
+                !node.is_empty() && !document.is_empty(),
+                "foreign owner must be live while held"
+            );
+            with_tree_mut(|tree| tree.append_child(root, custom));
+            let direct_before = TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get);
+            let raw_before = TAG_NAME_RAW_CALLS.with(std::cell::Cell::get);
+            let state = run(scope, "JSON.stringify([ntReactions, ntRecords, ntGetter.call(ntReceiver), ntReactions, ntRecords])");
+            assert_eq!(
+                TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get) - direct_before,
+                usize::from(!raw)
+            );
+            assert_eq!(
+                TAG_NAME_RAW_CALLS.with(std::cell::Cell::get) - raw_before,
+                usize::from(raw)
+            );
+            scope.perform_microtask_checkpoint();
+            let after = run(scope, "JSON.stringify([ntReactions, ntRecords])");
+            outcomes.push((state, after));
+            run(
+                scope,
+                "ntObserver.disconnect(); ntReceiver = null; ntPending = null; 'released'",
+            );
+            {
+                v8::scope!(let inner, scope);
+                flush_ownership(inner);
+            }
+            for _ in 0..3 {
+                scope.low_memory_notification();
+            }
+            sweep_collected_documents();
+            assert!(node.is_empty(), "foreign node must be collectable");
+            assert!(document.is_empty(), "foreign owner must be collectable");
+        }
+        assert_eq!(
+            outcomes[0], outcomes[1],
+            "accessors changed pending mutation/reaction state"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn tag_name_raw_and_direct_match_brand_realm_adoption_and_utf16() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let root = v8::Context::new(scope, Default::default());
+        let child = v8::Context::new(scope, Default::default());
+        let token = v8::String::new(scope, "tag-name-origin").unwrap();
+        root.set_security_token(token.into());
+        child.set_security_token(token.into());
+        for context in [root, child] {
+            let scope = &mut v8::ContextScope::new(scope, context);
+            install_independent_html(scope, "<!doctype html><body>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, root);
+        let global = root.global(scope);
+        let key = v8::String::new(scope, "tagPeer").unwrap();
+        let child_global = child.global(scope);
+        global.set(scope, key.into(), child_global.into());
+        let document_key = v8::String::new(scope, "document").unwrap();
+        let document = global
+            .get(scope, document_key.into())
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let (_dom, _) = enter_node(scope, document);
+        let handle =
+            with_tree_mut(|tree| tree.create_element_units(&[b'a' as u16, 0xd800])).unwrap();
+        let strange = wrap(scope, handle);
+        let key = v8::String::new(scope, "tagStrange").unwrap();
+        global.set(scope, key.into(), strange.into());
+        assert_eq!(
+            run(
+                scope,
+                r#"(() => {
+            globalThis.tagForeign = tagPeer.document.createElement('span');
+            globalThis.tagSvg = document.createElementNS('http://www.w3.org/2000/svg','x:linearGradient');
+            globalThis.tagMath = document.createElementNS('http://www.w3.org/1998/Math/MathML','math');
+            globalThis.tagXml = document.implementation.createDocument(null, 'MixedCase').documentElement;
+            return 'ready';
+        })()"#
+            ),
+            "ready"
+        );
+        let probe = r#"(() => {
+            const own = Object.getOwnPropertyDescriptor(Element.prototype, 'tagName').get;
+            const peer = Object.getOwnPropertyDescriptor(tagPeer.Element.prototype, 'tagName').get;
+            const err = x => { try { own.call(x); return 'NO ERROR'; } catch(e) { return e.name + ':' + e.message; } };
+            return JSON.stringify([own.call(tagForeign), peer.call(tagForeign), own.call(tagSvg),
+              own.call(tagMath), own.call(tagXml), Array.from({length: tagStrange.tagName.length}, (_,i) => tagStrange.tagName.charCodeAt(i)),
+              err({}), err(document), err(new Proxy(tagForeign, {}))]);
+        })()"#;
+        let mut results = Vec::new();
+        for raw in [false, true] {
+            let _guard = TagNameRawGuard::new(raw);
+            RAW_VIEWS.with(|views| views.borrow_mut().1.clear());
+            let direct = TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get);
+            let raw_calls = TAG_NAME_RAW_CALLS.with(std::cell::Cell::get);
+            let built = RAW_VIEWS_BUILT.with(std::cell::Cell::get);
+            results.push(run(scope, probe));
+            assert!(if raw {
+                TAG_NAME_RAW_CALLS.with(std::cell::Cell::get) > raw_calls
+            } else {
+                TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get) > direct
+            });
+            if !raw {
+                assert_eq!(RAW_VIEWS_BUILT.with(std::cell::Cell::get), built);
+            }
+            scope.low_memory_notification();
+            results.push(run(scope, probe));
+        }
+        assert_eq!(results[0], results[1]);
+        assert_eq!(results[0], results[2]);
+        assert_eq!(results[2], results[3]);
+        assert_eq!(run(scope, "document.adoptNode(tagForeign); 'ok'"), "ok");
+        let direct = {
+            let _guard = TagNameRawGuard::new(false);
+            run(scope, probe)
+        };
+        let raw = {
+            let _guard = TagNameRawGuard::new(true);
+            run(scope, probe)
+        };
+        assert_eq!(direct, raw);
+        assert_eq!(direct, results[0]);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn tag_name_raw_and_direct_independent_context_match_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("tag_name_stable_chrome_probe.js");
+    let receipt: serde_json::Value =
+        serde_json::from_str(include_str!("tag_name_chrome158_0_8127_88.json")).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let child_global = {
+            let inner = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(inner, "<!doctype html><body>child</body>");
+            child.global(inner)
+        };
+        let parent_global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__oracleTagChildWindow").unwrap();
+        parent_global.set(scope, key.into(), child_global.into());
+        assert_eq!(run(scope, "JSON.stringify([typeof __oracleTagChildWindow.Element, typeof __oracleTagChildWindow.TypeError, __oracleTagChildWindow.Element !== Element, __oracleTagChildWindow.document !== document])"), "[\"function\",\"function\",true,true]");
+        let expression = format!("JSON.stringify(({probe})(__oracleTagChildWindow))");
+        let mut outcomes = Vec::new();
+        let mut errors = Vec::new();
+        for raw in [true, false] {
+            let _guard = TagNameRawGuard::new(raw);
+            let direct_before = TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get);
+            let raw_before = TAG_NAME_RAW_CALLS.with(std::cell::Cell::get);
+            let actual: serde_json::Value = serde_json::from_str(&run(scope, &expression)).unwrap();
+            let direct = TAG_NAME_DIRECT_CALLS.with(std::cell::Cell::get) - direct_before;
+            let raw_calls = TAG_NAME_RAW_CALLS.with(std::cell::Cell::get) - raw_before;
+            assert!(
+                if raw {
+                    raw_calls > 0 && direct == 0
+                } else {
+                    direct > 0 && raw_calls == 0
+                },
+                "the intended path must run"
+            );
+            let mut differences = Vec::new();
+            crate::browser_env::reference_target::probe_harness::differences(
+                "result",
+                &actual,
+                &receipt["result"],
+                &mut differences,
+            );
+            errors.extend(
+                differences
+                    .into_iter()
+                    .map(|difference| format!("raw={raw}: {difference}")),
+            );
+            outcomes.push(actual);
+        }
+        assert_eq!(
+            outcomes[0], outcomes[1],
+            "raw and direct tagName probes differ"
+        );
+        assert!(
+            errors.is_empty(),
+            "Chrome tagName differences:\n{}",
+            errors.join("\n")
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+macro_rules! epoch_foreign_extra_argument_gc_control {
+    ($test:ident, $slow:ident, $overloads:ident, $args:ident, $fast_calls:ident) => {
+        #[test]
+        fn $test() {
+            fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+                let source = v8::String::new(scope, source).unwrap();
+                let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+                v8::Local::<v8::Object>::try_from(value).unwrap()
+            }
+            tests::init_v8();
+            let isolate = &mut crate::browser_env::tests::new_isolate();
+            {
+                v8::scope!(let scope, isolate);
+                let context = v8::Context::new(scope, Default::default());
+                let scope = &mut v8::ContextScope::new(scope, context);
+                install_with_html(scope, "<body><main id=root></main>");
+                let global = scope.get_current_context().global(scope);
+                let template = fast_method_template(scope, "__extraEpoch", $slow, &$overloads, $args.as_ptr());
+                let function = template.get_function(scope).unwrap();
+                let key = v8::String::new(scope, "__extraEpoch").unwrap();
+                function.set_name(key);
+                global.set(scope, key.into(), function.into());
+                let gc = v8::Function::new(scope, force_epoch_gc).unwrap();
+                let key = v8::String::new(scope, "__forceExtraGc").unwrap();
+                global.set(scope, key.into(), gc.into());
+                assert_eq!(run(scope, r"(() => {
+                    globalThis.__extraReactionCount = 0;
+                    customElements.define('x-epoch-extra-owner', class extends HTMLElement {
+                        connectedCallback() {
+                            globalThis.__extraForeignNode = null;
+                            __forceExtraGc();
+                            __extraReactionCount++;
+                        }
+                    });
+                    globalThis.__extraPending = document.createElement('x-epoch-extra-owner');
+                    (() => { const foreign = document.implementation.createHTMLDocument('foreign');
+                        globalThis.__extraForeignNode = foreign.createElement('div'); })();
+                    globalThis.__extraCall = function(arg) { return __extraEpoch(arg); };
+                    %PrepareFunctionForOptimization(__extraCall);
+                    __extraCall({});
+                    %OptimizeFunctionOnNextCall(__extraCall);
+                    __extraCall({});
+                    return 'ready';
+                })()"), "ready");
+                let expected = run(scope, "String(__extraEpoch())");
+                let (root, custom, probe) = {
+                    v8::scope!(let inner, scope);
+                    let root = object(inner, "document.getElementById('root')");
+                    let custom = object(inner, "__extraPending");
+                    let node = object(inner, "__extraForeignNode");
+                    let document = object(inner, "__extraForeignNode.ownerDocument");
+                    assert_ne!(tagged_owner(inner, node).flatten().unwrap(), DOM_ID.with(std::cell::Cell::get), "extra argument must belong to a different document");
+                    (handle_of(inner, root).unwrap(), handle_of(inner, custom).unwrap(), EpochGcProbe {
+                        document: v8::Weak::new(inner, document), node: v8::Weak::new(inner, node), observation: None, calls: 0,
+                    })
+                };
+                EPOCH_GC_PROBE.with(|state| *state.borrow_mut() = Some(probe));
+                let _probe_guard = EpochGcProbeGuard;
+                scope.low_memory_notification();
+                EPOCH_GC_PROBE.with(|state| {
+                    let state = state.borrow();
+                    let probe = state.as_ref().unwrap();
+                    assert!(!probe.node.is_empty() && !probe.document.is_empty(), "foreign argument must be live before call");
+                });
+                with_tree_mut(|tree| tree.append_child(root, custom));
+                let fast_before = $fast_calls.with(std::cell::Cell::get);
+                PROFILE_NATIVE_ENTRIES.with(|entries| *entries.borrow_mut() = Some(HashMap::new()));
+                {
+                    v8::scope!(let inner, scope);
+                    assert_eq!(run(inner, "String(__extraCall(__extraForeignNode))"), expected);
+                }
+                let rows = take_native_entry_profile();
+                let slow_calls: usize = rows.iter().filter(|(name, _)| name.ends_with(concat!("::", stringify!($slow)))).map(|(_, count)| count).sum();
+                assert_eq!(slow_calls, 1, "extra argument must enter the slow callback: {rows:?}");
+                assert_eq!($fast_calls.with(std::cell::Cell::get), fast_before, "extra argument must not enter fast callback");
+                assert_eq!(run(scope, "String(__extraReactionCount)"), "1");
+                EPOCH_GC_PROBE.with(|state| {
+                    let state = state.borrow();
+                    let probe = state.as_ref().unwrap();
+                    assert_eq!(probe.calls, 1, "reaction did not force GC");
+                    assert_eq!(probe.observation, Some((true, true)), "foreign argument or owner collected during callback");
+                });
+                {
+                    v8::scope!(let inner, scope);
+                    flush_ownership(inner);
+                }
+                for _ in 0..3 { scope.low_memory_notification(); }
+                sweep_collected_documents();
+                let probe = EPOCH_GC_PROBE.with(|state| state.borrow_mut().take().unwrap());
+                assert!(probe.node.is_empty(), "foreign argument must be collectable after callback");
+                assert!(probe.document.is_empty(), "foreign owner must be collectable after callback");
+                reset();
+            }
+            clear_interface_records(isolate);
+        }
+    };
+}
+
+epoch_foreign_extra_argument_gc_control!(
+    cssom_epoch_foreign_extra_argument_gc,
+    cssom_epoch,
+    FAST_CSSOM_EPOCH_OVERLOADS,
+    FAST_CSSOM_EPOCH_ARGS,
+    FAST_CSSOM_EPOCH_CALLS
+);
+epoch_foreign_extra_argument_gc_control!(
+    style_state_epoch_foreign_extra_argument_gc,
+    style_state_epoch,
+    FAST_STYLE_STATE_EPOCH_OVERLOADS,
+    FAST_STYLE_STATE_EPOCH_ARGS,
+    FAST_STYLE_STATE_EPOCH_CALLS
+);
+epoch_foreign_extra_argument_gc_control!(
+    cssom_structure_epoch_foreign_extra_argument_gc,
+    cssom_structure_epoch,
+    FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS,
+    FAST_CSSOM_STRUCTURE_EPOCH_ARGS,
+    FAST_CSSOM_STRUCTURE_EPOCH_CALLS
+);
+
+#[test]
+fn selector_receiver_edges_match_chrome158_independent_context() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("selector_receiver_edge_probe.js");
+    let collector = include_str!("selector_receiver_edge_recorded_collector.mjs");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "1f4ac36ffc524d31a203ec617f80b170e001c00f6c3b56a5fba55a9040f7ecb4"
+    );
+    let bytes = include_str!("selector_receiver_edge_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "abb9efbc3d02e7fcd5feca6309f5b26b92292a4c26749eed96d711ca1af31e90"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "1168aa915dcbaef52a0513863e3260e6888b55983df84872ca8cf9f7614d8127"
+    );
+    let receipt: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["platform"], "mac-arm64");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        receipt["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        receipt["probeSha256"],
+        "abb9efbc3d02e7fcd5feca6309f5b26b92292a4c26749eed96d711ca1af31e90"
+    );
+    assert_eq!(
+        receipt["collectorSha256"],
+        "1f4ac36ffc524d31a203ec617f80b170e001c00f6c3b56a5fba55a9040f7ecb4"
+    );
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let child_global = {
+            let inner = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(inner, "<!doctype html><body>child</body>");
+            child.global(inner)
+        };
+        let key = v8::String::new(scope, "__edgeChildWindow").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), child_global.into());
+        assert_eq!(run(scope, "JSON.stringify([typeof __edgeChildWindow.Element, typeof __edgeChildWindow.TypeError, __edgeChildWindow.Element !== Element])"), "[\"function\",\"function\",true]");
+        let actual: serde_json::Value = serde_json::from_str(&run(
+            scope,
+            &format!("JSON.stringify(({probe})(__edgeChildWindow))"),
+        ))
+        .unwrap();
+        let mut differences = Vec::new();
+        crate::browser_env::reference_target::probe_harness::differences(
+            "result",
+            &actual,
+            &receipt["result"],
+            &mut differences,
+        );
+        assert!(
+            differences.is_empty(),
+            "Chrome selector edge differences:\n{}",
+            differences.join("\n")
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn selector_coercion_hostile_matches_chrome158_independent_context() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("selector_coercion_hostile_probe.js");
+    let bytes = include_str!("selector_coercion_hostile_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "42a4ad239bfa9bf76b8f57b5f1e0ea7198efaf72e883b943e80ee618539b8d0d"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "7f9b4e60566a3736980193e4605b855fa775cf5ab742cd58f4b5bdde1195487a"
+    );
+    let receipt: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["platform"], "mac-arm64");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        receipt["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        receipt["probeSha256"],
+        "42a4ad239bfa9bf76b8f57b5f1e0ea7198efaf72e883b943e80ee618539b8d0d"
+    );
+    let collector = include_str!("selector_coercion_hostile_collector.mjs");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "9a6fc4ac7b1a97a114c57c9eb1177698116b7ce59b7895af32176e5353e51222"
+    );
+    assert_eq!(
+        receipt["collectorSha256"],
+        "9a6fc4ac7b1a97a114c57c9eb1177698116b7ce59b7895af32176e5353e51222"
+    );
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let child_global = {
+            let inner = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(inner, "<!doctype html><body>child</body>");
+            child.global(inner)
+        };
+        let key = v8::String::new(scope, "__edgeChildWindow").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), child_global.into());
+        assert_eq!(run(scope, "JSON.stringify([typeof __edgeChildWindow.Element, typeof __edgeChildWindow.TypeError, __edgeChildWindow.Element !== Element])"), "[\"function\",\"function\",true]");
+        let actual: serde_json::Value = serde_json::from_str(&run(
+            scope,
+            &format!("JSON.stringify(({probe})(__edgeChildWindow))"),
+        ))
+        .unwrap();
+        let mut differences = Vec::new();
+        crate::browser_env::reference_target::probe_harness::differences(
+            "result",
+            &actual,
+            &receipt["result"],
+            &mut differences,
+        );
+        assert!(
+            differences.is_empty(),
+            "Chrome selector hostile-coercion differences:\n{}",
+            differences.join("\n")
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn form_pseudo_rewrite_handles_reaction_adopting_receiver() {
+    fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body><main id=root></main></body>");
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            globalThis.__pseudoTrace = [];
+            globalThis.__pseudoForeign = document.implementation.createHTMLDocument('foreign');
+            globalThis.__pseudoHost = document.createElement('div');
+            __pseudoHost.innerHTML = '<input type=checkbox checked>';
+            globalThis.__pseudoTarget = __pseudoHost.firstElementChild;
+            document.body.append(__pseudoHost);
+            customElements.define('x-pseudo-adopt-reaction', class extends HTMLElement {
+                connectedCallback() {
+                    __pseudoTrace.push('reaction');
+                    __pseudoForeign.adoptNode(__pseudoHost);
+                }
+            });
+            globalThis.__pseudoPending = document.createElement('x-pseudo-adopt-reaction');
+            return 'ready';
+        })()"
+            ),
+            "ready"
+        );
+        let (root, pending) = {
+            v8::scope!(let inner, scope);
+            let root = object(inner, "document.getElementById('root')");
+            let pending = object(inner, "__pseudoPending");
+            (
+                handle_of(inner, root).unwrap(),
+                handle_of(inner, pending).unwrap(),
+            )
+        };
+        with_tree_mut(|tree| tree.append_child(root, pending));
+        let actual = run(
+            scope,
+            r"(() => {
+            __pseudoTrace.push('query-start');
+            const result = __pseudoHost.querySelector(':checked');
+            __pseudoTrace.push('query-end');
+            return JSON.stringify([result === __pseudoTarget, __pseudoHost.ownerDocument === __pseudoForeign, __pseudoTrace]);
+        })()",
+        );
+        assert_eq!(
+            actual,
+            r#"[true,true,["query-start","reaction","query-end"]]"#
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+struct SelectorRewriteHookGuard;
+impl Drop for SelectorRewriteHookGuard {
+    fn drop(&mut self) {
+        SELECTOR_REWRITE_TEST_HOOK.with(|hook| {
+            hook.borrow_mut().take();
+        });
+    }
+}
+#[test]
+fn selector_owner_rewrite_repeated_adoption_is_bounded_and_recovers() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><div id=target></div></body>");
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            globalThis.target = document.getElementById('target');
+            globalThis.docA = document;
+            globalThis.docB = document.implementation.createHTMLDocument('foreign');
+            globalThis.moves = 0;
+            globalThis.rewriteHook = function() {
+                (target.ownerDocument === docA ? docB : docA).adoptNode(target);
+                moves++;
+            };
+            return 'ready';
+        })()"
+            ),
+            "ready"
+        );
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "rewriteHook").unwrap();
+        let hook =
+            v8::Local::<v8::Function>::try_from(global.get(scope, key.into()).unwrap()).unwrap();
+        SELECTOR_REWRITE_TEST_HOOK
+            .with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, hook)));
+        let guard = SelectorRewriteHookGuard;
+        let result = run(
+            scope,
+            r"(() => {
+            try { target.matches(':not(.missing)'); return 'unexpected success'; }
+            catch (e) { return e.name + ':' + e.message; }
+        })()",
+        );
+        assert_eq!(result, "RangeError:Selector owner rewrite budget exceeded");
+        assert_eq!(
+            run(scope, "String(moves)"),
+            SELECTOR_OWNER_REWRITE_LIMIT.to_string()
+        );
+        drop(guard);
+        assert_eq!(
+            run(scope, "String(target.matches(':not(.missing)'))"),
+            "true"
+        );
+        assert_eq!(run(scope, "String(document.nodeType)"), "9");
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            docA.adoptNode(target); globalThis.roundTrips = 0;
+            globalThis.rewriteHook = function() {
+                roundTrips++;
+                if (roundTrips === 1) { docB.adoptNode(target); docA.adoptNode(target); }
+            };
+            return 'ready';
+        })()"
+            ),
+            "ready"
+        );
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "rewriteHook").unwrap();
+        let hook =
+            v8::Local::<v8::Function>::try_from(global.get(scope, key.into()).unwrap()).unwrap();
+        SELECTOR_REWRITE_TEST_HOOK
+            .with(|slot| *slot.borrow_mut() = Some(v8::Global::new(scope, hook)));
+        let guard = SelectorRewriteHookGuard;
+        assert_eq!(
+            run(scope, "String(target.matches(':not(.missing)'))"),
+            "true"
+        );
+        assert_eq!(run(scope, "String(roundTrips)"), "2");
+        drop(guard);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn pseudo_reaction_matches_chrome158_independent_context() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("pseudo_reaction_stable_probe.js");
+    let collector = include_str!("pseudo_reaction_stable_collector.mjs");
+    let bytes = include_str!("pseudo_reaction_stable_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "12aecb28903a9562bc8b461e07fa043147704cd3b25a5276c7e03588b78f44a8"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "305b98b1afacc66d71e9ce070c9b550000cb44acdc68f962efb2a67d8e196626"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "7ad031fe1adfb1f8e6bda7c20ab3c1e98f50dc334211661bcc22889ba822fa7f"
+    );
+    let receipt: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(receipt["channel"], "Stable");
+    assert_eq!(receipt["platform"], "mac-arm64");
+    assert_eq!(receipt["version"], "158.0.8127.88");
+    assert_eq!(receipt["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(receipt["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        receipt["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        receipt["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        receipt["probeSha256"],
+        "12aecb28903a9562bc8b461e07fa043147704cd3b25a5276c7e03588b78f44a8"
+    );
+    assert_eq!(
+        receipt["collectorSha256"],
+        "305b98b1afacc66d71e9ce070c9b550000cb44acdc68f962efb2a67d8e196626"
+    );
+    tests::init_v8();
+    assert_eq!(v8::V8::get_version(), "15.8.62.31-rusty");
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let child_global = {
+            let inner = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(inner, "<!doctype html><body>child</body>");
+            child.global(inner)
+        };
+        let key = v8::String::new(scope, "__pseudoChildWindow").unwrap();
+        scope
+            .get_current_context()
+            .global(scope)
+            .set(scope, key.into(), child_global.into());
+        assert_eq!(run(scope, "JSON.stringify([typeof __pseudoChildWindow.Element, __pseudoChildWindow.Element !== Element, __pseudoChildWindow.document !== document])"), "[\"function\",true,true]");
+        let expression =
+            format!("Promise.resolve(({probe})(__pseudoChildWindow)).then(JSON.stringify)");
+        v8::tc_scope!(let caught, scope);
+        let source = v8::String::new(caught, &expression).unwrap();
+        let promise = v8::Script::compile(caught, source, None)
+            .and_then(|script| script.run(caught))
+            .and_then(|value| v8::Local::<v8::Promise>::try_from(value).ok())
+            .expect("pseudo probe must return a promise");
+        for _ in 0..100 {
+            caught.perform_microtask_checkpoint();
+            if promise.state() != v8::PromiseState::Pending {
+                break;
+            }
+        }
+        assert_ne!(
+            promise.state(),
+            v8::PromiseState::Pending,
+            "probe did not settle after 100 microtask checkpoints"
+        );
+        let value = promise.result(caught).to_rust_string_lossy(caught);
+        assert_eq!(
+            promise.state(),
+            v8::PromiseState::Fulfilled,
+            "probe rejected: {value}"
+        );
+        let actual: serde_json::Value = serde_json::from_str(&value).unwrap();
+        let mut differences = Vec::new();
+        crate::browser_env::reference_target::probe_harness::differences(
+            "result",
+            &actual,
+            &receipt["result"],
+            &mut differences,
+        );
+        assert!(
+            differences.is_empty(),
+            "Chrome pseudo reaction differences:\n{}",
+            differences.join("\n")
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+thread_local! {
+    static PSEUDO_REENTRY_CLASSIFIED: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
+}
+
+// Test-only direct V8 callback: observe classifier progress without triggering another DOM wrapper.
+fn mark_pseudo_reentry(
+    _scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    let classified = form_pseudo::CLASSIFIED.with(std::cell::Cell::get);
+    PSEUDO_REENTRY_CLASSIFIED.with(|seen| seen.set(Some(classified)));
+}
+
+#[path = "selector_projection_reentry_draft_tests.rs"]
+mod selector_projection_reentry_draft_tests;
+
+#[test]
+fn form_pseudo_reaction_changes_checked_state_on_same_owner_during_projection() {
+    fn object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let source = v8::String::new(scope, source).unwrap();
+        let value = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        v8::Local::<v8::Object>::try_from(value).unwrap()
+    }
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body><main id=root></main></body>");
+        let global = scope.get_current_context().global(scope);
+        let mark = v8::Function::new(scope, mark_pseudo_reentry).unwrap();
+        let key = v8::String::new(scope, "__markPseudoProjection").unwrap();
+        global.set(scope, key.into(), mark.into());
+        assert_eq!(
+            run(
+                scope,
+                r"(() => {
+            globalThis.__stateTrace = [];
+            globalThis.__stateHost = document.createElement('div');
+            __stateHost.innerHTML = '<input type=checkbox checked><input type=checkbox>';
+            globalThis.__stateFirst = __stateHost.firstElementChild;
+            globalThis.__stateSecond = __stateFirst.nextElementSibling;
+            document.body.append(__stateHost);
+            customElements.define('x-pseudo-state-reaction', class extends HTMLElement {
+                connectedCallback() {
+                    __markPseudoProjection();
+                    __stateTrace.push('reaction');
+                    __stateFirst.checked = false;
+                    __stateSecond.checked = true;
+                }
+            });
+            globalThis.__statePending = document.createElement('x-pseudo-state-reaction');
+            return 'ready';
+        })()"
+            ),
+            "ready"
+        );
+        let (root, pending) = {
+            v8::scope!(let inner, scope);
+            let root = object(inner, "document.getElementById('root')");
+            let pending = object(inner, "__statePending");
+            (
+                handle_of(inner, root).unwrap(),
+                handle_of(inner, pending).unwrap(),
+            )
+        };
+        PSEUDO_REENTRY_CLASSIFIED.with(|seen| seen.set(None));
+        with_tree_mut(|tree| tree.append_child(root, pending));
+        let before = form_pseudo::CLASSIFIED.with(std::cell::Cell::get);
+        let actual = run(
+            scope,
+            r"(() => {
+            __stateTrace.push('query-start');
+            const first = __stateHost.querySelector(':checked');
+            __stateTrace.push('query-end');
+            const fresh = __stateHost.querySelector(':checked');
+            return JSON.stringify([first === __stateSecond, first === fresh,
+              __stateHost.ownerDocument === document, __stateFirst.checked,
+              __stateSecond.checked, __stateTrace]);
+        })()",
+        );
+        let at_reaction = PSEUDO_REENTRY_CLASSIFIED
+            .with(|seen| seen.replace(None))
+            .expect("reaction must mark classification");
+        assert!(
+            at_reaction > before,
+            "reaction occurred before form pseudo classification started"
+        );
+        assert_eq!(
+            actual,
+            r#"[true,true,true,false,true,["query-start","reaction","query-end"]]"#
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn form_pseudo_valid_classifier_does_not_invoke_guest_prototype_setter() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body></body>");
+        let result = run(
+            scope,
+            r"(() => {
+            const host = document.createElement('div');
+            const input = document.createElement('input');
+            host.append(input); document.body.append(host);
+            const foreign = document.implementation.createHTMLDocument('foreign');
+            const define = Object.defineProperty;
+            const descriptor = Object.getOwnPropertyDescriptor(Object.prototype, 'valid');
+            const hasOwn = Object.prototype.hasOwnProperty;
+            let armed = false, hits = 0;
+            try {
+                define(Object.prototype, 'valid', { configurable: true, set(value) {
+                    if (armed && Reflect.apply(hasOwn, this, ['valueMissing'])) {
+                        armed = false;
+                        hits++;
+                        foreign.adoptNode(host);
+                    }
+                    define(this, 'valid', { value, writable: true, enumerable: true, configurable: true });
+                }});
+                armed = true;
+                const found = host.querySelector(':valid');
+                armed = false;
+                return JSON.stringify([hits, found === input, host.ownerDocument === document]);
+            } finally {
+                if (descriptor) define(Object.prototype, 'valid', descriptor);
+                else delete Object.prototype.valid;
+            }
+        })()",
+        );
+        assert_eq!(
+            result, "[0,true,true]",
+            "private selector classification must not call authored prototype setters"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn form_pseudo_valid_setter_matches_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("form_pseudo_valid_setter_probe.js");
+    let collector = include_str!("form_pseudo_valid_setter_collector.mjs");
+    let bytes = include_str!("form_pseudo_valid_setter_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "a5a49aa8a683a7ab56b4051d0090f21737746a22dc32edad4a5673a532f88c19"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "3b418cfd844719b2ade2a9124459200e892ce7016d587767adae4c092f3a30bc"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "6c1721d0aa85c3f7d45cd49ecf2705b734aa34ff2cabe4e3795c94f8272c238b"
+    );
+    let control: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(control["channel"], "Stable");
+    assert_eq!(control["platform"], "mac-arm64");
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(control["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(control["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        control["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        "a5a49aa8a683a7ab56b4051d0090f21737746a22dc32edad4a5673a532f88c19"
+    );
+    assert_eq!(
+        control["collectorSha256"],
+        "3b418cfd844719b2ade2a9124459200e892ce7016d587767adae4c092f3a30bc"
+    );
+    let expected = &control["result"];
+    assert_eq!(expected.as_object().unwrap().len(), 4);
+    for name in ["valid", "invalid", "ordinary", "positiveSetterControl"] {
+        assert!(expected.get(name).is_some(), "missing Chrome case {name}");
+    }
+    let expression = format!("({probe})()");
+    let actual = crate::browser_env::reference_target::probe_harness::run(&expression);
+    let mut differences = Vec::new();
+    crate::browser_env::reference_target::probe_harness::differences(
+        "result",
+        &actual,
+        expected,
+        &mut differences,
+    );
+    assert!(
+        differences.is_empty(),
+        "Chrome form pseudo setter differences:\n{}",
+        differences.join("\n")
+    );
+}
+
+#[test]
+fn select_fragment_matches_seven_case_chrome158_control() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("select_fragment_stable_probe.js");
+    let collector = include_str!("select_fragment_stable_collector.mjs");
+    let bytes = include_str!("select_fragment_chrome158.json");
+    assert_eq!(
+        format!("{:x}", Sha256::digest(probe.as_bytes())),
+        "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(collector.as_bytes())),
+        "478bcc5d514707adf999cb3bfc04704b583b5e04b34588226c5f1093506499e4"
+    );
+    assert_eq!(
+        format!("{:x}", Sha256::digest(bytes.as_bytes())),
+        "722e3836699f4225577e186e51b82f85581643130d3646296e1fb4616cb291bf"
+    );
+    let control: serde_json::Value = serde_json::from_str(bytes).unwrap();
+    assert_eq!(control["schema"], 1);
+    assert_eq!(control["channel"], "Stable");
+    assert_eq!(control["platform"], "mac-arm64");
+    assert_eq!(control["version"], "158.0.8127.88");
+    assert_eq!(control["runtime"]["product"], "Chrome/158.0.8127.88");
+    assert_eq!(control["runtime"]["jsVersion"], "15.8.62.31");
+    assert_eq!(
+        control["runtime"]["revision"],
+        "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e"
+    );
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        "ecbd5e2e7c7a1a6299ff8288f79ce241e6ce9dcd6a1aaceb486184bfe9054881"
+    );
+    assert_eq!(
+        control["collectorSha256"],
+        "478bcc5d514707adf999cb3bfc04704b583b5e04b34588226c5f1093506499e4"
+    );
+    let expected = &control["result"];
+    let rows = expected.as_array().unwrap();
+    assert_eq!(rows.len(), 7);
+    let names: Vec<_> = rows.iter().map(|row| row["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        names,
+        [
+            "select-input-option",
+            "div-input-option",
+            "select-input-option-text",
+            "select-textarea-option",
+            "select-option-input-option",
+            "select-option-only",
+            "select-nested-select"
+        ]
+    );
+    let expression = format!("({})()", probe.trim().trim_end_matches(';'));
+    let actual = crate::browser_env::reference_target::probe_harness::run(&expression);
+    let mut differences = Vec::new();
+    crate::browser_env::reference_target::probe_harness::differences(
+        "result",
+        &actual,
+        expected,
+        &mut differences,
+    );
+    assert!(
+        differences.is_empty(),
+        "Chrome select fragment differences:\n{}",
+        differences.join("\n")
+    );
+}
+
+#[test]
+fn fast_call_retains_caught_termination_after_nested_host_cancellation() {
+    struct ResetCheckpoints;
+    impl Drop for ResetCheckpoints {
+        fn drop(&mut self) {
+            TERMINATE_AT.with(|at| at.set(None));
+            TERMINATION_NESTED_CANCEL.with(|armed| armed.set(false));
+            TERMINATION_STATE_AFTER_CANCEL.with(|state| state.set(None));
+            TERMINATION_RECONCILED.with(|seen| seen.set(false));
+        }
+    }
+    let _checkpoints = ResetCheckpoints;
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root><p>x</p></main>");
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root=document.getElementById('root'); globalThis.call=x=>x.hasChildNodes(); %PrepareFunctionForOptimization(call); call(root); %OptimizeFunctionOnNextCall(call); String(call(root))"
+            ),
+            "true"
+        );
+        let before = FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        TERMINATION_RECONCILED.with(|seen| seen.set(false));
+        TERMINATION_STATE_AFTER_CANCEL.with(|state| state.set(None));
+        TERMINATION_NESTED_CANCEL.with(|armed| armed.set(true));
+        TERMINATE_AT.with(|at| at.set(Some(("method:flushed", Some(false)))));
+        {
+            v8::tc_scope!(let caught, scope);
+            let source = v8::String::new(caught, "call(root)").unwrap();
+            let result =
+                v8::Script::compile(caught, source, None).and_then(|script| script.run(caught));
+            assert!(result.is_none());
+            assert!(caught.has_terminated());
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        assert!(FAST_HAS_CHILD_NODES_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+        assert_eq!(
+            TERMINATION_STATE_AFTER_CANCEL.with(|state| state.replace(None)),
+            Some((true, false))
+        );
+        assert!(
+            !TERMINATION_RECONCILED.with(|seen| seen.replace(false)),
+            "ownership reconciliation ran after caught termination"
+        );
+        assert!(TERMINATE_AT.with(|at| at.replace(None)).is_none());
+        assert!(!TERMINATION_NESTED_CANCEL.with(|armed| armed.replace(false)));
+        assert_eq!(run(scope, "String(call(root))"), "true");
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn selector_shortcut_escaped_stateful_and_collection_conversion_contracts() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><input id=a required><input id=b>");
+        let before = SELECTOR_WORK.with(|work| work.coercion_helpers.get());
+        let value = run(
+            scope,
+            r###"(() => {
+          const a=document.getElementById('a'); a.className='a:b';
+          const selectors=[String.raw`.a\:b:required`,String.raw`#\61:required`,String.raw`[class="a\:b"]:required`];
+          const results=selectors.map(s=>[document.querySelector(s)?.id,a.matches(s),document.querySelectorAll(s).length]);
+          let error; try { document.querySelectorAll({[Symbol.toPrimitive](){return {}}}); } catch(e) { error=e.message; }
+          const fragment=document.createDocumentFragment(); const detached=document.createElement('div');
+          for (const parent of [fragment,detached]) { const x=document.createElement('input'); x.className='a:b'; x.required=true; parent.appendChild(x); }
+          const scope = [fragment,detached].map(parent=>parent.querySelectorAll(String.raw`:scope > .a\:b:required`).length);
+          return JSON.stringify({results,error,scope});
+        })()"###,
+        );
+        assert_eq!(
+            value,
+            r#"{"results":[["a",true,1],["a",true,1],["a",true,1]],"error":"Failed to execute 'querySelectorAll' on 'Document': Cannot convert object to primitive value","scope":[0,1]}"#
+        );
+        assert_eq!(
+            SELECTOR_WORK.with(|work| work.coercion_helpers.get()),
+            before,
+            "primitive selectors and querySelectorAll retain their direct conversion paths"
+        );
+        assert_eq!(
+            run(
+                scope,
+                "String(document.getElementById('a').matches({toString(){return 'input'}}))"
+            ),
+            "true"
+        );
+        assert_eq!(
+            SELECTOR_WORK.with(|work| work.coercion_helpers.get()),
+            before + 1,
+            "matches object conversion exercises the helper budget positive control"
         );
         reset();
     }

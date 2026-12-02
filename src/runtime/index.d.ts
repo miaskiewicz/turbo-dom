@@ -13,9 +13,20 @@ export interface ParserBinding {
 
 export type ParserMode = 'wasm' | 'native' | 'auto';
 
+/** Rust result transport; native-state-v1 opts into its distinct callback protocol. */
+export type CssResultProtocol = 'wire-v1' | 'native-state-v1';
+/** Input transport; templates currently require Rust wire results. */
+export type CssRequestProtocol = 'wire-v1' | 'context-template-v1' | 'native-assembly-v1';
+
 export type CustomElementState = 'undefined' | 'failed' | 'uncustomized' | 'precustomized' | 'custom';
 
 export interface EnvironmentOptions {
+  /** Experimental local opt-in for the independent Rust CSS capability. Defaults to js. */
+  cssBackend?: 'js' | 'rust';
+  /** Defaults to wire-v1. native-state-v1 requires cssBackend: rust and its native capability. */
+  cssResultProtocol?: CssResultProtocol;
+  /** Defaults to wire-v1. Experimental protocols require Rust; context-template-v1 requires wire-v1 results. */
+  cssRequestProtocol?: CssRequestProtocol;
   /** Per-environment DOM runtime. Defaults to js. The rust option requires a future Node browser-env binding. */
   domBackend?: 'js' | 'rust';
   /** Parser selection, applied process-wide before the first parse. */
@@ -79,7 +90,17 @@ export declare class Node {
 export declare class Text extends Node {}
 export declare class Comment extends Node {}
 export declare class DocumentType extends Node {}
-export declare class Element extends Node {}
+export interface CheckVisibilityOptions {
+  checkOpacity?: boolean;
+  checkVisibilityCSS?: boolean;
+  contentVisibilityAuto?: boolean;
+  opacityProperty?: boolean;
+  visibilityProperty?: boolean;
+}
+export declare class Element extends Node {
+  /** Throws when automatic skipped-content state is required but unavailable. */
+  checkVisibility(options?: CheckVisibilityOptions): boolean;
+}
 export declare class SVGElement extends Element {}
 export declare class MathMLElement extends Element {}
 export declare class DocumentFragment extends Node {}
@@ -100,3 +121,26 @@ export declare class MutationObserver {
   disconnect(): void;
   takeRecords(): any[];
 }
+
+/** Callback-interface constants; not constructible and has no prototype. */
+export declare const NodeFilter: {
+  (): never;
+  readonly name: 'NodeFilter';
+  readonly length: 0;
+  readonly FILTER_ACCEPT: 1;
+  readonly FILTER_REJECT: 2;
+  readonly FILTER_SKIP: 3;
+  readonly SHOW_ALL: 4294967295;
+  readonly SHOW_ELEMENT: 1;
+  readonly SHOW_ATTRIBUTE: 2;
+  readonly SHOW_TEXT: 4;
+  readonly SHOW_CDATA_SECTION: 8;
+  readonly SHOW_ENTITY_REFERENCE: 16;
+  readonly SHOW_ENTITY: 32;
+  readonly SHOW_PROCESSING_INSTRUCTION: 64;
+  readonly SHOW_COMMENT: 128;
+  readonly SHOW_DOCUMENT: 256;
+  readonly SHOW_DOCUMENT_TYPE: 512;
+  readonly SHOW_DOCUMENT_FRAGMENT: 1024;
+  readonly SHOW_NOTATION: 2048;
+};

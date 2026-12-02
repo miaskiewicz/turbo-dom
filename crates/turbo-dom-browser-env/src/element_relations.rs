@@ -21,6 +21,11 @@ pub(super) fn attribute_changed<'s>(
     element: v8::Local<'s, v8::Object>,
     name: &str,
 ) {
+    if matches!(name, "href" | "target") {
+        if let Some(handle) = handle_of(scope, element) {
+            document_base::attribute_changed(handle, name);
+        }
+    }
     if matches!(name, "disabled" | "form" | "id") {
         element_internals::attribute_changed(scope, element, name);
     }

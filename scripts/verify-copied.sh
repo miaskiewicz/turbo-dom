@@ -421,6 +421,9 @@ browser_env.rs: 0.8.3 public TouchEventMode and set_touch_event_mode configure t
 browser_env.js: 0.8.3 independent computed-style mode retains admitted authored text-decoration shorthand through cascade/cache, without computed color synthesis
 browser_env.rs: 0.8.3 public ComputedStyleMode and set_computed_style_mode configure scoped computed serialization
 browser_env.js: 0.8.3 text-decoration compatibility metadata captures declared CSSOM serialization after entries are stored, keeping explicit colors and format-only updates coherent
+browser_env.rs: 0.8.8 turbo-dom#589 installs the owned check_visibility.js module and its native regression module
+browser_env.js: 0.8.8 turbo-dom#589 Chrome-proven hidden-until-found UA content visibility before author cascade
+animations.js: 0.8.8 turbo-dom#589 private native flat-path/current closures, captured and removed by check_visibility.js
 "
 # Crate-owned files under src/ that were not part of the move.
 OWNED="lib.rs crate_surface.rs host_internals.rs test_support.rs css_snapshot.rs option_factory_probe.js option_factory_cases.json option_factory_chrome156.json html_image.js html_image_tests.rs html_image_probe.js html_image_cases.json html_image_chrome156.json custom_elements_defined_probe.js custom_elements_defined_cases.json custom_elements_defined_chrome156.json computed_defaults_probe.js computed_defaults_cases.json computed_defaults_chrome156.json computed_defaults_tests.rs dom_reactions_names_probe.js dom_reactions_names_cases.json dom_reactions_names_chrome156.json dom_reactions_tests.rs dom_adoption_reactions_probe.js dom_adoption_reactions_cases.json dom_adoption_reactions_chrome156.json shadow_events_probe.js shadow_events_cases.json shadow_events_chrome156.json shadow_events_tests.rs html_track_probe.js html_track_cases.json html_track_chrome156.json html_track_tests.rs html_track.js"
@@ -501,6 +504,36 @@ OWNED="$OWNED html_image_adoption_chrome156.json html_image_adoption_probe.js ht
 OWNED="$OWNED window_getter_receivers_probe.js window_getter_receivers_chrome158.json"
 # Native host, animation and standalone-window modules added for 0.8.7.
 OWNED="$OWNED animation_ownership.rs animation_rendering.rs animation_tokens.rs cached_own_box.rs cached_own_box_chrome159.json cached_own_box_probe.js document_checkpoint_host.rs dom_parser.js dom_parser.rs native_dom_adapters_chrome159.json native_dom_adapters_probe.js native_dom_adapters_tests.rs presented_effects.rs sampler_diagnostics.rs sampler_refresh_tests.rs sampler_validation_tests.rs selector_preparation.rs termination_recovery.rs window_history.js window_history.rs xpath_value_admission_chrome159.json xpath_value_admission_probe.js"
+
+
+# 0.8.8 document streams and contextual range parser, authored here (da4890c2, #586).
+OWNED="$OWNED document_stream.js document_stream.rs document_stream_chrome158.json document_stream_jsdom.json document_stream_probe.js document_stream_tests.rs range_parser.rs"
+# 0.8.8 native V8 seams: isolate timezone (64a669cc, #501) and optional entry counters (32b1e7b2, #300).
+OWNED="$OWNED timezone.rs native_entry_profile.rs"
+# Chrome 158 primitive and parser controls; exact crate-local copies retain their source hashes
+# (f23ee2d6, 8ec0ce8b, abc8a8d1, 98ab09bd, 0a445dfb; cb89d966 relocation).
+OWNED="$OWNED get_attribute_chrome158_0_8127_88.json get_attribute_stable_probe.js node_type_chrome158_0_8127_88.json node_type_stable_chrome_probe.js tag_name_chrome158_0_8127_88.json tag_name_stable_chrome_probe.js utf16_parser_chrome158.json window_getter_receivers_chrome158_0_8127_88.json select_fragment_chrome158.json select_fragment_stable_collector.mjs select_fragment_stable_probe.js live_mutation_input.json live_mutation_probe.js"
+# Chrome 158 validity and interest lifecycle/prototype controls, authored here for #553
+# (40d20404, bb66a712, f43f7ef4, 1ca1811c, d4fe6de4, b7e92e78).
+OWNED="$OWNED form_pseudo_valid_setter_chrome158.json form_pseudo_valid_setter_collector.mjs form_pseudo_valid_setter_probe.js interest_array_poison_chrome158.json interest_array_poison_chrome_control.mjs interest_array_poison_engine_compare.rs interest_array_poison_probe.js interest_blur_timing_chrome158.json interest_blur_timing_chrome_control.mjs interest_blur_timing_probe.js interest_show_reentry_chrome158.json interest_show_reentry_chrome_control.mjs interest_show_reentry_compare.rs interest_show_reentry_probe.js interest_transition_poison_chrome158.json interest_transition_poison_chrome_control.mjs interest_transition_poison_engine_compare.rs interest_transition_poison_probe.js"
+# Chrome 158 selector clone/coercion/receiver controls and bounded projection attempts,
+# authored here (#553/#588: 16ee90f8, a35d077b, c275ac66, d50a8906, 995d4c45,
+# f1f3f9b9, 505e7ac0, 42f36248, 52db4ec4; cb89d966 crate-local collector copies).
+OWNED="$OWNED pseudo_reaction_stable_chrome158.json pseudo_reaction_stable_collector.mjs pseudo_reaction_stable_probe.js selector_clone_chrome158.json selector_clone_collector.mjs selector_clone_oracle_tests.rs selector_clone_probe.js selector_coercion_hostile_chrome158.json selector_coercion_hostile_collector.mjs selector_coercion_hostile_probe.js selector_projection_attempt.rs selector_projection_reentry_draft_tests.rs selector_receiver_edge_chrome158.json selector_receiver_edge_probe.js selector_receiver_edge_recorded_collector.mjs selector_receiver_snapshot_regressions.rs selector_receivers_chrome158.json selector_receivers_collector.mjs selector_receivers_engine_compare.rs selector_receivers_probe.js"
+
+
+# Reviewed 0.8.8 focus-removal/selector follow-up tests (#587/#588):
+# 9e48851e focus lifecycle, d3da2dd6 reported-error ordering, 11061e6c reentrant controls.
+OWNED="$OWNED focus_removal_587_compare.rs interest_reported_error_tests.rs focus_reentrant_mutation_compare.rs"
+# 906847c4: source-reviewed focus callback continuation and target-scoped child-list records.
+OWNED="$OWNED mutation_child_lists.rs focus_mutation_continuation_compare.rs"
+
+# 0.8.8 Element.checkVisibility implementation, source-hashed Chrome 158 control and regressions (#589).
+# These files are newly authored producer code, not copied from the original runner binding.
+OWNED="$OWNED check_visibility.js check_visibility_chrome158.json check_visibility_probe.js check_visibility_tests.rs"
+
+# 1bfc7985 (#593): producer-owned frozen document-base lifecycle implementation.
+OWNED="$OWNED document_base.rs"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}

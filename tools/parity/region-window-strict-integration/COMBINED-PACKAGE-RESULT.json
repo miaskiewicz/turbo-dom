@@ -1,0 +1,182 @@
+{
+  "verified_archives": [
+    {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "sha256": "d1e7286f3230e70b7c891a12ea916c9379ba07b56886065c34e0b379ec3f1315"
+    },
+    {
+      "name": "turbo-dom",
+      "version": "0.8.7",
+      "sha256": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7"
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.7",
+      "sha256": "5cbccbd549ed4bad91b78bc083701ceb7d4470c2a71b9b5dc3bec9836356a5ce"
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.7",
+      "sha256": "80fbf5f4b3d53d704e95b2e040a1e822fbf30c197aa88a1aefea97984ed185d0"
+    }
+  ],
+  "version_only_raster_consumer_passed": true,
+  "stock_svg_pixel_passed": true,
+  "filtered_source_controls_passed": true,
+  "sparse_source_controls_passed": true,
+  "public_region_api_exact_and_bounded_passed": true,
+  "local_registry_source": "isolated directory source, no publication",
+  "packages": [
+    {
+      "name": "turbo-dom",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7",
+      "dependencies": [
+        "cssparser",
+        "html5ever",
+        "log",
+        "markup5ever_rcdom",
+        "rustc-hash",
+        "smallvec",
+        "smol_str",
+        "unicode-bidi"
+      ]
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "5cbccbd549ed4bad91b78bc083701ceb7d4470c2a71b9b5dc3bec9836356a5ce",
+      "dependencies": [
+        "core-foundation",
+        "core-text",
+        "encoding_rs",
+        "jpeg-decoder",
+        "png 0.18.1",
+        "resvg",
+        "rustybuzz",
+        "self_cell",
+        "taffy",
+        "thiserror",
+        "turbo-dom",
+        "unicode-bidi",
+        "unicode-linebreak"
+      ]
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "80fbf5f4b3d53d704e95b2e040a1e822fbf30c197aa88a1aefea97984ed185d0",
+      "dependencies": [
+        "image",
+        "serde_json",
+        "ttf-parser",
+        "turbo-dom-layout",
+        "turbo-dom-tiny-skia"
+      ]
+    },
+    {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "d1e7286f3230e70b7c891a12ea916c9379ba07b56886065c34e0b379ec3f1315",
+      "dependencies": [
+        "arrayref",
+        "arrayvec",
+        "bytemuck",
+        "cfg-if",
+        "log",
+        "png 0.17.16",
+        "tiny-skia-path"
+      ]
+    }
+  ],
+  "registry_published": false,
+  "exact_source_commit": "95adb968a343847016c673f587829aa73a0b6922",
+  "default_stats_off_consumer_passed": true,
+  "default_stats_off_tests": 2,
+  "feature_tree_excludes_window_prototype_stats": true,
+  "default_off_registry_packages": [
+    {
+      "name": "turbo-dom",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7",
+      "dependencies": [
+        "cssparser",
+        "html5ever",
+        "log",
+        "markup5ever_rcdom",
+        "rustc-hash",
+        "smallvec",
+        "smol_str",
+        "unicode-bidi"
+      ]
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "5cbccbd549ed4bad91b78bc083701ceb7d4470c2a71b9b5dc3bec9836356a5ce",
+      "dependencies": [
+        "core-foundation",
+        "core-text",
+        "encoding_rs",
+        "jpeg-decoder",
+        "png 0.18.1",
+        "resvg",
+        "rustybuzz",
+        "self_cell",
+        "taffy",
+        "thiserror",
+        "turbo-dom",
+        "unicode-bidi",
+        "unicode-linebreak"
+      ]
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.7",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "80fbf5f4b3d53d704e95b2e040a1e822fbf30c197aa88a1aefea97984ed185d0",
+      "dependencies": [
+        "image",
+        "serde_json",
+        "ttf-parser",
+        "turbo-dom-layout",
+        "turbo-dom-tiny-skia"
+      ]
+    },
+    {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "d1e7286f3230e70b7c891a12ea916c9379ba07b56886065c34e0b379ec3f1315",
+      "dependencies": [
+        "arrayref",
+        "arrayvec",
+        "bytemuck",
+        "cfg-if",
+        "log",
+        "png 0.17.16",
+        "tiny-skia-path"
+      ]
+    }
+  ],
+  "generated_tree_sha256": "cbd40574c26359ed15ede2c030a6bde28a7d5837fddb79d696d1db51e29b9ae1",
+  "scope": "Actual isolated 0.8.7-version archives from combined source; no publication, no release-version claim, no codec feature acceptance or timing claim",
+  "production_diagnostic_defaults_changed": false,
+  "raw_evidence": {
+    "consumer.log": "7a7595fb7ab264f97e38df3330b81e4a432113582fa6c9dce437e1fd6795f638",
+    "default-off-consumer.log": "3d0d9bffc93bc80762a036f659a94ec0e9f606099569a617db224b62a819c9bb",
+    "default-off-features.txt": "eaa261a4b9ac237eb11ac1350dc4d81df3d5dbd42075c5a3de498108d27e67ec",
+    "turbo-dom-tiny-skia.log": "c55155f32b2936e686f1e78687a3297b66acc724ba78f9ac73638e83dcd9a869",
+    "turbo-dom.log": "c48b6a3560461564a0e75daa5b3a6678afbd4e4dbe00c212ee2ef1c0de5d4fb6",
+    "turbo-dom-layout.log": "c904ba27879335062d9897bafb6c043bbe9c95e3c16d6c37b88073dc9225166c",
+    "turbo-dom-raster.log": "2302c7fc79673bd0a94c612b47700ce627ed20a860637069751f745f319aa86f"
+  },
+  "safe_exit_all_owned_build_test_processes": true
+}

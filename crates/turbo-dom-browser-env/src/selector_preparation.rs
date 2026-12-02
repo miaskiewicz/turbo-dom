@@ -49,35 +49,43 @@ impl PreparedSelector {
 }
 
 /// Prepare a selector for synchronous native matching in a genuine native root's realm.
-/// No layout or guest getters run. Consume without guest reentry; fresh captures and all
-/// host cache guards remain necessary. This does not change authored specificity.
+/// No layout or authored property lookup is introduced. Captured native reads can deliver
+/// lifecycle callbacks; a changed projection receipt restarts the complete attempt. Consume
+/// without guest reentry; fresh captures and all host cache guards remain necessary. This
+/// does not change authored specificity.
 pub fn prepare_selector(
     scope: &mut v8::PinScope,
     root: v8::Local<v8::Object>,
     source: &str,
 ) -> Result<PreparedSelector, SelectorPreparationError> {
-    with_root(scope, root, |scope, stamp| {
+    with_root(scope, root, |scope, _| {
         if !crate::browser_env::cssom_parser::valid_selector(source) {
             return Err(SelectorPreparationError::InvalidSelector);
         }
         v8::tc_scope!(let scope, scope);
-        let predicate = crate::browser_env::rewrite_pseudo_selector_impl(
-            scope, stamp.root, source, false, true,
-        );
+        let (owner, node) = crate::browser_env::enter_node(scope, root);
+        let rewritten = node.and_then(|node| {
+            crate::browser_env::rewrite_selector_with_current_owner_mode(
+                scope,
+                root,
+                node,
+                Some(owner),
+                source,
+                false,
+                true,
+            )
+        });
         if scope.has_caught() || scope.has_terminated() {
             scope.rethrow();
             return Err(SelectorPreparationError::Exception);
         }
-        let predicate = predicate.ok_or(SelectorPreparationError::Unavailable)?;
-        if super::with_tree(|tree| tree.version) != Some(stamp.version)
-            || super::style_revisions() != stamp.styles
-        {
-            return Err(SelectorPreparationError::Unavailable);
-        }
-        Ok(PreparedSelector {
-            predicate,
-            stamp,
-            volatile: crate::browser_env::transform_mask(source) & ((1 << 2) | (1 << 4)) != 0,
+        let (predicate, _, _owner) = rewritten.ok_or(SelectorPreparationError::Unavailable)?;
+        with_root(scope, root, |_, stamp| {
+            Ok(PreparedSelector {
+                predicate,
+                stamp,
+                volatile: crate::browser_env::transform_mask(source) & ((1 << 2) | (1 << 4)) != 0,
+            })
         })
     })
 }

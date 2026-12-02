@@ -276,10 +276,7 @@ fn scope_limits_and_proximity_use_exhaustive_original_node_answers() {
         routes: None,
         boundaries: &boundaries,
     };
-    assert!(matching_rules(&prepared, &facts, 64)
-        .unwrap()
-        .rules()
-        .is_empty());
+    assert_eq!(matching_rules(&prepared, &facts, 64).unwrap().rules(), []);
 }
 
 #[test]

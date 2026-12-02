@@ -33,6 +33,13 @@ mod form_native_chrome_tests;
 mod glyph;
 mod glyph_raster;
 mod image_paint;
+mod retained;
+mod retained_damage;
+pub use retained::{
+    CancellationToken, CanvasDescriptor, FallbackPolicy, FrameDelta, FullRepaintReason, PaintMode,
+    PreparedScene, RenderError, RenderWorkStats, RetainedRenderConfig, RetainedRenderer, RgbaTile,
+    SceneOwner, SceneRevision, UpdateOutcome, UpdateRequest,
+};
 mod jxl;
 mod masks;
 mod paint_canvas;
@@ -43,10 +50,37 @@ mod paint_canvas_gpu;
 mod paint_png;
 mod paint_svg;
 mod prepared;
+mod raster_target;
+mod scene;
+mod scene_work;
+mod selection;
+pub use image_paint::{
+    AssetResolver as PaintImageResolver, DecodedAssets as PaintImages, DecodedImage as PaintImage,
+};
+pub use scene::{PaintSceneResources, PreparedPaintScene};
+pub use scene_work::{SceneWork, SceneWorkStats};
+pub use selection::{SceneSelection, SceneSource, SceneSourceError};
+mod region;
+pub use region::{DecodedScreenshot, DevicePixelRect, ScreenshotRegion};
+mod visual_diff;
+pub use visual_diff::{
+    compare_prepared_screenshots, compare_screenshots, compare_screenshots_with_options,
+    DiffCapture, DiffOptions, ScreenshotDiff, SnapshotDiff, TransparentRgb,
+};
 mod shadow_layers;
 #[cfg(test)]
 mod stacking_tests;
 pub use prepared::PreparedScreenshot;
+/// Operation-local requested heap and culling counters for canonical region painting.
+pub use raster_target::WindowAllocations as RegionPaintStats;
+
+/// Region pixels, operation-local paint work and requested heap payload.
+pub struct PaintedRegion {
+    pub region: ScreenshotRegion,
+    pub work: SceneWorkStats,
+    pub allocations: RegionPaintStats,
+}
+
 mod rrect;
 mod style_extract;
 mod tile_cell;

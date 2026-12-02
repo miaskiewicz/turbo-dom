@@ -139,6 +139,7 @@ fn update(
             let Some(record) = entry.record.to_local(scope) else {
                 continue;
             };
+            parser::read_parser_record(scope, record, None);
             let mut moved = false;
             for (container, offset) in [
                 ("startContainer", "startOffset"),
@@ -159,8 +160,17 @@ fn update(
                     .and_then(|value| value.uint32_value(scope))
                     .unwrap_or(0) as usize;
                 if let Some((node, position)) = change(handle, position, editor) {
+                    // Parser anchors follow their actual previous child, even if
+                    // it was reparented away from this boundary's container.
+                    if node == handle
+                        && matches!(kind, Change::Insert | Change::Remove)
+                        && parser::has_boundary(scope, record, offset)
+                    {
+                        continue;
+                    }
                     let node = wrap(scope, node);
                     let position = v8::Number::new(scope, position as f64);
+                    parser::clear_boundary(scope, record, offset);
                     set_prop(scope, record, container, node.into());
                     set_prop(scope, record, offset, position.into());
                     moved = true;
@@ -182,6 +192,7 @@ fn update(
 }
 
 pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
+    parser::removing_anchor(scope, node);
     let Some((parent, index)) = with_tree(|tree| {
         let parent = tree.parent(node)?;
         let index = tree
@@ -406,6 +417,52 @@ mod tests {
         reset();
     }
     #[test]
+    fn terminated_parser_range_setter_does_not_retain_invocation_state() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html(scope, "<!doctype html><body></body>");
+        fn terminate(
+            scope: &mut v8::PinScope,
+            _: v8::FunctionCallbackArguments,
+            _: v8::ReturnValue,
+        ) {
+            scope.terminate_execution();
+        }
+        let global = context.global(scope);
+        bind_method(scope, global, "__terminateRange", terminate);
+        run_js(scope, "document.open();document.write('<body><p>a</p>');globalThis.heldRange=document.createRange();heldRange.selectNodeContents(document.body);document.write('<p>b');document.close();");
+        {
+            v8::tc_scope!(let scope, scope);
+            let code = v8::String::new(
+                scope,
+                "heldRange.setStart(document.body,{valueOf(){__terminateRange();return 0;}})",
+            )
+            .unwrap();
+            assert!(v8::Script::compile(scope, code, None)
+                .unwrap()
+                .run(scope)
+                .is_none());
+            assert!(scope.has_terminated());
+            scope.cancel_terminate_execution();
+            scope.reset();
+        }
+        run_js(scope, "delete globalThis.heldRange;(()=>{const r=document.createRange();r.selectNodeContents(document.body);r.setStart(document.body,1);if(r.startOffset!==1)throw Error('range recovery');})()");
+        scope.low_memory_notification();
+        scope.low_memory_notification();
+        let records = scope.get_slot::<Rc<Records>>().unwrap();
+        assert!(records
+            .0
+            .borrow()
+            .iter()
+            .filter(|entry| entry.editor.is_none())
+            .all(|entry| entry.record.is_empty()));
+        reset();
+    }
+
+    #[test]
     fn live_registry_does_not_retain_unused_boundary_records() {
         super::super::tests::init_v8();
         let isolate = &mut crate::browser_env::tests::new_isolate();
@@ -478,3 +535,9 @@ mod tests {
         reset();
     }
 }
+
+#[path = "range_parser.rs"]
+mod parser;
+pub(super) use parser::{
+    clone_parser_record, prepare_parser, read_parser_record, refresh_parser_records,
+};

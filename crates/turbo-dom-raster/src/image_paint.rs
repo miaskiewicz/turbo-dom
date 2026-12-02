@@ -627,6 +627,7 @@ fn decode_svg(bytes: &[u8]) -> Option<DecodedImage> {
 impl DecodedImage {
     /// Re-encode as a PNG (for SVG data-URIs). `None` on an encode failure or a
     /// degenerate size.
+    #[must_use]
     pub fn to_png(&self) -> Option<Vec<u8>> {
         let img = image::RgbaImage::from_raw(self.width, self.height, self.rgba.clone())?;
         let mut out = Cursor::new(Vec::new());
@@ -649,6 +650,41 @@ impl DecodedImage {
             intrinsic: Intrinsic::new(width, height, true),
             placeholder: self.placeholder,
         })
+    }
+
+    /// The same resampling grid while reading EXIF-oriented source coordinates.
+    /// No full oriented image copy is created for a compact source request.
+    pub(crate) fn scaled_window_oriented(
+        &self,
+        size: (u32, u32),
+        window: (u32, u32, u32, u32),
+        orientation: Orientation,
+    ) -> Option<Pixmap> {
+        if orientation.is_identity() {
+            return self.scaled_window(size, window);
+        }
+        let displayed = orientation.displayed_size(self.width, self.height);
+        scaled_window_payload(displayed, size, window)?;
+        let (x0, y0, w, h) = window;
+        let mut pm = Pixmap::new(w, h)?;
+        let columns: Vec<Taps> = (x0..x0 + w)
+            .map(|x| Taps::new(x, size.0, displayed.0))
+            .collect();
+        let from = columns[0].first as usize;
+        let to = columns.iter().map(Taps::end).max().unwrap_or(from);
+        let mut row = vec![[0.0_f32; 4]; to - from];
+        for (out_y, y) in (y0..y0 + h).enumerate() {
+            accumulate_oriented_vertical(
+                self,
+                orientation,
+                (from, to),
+                (y, size.1, displayed.1),
+                &mut row,
+            )?;
+            let out = &mut pm.pixels_mut()[out_y * w as usize..][..w as usize];
+            resolve_horizontal(out, &columns, &row, from)?;
+        }
+        Some(pm)
     }
 
     /// The pixels `(x, y, width, height)` of this image resized to `size`, as a
@@ -715,6 +751,34 @@ fn accumulate_vertical(
     }
 }
 
+fn accumulate_oriented_vertical(
+    image: &DecodedImage,
+    orientation: Orientation,
+    (from, to): (usize, usize),
+    (y, dst_h, src_h): (u32, u32, u32),
+    row: &mut [[f32; 4]],
+) -> Option<()> {
+    let taps = Taps::new(y, dst_h, src_h);
+    row.fill([0.0; 4]);
+    for (i, &weight) in taps.weights.iter().enumerate() {
+        for (x, cell) in (from..to).zip(row.iter_mut()) {
+            let (sx, sy) = orientation.source_pixel(
+                x as u32,
+                taps.first + i as u32,
+                image.width,
+                image.height,
+            );
+            let at = ((sy as usize * image.width as usize) + sx as usize) * 4;
+            let pixel = image.rgba.get(at..at + 4)?;
+            cell[0] += f32::from(pixel[0]) * weight;
+            cell[1] += f32::from(pixel[1]) * weight;
+            cell[2] += f32::from(pixel[2]) * weight;
+            cell[3] += f32::from(pixel[3]) * weight;
+        }
+    }
+    Some(())
+}
+
 fn resolve_horizontal(
     out: &mut [PremultipliedColorU8],
     columns: &[Taps],
@@ -736,6 +800,97 @@ fn resolve_horizontal(
     Some(())
 }
 
+/// Requested heap payload of the existing triangle resampler, not allocator overhead.
+/// Pixels survive the operation; columns, weights and one accumulator row do not.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct ScalePayload {
+    pub pixels: usize,
+    pub scratch: usize,
+    pub cumulative_scratch: usize,
+}
+
+pub(crate) fn scaled_window_payload(
+    source: (u32, u32),
+    size: (u32, u32),
+    window: (u32, u32, u32, u32),
+) -> Option<ScalePayload> {
+    let (x, y, w, h) = window;
+    if !scale_axis_valid(source.0, size.0, x, w) || !scale_axis_valid(source.1, size.1, y, h) {
+        return None;
+    }
+    let pixels = checked_product(&[w as usize, h as usize, 4])?;
+    let (columns, row) = scale_column_payload(source.0, size.0, x, w)?;
+    let (vertical, all_vertical) = scale_vertical_payload(source.1, size.1, y, h)?;
+    let scratch = checked_sum(&[columns, row, vertical])?;
+    let cumulative_scratch = checked_sum(&[columns, row, all_vertical])?;
+    Some(ScalePayload {
+        pixels,
+        scratch,
+        cumulative_scratch,
+    })
+}
+fn scale_vertical_payload(source: u32, size: u32, y: u32, h: u32) -> Option<(usize, usize)> {
+    let mut peak = 0usize;
+    let mut total = 0usize;
+    for out in y..y + h {
+        let tap = TapGeometry::new(out, size, source);
+        let bytes = checked_product(&[(tap.end - tap.first) as usize, std::mem::size_of::<f32>()])?;
+        peak = peak.max(bytes);
+        total = total.checked_add(bytes)?;
+    }
+    Some((peak, total))
+}
+fn checked_product(values: &[usize]) -> Option<usize> {
+    values
+        .iter()
+        .try_fold(1usize, |total, value| total.checked_mul(*value))
+}
+fn checked_sum(values: &[usize]) -> Option<usize> {
+    values
+        .iter()
+        .try_fold(0usize, |total, value| total.checked_add(*value))
+}
+fn scale_axis_valid(source: u32, size: u32, start: u32, len: u32) -> bool {
+    source > 0 && size > 0 && len > 0 && u64::from(start) + u64::from(len) <= u64::from(size)
+}
+fn scale_column_payload(source: u32, size: u32, x: u32, w: u32) -> Option<(usize, usize)> {
+    let columns = checked_product(&[w as usize, std::mem::size_of::<Taps>()])?;
+    let mut weights = 0usize;
+    let mut from = None;
+    let mut to = 0usize;
+    for col in x..x + w {
+        let tap = TapGeometry::new(col, size, source);
+        weights = weights.checked_add((tap.end - tap.first) as usize)?;
+        from.get_or_insert(tap.first as usize);
+        to = to.max(tap.end as usize);
+    }
+    let row = checked_product(&[to - from?, std::mem::size_of::<[f32; 4]>()])?;
+    let weights = checked_product(&[weights, std::mem::size_of::<f32>()])?;
+    Some((columns.checked_add(weights)?, row))
+}
+
+struct TapGeometry {
+    first: i64,
+    end: i64,
+    centre: f32,
+    sratio: f32,
+}
+impl TapGeometry {
+    fn new(out: u32, dst: u32, src: u32) -> Self {
+        let ratio = src as f32 / dst as f32;
+        let sratio = ratio.max(1.0);
+        let centre = (out as f32 + 0.5) * ratio;
+        let first = ((centre - sratio).floor() as i64).clamp(0, i64::from(src) - 1);
+        let end = ((centre + sratio).ceil() as i64).clamp(first + 1, i64::from(src));
+        Self {
+            first,
+            end,
+            centre: centre - 0.5,
+            sratio,
+        }
+    }
+}
+
 /// The source pixels one output pixel of a resize reads and their normalized triangle
 /// weights (`image::imageops`' `Triangle` filter: support 1, widened by the
 /// downscale ratio).
@@ -747,12 +902,12 @@ struct Taps {
 impl Taps {
     /// Output pixel `out` of a resize from `src` to `dst` pixels along one axis.
     fn new(out: u32, dst: u32, src: u32) -> Taps {
-        let ratio = src as f32 / dst as f32;
-        let sratio = ratio.max(1.0);
-        let centre = (out as f32 + 0.5) * ratio;
-        let first = ((centre - sratio).floor() as i64).clamp(0, i64::from(src) - 1);
-        let end = ((centre + sratio).ceil() as i64).clamp(first + 1, i64::from(src));
-        let centre = centre - 0.5;
+        let TapGeometry {
+            first,
+            end,
+            centre,
+            sratio,
+        } = TapGeometry::new(out, dst, src);
         let mut weights: Vec<f32> = (first..end)
             .map(|i| {
                 let x = ((i as f32 - centre) / sratio).abs();
@@ -1549,3 +1704,56 @@ mod shared_layer_tests {
 #[cfg(test)]
 #[path = "image_truncation_tests.rs"]
 mod truncation_tests;
+
+#[cfg(test)]
+mod window_payload_tests {
+    use super::*;
+    #[test]
+    fn direct_oriented_windows_keep_original_resample_grid_without_a_full_source_copy() {
+        let rgba = (0..6u8)
+            .flat_map(|i| [i * 41, 255 - i * 31, i * 17, 255 - i * 19])
+            .collect();
+        let source = DecodedImage {
+            width: 3,
+            height: 2,
+            rgba,
+            intrinsic: Intrinsic::new(3, 2, true),
+            placeholder: false,
+        };
+        for exif in 1..=8 {
+            let orientation = Orientation::from_exif(exif);
+            for size in [(1, 1), (7, 5), (19, 11)] {
+                for window in [
+                    (0, 0, size.0, size.1),
+                    (0, 0, 1, 1),
+                    (size.0 - 1, size.1 - 1, 1, 1),
+                ] {
+                    let expected = source
+                        .oriented(orientation)
+                        .scaled_window(size, window)
+                        .unwrap();
+                    let actual = source
+                        .scaled_window_oriented(size, window, orientation)
+                        .unwrap();
+                    assert_eq!(
+                        actual.data(),
+                        expected.data(),
+                        "exif{exif},size{size:?},window{window:?}"
+                    );
+                    let payload =
+                        scaled_window_payload(orientation.displayed_size(3, 2), size, window)
+                            .unwrap();
+                    assert_eq!(payload.pixels, actual.data().len());
+                    assert!(payload.scratch > 0);
+                }
+            }
+        }
+        assert!(scaled_window_payload((3, 2), (7, 5), (7, 0, 1, 1)).is_none());
+        assert!(scaled_window_payload((0, 2), (7, 5), (0, 0, 1, 1)).is_none());
+        assert!(scaled_window_payload((3, 2), (0, 5), (0, 0, 1, 1)).is_none());
+        assert!(scaled_window_payload((3, 2), (7, 5), (0, 0, 0, 1)).is_none());
+        assert!(source
+            .scaled_window_oriented((7, 5), (7, 0, 1, 1), Orientation::from_exif(6))
+            .is_none());
+    }
+}

@@ -1,0 +1,437 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "3afb8378d7511ac55884ee6088365663eb479b198f0955f80c12604aedd44b01",
+  "result": {
+    "created": {
+      "methods": [
+        [
+          "open",
+          "function",
+          "open",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "write",
+          "function",
+          "write",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "writeln",
+          "function",
+          "writeln",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "close",
+          "function",
+          "close",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "before": [
+        "complete",
+        "CSS1Compat",
+        "<html><head><title>old</title></head><body></body></html>",
+        true
+      ],
+      "open": {
+        "value": true
+      },
+      "afterOpen": [
+        "loading",
+        "CSS1Compat",
+        null,
+        true
+      ],
+      "old": [
+        true,
+        false,
+        true
+      ],
+      "listeners": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "firstReturn": {
+        "value": true
+      },
+      "first": [
+        "loading",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one</main></body></html>",
+        true
+      ],
+      "second": [
+        [
+          "loading",
+          "CSS1Compat",
+          "<html><head><title>A</title></head><body><main id=\"a\">one<span id=\"b\">two</span></main></body></html>",
+          true
+        ],
+        true,
+        true,
+        true
+      ],
+      "split": [
+        "ok",
+        true
+      ],
+      "close": {
+        "value": true
+      },
+      "final": [
+        "complete",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one<span id=\"b\">two</span></main><p id=\"split\">ok</p>tail\n</body></html>",
+        true
+      ],
+      "lifecycle": [
+        [
+          "readystatechange",
+          "interactive"
+        ],
+        [
+          "DOMContentLoaded",
+          "interactive"
+        ],
+        [
+          "readystatechange",
+          "complete"
+        ]
+      ],
+      "writeAfterClose": {
+        "value": [
+          [
+            "loading",
+            "BackCompat",
+            "<html><head></head><body><p id=\"new\">new</p></body></html>",
+            true
+          ],
+          true
+        ]
+      }
+    },
+    "iframe": {
+      "methods": [
+        [
+          "open",
+          "function",
+          "open",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "write",
+          "function",
+          "write",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "writeln",
+          "function",
+          "writeln",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "close",
+          "function",
+          "close",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "before": [
+        "complete",
+        "BackCompat",
+        "<html><head></head><body></body></html>",
+        false
+      ],
+      "open": {
+        "value": true
+      },
+      "afterOpen": [
+        "loading",
+        "CSS1Compat",
+        null,
+        false
+      ],
+      "old": [
+        true,
+        false,
+        true
+      ],
+      "listeners": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "firstReturn": {
+        "value": true
+      },
+      "first": [
+        "loading",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one</main></body></html>",
+        false
+      ],
+      "second": [
+        [
+          "loading",
+          "CSS1Compat",
+          "<html><head><title>A</title></head><body><main id=\"a\">one<span id=\"b\">two</span></main></body></html>",
+          false
+        ],
+        true,
+        true,
+        true
+      ],
+      "split": [
+        "ok",
+        true
+      ],
+      "close": {
+        "value": true
+      },
+      "final": [
+        "complete",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one<span id=\"b\">two</span></main><p id=\"split\">ok</p>tail\n</body></html>",
+        false
+      ],
+      "lifecycle": [
+        [
+          "readystatechange",
+          "interactive"
+        ],
+        [
+          "DOMContentLoaded",
+          "interactive"
+        ],
+        [
+          "readystatechange",
+          "complete"
+        ],
+        [
+          "window.load",
+          "complete"
+        ]
+      ],
+      "writeAfterClose": {
+        "value": [
+          [
+            "loading",
+            "BackCompat",
+            "<html><head></head><body><p id=\"new\">new</p></body></html>",
+            false
+          ],
+          true
+        ]
+      }
+    },
+    "convert": {
+      "value": [
+        1,
+        "Anullundefined"
+      ]
+    },
+    "symbol": {
+      "error": "TypeError",
+      "message": "Failed to execute 'write' on 'Document': Cannot convert a Symbol value to a string"
+    },
+    "receiver": {
+      "error": "TypeError",
+      "message": "Illegal invocation"
+    },
+    "xml": {
+      "error": "InvalidStateError",
+      "message": "Failed to execute 'open' on 'Document': Only HTML documents support open()."
+    },
+    "scripts": {
+      "created": {
+        "value": [
+          null,
+          "loading"
+        ]
+      },
+      "iframe": {
+        "value": [
+          "yes",
+          "loading"
+        ]
+      }
+    },
+    "nested": {
+      "value": [
+        "<p id=\"before\">B</p><script>document.write(\"<b id=nested>N</b>\"); globalThis.streamSeen = document.getElementById(\"after\") !== null;</script><b id=\"nested\">N</b><p id=\"after\">A</p>",
+        false
+      ]
+    },
+    "units": [
+      55357,
+      56832,
+      55296,
+      10,
+      88
+    ],
+    "shadow": [
+      0,
+      [
+        true,
+        true
+      ],
+      [
+        true,
+        true
+      ],
+      "undefined"
+    ],
+    "ranges": [
+      true,
+      2,
+      true,
+      1,
+      2,
+      "b",
+      "foster<table id=\"t\"><tbody><tr><td>x</td></tr></tbody></table><p id=\"range\">abcdef</p>"
+    ],
+    "reparent": [
+      "#text",
+      null,
+      1,
+      "#text",
+      2,
+      "n",
+      true,
+      "<b id=\"format\"></b><p id=\"moved\"><b id=\"format\">one</b>two</p>",
+      "B",
+      2
+    ],
+    "rangeOldContainer": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "rangeLifecycle": [
+      [
+        3,
+        3,
+        0,
+        0
+      ],
+      [
+        2,
+        2,
+        0,
+        0
+      ],
+      [
+        2,
+        2,
+        0,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        "IndexSizeError",
+        1,
+        1
+      ],
+      [
+        0,
+        2,
+        0
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "appendBoundaries": [
+      0,
+      1
+    ],
+    "selectedRangeSetter": [
+      1,
+      4,
+      1,
+      4
+    ],
+    "instructions": [
+      7,
+      "target",
+      "data"
+    ],
+    "frameAnimations": [
+      1,
+      1,
+      true,
+      true,
+      "narrow",
+      "wide"
+    ],
+    "animationReceiver": {
+      "error": "TypeError",
+      "message": "Illegal invocation"
+    },
+    "openArguments": [
+      [
+        "first",
+        "second"
+      ],
+      "Error",
+      "keep",
+      "TypeError"
+    ]
+  },
+  "pageErrors": []
+}

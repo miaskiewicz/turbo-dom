@@ -290,7 +290,8 @@
     try{if(state.parent)dispatchMulti(event,record,target,state,host);else dispatchSingle(event,record,target);}finally{record.currentTarget=null;record.eventPhase=0;record.path=objectFreeze([]);record.dispatching=false;record.stop=false;record.stopImmediate=false;record.passive=false;}return !record.defaultPrevented;
   }
   for(const [name,fn]of [['addEventListener',targetListen],['removeEventListener',targetUnlisten],['dispatchEvent',function(event){targetRecord(this);if(!arguments.length)throw new ErrorType('dispatchEvent requires 1 argument');return dispatchTarget(event,this)}]])ns.eventTargetCallbacks[name]=fn;
-  const registry=new Map(),get=registry.get.bind(registry),set=registry.set.bind(registry);
+  const registry=new Map(),get=registry.get.bind(registry),set=registry.set.bind(registry),each=Map.prototype.forEach,resetWindowHandlers=[];
+  ns.clearStreamWindowListeners=()=>{apply(each,registry,[list=>{const copy=slice(list);for(let i=0;i<copy.length;i++)remove(copy[i]);}]);for(let i=0;i<resetWindowHandlers.length;i++)resetWindowHandlers[i]();};
   function remove(record){record.removed=true;const list=get(record.type),index=list?indexOf(list,record):-1;if(index>=0)splice(list,index);if(record.signal&&record.abortHook)native('subscription',record.signal,record.abortHook,false);}
   function add(type,callback,options){
     if(this!==g)throw new ErrorType('Illegal invocation');if(arguments.length<2)throw new ErrorType('addEventListener requires 2 arguments');
@@ -321,7 +322,7 @@
     return !state.defaultPrevented;
   }
   for(const type of 'abort blur cancel change click close contextmenu dblclick error focus hashchange input invalid keydown keypress keyup languagechange load message messageerror offline online pagehide pageshow popstate rejectionhandled reset resize scroll storage submit toggle unhandledrejection unload wheel beforeunload'.split(' ')){
-    let current=null,record=null;define(g,'on'+type,{enumerable:true,configurable:true,get:make(function(){if(this!==g)throw new ErrorType('Illegal invocation');return current;},'get on'+type,0),set:make(function(value){if(this!==g)throw new ErrorType('Illegal invocation');value=typeof value==='function'?value:null;current=value;if(record){if(value===null){remove(record);record=null;}else record.callback=value;}else if(value){record={__proto__:null,type,callback:value,capture:false,once:false,passive:false,signal:null,removed:false,handler:true};const list=get(type)||[];push(list,record);set(type,list);}},'set on'+type,1)});
+    let current=null,record=null;push(resetWindowHandlers,()=>{current=null;record=null;});define(g,'on'+type,{enumerable:true,configurable:true,get:make(function(){if(this!==g)throw new ErrorType('Illegal invocation');return current;},'get on'+type,0),set:make(function(value){if(this!==g)throw new ErrorType('Illegal invocation');value=typeof value==='function'?value:null;current=value;if(record){if(value===null){remove(record);record=null;}else record.callback=value;}else if(value){record={__proto__:null,type,callback:value,capture:false,once:false,passive:false,signal:null,removed:false,handler:true};const list=get(type)||[];push(list,record);set(type,list);}},'set on'+type,1)});
   }
   method(g,'addEventListener',add,2);method(g,'removeEventListener',removeListener,2);method(g,'dispatchEvent',function(event){if(this!==g)throw new ErrorType('Illegal invocation');if(!arguments.length)throw new ErrorType('dispatchEvent requires 1 argument');return dispatch(event);},1);
   for(const name of ['addEventListener','removeEventListener','dispatchEvent'])ns.windowEventCallbacks[name]=g[name];

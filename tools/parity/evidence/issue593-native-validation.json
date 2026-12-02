@@ -1,0 +1,257 @@
+{
+  "baseCommit": "6490642f0882fbe0fce113e9c36b1f398d5edea3",
+  "causalRedLogs": [
+    "/private/tmp/td-593-red.log",
+    "/private/tmp/td-593-aux-red.log",
+    "/private/tmp/td-593-c0-shadow-red.log (C0 rows only; earlier mixed shadow assumption discarded)",
+    "/private/tmp/td-593-review-red.log",
+    "/private/tmp/td-593-aux-url-red.log",
+    "/private/tmp/td-593-invalid-form-red.log",
+    "/private/tmp/td-593-shadow-red.log"
+  ],
+  "finalCombinedFullGates": "Root release integration must rerun normal/snapshot and core 100% / browser-env 97.6% coverage on the merged graph. No floor change.",
+  "finalFocusedLogs": {
+    "auxiliarySuite": {
+      "path": "/private/tmp/td-593-aux-final-green.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 27,
+          "status": "ok"
+        }
+      ],
+      "sha256": "925c299090a918cc2cd9ea30b4a827a44d021f639dfe15a0752f58c2a3debef9"
+    },
+    "coreApiTests": {
+      "path": "/private/tmp/td-593-core-final.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 1,
+          "status": "ok"
+        },
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 1,
+          "status": "ok"
+        }
+      ],
+      "sha256": "5cb1ff3477e91a1afa07716014330c9e7d581719efd33e8d61f88b9a9916300b"
+    },
+    "crateBoundary": {
+      "path": "/private/tmp/td-593-crate-boundary.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 4,
+          "status": "ok"
+        }
+      ],
+      "sha256": "6e5ba21e3826ea9719aa54e6e07915d2b8978097beab7f0654adea9355f0bc01"
+    },
+    "existingReflectedUrls": {
+      "path": "/private/tmp/td-593-existing-urls-final.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 1,
+          "status": "ok"
+        }
+      ],
+      "sha256": "d27dd977c19d1f3cfc7168550c87a4febec158bc8eaf7b27feaef7776273a17f"
+    },
+    "existingTypedOm": {
+      "path": "/private/tmp/td-593-typed-om-final.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 1,
+          "status": "ok"
+        }
+      ],
+      "sha256": "7d602d538ce97578a1dc600e85bd67fdd270e24e8314b516e98a701b09444858"
+    },
+    "nativeFocusedNormal": {
+      "path": "/private/tmp/td-593-final-green.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 11,
+          "status": "ok"
+        }
+      ],
+      "sha256": "ee52bfbc8fc340d5a66c6d1b82240338f6b1018e9413dfba58f7a832d06a9030"
+    },
+    "nativeFocusedSnapshot": {
+      "path": "/private/tmp/td-593-final-snapshot-green.log",
+      "results": [
+        {
+          "failed": 0,
+          "ignored": 0,
+          "passed": 11,
+          "status": "ok"
+        }
+      ],
+      "sha256": "f9b8c4669bac837122dda951b47b3c569503d336da3379229b9bb96799141fef"
+    },
+    "strictClippy": {
+      "path": "/private/tmp/td-593-clippy-final.log",
+      "results": [],
+      "sha256": "34c48b1f10b86083ac8a79f0d3be3a09be5de52bf3c15a8d7fcda7c2b698e5a9"
+    }
+  },
+  "oracles": [
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-attrs.json",
+      "probeSha256": "8e9eac9fb2d3d7d979fa0938a32f9e6f54d97edc657a21abc823886ce78a9582",
+      "rows": 19
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-boundaries-final.json",
+      "probeSha256": "6d8d21f6671c07d7c3f5b5e6c09dfc5145467cded4adfe564fbee0be1724357c",
+      "rows": 22
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-c0.json",
+      "probeSha256": "efe189c22b36afeb348d74e2ba83bdf80c7b83ee54e18efdb2c4f0c601222d79",
+      "rows": 6
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-final.json",
+      "probeSha256": "789f058a227b8725680921f657fec6cf7edaf23483c2e07cbe16a1efb30ae8f3",
+      "rows": 31
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-trusted.json",
+      "probeSha256": "5e2feb9e9df9bb1dc6f187abbf62fc2d8710b8f64797aec8331bbc0bc15602f2",
+      "rows": 4
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/invalid-form/chrome158.json",
+      "probeSha256": "58b14dfd98d39448ac0e9adb6d4add98ae1eb43bf47e1a1ace32f0fcd3b126ea",
+      "rows": 9
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/moves/chrome158.json",
+      "probeSha256": "6ab45826d7cb35c91a9b447c3550b260213f2833fddcb970126975cbbd7976e9",
+      "rows": 14
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/order/chrome158.json",
+      "probeSha256": "ad8100ecba6dd276c2dc2b26bd756bd2b10326d19cd31f9d584991fa023e5018",
+      "rows": 12
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/shadow/chrome158.json",
+      "probeSha256": "eedab6d05c73bb3e996f11c084990ed6f494a22a373e6b97a914095b84d98030",
+      "rows": 12
+    },
+    {
+      "path": "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/templates/chrome158.json",
+      "probeSha256": "1f22c1fc8f3f904b5d205a5d7530aedde3183de69eb9efc9ed73062121ec70c0",
+      "rows": 5
+    }
+  ],
+  "platform": "macOS arm64",
+  "preFinalReviewFullPackageGates": [
+    {
+      "exit": 0,
+      "failed": 0,
+      "gate": "normal",
+      "ignored": 6,
+      "logSha256": "fe3c1bdce1e597aa545da6c956fa103cb808a1f9fd0fea27a2705bacc9635c7e",
+      "passed": 1296,
+      "seconds": 376.73797083296813,
+      "trackedSourceUnchanged": true
+    },
+    {
+      "exit": 0,
+      "failed": 0,
+      "gate": "snapshot",
+      "ignored": 6,
+      "logSha256": "cdaa2405f534160bac5c92fb5bdadc1c4cfd8680db5be1d08a809a6a8deb52dd",
+      "passed": 1296,
+      "seconds": 475.09632545901695,
+      "trackedSourceUnchanged": true
+    }
+  ],
+  "sdkArchiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
+  "sdkBindingsSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0",
+  "sourceFiles": {
+    "crates/turbo-dom-browser-env/src/auxiliary_contexts.rs": "56af98052cafad922dc66556333e4f0bd9fff9b866681a0c430c5cb918aac003",
+    "crates/turbo-dom-browser-env/src/browser_env.js": "f90d8584de4aa0aa1b5274a8c47938108f680f0095eb88728c11ea8e4368737e",
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "6ffa4e6faa363893518edf1e9e3fe687714b4e5469635c31d679ecd6800f4ac5",
+    "crates/turbo-dom-browser-env/src/document_base.rs": "c2e916eb674f24c94eecf79052d165ffd3d4021e7f3af6f0d216e08ba1d8ba5d",
+    "crates/turbo-dom-browser-env/src/document_basics.rs": "282c7fe5a7e49e767790ad00cbadb864fed37b0a0883f3706befa1d0572a57b2",
+    "crates/turbo-dom-browser-env/src/dom_implementation.rs": "4e1170c2d92630cd4be61d8dcbac51f2bbed13d859367cc593d230cd8ccce85e",
+    "crates/turbo-dom-browser-env/src/element_relations.rs": "5d3cce62822e6ba7ad468e90dcde0e3706df3c6108bf6a7e7fb3c28a297341a5",
+    "crates/turbo-dom-browser-env/src/event_handlers.rs": "77bb8b04a450157001e1b2d6ddefc76b2cdf55c3c8a55e78e24ad0128a3a3be0",
+    "crates/turbo-dom-browser-env/src/hyperlink_utils.rs": "b0ae89257bf9a299450994392a6a02872d1a58667aff84e0449b6f71061fc1f8",
+    "crates/turbo-dom-browser-env/src/reflected_urls_tests.rs": "d2804a812cefd191ccdfc37cbab43971053b0ad85b7b8a898114432a7962fcaa",
+    "crates/turbo-dom-browser-env/src/typed_om_tests.rs": "d34f6fc85348188ffef1a8395134479098fc54028d4605275ba1cfac8d1144cc",
+    "crates/turbo-dom-browser-env/src/window_history.js": "e544e2936cf8cd18263a23baefdd783ec65e6c59d15b86eea69719b4c55c31d0",
+    "crates/turbo-dom-browser-env/src/window_history.rs": "aacbd615bc5b5d9a54b062ddd7460baefd1840469588f1a397a93997fb9d29e8",
+    "crates/turbo-dom-browser-env/tests/auxiliary_contexts.rs": "e4ae5c2e01d6a6254747f88aa3da6f348c5892ba726e01ff62b07011cce69f82",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-attrs.json": "6e673d927b50944f9982e36c17260f757697271e1de50cfca61f06d83998ef93",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-boundaries-final.json": "91703888033dd5a5e0daa894f0db807958dbfd2a89e2cf48f2d1af38467936bc",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-c0.json": "6ac84f7ca0f5fea2b961d510027087a202a3be1e897e0d6bdef3096c9a1067b3",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-final.json": "9a329e8dec6af1dbdb70724c51f22f40aa2ff2c5c94d48624e9e97b01a07e255",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/chrome158-trusted.json": "190d8cae5e5886efa9d6d0f50ca5c51cb06f3e9084a48dc1c02270495b15ce32",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect-attrs.mjs": "d05fd54d3fc342cd1d369e8a4b73604ce41eb24df1451baaf103b71dd08f5dd0",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect-c0.mjs": "f4aa741d01f59c2f2f703f49c8b439333fba7f8ba390a122c09e7449c9db9a8d",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect-trusted.mjs": "08cdef34f314057a13c6406163a110d3f557b66f8c46bdc20ab6eb7f2e534e81",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/collect.mjs": "a3e35a0ded4736ff03ec4edca218d5502f76fc7c6b0883c5ccd4fb7c9f86e0e7",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/invalid-form/chrome158.json": "149a3e580a2a22e37c19c4407f7b044617b3112da403defc0ce43c39570341ee",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/invalid-form/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/invalid-form/probe.js": "58b14dfd98d39448ac0e9adb6d4add98ae1eb43bf47e1a1ace32f0fcd3b126ea",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/moves/chrome158.json": "f881b5e61da1f0ed5333120810b3e99c024476cd8fc7b25523e0f0a393b59a5b",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/moves/collect.mjs": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/moves/probe.js": "6ab45826d7cb35c91a9b447c3550b260213f2833fddcb970126975cbbd7976e9",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/order/chrome158.json": "12aeb1cfb9ec7a76c5e0087b43f1b998d7a6478b548d9e97f6965f9b9970ce40",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/order/collect.mjs": "bad39b7176b9487ae25ddc325c06e1bd2d481433dcd82f17684df5a6d39cbb07",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/order/probe.js": "ad8100ecba6dd276c2dc2b26bd756bd2b10326d19cd31f9d584991fa023e5018",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/probe-attrs.js": "8e9eac9fb2d3d7d979fa0938a32f9e6f54d97edc657a21abc823886ce78a9582",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/probe-c0.js": "efe189c22b36afeb348d74e2ba83bdf80c7b83ee54e18efdb2c4f0c601222d79",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/probe-extra.js": "6d8d21f6671c07d7c3f5b5e6c09dfc5145467cded4adfe564fbee0be1724357c",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/probe-trusted.js": "5e2feb9e9df9bb1dc6f187abbf62fc2d8710b8f64797aec8331bbc0bc15602f2",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/probe.js": "789f058a227b8725680921f657fec6cf7edaf23483c2e07cbe16a1efb30ae8f3",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/shadow/chrome158.json": "cb06bf09bc3bfa5f75e996cae8583c8b55202cd21082cf96d5d847c4faa0150a",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/shadow/collect.mjs": "bad39b7176b9487ae25ddc325c06e1bd2d481433dcd82f17684df5a6d39cbb07",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/shadow/probe.js": "eedab6d05c73bb3e996f11c084990ed6f494a22a373e6b97a914095b84d98030",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/templates/chrome158.json": "1a3dc906d4beda049d298507c1f3f250e33fc061b6156a0d513d48f12ed0b55d",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/templates/collect.mjs": "bad39b7176b9487ae25ddc325c06e1bd2d481433dcd82f17684df5a6d39cbb07",
+    "crates/turbo-dom-browser-env/tests/oracles/frozen-base-593/templates/probe.js": "1f22c1fc8f3f904b5d205a5d7530aedde3183de69eb9efc9ed73062121ec70c0",
+    "crates/turbo-dom/src/rtdom/tree.rs": "28d28a7549734bd6ef3e9a1686b609a1aa43d0cac72b507a9313f0aacd377e73"
+  },
+  "toolchain": "1.98.0",
+  "totalChromeRows": 134,
+  "workCounters": {
+    "hundredBases25Writes": [
+      2500,
+      2500,
+      0
+    ],
+    "meaning": [
+      "candidate visits",
+      "member lookups",
+      "child-order visits"
+    ],
+    "twentyFiveDetachedBaseCreations": [
+      0,
+      0,
+      0
+    ],
+    "twoBases25WritesWithUnrelatedPrefixAndTail": [
+      50,
+      50,
+      0
+    ]
+  }
+}

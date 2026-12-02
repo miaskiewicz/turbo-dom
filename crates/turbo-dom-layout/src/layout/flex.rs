@@ -1477,16 +1477,18 @@ fn place_one(
         .size
         .width
         .max(bs.padding.horizontal() + bs.border.widths().horizontal());
+    // The context's positioned containing-block frame is already global. Lay
+    // the item there too: translating a local subtree afterward would also move
+    // absolute descendants belonging to an outer containing block a second time.
     let mut frag = block::layout_box_sized_isolated_with_height_basis(
         item,
         &bs,
-        (0.0, 0.0),
+        (cx + layout.location.x, cy + layout.location.y),
         width,
         height_basis,
         ctx,
     );
     item_stacking_context(&mut frag, bs.z_index);
-    frag.translate(cx + layout.location.x, cy + layout.location.y);
     frag
 }
 

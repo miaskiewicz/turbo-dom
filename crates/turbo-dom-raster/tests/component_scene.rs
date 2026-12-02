@@ -1,0 +1,1098 @@
+use turbo_dom_layout::layout_snapshot::{SnapshotInputs, SourceId, SourceIdentity};
+use turbo_dom_layout::{
+    ComputedStyle, FontRegistry, ImageCtx, NoImages, StyledElement, StyledNode, Tag,
+};
+use turbo_dom_raster::{
+    PaintImages, PreparedPaintScene, SceneSourceError, ScreenshotRect, Viewport,
+};
+
+fn box_node(style: &[(&str, &str)], children: Vec<StyledNode>) -> StyledNode {
+    StyledNode::Element(StyledElement {
+        tag: Tag::Html("div".into()),
+        attrs: vec![],
+        style: ComputedStyle::from_pairs(
+            [("display", "block")]
+                .into_iter()
+                .chain(style.iter().copied()),
+        ),
+        children,
+        source: None,
+    })
+}
+
+fn identities(nodes: &[StyledNode], path: &mut Vec<usize>, out: &mut Vec<SourceIdentity>) {
+    for (index, node) in nodes.iter().enumerate() {
+        path.push(index);
+        out.push(SourceIdentity {
+            id: SourceId(out.len() as u64 + 1),
+            path: path.clone(),
+        });
+        if let StyledNode::Element(element) = node {
+            identities(&element.children, path, out);
+        }
+        path.pop();
+    }
+}
+
+fn scene(nodes: &[StyledNode], composed: bool) -> PreparedPaintScene {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let mut ids = Vec::new();
+    identities(nodes, &mut Vec::new(), &mut ids);
+    if composed {
+        PreparedPaintScene::from_composed_styled(
+            nodes,
+            &ids,
+            &[SourceId(1)],
+            &inputs,
+            PaintImages::new(),
+        )
+        .unwrap()
+    } else {
+        PreparedPaintScene::from_styled(nodes, &ids, &inputs, PaintImages::new()).unwrap()
+    }
+}
+
+const PAGE: Viewport = Viewport {
+    width: 100,
+    height: 100,
+};
+fn rgba_at(image: &turbo_dom_raster::DecodedScreenshot, x: usize, y: usize) -> &[u8] {
+    let offset = (y * image.width() as usize + x) * 4;
+    &image.rgba()[offset..offset + 4]
+}
+
+#[test]
+fn component_omits_neighbors_and_ancestor_own_paint_but_keeps_full_layout() {
+    let nodes = [box_node(
+        &[
+            ("display", "flex"),
+            ("width", "100px"),
+            ("height", "30px"),
+            ("background-color", "blue"),
+        ],
+        vec![
+            box_node(
+                &[
+                    ("width", "30px"),
+                    ("height", "20px"),
+                    ("background-color", "green"),
+                ],
+                vec![],
+            ),
+            box_node(
+                &[
+                    ("width", "20px"),
+                    ("height", "20px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            ),
+        ],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene
+        .select(&scene.source_at_path(&[0, 1]).unwrap())
+        .unwrap();
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 10, 10), [0, 0, 0, 0]);
+    assert_eq!(rgba_at(&image, 35, 10), [255, 0, 0, 255]);
+    assert_eq!(rgba_at(&image, 70, 10), [0, 0, 0, 0]);
+    let anchored = scene
+        .component_region(
+            &selected,
+            PAGE,
+            ScreenshotRect {
+                x: 30.0,
+                y: 0.0,
+                width: 20.0,
+                height: 20.0,
+            },
+            1.0,
+        )
+        .unwrap()
+        .unwrap();
+    assert_eq!(anchored.bounds.x, 30);
+    assert_eq!(rgba_at(&anchored.image, 5, 10), [255, 0, 0, 255]);
+}
+
+#[test]
+fn retained_ancestor_transform_clip_and_group_opacity_apply_to_selected_paint() {
+    let nodes = [box_node(
+        &[
+            ("width", "20px"),
+            ("height", "20px"),
+            ("overflow", "hidden"),
+            ("transform", "translate(10px, 10px)"),
+            ("opacity", "0.5"),
+            ("background-color", "blue"),
+        ],
+        vec![box_node(
+            &[
+                ("width", "40px"),
+                ("height", "40px"),
+                ("background-color", "red"),
+            ],
+            vec![],
+        )],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene
+        .select(&scene.source_at_path(&[0, 0]).unwrap())
+        .unwrap();
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 5, 5), [0, 0, 0, 0]);
+    assert_eq!(&rgba_at(&image, 15, 15)[..3], [255, 0, 0]);
+    assert!((127..=128).contains(&rgba_at(&image, 15, 15)[3]));
+    assert_eq!(rgba_at(&image, 35, 15), [0, 0, 0, 0]);
+}
+
+#[test]
+fn scene_tokens_reject_foreign_even_when_source_numbers_match() {
+    let nodes = [box_node(&[("width", "10px"), ("height", "10px")], vec![])];
+    let old = scene(&nodes, false);
+    let token = old.source_at_path(&[0]).unwrap();
+    let selected = old.select(&token).unwrap();
+    let replacement = scene(&nodes, false);
+    assert!(matches!(
+        replacement.select(&token),
+        Err(SceneSourceError::ForeignScene)
+    ));
+    assert!(matches!(
+        replacement.component_rgba(&selected, PAGE, 1.0),
+        Err(SceneSourceError::ForeignScene)
+    ));
+    assert!(matches!(
+        old.source(SourceId(999)),
+        Err(SceneSourceError::MissingSource(_))
+    ));
+    drop(replacement);
+    old.component_rgba(&selected, PAGE, 1.0).unwrap();
+}
+
+#[test]
+fn unsupported_nonlocal_effects_fail_closed_with_derived_evidence() {
+    for property in [
+        "filter",
+        "backdrop-filter",
+        "mix-blend-mode",
+        "mask-image",
+        "perspective",
+    ] {
+        let value = match property {
+            "mix-blend-mode" => "multiply",
+            "perspective" => "10px",
+            "mask-image" => "url(mask)",
+            _ => "blur(2px)",
+        };
+        let nodes = [box_node(
+            &[(property, value), ("width", "20px"), ("height", "20px")],
+            vec![],
+        )];
+        let scene = scene(&nodes, false);
+        assert_ne!(
+            scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .unsupported_effects(),
+            []
+        );
+        let selected = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
+        assert!(matches!(
+            scene.component_rgba(&selected, PAGE, 1.0),
+            Err(SceneSourceError::UnknownPaintCapabilities)
+        ));
+    }
+}
+
+#[test]
+fn trusted_composed_host_includes_nested_slot_capture_without_raw_root_box() {
+    // This is a trusted native composed forest, not serialized shadow HTML.
+    let nodes = [box_node(
+        &[("width", "30px"), ("height", "30px")],
+        vec![box_node(
+            &[("display", "contents")],
+            vec![box_node(
+                &[
+                    ("width", "20px"),
+                    ("height", "10px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            )],
+        )],
+    )];
+    let scene = scene(&nodes, true);
+    let selected = scene
+        .select(&scene.composed_host(SourceId(1)).unwrap())
+        .unwrap();
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 5, 5), [255, 0, 0, 255]);
+    assert!(matches!(
+        scene.composed_host(SourceId(2)),
+        Err(SceneSourceError::NotComposedHost(_))
+    ));
+}
+
+#[test]
+fn multiple_shadow_layers_are_derived_and_retained_not_truncated_to_fragment_first() {
+    let nodes = [box_node(
+        &[
+            ("width", "10px"),
+            ("height", "10px"),
+            ("box-shadow", "15px 0 red, 30px 0 blue"),
+        ],
+        vec![],
+    )];
+    let scene = scene(&nodes, false);
+    assert!(scene
+        .layout()
+        .paint_metadata()
+        .unwrap()
+        .shadow_layers()
+        .values()
+        .any(|layers| layers.len() == 2));
+    let selected = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 18, 5), [255, 0, 0, 255]);
+    assert_eq!(rgba_at(&image, 33, 5), [0, 0, 255, 255]);
+}
+
+#[test]
+fn legacy_geometry_and_partial_provenance_do_not_mint_component_proof() {
+    let nodes = [box_node(
+        &[("width", "20px"), ("height", "20px")],
+        vec![box_node(&[("width", "10px"), ("height", "10px")], vec![])],
+    )];
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    let legacy = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+        &nodes,
+        &ids,
+        &inputs,
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(legacy.paint_metadata().is_none());
+    let partial =
+        PreparedPaintScene::from_styled(&nodes, &ids, &inputs, PaintImages::new()).unwrap();
+    assert!(!partial
+        .layout()
+        .paint_metadata()
+        .unwrap()
+        .supports_component_paint());
+    let selected = partial
+        .select(&partial.source(SourceId(1)).unwrap())
+        .unwrap();
+    assert!(matches!(
+        partial.component_rgba(&selected, PAGE, 1.0),
+        Err(SceneSourceError::UnknownPaintCapabilities)
+    ));
+}
+
+#[test]
+fn selected_source_follows_promoted_positioned_descendant_provenance() {
+    let nodes = [box_node(
+        &[
+            ("position", "relative"),
+            ("width", "80px"),
+            ("height", "80px"),
+        ],
+        vec![box_node(
+            &[("width", "10px"), ("height", "10px")],
+            vec![box_node(
+                &[
+                    ("position", "absolute"),
+                    ("left", "30px"),
+                    ("top", "20px"),
+                    ("width", "10px"),
+                    ("height", "10px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            )],
+        )],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene
+        .select(&scene.source_at_path(&[0, 0]).unwrap())
+        .unwrap();
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 35, 25), [255, 0, 0, 255]);
+    let full = scene
+        .screenshot(
+            100,
+            100,
+            turbo_dom_layout::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            },
+            1.0,
+        )
+        .unwrap()
+        .rgba()
+        .unwrap();
+    assert_eq!(image, full);
+}
+
+#[test]
+fn zero_fragment_sources_are_valid_empty_selections_not_missing_sources() {
+    let nodes = [box_node(
+        &[("display", "none"), ("background-color", "red")],
+        vec![],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
+    assert_eq!(selected.own_fragment_indices(), &[] as &[usize]);
+    let image = scene.component_rgba(&selected, PAGE, 1.0).unwrap();
+    assert!(image.rgba().iter().all(|value| *value == 0));
+}
+
+#[test]
+fn retained_decoded_pixels_survive_caller_mutation_and_scene_drop() {
+    let nodes = [box_node(
+        &[
+            ("width", "10px"),
+            ("height", "10px"),
+            ("background-image", "url(pixel)"),
+        ],
+        vec![],
+    )];
+    let mut pixels = PaintImages::from([(
+        "pixel".into(),
+        turbo_dom_raster::PaintImage {
+            width: 1,
+            height: 1,
+            rgba: vec![255, 0, 0, 255],
+            placeholder: false,
+            intrinsic: turbo_dom_layout::image::Intrinsic::new(1, 1, true),
+        },
+    )]);
+    let fonts = FontRegistry::new();
+    let resolver = turbo_dom_raster::PaintImageResolver(&pixels);
+    let images = ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    let scene = PreparedPaintScene::from_styled(&nodes, &ids, &inputs, pixels.clone()).unwrap();
+    let snapshot = scene
+        .screenshot(
+            100,
+            100,
+            turbo_dom_layout::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            },
+            1.0,
+        )
+        .unwrap();
+    let selection = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
+    let selected_before = scene.component_rgba(&selection, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&selected_before, 5, 5), [255, 0, 0, 255]);
+    pixels.get_mut("pixel").unwrap().rgba = vec![0, 0, 255, 255];
+    assert_eq!(
+        scene.component_rgba(&selection, PAGE, 1.0).unwrap(),
+        selected_before
+    );
+    let before = snapshot.rgba().unwrap();
+    assert_eq!(rgba_at(&before, 5, 5), [255, 0, 0, 255]);
+    drop(scene);
+    drop(fonts);
+    assert_eq!(snapshot.rgba().unwrap(), before);
+}
+
+#[test]
+fn lossy_transform_functions_cannot_mint_paint_capability() {
+    for transform in [
+        "perspective(100px) rotateY(30deg)",
+        "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,1,1)",
+        "translate3d(1px, 2px, 3px)",
+        "rotate(20deg) translate(10px, 0)",
+    ] {
+        let nodes = [box_node(
+            &[
+                ("width", "10px"),
+                ("height", "10px"),
+                ("transform", transform),
+            ],
+            vec![],
+        )];
+        let scene = scene(&nodes, false);
+        assert!(
+            !scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .supports_component_paint(),
+            "{transform}"
+        );
+    }
+}
+
+#[test]
+fn individual_transforms_and_unmodeled_paint_containment_fail_closed() {
+    for (property, value) in [
+        ("translate", "10px"),
+        ("rotate", "30deg"),
+        ("scale", "2"),
+        ("contain", "paint"),
+        ("contain", "strict"),
+        ("contain", "content"),
+    ] {
+        let nodes = [box_node(
+            &[("width", "10px"), ("height", "10px"), (property, value)],
+            vec![],
+        )];
+        let scene = scene(&nodes, false);
+        assert!(
+            !scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .supports_component_paint(),
+            "{property}: {value}"
+        );
+    }
+}
+
+#[test]
+fn unsampled_transition_longhands_do_not_evade_effect_evidence() {
+    for (property, value) in [
+        ("transition-property", "opacity"),
+        ("transition-duration", "1s"),
+        ("transition-delay", "1s"),
+    ] {
+        let nodes = [box_node(
+            &[("width", "10px"), ("height", "10px"), (property, value)],
+            vec![],
+        )];
+        let scene = scene(&nodes, false);
+        assert!(
+            !scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .supports_component_paint(),
+            "{property}: {value}"
+        );
+    }
+}
+
+#[test]
+fn malformed_empty_decoded_pixels_are_rejected_before_paint() {
+    let nodes = [box_node(&[("width", "10px"), ("height", "10px")], vec![])];
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    for (width, height) in [(1, 1), (0, 1), (1, 0)] {
+        let layout = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+            &nodes,
+            &ids,
+            &inputs,
+            &mut turbo_dom_layout::Diagnostics::default(),
+        )
+        .unwrap();
+        let pixels = PaintImages::from([(
+            "invalid".into(),
+            turbo_dom_raster::PaintImage {
+                width,
+                height,
+                rgba: vec![],
+                placeholder: false,
+                intrinsic: turbo_dom_layout::image::Intrinsic::new(1, 1, true),
+            },
+        )]);
+        assert!(
+            PreparedPaintScene::new(
+                layout,
+                turbo_dom_raster::PaintSceneResources {
+                    images: pixels,
+                    ..Default::default()
+                }
+            )
+            .is_err(),
+            "{width}x{height}"
+        );
+    }
+    for placeholder in [false, true] {
+        let layout = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+            &nodes,
+            &ids,
+            &inputs,
+            &mut turbo_dom_layout::Diagnostics::default(),
+        )
+        .unwrap();
+        let pixels = PaintImages::from([(
+            "size-only".into(),
+            turbo_dom_raster::PaintImage {
+                width: 0,
+                height: 0,
+                rgba: vec![],
+                placeholder,
+                intrinsic: turbo_dom_layout::image::Intrinsic::new(10, 20, true),
+            },
+        )]);
+        PreparedPaintScene::new(
+            layout,
+            turbo_dom_raster::PaintSceneResources {
+                images: pixels,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+    }
+}
+
+#[test]
+fn extreme_decoded_dimensions_are_errors_without_arithmetic_overflow() {
+    let nodes = [box_node(&[("width", "10px"), ("height", "10px")], vec![])];
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let ids = [SourceIdentity {
+        id: SourceId(1),
+        path: vec![0],
+    }];
+    let layout = turbo_dom_layout::layout_snapshot::snapshot_styled_tree(
+        &nodes,
+        &ids,
+        &inputs,
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    let pixels = PaintImages::from([(
+        "oversized".into(),
+        turbo_dom_raster::PaintImage {
+            width: u32::MAX,
+            height: u32::MAX,
+            rgba: vec![1],
+            placeholder: false,
+            intrinsic: turbo_dom_layout::image::Intrinsic::new(1, 1, true),
+        },
+    )]);
+    assert!(PreparedPaintScene::new(
+        layout,
+        turbo_dom_raster::PaintSceneResources {
+            images: pixels,
+            ..Default::default()
+        }
+    )
+    .is_err());
+}
+
+#[test]
+fn html_preparation_mints_complete_sources_from_actual_styled_document() {
+    let scene = PreparedPaintScene::from_html(
+        "<body style='margin:0'><div style='width:10px;height:10px;background:red'></div></body>",
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    assert!(scene
+        .layout()
+        .paint_metadata()
+        .unwrap()
+        .supports_component_paint());
+    let root = scene.source_at_path(&[0]).unwrap();
+    let selection = scene.select(&root).unwrap();
+    let image = scene.component_rgba(&selection, PAGE, 1.0).unwrap();
+    assert_eq!(rgba_at(&image, 5, 5), [255, 0, 0, 255]);
+}
+
+#[test]
+fn certified_single_2d_transforms_match_full_native_scene_pixels() {
+    for transform in [
+        "translate(10px,20px)",
+        "translateX(10%)",
+        "translateY(1em)",
+        "rotate(20deg)",
+        "rotateZ(0.1turn)",
+        "scale(1.5)",
+        "scaleX(2)",
+        "scaleY(2)",
+        "skewX(10deg)",
+        "skewY(10deg)",
+        "matrix(1,0,0,1,20,20)",
+    ] {
+        let nodes = [box_node(
+            &[
+                ("width", "10px"),
+                ("height", "10px"),
+                ("background-color", "red"),
+                ("transform", transform),
+            ],
+            vec![],
+        )];
+        let scene = scene(&nodes, false);
+        assert!(
+            scene
+                .layout()
+                .paint_metadata()
+                .unwrap()
+                .supports_component_paint(),
+            "{transform}"
+        );
+        let selection = scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap();
+        let component = scene.component_rgba(&selection, PAGE, 1.0).unwrap();
+        let full = scene
+            .screenshot(
+                100,
+                100,
+                turbo_dom_layout::Rgba {
+                    r: 0,
+                    g: 0,
+                    b: 0,
+                    a: 0,
+                },
+                1.0,
+            )
+            .unwrap()
+            .rgba()
+            .unwrap();
+        assert_eq!(component, full, "{transform}");
+    }
+}
+
+#[test]
+fn captured_inline_native_geometry_unknown_is_not_upgraded_for_an_unrelated_source() {
+    let scene = PreparedPaintScene::from_html("<body><div><span style='vertical-align:top'>x</span></div><div style='width:10px;height:10px;background:red'></div></body>", "", PAGE,
+        &turbo_dom_raster::ImageAssets::new(), &turbo_dom_raster::ScreenshotOptions::default()).unwrap();
+    let flagged = scene
+        .layout()
+        .sources()
+        .iter()
+        .find(|source| {
+            scene
+                .layout()
+                .unsupported_inline_geometry(source.id)
+                .is_some()
+        })
+        .unwrap()
+        .id;
+    assert!(scene
+        .layout()
+        .unsupported_inline_geometry(flagged)
+        .is_some());
+    let selection = scene
+        .select(&scene.source_at_path(&[0, 1, 1]).unwrap())
+        .unwrap();
+    assert!(
+        matches!(scene.component_rgba(&selection, PAGE, 1.0), Err(SceneSourceError::UnsupportedNativeGeometry(id)) if id == flagged)
+    );
+    scene
+        .screenshot(
+            100,
+            100,
+            turbo_dom_layout::Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            },
+            1.0,
+        )
+        .unwrap()
+        .rgba()
+        .unwrap();
+}
+
+#[test]
+fn captured_svg_native_geometry_unknown_remains_typed_and_global() {
+    let mut svg = box_node(
+        &[("width", "20px"), ("height", "20px")],
+        vec![box_node(&[("width", "10px"), ("height", "10px")], vec![])],
+    );
+    if let StyledNode::Element(element) = &mut svg {
+        element.tag = Tag::Html("svg".into());
+    }
+    let forest = [
+        svg,
+        box_node(&[("width", "10px"), ("height", "10px")], vec![]),
+    ];
+    let mut ids = Vec::new();
+    identities(&forest, &mut Vec::new(), &mut ids);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let snapshot = turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_svg_viewports(
+        &forest,
+        &ids,
+        &[SourceId(1)],
+        1.0,
+        &inputs,
+        &mut turbo_dom_layout::Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(snapshot.unsupported_svg_source_geometry(SourceId(2)));
+    let scene = PreparedPaintScene::new(snapshot, turbo_dom_raster::PaintSceneResources::default())
+        .unwrap();
+    let selection = scene.select(&scene.source_at_path(&[1]).unwrap()).unwrap();
+    assert!(matches!(
+        scene.component_rgba(&selection, PAGE, 1.0),
+        Err(SceneSourceError::UnsupportedNativeGeometry(SourceId(2)))
+    ));
+}
+
+#[test]
+fn scene_html_rejects_masks_instead_of_discarding_them_and_accepts_empty_inverse() {
+    let html =
+        "<body style='margin:0'><div style='width:10px;height:10px;background:red'></div></body>";
+    let masks = [turbo_dom_raster::ScreenshotMask::new(ScreenshotRect {
+        x: 0.0,
+        y: 0.0,
+        width: 10.0,
+        height: 10.0,
+    })];
+    let mut options = turbo_dom_raster::ScreenshotOptions::default();
+    options.masks = &masks;
+    let rejected = PreparedPaintScene::from_html(
+        html,
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &options,
+    );
+    assert!(matches!(
+        rejected,
+        Err(SceneSourceError::UnsupportedCaptureOption("masks"))
+    ));
+    let legacy = turbo_dom_raster::PreparedScreenshot::new(
+        html,
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &options,
+    )
+    .rgba()
+    .unwrap();
+    assert_eq!(rgba_at(&legacy, 5, 5), [255, 0, 255, 255]);
+    options.masks = &[];
+    let scene = PreparedPaintScene::from_html(
+        html,
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    let image = scene
+        .component_rgba(
+            &scene.select(&scene.source_at_path(&[0]).unwrap()).unwrap(),
+            PAGE,
+            1.0,
+        )
+        .unwrap();
+    assert_eq!(rgba_at(&image, 5, 5), [255, 0, 0, 255]);
+}
+
+#[test]
+fn public_scene_errors_report_actionable_context_through_std_error() {
+    let nodes = [box_node(&[("width", "10px"), ("height", "10px")], vec![])];
+    let captured = scene(&nodes, false);
+    let other = scene(&nodes, false);
+    let token = captured.source_at_path(&[0]).unwrap();
+    let selection = captured.select(&token).unwrap();
+    let unsupported = scene(&[box_node(&[("filter", "blur(2px)")], vec![])], false);
+    let unsupported_selection = unsupported
+        .select(&unsupported.source_at_path(&[0]).unwrap())
+        .unwrap();
+    let native_unknown = PreparedPaintScene::from_html(
+        "<span style='vertical-align:top'>x</span>",
+        "",
+        PAGE,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    let native_selection = native_unknown
+        .select(&native_unknown.source_at_path(&[0]).unwrap())
+        .unwrap();
+    let masks = [turbo_dom_raster::ScreenshotMask::new(ScreenshotRect {
+        x: 0.0,
+        y: 0.0,
+        width: 1.0,
+        height: 1.0,
+    })];
+    let mut masked = turbo_dom_raster::ScreenshotOptions::default();
+    masked.masks = &masks;
+    let errors = [
+        (
+            other.select(&token).err().unwrap(),
+            "different immutable scene",
+        ),
+        (captured.source_at_path(&[42]).err().unwrap(), "[42]"),
+        (
+            captured.composed_host(SourceId(1)).err().unwrap(),
+            "composed host",
+        ),
+        (captured.source(SourceId(999)).err().unwrap(), "999"),
+        (
+            unsupported
+                .component_rgba(&unsupported_selection, PAGE, 1.0)
+                .err()
+                .unwrap(),
+            "unknown or unsupported",
+        ),
+        (
+            native_unknown
+                .component_rgba(&native_selection, PAGE, 1.0)
+                .err()
+                .unwrap(),
+            "native geometry",
+        ),
+        (
+            captured
+                .component_rgba(&selection, PAGE, f64::NAN)
+                .err()
+                .unwrap(),
+            "device scale",
+        ),
+        (
+            PreparedPaintScene::from_html(
+                "<div style='transform:translate(1px,0)'><div style='position:fixed'>x</div></div>",
+                "",
+                PAGE,
+                &turbo_dom_raster::ImageAssets::new(),
+                &turbo_dom_raster::ScreenshotOptions::default(),
+            )
+            .err()
+            .unwrap(),
+            "fixed descendants",
+        ),
+        (
+            PreparedPaintScene::from_html(
+                "",
+                "",
+                PAGE,
+                &turbo_dom_raster::ImageAssets::new(),
+                &masked,
+            )
+            .err()
+            .unwrap(),
+            "masks",
+        ),
+    ];
+    for (error, hint) in errors {
+        let reported: &dyn std::error::Error = &error;
+        assert!(reported.to_string().contains(hint));
+        assert!(reported.source().is_none());
+    }
+}
+
+#[test]
+fn trusted_composed_host_registration_rejects_text_and_missing_sources() {
+    let forest = [box_node(
+        &[("width", "20px"), ("height", "20px")],
+        vec![StyledNode::Text("x".into())],
+    )];
+    let mut ids = Vec::new();
+    identities(&forest, &mut Vec::new(), &mut ids);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 100.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let captured =
+        PreparedPaintScene::from_styled(&forest, &ids, &inputs, PaintImages::new()).unwrap();
+    assert_eq!(
+        captured.layout().source(SourceId(2)).unwrap().kind,
+        turbo_dom_layout::layout_snapshot::SourceKind::Text
+    );
+    assert!(captured.layout().source(SourceId(999)).is_none());
+    for invalid in [SourceId(2), SourceId(999)] {
+        let result = PreparedPaintScene::from_composed_styled(
+            &forest,
+            &ids,
+            &[invalid],
+            &inputs,
+            PaintImages::new(),
+        );
+        assert!(result.err().unwrap().contains("not a captured element"));
+    }
+}
+
+#[test]
+fn component_region_empty_intersection_preserves_global_admission() {
+    let captured = scene(
+        &[box_node(&[("width", "20px"), ("height", "20px")], vec![])],
+        false,
+    );
+    let selection = captured
+        .select(&captured.source_at_path(&[0]).unwrap())
+        .unwrap();
+    let outside = ScreenshotRect {
+        x: 200.0,
+        y: 200.0,
+        width: 10.0,
+        height: 10.0,
+    };
+    assert!(captured
+        .component_region(&selection, PAGE, outside, 1.0)
+        .unwrap()
+        .is_none());
+    let unknown = scene(&[box_node(&[("filter", "blur(2px)")], vec![])], false);
+    let selection = unknown
+        .select(&unknown.source_at_path(&[0]).unwrap())
+        .unwrap();
+    assert!(matches!(
+        unknown.component_region(&selection, PAGE, outside, 1.0),
+        Err(SceneSourceError::UnknownPaintCapabilities)
+    ));
+}
+
+#[test]
+fn percentage_parent_fonts_preserve_descendant_shadow_geometry() {
+    for (relative, absolute, pixels) in [
+        ("200%", "32px", 32),
+        ("150%", "24px", 24),
+        ("50%", "8px", 8),
+        ("100%", "16px", 16),
+    ] {
+        let capture = |font| {
+            scene(
+                &[box_node(
+                    &[("font-size", font)],
+                    vec![box_node(
+                        &[
+                            ("width", "10px"),
+                            ("height", "10px"),
+                            ("background", "black"),
+                            ("box-shadow", "1em 1em red, 2em 2em blue"),
+                        ],
+                        vec![],
+                    )],
+                )],
+                false,
+            )
+        };
+        let expected = capture(absolute);
+        let actual = capture(relative);
+        let expected_pixels = expected
+            .screenshot(
+                100,
+                100,
+                turbo_dom_layout::Rgba {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+                1.0,
+            )
+            .unwrap()
+            .rgba()
+            .unwrap();
+        assert_eq!(
+            rgba_at(&expected_pixels, 2 * pixels + 2, 2 * pixels + 2),
+            [0, 0, 255, 255]
+        );
+        let actual_pixels = actual
+            .screenshot(
+                100,
+                100,
+                turbo_dom_layout::Rgba {
+                    r: 255,
+                    g: 255,
+                    b: 255,
+                    a: 255,
+                },
+                1.0,
+            )
+            .unwrap()
+            .rgba()
+            .unwrap();
+        assert_eq!(
+            actual_pixels
+                .rgba()
+                .iter()
+                .zip(expected_pixels.rgba())
+                .position(|(actual, expected)| actual != expected),
+            None,
+            "font {relative} must match {absolute}"
+        );
+        let expected_selection = expected
+            .select(&expected.source(SourceId(2)).unwrap())
+            .unwrap();
+        let actual_selection = actual.select(&actual.source(SourceId(2)).unwrap()).unwrap();
+        assert_eq!(
+            actual.component_rgba(&actual_selection, PAGE, 1.0).unwrap(),
+            expected
+                .component_rgba(&expected_selection, PAGE, 1.0)
+                .unwrap(),
+            "selected font {relative}"
+        );
+    }
+}

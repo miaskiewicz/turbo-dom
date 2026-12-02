@@ -1,0 +1,118 @@
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo fix --lib -p turbo-dom-tiny-skia` to apply 8 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (/private/tmp/issue582-raster-target/debug/deps/turbo_dom_raster-8dd344190a51b3db)
+
+running 1 test
+test prepared::window_capture_tests::window_target_tests::window_minified_image_uses_sparse_addresses ... MINIFICATION-SEAM source=[((900, 900), (74, 49, 2, 1), 8), ((900, 900), (174, 49, 2, 1), 8), ((900, 900), (274, 49, 2, 1), 8), ((900, 900), (374, 49, 2, 1), 8), ((900, 900), (474, 49, 2, 1), 8), ((900, 900), (574, 49, 2, 1), 8), ((900, 900), (674, 49, 2, 1), 8), ((900, 900), (774, 49, 2, 1), 8), ((900, 900), (874, 49, 2, 1), 8), ((900, 900), (74, 50, 2, 1), 8), ((900, 900), (174, 50, 2, 1), 8), ((900, 900), (274, 50, 2, 1), 8), ((900, 900), (374, 50, 2, 1), 8), ((900, 900), (474, 50, 2, 1), 8), ((900, 900), (574, 50, 2, 1), 8), ((900, 900), (674, 50, 2, 1), 8), ((900, 900), (774, 50, 2, 1), 8), ((900, 900), (874, 50, 2, 1), 8), ((900, 900), (74, 149, 2, 1), 8), ((900, 900), (174, 149, 2, 1), 8), ((900, 900), (274, 149, 2, 1), 8), ((900, 900), (374, 149, 2, 1), 8), ((900, 900), (474, 149, 2, 1), 8), ((900, 900), (574, 149, 2, 1), 8), ((900, 900), (674, 149, 2, 1), 8), ((900, 900), (774, 149, 2, 1), 8), ((900, 900), (874, 149, 2, 1), 8), ((900, 900), (74, 150, 2, 1), 8), ((900, 900), (174, 150, 2, 1), 8), ((900, 900), (274, 150, 2, 1), 8), ((900, 900), (374, 150, 2, 1), 8), ((900, 900), (474, 150, 2, 1), 8), ((900, 900), (574, 150, 2, 1), 8), ((900, 900), (674, 150, 2, 1), 8), ((900, 900), (774, 150, 2, 1), 8), ((900, 900), (874, 150, 2, 1), 8), ((900, 900), (74, 249, 2, 1), 8), ((900, 900), (174, 249, 2, 1), 8), ((900, 900), (274, 249, 2, 1), 8), ((900, 900), (374, 249, 2, 1), 8), ((900, 900), (474, 249, 2, 1), 8), ((900, 900), (574, 249, 2, 1), 8), ((900, 900), (674, 249, 2, 1), 8), ((900, 900), (774, 249, 2, 1), 8), ((900, 900), (874, 249, 2, 1), 8), ((900, 900), (74, 250, 2, 1), 8), ((900, 900), (174, 250, 2, 1), 8), ((900, 900), (274, 250, 2, 1), 8), ((900, 900), (374, 250, 2, 1), 8), ((900, 900), (474, 250, 2, 1), 8), ((900, 900), (574, 250, 2, 1), 8), ((900, 900), (674, 250, 2, 1), 8), ((900, 900), (774, 250, 2, 1), 8), ((900, 900), (874, 250, 2, 1), 8), ((900, 900), (74, 349, 2, 1), 8), ((900, 900), (174, 349, 2, 1), 8), ((900, 900), (274, 349, 2, 1), 8), ((900, 900), (374, 349, 2, 1), 8), ((900, 900), (474, 349, 2, 1), 8), ((900, 900), (574, 349, 2, 1), 8), ((900, 900), (674, 349, 2, 1), 8), ((900, 900), (774, 349, 2, 1), 8), ((900, 900), (874, 349, 2, 1), 8), ((900, 900), (74, 350, 2, 1), 8), ((900, 900), (174, 350, 2, 1), 8), ((900, 900), (274, 350, 2, 1), 8), ((900, 900), (374, 350, 2, 1), 8), ((900, 900), (474, 350, 2, 1), 8), ((900, 900), (574, 350, 2, 1), 8), ((900, 900), (674, 350, 2, 1), 8), ((900, 900), (774, 350, 2, 1), 8), ((900, 900), (874, 350, 2, 1), 8), ((900, 900), (74, 449, 2, 1), 8), ((900, 900), (174, 449, 2, 1), 8), ((900, 900), (274, 449, 2, 1), 8), ((900, 900), (374, 449, 2, 1), 8), ((900, 900), (474, 449, 2, 1), 8), ((900, 900), (574, 449, 2, 1), 8), ((900, 900), (674, 449, 2, 1), 8), ((900, 900), (774, 449, 2, 1), 8), ((900, 900), (874, 449, 2, 1), 8), ((900, 900), (74, 450, 2, 1), 8), ((900, 900), (174, 450, 2, 1), 8), ((900, 900), (274, 450, 2, 1), 8), ((900, 900), (374, 450, 2, 1), 8), ((900, 900), (474, 450, 2, 1), 8), ((900, 900), (574, 450, 2, 1), 8), ((900, 900), (674, 450, 2, 1), 8), ((900, 900), (774, 450, 2, 1), 8), ((900, 900), (874, 450, 2, 1), 8), ((900, 900), (74, 549, 2, 1), 8), ((900, 900), (174, 549, 2, 1), 8), ((900, 900), (274, 549, 2, 1), 8), ((900, 900), (374, 549, 2, 1), 8), ((900, 900), (474, 549, 2, 1), 8), ((900, 900), (574, 549, 2, 1), 8), ((900, 900), (674, 549, 2, 1), 8), ((900, 900), (774, 549, 2, 1), 8), ((900, 900), (874, 549, 2, 1), 8), ((900, 900), (74, 550, 2, 1), 8), ((900, 900), (174, 550, 2, 1), 8), ((900, 900), (274, 550, 2, 1), 8), ((900, 900), (374, 550, 2, 1), 8), ((900, 900), (474, 550, 2, 1), 8), ((900, 900), (574, 550, 2, 1), 8), ((900, 900), (674, 550, 2, 1), 8), ((900, 900), (774, 550, 2, 1), 8), ((900, 900), (874, 550, 2, 1), 8), ((900, 900), (74, 649, 2, 1), 8), ((900, 900), (174, 649, 2, 1), 8), ((900, 900), (274, 649, 2, 1), 8), ((900, 900), (374, 649, 2, 1), 8), ((900, 900), (474, 649, 2, 1), 8), ((900, 900), (574, 649, 2, 1), 8), ((900, 900), (674, 649, 2, 1), 8), ((900, 900), (774, 649, 2, 1), 8), ((900, 900), (874, 649, 2, 1), 8), ((900, 900), (74, 650, 2, 1), 8), ((900, 900), (174, 650, 2, 1), 8), ((900, 900), (274, 650, 2, 1), 8), ((900, 900), (374, 650, 2, 1), 8), ((900, 900), (474, 650, 2, 1), 8), ((900, 900), (574, 650, 2, 1), 8), ((900, 900), (674, 650, 2, 1), 8), ((900, 900), (774, 650, 2, 1), 8), ((900, 900), (874, 650, 2, 1), 8), ((900, 900), (74, 749, 2, 1), 8), ((900, 900), (174, 749, 2, 1), 8), ((900, 900), (274, 749, 2, 1), 8), ((900, 900), (374, 749, 2, 1), 8), ((900, 900), (474, 749, 2, 1), 8), ((900, 900), (574, 749, 2, 1), 8), ((900, 900), (674, 749, 2, 1), 8), ((900, 900), (774, 749, 2, 1), 8), ((900, 900), (874, 749, 2, 1), 8), ((900, 900), (74, 750, 2, 1), 8), ((900, 900), (174, 750, 2, 1), 8), ((900, 900), (274, 750, 2, 1), 8), ((900, 900), (374, 750, 2, 1), 8), ((900, 900), (474, 750, 2, 1), 8), ((900, 900), (574, 750, 2, 1), 8), ((900, 900), (674, 750, 2, 1), 8), ((900, 900), (774, 750, 2, 1), 8), ((900, 900), (874, 750, 2, 1), 8), ((900, 900), (74, 849, 2, 1), 8), ((900, 900), (174, 849, 2, 1), 8), ((900, 900), (274, 849, 2, 1), 8), ((900, 900), (374, 849, 2, 1), 8), ((900, 900), (474, 849, 2, 1), 8), ((900, 900), (574, 849, 2, 1), 8), ((900, 900), (674, 849, 2, 1), 8), ((900, 900), (774, 849, 2, 1), 8), ((900, 900), (874, 849, 2, 1), 8), ((900, 900), (74, 850, 2, 1), 8), ((900, 900), (174, 850, 2, 1), 8), ((900, 900), (274, 850, 2, 1), 8), ((900, 900), (374, 850, 2, 1), 8), ((900, 900), (474, 850, 2, 1), 8), ((900, 900), (574, 850, 2, 1), 8), ((900, 900), (674, 850, 2, 1), 8), ((900, 900), (774, 850, 2, 1), 8), ((900, 900), (874, 850, 2, 1), 8)],memory=WindowAllocations { live_bytes: 1024, peak_bytes: 13584, cumulative_bytes: 40736, output_bytes: 1024, returned_bytes: 0, layer_bytes: 0, mask_bytes: 0, raster_row_bytes: 10240, planning_bytes: 7440, glyph_row_bytes: 0, image_source_bytes: 2592, image_scratch_bytes: 19440, certified_own_boxes_skipped: 0, unknown_non_box: 1, unknown_transform: 1, unknown_effects: 0, unknown_geometry: 0, raster_window_constructions: 2, source_planning_calls: 2, source_requested_pixels: 324, source_reads: 972, source_gathers: 216, planning_stack_bytes: 64, source_plan_no_hit: 0, mask_constructions: 0 }
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 308 filtered out; finished in 0.12s
+

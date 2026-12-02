@@ -1,5 +1,42 @@
 # turbo-dom-v8
 
+## Chrome 158 release
+
+`turbo-dom-v8 158.0.0` is published on crates.io. It is generated from
+`pins-158.json`, with the patched V8 15.8.62.31 archive and matching Rust bindings.
+The eight permanent SDK bundles are assets of
+[the SDK release](https://github.com/miaskiewicz/turbo-dom/releases/tag/turbo-dom-v8-158.0.0).
+All four verified SDK variables remain mandatory: `RUSTY_V8_ARCHIVE`,
+`RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH`, and
+`RUSTY_V8_SRC_BINDING_SHA256`. There is no stock/upstream archive fallback.
+
+`scripts/release_sdk_158.py --out DIR --target TARGET --variant default|simdutf`
+restores only the pinned permanent bundle and prints those four variables.
+Export them before Cargo. `sdk-release-158.json` binds compressed asset hashes,
+archive/binding hashes and complete source identity. The maintained matrix is
+macOS ARM64, Linux ARM64, Linux x64 and Windows x64, each default/simdutf.
+
+All eight real Cargo package/extracted native contract jobs passed before upload.
+The registry job compared their distribution payloads, published the fork, then
+fetched the registry crate and compared its source bytes. See the
+[publication receipt](../../tools/release/v8-158-published.json) and
+[release procedure](../../PUBLISHING.md). The DOM-family product release is a
+separate step; a published fork alone does not publish npm or the dependent crates.
+
+[PACKAGING-158.md](PACKAGING-158.md) retains local preparation commands.
+[RELEASE-AUDIT-158.md](RELEASE-AUDIT-158.md) describes the historical strictly
+offline audit schema; its deliberately false publication flags are not the live
+publisher's state. The archived native/platform receipt at `5444d3eb` retains its
+original scope and is supplemented by the fresh publication matrix.
+
+## Historical 150 distribution
+
+The remaining sections describe the historical published 150 fork and its tools.
+Their dependency examples, download behavior and `release.py --publish` commands
+do **not** apply to the current 158 candidate. Never point those tools at 158.
+The historical generator embeds the byte-frozen `README-150.md`, independently
+of this active documentation, so its existing generated-tree pins stay exact.
+
 turbo-dom's fork of [rusty_v8](https://github.com/denoland/rusty_v8): crates.io `v8` 150.4.0
 (upstream revision `5c15a6995c9bb4bacd3e341b59fff32c909c80bf`) plus a small set of reviewed
 Rust-only fixes and additions. It links the **official prebuilt** rusty_v8 v150.4.0 static library and

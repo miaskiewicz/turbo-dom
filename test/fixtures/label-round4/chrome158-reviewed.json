@@ -1,0 +1,64 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "4e5fd6f5702d94d115263152e255193e42fe2423710bc89f2cdc6020bec155ca",
+  "collectorSha256": "6615d65ab41962b669a9749d422e6d8115492a127797d6e944673416a8a3bcbb",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "main",
+  "rows": [
+    {
+      "name": "hidden input",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "disabled input",
+      "checked": false,
+      "clicks": 0
+    },
+    {
+      "name": "text input",
+      "checked": false,
+      "clicks": 0
+    },
+    {
+      "name": "output descendant",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "object descendant",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "summary descendant",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "anchor no href",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "area no href",
+      "checked": true,
+      "clicks": 1
+    },
+    {
+      "name": "non-primary span",
+      "checked": true,
+      "clicks": 1
+    }
+  ]
+}

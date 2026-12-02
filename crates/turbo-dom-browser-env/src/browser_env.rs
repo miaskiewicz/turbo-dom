@@ -113,6 +113,7 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
         if let Some(context) = context.to_local(scope) {
             context.remove_slot::<EventRecordAccessor>();
             context.remove_slot::<HostEventDispatcher>();
+            context.remove_slot::<FocusEventFactory>();
             context.remove_slot::<InlineHandlerSetter>();
             context.remove_slot::<EngineTaskScope>();
             #[cfg(feature = "host-internals")]
@@ -156,6 +157,8 @@ pub use document_legacy::{
     set_document_domain_sandboxed, set_document_last_modified, set_document_origin_keyed,
     share_document_domain,
 };
+#[path = "document_stream.rs"]
+mod document_stream;
 #[path = "dom_implementation.rs"]
 mod dom_implementation;
 pub use dom_implementation::set_initializer as set_inert_document_initializer;
@@ -340,10 +343,9 @@ pub fn enabled() -> bool {
     true
 }
 
-/// Whether to RECORD missing-member accesses (debug surface map). The interceptor itself is always
-/// installed (for graceful degradation — an unimplemented member returns undefined instead of
-/// crashing the file); recording is the only extra cost and is gated here so production pays nothing
-/// but a cached bool check + a small fall-through. Cached once (no per-access getenv).
+/// Whether to record missing-member accesses (debug surface map). Ordinary lookup already
+/// returns undefined on a miss, so only diagnostic mode installs the named interceptor.
+/// Cached once; startup rehydration builds fresh element templates for this process.
 pub fn log_enabled() -> bool {
     use std::sync::OnceLock;
     static LOG: OnceLock<bool> = OnceLock::new();
@@ -529,6 +531,9 @@ pub fn dump_missing() {
 #[path = "template_contents.rs"]
 mod template_contents;
 
+#[path = "document_base.rs"]
+mod document_base;
+
 struct DomState {
     tree: Tree,
     /// handle → JS node object, for identity (`el === el`).
@@ -547,11 +552,13 @@ struct DomState {
     control_clone: Option<v8::Weak<v8::Function>>,
     css_policy: css_policy::PolicyState,
     event_handlers: event_handlers::State,
+    document_base: document_base::State,
     popover: html_popover::State,
     pointer: pointer_events::State,
     activation: user_activation_gates::State,
     view_transitions: view_transitions::State,
     input_members: input_members::State,
+    document_stream: std::rc::Rc<RefCell<document_stream::State>>,
     browsing_context: bool,
     ownership: Option<dom_ownership::Graph>,
     ownership_dirty: bool,
@@ -693,6 +700,7 @@ struct FormSubmissionDispatcher(v8::Weak<v8::Function>);
 struct FormValueReader(v8::Weak<v8::Function>);
 struct FormEntryListReader(v8::Weak<v8::Function>);
 struct FormDataEventDispatcher(v8::Weak<v8::Function>);
+struct FocusEventFactory(v8::Weak<v8::Function>);
 /// turbo-dom#484 timer regression: engine-task bracket for the per-listener
 /// microtask drain. Captured from the `__engineTaskScope(fn)` bootstrap hook
 /// and invoked from Rust (surf's timer runner, our test harness) so a
@@ -752,6 +760,7 @@ fn_slots!([
     FormValueReader,
     FormEntryListReader,
     FormDataEventDispatcher,
+    FocusEventFactory,
     EventRecordAccessor,
     HostEventDispatcher,
     InlineHandlerSetter,
@@ -992,6 +1001,7 @@ fn parse_html_tree_with<'s>(
     };
     let template = build_el_template(scope);
     let template = v8::Global::new(scope, template);
+    let document_base = document_base::State::initial(&tree);
     DOM.with(|dom| {
         *dom.borrow_mut() = Some(Box::new(DomState {
             serial: next_tree_serial(),
@@ -1009,11 +1019,13 @@ fn parse_html_tree_with<'s>(
             control_clone,
             css_policy: Default::default(),
             event_handlers: Default::default(),
+            document_base,
             popover: Default::default(),
             pointer: Default::default(),
             activation: Default::default(),
             view_transitions: Default::default(),
             input_members: Default::default(),
+            document_stream: Default::default(),
             browsing_context: false,
             ownership: None,
             ownership_dirty: true,
@@ -1431,7 +1443,15 @@ fn receiver_handle(
     args: &v8::FunctionCallbackArguments,
     kinds: &[u8],
 ) -> Option<Handle> {
-    let handle = handle_of(scope, args.this());
+    receiver_handle_object(scope, args.this(), kinds)
+}
+
+fn receiver_handle_object(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    kinds: &[u8],
+) -> Option<Handle> {
+    let handle = handle_of(scope, receiver);
     let valid = handle
         .and_then(|h| with_tree(|tree| kinds.is_empty() || kinds.contains(&tree.node_type_id(h))))
         .unwrap_or(false);
@@ -1527,12 +1547,19 @@ thread_local! {
     /// enclosing TryCatch, `None` not yet (the next guest call meets it).
     pub(super) static TERMINATE_AT: std::cell::Cell<Option<(&'static str, Option<bool>)>> =
         const { std::cell::Cell::new(None) };
+    static TERMINATION_NESTED_CANCEL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TERMINATION_STATE_AFTER_CANCEL: std::cell::Cell<Option<(bool, bool)>> =
+        const { std::cell::Cell::new(None) };
+    static TERMINATION_RECONCILED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Test-only deterministic watchdog: at the checkpoint a test armed, terminate execution and
 /// let the interrupt land in guest code, as an embedder's watchdog does mid-call.
 #[cfg(test)]
 fn termination_checkpoint(scope: &mut v8::PinScope, name: &'static str) {
+    if name == "method:reconciled" {
+        TERMINATION_RECONCILED.with(|seen| seen.set(true));
+    }
     let Some((_, lands)) = TERMINATE_AT
         .with(|at| at.get())
         .filter(|(at, _)| *at == name)
@@ -1552,6 +1579,17 @@ fn termination_checkpoint(scope: &mut v8::PinScope, name: &'static str) {
         }
     } else if let Some(script) = v8::Script::compile(scope, code, None) {
         script.run(scope);
+    }
+    if TERMINATION_NESTED_CANCEL.with(|armed| armed.replace(false)) {
+        // A host can cancel through a newer catch while an older catch still
+        // owns the termination. V8 resets only the current handler on cancel.
+        {
+            v8::tc_scope!(let nested, scope);
+            nested.cancel_terminate_execution();
+        }
+        TERMINATION_STATE_AFTER_CANCEL.with(|state| {
+            state.set(Some((false, scope.is_execution_terminating())));
+        });
     }
 }
 #[cfg(not(test))]
@@ -1690,6 +1728,8 @@ fn dom_units<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     value: v8::Local<v8::Value>,
 ) -> Option<Vec<u16>> {
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let conversion_started = fast_timing_start();
     if value.is_symbol() {
         let message = v8::String::new(scope, "Cannot convert a Symbol to a string").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -1697,7 +1737,10 @@ fn dom_units<'s>(
         return None;
     }
     let value = value.to_string(scope)?;
-    Some(string_code_units(scope, value))
+    let units = string_code_units(scope, value);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_conversion(conversion_started);
+    Some(units)
 }
 /// Extract actual V8 DOM string units without a scalar conversion.
 pub fn string_code_units(scope: &v8::PinScope, value: v8::Local<v8::String>) -> Vec<u16> {
@@ -1752,6 +1795,8 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             }
             s.ownership_dirty = true;
             let result = f(&mut s.tree);
+            s.document_base
+                .refresh(&s.tree, s.event_handlers.base_url(), false);
             bump_mutation_epoch();
             result
         })
@@ -1804,8 +1849,9 @@ fn native_realm_dom_exception(
 }
 /// The binding's document-base URL resolver, `ts.resolveDocumentURL` (miaskiewicz/turbo-dom#71
 /// srcset candidates and `currentSrc`, #73 the reflected `src` / `href` getters): `url` (argument 1) parsed against the base URL of the document of `node`
-/// (argument 0) — its first connected `<base href>` resolved against the document URL, else
-/// the document URL — or `url` unchanged when it does not parse.
+/// (argument 0) — its frozen document base, or the document URL without an effective
+/// base. A base element's own href uses the current document URL. Unparseable URLs
+/// are returned unchanged.
 fn native_resolve_document_url(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -1815,15 +1861,23 @@ fn native_resolve_document_url(
         return;
     };
     let raw = args.get(1).to_rust_string_lossy(scope);
-    let base_href = form_submission_base_href(scope, node);
     let _dom = DomScope::for_object(scope, node);
-    let value = url::Url::parse(&event_handlers::document_url())
-        .ok()
-        .map(|document| {
-            base_href
-                .and_then(|base| document.join(&base).ok())
-                .unwrap_or(document)
+    let own_base = handle_of(scope, node)
+        .and_then(|handle| {
+            with_tree(|tree| {
+                tree.node_type_id(handle) == 1
+                    && tree.namespace_id(handle) == 0
+                    && tree.local_name(handle) == Some("base")
+            })
         })
+        .unwrap_or(false);
+    let base = if own_base {
+        document_base::fallback_url()
+    } else {
+        document_base::url()
+    };
+    let value = url::Url::parse(&base)
+        .ok()
         .and_then(|base| base.join(&raw).ok())
         .map_or(raw, |url| url.to_string());
     if let Some(value) = v8::String::new(scope, &value) {
@@ -2001,7 +2055,7 @@ fn el_append_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    if dom_mutations::insert_inputs(scope, parent, &[child], None, &[]) {
+    if dom_mutations::insert_inputs_node_named(scope, parent, &[child], None, &[], "appendChild") {
         rv.set(args.get(0));
     }
 }
@@ -2022,11 +2076,24 @@ fn el_remove_child<'s>(
         throw_dom_error(
             scope,
             "NotFoundError",
-            "The node is not a child of this parent",
+            "Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node.",
         );
         return;
     }
-    html_popover::disconnect(scope, child, true);
+    let child_node = wrap(scope, child);
+    if !dom_mutations::disconnect_for_removal(scope, child_node, true) {
+        return;
+    }
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let parent = handle_of(scope, args.this()).expect("retained parent");
+    let child = handle_of(scope, child_node)
+        .filter(|_| dom_id_of(scope, child_node) == dom_id_of(scope, args.this()));
+    let Some(child) = child
+        .filter(|&child| with_tree(|tree| tree.parent(child) == Some(parent)).unwrap_or(false))
+    else {
+        throw_dom_error(scope, "NotFoundError", "Failed to execute 'removeChild' on 'Node': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+        return;
+    };
     range_live::removing(scope, child);
     with_tree_mut(|tree| tree.remove_child(parent, child));
     form_checked_state::owner_changes();
@@ -2049,7 +2116,14 @@ fn el_replace_child<'s>(
         return;
     };
     let reference = with_tree(|tree| tree.next_sibling(old)).flatten();
-    if dom_mutations::insert_inputs(scope, parent, &[child], reference, &[old]) {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[child],
+        reference,
+        &[old],
+        "replaceChild",
+    ) {
         rv.set(args.get(1));
     }
 }
@@ -2357,25 +2431,13 @@ fn set_css_switch(scope: &mut v8::PinScope, switch: &str, enabled: bool) {
     run_js(scope, &format!("__tsNs.{switch}({enabled})"));
 }
 
-/// First connected document base attribute, read without guest getters.
+/// Frozen URL of the first connected base, read without guest getters.
 pub fn form_submission_base_href(
     scope: &mut v8::PinScope,
     form: v8::Local<v8::Object>,
 ) -> Option<String> {
     let _dom = DomScope::for_object(scope, form);
-    with_tree(|tree| {
-        tree.query_selector_all("base[href]")
-            .iter()
-            .find_map(|&node| {
-                is_connected(tree, node)
-                    .then(|| {
-                        tree.get_attribute(node, "href")
-                            .map(|value| value.to_string())
-                    })
-                    .flatten()
-            })
-    })
-    .flatten()
+    document_base::frozen()
 }
 
 /// Construct a native form entry list after FormData's nullable argument conversion.
@@ -2672,9 +2734,12 @@ fn el_replace_children<'s>(
     let Some(nodes) = resolve_nodes(scope, &args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(scope, h, &nodes, "replaceChildren")
+    else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let h = handle_of(scope, args.this()).expect("retained destination");
     let removed = with_tree(|tree| tree.children(h)).unwrap_or_default();
     dom_mutations::replace_inputs(scope, h, &nodes, &removed);
 }
@@ -3173,7 +3238,14 @@ fn el_insert_before<'s>(
         };
         Some(reference)
     };
-    if dom_mutations::insert_inputs(scope, parent, &[child], reference, &[]) {
+    if dom_mutations::insert_inputs_node_named(
+        scope,
+        parent,
+        &[child],
+        reference,
+        &[],
+        "insertBefore",
+    ) {
         rv.set(args.get(0));
     }
 }
@@ -3690,6 +3762,75 @@ fn el_has_attribute<'s>(
     rv.set_bool(has);
 }
 
+fn fast_has_attribute(
+    receiver: v8::Local<v8::Object>,
+    name: *const v8::fast_api::FastApiOneByteString,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Element.hasAttribute".to_owned());
+    #[cfg(test)]
+    FAST_HAS_ATTRIBUTE_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    // Copy before the lifecycle opens handles or reenters JS: the borrowed
+    // one-byte string storage must not survive a moving GC.
+    // SAFETY: V8 supplies a live string for this matched overload.
+    let input = unsafe { &*name }.as_bytes();
+    let mut short = [0u8; 64];
+    let long;
+    let bytes = if input.len() <= short.len() {
+        short[..input.len()].copy_from_slice(input);
+        &short[..input.len()]
+    } else {
+        long = input.to_vec();
+        &long
+    };
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_has_attribute",
+        false,
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[1]) else {
+                return false;
+            };
+            // The copied bytes are Latin-1 code units, not UTF-8.
+            with_tree(|tree| {
+                if bytes.is_ascii() {
+                    let html = tree.namespace_id(h) == 0;
+                    if html && bytes.iter().any(u8::is_ascii_uppercase) {
+                        let mut lower = [0u8; 64];
+                        if bytes.len() <= lower.len() {
+                            for (output, input) in lower.iter_mut().zip(bytes) {
+                                *output = input.to_ascii_lowercase();
+                            }
+                            // SAFETY: ASCII bytes remain ASCII after lowercase folding.
+                            let name = std::str::from_utf8(&lower[..bytes.len()]).unwrap();
+                            return tree.has_attribute(h, name);
+                        }
+                    } else {
+                        let name = std::str::from_utf8(bytes).unwrap();
+                        return tree.has_attribute(h, name);
+                    }
+                }
+                let mut units = bytes
+                    .iter()
+                    .map(|&byte| u16::from(byte))
+                    .collect::<Vec<_>>();
+                if tree.namespace_id(h) == 0 {
+                    lower_ascii_units(&mut units);
+                }
+                tree.get_attribute_units(h, &units).is_some()
+            })
+            .unwrap_or(false)
+        },
+    )
+}
+
+#[cfg(test)]
+static FAST_HAS_ATTRIBUTE_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
 fn el_remove_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -3778,6 +3919,8 @@ pub(super) struct SelectorWork {
     /// State-dependent selector transforms run (popover, dialog, interest, form, view
     /// transition): each parses the selector.
     pub(super) transforms: std::cell::Cell<usize>,
+    /// Object-coercion helper entries; primitive selector arguments bypass this work.
+    pub(super) coercion_helpers: std::cell::Cell<usize>,
 }
 #[cfg(test)]
 thread_local! {
@@ -3867,22 +4010,72 @@ fn throw_invalid_selector(scope: &mut v8::PinScope, node: Handle, operation: &st
     );
 }
 
-/// Apply the five pseudo rewrites in sequence, each transforming the running scalar form.
-fn rewrite_pseudo_selector<'s>(
-    scope: &mut v8::PinScope<'s, '_>,
+#[path = "selector_projection_attempt.rs"]
+mod selector_projection_attempt;
+use selector_projection_attempt::{ProjectionOutcome, ProjectionReceipt, ReportedProjectionError};
+
+#[cfg(test)]
+fn rewrite_pseudo_selector(
+    scope: &mut v8::PinScope,
     node: Handle,
     scalar: &str,
     subject_local: bool,
 ) -> Option<String> {
-    rewrite_pseudo_selector_impl(scope, node, scalar, subject_local, false)
+    let receipt = ProjectionReceipt::capture()?;
+    match rewrite_pseudo_selector_attempt(scope, node, scalar, subject_local, false, receipt) {
+        ProjectionOutcome::Complete(value) => Some(value),
+        _ => None,
+    }
 }
 
-fn rewrite_pseudo_selector_impl(
+fn rewrite_pseudo_selector_attempt(
     scope: &mut v8::PinScope,
     node: Handle,
     scalar: &str,
     subject_local: bool,
     strict: bool,
+    receipt: ProjectionReceipt,
+) -> ProjectionOutcome {
+    v8::tc_scope!(let scope, scope);
+    let mut reported_error = ReportedProjectionError::default();
+    let value = rewrite_pseudo_selector_stages(
+        scope,
+        node,
+        scalar,
+        subject_local,
+        strict,
+        receipt,
+        &mut reported_error,
+    );
+    if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return ProjectionOutcome::Unavailable;
+    }
+    if !receipt.is_current() {
+        // Reporting the private hook failure already ran guest code. Replaying that
+        // failed call would report it again; stale paths cannot be matched either.
+        if let Some(error) = reported_error.take() {
+            let error = v8::Local::new(scope, error);
+            scope.throw_exception(error);
+            scope.rethrow();
+            return ProjectionOutcome::Unavailable;
+        }
+        return ProjectionOutcome::Restart;
+    }
+    match value {
+        Some(value) => ProjectionOutcome::Complete(value),
+        None => ProjectionOutcome::Unavailable,
+    }
+}
+
+fn rewrite_pseudo_selector_stages(
+    scope: &mut v8::PinScope,
+    node: Handle,
+    scalar: &str,
+    subject_local: bool,
+    strict: bool,
+    receipt: ProjectionReceipt,
+    reported_error: &mut ReportedProjectionError,
 ) -> Option<String> {
     let mask = transform_mask(scalar);
     let mut transformed = scalar.to_owned();
@@ -3895,11 +4088,12 @@ fn rewrite_pseudo_selector_impl(
             0 => html_popover::selector(scope, node, &transformed)?,
             1 => html_dialog::selector(scope, node, &transformed)?,
             2 if strict => interest_invokers::selector_strict(scope, node, &transformed)?,
-            2 => interest_invokers::selector(scope, node, &transformed)?,
+            2 => interest_invokers::selector(scope, node, &transformed, reported_error)?,
             3 if strict => form_pseudo::selector_strict(scope, node, &transformed)?,
             3 => form_pseudo::selector(scope, node, &transformed, subject_local)?,
             _ => view_transitions::selector(scope, node, &transformed)?,
         };
+        receipt.check()?;
         if next != transformed {
             rewritten = true;
             transformed = next;
@@ -3908,59 +4102,367 @@ fn rewrite_pseudo_selector_impl(
     Some(transformed)
 }
 
+struct SelectorArgument {
+    node: Handle,
+    // A guest conversion can adopt the receiver into another document. Keep
+    // that document active through matching and wrapper creation.
+    _owner: Option<DomScope>,
+    facts: std::rc::Rc<SelectorFacts>,
+    rewritten: Option<String>,
+    units: Vec<u16>,
+    unit_path: bool,
+}
+
+impl SelectorArgument {
+    fn text(&self) -> &str {
+        self.rewritten.as_deref().unwrap_or(&self.facts.scalar)
+    }
+
+    fn original(
+        node: Handle,
+        owner: Option<DomScope>,
+        facts: std::rc::Rc<SelectorFacts>,
+        units: Vec<u16>,
+    ) -> Self {
+        let unit_path = facts.unit_path;
+        Self {
+            node,
+            _owner: owner,
+            facts,
+            rewritten: None,
+            units,
+            unit_path,
+        }
+    }
+}
+
+fn selector_interface(node: Handle) -> &'static str {
+    match with_tree(|tree| tree.node_type_id(node)) {
+        Some(9) => "Document",
+        Some(11) => "DocumentFragment",
+        _ => "Element",
+    }
+}
+
+fn selector_noncallable_suffix<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    value: v8::Local<'s, v8::Value>,
+    object: v8::Local<'s, v8::Value>,
+) -> Option<v8::Local<'s, v8::String>> {
+    // V8's PropertyNotFunction formatter uses NoSideEffectsToString for these
+    // exact three values. ToDetailString exposes that formatter without reading
+    // the selector's guest properties a second time.
+    let value = value.to_detail_string(scope)?;
+    let key = v8::Symbol::get_to_primitive(scope).to_detail_string(scope)?;
+    let object = object.to_detail_string(scope)?;
+    let parts = [
+        v8::String::new(scope, "'")?,
+        value,
+        v8::String::new(scope, "' returned for property '")?,
+        key,
+        v8::String::new(scope, "' of object '")?,
+        object,
+        v8::String::new(scope, "' is not a function")?,
+    ];
+    let mut message = parts[0];
+    for part in parts.into_iter().skip(1) {
+        message = v8::String::concat(scope, message, part)?;
+    }
+    Some(message)
+}
+
+fn selector_diagnostic<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if let Some(message) = selector_noncallable_suffix(scope, args.get(0), args.get(1)) {
+        rv.set(message.into());
+    }
+}
+
+fn throw_selector_conversion_error(
+    scope: &mut v8::PinScope,
+    operation: &str,
+    interface: &str,
+    suffix: v8::Local<v8::String>,
+) {
+    let prefix = format!("Failed to execute '{operation}' on '{interface}': ");
+    let prefix = v8::String::new(scope, &prefix).unwrap();
+    if let Some(message) = v8::String::concat(scope, prefix, suffix) {
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+    }
+}
+
+fn selector_primitive<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    value: v8::Local<'s, v8::Value>,
+    operation: &str,
+    interface: &str,
+) -> Option<v8::Local<'s, v8::Value>> {
+    #[cfg(test)]
+    SELECTOR_WORK.with(|work| work.coercion_helpers.set(work.coercion_helpers.get() + 1));
+    if !value.is_object() {
+        return Some(value);
+    }
+    let object = v8::Local::<v8::Object>::try_from(value).ok()?;
+    let key = v8::Symbol::get_to_primitive(scope);
+    let exotic = object.get(scope, key.into())?;
+    if !exotic.is_null_or_undefined() {
+        let method = v8::Local::<v8::Object>::try_from(exotic).ok();
+        let callable = method.filter(|method| method.is_callable());
+        if let Some(method) = callable {
+            let hint = v8::String::new(scope, "string")?;
+            let primitive = method.call_as_function(scope, value, &[hint.into()])?;
+            if !primitive.is_object() {
+                return Some(primitive);
+            }
+        }
+        let suffix = if callable.is_none() {
+            selector_noncallable_suffix(scope, exotic, value)?
+        } else {
+            v8::String::new(scope, "Cannot convert object to primitive value")?
+        };
+        throw_selector_conversion_error(scope, operation, interface, suffix);
+        return None;
+    }
+    for name in ["toString", "valueOf"] {
+        let key = v8::String::new(scope, name)?;
+        let method = object.get(scope, key.into())?;
+        if let Ok(method) = v8::Local::<v8::Object>::try_from(method) {
+            if method.is_callable() {
+                let primitive = method.call_as_function(scope, value, &[])?;
+                if !primitive.is_object() {
+                    return Some(primitive);
+                }
+            }
+        }
+    }
+    let suffix = v8::String::new(scope, "Cannot convert object to primitive value")?;
+    throw_selector_conversion_error(scope, operation, interface, suffix);
+    None
+}
+
+// Rewriting stateful pseudo-classes can call native accessors whose lifecycle
+// flush runs guest reactions. An adoption there invalidates both the tree and
+// the handle used to build structural selector paths.
+const SELECTOR_OWNER_REWRITE_LIMIT: usize = 8;
+#[cfg(test)]
+thread_local! {
+    static SELECTOR_REWRITE_TEST_HOOK: RefCell<Option<v8::Global<v8::Function>>> = const { RefCell::new(None) };
+}
+
+fn selector_rewrite_budget_exceeded(scope: &mut v8::PinScope) {
+    let message = v8::String::new(scope, "Selector owner rewrite budget exceeded").unwrap();
+    let error = v8::Exception::range_error(scope, message);
+    scope.throw_exception(error);
+}
+
+fn rewrite_selector_with_current_owner(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    node: Handle,
+    owner: Option<DomScope>,
+    scalar: &str,
+    subject_local: bool,
+) -> Option<(String, Handle, Option<DomScope>)> {
+    rewrite_selector_with_current_owner_mode(
+        scope,
+        receiver,
+        node,
+        owner,
+        scalar,
+        subject_local,
+        false,
+    )
+}
+
+fn rewrite_selector_with_current_owner_mode(
+    scope: &mut v8::PinScope,
+    receiver: v8::Local<v8::Object>,
+    mut node: Handle,
+    mut owner: Option<DomScope>,
+    scalar: &str,
+    subject_local: bool,
+    strict: bool,
+) -> Option<(String, Handle, Option<DomScope>)> {
+    for attempt in 0..SELECTOR_OWNER_REWRITE_LIMIT {
+        let id = DOM_ID.with(std::cell::Cell::get);
+        let receipt = ProjectionReceipt::capture()?;
+        let transformed = match rewrite_pseudo_selector_attempt(
+            scope,
+            node,
+            scalar,
+            subject_local,
+            strict,
+            receipt,
+        ) {
+            ProjectionOutcome::Complete(value) => Some(value),
+            ProjectionOutcome::Restart => None,
+            ProjectionOutcome::Unavailable => return None,
+        };
+        #[cfg(test)]
+        {
+            let hook = SELECTOR_REWRITE_TEST_HOOK.with(|slot| slot.borrow().clone());
+            if let Some(hook) = hook {
+                let hook = v8::Local::new(scope, hook);
+                let receiver = v8::undefined(scope).into();
+                hook.call(scope, receiver, &[])?;
+            }
+        }
+        if scope.is_execution_terminating() {
+            return None;
+        }
+        let tag = tagged_owner(scope, receiver);
+        let current_id = dom_id_with_owner(scope, receiver, tag);
+        let current_node = handle_with_owner(scope, receiver, tag)?;
+        if current_id == id && current_node == node && receipt.is_current() {
+            if let Some(transformed) = transformed {
+                return Some((transformed, node, owner));
+            }
+        }
+        if attempt + 1 == SELECTOR_OWNER_REWRITE_LIMIT {
+            selector_rewrite_budget_exceeded(scope);
+            return None;
+        }
+        // Drop the old nested guard before entering the new owner; dropping it
+        // afterward would restore its previous document over the new scope.
+        drop(owner.take());
+        let (next_owner, next_node) = enter_node(scope, receiver);
+        node = next_node?;
+        owner = Some(next_owner);
+    }
+    unreachable!()
+}
+
 fn selector_argument<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: &v8::FunctionCallbackArguments<'s>,
     node: Handle,
     operation: &str,
-) -> Option<(String, Vec<u16>, bool)> {
+) -> Option<SelectorArgument> {
+    if args.length() == 0 && operation == "querySelector" {
+        let interface = selector_interface(node);
+        let message = format!("Failed to execute '{operation}' on '{interface}': 1 argument required, but only 0 present.");
+        let message = v8::String::new(scope, &message).unwrap();
+        let error = v8::Exception::type_error(scope, message);
+        scope.throw_exception(error);
+        return None;
+    }
     if !require_arguments(scope, args, 1) {
         return None;
     }
-    let units = dom_units(scope, args.get(0))?;
+    let guest_conversion = args.get(0).is_object();
+    let interface_before_conversion = guest_conversion.then(|| selector_interface(node));
+    let primitive = if guest_conversion
+        && matches!(
+            operation,
+            "querySelector" | "matches" | "closest" | "webkitMatchesSelector"
+        ) {
+        let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
+        selector_primitive(scope, args.get(0), operation, interface)?
+    } else {
+        args.get(0)
+    };
+    if primitive.is_symbol() {
+        if matches!(
+            operation,
+            "matches" | "closest" | "webkitMatchesSelector" | "querySelector"
+        ) {
+            let interface = interface_before_conversion.unwrap_or_else(|| selector_interface(node));
+            let message = format!("Failed to execute '{operation}' on '{interface}': Cannot convert a Symbol value to a string");
+            let message = v8::String::new(scope, &message).unwrap();
+            let error = v8::Exception::type_error(scope, message);
+            scope.throw_exception(error);
+            return None;
+        }
+    }
+    let units = dom_units(scope, primitive)?;
+    let (node, owner) = if guest_conversion {
+        let (owner, node) = enter_node(scope, args.this());
+        (node?, Some(owner))
+    } else {
+        (node, None)
+    };
     let facts = selector_facts(&units);
     if !facts.valid {
         throw_invalid_selector(scope, node, operation, &facts.scalar);
         return None;
     }
     if !facts.pseudo {
-        return Some((facts.scalar.clone(), units, facts.unit_path));
+        return Some(SelectorArgument::original(node, owner, facts, units));
     }
     #[cfg(test)]
     SELECTOR_WORK.with(|work| work.rewrites.set(work.rewrites.get() + 1));
     let scalar = &facts.scalar;
     let subject_local = matches!(operation, "matches" | "webkitMatchesSelector" | "closest");
-    let transformed = rewrite_pseudo_selector(scope, node, scalar, subject_local)?;
+    let (transformed, node, owner) = rewrite_selector_with_current_owner(
+        scope,
+        args.this(),
+        node,
+        owner,
+        scalar,
+        subject_local,
+    )?;
     if transformed == *scalar {
-        return Some((transformed, units, facts.unit_path));
+        return Some(SelectorArgument::original(node, owner, facts, units));
     }
-    let original: Vec<u16> = transformed.encode_utf16().collect();
-    let unit_path = String::from_utf16(&original).is_err() || original.contains(&92);
-    Some((transformed, original, unit_path))
+    let units: Vec<u16> = transformed.encode_utf16().collect();
+    let unit_path = String::from_utf16(&units).is_err() || units.contains(&92);
+    Some(SelectorArgument {
+        node,
+        _owner: owner,
+        facts,
+        rewritten: Some(transformed),
+        units,
+        unit_path,
+    })
 }
 /// element-scoped querySelector via NodeRef.
-fn el_query_selector<'s>(
+fn query_selector_for<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
+    kinds: &[u8],
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1, 11]) else {
+    let Some(h) = receiver_handle(scope, &args, kinds) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelector") else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelector") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_from_units(h, &units).first().copied()
+            t.query_selector_all_from_units(h, units).first().copied()
         } else {
-            NodeRef::new(t, h).query_selector(&sel).map(|n| n.handle())
+            NodeRef::new(t, h).query_selector(sel).map(|n| n.handle())
         }
     })
     .flatten();
     let v = wrap_opt(scope, found);
     rv.set(v);
+}
+
+fn el_query_selector<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    rv: v8::ReturnValue,
+) {
+    query_selector_for(scope, args, rv, &[1]);
+}
+
+fn fragment_query_selector<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    rv: v8::ReturnValue,
+) {
+    query_selector_for(scope, args, rv, &[11]);
 }
 
 // ---- innerHTML / outerHTML / children / form props / classList (P3.3 batch) -----------------
@@ -4006,7 +4508,11 @@ fn set_inner_html<'s>(
     if template_contents::set_html(scope, node, &html) {
         return;
     }
-    html_popover::disconnect(scope, h, false);
+    if !dom_mutations::disconnect_for_removal(scope, node, false) {
+        return;
+    }
+    let _current_owner = DomScope::for_object(scope, args.holder());
+    let h = handle_of(scope, args.holder()).expect("retained markup target");
     range_live::replacing_children(scope, h);
     let mark = custom_elements::event_mark(scope);
     with_tree_mut(|t| t.set_inner_html_utf16(h, &html));
@@ -4197,36 +4703,344 @@ fn get_prefix(
 thread_local! {
     /// the focused element handle (document.activeElement). userEvent.type targets it.
     static ACTIVE: RefCell<Option<Handle>> = const { RefCell::new(None) };
+    static FOCUS_SEQUENCE: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
+fn focus_changed() -> u64 {
+    FOCUS_SEQUENCE.with(|sequence| {
+        let next = sequence.get().wrapping_add(1);
+        sequence.set(next);
+        next
+    })
+}
+/// Captured construction avoids guest constructor/property lookups during focus mutation.
+fn focus_event_with_origin(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    ty: &str,
+    related: Option<v8::Local<v8::Object>>,
+    removal: bool,
+) {
+    let node = v8::Local::new(scope, node);
+    let related = related.map(|node| v8::Local::new(scope, node));
+    let _owner = DomScope::for_object(scope, node);
+    let owner = DOM_ID.with(std::cell::Cell::get);
+    let context = DOM_CONTEXTS
+        .with(|contexts| {
+            contexts
+                .borrow()
+                .get(&owner)
+                .and_then(|context| context.to_local(scope))
+        })
+        .or_else(|| node.get_creation_context(scope));
+    let Some(context) = context else {
+        return;
+    };
+    let Some(factory) = context
+        .get_slot::<FocusEventFactory>()
+        .and_then(|slot| slot.0.to_local(scope))
+    else {
+        return;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let name = v8::String::new(scope, ty).unwrap();
+    let bubbles = v8::Boolean::new(scope, matches!(ty, "focusin" | "focusout"));
+    let related: v8::Local<v8::Value> = related
+        .map(Into::into)
+        .unwrap_or_else(|| v8::null(scope).into());
+    let removal = v8::Boolean::new(scope, removal);
+    let receiver = v8::undefined(scope);
+    if let Some(event) = factory
+        .call(
+            scope,
+            receiver.into(),
+            &[name.into(), bubbles.into(), related, removal.into()],
+        )
+        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+    {
+        dispatch_host_event(scope, event, node);
+    }
+}
+
+fn focus_event(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    ty: &str,
+    related: Option<v8::Local<v8::Object>>,
+) {
+    focus_event_with_origin(scope, node, ty, related, false);
+}
+fn focus_removal_event(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, ty: &str) {
+    focus_event_with_origin(scope, node, ty, None, true);
+}
+
+/// Focus removal runs before detachment. The caller revalidates its original parent after
+/// author listeners: a blur listener may move or adopt the node instead of removing it.
+fn focus_removal_target(root: Handle, include_root: bool) -> Option<Handle> {
+    let active = ACTIVE.with(|active| *active.borrow());
+    active.filter(|&active| {
+        with_tree(|tree| {
+            if !is_connected(tree, active) || (!include_root && active == root) {
+                return false;
+            }
+            let mut ancestor = Some(active);
+            while let Some(node) = ancestor {
+                if node == root {
+                    return true;
+                }
+                ancestor = tree.parent(node).or_else(|| tree.shadow_host(node));
+            }
+            false
+        })
+        .unwrap_or(false)
+    })
+}
+fn focus_removal_begin<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: Handle,
+    include_root: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    focus_removal_start(scope, root, include_root, true)
+}
+fn focus_removal_start<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: Handle,
+    include_root: bool,
+    new_sequence: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let active = focus_removal_target(root, include_root)?;
+    // Pin the wrapper through both events even if the first listener detaches/collects it.
+    let node = wrap(scope, active);
+    ACTIVE.with(|value| *value.borrow_mut() = None);
+    if new_sequence {
+        focus_changed();
+    }
+    if let Some(document) = document_stream::focus_child_document(scope, node) {
+        retire_frame_focus(scope, document);
+        return None;
+    }
+    focus_removal_event(scope, node, "blur");
+    Some(node)
+}
+
+fn focus_removal_end(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) {
+    let _owner = DomScope::for_object(scope, node);
+    if handle_of(scope, node).is_some() {
+        focus_removal_event(scope, node, "focusout");
+    }
+}
+fn focus_removing(scope: &mut v8::PinScope, root: Handle, include_root: bool) {
+    if let Some(node) = focus_removal_begin(scope, root, include_root) {
+        focus_removal_end(scope, node);
+    }
+}
+
 /// Native `HTMLElement.focus()` — like a real browser / jsdom: blur the previously-focused element
 /// (blur + bubbling focusout), make this the activeElement, then fire focus + bubbling focusin. The
 /// bubbling focusout/focusin reach React's delegated onBlur/onFocus at the root container. userEvent
 /// drives blur-on-tab purely through native focus(), so this must dispatch the events itself.
-fn el_focus(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+fn retire_frame_focus(scope: &mut v8::PinScope, document: v8::Local<v8::Object>) {
+    let mut current = Some(v8::Local::new(scope, document));
+    let mut visited = std::collections::HashSet::new();
+    while let Some(document) = current {
+        let _owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return;
+        }
+        current = ACTIVE.with(|value| value.replace(None)).and_then(|handle| {
+            let node = wrap(scope, handle);
+            document_stream::focus_child_document(scope, node)
+        });
+    }
+}
+
+fn focus_child_blur(scope: &mut v8::PinScope, frame: v8::Local<v8::Object>) -> bool {
+    let Some(document) = document_stream::focus_child_document(scope, frame) else {
+        return false;
+    };
+    let mut document = document;
+    let mut ancestors = Vec::new();
+    let mut visited = std::collections::HashSet::new();
+    loop {
+        let _owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return true;
+        }
+        let active = ACTIVE
+            .with(|value| *value.borrow())
+            .map(|handle| wrap(scope, handle));
+        if let Some(child) =
+            active.and_then(|node| document_stream::focus_child_document(scope, node))
+        {
+            ancestors.push((document, active.expect("active frame")));
+            document = child;
+            continue;
+        }
+        let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        ACTIVE.with(|value| *value.borrow_mut() = None);
+        if let Some(node) = active {
+            focus_event(scope, node, "blur", None);
+            focus_event(scope, node, "focusout", None);
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+            for (document, frame) in ancestors {
+                let _owner = DomScope::for_object(scope, document);
+                if ACTIVE.with(|value| *value.borrow()) == handle_of(scope, frame) {
+                    ACTIVE.with(|value| *value.borrow_mut() = None);
+                }
+            }
+        }
+        return true;
+    }
+}
+fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
+    let Some(root) = with_tree(|tree| tree.root()) else {
+        return false;
+    };
+    let mut document = wrap(scope, root);
+    let mut visited = std::collections::HashSet::new();
+    loop {
+        let _document_owner = DomScope::for_object(scope, document);
+        if !visited.insert(dom_id_of(scope, document)) {
+            return false;
+        }
+        let Some(frame) = document_stream::focus_parent_frame(scope, document) else {
+            return true;
+        };
+        if document_stream::focus_child_document(scope, frame) != Some(document) {
+            return false;
+        }
+        let _owner = DomScope::for_object(scope, frame);
+        let frame_owner = dom_id_of(scope, frame);
+        if !node_has_window_owner(scope, frame) {
+            return false;
+        }
+        let Some(handle) = handle_of(scope, frame)
+            .filter(|&node| with_tree(|tree| is_connected(tree, node)).unwrap_or(false))
+        else {
+            return false;
+        };
+        let sequence = FOCUS_SEQUENCE.with(std::cell::Cell::get);
+        let previous = ACTIVE.with(|value| value.replace(None));
+        if let Some(previous) = previous.filter(|&node| node != handle) {
+            let node = wrap(scope, previous);
+            if !focus_child_blur(scope, node) {
+                focus_event(scope, node, "blur", None);
+                focus_event(scope, node, "focusout", None);
+            }
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+            return false;
+        }
+        // The parent blur may move/adopt/remove the as-yet-unfocused frame without
+        // changing the focus sequence. Resolve its genuine identity and edge again.
+        let _current_owner = DomScope::for_object(scope, frame);
+        if dom_id_of(scope, frame) != frame_owner
+            || !node_has_window_owner(scope, frame)
+            || document_stream::focus_child_document(scope, frame) != Some(document)
+            || document_stream::focus_parent_frame(scope, document) != Some(frame)
+        {
+            return false;
+        }
+        let Some(handle) = handle_of(scope, frame)
+            .filter(|&node| with_tree(|tree| is_connected(tree, node)).unwrap_or(false))
+        else {
+            return false;
+        };
+        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        document = wrap(
+            scope,
+            with_tree(|tree| tree.root()).expect("installed parent"),
+        );
+    }
+}
+
+/// Existing disconnection policies run before focus removal: interest/popover
+/// state must already reflect the removing steps while blur handlers still see a connected node.
+fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, include_root: bool) {
+    let _owner = DomScope::for_object(scope, node);
+    if let Some(handle) = handle_of(scope, node) {
+        html_popover::disconnect(scope, handle, include_root);
+    }
+    let _current_owner = DomScope::for_object(scope, node);
+    if let Some(handle) = handle_of(scope, node) {
+        focus_removing(scope, handle, include_root);
+    }
+}
+
+fn el_focus<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    if html_dialog::blocks_focus(h) {
+    if !node_has_window_owner(scope, args.this())
+        || !with_tree(|tree| is_connected(tree, h)).unwrap_or(false)
+        || html_dialog::blocks_focus(h)
+    {
         return;
     }
     let prev = ACTIVE.with(|a| *a.borrow());
     if prev == Some(h) {
         return;
     }
-    ACTIVE.with(|a| *a.borrow_mut() = Some(h));
-    // Only blur a previously-focused element that is still attached. A detached `prev` is a stale
-    // pointer left by a prior, now-unmounted tree (testing-library cleanup); dispatching blur/focusout
-    // on it walks a detached subtree and would corrupt the focus transition into the new element.
-    if let Some(p) = prev.filter(|&p| with_tree(|t| is_connected(t, p)).unwrap_or(false)) {
-        dispatch_synthetic(scope, p, "blur", false, false);
-        dispatch_synthetic(scope, p, "focusout", true, false);
+    let previous = prev
+        .filter(|&p| with_tree(|t| is_connected(t, p)).unwrap_or(false))
+        .map(|handle| wrap(scope, handle));
+    let node = args.this();
+    let previous_frame = previous
+        .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
+    if !previous_frame {
+        ACTIVE.with(|a| *a.borrow_mut() = None);
     }
-    dispatch_synthetic(scope, h, "focus", false, false);
-    dispatch_synthetic(scope, h, "focusin", true, false);
+    let sequence = focus_changed();
+    let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
+    if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+        ACTIVE.with(|a| *a.borrow_mut() = None);
+    }
+    if let Some(p) = previous {
+        focus_event(scope, p, "blur", Some(node));
+        let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
+        focus_event(scope, p, "focusout", related);
+    }
+    if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+        return;
+    }
+    let _current_owner = DomScope::for_object(scope, node);
+    let expected_owner = dom_id_of(scope, node);
+    if handle_of(scope, node)
+        .is_some_and(|handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))
+    {
+        if !focus_frame_chain(scope) {
+            return;
+        }
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+            return;
+        }
+        let _latest_owner = DomScope::for_object(scope, node);
+        if dom_id_of(scope, node) != expected_owner || !node_has_window_owner(scope, node) {
+            return;
+        }
+        let Some(handle) = handle_of(scope, node)
+            .filter(|&handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))
+        else {
+            return;
+        };
+        ACTIVE.with(|value| *value.borrow_mut() = Some(handle));
+        focus_event(scope, node, "focus", previous);
+        if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+            focus_event(scope, node, "focusin", previous);
+        }
+    }
     selection::focused(scope, args.this());
 }
-fn el_blur(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+fn el_blur<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
@@ -4235,8 +5049,9 @@ fn el_blur(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v
         return;
     }
     ACTIVE.with(|a| *a.borrow_mut() = None);
-    dispatch_synthetic(scope, h, "blur", false, false);
-    dispatch_synthetic(scope, h, "focusout", true, false);
+    focus_changed();
+    focus_event(scope, args.this(), "blur", None);
+    focus_event(scope, args.this(), "focusout", None);
 }
 /// `document.activeElement` → the focused element, or `<body>`.
 fn get_active_element(
@@ -4368,15 +5183,29 @@ fn parent_insert<'s>(
     let Some(nodes) = resolve_nodes(scope, args, 0) else {
         return;
     };
-    let Some(nodes) = dom_mutations::convert_variadic(scope, &nodes) else {
+    let Some(nodes) = dom_mutations::convert_parent_inputs(
+        scope,
+        parent,
+        &nodes,
+        if prepend { "prepend" } else { "append" },
+    ) else {
         return;
     };
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let parent = handle_of(scope, args.this()).expect("retained destination");
     let reference = if prepend {
         with_tree(|tree| tree.first_child(parent)).flatten()
     } else {
         None
     };
-    dom_mutations::insert_inputs(scope, parent, &nodes, reference, &[]);
+    dom_mutations::insert_inputs_named(
+        scope,
+        parent,
+        &nodes,
+        reference,
+        &[],
+        if prepend { "prepend" } else { "append" },
+    );
 }
 fn el_remove_self(
     scope: &mut v8::PinScope,
@@ -4389,7 +5218,22 @@ fn el_remove_self(
     };
     let parent = with_tree(|t| NodeRef::new(t, h).parent().map(|p| p.handle())).flatten();
     if let Some(p) = parent {
-        html_popover::disconnect(scope, h, true);
+        let parent_node = wrap(scope, p);
+        if !dom_mutations::disconnect_for_removal(scope, args.this(), true) {
+            return;
+        }
+        let _current_owner = DomScope::for_object(scope, args.this());
+        let h = handle_of(scope, args.this()).expect("retained removal node");
+        let current_parent = (dom_id_of(scope, parent_node) == dom_id_of(scope, args.this()))
+            .then(|| handle_of(scope, parent_node))
+            .flatten();
+        if current_parent
+            .is_none_or(|p| with_tree(|tree| tree.parent(h) != Some(p)).unwrap_or(true))
+        {
+            throw_dom_error(scope, "NotFoundError", "Failed to execute 'remove' on 'Element': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?");
+            return;
+        }
+        let p = current_parent.expect("revalidated parent");
         range_live::removing(scope, h);
         with_tree_mut(|t| t.remove_child(p, h));
         form_checked_state::owner_changes();
@@ -4668,18 +5512,22 @@ fn el_closest<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "closest") else {
+    let Some(selector) = selector_argument(scope, &args, h, "closest") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         let mut cur = Some(h);
         while let Some(c) = cur {
             // `:scope` is the element closest() is called on (turbo-dom#96)
             if t.node_type_id(c) == 1
                 && if unit_path {
-                    t.matches_units_scoped(c, &units, h)
+                    t.matches_units_scoped(c, units, h)
                 } else {
-                    t.matches_scoped(c, &sel, h)
+                    t.matches_scoped(c, sel, h)
                 }
             {
                 return Some(c);
@@ -4711,14 +5559,18 @@ pub(super) fn el_matches_as<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, operation) else {
+    let Some(selector) = selector_argument(scope, &args, h, operation) else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let m = with_tree(|t| {
         if unit_path {
-            t.matches_units(h, &units)
+            t.matches_units(h, units)
         } else {
-            t.matches(h, &sel)
+            t.matches(h, sel)
         }
     })
     .unwrap_or(false);
@@ -4789,6 +5641,254 @@ fn el_has_child_nodes(
     rv.set(v8::Boolean::new(scope, has).into());
 }
 
+// V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
+// boundary as ownership_callback: DOM reads can deliver queued reactions.
+fn fast_dom_value<T: Copy>(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+    diagnostic: &'static str,
+    fallback: T,
+    body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>) -> T,
+) -> T {
+    // SAFETY: V8 invokes this function with live FastApiCallbackOptions. Its
+    // isolate is the current isolate for the duration of this callback.
+    let callback = std::pin::pin!(unsafe { v8::CallbackScope::new(options) });
+    let scope = &mut callback.init();
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    #[cfg(all(test, feature = "host-internals"))]
+    let _diagnostic = sampler_diagnostics::callback(scope, diagnostic);
+    #[cfg(not(all(test, feature = "host-internals")))]
+    let _ = diagnostic;
+    let owners = dom_ownership::pin_callback_owners(
+        scope,
+        receiver,
+        std::iter::empty::<v8::Local<v8::Value>>(),
+    );
+    termination_checkpoint(scope, "method:pinned");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if scope.is_execution_terminating() {
+        return fallback;
+    }
+    let reactions = custom_elements::reactions(scope);
+    let value = body(scope, receiver);
+    termination_checkpoint(scope, "method:called");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if scope.is_execution_terminating() {
+        return fallback;
+    }
+    let exception = scope.exception();
+    if exception.is_some() {
+        scope.reset();
+    }
+    mutation_observers::flush(scope);
+    html_media::flush(scope);
+    reactions.flush(scope);
+    termination_checkpoint(scope, "method:flushed");
+    #[cfg(test)]
+    TERMINATION_STATE_AFTER_CANCEL.with(|state| {
+        if state.get().is_some() {
+            state.set(Some((
+                scope.has_terminated(),
+                scope.is_execution_terminating(),
+            )));
+        }
+    });
+    if scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return fallback;
+    }
+    dom_ownership::reconcile_after_call(scope, &owners);
+    termination_checkpoint(scope, "method:reconciled");
+    if scope.has_terminated() {
+        scope.rethrow();
+        return fallback;
+    }
+    if let Some(exception) = exception {
+        scope.throw_exception(exception);
+        scope.rethrow();
+    }
+    value
+}
+
+fn fast_has_child_nodes(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:Node.hasChildNodes".to_owned());
+    #[cfg(test)]
+    FAST_HAS_CHILD_NODES_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_has_child_nodes",
+        false,
+        |scope, receiver| {
+            let _dom = DomScope::for_object(scope, receiver);
+            let Some(h) = receiver_handle_object(scope, receiver, &[]) else {
+                return false;
+            };
+            with_tree(|t| NodeRef::new(t, h).first_child().is_some()).unwrap_or(false)
+        },
+    )
+}
+
+#[cfg(test)]
+static FAST_HAS_CHILD_NODES_CALLS: std::sync::atomic::AtomicU64 =
+    std::sync::atomic::AtomicU64::new(0);
+
+static FAST_HAS_CHILD_NODES_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+
+struct StaticFastInfo(v8::fast_api::CFunctionInfo);
+// SAFETY: each descriptor points at an immutable static argument array, and
+// V8 only reads fast-call type descriptors.
+unsafe impl Sync for StaticFastInfo {}
+
+static FAST_HAS_CHILD_NODES_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Bool.as_info(),
+        &FAST_HAS_CHILD_NODES_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+
+const FAST_HAS_CHILD_NODES: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_child_nodes as _, &FAST_HAS_CHILD_NODES_INFO.0);
+
+struct StaticFastOverloads([v8::fast_api::CFunction; 1]);
+// SAFETY: the descriptor contains only pointers to the immutable function and
+// type information above. V8 retains and reads it for the template lifetime.
+unsafe impl Sync for StaticFastOverloads {}
+static FAST_HAS_CHILD_NODES_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_CHILD_NODES]);
+
+static FAST_HAS_ATTRIBUTE_ARGS: [v8::fast_api::CTypeInfo; 3] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::SeqOneByteString.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_HAS_ATTRIBUTE_INFO: StaticFastInfo = StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+    v8::fast_api::Type::Bool.as_info(),
+    &FAST_HAS_ATTRIBUTE_ARGS,
+    v8::fast_api::Int64Representation::Number,
+));
+const FAST_HAS_ATTRIBUTE: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_has_attribute as _, &FAST_HAS_ATTRIBUTE_INFO.0);
+static FAST_HAS_ATTRIBUTE_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_HAS_ATTRIBUTE]);
+
+fn fast_cssom_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:cssom_epoch".to_owned());
+    #[cfg(test)]
+    FAST_CSSOM_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(receiver, options, "fast_cssom_epoch", 0.0, |_, _| {
+        CSSOM_EPOCH.with(|epoch| epoch.get() as f64)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_CSSOM_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_CSSOM_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_CSSOM_EPOCH_INFO: StaticFastInfo = StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+    v8::fast_api::Type::Float64.as_info(),
+    &FAST_CSSOM_EPOCH_ARGS,
+    v8::fast_api::Int64Representation::Number,
+));
+const FAST_CSSOM_EPOCH: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_cssom_epoch as _, &FAST_CSSOM_EPOCH_INFO.0);
+static FAST_CSSOM_EPOCH_OVERLOADS: StaticFastOverloads = StaticFastOverloads([FAST_CSSOM_EPOCH]);
+
+fn fast_style_state_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:style_state_epoch".to_owned());
+    #[cfg(test)]
+    FAST_STYLE_STATE_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(receiver, options, "fast_style_state_epoch", 0.0, |_, _| {
+        STYLE_STATE_EPOCH.with(|epoch| epoch.get() as f64)
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_STYLE_STATE_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_STYLE_STATE_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_STYLE_STATE_EPOCH_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Float64.as_info(),
+        &FAST_STYLE_STATE_EPOCH_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+const FAST_STYLE_STATE_EPOCH: v8::fast_api::CFunction =
+    v8::fast_api::CFunction::new(fast_style_state_epoch as _, &FAST_STYLE_STATE_EPOCH_INFO.0);
+static FAST_STYLE_STATE_EPOCH_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_STYLE_STATE_EPOCH]);
+
+fn fast_cssom_structure_epoch(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> f64 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "fast:cssom_structure_epoch".to_owned());
+    #[cfg(test)]
+    FAST_CSSOM_STRUCTURE_EPOCH_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(
+        receiver,
+        options,
+        "fast_cssom_structure_epoch",
+        0.0,
+        |_, _| CSSOM_STRUCTURE_EPOCH.with(|epoch| epoch.get() as f64),
+    )
+}
+
+#[cfg(test)]
+thread_local! {
+    static FAST_CSSOM_STRUCTURE_EPOCH_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+static FAST_CSSOM_STRUCTURE_EPOCH_ARGS: [v8::fast_api::CTypeInfo; 2] = [
+    v8::fast_api::Type::V8Value.as_info(),
+    v8::fast_api::Type::CallbackOptions.as_info(),
+];
+static FAST_CSSOM_STRUCTURE_EPOCH_INFO: StaticFastInfo =
+    StaticFastInfo(v8::fast_api::CFunctionInfo::new(
+        v8::fast_api::Type::Float64.as_info(),
+        &FAST_CSSOM_STRUCTURE_EPOCH_ARGS,
+        v8::fast_api::Int64Representation::Number,
+    ));
+const FAST_CSSOM_STRUCTURE_EPOCH: v8::fast_api::CFunction = v8::fast_api::CFunction::new(
+    fast_cssom_structure_epoch as _,
+    &FAST_CSSOM_STRUCTURE_EPOCH_INFO.0,
+);
+static FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([FAST_CSSOM_STRUCTURE_EPOCH]);
+
 fn el_query_selector_all<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -4798,16 +5898,19 @@ fn el_query_selector_all<'s>(
     let Some(h) = receiver_handle(scope, &args, &[1, 11]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelectorAll")
-    else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelectorAll") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let handles = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_from_units(h, &units).to_vec()
+            t.query_selector_all_from_units(h, units).to_vec()
         } else {
             NodeRef::new(t, h)
-                .query_selector_all(&sel)
+                .query_selector_all(sel)
                 .into_iter()
                 .map(|n| n.handle())
                 .collect::<Vec<_>>()
@@ -4868,8 +5971,12 @@ fn set_text_content<'s>(
         return;
     }
     let txt = String::from_utf16_lossy(&units);
+    if !dom_mutations::disconnect_for_removal(scope, args.holder(), false) {
+        return;
+    }
+    let _current_owner = DomScope::for_object(scope, args.holder());
+    let h = handle_of(scope, args.holder()).expect("retained text target");
     html_popover::attribute_node_change(scope, h, Some(&txt));
-    html_popover::disconnect(scope, h, false);
     if with_tree(|tree| matches!(tree.node_type_id(h), 3 | 4 | 7 | 8)).unwrap_or(false) {
         range_live::replacing_data(scope, h, 0, character_units(h).len(), units.len());
     } else {
@@ -5402,7 +6509,7 @@ fn run_dispatch_phases(
     path_entries: &[EventPathEntry],
     bubbles: bool,
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
     let reached_target = run_capture_phase(
@@ -5435,7 +6542,7 @@ fn run_capture_phase(
     event_obj: v8::Local<v8::Object>,
     path_entries: &[EventPathEntry],
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) -> bool {
     let mut reached_target = false;
@@ -5448,8 +6555,8 @@ fn run_capture_phase(
         set_targets(scope, index);
         match entry.node {
             None => event_listeners::phase(scope, event_obj, true),
-            Some(node) => {
-                fire(scope, node, true, entry.adjusted.is_some());
+            Some(_) => {
+                fire(scope, index, true, entry.adjusted.is_some());
             }
         }
     }
@@ -5467,7 +6574,7 @@ fn run_bubble_phase(
     bubbles: bool,
     reached_target: bool,
     terminated: &std::cell::Cell<bool>,
-    fire: &mut dyn FnMut(&mut v8::PinScope, Handle, bool, bool) -> bool,
+    fire: &mut dyn FnMut(&mut v8::PinScope, usize, bool, bool) -> bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
     for (index, entry) in path_entries.iter().copied().enumerate() {
@@ -5480,8 +6587,8 @@ fn run_bubble_phase(
         set_targets(scope, index);
         match entry.node {
             None => event_listeners::phase(scope, event_obj, false),
-            Some(node) => {
-                fire(scope, node, false, entry.adjusted.is_some());
+            Some(_) => {
+                fire(scope, index, false, entry.adjusted.is_some());
             }
         }
     }
@@ -5492,31 +6599,164 @@ fn finalize_dispatch_targets(
     record: v8::Local<v8::Object>,
     path_entries: &[EventPathEntry],
     related_value: Option<v8::Local<v8::Value>>,
+    clear: bool,
     set_targets: &dyn Fn(&mut v8::PinScope, usize),
 ) {
-    let Some(last) = path_entries
+    let Some(index) = path_entries
         .iter()
-        .rev()
-        .position(|entry| entry.adjusted.is_some())
+        .rposition(|entry| entry.adjusted.is_some())
     else {
         return;
     };
-    let index = path_entries.len() - 1 - last;
     set_targets(scope, index);
-    let entry = path_entries[index];
-    let clear = with_tree(|tree| {
-        [entry.adjusted, entry.related]
-            .into_iter()
-            .flatten()
-            .any(|node| tree.is_shadow_root(shadow_html::tree_root(tree, node)))
-    })
-    .unwrap_or(false);
     if clear {
         let null = v8::null(scope);
         set_prop(scope, record, "target", null.into());
         if related_value.is_some() {
             set_prop(scope, record, "adjustedRelatedTarget", null.into());
         }
+    }
+}
+
+/// An event path is fixed before listeners run. Keep its genuine wrappers, not raw
+/// source-owner handles: adoption plus collection may reclaim those old aliases.
+struct RetainedEventEntry<'s> {
+    node: Option<v8::Local<'s, v8::Object>>,
+    adjusted: Option<v8::Local<'s, v8::Object>>,
+    related: Option<v8::Local<'s, v8::Object>>,
+    closed_scope: Option<usize>,
+}
+struct ClosedEventScope {
+    parent: Option<usize>,
+    depth: usize,
+}
+struct RetainedEventPath<'s> {
+    entries: Vec<RetainedEventEntry<'s>>,
+    scopes: Vec<ClosedEventScope>,
+    clear: bool,
+}
+fn closed_event_scope(
+    node: Handle,
+    cache: &mut HashMap<Handle, Option<usize>>,
+    scopes: &mut Vec<ClosedEventScope>,
+) -> Option<usize> {
+    with_tree(|tree| {
+        let first = shadow_html::tree_root(tree, node);
+        let mut root = first;
+        let mut lineage = Vec::new();
+        let mut parent = loop {
+            if let Some(scope) = cache.get(&root) {
+                break *scope;
+            }
+            if !tree.is_shadow_root(root) {
+                cache.insert(root, None);
+                break None;
+            }
+            let closed = DOM.with(|dom| {
+                dom.borrow()
+                    .as_ref()
+                    .and_then(|dom| dom.shadow_modes.get(&root))
+                    .is_some_and(|mode| mode == "closed")
+            });
+            lineage.push((root, closed));
+            let host = tree
+                .shadow_host(root)
+                .expect("a genuine shadow root retains its host");
+            root = shadow_html::tree_root(tree, host);
+        };
+        for (root, closed) in lineage.into_iter().rev() {
+            if closed {
+                let depth = parent.map_or(0, |index| scopes[index].depth + 1);
+                let index = scopes.len();
+                scopes.push(ClosedEventScope { parent, depth });
+                parent = Some(index);
+            }
+            cache.insert(root, parent);
+        }
+        cache[&first]
+    })
+    .flatten()
+}
+fn retained_event_visible(path: &RetainedEventPath, item: usize, current: usize) -> bool {
+    let Some(wanted) = path.entries[item].closed_scope else {
+        return true;
+    };
+    let depth = path.scopes[wanted].depth;
+    let mut current = path.entries[current].closed_scope;
+    while let Some(scope) = current {
+        if scope == wanted {
+            return true;
+        }
+        if path.scopes[scope].depth <= depth {
+            return false;
+        }
+        current = path.scopes[scope].parent;
+    }
+    false
+}
+fn retain_event_path<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    entries: &[EventPathEntry],
+    shadow: bool,
+) -> RetainedEventPath<'s> {
+    // Only shadow paths build a temporary tree-scope index. The retained snapshot
+    // stores entries plus distinct enclosing closed scopes: each entry points to
+    // its innermost scope, sharing ancestors even beyond a noncomposed path.
+    // No DOM traversal or visibility matrix survives into callbacks.
+    let mut scopes = Vec::new();
+    let mut cache = HashMap::new();
+    let nodes = entries
+        .iter()
+        .map(|entry| {
+            let node = entry.node.map(|handle| wrap(scope, handle));
+            let adjusted = entry.adjusted.map(|handle| {
+                if Some(handle) == entry.node {
+                    node.expect("same path node")
+                } else {
+                    wrap(scope, handle)
+                }
+            });
+            let related = entry.related.map(|handle| {
+                if Some(handle) == entry.node {
+                    node.expect("same path node")
+                } else if Some(handle) == entry.adjusted {
+                    adjusted.expect("same adjusted node")
+                } else {
+                    wrap(scope, handle)
+                }
+            });
+            let closed_scope = if shadow {
+                entry
+                    .node
+                    .and_then(|node| closed_event_scope(node, &mut cache, &mut scopes))
+            } else {
+                None
+            };
+            RetainedEventEntry {
+                node,
+                adjusted,
+                related,
+                closed_scope,
+            }
+        })
+        .collect::<Vec<_>>();
+    let clear = entries
+        .iter()
+        .rev()
+        .find(|entry| entry.adjusted.is_some())
+        .is_some_and(|entry| {
+            with_tree(|tree| {
+                [entry.adjusted, entry.related]
+                    .into_iter()
+                    .flatten()
+                    .any(|node| tree.is_shadow_root(shadow_html::tree_root(tree, node)))
+            })
+            .unwrap_or(false)
+        });
+    RetainedEventPath {
+        entries: nodes,
+        scopes,
+        clear,
     }
 }
 
@@ -5645,6 +6885,8 @@ fn el_dispatch_event<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:el_dispatch_event".to_owned());
     let _dom = DomScope::for_object(scope, args.this());
     let Some(target) = receiver_handle(scope, &args, &[]) else {
         rv.set(v8::Boolean::new(scope, true).into());
@@ -5694,38 +6936,38 @@ fn el_dispatch_event<'s>(
         skip,
         shadow,
     } = build_event_path(scope, record, target, &ty);
-    // composedPath() as seen from `current`: the path minus closed shadow trees `current` is
-    // outside of.
+    let retained = retain_event_path(scope, &path_entries, shadow);
     let set_path = |scope: &mut v8::PinScope<'_, '_>, current: Option<Handle>| {
-        let visible = path_entries
+        let current = path_entries
             .iter()
-            .filter(|entry| !shadow || event_path_visible(entry.node, current))
-            .map(|entry| entry.node)
-            .collect::<Vec<_>>();
-        let mut values: Vec<v8::Local<v8::Value>> = Vec::with_capacity(visible.len());
-        for node in visible {
-            match (node, window) {
-                (Some(node), _) => values.push(wrap(scope, node).into()),
-                (None, Some(window)) => values.push(window.into()),
-                (None, None) => {}
-            }
-        }
+            .position(|entry| entry.node == current)
+            .unwrap_or(0);
+        let values = retained
+            .entries
+            .iter()
+            .enumerate()
+            .filter(|(index, _)| retained_event_visible(&retained, *index, current))
+            .filter_map(|(_, entry)| match (entry.node, window) {
+                (Some(node), _) => Some(node.into()),
+                (None, Some(window)) => Some(window.into()),
+                (None, None) => None,
+            })
+            .collect::<Vec<v8::Local<v8::Value>>>();
         let path = v8::Array::new_with_elements(scope, &values);
         set_prop(scope, record, "path", path.into());
     };
     // Before invoking path entry `index`: the target is the shadow-adjusted target of the
     // nearest entry at or below it that has one; the relatedTarget is the entry's own.
     let set_targets = |scope: &mut v8::PinScope<'_, '_>, index: usize| {
-        let adjusted = path_entries[..=index]
+        let value = retained.entries[..=index]
             .iter()
             .rev()
             .find_map(|entry| entry.adjusted)
-            .unwrap_or(target);
-        let value = wrap(scope, adjusted);
+            .unwrap_or(target_node);
         set_prop(scope, record, "target", value.into());
         if let Some(original) = related_value {
-            let related = match (path_entries[index].related, related_node) {
-                (Some(node), Some(_)) => wrap(scope, node).into(),
+            let related = match (retained.entries[index].related, related_node) {
+                (Some(node), Some(_)) => node.into(),
                 _ => original,
             };
             set_prop(scope, record, "adjustedRelatedTarget", related);
@@ -5747,17 +6989,23 @@ fn el_dispatch_event<'s>(
     // Set when a listener's call ended by execution termination: the dispatch stops there.
     let terminated = std::cell::Cell::new(false);
     let mut fire =
-        |scope: &mut v8::PinScope, node_h: Handle, want_capture: bool, at_target: bool| -> bool {
+        |scope: &mut v8::PinScope, index: usize, want_capture: bool, at_target: bool| -> bool {
             if get_bool_prop(scope, record, "stop") && !at_target {
                 return false;
             }
+            let cur_node = retained.entries[index]
+                .node
+                .expect("native invocation target");
+            let _current_owner = DomScope::for_object(scope, cur_node);
+            let Some(node_h) = handle_of(scope, cur_node) else {
+                return false;
+            };
             let listeners: Vec<event_listeners::Listener> = LISTENERS.with(|m| {
                 m.borrow()
                     .get(&(node_h, ty.clone()))
                     .cloned()
                     .unwrap_or_default()
             });
-            let cur_node = wrap(scope, node_h);
             set_prop(scope, record, "currentTarget", cur_node.into());
             let phase = v8::Integer::new(
                 scope,
@@ -5840,7 +7088,14 @@ fn el_dispatch_event<'s>(
     }
     // After dispatch the target / relatedTarget are the outermost entry's, cleared when either
     // is still inside a shadow tree.
-    finalize_dispatch_targets(scope, record, &path_entries, related_value, &set_targets);
+    finalize_dispatch_targets(
+        scope,
+        record,
+        &path_entries,
+        related_value,
+        retained.clear,
+        &set_targets,
+    );
     let not_prevented = !get_bool_prop(scope, record, "defaultPrevented");
     let null = v8::null(scope);
     let phase = v8::Integer::new(scope, 0);
@@ -5864,6 +7119,10 @@ fn el_dispatch_event<'s>(
         html_invokers::activate(scope, event_obj, activation, target);
     }
     if args.data().is_true() {
+        let _current_target_owner = DomScope::for_object(scope, target_node);
+        let Some(target) = handle_of(scope, target_node) else {
+            return;
+        };
         interest_invokers::observe(scope, event_obj, target, &ty);
         if not_prevented && ty == "keydown" {
             focus_group::keydown(scope, event_obj, target);
@@ -5995,40 +7254,6 @@ fn event_path(
 
 /// Does `composedPath()` called while `current` (`None` = the window) is the current target
 /// include `item`: every closed shadow root `item` is inside must also hold `current`.
-fn event_path_visible(item: Option<Handle>, current: Option<Handle>) -> bool {
-    let Some(item) = item else {
-        return true;
-    };
-    let closed = |root: Handle| {
-        DOM.with(|dom| {
-            dom.borrow()
-                .as_ref()
-                .and_then(|state| state.shadow_modes.get(&root))
-                .is_some_and(|mode| mode == "closed")
-        })
-    };
-    let chain = |tree: &Tree, node: Option<Handle>| {
-        let mut roots = Vec::new();
-        let mut cursor = node;
-        while let Some(node) = cursor {
-            let root = shadow_html::tree_root(tree, node);
-            if !tree.is_shadow_root(root) {
-                break;
-            }
-            roots.push(root);
-            cursor = tree.shadow_host(root);
-        }
-        roots
-    };
-    let Some((item_roots, current_roots)) =
-        with_tree(|tree| (chain(tree, Some(item)), chain(tree, current)))
-    else {
-        return true;
-    };
-    item_roots
-        .into_iter()
-        .all(|root| !closed(root) || current_roots.contains(&root))
-}
 
 #[derive(PartialEq, Eq, Clone, Copy)]
 enum CheckKind {
@@ -6137,8 +7362,12 @@ fn form_checked_native(
 
 // Chromium retains a canonical serialization even when a special URL is invalid.
 fn invalid_form_action(raw: &str) -> String {
+    let cleaned = raw
+        .trim_matches(|ch| ch <= '\u{20}')
+        .replace(['\t', '\n', '\r'], "");
+    let raw = cleaned.as_str();
     let Some((scheme, rest)) = raw.split_once("://") else {
-        return raw.to_owned();
+        return url::Url::parse(raw).map_or_else(|_| String::new(), |url| url.into());
     };
     if !matches!(
         scheme.to_ascii_lowercase().as_str(),
@@ -6149,6 +7378,7 @@ fn invalid_form_action(raw: &str) -> String {
     if rest.is_empty() {
         return format!("{}:", scheme.to_ascii_lowercase());
     }
+    let rest = rest.replace('\\', "/");
     let split = rest.find(['/', '?', '#']).unwrap_or(rest.len());
     let (authority, suffix) = rest.split_at(split);
     let mut result = format!("{}://", scheme.to_ascii_lowercase());
@@ -6175,11 +7405,22 @@ fn invalid_form_action(raw: &str) -> String {
             _ => result.push(ch.to_ascii_lowercase()),
         }
     }
-    if !suffix.starts_with('/') {
-        result.push('/');
-    }
-    result.push_str(suffix);
+    append_invalid_form_suffix(&mut result, scheme, suffix);
     result
+}
+
+fn append_invalid_form_suffix(result: &mut String, scheme: &str, suffix: &str) {
+    let normalized = url::Url::parse(&format!("{scheme}://placeholder.invalid{suffix}"))
+        .expect("a special URL with a fixed valid authority and a path/query/fragment suffix");
+    result.push_str(normalized.path());
+    if let Some(query) = normalized.query() {
+        result.push('?');
+        result.push_str(query);
+    }
+    if let Some(fragment) = normalized.fragment() {
+        result.push('#');
+        result.push_str(fragment);
+    }
 }
 fn labels_factory_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
     // invariant: engine-built name, far below V8's string length limit
@@ -6429,9 +7670,7 @@ fn form_controls_native(
             let value = if raw.is_empty() {
                 document_url
             } else {
-                let base = form_submission_base_href(scope, node)
-                    .and_then(|base| url::Url::parse(&document_url).ok()?.join(&base).ok())
-                    .or_else(|| url::Url::parse(&document_url).ok());
+                let base = url::Url::parse(&document_base::url()).ok();
                 base.and_then(|base| base.join(&raw).ok())
                     .map(|url| url.to_string())
                     .unwrap_or_else(|| invalid_form_action(&raw))
@@ -6873,14 +8112,18 @@ fn doc_query_selector<'s>(
     let Some(h) = receiver_handle(scope, &args, &[9]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelector") else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelector") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let found = with_tree(|t| {
         if unit_path {
-            t.query_selector_units(&units)
+            t.query_selector_units(units)
         } else {
-            t.query_selector(&sel)
+            t.query_selector(sel)
         }
     })
     .flatten();
@@ -6897,15 +8140,18 @@ fn doc_query_selector_all<'s>(
     let Some(h) = receiver_handle(scope, &args, &[9]) else {
         return;
     };
-    let Some((sel, units, unit_path)) = selector_argument(scope, &args, h, "querySelectorAll")
-    else {
+    let Some(selector) = selector_argument(scope, &args, h, "querySelectorAll") else {
         return;
     };
+    let h = selector.node;
+    let sel = selector.text();
+    let units = selector.units.as_slice();
+    let unit_path = selector.unit_path;
     let handles: Vec<Handle> = with_tree(|t| {
         if unit_path {
-            t.query_selector_all_units(&units).to_vec()
+            t.query_selector_all_units(units).to_vec()
         } else {
-            t.query_selector_all(&sel).to_vec()
+            t.query_selector_all(sel).to_vec()
         }
     })
     .unwrap_or_default();
@@ -6986,6 +8232,14 @@ fn ownership_callback<'s, 'i, F>(
             v8::ReturnValue<'a>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("method:{}", std::any::type_name::<F>()));
+    #[cfg(test)]
+    profile_native_entry(std::any::type_name::<F>());
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_since = fast_timing_start();
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    let mut timing_phases = [0; 6];
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     #[cfg(all(test, feature = "host-internals"))]
@@ -6997,6 +8251,8 @@ fn ownership_callback<'s, 'i, F>(
         args.this(),
         (0..args.length()).map(|index| args.get(index)),
     );
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 0);
     termination_checkpoint(scope, "method:pinned");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7007,6 +8263,8 @@ fn ownership_callback<'s, 'i, F>(
     }
     let reactions = custom_elements::reactions(scope);
     F::get()(scope, args, rv);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 1);
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7020,14 +8278,24 @@ fn ownership_callback<'s, 'i, F>(
         scope.reset();
     }
     mutation_observers::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 2);
     html_media::flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 3);
     reactions.flush(scope);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 4);
     termination_checkpoint(scope, "method:flushed");
     if scope.has_terminated() || scope.is_execution_terminating() {
         scope.rethrow();
         return;
     }
     dom_ownership::reconcile_after_call(scope, &owners);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_mark(&mut timing_since, &mut timing_phases, 5);
+    #[cfg(all(test, feature = "fast-api-profile"))]
+    fast_timing_finish(timing_phases);
     termination_checkpoint(scope, "method:reconciled");
     if scope.has_terminated() {
         scope.rethrow();
@@ -7058,6 +8326,35 @@ where
         .length(method_arity(name))
         .build(scope);
     // invariant: engine-built name, far below V8's string length limit
+    let name = v8::String::new(scope, name).unwrap();
+    template.set_class_name(name);
+    template.remove_prototype();
+    template
+}
+
+fn fast_method_template<'s, F>(
+    scope: &mut v8::PinScope<'s, '_>,
+    name: &str,
+    _f: F,
+    overloads: &'static StaticFastOverloads,
+    args: *const v8::fast_api::CTypeInfo,
+) -> v8::Local<'s, v8::FunctionTemplate>
+where
+    F: v8::MapFnTo<v8::FunctionCallback>
+        + for<'a, 'i> Fn(
+            &mut v8::PinScope<'a, 'i>,
+            v8::FunctionCallbackArguments<'a>,
+            v8::ReturnValue<'a>,
+        ),
+{
+    external_refs::record_raw(overloads.0[0].address());
+    external_refs::record_raw(overloads.0[0].type_info() as *const _);
+    external_refs::record_raw(args);
+    external_refs::record_raw(overloads.0.as_ptr());
+    let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, ownership_callback::<F>))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .length(method_arity(name))
+        .build_fast(scope, &overloads.0);
     let name = v8::String::new(scope, name).unwrap();
     template.set_class_name(name);
     template.remove_prototype();
@@ -7125,6 +8422,8 @@ fn ownership_setter<'s, 'i, S>(
             v8::ReturnValue<()>,
         ),
 {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| format!("setter:{}", std::any::type_name::<S>()));
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
     let scope = &mut caught.init();
     let owners = dom_ownership::pin_callback_owners(scope, args.holder(), [value]);
@@ -7220,9 +8519,20 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_getter(scope, tmpl, "__attrSpecified", get_attr_specified);
     tmpl_method(scope, tmpl, "setAttributeNode", el_set_attribute_node);
     tmpl_method(scope, tmpl, "removeAttributeNode", el_remove_attribute_node);
-    tmpl_method(scope, tmpl, "hasAttribute", el_has_attribute);
+    let has_attribute = fast_method_template(
+        scope,
+        "hasAttribute",
+        el_has_attribute,
+        &FAST_HAS_ATTRIBUTE_OVERLOADS,
+        FAST_HAS_ATTRIBUTE_ARGS.as_ptr(),
+    );
+    let key = v8::String::new(scope, "hasAttribute").unwrap();
+    tmpl.set(key.into(), has_attribute.into());
     tmpl_method(scope, tmpl, "removeAttribute", el_remove_attribute);
     tmpl_method(scope, tmpl, "querySelector", el_query_selector);
+    let fragment_query = method_template(scope, "querySelector", fragment_query_selector);
+    let key = v8::String::new(scope, "__fragmentQuerySelector").unwrap();
+    tmpl.set(key.into(), fragment_query.into());
     tmpl_method(scope, tmpl, "querySelectorAll", el_query_selector_all);
     tmpl_method(scope, tmpl, "addEventListener", el_add_event_listener);
     tmpl_method(scope, tmpl, "removeEventListener", el_remove_event_listener);
@@ -7230,7 +8540,15 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
     tmpl_method(scope, tmpl, "matches", el_matches);
     tmpl_method(scope, tmpl, "closest", el_closest);
     tmpl_method(scope, tmpl, "contains", el_contains);
-    tmpl_method(scope, tmpl, "hasChildNodes", el_has_child_nodes);
+    let has_child_nodes = fast_method_template(
+        scope,
+        "hasChildNodes",
+        el_has_child_nodes,
+        &FAST_HAS_CHILD_NODES_OVERLOADS,
+        FAST_HAS_CHILD_NODES_ARGS.as_ptr(),
+    );
+    let key = v8::String::new(scope, "hasChildNodes").unwrap();
+    tmpl.set(key.into(), has_child_nodes.into());
     tmpl_method(scope, tmpl, "cloneNode", el_clone_node);
     tmpl_method(scope, tmpl, "getRootNode", el_get_root_node);
     tmpl_method(scope, tmpl, "append", el_append);
@@ -7332,8 +8650,8 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
         tmpl.set(key.into(), v.into());
     }
 
-    // Always-on graceful-degradation interceptor: unimplemented members read as undefined (no
-    // crash); recording the access list is gated by log_enabled() (TURBO_RUST_DOM_LOG).
+    // Ordinary lookup preserves missing/own/inherited properties without a native callback.
+    // Keep the diagnostic interceptor only when missing-member recording is enabled.
     let handler = v8::NamedPropertyHandlerConfiguration::new()
         .getter(ext!(NamedPropertyGetterCallback, missing_getter))
         .setter(ext!(NamedPropertySetterCallback, passthrough_setter))
@@ -7341,7 +8659,9 @@ fn build_el_template<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::
             v8::PropertyHandlerFlags::NON_MASKING
                 | v8::PropertyHandlerFlags::ONLY_INTERCEPT_STRINGS,
         );
-    tmpl.set_named_property_handler(handler);
+    if log_enabled() {
+        tmpl.set_named_property_handler(handler);
+    }
     select_element::indexed_handler(tmpl);
 
     tmpl
@@ -7435,6 +8755,13 @@ fn dom_accessor_dispatch(
     mut rv: v8::ReturnValue,
 ) {
     count_crossing();
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:entered");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
     let receiver = args.this();
     let (_dom, handle) = enter_node(scope, receiver);
     let mut buffer = [std::mem::MaybeUninit::<u8>::uninit(); 256];
@@ -7447,11 +8774,20 @@ fn dom_accessor_dispatch(
     let setter = fields.next() == Some("set");
     let owner = fields.next().unwrap_or("Node");
     let property = fields.next().unwrap_or("");
-    let valid = handle
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| {
+        format!(
+            "accessor:{}:{owner}.{property}",
+            if setter { "set" } else { "get" }
+        )
+    });
+    #[cfg(test)]
+    profile_native_accessor(setter, owner, property);
+    let (valid, kind) = handle
         .and_then(|h| {
             with_tree(|tree| {
                 let kind = tree.node_type_id(h);
-                match owner {
+                let valid = match owner {
                     "Node" => true,
                     "Element" => kind == 1,
                     "Attr" => kind == 2,
@@ -7471,10 +8807,11 @@ fn dom_accessor_dispatch(
                                 .local_name(h)
                                 .is_some_and(|local| names.split('|').any(|name| name == local))
                     }),
-                }
+                };
+                (valid, kind)
             })
         })
-        .unwrap_or(false);
+        .unwrap_or((false, 0));
     if !valid {
         let message = v8::String::new(scope, "Illegal invocation").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -7486,7 +8823,51 @@ fn dom_accessor_dispatch(
     let Some(context) = receiver.get_creation_context(scope) else {
         return;
     };
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:validated");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
+    #[cfg(test)]
+    let force_raw = NODE_TYPE_FORCE_RAW.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    let force_raw = false;
+    #[cfg(test)]
+    if force_raw && !setter && owner == "Node" && property == "nodeType" {
+        NODE_TYPE_RAW_CALLS.with(|calls| calls.set(calls.get() + 1));
+    }
+    if !force_raw && !setter && owner == "Node" && property == "nodeType" {
+        #[cfg(test)]
+        NODE_TYPE_DIRECT_CALLS.with(|calls| calls.set(calls.get() + 1));
+        rv.set(v8::Integer::new(scope, kind as i32).into());
+        #[cfg(test)]
+        {
+            termination_checkpoint(scope, "node-type:direct-return");
+        }
+        return;
+    }
     let scope = &mut v8::ContextScope::new(scope, context);
+    #[cfg(test)]
+    let tag_name_force_raw = TAG_NAME_FORCE_RAW.with(std::cell::Cell::get);
+    #[cfg(not(test))]
+    let tag_name_force_raw = false;
+    if !setter && owner == "Element" && property == "tagName" {
+        #[cfg(test)]
+        if tag_name_force_raw {
+            TAG_NAME_RAW_CALLS.with(|calls| calls.set(calls.get() + 1));
+        }
+        if !tag_name_force_raw {
+            #[cfg(test)]
+            TAG_NAME_DIRECT_CALLS.with(|calls| calls.set(calls.get() + 1));
+            let tag = with_tree(|tree| tree.tag_name_utf16(handle))
+                .flatten()
+                .unwrap_or_default();
+            rv.set(unit_string(scope, &tag).into());
+            return;
+        }
+    }
     let pool_key = (
         DOM_ID.with(|id| id.get()),
         DOM.with(|d| d.borrow().as_ref().map_or(0, |state| state.serial)),
@@ -7523,6 +8904,13 @@ fn dom_accessor_dispatch(
     } else if let Some(value) = raw.get(scope, key.into()) {
         rv.set(value);
     }
+    #[cfg(test)]
+    {
+        termination_checkpoint(scope, "node-type:raw-return");
+        if scope.is_execution_terminating() {
+            return;
+        }
+    }
     // Back to the pool (a reentrant dispatch took another): the view is the caller's again
     // only if the tree it was made for is still current. A pooled view keeps its weak handle.
     let weak = kept
@@ -7552,6 +8940,105 @@ fn count_crossing() {
 
 #[cfg(test)]
 thread_local! {
+    static PROFILE_NATIVE_ENTRIES: std::cell::RefCell<Option<HashMap<String, usize>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+thread_local! {
+    static FAST_TIMING: std::cell::RefCell<Option<FastTiming>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+#[derive(Clone, Copy, Default)]
+struct FastTiming {
+    phases_ns: [u128; 6],
+    conversion_ns: u128,
+    calls: u64,
+    conversions: u64,
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_start() -> Option<std::time::Instant> {
+    FAST_TIMING.with(|timing| timing.borrow().as_ref().map(|_| std::time::Instant::now()))
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_mark(since: &mut Option<std::time::Instant>, phases: &mut [u128; 6], phase: usize) {
+    if let Some(start) = since.as_mut() {
+        let now = std::time::Instant::now();
+        phases[phase] = now.duration_since(*start).as_nanos();
+        *start = now;
+    }
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_finish(phases: [u128; 6]) {
+    FAST_TIMING.with(|timing| {
+        if let Some(timing) = timing.borrow_mut().as_mut() {
+            timing.calls += 1;
+            for (total, sample) in timing.phases_ns.iter_mut().zip(phases) {
+                *total += sample;
+            }
+        }
+    });
+}
+
+#[cfg(all(test, feature = "fast-api-profile"))]
+fn fast_timing_conversion(start: Option<std::time::Instant>) {
+    if let Some(start) = start {
+        FAST_TIMING.with(|timing| {
+            if let Some(timing) = timing.borrow_mut().as_mut() {
+                timing.conversions += 1;
+                timing.conversion_ns += start.elapsed().as_nanos();
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+fn profile_native_entry(name: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries.entry(name.to_owned()).or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn profile_native_accessor(setter: bool, owner: &str, property: &str) {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        if let Some(entries) = entries.borrow_mut().as_mut() {
+            *entries
+                .entry(format!("accessor:{setter}:{owner}:{property}"))
+                .or_default() += 1;
+        }
+    });
+}
+
+#[cfg(test)]
+fn take_native_entry_profile() -> Vec<(String, usize)> {
+    PROFILE_NATIVE_ENTRIES.with(|entries| {
+        let mut rows: Vec<_> = entries
+            .borrow_mut()
+            .take()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        rows.sort_unstable_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        rows
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    static NODE_TYPE_FORCE_RAW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TAG_NAME_FORCE_RAW: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static TAG_NAME_RAW_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static TAG_NAME_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static NODE_TYPE_RAW_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static NODE_TYPE_DIRECT_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// Raw views `dom_accessor_dispatch` instantiated (the perf gate in `perf_gates_tests`).
     pub(super) static RAW_VIEWS_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -7594,6 +9081,8 @@ fn native_dom_function_dispatch(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:native_dom_function".to_owned());
     let Some(Ok(data)) = template_data::of_call(scope, &args).map(v8::Local::<v8::Array>::try_from)
     else {
         return;
@@ -7682,6 +9171,24 @@ fn native_range_record(
             .get_private(scope, key)
             .filter(|value| value.is_object())
         {
+            if let Ok(record) = v8::Local::<v8::Object>::try_from(record) {
+                let operation = args
+                    .get(3)
+                    .is_string()
+                    .then(|| args.get(3).to_rust_string_lossy(scope));
+                if operation.as_deref() == Some("copy") {
+                    if let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(2)) {
+                        if let Some(source) = source
+                            .get_private(scope, key)
+                            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                        {
+                            range_live::clone_parser_record(scope, source, record);
+                        }
+                    }
+                } else {
+                    range_live::read_parser_record(scope, record, operation.as_deref());
+                }
+            }
             rv.set(record);
             return;
         }
@@ -7711,6 +9218,8 @@ fn make_native_dom_function(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:make_native_dom_function".to_owned());
     let Ok(delegate) = v8::Local::<v8::Function>::try_from(args.get(0)) else {
         let message = v8::String::new(scope, "Expected a function").unwrap();
         let error = v8::Exception::type_error(scope, message);
@@ -8381,16 +9890,41 @@ pub fn register_css_parser(scope: &mut v8::PinScope) {
     bind_method(scope, global, "__noteStyleShare", note_style_share);
     #[cfg(test)]
     bind_method(scope, global, "__styleShareOff", style_share_off);
-    bind_method(scope, global, "__cssomEpoch", cssom_epoch);
-    bind_method(scope, global, "__styleStateEpoch", style_state_epoch);
+    let template = fast_method_template(
+        scope,
+        "__cssomEpoch",
+        cssom_epoch,
+        &FAST_CSSOM_EPOCH_OVERLOADS,
+        FAST_CSSOM_EPOCH_ARGS.as_ptr(),
+    );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__cssomEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
+    let template = fast_method_template(
+        scope,
+        "__styleStateEpoch",
+        style_state_epoch,
+        &FAST_STYLE_STATE_EPOCH_OVERLOADS,
+        FAST_STYLE_STATE_EPOCH_ARGS.as_ptr(),
+    );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__styleStateEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
     bind_method(scope, global, "__bumpStyleState", bump_style_state_native);
     bind_method(scope, global, "__bumpCssomEpoch", bump_cssom_epoch);
-    bind_method(
+    let template = fast_method_template(
         scope,
-        global,
         "__cssomStructureEpoch",
         cssom_structure_epoch,
+        &FAST_CSSOM_STRUCTURE_EPOCH_OVERLOADS,
+        FAST_CSSOM_STRUCTURE_EPOCH_ARGS.as_ptr(),
     );
+    let function = template.get_function(scope).unwrap();
+    let key = v8::String::new(scope, "__cssomStructureEpoch").unwrap();
+    function.set_name(key);
+    global.set(scope, key.into(), function.into());
     bind_method(scope, global, "__bumpCssomStructure", bump_cssom_structure);
 }
 
@@ -8507,6 +10041,8 @@ fn note_effect_refresh(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
+    #[cfg(feature = "native-entry-profile")]
+    crate::native_entry_profile::record(|| "dispatch:note_effect_refresh".to_owned());
     #[cfg(not(feature = "host-internals"))]
     let _ = &mut rv;
     let index = v8::Local::<v8::Number>::try_from(args.get(0))
@@ -9515,6 +11051,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         state.scripts = script_state::initial(&tree);
         state.parser_scripts = parser_scripts;
         state.nonces = initial_nonces(&tree);
+        state.document_base = document_base::State::initial(&tree);
         state.tree = tree;
         // A new generation: wrappers the bootstrap made for shell nodes never resolve
         // against this tree's nodes under a reused id.
@@ -9546,6 +11083,7 @@ fn window_dom_state(
     parser_scripts: Vec<Handle>,
     el_template: v8::Global<v8::ObjectTemplate>,
 ) -> DomState {
+    let document_base = document_base::State::initial(&tree);
     DomState {
         serial: next_tree_serial(),
         scripts: script_state::initial(&tree),
@@ -9563,11 +11101,13 @@ fn window_dom_state(
         control_clone: None,
         css_policy: Default::default(),
         event_handlers: Default::default(),
+        document_base,
         popover: Default::default(),
         pointer: Default::default(),
         activation: Default::default(),
         view_transitions: Default::default(),
         input_members: Default::default(),
+        document_stream: Default::default(),
         browsing_context: true,
         ownership: None,
         ownership_dirty: true,
@@ -9767,6 +11307,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__documentBasicsNative",
         document_basics::dispatch,
     );
+    bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
     run_js(scope, include_str!("element_tokens.js"));
     run_js(scope, include_str!("element_relations.js"));
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
@@ -9827,6 +11368,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     selection::install(scope);
     editing::install(scope);
     capture_bootstrap_callback::<FormDataEventDispatcher>(scope, global, "__captureFormDataEvent");
+    capture_bootstrap_callback::<FocusEventFactory>(scope, global, "__captureFocusEvent");
     capture_bootstrap_callback::<FormEntryListReader>(scope, global, "__captureFormEntries");
     capture_bootstrap_callback::<FormSubmissionDispatcher>(
         scope,
@@ -9872,6 +11414,8 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // Chrome's document owns only `location`: bootstrap shims set on the instance move to
     // Document.prototype, or yield to the member already there (turbo-dom#221).
     run_js(scope, "(function(){'use strict';const d=document,proto=Document.prototype,keys=Reflect.ownKeys(d);for(const key of keys){if(key==='location')continue;const descriptor=Reflect.getOwnPropertyDescriptor(d,key);if(!(key in proto))Reflect.defineProperty(proto,key,descriptor);Reflect.deleteProperty(d,key);}})();");
+    document_stream::install(scope);
+    run_js(scope, include_str!("check_visibility.js"));
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]
@@ -10053,7 +11597,7 @@ mod tests {
         INIT.call_once(|| {
             // Memory-pressure GC cancels optimizing jobs without waiting for their
             // context handles. Keep compilation synchronous in ownership tests.
-            v8::V8::set_flags_from_string("--no-concurrent-recompilation");
+            v8::V8::set_flags_from_string("--no-concurrent-recompilation --allow-natives-syntax");
             let platform = v8::new_default_platform(0, false).make_shared();
             v8::V8::initialize_platform(platform);
             v8::V8::initialize();
@@ -12664,3 +14208,44 @@ mod stack_edge_tests;
 #[cfg(test)]
 #[path = "perf_gates_tests.rs"]
 mod perf_gates_tests;
+
+#[cfg(test)]
+#[path = "document_stream_tests.rs"]
+mod document_stream_tests;
+#[cfg(test)]
+#[path = "selector_clone_oracle_tests.rs"]
+mod selector_clone_oracle_tests;
+#[cfg(test)]
+#[path = "selector_receiver_snapshot_regressions.rs"]
+mod selector_receiver_snapshot_regressions;
+#[cfg(test)]
+#[path = "selector_receivers_engine_compare.rs"]
+mod selector_receivers_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_array_poison_engine_compare.rs"]
+mod interest_array_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_transition_poison_engine_compare.rs"]
+mod interest_transition_poison_engine_compare;
+
+#[cfg(test)]
+#[path = "interest_show_reentry_compare.rs"]
+mod interest_show_reentry_compare;
+
+#[cfg(test)]
+#[path = "focus_removal_587_compare.rs"]
+mod focus_removal_587_compare;
+
+#[cfg(test)]
+#[path = "focus_reentrant_mutation_compare.rs"]
+mod focus_reentrant_mutation_compare;
+
+#[cfg(test)]
+#[path = "focus_mutation_continuation_compare.rs"]
+mod focus_mutation_continuation_compare;
+
+#[cfg(test)]
+#[path = "check_visibility_tests.rs"]
+mod check_visibility_tests;

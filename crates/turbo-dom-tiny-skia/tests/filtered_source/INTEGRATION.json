@@ -1,0 +1,274 @@
+{
+  "scope": "Isolated fifth reviewed tiny-skia derivative integration; not full producer/release acceptance",
+  "baseCommit": "aa8e89a24184964484c7356083245212cf6ce9bc",
+  "generatedTree": "c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a",
+  "patches": [
+    {
+      "file": "canonical-window.patch",
+      "sha256": "5f712bb6d37c97d272687f8823f8207f9bc3e30449e8159a40a7581f17239e28"
+    },
+    {
+      "file": "window-api-debug-docs.patch",
+      "sha256": "f25ea6839e372cda6721d03b61be54fd0dcf73bb22467d0d3a2548f7fef70f26"
+    },
+    {
+      "file": "window-row-cc-refactor.patch",
+      "sha256": "60f175db4905dd73559b840c1ea26b32764dfe1da5870ee2cb8862b7876a26e2"
+    },
+    {
+      "file": "compact-source.patch",
+      "sha256": "239e0c9a482f8575dc6464c232572e9543282b28c84dd862578e8794d277d4e6"
+    },
+    {
+      "file": "filtered-source.patch",
+      "sha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+    }
+  ],
+  "prototypeReceiptSha256": "2e1fb5f41531e40179514bb99a3b2041d3ed8eb172d2cd48da88d255ac3b6ecd",
+  "sourceFreeze": {
+    "base": {
+      "commit": "aa8e89a24184964484c7356083245212cf6ce9bc",
+      "sourceTree": "a450f51e98181c2fe377c200ec821335d89953d3501630ef1edb93391e5908b7",
+      "source": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/compact-source-fork-integration/crates/turbo-dom-tiny-skia/crate"
+    },
+    "files": [
+      {
+        "path": "src/lib.rs",
+        "sha256": "89a8dd8b0d743f203cab7ae6a05a4949e0e1bedd151831332204a509a8f02f4d"
+      },
+      {
+        "path": "src/pipeline/highp.rs",
+        "sha256": "5b1024c51d19d5472e6ff6e3094197cc13c7ef23153d86a156816c4386f498fa"
+      },
+      {
+        "path": "src/window_source.rs",
+        "sha256": "8b09ae2f30899e2717e99dc8883d45a7d13756d4d66a1271fbf62316649ad6bf"
+      }
+    ],
+    "patchSha256": "538bbecedcbca1c91e70c02d1c044b42944f91ac12c4489410ed628ef4e06a74"
+  },
+  "tests": {
+    "proof": {
+      "passed": 34,
+      "failed": 0,
+      "ignored": 0
+    },
+    "lib": {
+      "passed": 64,
+      "failed": 0,
+      "ignored": 0
+    },
+    "images": {
+      "passed": 150,
+      "failed": 0,
+      "ignored": 0
+    }
+  },
+  "proofBreakdown": {
+    "canonicalDestination": 10,
+    "compactSource": 14,
+    "filteredSource": 10
+  },
+  "generatorTests": 11,
+  "releaseToolingTests": 117,
+  "forkPackage": {
+    "package": {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "source": "registry+https://github.com/rust-lang/crates.io-index",
+      "checksum": "c10aaaf71b8d04b1b542f616ed2ee318ef6c54a46cc1d9f83b7928d0edaf63b1",
+      "dependencies": [
+        "arrayref",
+        "arrayvec",
+        "bytemuck",
+        "cfg-if",
+        "log",
+        "png",
+        "tiny-skia-path"
+      ]
+    },
+    "archive_sha256": "c10aaaf71b8d04b1b542f616ed2ee318ef6c54a46cc1d9f83b7928d0edaf63b1",
+    "license_sha256": "6d41e05f1d54fe726997cb0334ec539f1dff50600b1d5d90462ec2b392770ced",
+    "packaged_file_count": 188,
+    "cargo_package_verified": true,
+    "version_only_extracted_package_consumer_passed": true,
+    "compact_source_controls_passed": true,
+    "filtered_source_controls_passed": true,
+    "no_std_package_check_passed": true,
+    "registry_published": false,
+    "limitation": "isolated directory source; not registry availability or raster acceptance"
+  },
+  "rasterPackage": {
+    "verified_archives": [
+      {
+        "name": "turbo-dom-tiny-skia",
+        "version": "0.11.4",
+        "sha256": "1305ca38f1c06bc1caa11bb4c86fbb1bd4051e4ac9f3b7b5b2468d117d3865d6"
+      },
+      {
+        "name": "turbo-dom",
+        "version": "0.8.7",
+        "sha256": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7"
+      },
+      {
+        "name": "turbo-dom-layout",
+        "version": "0.8.7",
+        "sha256": "207d85ac368e4287c6df71a98c6d42aae4916f8b2b95391b309c011016bf7ff8"
+      },
+      {
+        "name": "turbo-dom-raster",
+        "version": "0.8.7",
+        "sha256": "7f127b764e8d4ef627b6e519017cf6b239be6b15e55870818d6ed88c2adbb954"
+      }
+    ],
+    "version_only_raster_consumer_passed": true,
+    "stock_svg_pixel_passed": true,
+    "filtered_source_controls_passed": true,
+    "local_registry_source": "isolated directory source, no publication",
+    "packages": [
+      {
+        "name": "turbo-dom",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "21205b00df01de75cb1c544f331dd8ef3479e57e00400f8668825582229e92f7",
+        "dependencies": [
+          "cssparser",
+          "html5ever",
+          "log",
+          "markup5ever_rcdom",
+          "rustc-hash",
+          "smallvec",
+          "smol_str",
+          "unicode-bidi"
+        ]
+      },
+      {
+        "name": "turbo-dom-layout",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "207d85ac368e4287c6df71a98c6d42aae4916f8b2b95391b309c011016bf7ff8",
+        "dependencies": [
+          "core-foundation",
+          "core-text",
+          "encoding_rs",
+          "jpeg-decoder",
+          "png 0.18.1",
+          "resvg",
+          "rustybuzz",
+          "self_cell",
+          "taffy",
+          "thiserror",
+          "turbo-dom",
+          "unicode-bidi",
+          "unicode-linebreak"
+        ]
+      },
+      {
+        "name": "turbo-dom-raster",
+        "version": "0.8.7",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "7f127b764e8d4ef627b6e519017cf6b239be6b15e55870818d6ed88c2adbb954",
+        "dependencies": [
+          "image",
+          "serde_json",
+          "ttf-parser",
+          "turbo-dom-layout",
+          "turbo-dom-tiny-skia"
+        ]
+      },
+      {
+        "name": "turbo-dom-tiny-skia",
+        "version": "0.11.4",
+        "source": "registry+https://github.com/rust-lang/crates.io-index",
+        "checksum": "1305ca38f1c06bc1caa11bb4c86fbb1bd4051e4ac9f3b7b5b2468d117d3865d6",
+        "dependencies": [
+          "arrayref",
+          "arrayvec",
+          "bytemuck",
+          "cfg-if",
+          "log",
+          "png 0.17.16",
+          "tiny-skia-path"
+        ]
+      }
+    ],
+    "registry_published": false
+  },
+  "versionOnlyRasterControls": 12,
+  "archiveQualification": {
+    "standaloneForkSha256": "c10aaaf71b8d04b1b542f616ed2ee318ef6c54a46cc1d9f83b7928d0edaf63b1",
+    "rasterChainForkSha256": "1305ca38f1c06bc1caa11bb4c86fbb1bd4051e4ac9f3b7b5b2468d117d3865d6",
+    "differentMembers": [
+      "turbo-dom-tiny-skia-0.11.4/Cargo.lock"
+    ],
+    "allOtherFileBytesIdentical": true,
+    "bothCargoPackageVerificationEnabled": true
+  },
+  "installedTamperControls": [
+    {
+      "mode": "edited",
+      "exitCode": 1,
+      "stderr": "generate.py: installed tree sha256 3dbcc49e90b69f5a255396c6b43907f7532007c6d2e886ebaac6b99267d416ef != pinned c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a\n"
+    },
+    {
+      "mode": "missing",
+      "exitCode": 1,
+      "stderr": "generate.py: installed tree sha256 34a74fc9f7aea1013ee53ffad56c09a643f9a5182c49b48a492e2232a0bbe01f != pinned c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a\n"
+    },
+    {
+      "mode": "extra",
+      "exitCode": 1,
+      "stderr": "generate.py: installed tree sha256 64e809ec2910331f3509ddc88fd23fd2993b07b8b9c3779256bbc51a95badac7 != pinned c60f7d8c60b8a2254515c2dcd15b4848663f24b049c0b4367442f42d36b5ad0a\n"
+    },
+    {
+      "mode": "symlink",
+      "exitCode": 1,
+      "stderr": "generate.py: generated source contains a symlink: src/window_source.rs\n"
+    }
+  ],
+  "newAPIComplexityMax": 9,
+  "newAPIFormatPassed": true,
+  "sourceAndDependencyEquivalence": {
+    "baseCommit": "aa8e89a24184964484c7356083245212cf6ce9bc",
+    "filesCompared": 369,
+    "allBytesIdentical": true,
+    "coversAllPrior327RootRuntimeParserCssFiles": true,
+    "npmGateCarriedFrom": "tests/compact_source/INTEGRATION.json",
+    "priorNpmTests": 1271,
+    "npmRerun": false,
+    "noAssetsCopied": true
+  },
+  "normalCommitHook": "Configured .githooks/pre-commit; crate-only changes skip its npm conditional; no bypass",
+  "logs": "/private/tmp/filtered-source-integration-gates",
+  "logSha256": {
+    "all-tooling-final.log": "80f076236df8eeb2fca42017bc665ebd2e0a21cb8c262cd1dd7e688579fc688b",
+    "all-tooling.log": "d916d103b6990653d31b1632ed20829c8d4787b2cfb150f7daed841b5896277c",
+    "generated-final.log": "be2820b5c49b47a7df1ae3ddfc6240a772891fbf43ffbd4cd71de1f3e8d95b99",
+    "generator-final.log": "d626a766f48519c6c474c755e92be44c73e82f732c3d9e447b8a89aca74b6565",
+    "generator.log": "d73fd8570ea6c135f94f4d70721ecc5a147abfac6affa568cd83d37a1707e4c6",
+    "images.log": "26b0ce633ec9f165d87a4f939e1885a40ae2becfd2f300e9920851759ef067df",
+    "lib.log": "fb894763d76d6348de47b37df7a8e8ccb56fe58fffe020b5e0fd2ebf0687c181",
+    "new-api-cc.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "new-api-fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "package.log": "cbd938fa52b5aac462bc1630e6a73e9b7bd730bc6bf916fb9cf76b6099a34972",
+    "proof.log": "c32d85afb6f73bb48b36304d8027f3da7ff3fbceb2a468aafbdfd23a1fad2886",
+    "raster-package.log": "9a9acd1e6fb87c9a0ba9d016e48aacc73f38404e2e9a43f386c89fae81e1a3bb",
+    "staged-whitespace.log": "ac2fd9ff78a53a9d6ab86ef4ea0b5d6ed6d6dbf36c934c2159404555ae126f7f",
+    "tooling.log": "e7b2bb28e3ef024db3a2f0a3a8e6bfdda89dd503e4bc9f812059b46c493c66d2",
+    "versions.log": "e061f74dbd4c87a911dc2be699bec94ad0e45d2eb9ac64fcd7bdf49659bb912d"
+  },
+  "limitations": [
+    "Actual producer resampling/grid integration and complete budget acceptance pending",
+    "No benchmark/speed claim",
+    "No publication/push/release branch mutation",
+    "Inherited path/scan allocations and producer resources excluded from SourcePlanningCost",
+    "No atomics-free embedded claim",
+    "Standalone and raster-chain exact archives differ only in Cargo.lock"
+  ],
+  "stagedWhitespaceQualification": {
+    "diagnostics": 8,
+    "onlyFile": "patches/filtered-source.patch",
+    "reason": "Literal single-space unified-diff context; exact reviewed patch bytes preserved",
+    "productionCodeTrailingWhitespace": false
+  }
+}

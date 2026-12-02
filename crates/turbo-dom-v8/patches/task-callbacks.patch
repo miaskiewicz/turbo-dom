@@ -1,0 +1,144 @@
+--- a/src/isolate.rs
++++ b/src/isolate.rs
+@@ -558,4 +558,15 @@
+ pub type InterruptCallback =
+   unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr, data: *mut c_void);
+ 
++/// Called when the outermost V8 script invocation returns. This is not an
++/// embedder task boundary and does not imply that microtasks have run.
++pub type CallCompletedCallback =
++  unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr);
++
++/// Called after a checkpoint of the isolate's default microtask queue, even
++/// when that queue was empty. The `data` pointer must remain valid until the
++/// callback is removed or the isolate is disposed. The callback must not unwind.
++pub type MicrotasksCompletedCallback =
++  unsafe extern "C" fn(isolate: UnsafeRawIsolatePtr, data: *mut c_void);
++
+ unsafe extern "C" {
+@@ -666,6 +681,56 @@
+   fn v8__Isolate__AddMessageListenerWithErrorLevel(
+     isolate: *mut RealIsolate,
+     callback: MessageCallback,
+     message_levels: MessageErrorLevel,
+   ) -> bool;
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate24AddCallCompletedCallbackEPFvPS0_E"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?AddCallCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@@Z@Z"
++  )]
++  fn add_call_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: CallCompletedCallback,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate27RemoveCallCompletedCallbackEPFvPS0_E"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?RemoveCallCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@@Z@Z"
++  )]
++  fn remove_call_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: CallCompletedCallback,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate30AddMicrotasksCompletedCallbackEPFvPS0_PvES2_"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?AddMicrotasksCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@PEAX@Z1@Z"
++  )]
++  fn add_microtasks_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  );
++  #[cfg_attr(
++    not(target_env = "msvc"),
++    link_name = "_ZN2v87Isolate33RemoveMicrotasksCompletedCallbackEPFvPS0_PvES2_"
++  )]
++  #[cfg_attr(
++    target_env = "msvc",
++    link_name = "?RemoveMicrotasksCompletedCallback@Isolate@v8@@QEAAXP6AXPEAV12@PEAX@Z1@Z"
++  )]
++  fn remove_microtasks_completed_callback(
++    isolate: *mut RealIsolate,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  );
+   fn v8__Isolate__AddGCPrologueCallback(
+@@ -1810,5 +1869,50 @@
+   pub fn get_microtasks_policy(&self) -> MicrotasksPolicy {
+     unsafe { v8__Isolate__GetMicrotasksPolicy(self.as_real_ptr()) }
+   }
+ 
++  /// Register a callback for the end of an outermost script invocation.
++  /// A callback may run before the embedder's microtask checkpoint. It is
++  /// therefore not a browser task observer or an IndexedDB task-end signal.
++  pub fn add_call_completed_callback(
++    &mut self,
++    callback: CallCompletedCallback,
++  ) {
++    unsafe { add_call_completed_callback(self.as_real_ptr(), callback) }
++  }
++
++  /// Remove a previously registered call-completed callback.
++  pub fn remove_call_completed_callback(
++    &mut self,
++    callback: CallCompletedCallback,
++  ) {
++    unsafe { remove_call_completed_callback(self.as_real_ptr(), callback) }
++  }
++
++  /// Register a callback after a checkpoint of the default microtask queue.
++  /// With [`MicrotasksPolicy::Explicit`], the embedder must still call
++  /// [`Self::perform_microtask_checkpoint`] at its actual task boundary.
++  /// The opaque `data` must remain valid until removal or isolate disposal.
++  #[allow(clippy::not_unsafe_ptr_arg_deref)]
++  pub fn add_microtasks_completed_callback(
++    &mut self,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  ) {
++    unsafe {
++      add_microtasks_completed_callback(self.as_real_ptr(), callback, data)
++    }
++  }
++
++  /// Remove the exact callback/data pair previously registered.
++  #[allow(clippy::not_unsafe_ptr_arg_deref)]
++  pub fn remove_microtasks_completed_callback(
++    &mut self,
++    callback: MicrotasksCompletedCallback,
++    data: *mut c_void,
++  ) {
++    unsafe {
++      remove_microtasks_completed_callback(self.as_real_ptr(), callback, data)
++    }
++  }
++
+   /// Returns the policy controlling how Microtasks are invoked.
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -107,6 +107,7 @@
+ pub use handle::Local;
+ pub use handle::SealedLocal;
+ pub use handle::TracedReference;
+ pub use handle::Weak;
++pub use isolate::CallCompletedCallback;
+ pub use isolate::GarbageCollectionType;
+ pub use isolate::HeapCodeStatistics;
+@@ -121,6 +123,7 @@
+ pub use isolate::MemoryPressureLevel;
+ pub use isolate::MessageCallback;
+ pub use isolate::MessageErrorLevel;
++pub use isolate::MicrotasksCompletedCallback;
+ pub use isolate::MicrotasksPolicy;
+ pub use isolate::ModuleImportPhase;
+ pub use isolate::NearHeapLimitCallback;

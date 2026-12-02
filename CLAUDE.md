@@ -4,7 +4,7 @@ Dev guide for this repo. See `turbo-dom-spec.md` for the full design and `README
 
 ## What this is
 
-The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (0.8.7 local candidate):
+The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.8 development; product manifests remain at 0.8.7 until release preparation):
 
 - the npm package `@miaskiewicz/turbo-dom` — a lazy JS DOM runtime (`src/runtime/`) over a
   native html5ever parser (`turbo-dom-parser`: napi-rs addon + wasm-bindgen fallback over one
@@ -12,11 +12,14 @@ The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (0.8
   the runtime inflates from);
 - five crates.io crates: `turbo-dom` (Rust DOM, selector engine, CSSOM), `turbo-dom-layout`,
   `turbo-dom-raster`, `turbo-dom-browser-env` (rtdom <-> V8) and `turbo-dom-v8` (generated
-  rusty_v8 fork). Crate map and dependency graph: `docs/CONSOLIDATION.md`.
+  rusty_v8 fork). The v0.8.8 candidate also adds the independently versioned, generated
+  `turbo-dom-tiny-skia` raster implementation dependency; it is not yet a registry
+  publication claim. Crate map and dependency graph: `docs/CONSOLIDATION.md`.
 
 ## Build & test
 
 ```bash
+python3 scripts/prepare-generated.py --download # before clean direct Cargo commands; source only, no SDK selection
 npm run build         # native addon → turbo-dom-parser.<platform>.node + index.js/.d.ts (napi codegen)
 npm run build:wasm    # wasm32 fallback
 npm test              # JS: node --test  (MUST glob: 'test/*.mjs' — `node --test test/` is misparsed on Node 24)
@@ -77,11 +80,14 @@ or a coverage exclusion. Its
 crate publishes from `publish.yml` on a `v*` tag (after turbo-dom-v8, before turbo-dom-layout). See
 `RUST_PORT_PLAN.md`.
 
-**`crates/turbo-dom-v8` is generated, not vendored.** turbo-dom's rusty_v8 150.4 fork (interceptor
-ShouldThrowOnError + isolate weak-teardown fixes, `v8::FORK_SHOULD_THROW_FIX`) is kept as pins +
-patches + `scripts/generate.py`; the crate is written to the gitignored `crates/turbo-dom-v8/crate/`
-and built standalone (the root workspace excludes it, so the base gates never need V8). See
-[crates/turbo-dom-v8/README.md](crates/turbo-dom-v8/README.md) for generate/check/test/release.
+**`crates/turbo-dom-v8` is generated, not vendored.** The v0.8.8 development graph
+uses the Chrome 158 / V8 15.8.62.31 fork, maintained as `pins-158.json`, licensed
+inputs, reviewed patches and `scripts/generate_158.py`. Generated crate source goes
+under the gitignored `crates/turbo-dom-v8/crate/`; native execution requires its
+matching hash-verified SDK and bindings. Clean base Cargo resolution needs the
+generated manifest, but does not build or select a native SDK. Historical 150
+inputs remain separately reproducible. See
+[crates/turbo-dom-v8/README.md](crates/turbo-dom-v8/README.md) for the contract.
 Generator tests: `python3 -m unittest discover -s crates/turbo-dom-v8/scripts -p 'test_*.py'`.
 
 **`crates/turbo-dom-rav1d` is generated the same way.** It is rav1d 1.1.0, plus upstream's

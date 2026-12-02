@@ -1,0 +1,214 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "playwrightCore": "1.61.0",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probe": "probe.js",
+  "probeSha256": "881423b40528ad5be1975416539ebc25b74e61d84ed76038ad6a58aeb657da8a",
+  "collector": "url-properties-chrome-control.mjs",
+  "collectorSha256": "9f660c05467d9a509acfacc3b122ca7ce391e9a2b47ca546784405fbde796726",
+  "capturedAtUtc": "2026-12-01T13:21:56.069Z",
+  "result": {
+    "initial": [
+      "https://example.com/shop/edit",
+      "https://example.com/shop/photo.png",
+      "https://example.com/shop/save",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old"
+    ],
+    "base": [
+      "https://example.com/assets/edit",
+      "https://example.com/assets/photo.png",
+      "https://example.com/assets/save",
+      "https://example.com/assets/",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/assets/",
+      "https://example.com/assets/"
+    ],
+    "changed": [
+      "https://example.com/changed/edit",
+      "https://example.com/changed/photo.png",
+      "https://example.com/changed/save",
+      "https://example.com/changed/",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/changed/"
+    ],
+    "invalidBase": [
+      "edit",
+      "photo.png",
+      "",
+      "about:blank",
+      "https://example.com/shop/list?old=1#old",
+      "about:blank"
+    ],
+    "scriptBase": [
+      "https://example.com/shop/edit",
+      "https://example.com/shop/photo.png",
+      "https://example.com/shop/save",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old"
+    ],
+    "dataBase": [
+      "https://example.com/shop/edit",
+      "https://example.com/shop/photo.png",
+      "https://example.com/shop/save",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old",
+      "https://example.com/shop/list?old=1#old"
+    ],
+    "removed": [
+      "https://other.example/edit",
+      "https://other.example/photo.png",
+      "https://other.example/save",
+      "https://other.example/",
+      "https://example.com/shop/list?old=1#old",
+      "https://other.example/"
+    ],
+    "raw": [
+      [
+        "",
+        ":",
+        "",
+        "",
+        "",
+        "",
+        "https://example.com/shop/list?old=1#old"
+      ],
+      [
+        "https://example.com/shop/list?old=1",
+        "https:",
+        "/shop/list",
+        "https://example.com",
+        "?old=1",
+        "https://example.com/shop/list?old=1",
+        "https://example.com/shop/list?old=1#old"
+      ],
+      [
+        "http://[",
+        ":",
+        "",
+        "",
+        "",
+        "http://[",
+        "http://[/"
+      ],
+      [
+        "https://other.example/a%20b?q=x#h",
+        "https:",
+        "/a%20b",
+        "https://other.example",
+        "?q=x",
+        "https://other.example/a%20b?q=x#h",
+        "https://other.example/a%20b?q=x#h"
+      ],
+      [
+        "mailto:a@example.com",
+        "mailto:",
+        "a@example.com",
+        "null",
+        "",
+        "mailto:a@example.com",
+        "mailto:a@example.com"
+      ],
+      [
+        "https://example.com/shop/list?old=1#fragment",
+        "https:",
+        "/shop/list",
+        "https://example.com",
+        "?old=1",
+        "https://example.com/shop/list?old=1#fragment",
+        "https://example.com/shop/list?old=1#fragment"
+      ],
+      [
+        "https://example.com/shop/list?q=2",
+        "https:",
+        "/shop/list",
+        "https://example.com",
+        "?q=2",
+        "https://example.com/shop/list?q=2",
+        "https://example.com/shop/list?q=2"
+      ]
+    ],
+    "components": [
+      [
+        "protocol",
+        "http:",
+        "http://example.com/start",
+        "http://example.com/start"
+      ],
+      [
+        "username",
+        "user",
+        "http://user@example.com/start",
+        "http://user@example.com/start"
+      ],
+      [
+        "password",
+        "pass",
+        "http://user:pass@example.com/start",
+        "http://user:pass@example.com/start"
+      ],
+      [
+        "host",
+        "other.example:81",
+        "http://user:pass@other.example:81/start",
+        "http://user:pass@other.example:81/start"
+      ],
+      [
+        "hostname",
+        "new.example",
+        "http://user:pass@new.example:81/start",
+        "http://user:pass@new.example:81/start"
+      ],
+      [
+        "port",
+        "82",
+        "http://user:pass@new.example:82/start",
+        "http://user:pass@new.example:82/start"
+      ],
+      [
+        "pathname",
+        "/next%20path",
+        "http://user:pass@new.example:82/next%20path",
+        "http://user:pass@new.example:82/next%20path"
+      ],
+      [
+        "search",
+        "?x=a%20b",
+        "http://user:pass@new.example:82/next%20path?x=a%20b",
+        "http://user:pass@new.example:82/next%20path?x=a%20b"
+      ],
+      [
+        "hash",
+        "#new%20hash",
+        "http://user:pass@new.example:82/next%20path?x=a%20b#new%20hash",
+        "http://user:pass@new.example:82/next%20path?x=a%20b#new%20hash"
+      ]
+    ],
+    "invalidSetter": [
+      "http://[",
+      ""
+    ],
+    "missingSetter": [
+      "",
+      ":"
+    ],
+    "rejectedSetter": "https://example.com/",
+    "nullSetters": [
+      "null",
+      "null",
+      "null"
+    ]
+  }
+}

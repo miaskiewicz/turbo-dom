@@ -1,11 +1,15 @@
-# turbo-dom consolidation (0.6.0; current version 0.8.7)
+# turbo-dom consolidation (0.6.0 history; v0.8.8 development)
 
 turbo-html2pdf, turbo-test and turbo-surf used to carry their own copies of the browser
 engine pieces they share: a rusty_v8 fork (`turbo-surf-v8`, vendored twice), turbo-test's
 rtdom <-> V8 binding (vendored into turbo-surf by a copy script), html2pdf's layout engine
 (re-implemented as a copier in turbo-surf), turbo-surf's raster tier and two selector
 engines. Since 0.6.0 they live once, here, as five published crates with library APIs;
-the consumers depend on them through crates.io.
+the published consumers depend on them through crates.io. The v0.8.8 development
+graph additionally uses a generated, independently versioned raster implementation
+dependency. Product manifests remain 0.8.7 until release preparation; the V8 158
+crate and SDK graph remain a verified local/CI candidate, not an available registry
+release.
 
 Governing rule: every step was behaviour-preserving (consumer corpora byte-identical,
 proven by the parity harness below) with exactly two approved exceptions, both "match
@@ -20,10 +24,11 @@ is declared in `tools/parity/expected/` and listed in [CHANGELOG.md](../CHANGELO
 | crate | version | MSRV | contents | origin |
 |---|---|---|---|---|
 | [`turbo-dom`](../crates/turbo-dom) | 0.8.7 | 1.89 | pure-Rust DOM (`rtdom::Tree`), the ONE selector engine (`query*.rs`, `parse_for_cascade`/`match_for_cascade`/`parse_for_supports` over a `Navigator`), CSSOM, `rtdom::cascade`, `rtdom::css_values`, `Tree::parse_with` | this repository |
-| [`turbo-dom-v8`](../crates/turbo-dom-v8) | 150.4.2 | 1.91 | rusty_v8 150.4.0 + interceptor `ShouldThrowOnError` and isolate weak-teardown fixes, `FORK_SHOULD_THROW_FIX`, `PinScope::get_incumbent_context()` (150.4.1); generated, never committed | upstream `v8-150.4.0.crate` + turbo-surf's reviewed patch |
+| [`turbo-dom-v8`](../crates/turbo-dom-v8) | generated 158.0.0 candidate; last published 150.4.2 | 1.91 | Chrome 158 / V8 15.8.62.31 fork with retained access, incumbent-context, teardown, callback and timezone contracts; generated, never committed | licensed source and reviewed patches in `pins-158.json` |
 | [`turbo-dom-layout`](../crates/turbo-dom-layout) | 0.8.7 | 1.89 | style cascade, box generation, block/inline/flex/grid/table layout, fonts, image sizing, layout snapshots, `layout_html`; `style::TreeView` (html2pdf mode), `live` (surf mode), `cssom_view` | turbo-html2pdf-core 0.3.9 layout half (S1), turbo-surf CSSOM-View modules (S4) |
 | [`turbo-dom-raster`](../crates/turbo-dom-raster) | 0.8.7 | 1.89 | synthetic screenshots (PNG/SVG painters), canvas op-log replay, `gpu-metal` WebGL replay | turbo-surf-raster 0.5.5 (S1) |
 | [`turbo-dom-browser-env`](../crates/turbo-dom-browser-env) | 0.8.7 | 1.91 | the rtdom <-> V8 browser binding (window, document, CSSOM, forms, events, …) + JS bootstrap + production JSON; features `host-internals`, `test-support`, `native-sdk-frame-read`; Chrome controls and their collectors | turbo-test 0.4.8 `src/` (S0), collectors from turbo-test (S5) |
+| [`turbo-dom-tiny-skia`](../crates/turbo-dom-tiny-skia) | generated 0.11.4 derivative, unpublished | verified with 1.89 | canonical-window and sparse-source raster implementation; upstream resvg retains stock tiny-skia | checksum-pinned tiny-skia archive, BSD license and maintained patches |
 | npm `@miaskiewicz/turbo-dom` + `turbo-dom-parser` (npm only, `publish = false`) | 0.8.7 | — | JS DOM runtime + native/WASM parser addon | this repository |
 
 The npm DOM uses JavaScript wrappers over native/WASM parser buffers. Its Jest
@@ -39,6 +44,8 @@ turbo-dom-v8 ──────────────────────�
                                                  ▲          ▲
 turbo-dom ───────────────────────────────────────┘          │
   └──► turbo-dom-layout ──► turbo-dom-raster                 │
+                              ▲                            │
+                   turbo-dom-tiny-skia                     │
           ▲  │  ▲                 ▲                          │
           │  │  └── turbo-html2pdf-core                      │
           │  └──────────────────────────────────────────────►┘ (canvas measureText)
@@ -49,42 +56,41 @@ turbo-dom, -layout, -raster, -browser-env ────────────�
 Repository edges: turbo-dom <- {turbo-html2pdf, turbo-test, turbo-surf}; turbo-dom
 depends on no consumer (the V8 generator reads only the upstream crates.io archive and
 its committed patches). One `turbo-dom-v8` per graph (`links = "rusty_v8"`); consumers
-require `~150.4`.
+must use one coherent fork/SDK graph. Published 0.8.7 uses `~150.4`; the v0.8.8
+candidate uses generated 158 source plus matching hash-verified native SDK and
+bindings. See [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md).
 
 ## Publish order
 
-One annotated `vX.Y.Z` tag (`v0.8.7` for this candidate) on the merge commit runs `.github/workflows/publish.yml`
-(see [PUBLISHING.md](../PUBLISHING.md)): the full CI workflow, then
+A tag is publication and is not authorized by development integration. The current
+158 tag route deliberately fails closed pending the remaining release delivery
+and publication gates; it does not call the historical 150 publisher. Follow
+[PUBLISHING.md](../PUBLISHING.md), including exact version synchronization and
+native SDK evidence, before enabling a future release.
 
-1. `turbo-dom-v8` 150.4.2 — generated from the pins, published by
-   `crates/turbo-dom-v8/scripts/release.py --publish` (an existing 150.4.2 must match the
-   fresh package byte-for-byte);
-2. `turbo-dom` 0.8.7;
-3. `turbo-dom-layout` 0.8.7 (needs turbo-dom);
-4. `turbo-dom-raster` 0.8.7 (needs turbo-dom-layout);
-5. `turbo-dom-browser-env` 0.8.7 (needs turbo-dom-v8 + turbo-dom + turbo-dom-layout; the root manifest's
-   pre-publish `[patch]` is dropped first so it verifies against the published fork);
-6. npm `@miaskiewicz/turbo-dom` 0.8.7.
-
-Each crate step skips a version crates.io already has and waits for the crates.io index
-to list it before the next one (`scripts/publish-crates.py`). Then, in parallel, the
-consumers release (turbo-html2pdf, turbo-test, turbo-surf's deno-family release-deps; at
-0.6.0: `v0.6.0`/`pyv0.6.0`), and finally turbo-surf.
+The intended dependency order is the verified generated V8 fork, `turbo-dom`,
+`turbo-dom-layout`, the independently versioned `turbo-dom-tiny-skia` derivative,
+`turbo-dom-raster`, `turbo-dom-browser-env`, and npm. Existing registry artifacts
+must match their reviewed source; future SDK delivery and registry acceptance
+remain distinct from local/CI archive proofs. Consumers release only after their
+own coherent dependency graphs and rebuilt artifacts pass acceptance.
 
 Historical `cargo package` contents (measured during consolidation release prep,
 not re-measured for 0.8.3): turbo-dom 82 files / 256 KiB
 compressed; turbo-dom-layout 182 files / 3.9 MiB (the bundled OFL fonts); turbo-dom-raster
 18 files / 89 KiB; turbo-dom-browser-env 430 files / 1.2 MiB (all `src/` probes, controls
 and cases that `test_support` exposes, the collectors in `scripts/`); turbo-dom-v8 575 KiB.
-turbo-dom, -layout and -raster package and verify together today
-(`cargo package -p turbo-dom -p turbo-dom-layout -p turbo-dom-raster`, Cargo's local
-overlay of unpublished siblings); turbo-dom-browser-env can only be packaged
-(`--no-verify --exclude-lockfile`) until turbo-dom-v8 is on crates.io, which is why the
-fork publishes first.
+Those historical measurements and packaging commands do not establish current
+158 acceptance. Current source tooling verifies actual derivative/DOM/layout/raster
+archives with version-only extracted consumers. V8 native package execution uses
+an explicit matching SDK/binding pair; source-only preparation is labeled separately
+and does not prove a linked runtime or registry availability.
 
 ## How consumers depend on the crates
 
-Manifests always name the registry version (`turbo-dom = "0.8.7"`,
+The following are stable published 0.8.7 examples, not a way to consume the
+unpublished 158 candidate. Development consumers need the documented coherent
+local/CI graph and SDK identity checks. Published manifests name the registry version (`turbo-dom = "0.8.7"`,
 `turbo-dom-layout = { version = "0.8.7", default-features = false }`,
 `turbo-dom-browser-env = { version = "0.8.7", features = ["host-internals"] }`, dev
 `features = ["test-support"]`, `v8 = { package = "turbo-dom-v8", version = "~150.4" }`).
@@ -124,9 +130,9 @@ readelf failure and on a binary with no GLIBC_ symbols (self-test
 | base | napi addon matrix (linux x64 glibc/musl, linux arm64, windows x64; + macOS arm64 in release), WASM build, `cargo test -p turbo-dom-parser --lib`, `cargo test -p turbo-dom` + churn allocation gate, clippy `-p turbo-dom -p turbo-dom-parser` (+ wasm front-ends), JS / vitest / jest / html5lib conformance |
 | layout (linux; + macOS in release) | clippy (default / `svg,perf,serde,test-support` / no-default); tests default, `--no-default-features` (exact red list via `scripts/check-baseline-red.py`), `svg`, `perf`, `serde,test-support`; wasm32 check (no default features); musl check |
 | raster (linux; + macOS in release) | clippy + tests, default, `--features avif` and `--features jxl`; `coretext` / `gpu-metal` clippy and checks on macOS (release run), `gpu-metal` check on Linux |
-| v8 + browser-env | linux x64/arm64, windows x64 (+ macOS arm64 in release) × default/simdutf: generate turbo-dom-v8, prebuilt rusty_v8 150.4.0 archive (cached) as `RUSTY_V8_ARCHIVE`, fork tests (no ignored interceptor tests), browser-env tests default and `host-internals,test-support`, and the latter twice more: with `TURBO_DOM_ATTACH_PATH=1` (the split bootstrap + attach install) and with `TURBO_DOM_SNAPSHOT_PATH=1` (test isolates from the startup snapshot, every install rehydrate + attach with 0 engine scripts; turbo-dom#249), separate target dirs per crate × variant |
+| v8 + browser-env | linux x64/arm64, windows x64 (+ macOS arm64 in release) × default/simdutf: generate the pinned 158 fork and build its patched SDK (or explicitly reuse reviewed finite artifacts in manual validation), verify archive/binding hashes, fork tests (no ignored interceptor tests), browser-env tests default and `host-internals,test-support`, and the latter twice more: with `TURBO_DOM_ATTACH_PATH=1` (the split bootstrap + attach install) and with `TURBO_DOM_SNAPSHOT_PATH=1` (test isolates from the startup snapshot, every install rehydrate + attach with 0 engine scripts; turbo-dom#249), separate target dirs per crate × variant |
 | msrv | `cargo +1.89 check --all-targets` for turbo-dom, -layout, -raster |
-| guards | `check-versions.py`, `check-no-selector-dual.sh`, turbo-dom-v8 generator/release self-tests + `generate.py --check`, `scripts/` and `tools/parity` self-tests, `verify-copied.sh` (verbatim + current), `verify-copied-collectors.sh`, `verify-copied-layout.sh` |
+| guards | `check-versions.py`, `check-no-selector-dual.sh`, 158 generator/package self-tests + `generate_158.py --check`, historical 150 reproduction, generated raster dependency checks, `scripts/` and `tools/parity` self-tests, `verify-copied.sh` (verbatim + current), `verify-copied-collectors.sh`, `verify-copied-layout.sh` |
 | coverage | tarpaulin 0.37.5 (LLVM, ubuntu) per crate with `--fail-under` floors (blocking) |
 | complexity (rust, js) | cyclomatic complexity <= 9: `cc-check` (turbo-html2pdf, pinned rev) over tracked `.rs` files except browser-env, oxlint over `src/` (npm runtime); both blocking. Browser-env remains excluded from both scans (#490). |
 

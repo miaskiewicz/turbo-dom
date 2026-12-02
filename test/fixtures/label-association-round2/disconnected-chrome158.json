@@ -1,0 +1,46 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "c46535c5ca448111035beaaa1adb8a9a81b6dddc531920875081b58be0849700",
+  "result": [
+    {
+      "kind": "element",
+      "explicit": false,
+      "control": "x",
+      "labels": []
+    },
+    {
+      "kind": "element",
+      "explicit": true,
+      "control": null,
+      "labels": []
+    },
+    {
+      "kind": "fragment",
+      "explicit": false,
+      "control": "x",
+      "labels": []
+    },
+    {
+      "kind": "fragment",
+      "explicit": true,
+      "control": null,
+      "labels": []
+    },
+    {
+      "kind": "shadow",
+      "explicit": false,
+      "control": "x",
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "kind": "shadow",
+      "explicit": true,
+      "control": "x",
+      "labels": [
+        "l"
+      ]
+    }
+  ]
+}

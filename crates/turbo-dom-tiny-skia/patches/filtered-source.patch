@@ -1,0 +1,396 @@
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -51,7 +51,7 @@
+ mod pipeline;
+ mod pixmap;
+ mod window_source;
+-pub use window_source::{WindowSource, WindowSourceRef, NearestLayerPlan};
++pub use window_source::{WindowSource, WindowSourceRef, NearestLayerPlan, ImageWindowSpec, ImageWindowPlan, SourcePlanningCost};
+ mod scan;
+ mod shaders;
+ mod wide;
+@@ -167,8 +167,10 @@
+     ForeignMask,
+     /// The compact source or plan does not cover this exact drawing protocol.
+     ForeignSource,
+-    /// Only nearest retained-layer blending is admitted.
++    /// Compact source draws admit only SourceOver and DestinationOut blending.
+     UnsupportedBlend,
++    /// Compact image sources admit only Nearest/Bilinear Pad filtering.
++    UnsupportedQuality,
+ }
+ #[derive(Clone, PartialEq)]
+ pub(crate) struct WindowScratch {
+--- a/src/pipeline/highp.rs
++++ b/src/pipeline/highp.rs
+@@ -731,7 +731,7 @@
+     let wx = [one - fx, fx];
+     let wy = [one - fy, fy];
+ 
+-    sampler_2x2(p.pixmap_src, &p.ctx.sampler, x, y, &wx, &wy, &mut p.r, &mut p.g, &mut p.b, &mut p.a);
++    sampler_2x2((p.pixmap_src, (p.dx, p.dy, p.tail)), &p.ctx.sampler, x, y, &wx, &wy, &mut p.r, &mut p.g, &mut p.b, &mut p.a);
+ 
+     p.next_stage();
+ }
+@@ -780,12 +780,13 @@
+ 
+ #[inline(always)]
+ fn sampler_2x2(
+-    pixmap: Source,
++    source: (Source, (usize, usize, usize)),
+     ctx: &super::SamplerCtx,
+     cx: f32x8, cy: f32x8,
+     wx: &[f32x8; 2], wy: &[f32x8; 2],
+     r: &mut f32x8, g: &mut f32x8, b: &mut f32x8, a: &mut f32x8,
+ ) {
++    let (pixmap, retained) = source;
+     *r = f32x8::default();
+     *g = f32x8::default();
+     *b = f32x8::default();
+@@ -801,7 +802,7 @@
+             let mut gg = f32x8::default();
+             let mut bb = f32x8::default();
+             let mut aa = f32x8::default();
+-            sample(pixmap, ctx, x,y, &mut rr, &mut gg, &mut bb, &mut aa);
++            sample((pixmap, Some(retained)), ctx, x,y, &mut rr, &mut gg, &mut bb, &mut aa);
+ 
+             let w = wx[i] * wy[j];
+             *r = mad(w, rr, *r);
+@@ -839,7 +840,7 @@
+             let mut gg = f32x8::default();
+             let mut bb = f32x8::default();
+             let mut aa = f32x8::default();
+-            sample(pixmap, ctx, x,y, &mut rr, &mut gg, &mut bb, &mut aa);
++            sample((pixmap, None), ctx, x,y, &mut rr, &mut gg, &mut bb, &mut aa);
+ 
+             let w = wx[i] * wy[j];
+             *r = mad(w, rr, *r);
+@@ -856,14 +857,15 @@
+ 
+ #[inline(always)]
+ fn sample(
+-    pixmap: Source, ctx: &super::SamplerCtx, mut x: f32x8, mut y: f32x8,
++    source: (Source, Option<(usize, usize, usize)>), ctx: &super::SamplerCtx, mut x: f32x8, mut y: f32x8,
+     r: &mut f32x8, g: &mut f32x8, b: &mut f32x8, a: &mut f32x8,
+ ) {
++    let (pixmap, retained) = source;
+     x = tile(x, ctx.spread_mode, pixmap.width() as f32, ctx.inv_width);
+     y = tile(y, ctx.spread_mode, pixmap.height() as f32, ctx.inv_height);
+ 
+     let ix = gather_ix(pixmap, x, y);
+-    load_8888(&pixmap.gather(ix), r, g, b, a);
++    load_8888(&pixmap.gather_filtered(ix, retained), r, g, b, a);
+ }
+ 
+ #[inline(always)]
+--- a/src/window_source.rs
++++ b/src/window_source.rs
+@@ -1,8 +1,8 @@
+-//! Nearest retained-layer sources. Canonical sampling and storage are separate.
++//! Canonical retained-layer and filtered-image sources with compact storage.
+ use crate::wide::u32x8;
+ use crate::{
+-    BlendMode, IntRect, IntSize, PixmapPaint, PixmapRef, PremultipliedColorU8, Transform,
+-    WindowBudget, WindowError, WindowPixmap,
++    BlendMode, FilterQuality, IntRect, IntSize, PixmapPaint, PixmapRef, PremultipliedColorU8,
++    Transform, WindowBudget, WindowError, WindowPixmap,
+ };
+ use alloc::vec::Vec;
+ use core::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+@@ -197,11 +197,16 @@
+         self.retained = Some((left, right, y));
+         self
+     }
+-    pub(crate) fn gather(self, index: u32x8) -> [PremultipliedColorU8; 8] {
+-        match self.storage {
+-            Storage::Full(v) => v.gather(index),
+-            _ => unreachable!("compact sources admit nearest only"),
++    pub(crate) fn gather_filtered(
++        self,
++        index: u32x8,
++        retained: Option<(usize, usize, usize)>,
++    ) -> [PremultipliedColorU8; 8] {
++        if let Storage::Full(v) = self.storage {
++            return v.gather(index);
+         }
++        let (x, y, tail) = retained.expect("compact sources admit nearest/bilinear only");
++        self.gather_retained(index, x, y, tail)
+     }
+     fn retains(self, x: usize, y: usize, lane: usize, tail: usize) -> bool {
+         if lane >= tail {
+@@ -302,25 +307,82 @@
+         .filter(|count| *count <= limit)
+         .ok_or(WindowError::InvalidGeometry)?;
+     Ok(())
++}
++/// Exact requested-payload accounting for a planning replay, including NoHit.
++/// Heap allocator overhead and unchanged stock path/scan allocations are excluded.
++#[derive(Copy, Clone, Debug, PartialEq, Eq)]
++pub struct SourcePlanningCost {
++    target: usize,
++    replay_backing: usize,
++    replay_scratch: usize,
++    probe: usize,
++    additional: usize,
++    peak: usize,
++}
++impl SourcePlanningCost {
++    /// Already owned compact destination backing and its reusable row buffers.
++    pub fn target_bytes(self) -> usize {
++        self.target
++    }
++    /// New compact RGBA backing requested for the replay.
++    pub fn replay_backing_bytes(self) -> usize {
++        self.replay_backing
++    }
++    /// New canonical tile-row and mask-row buffers requested for the replay.
++    pub fn replay_scratch_bytes(self) -> usize {
++        self.replay_scratch
++    }
++    /// Stack-resident probe state; not a heap-allocation claim.
++    pub fn probe_bytes(self) -> usize {
++        self.probe
++    }
++    /// Additional requested replay payload plus stack probe, excluding owned target.
++    pub fn additional_bytes(self) -> usize {
++        self.additional
++    }
++    /// Target plus additional requested payload admitted by the planning budget.
++    pub fn peak_bytes(self) -> usize {
++        self.peak
++    }
+ }
++fn planning_cost(destination: IntSize, window: IntRect) -> Result<SourcePlanningCost, WindowError> {
++    let target = WindowPixmap::required_bytes(destination.width(), destination.height(), window)?;
++    let replay_backing = capture_len(window)?;
++    let replay_scratch = crate::WindowScratch::byte_len(destination.width(), 4);
++    let probe = core::mem::size_of::<Probe>();
++    let additional = target
++        .checked_add(probe)
++        .ok_or(WindowError::InvalidGeometry)?;
++    let peak = target
++        .checked_add(additional)
++        .ok_or(WindowError::InvalidGeometry)?;
++    Ok(SourcePlanningCost {
++        target,
++        replay_backing,
++        replay_scratch,
++        probe,
++        additional,
++        peak,
++    })
++}
+ fn planning_storage(
+     destination: IntSize,
+     window: IntRect,
+     budget: WindowBudget,
+ ) -> Result<(Vec<u8>, usize, usize), WindowError> {
+-    let required = WindowPixmap::required_bytes(destination.width(), destination.height(), window)?;
+-    let planning_bytes = required
+-        .checked_mul(2)
+-        .and_then(|n| n.checked_add(core::mem::size_of::<Probe>()))
+-        .ok_or(WindowError::InvalidGeometry)?;
+-    budget.check(planning_bytes)?;
++    let cost = planning_cost(destination, window)?;
++    budget.check(cost.peak_bytes())?;
+     Ok((
+-        crate::window_zeroed(capture_len(window)?)?,
+-        required,
+-        planning_bytes,
++        crate::window_zeroed(cost.replay_backing_bytes())?,
++        cost.target_bytes(),
++        cost.peak_bytes(),
+     ))
+ }
+ impl WindowPixmap<'_> {
++    /// Pure preflight accounting. No allocation or replay occurs, even for NoHit.
++    pub fn source_planning_cost(&self) -> Result<SourcePlanningCost, WindowError> {
++        planning_cost(self.inner.size(), self.inner.window.unwrap())
++    }
+     /// Budget includes the existing destination and a separate compact planning replay.
+     /// Like WindowPixmap, this excludes unchanged upstream path/scan scratch and
+     /// allocator overhead; it does not guarantee recovery from allocator-wide OOM.
+@@ -415,7 +477,183 @@
+         let crossing = IntRect::from_xywh(8190, 0, 2, 2_097_152).unwrap();
+         assert_eq!(
+             check_probe_counter_domain(crossing, u32::MAX as usize),
++            Err(WindowError::InvalidGeometry)
++        );
++    }
++}
++
++/// Original source-canvas geometry and the unmodified stock image-draw protocol.
++#[derive(Copy, Clone, Debug)]
++pub struct ImageWindowSpec {
++    source: IntSize,
++    placement: (i32, i32),
++    transform: Transform,
++    quality: FilterQuality,
++}
++impl ImageWindowSpec {
++    /// The size is the original source Pixmap's size, before compact capture.
++    /// Transforms are replayed verbatim, retaining stock degenerate/NaN NoHit behavior.
++    pub fn new(
++        size: IntSize,
++        placement: (i32, i32),
++        transform: Transform,
++        quality: FilterQuality,
++    ) -> Result<Self, WindowError> {
++        let source = source_size(size.width(), size.height())?;
++        IntRect::from_xywh(placement.0, placement.1, size.width(), size.height())
++            .ok_or(WindowError::InvalidGeometry)?;
++        if quality == FilterQuality::Bicubic {
++            return Err(WindowError::UnsupportedQuality);
++        }
++        Ok(Self {
++            source,
++            placement,
++            transform,
++            quality,
++        })
++    }
++}
++/// Immutable evidence from the stock canonical nearest/bilinear Pad image pipeline.
++#[derive(Copy, Clone, Debug)]
++pub struct ImageWindowPlan {
++    core: NearestLayerPlan,
++    spec: ImageWindowSpec,
++}
++impl ImageWindowPlan {
++    /// Enclosing rectangle of all actually requested canonical source indices.
++    /// Bilinear includes all four clamped filter neighbors, even zero-weight ones.
++    pub fn source_window(&self) -> IntRect {
++        self.core.source_window()
++    }
++    /// Number of source reads witnessed on retained destination lanes.
++    pub fn retained_lanes(&self) -> u64 {
++        self.core.retained_lanes()
++    }
++    /// SIMD source gathers, including each of the four bilinear neighbors.
++    pub fn gather_calls(&self) -> u64 {
++        self.core.gather_calls()
++    }
++    /// Same peak requested-payload accounting as source_planning_cost().
++    pub fn planning_bytes(&self) -> usize {
++        self.core.planning_bytes()
++    }
++}
++// draw_source always selects anti_alias=false. Its transformed rectangle has four
++// line edges; line_clipper::MAX_POINTS=4 yields <=3 segments per edge. Even without
++// relying on convexity after floating-point clipping, walk_edges can emit <=6
++// closed spans plus its right-clip fallback per tile-row. Each <=8191-wide span
++// executes <=1024 SIMD groups; bilinear performs four reads of <=8 lanes/group.
++// External masks do not add spans. This bounds AtomicUsize counters before alloc.
++fn check_image_counter_domain(window: IntRect, limit: usize) -> Result<(), WindowError> {
++    let first = window.left() as usize / 8191;
++    let last = (window.right() as usize - 1) / 8191;
++    let columns = last - first + 1;
++    columns
++        .checked_mul(window.height() as usize)
++        .and_then(|rows| rows.checked_mul(7 * 1024 * 4 * 8))
++        .filter(|count| *count <= limit)
++        .ok_or(WindowError::InvalidGeometry)?;
++    Ok(())
++}
++impl WindowPixmap<'_> {
++    /// Replay the exact original image draw without reading any source pixels.
++    /// New fallible backing and row buffers are admitted before the replay; caller
++    /// pixels are untouched. Budgets exclude unchanged stock path/scan allocations.
++    pub fn plan_image_window(
++        &self,
++        spec: ImageWindowSpec,
++        budget: WindowBudget,
++    ) -> Result<Option<ImageWindowPlan>, WindowError> {
++        let destination = self.inner.size();
++        let window = self.inner.window.unwrap();
++        check_image_counter_domain(window, usize::MAX)?;
++        let (mut data, required, planning_bytes) = planning_storage(destination, window, budget)?;
++        let mut replay = WindowPixmap::new(
++            &mut data,
++            destination.width(),
++            destination.height(),
++            window,
++            WindowBudget::new(required),
++        )?;
++        let footprint = Probe::new();
++        replay.inner.draw_source(
++            spec.placement.0,
++            spec.placement.1,
++            Source {
++                storage: Storage::Probe(spec.source, &footprint),
++                retained: None,
++            },
++            &PixmapPaint {
++                quality: spec.quality,
++                ..PixmapPaint::default()
++            },
++            spec.transform,
++            None,
++        );
++        let footprint = footprint.finish();
++        Ok(footprint.bounds.map(|_| ImageWindowPlan {
++            core: NearestLayerPlan {
++                destination,
++                window,
++                source: spec.source,
++                placement: spec.placement,
++                footprint,
++                planning_bytes,
++            },
++            spec,
++        }))
++    }
++    /// Execute only the frozen matrix/filter/geometry protocol using genuine pixels.
++    /// Source coverage and blend admission are checked before any destination write.
++    pub fn draw_image_window(
++        &mut self,
++        plan: &ImageWindowPlan,
++        source: WindowSourceRef,
++        opacity: f32,
++        blend: BlendMode,
++    ) -> Result<(), WindowError> {
++        plan.core
++            .validate(self.inner.size(), self.inner.window.unwrap(), source)?;
++        if !matches!(blend, BlendMode::SourceOver | BlendMode::DestinationOut) {
++            return Err(WindowError::UnsupportedBlend);
++        }
++        let paint = PixmapPaint {
++            opacity,
++            blend_mode: blend,
++            quality: plan.spec.quality,
++        };
++        self.inner.draw_source(
++            plan.spec.placement.0,
++            plan.spec.placement.1,
++            Source {
++                storage: Storage::Window(source),
++                retained: None,
++            },
++            &paint,
++            plan.spec.transform,
++            None,
++        );
++        Ok(())
++    }
++}
++
++#[cfg(test)]
++mod filtered_counter_tests {
++    use super::*;
++    #[test]
++    fn filtered_counter_domain_covers_all_neighbors_before_allocation() {
++        let max_rows = u32::MAX / (7 * 1024 * 4 * 8);
++        let below = IntRect::from_xywh(0, 0, 1, max_rows).unwrap();
++        let above = IntRect::from_xywh(0, 0, 1, max_rows + 1).unwrap();
++        assert_eq!(check_image_counter_domain(below, u32::MAX as usize), Ok(()));
++        assert_eq!(
++            check_image_counter_domain(above, u32::MAX as usize),
+             Err(WindowError::InvalidGeometry)
+         );
++        let crossing = IntRect::from_xywh(8190, 0, 2, max_rows / 2 + 1).unwrap();
++        assert_eq!(
++            check_image_counter_domain(crossing, u32::MAX as usize),
++            Err(WindowError::InvalidGeometry)
++        );
+     }
+ }

@@ -228,6 +228,8 @@ def main():
     parser.add_argument("--target")
     parser.add_argument("--artifacts", type=Path)
     args = parser.parse_args()
+    if args.command in ("native", "nodejs", "web"):
+        subprocess.run(["python3", str(Path(__file__).resolve().parents[1] / "scripts/prepare-generated.py"), "--download"], check=True)
     target_dir = Path(os.environ.get("CARGO_TARGET_DIR", os.environ.get("CARGO_BUILD_TARGET_DIR", REPO / "target")))
     if not target_dir.is_absolute(): target_dir = REPO / target_dir
     if args.command == "plan":

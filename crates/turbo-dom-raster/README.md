@@ -23,6 +23,13 @@ turbo-dom-raster = "0.8"                                        # MSRV 1.89
 turbo-dom-raster = { version = "0.8", features = ["avif", "jxl"] }
 ```
 
+## Retained updates
+
+[`RetainedRenderer`](RETAINED-REPAINT.md) keeps page pixels across immutable scene
+updates, returns nonoverlapping replacement tiles for proven local paint changes,
+and falls back atomically for wider or unknown effects. Full context style/layout
+still happens when preparing each scene. It does not claim incremental layout.
+
 ## Features
 
 | feature | default | what it does |
@@ -49,6 +56,58 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
     CSS, viewport, assets, fonts, canvas contents or IDL state changes; old scenes
     retain their original output independently and release resources on drop. This
     explicit snapshot API has no shared mutable cache or revision-key contract.
+  - `PreparedScreenshot::rgba()` paints owned straight-alpha RGBA8 pixels without
+    encoding. `scene.region(ScreenshotRect { x, y, width, height })` captures a
+    fixed rectangle in CSS page coordinates at the preparation's `device_scale`.
+    Device left/top round down and right/bottom round up, then clip to the existing
+    canvas; the result reports actual device bounds plus decoded pixels. Inputs
+    are `f32` CSS coordinates widened to `f64`; endpoint addition and scaling use
+    ordinary IEEE-754 `f64` evaluation before rounding. This is a floating-point
+    policy, not exact rational bounds: an extent below endpoint precision can
+    collapse to an empty interval and return `None`. Negative
+    origins are clipped, not padded. Invalid/nonfinite coordinates or nonpositive
+    dimensions are errors; an empty intersection is `Ok(None)`. There is no scroll
+    or viewport change. Backgrounds, overlaps, transforms, overflow and masks are
+    taken from the same full paint. This implementation still paints the entire
+    canvas and enforces its allocation limit before cropping; region painting
+    optimization and SVG region output are not implemented. See
+    [`examples/region_capture.rs`](examples/region_capture.rs).
+  - `compare_screenshots(&before, &after, TransparentRgb::{Compare, Ignore})`
+    compares decoded, straight-alpha RGBA8 pixels at identical dimensions and
+    origins. Unequal dimensions fail explicitly. `Ignore` normalizes RGB beneath
+    zero alpha independently in each input; it does not composite or discard alpha.
+    Reports exact changed count/ratio/bounds and max/mean absolute RGBA channel
+    differences, with an opaque grayscale max-channel-delta image. Empty images
+    have zero metrics and no bounds. No thresholds, union padding, snapshot
+    provenance bundle, component alignment or browser-parity claim is implicit.
+    The caller retains both input images and must freeze matching renderer,
+    scale/viewport, fonts, assets, background, media and presented animation state.
+  - `compare_screenshots_with_options` accepts `DiffOptions` with explicit half-open
+    device-pixel exclusion rectangles. Masks clip to the output canvas, overlap only
+    once, produce black diff pixels and are excluded from both metric denominators.
+    `compared_pixels` reports that denominator; an entirely masked image has zero
+    metrics. Exact comparison has no implicit perceptual threshold.
+  - `compare_prepared_screenshots(&before, &after, DiffCapture::{Canvas, Region(rect)},
+    &options)` paints immutable scenes and retains both original captures, their
+    original full-canvas dimensions, actual device bounds and diff. A region is the
+    same fixed CSS page rectangle on both scenes. Clipped bounds must match; no
+    translation, resizing or padding is implicit. Empty intersections yield empty
+    images. `pixel_size()` validates full-source dimensions without painting;
+    `svg_region()` explicitly returns unsupported. Component anchoring belongs to
+    the separate selected-source API and is not implemented here.
+    The crate exposes screenshots only in Rust; this repository's parser NAPI/WASM
+    surfaces have no screenshot binding to extend. Downstream screenshot wrappers
+    can consume the owned RGBA and bounds without an encoded round trip.
+  - Offline portable utility: `cargo run -p turbo-dom-raster --example visual_diff --
+    BEFORE.html AFTER.html EFFECTIVE.css OUTDIR [X Y WIDTH HEIGHT]` writes before,
+    after and max-delta PNGs plus `report.json`. Empty images have no PNG artifact.
+    The report records original/output dimensions, exact metrics, input SHA-256s,
+    executable identity (including bundled font bytes), renderer version/features
+    and explicit viewport/scale/background/font/resource/media/state policies.
+    This limited example uses 800x600, scale 1, bundled fonts, no external image or
+    canvas assets, static markup/CSS and no network. Supply resources and projected
+    state through the Rust preparation API for richer frozen snapshots. Repeated
+    runs must use the same inputs and executable; no live clock is advanced.
   - `screenshot(html, viewport, Format::{Png, Svg})`, `screenshot_png`, `screenshot_svg`;
   - `*_with_css` adds external CSS;
   - `*_with_assets` adds caller-fetched images (`ImageAssets` = URL → bytes) and
@@ -214,3 +273,40 @@ Single-shadow and shadow-free documents keep the unrecorded layout path. The pub
 layout `FragmentContent::Box::shadow` field remains its first-layer compatibility
 representation; `layout::value::box_shadow_layers` exposes the full computed list
 without changing existing struct literals or exhaustive enum matches.
+
+`cargo run -p turbo-dom-raster --example component_work` demonstrates the explicit
+prepare → source/select → full/selected paint → region-copy stages with
+`SceneWork<T>` receipts. The additive `*_with_work` APIs report work from that
+successful call alone: one full-context snapshot entry for preparation, zero
+capture work when importing an existing `LayoutSnapshot`, actual raster dispatch
+visits and primary canvas pixels, and copied output pixels. Repeated paints do no
+layout. Visits are neither changed pixels nor graphics primitive counts; canvas
+area excludes temporary compositing layers and is not a peak-memory estimate.
+Selected region capture currently paints a page-sized canvas before copying the
+region. An empty clipped region performs no paint or copy. Existing APIs remain
+uninstrumented and retain the same resource, provenance and unsupported guards.
+
+### Direct prepared page-region painting
+
+`PreparedScreenshot::paint_region(rect)` returns `PaintedRegion` with the same
+page CSS coordinates, DPR/outward rounding, clipped bounds, background, masks and
+straight-alpha pixels as `region(rect)`. It paints a canonical-coordinate compact
+destination rather than allocating the full page. `region` retains the full-paint
+reference behavior; full PNG/SVG methods are unchanged.
+
+Full-context style/layout and eager image decoding still happen at preparation.
+Repeated direct paints perform neither layout/decode nor PNG encoding. Ancestor
+clips/compositing and all scheduled descendants remain intact; certified disjoint
+own boxes skip their own content. Unknown/nonlocal bounds replay conservatively,
+reported in `allocations.unknown_*`. Budget or unsupported source protocols return
+an error, never partial pixels or a hidden full-page raster fallback. Existing
+268,435,456-pixel canvas admission still applies, even for a tiny selected region.
+
+`PaintedRegion.work` reports schedule/copy work. `allocations` separately reports
+requested heap payload, peak overlap, output and return-copy bytes, exact sparse
+source pixels/read counts, replay storage and culling reasons. Decoded/prepared
+resources, allocator overhead and inherited path/font/scan metadata are excluded;
+probe stack is reported separately. Temporary payload admission is 256 MiB.
+Run `cargo run -p turbo-dom-raster --example region_paint` for a cold preparation
+and three repeated-paint receipts with exact full-paint/crop assertions. Timings
+describe that invocation; a comparative speed claim needs a quiet matched run.

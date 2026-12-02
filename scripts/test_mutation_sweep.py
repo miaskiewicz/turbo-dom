@@ -1,5 +1,6 @@
 """Fail-closed checks for #487 shard evidence; no cargo or network calls."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -10,16 +11,109 @@ from types import SimpleNamespace
 SPEC = importlib.util.spec_from_file_location("mutation_sweep", Path(__file__).with_name("mutation_sweep.py"))
 ms = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ms)
+IDENTITY = {"pins_sha256": "1" * 64, "generator_sha256": "2" * 64,
+            "source_archive_sha256": "3" * 64, "generated_tree_sha256": "4" * 64}
+SDK = {"target": "aarch64-unknown-linux-gnu", "archive": {"sha256": "a" * 64},
+       "binding": {"sha256": "b" * 64}}
 
 
 class MutationEvidenceTests(unittest.TestCase):
+    def aggregate_fixture(self, root, target=""):
+        with patch.object(ms, "source_clean", return_value=True), \
+                patch.object(ms, "capture", return_value="one"), \
+                patch.object(ms, "reviewed_source_identity", return_value=IDENTITY), \
+                patch.object(ms, "reviewed_sdk_pairs", return_value={ms.sdk_identity(SDK)}):
+            return ms.aggregate(root, target)
+
+    def test_staged_only_change_is_not_a_clean_source(self):
+        def capture(argv):
+            return "staged.rs" if argv == ["git", "diff", "--cached", "--name-only"] else ""
+        with patch.object(ms, "capture", side_effect=capture):
+            self.assertFalse(ms.source_clean())
+
+    def test_generator_failure_precedes_source_receipt(self):
+        error = ms.subprocess.CalledProcessError(1, "generator")
+        with patch.object(ms, "capture", side_effect=error) as capture:
+            with self.assertRaises(ms.subprocess.CalledProcessError):
+                ms.source_receipt("turbo-dom-browser-env")
+        self.assertIn("--check", capture.call_args.args[0])
+        self.assertEqual(capture.call_count, 1)
+
+    def test_all_sdk_bypasses_fail_before_external_commands(self):
+        for key in ("V8_FROM_SOURCE", "DOCS_RS", "DENO_TRYBUILD", "RUSTY_V8_SKIP_DOWNLOAD",
+                    "RUSTY_V8_MIRROR", "RUSTY_V8_MIRROR_TAG", "RUSTY_V8_MIRROR_FALLBACK",
+                    "RUSTY_V8_SRC_BINDING_URL"):
+            with self.subTest(key=key), patch.dict(ms.os.environ, {key: "1"}, clear=True), \
+                    patch.object(ms, "capture") as capture:
+                with self.assertRaisesRegex(ValueError, key):
+                    ms.sdk_receipt()
+                capture.assert_not_called()
+
+    def test_reviewed_identities_derive_from_actual_pin_and_generator_bytes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            pins = root / "pins.json"
+            generator = root / "generator.py"
+            generator.write_bytes(b"reviewed generator")
+            pins.write_text(json.dumps({"source": {"sha256": "3" * 64},
+                                        "generated": {"tree_sha256": "4" * 64},
+                                        "sdk_linux_arm64": {
+                                            "target": SDK["target"], "archive_sha256": "a" * 64,
+                                            "src_binding_sha256": "b" * 64}}))
+            with patch.object(ms, "PINS_158", pins), patch.object(ms, "GENERATOR_158", generator):
+                self.assertEqual(ms.reviewed_source_identity(), {
+                    "pins_sha256": hashlib.sha256(pins.read_bytes()).hexdigest(),
+                    "generator_sha256": hashlib.sha256(generator.read_bytes()).hexdigest(),
+                    "source_archive_sha256": "3" * 64, "generated_tree_sha256": "4" * 64})
+                self.assertEqual(ms.reviewed_sdk_pairs(), {ms.sdk_identity(SDK)})
+                pins.write_text(json.dumps({"sdk_bad": {"target": "broken"}}))
+                with self.assertRaisesRegex(ValueError, "invalid SDK pin"):
+                    ms.reviewed_sdk_pairs()
+
+    def test_sdk_receipt_requires_a_pinned_exact_pair_and_no_overrides(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            archive, binding = root / "sdk.a", root / "binding.rs"
+            archive.write_bytes(b"patched archive")
+            binding.write_bytes(b"generated binding")
+            archive_hash = hashlib.sha256(archive.read_bytes()).hexdigest()
+            binding_hash = hashlib.sha256(binding.read_bytes()).hexdigest()
+            pins = root / "pins-158.json"
+            pins.write_text(json.dumps({"sdk_linux_arm64": {
+                "target": "aarch64-unknown-linux-gnu", "archive_sha256": archive_hash,
+                "src_binding_sha256": binding_hash}}))
+            env = {"RUSTY_V8_ARCHIVE": str(archive), "RUSTY_V8_ARCHIVE_SHA256": archive_hash,
+                   "RUSTY_V8_SRC_BINDING_PATH": str(binding), "RUSTY_V8_SRC_BINDING_SHA256": binding_hash}
+            with patch.object(ms, "PINS_158", pins), \
+                    patch.object(ms, "capture", return_value="rustc 1.99\nhost: aarch64-unknown-linux-gnu"), \
+                    patch.dict(ms.os.environ, env, clear=True):
+                self.assertEqual(ms.sdk_identity(ms.sdk_receipt()),
+                                 ("aarch64-unknown-linux-gnu", archive_hash, binding_hash))
+                for changed in ({"RUSTY_V8_ARCHIVE_SHA256": "0" * 64},
+                                {"RUSTY_V8_SRC_BINDING_SHA256": ""}, {"V8_FROM_SOURCE": "1"}):
+                    with self.subTest(changed=changed), patch.dict(ms.os.environ, changed), \
+                            self.assertRaises(ValueError):
+                        ms.sdk_receipt()
+                binding.write_bytes(b"tampered")
+                with self.assertRaisesRegex(ValueError, "mismatch"):
+                    ms.sdk_receipt()
+                binding.write_bytes(b"other reviewed-looking binding")
+                with patch.dict(ms.os.environ, {"RUSTY_V8_SRC_BINDING_SHA256": hashlib.sha256(binding.read_bytes()).hexdigest()}), \
+                        self.assertRaisesRegex(ValueError, "not pinned"):
+                    ms.sdk_receipt()
+            with patch.object(ms, "PINS_158", pins), \
+                    patch.object(ms, "capture", return_value="rustc 1.99\nhost: x86_64-unknown-linux-gnu"), \
+                    patch.dict(ms.os.environ, env, clear=True), \
+                    self.assertRaisesRegex(ValueError, "no reviewed Chrome 158 SDK"):
+                ms.sdk_receipt()
+
     def write_outcomes(self, root, names, summaries=None):
         directory = root / "mutants.out"
         directory.mkdir()
         rows = []
         for index, name in enumerate(names):
             log, diff = f"{index}.log", f"{index}.diff"
-            (directory / log).write_text("actual compiler/test output")
+            (directory / log).write_text("running 1 test\nactual compiler/test output")
             (directory / diff).write_text("actual changed source")
             rows.append({"scenario": {"Mutant": {"name": name}},
                          "summary": (summaries or {}).get(name, "CaughtMutant"),
@@ -55,11 +149,48 @@ class MutationEvidenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "evidence"):
                 ms.outcomes(root, ["one"])
 
+    def test_cargo_cli_failure_is_not_a_caught_mutant(self):
+        for log in ("error: unexpected argument 'column_rule' found", "running 0 tests"):
+            with self.subTest(log=log), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                self.write_outcomes(root, ["one"])
+                (root / "mutants.out/0.log").write_text(log)
+                with self.assertRaisesRegex(ValueError, "did not execute any tests"):
+                    ms.outcomes(root, ["one"])
+
+    def test_mutation_compile_failure_does_not_require_test_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.write_outcomes(root, ["one"], {"one": "Unviable"})
+            (root / "mutants.out/0.log").write_text("error[E0277]: no Default implementation")
+            self.assertEqual(ms.outcomes(root, ["one"])["one"]["summary"], "Unviable")
+
     def test_full_matrix_contains_every_target_and_is_bounded(self):
         jobs = ms.matrix("full")["include"]
         self.assertEqual(set(ms.TARGETS), {job["target"] for job in jobs})
         self.assertLessEqual(len(jobs), 32)
         self.assertEqual(len(jobs), len({job["id"] for job in jobs}))
+
+    def test_paint_batches_fit_the_existing_global_job_budget(self):
+        jobs = ms.matrix("full")["include"]
+        png = [job for job in jobs if job["target"] == "paint_png"]
+        self.assertEqual(len(png), 18)
+        self.assertEqual([job["shard"] for job in png], list(range(18)))
+        self.assertTrue(all(job["shards"] == 18 for job in png))
+        self.assertLessEqual(len(jobs), 32)
+
+    def test_matrix_still_rejects_excess_total_cost(self):
+        plan = json.loads(ms.PLAN.read_text())
+        plan["full_shards"] = {target: 24 for target in ms.TARGETS}
+        with patch.object(ms.json, "loads", return_value=plan):
+            with self.assertRaisesRegex(ValueError, "32-job ceiling"):
+                ms.matrix("full")
+
+    def test_mutation_step_keeps_incremental_and_time_caps(self):
+        workflow = (ms.ROOT / ".github/workflows/mutation-sweep.yml").read_text()
+        step = workflow.split("      - name: Baseline then deterministic mutation shard", 1)[1].split("      - name:", 1)[0]
+        self.assertIn("CARGO_INCREMENTAL: 1", step)
+        self.assertIn("timeout-minutes: 32", step)
 
     def test_targeted_full_recheck_covers_only_the_requested_file(self):
         jobs = ms.matrix("full", "event_handlers")["include"]
@@ -74,7 +205,9 @@ class MutationEvidenceTests(unittest.TestCase):
     def test_painter_primary_reuses_existing_integration_oracles(self):
         png = ms.primary_cargo_targets("paint_png")
         svg = ms.primary_cargo_targets("paint_svg")
-        self.assertEqual(png, ["--lib", "--test", "multicol_rule_chrome", "--test", "paint_memory", "--test", "png_rule_progress"])
+        self.assertEqual(png, ["--lib", "--test", "multicol_rule_chrome", "--test", "png_rule_progress"])
+        self.assertEqual(ms.PRIMARY_FILTERS["paint_png"], ["paint_png::", "column_rule"])
+        self.assertEqual(ms.PRIMARY_FILTERS["paint_svg"], ["paint_svg::", "column_rule"])
         self.assertEqual(svg, ["--lib", "--test", "multicol_rule_chrome", "--test", "svg_rule_progress"])
         self.assertEqual(ms.primary_cargo_targets("worker_scope"), ["--lib"])
 
@@ -111,9 +244,10 @@ class MutationEvidenceTests(unittest.TestCase):
             args = SimpleNamespace(output=temp, target="worker_scope", mode="full", shard=0, shards=1)
             with patch.object(ms, "capture", capture), patch.object(ms, "command", command), \
                     patch.object(ms, "source_clean", return_value=True), \
-                    patch.object(ms, "source_receipt", side_effect=[{"commit":"one", "tree":"one"},
-                        {"commit":"changed" if primary_source_changed else "one", "tree":"one"},
-                        {"commit":"one", "tree":"one"}]), \
+                    patch.object(ms, "sdk_receipt", return_value=SDK), \
+                    patch.object(ms, "source_receipt", side_effect=[{"commit":"one", "tree":"one", "v8_source_identity": IDENTITY},
+                        {"commit":"changed" if primary_source_changed else "one", "tree":"one", "v8_source_identity": IDENTITY},
+                        {"commit":"one", "tree":"one", "v8_source_identity": IDENTITY}]), \
                     patch.dict(ms.os.environ, {}, clear=True):
                 result = ms.run_job(args)
             report = json.loads((Path(temp) / "summary.json").read_text())
@@ -158,6 +292,7 @@ class MutationEvidenceTests(unittest.TestCase):
         primary = next(argv for argv, name in calls if name == "lib.log")
         fallback = next(argv for argv, name in calls if name == "all-targets.log")
         self.assertIn("worker_scope::", primary)
+        self.assertEqual(primary[-3:], ["--", "--", "worker_scope::"])
         self.assertNotIn("worker_scope::", fallback)
         self.assertIn("--all-targets", fallback)
 
@@ -224,13 +359,14 @@ class MutationEvidenceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             ms.write_json(root / "summary.json", {"ok":True, "mode":"full", "commit":"one", "tree":"one",
-                "target":"event_handlers", "all_names":["one"], "selected_names":["one"]})
-            ms.aggregate(root, "event_handlers")
+                "target":"event_handlers", "all_names":["one"], "selected_names":["one"],
+                "sdk": SDK, "v8_source_identity": IDENTITY})
+            self.aggregate_fixture(root, "event_handlers")
             result = json.loads((root / "aggregate.json").read_text())
             self.assertTrue(result["ok"])
             self.assertFalse(result["complete_scope"])
             with self.assertRaisesRegex(ValueError, "scope"):
-                ms.aggregate(root)
+                self.aggregate_fixture(root)
 
     def test_partial_full_artifacts_cannot_pass(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -241,10 +377,58 @@ class MutationEvidenceTests(unittest.TestCase):
                 ms.write_json(directory / "summary.json", {
                     "ok": True, "mode": "full", "commit": "one", "tree": "one",
                     "target": target, "all_names": [target + "1", target + "2"],
-                    "selected_names": [target + "1"],
+                    "selected_names": [target + "1"], "sdk": SDK, "v8_source_identity": IDENTITY,
                 })
             with self.assertRaisesRegex(ValueError, "incomplete full"):
-                ms.aggregate(root)
+                self.aggregate_fixture(root)
+
+    def test_aggregate_rejects_missing_or_mixed_sdk_and_source_identity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            one = root / "one"
+            two = root / "two"
+            one.mkdir()
+            two.mkdir()
+            base = {"ok": True, "mode": "full", "commit": "one", "tree": "one",
+                    "target": "event_handlers", "all_names": ["a", "b"],
+                    "v8_source_identity": IDENTITY, "sdk": SDK}
+            ms.write_json(one / "summary.json", dict(base, selected_names=["a"]))
+            variants = [dict(base, selected_names=["b"], sdk=None),
+                        dict(base, selected_names=["b"], sdk=dict(SDK, target="other")),
+                        dict(base, selected_names=["b"], v8_source_identity={})]
+            for changed in variants:
+                with self.subTest(changed=changed):
+                    ms.write_json(two / "summary.json", changed)
+                    with self.assertRaises(ValueError):
+                        self.aggregate_fixture(root, "event_handlers")
+
+    def test_aggregate_rejects_uniform_stale_or_fabricated_receipts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            base = {"ok": True, "mode": "full", "commit": "one", "tree": "one",
+                    "target": "event_handlers", "all_names": ["a"], "selected_names": ["a"],
+                    "v8_source_identity": IDENTITY, "sdk": SDK}
+            variants = [dict(base, v8_source_identity=dict(IDENTITY, generator_sha256="5" * 64)),
+                        dict(base, sdk=dict(SDK, binding={"sha256": "c" * 64}))]
+            for report in variants:
+                with self.subTest(report=report):
+                    ms.write_json(root / "summary.json", report)
+                    with self.assertRaises(ValueError):
+                        self.aggregate_fixture(root, "event_handlers")
+
+    def test_aggregate_rejects_dirty_or_wrong_checkout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            ms.write_json(root / "summary.json", {"ok": True, "mode": "full", "commit": "one", "tree": "one",
+                "target": "event_handlers", "all_names": ["a"], "selected_names": ["a"],
+                "v8_source_identity": IDENTITY, "sdk": SDK})
+            with patch.object(ms, "source_clean", return_value=False), \
+                    self.assertRaisesRegex(ValueError, "checkout must be clean"):
+                ms.aggregate(root, "event_handlers")
+            with patch.object(ms, "source_clean", return_value=True), \
+                    patch.object(ms, "capture", return_value="different"), \
+                    self.assertRaisesRegex(ValueError, "differs from aggregator checkout"):
+                ms.aggregate(root, "event_handlers")
 
     def test_rust_regex_literal_does_not_escape_spaces(self):
         self.assertEqual(ms.rust_regex_literal("a.rs: replace foo -> bool with true"),

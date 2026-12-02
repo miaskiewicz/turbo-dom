@@ -54,7 +54,7 @@ impl From<CompilePolicy> for CompileLimits {
         }
     }
 }
-#[derive(Clone, Copy, Deserialize)]
+#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub(super) struct ComputationPolicy {
     #[serde(rename = "maxNesting")]
@@ -325,6 +325,32 @@ impl PreparedHandle {
         Ok(token)
     }
     #[cfg(any(feature = "napi-bind", test))]
+    fn store_assembly_matching(
+        &mut self,
+        wire: &str,
+        limits: &str,
+        graph: &str,
+    ) -> Result<Option<String>, String> {
+        self.model()?;
+        let Some(next) =
+            crate::css_resolve::retained::MatchingSlot::new_assembly(wire, limits, graph)?
+        else {
+            return Ok(None);
+        };
+        let token = next.token().to_owned();
+        self.matching = Some(next);
+        Ok(Some(token))
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_assembled(&self, wire: &str, token: &str) -> Result<String, String> {
+        let model = self.model()?;
+        self.matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
+            .resolve_assembled(model, wire)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
     fn resolve_matching(&self, wire: &str, token: &str) -> Result<String, String> {
         let model = self.model()?;
         self.matching
@@ -332,6 +358,56 @@ impl PreparedHandle {
             .filter(|slot| slot.token() == token)
             .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
             .resolve(model, wire)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_style_state(
+        &self,
+        wire: &str,
+        token: &str,
+        projection: &str,
+    ) -> Result<String, String> {
+        let model = self.model()?;
+        let slot = self
+            .matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?;
+        let state = slot.resolve_state(model, wire)?;
+        slot.project_state(&state, projection)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_assembled_style_state(
+        &self,
+        wire: &str,
+        token: &str,
+        projection: &str,
+    ) -> Result<String, String> {
+        let model = self.model()?;
+        let slot = self
+            .matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?;
+        let state = slot.resolve_assembled_state(model, wire)?;
+        slot.project_state(&state, projection)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_request_template(&self, wire: &str, token: &str) -> Result<String, String> {
+        let model = self.model()?;
+        self.matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
+            .resolve_request_template(model, wire)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_template(&self, wire: &str, token: &str, template: &str) -> Result<String, String> {
+        let model = self.model()?;
+        self.matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
+            .resolve_template(model, wire, template)
     }
     fn retained_bytes(&self) -> f64 {
         let bytes = self
@@ -446,7 +522,21 @@ fn boundary_items(
     }
     items
 }
+#[path = "css_metadata.rs"]
+mod metadata;
 fn compiled_metadata(styles: &CompiledStyles) -> Result<String, String> {
+    compiled_metadata_with_order(styles, metadata::lexical_map_order())
+}
+
+fn compiled_metadata_with_order(styles: &CompiledStyles, lexical: bool) -> Result<String, String> {
+    if lexical {
+        metadata::serialize(styles)
+    } else {
+        legacy_compiled_metadata(styles)
+    }
+}
+
+fn legacy_compiled_metadata(styles: &CompiledStyles) -> Result<String, String> {
     let data = styles.metadata();
     let selectors: Vec<_> = data.selectors.iter().enumerate().map(|(id, selector)| json!({
         "id":id,"units":selector.source.as_units(),"items":selector_items(&selector.compiled,selector.scoped),"policy":selector_policy_metadata(&selector.policy)
@@ -555,9 +645,41 @@ mod native {
         pub fn store_matching_v1(&mut self, wire: String, limits: String) -> Result<String> {
             self.handle.store_matching(&wire, &limits).map_err(error)
         }
+        #[napi(js_name = "storeAssemblyMatchingV1")]
+        pub fn store_assembly_matching_v1(
+            &mut self,
+            wire: String,
+            limits: String,
+            graph: String,
+        ) -> Result<Option<String>> {
+            self.handle
+                .store_assembly_matching(&wire, &limits, &graph)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveAssembledV1")]
+        pub fn resolve_assembled_v1(&self, wire: String, token: String) -> Result<String> {
+            self.handle.resolve_assembled(&wire, &token).map_err(error)
+        }
         #[napi(js_name = "resolveMatchingV1")]
         pub fn resolve_matching_v1(&self, wire: String, token: String) -> Result<String> {
             self.handle.resolve_matching(&wire, &token).map_err(error)
+        }
+        #[napi(js_name = "resolveRequestTemplateV1")]
+        pub fn resolve_request_template_v1(&self, wire: String, token: String) -> Result<String> {
+            self.handle
+                .resolve_request_template(&wire, &token)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveTemplateV1")]
+        pub fn resolve_template_v1(
+            &self,
+            wire: String,
+            token: String,
+            template: String,
+        ) -> Result<String> {
+            self.handle
+                .resolve_template(&wire, &token, &template)
+                .map_err(error)
         }
         #[napi(js_name = "resolveBatch")]
         pub fn resolve_batch(&self, request: String) -> Result<String> {
@@ -567,6 +689,28 @@ mod native {
         pub fn resolve_container_geometry(&self, request: String) -> Result<String> {
             self.handle
                 .resolve_container_geometry(&request)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveAssembledStyleStateV1")]
+        pub fn resolve_assembled_style_state_v1(
+            &self,
+            wire: String,
+            token: String,
+            projection: String,
+        ) -> Result<String> {
+            self.handle
+                .resolve_assembled_style_state(&wire, &token, &projection)
+                .map_err(error)
+        }
+        #[napi(js_name = "resolveStyleStateV1")]
+        pub fn resolve_style_state_v1(
+            &self,
+            wire: String,
+            token: String,
+            projection: String,
+        ) -> Result<String> {
+            self.handle
+                .resolve_style_state(&wire, &token, &projection)
                 .map_err(error)
         }
         #[napi(js_name = "retainedBytes")]
@@ -695,6 +839,9 @@ fn subject_seed(seed: Option<turbo_dom_core::rtdom::query::SubjectSeed<'_>>) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    mod assembly_tests {
+        include!("css_native_assembly_tests.rs");
+    }
     fn computation() -> Value {
         json!({"maxNesting":32,"maxOutputUnits":8192,"maxTotalUnits":16384})
     }
@@ -1026,6 +1173,266 @@ mod tests {
             .contains("InvalidPath"));
     }
     #[test]
+    fn identical_retained_requests_need_one_native_cascade() {
+        let compiled = compiled(".x{color:red}");
+        let mut owner = prepared(&compiled);
+        let request = request(2, true);
+        let facts = json!({"domains":request["domains"],"selectorAnswers":request["selectorAnswers"],"scopeAnswers":[]});
+        let input =
+            json!({"abiVersion":1,"targets":request["targets"],"limits":limits()}).to_string();
+        let token = owner
+            .store_matching(&facts.to_string(), &limits().to_string())
+            .unwrap();
+        let first = owner.resolve_matching(&input, &token).unwrap();
+        assert_eq!(owner.resolve_matching(&input, &token).unwrap(), first);
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 1);
+        assert_eq!(owner.matching.as_ref().unwrap().parse_calls(), 1);
+    }
+    #[test]
+    fn retained_validation_receipt_requires_exact_successful_wire() {
+        let (owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        let first = owner.resolve_matching(&wire, &token).unwrap();
+        let slot = owner.matching.as_ref().unwrap();
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        assert_eq!(slot.parse_calls(), 1);
+        let spaced = format!(" {wire}");
+        assert_eq!(owner.resolve_matching(&spaced, &token).unwrap(), first);
+        assert_eq!(slot.parse_calls(), 2);
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        assert_eq!(slot.parse_calls(), 2);
+        for _ in 0..2 {
+            assert!(owner
+                .resolve_matching("invalid-json", &token)
+                .unwrap_err()
+                .contains("Transport"));
+        }
+        assert_eq!(slot.parse_calls(), 4);
+        let mut bad = input;
+        bad["abiVersion"] = json!(2);
+        for _ in 0..2 {
+            assert!(owner
+                .resolve_matching(&retained_input(&bad), &token)
+                .unwrap_err()
+                .contains("AbiVersion"));
+        }
+        assert_eq!(slot.parse_calls(), 6);
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        assert_eq!(slot.parse_calls(), 6);
+    }
+    #[test]
+    fn retained_validation_receipt_keeps_owner_checks_before_parsing() {
+        let (mut owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        let first = owner.resolve_matching(&wire, &token).unwrap();
+        let (other, foreign, _) = retained_fixture();
+        assert!(owner
+            .resolve_matching("invalid-json", &foreign)
+            .unwrap_err()
+            .contains("StaleMatching"));
+        assert!(other
+            .resolve_matching(&wire, &token)
+            .unwrap_err()
+            .contains("StaleMatching"));
+        assert_eq!(owner.matching.as_ref().unwrap().parse_calls(), 1);
+        assert_eq!(other.matching.as_ref().unwrap().parse_calls(), 0);
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        owner.dispose();
+        assert!(owner
+            .resolve_matching("invalid-json", &token)
+            .unwrap_err()
+            .contains("Disposed"));
+    }
+    #[test]
+    fn concurrent_warm_validation_receipts_do_not_parse_again() {
+        let (owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        let expected = owner.resolve_matching(&wire, &token).unwrap();
+        std::thread::scope(|scope| {
+            let mut readers = Vec::new();
+            for _ in 0..8 {
+                readers.push(scope.spawn(|| owner.resolve_matching(&wire, &token).unwrap()));
+            }
+            for reader in readers {
+                assert_eq!(reader.join().unwrap(), expected);
+            }
+        });
+        assert_eq!(owner.matching.as_ref().unwrap().parse_calls(), 1);
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 1);
+    }
+    pub(super) fn retained_fixture() -> (PreparedHandle, String, Value) {
+        let compiled = compiled(".x{color:red}");
+        let mut owner = prepared(&compiled);
+        let mut input = request(2, true);
+        input["contextRoots"] =
+            json!([{"treeScope":0,"root":1,"host":null,"parentTreeScope":null}]);
+        input["limits"]["routingContexts"] = json!(1);
+        let facts = json!({"domains":input["domains"],"selectorAnswers":input["selectorAnswers"],"scopeAnswers":[],"contextRoots":input["contextRoots"]});
+        let token = owner
+            .store_matching(&facts.to_string(), &input["limits"].to_string())
+            .unwrap();
+        (owner, token, input)
+    }
+    pub(super) fn retained_input(input: &Value) -> String {
+        json!({"abiVersion":input["abiVersion"],"targets":input["targets"],"limits":input["limits"]}).to_string()
+    }
+    #[test]
+    fn retained_result_budget_errors_are_fresh_and_not_memoized() {
+        let (owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        owner.resolve_matching(&wire, &token).unwrap();
+        for name in [
+            "targets",
+            "answerRows",
+            "answerIds",
+            "pathNodes",
+            "routingContexts",
+            "inputUnits",
+            "retainedResultUnits",
+            "matchingDecisions",
+            "valueRetainedUnits",
+        ] {
+            let mut bad = input.clone();
+            bad["limits"][name] = json!(0);
+            let expected = owner.resolve_batch(&bad.to_string()).unwrap_err();
+            assert_eq!(
+                owner
+                    .resolve_matching(&retained_input(&bad), &token)
+                    .unwrap_err(),
+                expected,
+                "{name}"
+            );
+        }
+        for name in ["maxOutputUnits", "maxTotalUnits"] {
+            let mut bad = input.clone();
+            bad["limits"]["computation"][name] = json!(0);
+            let expected = owner.resolve_batch(&bad.to_string()).unwrap_err();
+            assert_eq!(
+                owner
+                    .resolve_matching(&retained_input(&bad), &token)
+                    .unwrap_err(),
+                expected,
+                "{name}"
+            );
+        }
+        let mut bad = input.clone();
+        bad["limits"]["answerRows"] = json!(0);
+        let before = owner.matching.as_ref().unwrap().cascade_calls();
+        for _ in 0..2 {
+            assert!(owner
+                .resolve_matching(&retained_input(&bad), &token)
+                .is_err());
+        }
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), before + 2);
+        let before = owner.matching.as_ref().unwrap().cascade_calls();
+        assert!(owner.resolve_matching("invalid-json", &token).is_err());
+        bad["abiVersion"] = json!(2);
+        assert!(owner
+            .resolve_matching(&retained_input(&bad), &token)
+            .unwrap_err()
+            .contains("AbiVersion"));
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), before);
+        assert_eq!(
+            owner.resolve_matching(&wire, &token).unwrap(),
+            owner.resolve_batch(&input.to_string()).unwrap()
+        );
+    }
+    #[test]
+    fn retained_result_exact_inputs_and_owner_lifetime_are_preserved() {
+        let (mut owner, token, mut input) = retained_fixture();
+        let base_bytes = owner.retained_bytes();
+        let first = owner
+            .resolve_matching(&retained_input(&input), &token)
+            .unwrap();
+        assert_eq!(
+            owner.retained_bytes() as usize,
+            base_bytes as usize + retained_input(&input).len() + first.len()
+        );
+        input["targets"][0]["inline"] = json!("color:blue".encode_utf16().collect::<Vec<_>>());
+        let second = owner
+            .resolve_matching(&retained_input(&input), &token)
+            .unwrap();
+        assert_ne!(first, second);
+        assert_eq!(second, owner.resolve_batch(&input.to_string()).unwrap());
+        assert_eq!(
+            owner
+                .resolve_matching(&retained_input(&input), &token)
+                .unwrap(),
+            second
+        );
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 2);
+        let (other, other_token, _) = retained_fixture();
+        assert!(other
+            .resolve_matching(&retained_input(&input), &token)
+            .unwrap_err()
+            .contains("StaleMatching"));
+        assert!(owner
+            .resolve_matching(&retained_input(&input), &other_token)
+            .unwrap_err()
+            .contains("StaleMatching"));
+        let empty = json!({"domains":[],"selectorAnswers":[],"scopeAnswers":[]});
+        owner
+            .store_matching(&empty.to_string(), &limits().to_string())
+            .unwrap();
+        assert!(owner.retained_bytes() < base_bytes + first.len() as f64);
+        assert!(owner
+            .resolve_matching(&retained_input(&input), &token)
+            .unwrap_err()
+            .contains("StaleMatching"));
+        owner.dispose();
+        assert_eq!(owner.retained_bytes(), 0.0);
+        assert!(owner
+            .resolve_matching(&retained_input(&input), &token)
+            .unwrap_err()
+            .contains("Disposed"));
+    }
+    #[test]
+    fn oversized_result_request_is_never_retained() {
+        let (owner, token, input) = retained_fixture();
+        let before = owner.retained_bytes();
+        let wire = " ".repeat(64 * 1024) + &retained_input(&input);
+        let first = owner.resolve_matching(&wire, &token).unwrap();
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 2);
+        assert_eq!(owner.retained_bytes(), before);
+    }
+    #[test]
+    fn oversized_result_response_is_never_retained() {
+        let (owner, token, mut input) = retained_fixture();
+        let before = owner.retained_bytes();
+        input["targets"][0]["inline"] = json!(("--blob:".to_owned() + &"x".repeat(20000))
+            .encode_utf16()
+            .collect::<Vec<_>>());
+        for name in ["inputUnits", "retainedResultUnits", "valueRetainedUnits"] {
+            input["limits"][name] = json!(60000);
+        }
+        input["limits"]["computation"]["maxOutputUnits"] = json!(60000);
+        input["limits"]["computation"]["maxTotalUnits"] = json!(120_000);
+        let wire = retained_input(&input);
+        let first = owner.resolve_matching(&wire, &token).unwrap();
+        assert!(first.len() > 64 * 1024);
+        assert_eq!(owner.resolve_matching(&wire, &token).unwrap(), first);
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 2);
+        assert_eq!(owner.retained_bytes(), before);
+    }
+    #[test]
+    fn retained_result_can_be_read_on_serial_scoped_threads() {
+        let (owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        std::thread::scope(|scope| {
+            let first = scope
+                .spawn(|| owner.resolve_matching(&wire, &token).unwrap())
+                .join()
+                .unwrap();
+            let second = scope
+                .spawn(|| owner.resolve_matching(&wire, &token).unwrap())
+                .join()
+                .unwrap();
+            assert_eq!(first, second);
+        });
+        assert_eq!(owner.matching.as_ref().unwrap().cascade_calls(), 1);
+    }
+    #[test]
     fn retained_matching_requires_exact_owner_and_checks_each_read_budget() {
         let compiled = compiled(".x{color:red}");
         let mut owner = prepared(&compiled);
@@ -1200,3 +1607,15 @@ mod tests {
         assert_eq!(result["world"], json!([55296, 0, 57344]));
     }
 }
+
+#[cfg(test)]
+#[path = "css_retained_multi_tests.rs"]
+mod retained_multi_tests;
+
+#[cfg(test)]
+#[path = "css_native_state_tests.rs"]
+mod native_state_tests;
+
+#[cfg(test)]
+#[path = "css_request_template_tests.rs"]
+mod request_template_tests;

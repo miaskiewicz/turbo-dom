@@ -1,0 +1,74 @@
+{
+  "generator": "get-attribute-stable-control.mjs",
+  "collectorSha256": "7b6af9599dab29551e5c34037105fabbd847a4c5a9ef69525c9585cef54c2db4",
+  "channel": "Stable",
+  "platform": "mac-arm64",
+  "version": "158.0.8127.88",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence/.evidence/chrome158/oracle/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "runtime": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "playwright_core": "1.65.1",
+  "launch": {
+    "headless": true,
+    "flags": []
+  },
+  "probeSha256": "4741387fbf7dc3b74261d1a392c1dc0530287b839dbd169fc53bee6fe899113b",
+  "result": {
+    "parsed": "parsed",
+    "conversion": {
+      "result": "during",
+      "calls": 1,
+      "throwing": {
+        "name": "Error",
+        "message": "conversion sentinel"
+      },
+      "afterThrow": "during"
+    },
+    "utf16": {
+      "loneName": {
+        "value": [
+          55296,
+          97
+        ]
+      },
+      "initial": [
+        55296
+      ],
+      "afterAttrWrite": "changed",
+      "attrRead": [
+        55296,
+        122
+      ],
+      "removedOwner": true,
+      "afterRemove": null,
+      "afterReattach": [
+        55296,
+        122
+      ]
+    },
+    "namespace": {
+      "before": [
+        "first",
+        "first",
+        "second"
+      ],
+      "after": [
+        "second",
+        null,
+        "second"
+      ],
+      "reinsert": "second"
+    },
+    "svg": [
+      "x",
+      null
+    ],
+    "missing": null
+  }
+}

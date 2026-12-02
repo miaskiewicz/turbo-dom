@@ -351,3 +351,30 @@ fn a_reconcile_finds_roots_in_linear_steps() {
         );
     });
 }
+
+#[test]
+fn oversized_variadic_calls_bound_pin_storage_and_keep_attached_data() {
+    with_page(|scope| {
+        eval(scope, "(()=>{const host=document.createElement('div');host.id='pinBudgetHost';document.body.appendChild(host);const nodes=Array.from({length:5000},(_,i)=>{const node=document.createElement('b');node.marker=i;return node;});host.append(...nodes);return 'built';})()");
+        assert_eq!(
+            with_tree(|tree| {
+                let host = tree.query_selector("#pinBudgetHost").unwrap();
+                tree.children(host).len()
+            }),
+            Some(5000)
+        );
+        assert!(
+            dom_ownership::deferred_pin_capacity() <= 4096,
+            "one large argument list must not retain an oversized pin buffer"
+        );
+        host_turn(scope);
+        scope.low_memory_notification();
+        assert_eq!(
+            eval(
+                scope,
+                "String(document.getElementById('pinBudgetHost').lastChild.marker)"
+            ),
+            "4999"
+        );
+    });
+}

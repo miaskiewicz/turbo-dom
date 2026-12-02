@@ -346,6 +346,7 @@ fn skip_as_closed_details_child(tree: &Tree, node: Handle, parent: Option<Handle
 }
 
 fn set_active(node: Handle, types: Option<Vec<String>>) {
+    selector_projection_attempt::volatile_state_changed();
     DOM.with(|dom| {
         let mut dom = dom.borrow_mut();
         let Some(dom) = dom.as_mut() else {
@@ -644,12 +645,16 @@ mod host_projection_tests {
             let inactive = prepare_selector(scope, document, source).unwrap();
             assert!(inactive.is_volatile());
             assert!(!with_tree(|tree| tree.matches(target, inactive.match_selector())).unwrap());
+            let receipt = ProjectionReceipt::capture().unwrap();
             set_active(target, Some(vec!["example".into()]));
+            assert!(!receipt.is_current());
             let active = prepare_selector(scope, document, source).unwrap();
             assert!(active.is_volatile());
             assert_eq!(stamp, active.stamp());
             assert!(with_tree(|tree| tree.matches(target, active.match_selector())).unwrap());
+            let receipt = ProjectionReceipt::capture().unwrap();
             set_active(target, None);
+            assert!(!receipt.is_current());
             assert_eq!(stamp, selector_state_stamp(scope, document).unwrap());
         }
         reset();

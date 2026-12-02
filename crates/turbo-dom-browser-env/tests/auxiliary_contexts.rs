@@ -1364,3 +1364,101 @@ fn collected_navigation_histories_do_not_root_contexts_or_revive_old_documents()
         "document.body.textContent==='frame'&&!closed&&opener===null",
     );
 }
+
+#[test]
+fn auxiliary_open_and_hyperlinks_keep_the_frozen_native_document_base() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let host_context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, host_context);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/root/list",
+        Some(AuxiliaryHost { open: admit, close })
+    ));
+    let scope = &mut v8::ContextScope::new(scope, root);
+    eval(scope, "document.head.innerHTML='<base href=\"assets/\">';document.body.innerHTML='<a href=\"edit\">link</a>';open('report','before')");
+    assert_eq!(
+        host.requests.borrow().last().unwrap().url,
+        "https://frames.test/root/assets/report"
+    );
+    assert!(commit_auxiliary_navigation(
+        scope,
+        root,
+        root,
+        "https://frames.test/new/list"
+    ));
+    eval(scope, "open('report','after')");
+    assert_eq!(
+        host.requests.borrow().last().unwrap().url,
+        "https://frames.test/root/assets/report"
+    );
+    let anchor = eval(scope, "document.querySelector('a')");
+    let anchor = v8::Local::<v8::Object>::try_from(anchor).unwrap();
+    assert!(open_auxiliary_hyperlink(scope, anchor).is_some());
+    assert_eq!(
+        host.requests.borrow().last().unwrap().url,
+        "https://frames.test/root/assets/edit"
+    );
+    host.windows.borrow_mut().clear();
+}
+
+#[test]
+fn rejected_auxiliary_surface_does_not_seed_the_native_document_base() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    v8::scope!(let scope, &mut isolate);
+    let host_context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, host_context);
+    let root = coverage_context(scope);
+    let scope = &mut v8::ContextScope::new(scope, root);
+    eval(
+        scope,
+        "Object.defineProperty(window,'name',{value:'locked',configurable:false})",
+    );
+    assert!(!install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/rejected/",
+        None
+    ));
+    assert_eq!(
+        eval(scope, "document.baseURI").to_rust_string_lossy(scope),
+        "about:blank"
+    );
+}
+
+#[test]
+fn auxiliary_about_blank_keeps_actual_document_url_distinct_from_inherited_base() {
+    init();
+    let mut isolate = v8::Isolate::new(Default::default());
+    let host = Rc::new(HostState::default());
+    isolate.set_slot(Rc::clone(&host));
+    v8::scope!(let scope, &mut isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let root = coverage_context(scope);
+    assert!(install_auxiliary_context(
+        scope,
+        root,
+        "https://frames.test/root/list",
+        Some(AuxiliaryHost { open: admit, close })
+    ));
+    {
+        let scope = &mut v8::ContextScope::new(scope, root);
+        eval(scope, "open('', 'blank')");
+    }
+    let popup = v8::Local::new(scope, host.windows.borrow().last().unwrap());
+    let scope = &mut v8::ContextScope::new(scope, popup);
+    let actual = eval(scope, "(()=>{const a=document.createElement('a');a.href='edit';return JSON.stringify([document.URL,document.baseURI,document.createElement('base').href,a.href,document.createElement('form').action]);})()").to_rust_string_lossy(scope);
+    assert_eq!(
+        actual,
+        r#"["about:blank","https://frames.test/root/list","https://frames.test/root/list","https://frames.test/root/edit","about:blank"]"#
+    );
+    host.windows.borrow_mut().clear();
+}

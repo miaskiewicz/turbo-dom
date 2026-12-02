@@ -1,0 +1,46 @@
+{
+  "sourceSha256": "35228d3649be62e3ea0b498645497db82ca1d1b52439f5143a802f4ab8647eea",
+  "mutants": [
+    {
+      "name": "crates/turbo-dom-raster/src/paint_svg.rs:191:19: replace += with -= in paint_scheduled",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.33
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_svg.rs:191:19: replace += with *= in paint_scheduled",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.3
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_svg.rs:199:19: replace += with -= in paint_scheduled",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.25
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_svg.rs:199:19: replace += with *= in paint_scheduled",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.25
+    }
+  ],
+  "baseCommit": "243e968d583c9062a04bc571aec2a414c9635da4",
+  "productionChanged": false,
+  "productionPrefixSha256": "2a851abaebddbecf9de957aebbd140a3c45eddef9481b7b792d515d7b95e8859",
+  "originalTestPassed": 1,
+  "restoredSvgUnitTestsPassed": 47,
+  "svgParserValidated": true,
+  "strictClippy": "raster all targets passed",
+  "rustComplexityLimit": 9,
+  "fullSweepRerunPending": true,
+  "scope": "Four promoted-ancestor closing-scope mutations missed by narrow SVG tests; not a claim that the full earlier suite missed them",
+  "restoredLogSha256": "b98ec9da82a108ad2c28afe52729a60b4710b3fd69a9184cba83a4e796d2e3db",
+  "clippyLogSha256": "b12bebf229be9765b8dc6a6533981352d60cbfa9c6311abc620183426abd33f0",
+  "complexityCheck": {
+    "max": 9,
+    "exit": 0,
+    "toolSha256": "26f2d21f9287ff9b18ee10b5072687012ab62d7804f2964a7fd52ee5cd014b1b"
+  }
+}

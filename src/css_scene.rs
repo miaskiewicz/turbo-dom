@@ -1380,7 +1380,10 @@ mod tests {
         let data = request(vec![node], vec![1]);
         let graph = scene_graph(&data).unwrap();
         let forest = styled_forest(&data, &graph).unwrap();
-        assert!(forest.nodes[0].as_element().unwrap().attrs.is_empty());
+        assert_eq!(
+            forest.nodes[0].as_element().unwrap().attrs,
+            [] as [turbo_dom_layout::Attr; 0]
+        );
         assert_eq!(
             used(&measure_scene(&data).unwrap(), 1).content_box.width,
             100.0

@@ -1,0 +1,358 @@
+{
+  "jsdomVersion": "29.1.1",
+  "probeSha256": "3afb8378d7511ac55884ee6088365663eb479b198f0955f80c12604aedd44b01",
+  "result": {
+    "created": {
+      "methods": [
+        [
+          "open",
+          "function",
+          "open",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "write",
+          "function",
+          "write",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "writeln",
+          "function",
+          "writeln",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "close",
+          "function",
+          "close",
+          0,
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "before": [
+        "loading",
+        "CSS1Compat",
+        "<html><head><title>old</title></head><body></body></html>",
+        true
+      ],
+      "open": {
+        "value": true
+      },
+      "afterOpen": [
+        "loading",
+        "BackCompat",
+        null,
+        true
+      ],
+      "old": [
+        true,
+        false,
+        true
+      ],
+      "listeners": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "firstReturn": {
+        "value": true
+      },
+      "first": [
+        "loading",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one</main></body></html>",
+        true
+      ],
+      "second": [
+        [
+          "loading",
+          "CSS1Compat",
+          "<html><head><title>A</title></head><body><main id=\"a\"><span id=\"b\">two</span></main></body></html>",
+          true
+        ],
+        true,
+        true,
+        false
+      ],
+      "split": [
+        null,
+        true
+      ],
+      "close": {
+        "value": true
+      },
+      "final": [
+        "loading",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\"><span id=\"b\">lit\"&gt;ok<p>tail\n</p></span></main></body></html>",
+        true
+      ],
+      "lifecycle": [],
+      "writeAfterClose": {
+        "value": [
+          [
+            "loading",
+            "CSS1Compat",
+            "<html><head><title>A</title></head><body><main id=\"a\"><span id=\"b\">lit\"&gt;ok<p><p id=\"new\">new</p></p></span></main></body></html>",
+            true
+          ],
+          false
+        ]
+      }
+    },
+    "iframe": {
+      "methods": [
+        [
+          "open",
+          "function",
+          "open",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "write",
+          "function",
+          "write",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "writeln",
+          "function",
+          "writeln",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ],
+        [
+          "close",
+          "function",
+          "close",
+          0,
+          false,
+          true,
+          true,
+          true,
+          true
+        ]
+      ],
+      "before": [
+        "complete",
+        "BackCompat",
+        "<html><head></head><body></body></html>",
+        false
+      ],
+      "open": {
+        "value": true
+      },
+      "afterOpen": [
+        "complete",
+        "BackCompat",
+        null,
+        false
+      ],
+      "old": [
+        true,
+        false,
+        true
+      ],
+      "listeners": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "firstReturn": {
+        "value": true
+      },
+      "first": [
+        "complete",
+        "CSS1Compat",
+        "<html><head><title>A</title></head><body><main id=\"a\">one</main></body></html>",
+        false
+      ],
+      "second": [
+        [
+          "complete",
+          "BackCompat",
+          "<html><head></head><body><span id=\"b\">two</span></body></html>",
+          false
+        ],
+        false,
+        false,
+        true
+      ],
+      "split": [
+        null,
+        false
+      ],
+      "close": {
+        "value": true
+      },
+      "final": [
+        "complete",
+        "BackCompat",
+        "<html><head></head><body>tail\n</body></html>",
+        false
+      ],
+      "lifecycle": [],
+      "writeAfterClose": {
+        "value": [
+          [
+            "complete",
+            "BackCompat",
+            "<html><head></head><body><p id=\"new\">new</p></body></html>",
+            false
+          ],
+          true
+        ]
+      }
+    },
+    "convert": {
+      "value": [
+        1,
+        "Anullundefined"
+      ]
+    },
+    "symbol": {
+      "error": "TypeError",
+      "message": "Failed to execute 'write' on 'Document': parameter 1 is a symbol, which cannot be converted to a string."
+    },
+    "receiver": {
+      "error": "TypeError",
+      "message": "'open' called on an object that is not a valid instance of Document."
+    },
+    "xml": {
+      "value": {
+        "location": null
+      }
+    },
+    "scripts": {
+      "created": {
+        "value": [
+          null,
+          "loading"
+        ]
+      },
+      "iframe": {
+        "value": [
+          "yes",
+          "complete"
+        ]
+      }
+    },
+    "nested": {
+      "value": [
+        "<p id=\"before\">B</p><script>document.write(\"<b id=nested>N</b>\"); globalThis.streamSeen = document.getElementById(\"after\") !== null;</script><b id=\"nested\">N</b><p id=\"after\">A</p>",
+        false
+      ]
+    },
+    "units": [
+      10,
+      88
+    ],
+    "shadow": [
+      2,
+      [
+        false,
+        false
+      ],
+      [
+        true,
+        true
+      ],
+      "number"
+    ],
+    "ranges": [
+      true,
+      1,
+      false,
+      0,
+      0,
+      "",
+      "<table id=\"t\">foster<tbody><tr><td>x</td></tr></tbody><p id=\"range\">def<p></p></p></table>"
+    ],
+    "reparent": [
+      "P",
+      "moved",
+      0,
+      "P",
+      0,
+      "",
+      true,
+      "<b id=\"format\"><p id=\"moved\">two</p></b>",
+      "B",
+      1
+    ],
+    "rangeOldContainer": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "rangeLifecycleError": {
+      "error": "NotFoundError",
+      "message": "The child can not be found in the parent."
+    },
+    "appendBoundaries": [
+      0,
+      1
+    ],
+    "selectedRangeSetter": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "instructions": [
+      8,
+      "#comment",
+      "?tar"
+    ],
+    "frameAnimationsError": {
+      "error": "TypeError",
+      "message": "Cannot read properties of undefined (reading 'call')"
+    },
+    "openArguments": [
+      [
+        "first",
+        "second"
+      ],
+      "Error",
+      "keep",
+      "TypeError"
+    ]
+  }
+}

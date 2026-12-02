@@ -1,0 +1,653 @@
+{
+  "schema": 1,
+  "capturedAtUtc": "2026-12-01T13:25:29.637Z",
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "product": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "headless": true,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "playwrightVersion": "1.61.0",
+  "metadataUrl": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "metadata": {
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channels": {
+      "Stable": {
+        "channel": "Stable",
+        "version": "158.0.8127.88",
+        "revision": "1727472"
+      },
+      "Beta": {
+        "channel": "Beta",
+        "version": "159.0.8154.33",
+        "revision": "1739869"
+      },
+      "Dev": {
+        "channel": "Dev",
+        "version": "160.0.8171.0",
+        "revision": "1748523"
+      },
+      "Canary": {
+        "channel": "Canary",
+        "version": "160.0.8195.0",
+        "revision": "1758256"
+      }
+    }
+  },
+  "metadataSha256": "6f00fec86d23589a480611ba7c4f28652d1536e3a07922047692d04918116641",
+  "pinSha256": "9c8acedb2d7d7d8a358de72c0e03133769e423d17ca83b17d995e02176f7b00a",
+  "sources": {
+    "probe.js": "0e3b54757360bc6ca1ae825e3d5538ba5cd943cf96caf45d826a4b2af41ba77a",
+    "cases.json": "c4d975c9ffe056f737f51fc6b450e3952f59c59bf79d7331ddb01baa823da7d6",
+    "collect.mjs": "6965003f096eb01b07ff5024eb65c77d63d96a9844113328b7a1966882645880"
+  },
+  "result": {
+    "cases": {
+      "wrapping": {
+        "name": "wrapping",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "explicit": {
+        "name": "explicit",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "nested": {
+        "name": "nested",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "label": {
+        "name": "label",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "target",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "control": {
+        "name": "control",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "click",
+            true
+          ],
+          [
+            "target",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "cancel-target": {
+        "name": "cancel-target",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": false,
+        "active": ""
+      },
+      "cancel-label": {
+        "name": "cancel-label",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": false,
+        "active": ""
+      },
+      "cancel-control": {
+        "name": "cancel-control",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "nonbubbling": {
+        "name": "nonbubbling",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "label-nonbubbling": {
+        "name": "label-nonbubbling",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "target",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "generic": {
+        "name": "generic",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "generic-label": {
+        "name": "generic-label",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "disabled": {
+        "name": "disabled",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "disabled-label": {
+        "name": "disabled-label",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "fieldset": {
+        "name": "fieldset",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "link": {
+        "name": "link",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "button": {
+        "name": "button",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "select": {
+        "name": "select",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "textarea": {
+        "name": "textarea",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "media": {
+        "name": "media",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "image": {
+        "name": "image",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "details": {
+        "name": "details",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": ""
+      },
+      "plainAnchor": {
+        "name": "plainAnchor",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "remove": {
+        "name": "remove",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "retarget": {
+        "name": "retarget",
+        "checked": false,
+        "otherChecked": true,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": "d"
+      },
+      "reentry": {
+        "name": "reentry",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "label",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "stop": {
+        "name": "stop",
+        "checked": true,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "click",
+            true
+          ],
+          [
+            "input",
+            true
+          ],
+          [
+            "change",
+            true
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      },
+      "focus-disabled": {
+        "name": "focus-disabled",
+        "checked": false,
+        "otherChecked": false,
+        "log": [
+          [
+            "target",
+            false
+          ],
+          [
+            "label",
+            false
+          ]
+        ],
+        "result": true,
+        "active": "c"
+      }
+    }
+  }
+}

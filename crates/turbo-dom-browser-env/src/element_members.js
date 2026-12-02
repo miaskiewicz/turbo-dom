@@ -4,19 +4,43 @@
   'use strict';
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
   const matches = g.__elementMembersMatches, prepare = g.__prepareInlineHandler, note = g.__noteInlineHandler;
-  delete g.__elementMembersMatches; delete g.__prepareInlineHandler; delete g.__noteInlineHandler;
+  const selectorDiagnostic = g.__selectorDiagnostic;
+  delete g.__elementMembersMatches; delete g.__prepareInlineHandler; delete g.__noteInlineHandler; delete g.__selectorDiagnostic;
   const nodeType = Object.getOwnPropertyDescriptor(g.Node.prototype, 'nodeType').get;
   const listen = g.EventTarget.prototype.addEventListener, unlisten = g.EventTarget.prototype.removeEventListener;
   const apply = Reflect.apply, StringValue = String, LocalTypeError = TypeError;
   const records = new WeakMap(), read = records.get.bind(records), store = records.set.bind(records);
   const element = receiver => { if (apply(nodeType, receiver, []) !== 1) throw new LocalTypeError('Illegal invocation'); };
   const failure = (operation, detail) => new LocalTypeError(`Failed to execute '${operation}' on 'Element': ${detail}`);
+  const selectorGet = Reflect.get, selectorPrimitiveKey = Symbol.toPrimitive;
+  const selectorObject = value => value !== null && (typeof value === 'object' || typeof value === 'function');
+  const ordinarySelectorPrimitive = object => {
+    for (let index = 0; index < 2; index++) {
+      const method = selectorGet(object, index === 0 ? 'toString' : 'valueOf');
+      if (typeof method !== 'function') continue;
+      const primitive = apply(method, object, []);
+      if (!selectorObject(primitive)) return primitive;
+    }
+    throw failure('webkitMatchesSelector', 'Cannot convert object to primitive value');
+  };
+  const webkitPrimitive = object => {
+    const exotic = selectorGet(object, selectorPrimitiveKey);
+    if (exotic == null) return ordinarySelectorPrimitive(object);
+    if (typeof exotic !== 'function') throw failure('webkitMatchesSelector', selectorDiagnostic(exotic, object));
+    const primitive = apply(exotic, object, ['string']);
+    if (selectorObject(primitive)) throw failure('webkitMatchesSelector', 'Cannot convert object to primitive value');
+    return primitive;
+  };
+  const webkitString = selectors => {
+    if (selectorObject(selectors)) selectors = webkitPrimitive(selectors);
+    if (typeof selectors === 'symbol') throw failure('webkitMatchesSelector', 'Cannot convert a Symbol value to a string');
+    return StringValue(selectors);
+  };
   Object.defineProperty(g.Element.prototype, 'webkitMatchesSelector', {
     value: make(function (selectors) {
       element(this);
       if (!arguments.length) throw failure('webkitMatchesSelector', '1 argument required, but only 0 present.');
-      if (typeof selectors === 'symbol') throw failure('webkitMatchesSelector', 'Cannot convert a Symbol value to a string');
-      return apply(matches, this, [StringValue(selectors)]);
+      return apply(matches, this, [webkitString(selectors)]);
     }, 'webkitMatchesSelector', 1),
     writable: true, enumerable: true, configurable: true,
   });

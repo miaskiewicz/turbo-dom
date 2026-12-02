@@ -1,0 +1,43 @@
+{
+  "browser": "158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "5e2feb9e9df9bb1dc6f187abbf62fc2d8710b8f64797aec8331bbc0bc15602f2",
+  "collectorSha256": "08cdef34f314057a13c6406163a110d3f557b66f8c46bdc20ab6eb7f2e534e81",
+  "officialStableMetadata": {
+    "url": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+    "timestamp": "2026-12-01T12:25:25.833Z",
+    "channel": {
+      "channel": "Stable",
+      "version": "158.0.8127.88",
+      "revision": "1727472"
+    }
+  },
+  "caseSet": "trusted",
+  "rows": [
+    {
+      "field": "getRootNode",
+      "calls": 0,
+      "error": null,
+      "base": "https://example.com/new/assets/"
+    },
+    {
+      "field": "hasAttribute",
+      "calls": 0,
+      "error": null,
+      "base": "https://example.com/new/assets/"
+    },
+    {
+      "field": "getAttribute",
+      "calls": 0,
+      "error": null,
+      "base": "https://example.com/new/assets/"
+    },
+    {
+      "field": "Attr bypasses public setAttribute",
+      "calls": 0,
+      "error": null,
+      "base": "https://example.com/new/changed/"
+    }
+  ]
+}

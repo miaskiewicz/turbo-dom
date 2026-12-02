@@ -1,0 +1,21 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "2fda092ff29d1d5029097d23cd15f488502c865521091f4efece2a0394ffb4f7",
+  "result": [
+    {
+      "id": "",
+      "control": false,
+      "labels": 0
+    },
+    {
+      "id": " ",
+      "control": true,
+      "labels": 1
+    },
+    {
+      "id": "x",
+      "control": true,
+      "labels": 1
+    }
+  ]
+}

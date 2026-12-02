@@ -1,0 +1,288 @@
+warning: unused import: `tiny_skia_path::f32x2`
+  --> crates/turbo-dom-tiny-skia/crate/src/wide/mod.rs:32:9
+   |
+32 | pub use tiny_skia_path::f32x2;
+   |         ^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/edge_builder.rs:244:24
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter {
+    |                        ^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                        |
+    |                        the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+    = note: `#[warn(mismatched_lifetime_syntaxes)]` on by default
+help: use `'_` for type paths
+    |
+244 | pub fn edge_iter(path: &Path) -> PathEdgeIter<'_> {
+    |                                              ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:183:19
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+183 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:191:19
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut {
+    |                   ^^^^^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+191 |     pub fn as_mut(&mut self) -> PixmapMut<'_> {
+    |                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:488:19
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef {
+    |                   ^^^^^     ^^^^^^^^^ the same lifetime is hidden here
+    |                   |
+    |                   the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+488 |     pub fn as_ref(&self) -> PixmapRef<'_> {
+    |                                      ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:533:32
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut {
+    |                                ^^^^^^^^^     ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                                |
+    |                                the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+533 |     pub(crate) fn as_subpixmap(&mut self) -> SubPixmapMut<'_> {
+    |                                                          ++++
+
+warning: hiding a lifetime that's elided elsewhere is confusing
+   --> crates/turbo-dom-tiny-skia/crate/src/pixmap.rs:546:29
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut> {
+    |                             ^^^^^^^^^                           ^^^^^^^^^^^^ the same lifetime is hidden here
+    |                             |
+    |                             the lifetime is elided here
+    |
+    = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: use `'_` for type paths
+    |
+546 |     pub(crate) fn subpixmap(&mut self, rect: IntRect) -> Option<SubPixmapMut<'_>> {
+    |                                                                             ++++
+
+warning: hiding a lifetime that's named elsewhere is confusing
+  --> crates/turbo-dom-tiny-skia/crate/src/shaders/pattern.rs:87:10
+   |
+82 |         pixmap: PixmapRef<'a>,
+   |                           -- the lifetime is named here
+...
+87 |     ) -> Shader {
+   |          ^^^^^^ the same lifetime is hidden here
+   |
+   = help: the same lifetime is referred to in inconsistent ways, making the signature confusing
+help: consistently use `'a`
+   |
+87 |     ) -> Shader<'a> {
+   |                ++++
+
+warning: `turbo-dom-tiny-skia` (lib) generated 8 warnings (run `cargo clippy --fix --lib -p turbo-dom-tiny-skia -- -D warnings` to apply 8 suggestions)
+    Checking turbo-dom-raster v0.8.7 (/private/tmp/issue582-region-finish/crates/turbo-dom-raster)
+error: items after a test module
+   --> crates/turbo-dom-raster/src/lib.rs:747:1
+    |
+747 | mod canvas_area_tests {
+    | ^^^^^^^^^^^^^^^^^^^^^
+...
+770 | pub use raster_target::WindowAllocations as RegionPaintStats;
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+773 | pub struct PaintedRegion {
+    | ^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#items_after_test_module
+    = note: `-D clippy::items-after-test-module` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::items_after_test_module)]`
+    = help: move the items to before the test module was defined
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/turbo-dom-raster/src/paint_png.rs:132:43
+    |
+132 |     pub(crate) static IMAGE_PLAN_WITNESS: std::cell::RefCell<Vec<((u32,u32),(u32,u32,u32,u32),Transform,bool)>> = const { std::cell...
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+    = note: `-D clippy::type-complexity` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::type_complexity)]`
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/turbo-dom-raster/src/paint_png.rs:132:43
+    |
+132 |     pub(crate) static IMAGE_PLAN_WITNESS: std::cell::RefCell<Vec<((u32,u32),(u32,u32,u32,u32),Transform,bool)>> = const { std::cell...
+    |                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+error: very complex type used. Consider factoring parts into `type` definitions
+   --> crates/turbo-dom-raster/src/paint_png.rs:133:49
+    |
+133 |     pub(crate) static IMAGE_ALLOCATION_WITNESS: std::cell::RefCell<Vec<((u32,u32),(u32,u32,u32,u32),usize)>> = const { std::cell::R...
+    |                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#type_complexity
+
+error: consider adding a `;` to the last statement for consistent formatting
+    --> crates/turbo-dom-raster/src/paint_png.rs:1123:9
+     |
+1123 | /         trace
+1124 | |             .borrow_mut()
+1125 | |             .push((size.0, size.1, texture.data().len()))
+     | |_________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#semicolon_if_nothing_returned
+     = note: `-D clippy::semicolon-if-nothing-returned` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::semicolon_if_nothing_returned)]`
+help: add a `;` here
+     |
+1123 |         trace
+1124 |             .borrow_mut()
+1125 ~             .push((size.0, size.1, texture.data().len()));
+     |
+
+error: consider adding a `;` to the last statement for consistent formatting
+    --> crates/turbo-dom-raster/src/paint_png.rs:1229:13
+     |
+1229 | /             trace
+1230 | |                 .borrow_mut()
+1231 | |                 .push((rect, to_layer, xf, paint.anti_alias))
+     | |_____________________________________________________________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#semicolon_if_nothing_returned
+help: add a `;` here
+     |
+1229 |             trace
+1230 |                 .borrow_mut()
+1231 ~                 .push((rect, to_layer, xf, paint.anti_alias));
+     |
+
+error: consider adding a `;` to the last statement for consistent formatting
+    --> crates/turbo-dom-raster/src/paint_png.rs:1378:9
+     |
+1378 | /         trace.borrow_mut().push((
+1379 | |             size,
+1380 | |             window,
+1381 | |             place.pre_concat(Transform::from_translate(window.0 as f32, window.1 as f32)),
+1382 | |             only_translates(xf),
+1383 | |         ))
+     | |__________^
+     |
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#semicolon_if_nothing_returned
+help: add a `;` here
+     |
+1378 |         trace.borrow_mut().push((
+ ...
+1382 |             only_translates(xf),
+1383 ~         ));
+     |
+
+error: field assignment outside of initializer for an instance created with Default::default()
+ --> crates/turbo-dom-raster/src/prepared_window_tests.rs:6:5
+  |
+6 |     options.fonts = Some(fonts);
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+note: consider initializing the variable with `ScreenshotOptions::<'_> { fonts: Some(fonts), ..Default::default() }` and removing relevant reassignments
+ --> crates/turbo-dom-raster/src/prepared_window_tests.rs:5:5
+  |
+5 |     let mut options = ScreenshotOptions::default();
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+  = note: `-D clippy::field-reassign-with-default` implied by `-D warnings`
+  = help: to override `-D warnings` add `#[allow(clippy::field_reassign_with_default)]`
+
+error: used `assert!` to check that a value is not empty
+  --> crates/turbo-dom-raster/src/prepared_window_tests.rs:80:13
+   |
+80 |             assert!(!trace.is_empty());
+   |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#assert_is_empty
+   = note: `-D clippy::assert-is-empty` implied by `-D warnings`
+   = help: to override `-D warnings` add `#[allow(clippy::assert_is_empty)]`
+help: use `assert_ne!` to show the value on failure
+   |
+80 -             assert!(!trace.is_empty());
+80 +             assert_ne!(trace, [] as [((u32, u32), (u32, u32, u32, u32), usize); 0]);
+   |
+
+error: used `assert!` to check that a value is not empty
+   --> crates/turbo-dom-raster/src/prepared_window_tests.rs:268:9
+    |
+268 |         assert!(!trace.is_empty());
+    |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#assert_is_empty
+help: use `assert_ne!` to show the value on failure
+    |
+268 -         assert!(!trace.is_empty());
+268 +         assert_ne!(trace, [] as [((u32, u32), (u32, u32, u32, u32), usize); 0]);
+    |
+
+error: field assignment outside of initializer for an instance created with Default::default()
+   --> crates/turbo-dom-raster/src/raster_target.rs:967:13
+    |
+967 | /             paint.shader = tiny_skia::LinearGradient::new(
+968 | |                 tiny_skia::Point::from_xy(window.x() as f32 - 0.375, window.y() as f32 - 0.25),
+969 | |                 tiny_skia::Point::from_xy(
+970 | |                     window.right() as f32 + 0.25,
+...   |
+986 | |             .unwrap();
+    | |______________________^
+    |
+note: consider initializing the variable with `Paint::<'_> { shader: tiny_skia::LinearGradient::new(
+                      tiny_skia::Point::from_xy(window.x() as f32 - 0.375, window.y() as f32 - 0.25),
+                      tiny_skia::Point::from_xy(
+                          window.right() as f32 + 0.25,
+                          window.bottom() as f32 + 0.375,
+                      ),
+                      vec![
+                          tiny_skia::GradientStop::new(
+                              0.0,
+                              tiny_skia::Color::from_rgba8(247, 31, 83, 128),
+                          ),
+                          tiny_skia::GradientStop::new(
+                              1.0,
+                              tiny_skia::Color::from_rgba8(3, 117, 231, 241),
+                          ),
+                      ],
+                      tiny_skia::SpreadMode::Pad,
+                      Transform::identity(),
+                  )
+                  .unwrap(), ..Default::default() }` and removing relevant reassignments
+   --> crates/turbo-dom-raster/src/raster_target.rs:966:13
+    |
+966 |             let mut paint = Paint::default();
+    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.99.0/index.html#field_reassign_with_default
+
+error: could not compile `turbo-dom-raster` (lib test) due to 12 previous errors

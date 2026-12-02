@@ -6,8 +6,10 @@
 // Mutation promotes the affected node to fully-owned (COW). Reads are transparent
 // across the boundary — a buffer-backed read and an owned read are indistinguishable.
 
+import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents, refreshDocumentBase, initializeDocumentBase, documentBaseTreeChanged, removedDocumentBaseChildren, documentBaseAttributeChanged, installDocumentBaseIntrinsics } from './url-reflection.mjs';
 import { DOMRect } from './dom-rect.mjs';
-import { getParser } from './parser.mjs';
+import { checkElementVisibility } from './check-visibility.mjs';
+import { getParser, parseBufferForRuntime } from './parser.mjs';
 import { installCssTrackingArm, noteCssMutation, noteCssStateChange } from './css-invalidation.mjs';
 import {
   EventTarget, Event, CustomEvent,
@@ -61,7 +63,7 @@ function cachedQS(node, sel) {
   cache.set(sel, { v, r });
   return r;
 }
-import { Buffer } from './buffer.mjs';
+import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
 import { makeCanvasStub } from './stubs.mjs';
 import {
   constructCustomElement, createCustomElement, clonedElement, insertedNode, parsedFragment, removedNode,
@@ -236,6 +238,26 @@ function namespaceMismatch(ns, qualified, prefix) {
 }
 const invalidName = (name) => domError('InvalidCharacterError', `The qualified name provided ('${name}') contains the invalid name-start character or invalid character.`);
 
+const labelInteractiveTags = new Set(['button', 'details', 'embed', 'iframe', 'label', 'select', 'textarea']);
+// Interactive descendants have their own behavior; a label must not forward their clicks.
+function labelInteractive(node) {
+  if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+  const name = node.localName;
+  if (labelInteractiveTags.has(name)) return true;
+  if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
+  if (name === 'a') return node.hasAttribute('href');
+  if (name === 'audio' || name === 'video') return node.hasAttribute('controls');
+  return name === 'img' && node.hasAttribute('usemap');
+}
+function activateLabel(label, target) {
+  const control = associatedLabelControl(label);
+  if (!control || control.contains(target) || disabledState(control) === true) return;
+  for (let node = target; node && node !== label; node = node.parentNode) if (labelInteractive(node)) return;
+  control.focus();
+  // Focus handlers may disable the control before its synthetic click.
+  if (disabledState(control) !== true) control.click();
+}
+
 // Focus follows the flat tree, including slots in closed shadow roots.
 function canReceiveFocus(element) {
   if (disabledState(element) === true) return false;
@@ -260,8 +282,42 @@ function clearDisconnectedFocus(doc) {
   if (active && !active.isConnected) doc.__setActive(null, false);
 }
 
+// Original-storage certificates are lexical and read-only to CSS consumers.
+// Public internal fields remain compatible; foreign replacement is refused.
+const cssNativeArrays = new WeakSet(), cssNativeAttributes = new WeakSet(), documentBaseElements = new WeakSet();
+const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new WeakMap(), documentBaseShadowDocuments = new WeakSet();
+const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
+const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
+const cssNativeElementKind = {};
+const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
+const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
+const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
+function cssNativeArray(source) {
+  const result = [];
+  cssOriginApply(cssOriginAdd, cssNativeArrays, [result]);
+  if (source) for (let index=0;index<source.length;index++) cssOriginDefine(result,index,{value:source[index],writable:true,enumerable:true,configurable:true});
+  return result;
+}
+function cssNativeAttribute(row) { cssOriginApply(cssOriginAdd, cssNativeAttributes, [row]); return row; }
+function cssNativeAttrs(source) {
+  const result = cssNativeArray();
+  for (let index=0;index<source.length;index++) {
+    const row = source[index];
+    result.push(cssNativeAttribute({name:row.name,value:row.value,prefix:row.prefix ?? '',...(row.namespace === undefined ? {} : {namespace:row.namespace})}));
+  }
+  return result;
+}
+let cssNativeNodeBrand, cssNativeElementBrand;
+export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
+export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
+export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
 // ------------------------------------------------------------------ Node ----
 export class Node extends EventTarget {
+  #cssNative;
+  static {
+    cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
+    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;
+  }
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
   static COMMENT_NODE = COMMENT_NODE;
@@ -269,20 +325,23 @@ export class Node extends EventTarget {
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
   static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;
 
-  constructor(ownerDocument) {
+  constructor(ownerDocument, nativeKind = undefined) {
     super();
+    this.#cssNative = nativeKind;
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
     this.__kids = null;          // owned child array once inflated/promoted
   }
 
+  get baseURI() { return documentBaseURL(this.ownerDocument || this); }
+
   // Lazy inflation: walk the SoA buffer's firstChild/nextSib for this node, build
   // handles on first access, memoize for identity. Mutation then operates on __kids
   // (COW promotion). A buffer-backed read and an owned read are indistinguishable.
   __children() {
     if (this.__kids) return this.__kids;
-    const kids = [];
+    const kids = cssNativeArray();
     const doc = this.ownerDocument;
     if (this.__idx >= 0 && doc && doc.__buf) {
       const buf = doc.__buf;
@@ -353,7 +412,7 @@ export class Node extends EventTarget {
     node.parentNode = null;
     clearDisconnectedFocus(this.ownerDocument);
     if (moQuiet === 0) notifyMutation(this, 'childList', null, node, next, null, null, previous);
-    else this.__touch();
+    else this.__touch(null, node);
     if (ce) removedNode(node);
     return node;
   }
@@ -421,7 +480,7 @@ export class Node extends EventTarget {
     for (const n of nodes) assertNotAncestor(this, n);
     const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));
     if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
-    this.__detachKids(); this.__kids = []; this.__touch(); for (const n of added) this.appendChild(n);
+    const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
   }
   // bitmask: 1 DISCONNECTED, 2 PRECEDING, 4 FOLLOWING, 8 CONTAINS, 16 CONTAINED_BY
   compareDocumentPosition(other) {
@@ -453,9 +512,9 @@ export class Node extends EventTarget {
   set textContent(value) {
     if (ceScope(this.ownerDocument)) { withReactions(METHOD.setTextContent, this, [value]); return; }
     const removed = observed(this) ? this.__children().slice() : null;
-    this.__detachKids();
-    this.__kids = [];
-    this.__touch();
+    const removedBases = this.__detachKids();
+    this.__kids = cssNativeArray();
+    this.__touch(null, removedBases);
     const text = valueToTextNode(this.ownerDocument, value);
     if (text !== null) { moQuiet++; try { this.appendChild(text); } finally { moQuiet--; } }
     if (removed !== null && (text !== null || removed.length !== 0)) notifyMutation(this, 'childList', text === null ? EMPTY_NODES : [text], removed, null, null, null, null);
@@ -464,23 +523,25 @@ export class Node extends EventTarget {
   // bump the document version so getElementsBy* caches invalidate after direct
   // __kids reassignments (innerHTML/textContent/replaceChildren) that bypass
   // insertBefore/removeChild.
-  __touch() { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; if (tracked) noteCssMutation(d, this, previous); } }
+  __touch(added = null, removed = null) { const d = this.ownerDocument; if (d) { const tracked = cssTrackingEnabled(d), previous = tracked ? d.__version : undefined; d.__version = ++VERSION; documentBaseTreeChanged(this, added, removed); if (tracked) noteCssMutation(d, this, previous); } }
 
   // Clear the outgoing children's parentNode before a wholesale `__kids = []` rewrite
   // (innerHTML/textContent/replaceChildren) — removeChild does this one at a time, these
   // paths bypass it. Without it a reference held into the replaced subtree keeps reporting
   // the (now unrelated) old parent and walks back up into the live tree.
-  // Reads __kids DIRECTLY, never __children(): an un-inflated buffer-backed child has no
-  // node object yet, so nothing can be holding it — inflating a whole child list just to
-  // null out parent pointers would put an allocation on the React container-clear path.
+  // Parent-pointer cleanup reads __kids directly: un-inflated children have no live
+  // handles. Base discovery separately skips base-free buffer-backed subtrees so
+  // the ordinary React container-clear path retains lazy inflation.
   __detachKids() {
+    const removedBases = removedDocumentBaseChildren(this);
     const kids = this.__kids;
-    if (!kids) return;
+    if (!kids) return removedBases;
     if (liveRanges.length !== 0) liveReplaceAll(this);
     const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;
     for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;
     clearDisconnectedFocus(doc);
     if (ce) for (let i = 0; i < kids.length; i++) removedNode(kids[i]);
+    return removedBases;
   }
 
   // Element/Document/Fragment nodeValue is null per spec (CharacterData overrides).
@@ -605,6 +666,27 @@ class ClassList {
   [Symbol.iterator]() { return this.__list()[Symbol.iterator](); }
 }
 
+// Keep the existing Attr snapshot reads while routing writes through the same
+// conversion, mutation and lifecycle hooks as setAttribute.
+const attributeSnapshotSources = new WeakMap();
+const snapshotApply = Reflect.apply;
+let snapshotSetAttribute;
+function attributeSnapshot(owner, row, source) {
+  let current = row.value;
+  const name = source.name;
+  Object.defineProperty(row, 'value', {
+    configurable: true, enumerable: true,
+    get() { return current; },
+    set(value) {
+      const serialized = `${value}`;
+      if (owner.__attrs.includes(source)) snapshotApply(snapshotSetAttribute, owner, [name, serialized]);
+      current = serialized;
+    },
+  });
+  attributeSnapshotSources.set(row, source);
+  return row;
+}
+
 export class Element extends Node {
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
@@ -614,7 +696,9 @@ export class Element extends Node {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
-    super(ownerDocument);
+    super(ownerDocument, cssNativeElementKind);
+    if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
+    registerLabelKind(this, localName, namespace);
     this.localName = localName;
     this.__ns = namespace;            // '', 'svg', 'math'
     this.__attrs = undefined;         // lazily built (buffer or []) on first attr touch
@@ -666,7 +750,7 @@ export class Element extends Node {
   // attrs inflate lazily: a buffer-backed element leaves __attrs undefined and
   // builds the array from the SoA only when an attribute is first touched (many
   // elements are inflated for traversal but never have attrs read).
-  __buildAttrs() { const doc = this.ownerDocument, buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? buf.attrs(this.__attrIdx) : []; }
+  __buildAttrs() { const doc = this.ownerDocument, buf = doc && doc.__buf; return (this.__attrIdx >= 0 && buf) ? cssNativeAttrs(buf.attrs(this.__attrIdx)) : cssNativeArray(); }
   getAttribute(name) {
     if (!this.__ns) name = ('' + name).toLowerCase(); // HTML attr names are ASCII-lowercased (SVG/MathML keep case)
     const at = this.__attrs;
@@ -688,7 +772,7 @@ export class Element extends Node {
     const a = this.__attrs.find((x) => x.name === name);
     const old = a ? a.value : null;
     if (a) a.value = String(value);
-    else this.__attrs.push({ name, value: String(value), prefix: '' });
+    else this.__attrs.push(cssNativeAttribute({ name, value: String(value), prefix: '' }));
     resetNewlySelectable(this, name, old);
     notifyMutation(this, 'attributes', null, null, null, name, old);
   }
@@ -696,7 +780,7 @@ export class Element extends Node {
     if (!this.__ns) name = ('' + name).toLowerCase();
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
     const a = this.__attrs.find((x) => x.name === name);
-    this.__attrs = this.__attrs.filter((x) => x.name !== name);
+    this.__attrs = cssNativeArray(this.__attrs.filter((x) => x.name !== name));
     if (a) {
       resetNewlySelectable(this, name, a.value);
       notifyMutation(this, 'attributes', null, null, null, name, a.value);
@@ -712,11 +796,11 @@ export class Element extends Node {
     // every access, so a captured reference shrinks as attributes are removed —
     // React 19's releaseSingletonInstance `while (attrs.length)` loop terminates.
     return this.__attributesMap ?? (this.__attributesMap = liveNamedNodeMap(this, () =>
-      (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => ({
+      (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => attributeSnapshot(this, {
         name: a.name, localName: a.name, value: a.value, prefix: a.prefix || null,
         namespaceURI: a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null,
         ownerElement: this,
-      }))));
+      }, a))));
   }
 
   get id() { return this.getAttribute('id') || ''; }
@@ -726,16 +810,12 @@ export class Element extends Node {
   get htmlFor() { return this.getAttribute('for') || ''; }
   set htmlFor(v) { this.setAttribute('for', v); }
   get control() {
-    if (this.localName !== 'label') return null;
-    const id = this.getAttribute('for');
-    if (id) return this.ownerDocument.getElementById(id);
-    return this.querySelector('button,input,select,textarea,meter,output,progress') || null;
+    return associatedLabelControl(this);
   }
   get labels() {
-    if (!isLabelable(this)) return undefined;
+    if (!isLabelable(this)) return labelKind(this) === 'input' ? null : undefined;
     const out = [];
-    if (this.id) collectExplicitLabels(this, out);
-    collectImplicitLabel(this, out);
+    collectAssociatedLabels(this, out);
     return out;
   }
   get className() { return this.getAttribute('class') || ''; }
@@ -873,7 +953,7 @@ export class Element extends Node {
   set colSpan(x) { this.setAttribute('colspan', String(x)); }
   get rowSpan() { const v = parseInt(this.getAttribute('rowspan'), 10); return v > 0 ? v : 1; }
   set rowSpan(x) { this.setAttribute('rowspan', String(x)); }
-  get href() { return this.getAttribute('href') ?? ''; }
+  get href() { return reflectedURL(this, 'href'); }
   set href(x) { this.setAttribute('href', x); }
   get download() { return this.getAttribute('download') ?? ''; }
   set download(x) { this.setAttribute('download', x); }
@@ -881,8 +961,10 @@ export class Element extends Node {
   set rel(x) { this.setAttribute('rel', x); }
   get referrerPolicy() { return this.getAttribute('referrerpolicy') ?? ''; }
   set referrerPolicy(x) { this.setAttribute('referrerpolicy', x); }
-  get src() { return this.getAttribute('src') ?? ''; }
+  get src() { return reflectedURL(this, 'src'); }
   set src(x) { this.setAttribute('src', x); }
+  get action() { return reflectedURL(this, 'action'); }
+  set action(x) { this.setAttribute('action', x); }
   get alt() { return this.getAttribute('alt') ?? ''; }
   set alt(x) { this.setAttribute('alt', x); }
 
@@ -1018,7 +1100,7 @@ export class Element extends Node {
   __clone(doc, deep) {
     const el = newElement(doc, this.localName, this.__ns);
     if (this.__prefix !== undefined) el.__prefix = this.__prefix;
-    el.__attrs = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => ({ ...a }));
+    el.__attrs = cssNativeAttrs(this.__attrs ?? (this.__attrs = this.__buildAttrs()));
     if (needsCeClone(this)) clonedElement(this, el);
     if (deep) cloneDeep(this, el, doc);
     return el;
@@ -1072,7 +1154,7 @@ export class Element extends Node {
     const tag = this.localName;
     if (tag === 'input') submitIfType(this, (this.getAttribute('type') || 'text').toLowerCase());
     else if (tag === 'button') submitIfType(this, (this.getAttribute('type') || 'submit').toLowerCase());
-    else if (tag === 'label') { const c = this.control; if (c && c !== e.target) c.click(); }
+    else if (tag === 'label') activateLabel(this, e.target);
   }
   focus() {
     if (!canReceiveFocus(this)) return;
@@ -1097,6 +1179,10 @@ export class Element extends Node {
     this.dispatchEvent(new FocusEvent('blur'));
     this.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
   }
+  checkVisibility(options = undefined) {
+    if (!cssNativeElementBrand(this)) throw new TypeError('Illegal invocation');
+    return checkElementVisibility(this, options, visibilityPrototypeSupported);
+  }
   getBoundingClientRect() { return new DOMRect(0, 0, synthWidth(this), synthHeight(this)); }
   getClientRects() { const r = this.getBoundingClientRect(); return (r.width || r.height) ? [r] : []; }
   scrollIntoView() {}
@@ -1115,13 +1201,25 @@ export class Element extends Node {
   setAttributeNS(_ns, name, value) { this.setAttribute(name, value); }
   hasAttributeNS(_ns, name) { return this.hasAttribute(name); }
   removeAttributeNS(_ns, name) { this.removeAttribute(name); }
-  getAttributeNode(name) { const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find((x) => x.name === name); return a ? { name: a.name, value: a.value, ownerElement: this } : null; }
+  getAttributeNode(name) {
+    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find((x) => x.name === name);
+    if (!a) return null;
+    return attributeSnapshot(this, { name: a.name, value: a.value, ownerElement: this }, a);
+  }
   getAttributeNodeNS(_ns, name) { return this.getAttributeNode(name); }
   // Attr-node methods are thin shims over the name-based API (no real Attr class).
   // node.attributes is a LIVE NamedNodeMap (see the getter), so React 19's
   // releaseSingletonInstance `while (attrs.length) removeAttributeNode(attrs[0])`
   // shrinks the map each pass and terminates — not a snapshot that loops forever.
-  setAttributeNode(attr) { const prev = this.getAttributeNode(attr.name); this.setAttribute(attr.name, attr.value); return prev; }
+  setAttributeNode(attr) {
+    const name = String(attr.name), value = String(attr.value);
+    const prev = this.getAttributeNode(name);
+    const source = attributeSnapshotSources.get(attr);
+    const index = this.__attrs.findIndex(row => row.name === name);
+    if (index >= 0 && this.__attrs[index] !== source) this.__attrs[index] = cssNativeAttribute({ ...this.__attrs[index] });
+    this.setAttribute(name, value);
+    return prev;
+  }
   setAttributeNodeNS(attr) { return this.setAttributeNode(attr); }
   removeAttributeNode(attr) { const removed = this.getAttributeNode(attr && attr.name); if (attr && attr.name != null) this.removeAttribute(attr.name); return removed; }
 
@@ -1170,9 +1268,11 @@ export class Element extends Node {
     if (this.__shadow) throw new Error('NotSupportedError: shadow root already attached');
     const root = new ShadowRoot(this, init.mode || 'open', init.delegatesFocus);
     this.__shadow = root;
+    cssOriginApply(documentBaseMapSet, documentBaseShadowRoots, [this, root]);
+    cssOriginApply(documentBaseMapSet, documentBaseShadowHosts, [root, this]);
     if (root.mode === 'open') this.shadowRoot = root;
     const doc = this.ownerDocument;
-    if (doc) { doc.__hasShadow = true; touchCssState(doc); }
+    if (doc) { cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]); doc.__hasShadow = true; touchCssState(doc); }
     return root;
   }
 
@@ -1278,7 +1378,7 @@ export class DocumentFragment extends Node {
   append(...nodes) { parentAppend(this, nodes); }
   __clone(doc, deep) {
     const f = new DocumentFragment(doc);
-    if (deep) f.__kids = cloneKids(this, f, doc); // direct __kids build (see Element.__clone)
+    if (deep) f.__kids = cssNativeArray(cloneKids(this, f, doc)); // direct __kids build (see Element.__clone)
     return f;
   }
 }
@@ -1353,10 +1453,10 @@ function parseMarkup(context, html, doc) {
 function replaceAllWithMarkup(target, context, html) {
   const kids = parseMarkup(context, html, target.ownerDocument);
   const removed = observed(target) ? target.__children().slice() : null;
-  target.__detachKids();
+  const removedBases = target.__detachKids();
   for (let i = 0; i < kids.length; i++) kids[i].parentNode = target;
-  target.__kids = kids;
-  target.__touch();
+  target.__kids = cssNativeArray(kids);
+  target.__touch(kids, removedBases);
   if (removed !== null && (kids.length !== 0 || removed.length !== 0)) notifyMutation(target, 'childList', kids.slice(), removed, null, null, null, null);
 }
 
@@ -1446,7 +1546,7 @@ function inflateBufferElement(doc, buf, idx) {
 }
 function inflateNestedElement(doc, raw) {
   const node = newElement(doc, raw.name, raw.namespace || '');
-  node.__attrs = raw.attrs.map((a) => ({ name: a.name, value: a.value, prefix: a.prefix || '' }));
+  node.__attrs = cssNativeAttrs(raw.attrs);
   // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
   if (node.__ns === '' && raw.attrs.length !== 0) parsedIsAttribute(node);
   if (raw.name === 'template') {
@@ -1494,14 +1594,94 @@ function collectTextContent(kids) {
   }
   return s;
 }
-const LABELABLE_RE = /^(button|input|meter|output|progress|select|textarea)$/;
-function isLabelable(el) {
-  return LABELABLE_RE.test(el.localName) && !(el.localName === 'input' && el.getAttribute('type') === 'hidden');
+const labelableNames = {__proto__: null, button: true, input: true, meter: true, output: true, progress: true, select: true, textarea: true};
+const labelLowercase = String.prototype.toLowerCase;
+const labelKinds = new WeakMap(), labelDocumentRoots = new WeakSet();
+let labelRoot, labelChildren;
+function registerLabelKind(element, name, namespace) {
+  if (namespace === '' && (name === 'label' || labelableNames[name] === true)) cssOriginApply(documentBaseMapSet, labelKinds, [element, name]);
 }
-function collectExplicitLabels(el, out) {
-  for (const l of el.ownerDocument.getElementsByTagName('label')) {
-    if (l.getAttribute('for') === el.id) out.push(l);
+function labelKind(element) { return cssOriginApply(documentBaseMapGet, labelKinds, [element]); }
+function labelAttribute(element, name) {
+  const attrs = element.__attrs;
+  if (attrs !== undefined) {
+    for (let i = 0; i < attrs.length; i++) if (attrs[i].name === name) return attrs[i].value;
+    return null;
   }
+  const buffer = element.ownerDocument.__buf;
+  return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
+}
+function walkLabelDescendants(root, visit, leave) {
+  const frames = {__proto__: null, 0: {kids: cssOriginApply(labelChildren, root, []), index: 0, node: null}};
+  let depth = 0;
+  while (depth >= 0) {
+    const frame = frames[depth];
+    if (frame.index === frame.kids.length) {
+      if (frame.node && leave) leave(frame.node);
+      depth--;
+      continue;
+    }
+    const child = frame.kids[frame.index++];
+    if (cssNativeElementBrand(child) && visit(child)) return child;
+    const next = frames[++depth] || (frames[depth] = {__proto__: null});
+    next.kids = cssOriginApply(labelChildren, child, []); next.index = 0; next.node = child;
+  }
+  return null;
+}
+function findLabelDescendant(root, predicate) { return walkLabelDescendants(root, predicate, null); }
+function isLabelable(el) {
+  const kind = labelKind(el);
+  return kind !== undefined && kind !== 'label'
+    && !(kind === 'input' && cssOriginApply(labelLowercase, labelAttribute(el, 'type') || '', []) === 'hidden');
+}
+function associatedLabelControl(label) {
+  if (labelKind(label) !== 'label') return null;
+  const id = labelAttribute(label, 'for');
+  return id === null ? findLabelDescendant(label, isLabelable) : explicitLabelControl(label, id);
+}
+function associationRoot(element) {
+  const root = cssOriginApply(labelRoot, element, []);
+  return cssOriginApply(cssOriginHas, labelDocumentRoots, [root])
+    || cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [root]) ? root : null;
+}
+function explicitLabelControl(label, id) {
+  if (id === '') return null;
+  const root = associationRoot(label);
+  if (!root) return null;
+  // The first ID match blocks later matches even when it is not labelable.
+  const candidate = findLabelDescendant(root, node => labelAttribute(node, 'id') === id);
+  return candidate && isLabelable(candidate) ? candidate : null;
+}
+function collectAssociatedLabels(el, out) {
+  const root = associationRoot(el);
+  if (!root) return;
+  const state = {id: labelAttribute(el, 'id'), firstId: null,
+    records: {__proto__: null, length: 0}, pending: {__proto__: null, length: 0}, active: {__proto__: null, length: 0}};
+  walkLabelDescendants(root, node => recordLabelAssociation(node, state), node => finishLabelAssociation(node, state));
+  for (let i = 0; i < state.records.length; i++) {
+    const row = state.records[i];
+    const matched = row.id === null ? row.control === el : !!state.id && state.firstId === el && row.id === state.id;
+    if (matched) cssOriginDefine(out, out.length, {__proto__: null, value: row.label, writable: true, enumerable: true, configurable: true});
+  }
+}
+function recordLabelAssociation(node, state) {
+  if (state.id && state.firstId === null && labelAttribute(node, 'id') === state.id) state.firstId = node;
+  if (labelKind(node) === 'label') {
+    const row = {label: node, id: labelAttribute(node, 'for'), control: null};
+    state.records[state.records.length++] = row;
+    state.active[state.active.length++] = row;
+    if (row.id === null) state.pending[state.pending.length++] = row;
+  }
+  if (isLabelable(node)) {
+    for (let i = 0; i < state.pending.length; i++) state.pending[i].control = node;
+    state.pending.length = 0;
+  }
+  return false;
+}
+function finishLabelAssociation(node, state) {
+  if (labelKind(node) !== 'label') return;
+  const row = state.active[--state.active.length];
+  if (state.pending[state.pending.length - 1] === row) state.pending.length--;
 }
 function resetControl(el) {
   const tag = el.localName;
@@ -1522,10 +1702,10 @@ function needsCeClone(el) {
   return el.__ns === '' && (el.__ce !== undefined || el.__ceIs !== undefined || el.__attrIdx >= 0 || el.localName.indexOf('-') !== -1);
 }
 function cloneDeep(source, el, doc) {
-  el.__kids = cloneKids(source, el, doc);
+  el.__kids = cssNativeArray(cloneKids(source, el, doc));
   if (source.__ns === '' && source.localName === 'template') {
     const content = el.content;
-    content.__kids = cloneKids(source.content, content, content.ownerDocument);
+    content.__kids = cssNativeArray(cloneKids(source.content, content, content.ownerDocument));
   }
 }
 function selectValue(el) {
@@ -1534,13 +1714,7 @@ function selectValue(el) {
   if (s) return s.value;
   return list.length && !el.multiple ? list[0].value : '';
 }
-function collectImplicitLabel(el, out) {
-  let p = el.parentNode;
-  while (p) {
-    if (p.localName === 'label') { if (p.control === el && !out.includes(p)) out.push(p); break; }
-    p = p.parentNode;
-  }
-}
+
 function valueToTextNode(doc, value) {
   return value === '' || value == null ? null : doc.createTextNode(String(value));
 }
@@ -1571,7 +1745,7 @@ function insertSingle(parent, node, ref) {
   if (ref) kids.splice(i, 0, node); else kids.push(node);
   node.parentNode = parent;
   if (moQuiet === 0) notifyMutation(parent, 'childList', node, null, ref || null, null, null, insertedPrevious(kids, ref, i));
-  else parent.__touch();
+  else parent.__touch(node);
   if (hasCeRegistry(parent.ownerDocument)) insertedNode(node);
 }
 function compareBoundaryByHow(r, source, how) {
@@ -1955,7 +2129,7 @@ class Range {
     const frag = this.__doc.createDocumentFragment();
     const nodes = parseMarkup(context, html, this.__doc);
     for (const n of nodes) n.parentNode = frag;
-    frag.__kids = nodes;
+    frag.__kids = cssNativeArray(nodes);
     return frag;
   }
   getBoundingClientRect() { return new DOMRect(); }
@@ -2337,6 +2511,9 @@ function materializeElementAttrs(node) {
   if (node.__attrIdx >= 0 && node.__ns === '') freezeParsedIs(node);
   node.__attrIdx = -1;
 }
+function documentBaseShadowOwnerChanged(node, doc) {
+  if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node])) cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]);
+}
 function adoptInto(node, doc) {
   if (node.ownerDocument === doc) return;
   const old = node.ownerDocument;
@@ -2347,6 +2524,7 @@ function adoptInto(node, doc) {
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
   node.__idx = -1;
   node.ownerDocument = doc;
+  documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
   if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
 }
@@ -2354,6 +2532,7 @@ function adoptInto(node, doc) {
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
   node.ownerDocument = doc;
+  documentBaseShadowOwnerChanged(node, doc);
   const kids = node.__kids;
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);
   if (node.__shadow) rehome(node.__shadow, doc);
@@ -2395,11 +2574,16 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   // the document's getElementsBy* caches. Unconditional (independent of observers).
   const tracked = cssTrackingEnabled(doc), previousVersion = tracked ? doc.__version : undefined;
   doc.__version = ++VERSION;
+  updateDocumentBase(target, type, attributeName, added, removed);
   if (tracked) noteCssMutation(doc, target, previousVersion);
   const mo = doc.__mo;
   if (mo && mo.length !== 0) queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling);
   // attributeChangedCallback: queued after the mutation record, like Chrome
   if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue);
+}
+function updateDocumentBase(target, type, attributeName, added, removed) {
+  if (type === 'childList') documentBaseTreeChanged(target, added, removed);
+  else if (type === 'attributes') documentBaseAttributeChanged(target, attributeName);
 }
 // One node, or the node list of a batched change (insertBatch, innerHTML, textContent).
 function recordNodes(nodes) {
@@ -2460,6 +2644,7 @@ export class MutationObserver {
 
 // ----------------------------------------------------------- Document ----
 export class Document extends Node {
+  #compatMode = 'CSS1Compat';
   #cssTracked = 0;
   static {
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
@@ -2476,9 +2661,10 @@ export class Document extends Node {
   }
   constructor() {
     super(null);
+    cssOriginApply(cssOriginAdd, labelDocumentRoots, [this]);
     this.ownerDocument = this;
     this.__buf = null;            // SoA buffer accessor
-    this.__cache = [];            // idx -> handle (identity memoization / nodeAt)
+    this.__cache = cssNativeArray();            // idx -> handle (identity memoization / nodeAt)
     this.__active = null;         // activeElement
     this.defaultView = null;      // set by environment (window)
     this.__mo = null;             // registered MutationObservers (lazy — most files never observe())
@@ -2496,6 +2682,7 @@ export class Document extends Node {
     if (inert !== undefined) return inert;
     const doc = new Document();
     doc.__buf = this.__buf;
+    doc.#compatMode = this.#compatMode;
     doc.__inert = true;
     doc.__version = ++VERSION;
     return (this.__inert = doc);
@@ -2505,7 +2692,9 @@ export class Document extends Node {
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
     const copy = new Document();
-    if (deep) copy.__kids = cloneKids(this, copy, copy);
+    copy.#compatMode = this.#compatMode;
+    if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
+    refreshDocumentBase(copy);
     return copy;
   }
 
@@ -2551,16 +2740,18 @@ export class Document extends Node {
       case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(this); break;
       default: node = new Comment(this, ''); break;
     }
-    if (raw.nodeType !== TEXT_NODE && raw.nodeType !== COMMENT_NODE && raw.nodeType !== DOCUMENT_TYPE_NODE) node.__kids = inflateNestedKids(this, raw, node);
+    if (raw.nodeType !== TEXT_NODE && raw.nodeType !== COMMENT_NODE && raw.nodeType !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateNestedKids(this, raw, node));
     return node;
   }
 
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
   __load(soa) {
     this.__buf = new Buffer(soa);
+    // Older injected parser bindings have no metadata and retain their prior default.
+    this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
     this.__idx = 0;          // node 0 is the document
     this.__kids = null;      // drop overlay
-    this.__cache = [];       // drop node cache
+    this.__cache = cssNativeArray();       // drop node cache
     this.__active = null;
     this.#cssTracked &= 1;
     this.__mo = [];          // drop observers
@@ -2571,6 +2762,7 @@ export class Document extends Node {
     this.__ceRegistry = undefined; // the window's globals (customElements) reset with the document
     this.__inert = undefined;      // a new buffer gets a new template contents owner document
     touchCssState(this);
+    initializeDocumentBase(this);
   }
 
   get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE && n.localName === 'html') ?? null; }
@@ -2662,9 +2854,8 @@ export class Document extends Node {
   get title() { const t = this.querySelector('title'); return t ? t.textContent : (this.__title || ''); }
   set title(v) { const t = this.querySelector('title'); if (t) t.textContent = v; else this.__title = String(v); }
   get location() { return this.defaultView ? this.defaultView.location : null; }
-  get baseURI() { return (this.defaultView && this.defaultView.location && this.defaultView.location.href) || 'about:blank'; }
-  get URL() { return this.baseURI; }
-  get documentURI() { return this.baseURI; }
+  get URL() { return documentURL(this); }
+  get documentURI() { return documentURL(this); }
   get scrollingElement() { return this.documentElement; }
   get fullscreenElement() { return null; }
   get implementation() {
@@ -2765,7 +2956,7 @@ export class Document extends Node {
   get hidden() { return false; }
   get readyState() { return 'complete'; }
   get characterSet() { return 'UTF-8'; }
-  get compatMode() { return 'CSS1Compat'; }
+  get compatMode() { return this.#compatMode; }
   get __owner() { return this.defaultView; }
 }
 
@@ -2793,8 +2984,25 @@ Object.assign(METHOD, {
 
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
 export function parseDocument(html) {
-  const soa = getParser().parseBuffer(String(html));
+  const soa = parseBufferForRuntime(String(html));
   const doc = new Document();
   doc.__load(soa);
   return doc;
 }
+
+// The lifecycle is engine work: author-shadowed element names must not run here.
+function documentBaseHref() {
+  const at = this.__attrs;
+  if (at !== undefined) { for (let i = 0; i < at.length; i++) if (at[i].name === 'href') return at[i].value; return null; }
+  const doc = this.ownerDocument, buf = doc && doc.__buf;
+  return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, 'href') : null;
+}
+installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootNode, documentBaseHref,
+  node => cssOriginApply(cssOriginHas, documentBaseElements, [node]),
+  node => cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node]),
+  node => cssOriginApply(documentBaseMapGet, documentBaseShadowHosts, [node]),
+  doc => cssOriginApply(cssOriginHas, documentBaseShadowDocuments, [doc]));
+labelRoot = Node.prototype.getRootNode;
+labelChildren = Node.prototype.__children;
+snapshotSetAttribute = Element.prototype.setAttribute;
+installHyperlinkComponents(Element.prototype);

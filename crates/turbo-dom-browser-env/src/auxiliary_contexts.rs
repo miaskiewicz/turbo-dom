@@ -588,6 +588,13 @@ fn install_surface(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) ->
             return false;
         }
     }
+    if let (Some(id), Some(record)) = (installed_document_id(scope, context), state(context)) {
+        let _document = super::DomScope::enter(id);
+        super::event_handlers::initialize_document_urls(
+            &record.url.borrow(),
+            &record.base_url.borrow(),
+        );
+    }
     true
 }
 
@@ -789,12 +796,7 @@ fn open_callback<'s, 'i>(
         return;
     };
     let _document = super::DomScope::enter(document_id.0);
-    let base_href = super::with_tree(|tree| {
-        tree.query_selector_all("base[href]")
-            .iter()
-            .find_map(|&node| tree.get_attribute(node, "href").map(str::to_owned))
-    })
-    .flatten();
+    let base_href = super::document_base::frozen();
     let document_url = record.base_url.borrow().clone();
     let base = url::Url::parse(&document_url).ok();
     let base = base
@@ -1118,7 +1120,7 @@ pub fn open_hyperlink<'s>(
     let handle = super::handle_of(scope, anchor)?;
     let context = super::host_internals::current_document_context(scope)?;
     let record = state(context)?;
-    let (href, target, rel, base) = super::with_tree(|tree| {
+    let (href, target, rel) = super::with_tree(|tree| {
         if !super::is_connected(tree, handle)
             || !matches!(tree.local_name(handle), Some("a" | "area"))
         {
@@ -1135,14 +1137,11 @@ pub fn open_hyperlink<'s>(
             })
             .unwrap_or_else(|| "_self".encode_utf16().collect());
         let rel = tree.get_attribute(handle, "rel").unwrap_or("").to_owned();
-        let base = base_node
-            .iter()
-            .find_map(|&node| tree.get_attribute(node, "href").map(str::to_owned));
-        Some((href, target, rel, base))
+        Some((href, target, rel))
     })??;
     let document_url = record.base_url.borrow().clone();
     let document = url::Url::parse(&document_url).ok()?;
-    let resolved = base
+    let resolved = super::document_base::frozen()
         .and_then(|href| document.join(&href).ok())
         .unwrap_or(document)
         .to_string();

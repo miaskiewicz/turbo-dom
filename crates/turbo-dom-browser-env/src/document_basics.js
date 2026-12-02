@@ -3,6 +3,8 @@
   const ns = __tsNs;
   const native = g.__documentBasicsNative;
   delete g.__documentBasicsNative;
+  const selectorDiagnostic = g.__selectorDiagnostic;
+  delete g.__selectorDiagnostic;
   const nativeGetRecord=g.__getCollectionRecord, nativeSetRecord=g.__setCollectionRecord;
   // This realm's records, memoized in JS: a read of one of its own collections makes no
   // native call (another realm's collection still reads the V8-private record).
@@ -276,13 +278,39 @@
     const receiver = this;
     return cached(receiver, 'children', () => native('elementChildren', receiver));
   });
+  const queryTypeError = TypeError;
+  const queryGet = Reflect.get, queryPrimitiveKey = Symbol.toPrimitive;
+  const queryObject = value => value !== null && (typeof value === 'object' || typeof value === 'function');
+  const queryOrdinaryPrimitive = (object, prefix) => {
+    for (let index = 0; index < 2; index++) {
+      const method = queryGet(object, index === 0 ? 'toString' : 'valueOf');
+      if (typeof method !== 'function') continue;
+      const primitive = apply(method, object, []);
+      if (!queryObject(primitive)) return primitive;
+    }
+    throw new queryTypeError(prefix + 'Cannot convert object to primitive value');
+  };
+  const queryPrimitive = (object, prefix) => {
+    const exotic = queryGet(object, queryPrimitiveKey);
+    if (exotic == null) return queryOrdinaryPrimitive(object, prefix);
+    if (typeof exotic !== 'function') throw new queryTypeError(prefix + selectorDiagnostic(exotic, object));
+    const primitive = apply(exotic, object, ['string']);
+    if (queryObject(primitive)) throw new queryTypeError(prefix + 'Cannot convert object to primitive value');
+    return primitive;
+  };
+  const queryString = (value, owner) => {
+    const prefix = "Failed to execute 'querySelectorAll' on '" + owner + "': ";
+    if (queryObject(value)) value = queryPrimitive(value, prefix);
+    if (typeof value === 'symbol') throw new queryTypeError("Failed to execute 'querySelectorAll' on '" + owner + "': Cannot convert a Symbol value to a string");
+    return StringValue(value);
+  };
   for (const owner of ['Document', 'Element', 'DocumentFragment']) {
     const proto = g[owner].prototype;
     const query = proto.querySelectorAll;
     method(proto, 'querySelectorAll', function (selector) {
       check(this, owner === 'Document' ? [9] : owner === 'Element' ? [1] : [11]);
-      if (!arguments.length) throw new TypeError('querySelectorAll requires 1 argument');
-      const rows = copyRows(call(query, this,string(selector)));
+      if (!arguments.length) throw new queryTypeError("Failed to execute 'querySelectorAll' on '" + owner + "': 1 argument required, but only 0 present.");
+      const rows = copyRows(call(query, this,queryString(selector, owner)));
       return live(() => rows, false);
     }, 1);
   }
@@ -445,6 +473,12 @@
   ns.projectNativeNode = function (node) { project(node); if (apply(type, node, []) === 10) projectSetPrototype(node, documentTypeProto); return node; };
   const projectedDoctype = g.document.doctype;
   if (projectedDoctype) ns.projectNativeNode(projectedDoctype);
+  const clearStreamEvents = ns.clearDocumentStreamEvents, streamDefine = Object.defineProperty;
+  ns.clearDocumentStreamEvents = function (document, nodes) {
+    clearStreamEvents(document, nodes);
+    // Keep an own slot: deleting it would expose page-authored inherited handlers.
+    if (apply(type, document, []) === 9) streamDefine(state(document), 'handlers', { __proto__: null, value: undefined, writable: true, enumerable: true, configurable: true });
+  };
   const handlerNames = 'abort animationcancel animationend animationiteration animationstart auxclick beforecopy beforecut beforeinput beforematch beforepaste beforetoggle beforexrselect blur cancel canplay canplaythrough change click close command contentvisibilityautostatechange contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter dragleave dragover dragstart drop durationchange emptied ended error focus formdata freeze fullscreenchange fullscreenerror gotpointercapture input invalid keydown keypress keyup load loadeddata loadedmetadata loadstart lostpointercapture mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup mousewheel paste pause play playing pointercancel pointerdown pointerenter pointerleave pointerlockchange pointerlockerror pointermove pointerout pointerover pointerrawupdate pointerup prerenderingchange progress ratechange readystatechange reset resize resume scroll scrollend scrollsnapchange scrollsnapchanging search securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled submit suspend timeupdate toggle transitioncancel transitionend transitionrun transitionstart visibilitychange volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkitfullscreenchange webkitfullscreenerror webkittransitionend wheel'.split(' ');
   for (const event of handlerNames) {
     const name = 'on' + event;

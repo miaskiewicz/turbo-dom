@@ -1,6 +1,6 @@
 {
   "name": "@miaskiewicz/turbo-dom",
-  "version": "0.8.7",
+  "version": "0.8.8",
   "description": "Faster, more spec-correct DOM for test runners \u2014 native html5ever (Rust/WASM) parser + lazy copy-on-write DOM. A drop-in-style alternative to jsdom/happy-dom for vitest & jest.",
   "license": "MIT",
   "main": "index.js",
@@ -129,7 +129,17 @@
     "build:css": "npm run build:css:native && npm run build:css:wasm:pkg && npm run build:css:wasm:web && npm run assemble:css",
     "check:css:host": "node scripts/check-css-host.cjs",
     "check:artifacts": "python3 scripts/css-artifacts.py check",
-    "assemble:css": "python3 scripts/css-shared.py assemble"
+    "assemble:css": "python3 scripts/css-shared.py assemble",
+    "prebuild": "python3 scripts/prepare-generated.py --download",
+    "prebuild:debug": "python3 scripts/prepare-generated.py --download",
+    "prebuild:wasm": "python3 scripts/prepare-generated.py --download",
+    "prebuild:wasm:pkg": "python3 scripts/prepare-generated.py --download",
+    "prebuild:wasm:web": "python3 scripts/prepare-generated.py --download",
+    "pretest:rust": "python3 scripts/prepare-generated.py --download",
+    "preconformance:rtdom": "python3 scripts/prepare-generated.py --download",
+    "prebuild:rtdom": "python3 scripts/prepare-generated.py --download",
+    "prebench:compare:all": "python3 scripts/prepare-generated.py --download",
+    "preprofile:churn": "python3 scripts/prepare-generated.py --download"
   },
   "keywords": [
     "dom",

@@ -6,6 +6,8 @@ import importlib.util
 import json
 import tomllib
 import unittest
+import urllib.error
+from unittest.mock import patch
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -67,6 +69,21 @@ class PublishedTest(unittest.TestCase):
             pc.published("turbo-dom", "0.6.0", fake({self.API: body}))
 
 
+class ForkPublishTest(unittest.TestCase):
+    def test_fork_manifest_is_published_and_waited_before_raster(self):
+        from unittest.mock import patch
+        calls = []
+        with patch.object(pc.subprocess, "run", side_effect=lambda command, **kwargs: calls.append(command)), \
+             patch.object(pc, "published", return_value=False), \
+             patch.object(pc, "wait_index", side_effect=lambda name, version: calls.append(["wait", name, version])):
+            pc.publish()
+        fork = next(i for i, command in enumerate(calls) if "--manifest-path" in command)
+        self.assertEqual(calls[fork + 1], ["wait", "turbo-dom-tiny-skia", "0.11.4"])
+        raster = next(i for i, command in enumerate(calls) if "publish" in command and "turbo-dom-raster" in command)
+        self.assertLess(fork, raster)
+        self.assertNotIn("--no-verify", calls[fork])
+
+
 class PatchTest(unittest.TestCase):
     def test_strip_the_root_manifest_patch_keeps_everything_else(self):
         text = (pc.REPO / "Cargo.toml").read_text()
@@ -87,8 +104,11 @@ class PatchTest(unittest.TestCase):
         self.assertEqual(pc.strip_patch_section("[a]\nx = 1\n"), "[a]\nx = 1\n")
 
     def test_publish_order_follows_the_dependency_graph(self):
-        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-layout", "turbo-dom-raster", "turbo-dom-browser-env"])
+        self.assertEqual(pc.ORDER, ["turbo-dom", "turbo-dom-layout", "turbo-dom-tiny-skia", "turbo-dom-raster", "turbo-dom-browser-env"])
         for position, name in enumerate(pc.ORDER):
+            if name == "turbo-dom-tiny-skia":
+                self.assertEqual(pc.workspace_version(name), "0.11.4")
+                continue
             deps = tomllib.loads((pc.REPO / "crates" / name / "Cargo.toml").read_text())["dependencies"]
             for dep in deps.values():
                 if isinstance(dep, dict) and "path" in dep:
@@ -98,3 +118,13 @@ class PatchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RegistryFailureTest(unittest.TestCase):
+    def test_denial_is_not_an_absent_version(self):
+        url = "https://crates.io/api/v1/crates/example/0.8.8"
+        with patch.object(pc.urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 403, "denied", {}, None)):
+            with self.assertRaises(urllib.error.HTTPError):
+                pc.fetch(url)
+        with patch.object(pc.urllib.request, "urlopen", side_effect=urllib.error.HTTPError(url, 404, "absent", {}, None)):
+            self.assertIsNone(pc.fetch(url))

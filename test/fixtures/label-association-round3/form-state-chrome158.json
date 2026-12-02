@@ -1,0 +1,246 @@
+{
+  "chrome": "158.0.8127.88",
+  "officialMetadata": "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions.json",
+  "officialMetadataTimestamp": "2026-12-01T12:25:25.833Z",
+  "probeSha256": "d65cfac980267ad6bc48cac336763dee4aca6b41a607d4ff3d098f5b316c96d1",
+  "result": [
+    {
+      "phase": "initial",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "setter",
+      "items": [
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "setter inverse",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "input click",
+      "items": [
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "label click",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "cancelled click",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "radio group",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        }
+      ]
+    },
+    {
+      "phase": "reset",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "focus",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "blur",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "ancestor class",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(13, 14, 15)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(13, 14, 15)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(13, 14, 15)"
+        }
+      ]
+    },
+    {
+      "phase": "class inverse",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "inline style",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(16, 17, 18)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    },
+    {
+      "phase": "inline inverse",
+      "items": [
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        },
+        {
+          "checked": true,
+          "color": "rgb(4, 5, 6)"
+        },
+        {
+          "checked": false,
+          "color": "rgb(1, 2, 3)"
+        }
+      ]
+    }
+  ]
+}

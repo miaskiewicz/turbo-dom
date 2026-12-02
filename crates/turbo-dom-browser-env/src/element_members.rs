@@ -88,6 +88,7 @@ fn webkit_matches<'s>(
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__elementMembersMatches", webkit_matches);
+    bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
     // Rebind the inline-handler hooks the bootstrap already captured and deleted.
     event_handlers::register(scope);
     run_js(scope, include_str!("element_members.js"));
@@ -193,7 +194,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "Shared Element.matches selector-engine gaps: https://github.com/miaskiewicz/turbo-surf/issues/28"]
     fn webkit_matches_selector_full_grammar_matches_chrome156() {
         let (actual, control) = probe_against_control();
         assert_eq!(

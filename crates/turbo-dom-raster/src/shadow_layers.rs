@@ -1,7 +1,7 @@
 //! Snapshot-owned paint layers, indexed only by this layout's recorded source ids.
 use crate::image_paint::DecodedAssets;
 use std::collections::HashMap;
-use turbo_dom_layout::layout::value::{box_shadow_layers, parse_px, ResolveCtx};
+use turbo_dom_layout::layout::value::{box_shadow_layers, resolve_font_size, ResolveCtx};
 use turbo_dom_layout::turbo_dom::Handle;
 use turbo_dom_layout::{BoxShadow, Fragment, FragmentContent, NodeId, NodeSources, StyledNode};
 
@@ -14,10 +14,7 @@ pub(crate) fn collect(nodes: &[StyledNode], parent_font: f32, width: f32, out: &
             continue;
         };
         let style = &element.style;
-        let font = style
-            .get("font-size")
-            .and_then(|v| parse_px(v, parent_font))
-            .unwrap_or(parent_font);
+        let font = resolve_font_size(style, parent_font);
         let layers = box_shadow_layers(
             style,
             ResolveCtx {
@@ -112,6 +109,22 @@ pub(crate) fn outer_bounds(f: &Fragment, shadows: &[BoxShadow]) -> Option<(f32, 
 }
 
 pub(crate) trait PaintInput {
+    /// Generated tile fragments use resources, not source-selection addresses or
+    /// source shadow layers. Instrumentation can retain its receipt separately.
+    fn tile_input(&self) -> impl PaintInput {
+        TileResources(self.images())
+    }
+
+    // Default hooks monomorphize to no work on the existing unmeasured APIs.
+    fn painted_canvas(&self, _width: u32, _height: u32) {}
+    fn scheduled_fragment(&self) {}
+    fn own_paint(&self) {}
+
+    /// Suppress own content only; traversal and ancestor contexts remain active.
+    fn paints_own(&self, _fragment: &Fragment) -> bool {
+        true
+    }
+
     fn images(&self) -> &DecodedAssets;
     fn layers(&self) -> Option<&ShadowLayers> {
         None
@@ -122,6 +135,13 @@ pub(crate) trait PaintInput {
     }
     fn shadows<'a>(&'a self, fragment: &'a Fragment) -> &'a [BoxShadow] {
         for_fragment(fragment, self.layers())
+    }
+}
+
+struct TileResources<'a>(&'a DecodedAssets);
+impl PaintInput for TileResources<'_> {
+    fn images(&self) -> &DecodedAssets {
+        self.0
     }
 }
 
@@ -281,7 +301,42 @@ mod tests {
         assert!(!context.multiple(&f));
         assert_eq!(images.shadows(&f), &[shadow(1)]);
         assert_eq!(context.shadows(&f), images.shadows(&f));
-        assert!(images.shadows(&frame(12, false)).is_empty());
+        assert_eq!(images.shadows(&frame(12, false)), []);
         assert!(context.images().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod percentage_parent_font_regression {
+    use super::*;
+    use turbo_dom_layout::{ComputedStyle, StyledElement, Tag};
+    #[test]
+    fn collection_preserves_percentage_font_inheritance() {
+        let tree = turbo_dom_layout::turbo_dom::Tree::parse("<div></div>");
+        let child = tree.query_selector("div").unwrap();
+        let node = |style, source, children| {
+            StyledNode::Element(StyledElement {
+                tag: Tag::Html("div".into()),
+                attrs: vec![],
+                style,
+                children,
+                source,
+            })
+        };
+        let nodes = [node(
+            ComputedStyle::from_pairs([("font-size", "200%")]),
+            None,
+            vec![node(
+                ComputedStyle::from_pairs([("box-shadow", "1em 1em red,2em 2em blue")]),
+                Some(child),
+                vec![],
+            )],
+        )];
+        let mut found = SourceLayers::new();
+        collect(&nodes, 16., 100., &mut found);
+        assert_eq!(
+            (found[&child][0].offset_x, found[&child][1].offset_x),
+            (32, 64)
+        );
     }
 }

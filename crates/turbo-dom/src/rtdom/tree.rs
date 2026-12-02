@@ -532,10 +532,13 @@ impl NodeArena {
     }
 }
 
+#[path = "document_stream.rs"]
+mod document_stream;
 #[path = "parser_positions.rs"]
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
+pub use document_stream::DocumentStream;
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
 mod processing_instructions_tests;
@@ -786,6 +789,19 @@ impl Tree {
         self.buf_len + self.new_nodes.len() as u32
     }
 
+    /// Exclusive monotonic watermark of identities allocated by this tree.
+    ///
+    /// This is not a live-node count or a validity proof. A cursor belongs only
+    /// to this tree: reset it when replacing the tree. To inspect allocations
+    /// since an earlier watermark, round-trip each raw identity in that range
+    /// through [`Handle::from_raw`] and check [`Self::is_live`] before reading it.
+    /// Collection preserves the watermark and never reuses collected identities.
+    #[inline]
+    #[must_use]
+    pub const fn allocated_handle_limit(&self) -> u32 {
+        self.next_handle
+    }
+
     /// The document root (node 0 in the `SoA`).
     pub fn root(&self) -> Handle {
         Handle(0)
@@ -950,6 +966,25 @@ impl Tree {
             f(Handle(c as u32));
             c = self.buf.next_sib[c as usize];
         }
+    }
+
+    /// Test children without allocating a list, stopping at the first match.
+    #[must_use]
+    pub fn any_child(&self, h: Handle, mut predicate: impl FnMut(Handle) -> bool) -> bool {
+        if let Some(children) = self.children_ov.get(h) {
+            return children.iter().copied().any(predicate);
+        }
+        if self.is_new(h) {
+            return false;
+        }
+        let mut child = self.buf.first_child[h.idx()];
+        while child >= 0 {
+            if predicate(Handle(child as u32)) {
+                return true;
+            }
+            child = self.buf.next_sib[child as usize];
+        }
+        false
     }
 
     pub fn first_child(&self, h: Handle) -> Option<Handle> {
@@ -4166,5 +4201,69 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("span"))
             .unwrap();
         assert_eq!(tree.assigned_nodes(span), [] as [Handle; 0]);
+    }
+    #[test]
+    fn allocated_handle_watermark_survives_collection_without_reusing_ids() {
+        let mut tree = t("<div></div>");
+        let initial = tree.allocated_handle_limit();
+        let garbage = tree.create_element("base");
+        assert_eq!(garbage.raw(), initial);
+        let before = tree.allocated_handle_limit();
+        assert_eq!(before, initial + 1);
+        let budget = crate::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        };
+        let report = tree.collect_unreachable(&[], budget).unwrap();
+        assert!(report.reclaimed_nodes > 0);
+        assert_eq!(tree.allocated_handle_limit(), before);
+        assert!(!tree.is_live(garbage));
+        let fresh = tree.create_element("span");
+        assert_eq!(fresh.raw(), before);
+        assert!(fresh.raw() > garbage.raw());
+        assert_eq!(tree.allocated_handle_limit(), before + 1);
+        let root = tree.root();
+        tree.append_child(root, fresh);
+        tree.collect_unreachable(&[], budget).unwrap();
+        assert_eq!(tree.allocated_handle_limit(), before + 1);
+        assert!(tree.is_live(fresh));
+    }
+    #[test]
+    fn any_child_short_circuits_parsed_and_overlay_lists_and_accepts_empty_nodes() {
+        let mut tree = t("<main id=p><a></a><b></b><i></i></main>");
+        let parent = tree.get_element_by_id("p").unwrap();
+        let children = tree.children(parent);
+        let mut visits = 0;
+        assert!(tree.any_child(parent, |node| {
+            visits += 1;
+            node == children[0]
+        }));
+        assert_eq!(visits, 1);
+        visits = 0;
+        assert!(!tree.any_child(parent, |_| {
+            visits += 1;
+            false
+        }));
+        assert_eq!(visits, 3);
+        assert!(!tree.any_child(children[0], |_| true));
+        let fresh = tree.create_element("span");
+        assert!(!tree.any_child(fresh, |_| true));
+        let text = tree.create_text_node("empty child list");
+        assert!(!tree.any_child(text, |_| true));
+        tree.append_child(parent, fresh);
+        visits = 0;
+        assert!(tree.any_child(parent, |node| {
+            visits += 1;
+            node == children[0]
+        }));
+        assert_eq!(visits, 1);
+        visits = 0;
+        assert!(tree.any_child(parent, |node| {
+            visits += 1;
+            node == fresh
+        }));
+        assert_eq!(visits, 4);
+        assert!(!tree.any_child(parent, |_| false));
     }
 }

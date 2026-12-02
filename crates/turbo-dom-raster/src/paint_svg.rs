@@ -1214,6 +1214,44 @@ mod tests {
     }
 
     #[test]
+    fn promoted_ancestor_clips_produce_balanced_parseable_svg() {
+        let child = plain(0.0, 0.0, 20.0, 20.0, Some(RED));
+        for (clip, overflow) in [(true, false), (false, true), (true, true)] {
+            let mut ancestor = plain(2.0, 3.0, 12.0, 14.0, None);
+            if clip {
+                ancestor.clip = Some(ClipRect {
+                    x: 1.0,
+                    y: 2.0,
+                    width: 9.0,
+                    height: 8.0,
+                    radii: BorderRadii::ZERO,
+                });
+            }
+            if overflow {
+                ancestor.overflow_clip = Some(turbo_dom_layout::OverflowClip {
+                    x: 0.0,
+                    y: 0.0,
+                    width: 10.0,
+                    height: 11.0,
+                    radii: BorderRadii::ZERO,
+                });
+            }
+            let mut node = PaintNode::new(&child);
+            node.clips.push(&ancestor);
+            let mut body = String::new();
+            paint_scheduled(&mut body, &node, &DecodedAssets::new());
+            let groups = usize::from(clip) + usize::from(overflow);
+            assert_eq!(body.matches("<g clip-path=").count(), groups);
+            assert_eq!(body.matches("</g>").count(), groups, "{body}");
+            let svg = format!(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\">{body}</svg>"
+            );
+            resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default())
+                .expect("promoted ancestor clips must remain well-formed SVG");
+        }
+    }
+
+    #[test]
     fn empty_promoted_clips_skip_image_work_on_either_axis() {
         #[derive(Default)]
         struct Assets {

@@ -1,0 +1,22 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "b18597770fb786d06c9190526a4994f5365a941c115c22c660c4afa4e2d64884",
+  "result": [
+    {
+      "name": "get",
+      "calls": 0,
+      "error": null,
+      "labels": [
+        "l"
+      ]
+    },
+    {
+      "name": "set",
+      "calls": 0,
+      "error": null,
+      "labels": [
+        "l"
+      ]
+    }
+  ]
+}

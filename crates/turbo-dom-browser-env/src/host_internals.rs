@@ -232,3 +232,15 @@ pub use crate::browser_env::mutation_result::NamedMutationResult;
 #[path = "termination_recovery.rs"]
 mod termination_recovery;
 pub use termination_recovery::{recover_after_termination, TerminationRecoveryError};
+
+/// Compose an explicitly host-owned own `readyState` descriptor with guest stream
+/// phases. Registration reads descriptors without invoking accessors. After host
+/// document replacement, reads delegate to the captured host getter again. Later
+/// author redefinitions remain authoritative. Nonconfigurable descriptors fail
+/// without changing the document or descriptor.
+pub fn register_document_stream_readiness<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Result<(), &'static str> {
+    crate::browser_env::document_stream::register_readiness(scope, document)
+}

@@ -1,0 +1,617 @@
+//! Owned layout-to-raster boundary. No DOM serialization or detached relayout.
+use crate::{PaintImages, PreparedScreenshot, Rgba, SceneSelection, SceneSource, SceneSourceError};
+use crate::{SceneWork, SceneWorkStats};
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::rc::Rc;
+use turbo_dom_layout::layout_snapshot::{LayoutSnapshot, SourceId};
+use turbo_dom_layout::{BoxShadow, NodeId};
+
+/// Immutable capture resources, transferred with the layout that used them.
+/// Image keys include captured canvas bitmaps. Every shadow layer is required;
+/// a Fragment alone retains only its first box shadow. Glyph fragments already
+/// own their `FontFace` data, so painting never looks up a live font registry.
+///
+/// The caller must capture these from the same revision as the layout. This
+/// transfer does not certify CSS effect support or composed-tree completeness.
+#[derive(Default)]
+pub struct PaintSceneResources {
+    pub images: PaintImages,
+    pub shadow_layers: HashMap<NodeId, Vec<BoxShadow>>,
+}
+
+/// A full-context immutable layout and its owned paint resources. An old scene
+/// remains valid after live DOM mutation; only a token from another scene is
+/// stale. Dropping a scene releases its image/canvas data and retained font faces.
+///
+/// Component paint requires private-derived source/effect evidence captured
+/// alongside layout; partial source maps fail closed. Raw `ShadowRoot` handles
+/// are not accepted or assigned
+/// synthetic boxes, and HTML serialization cannot certify a composed capture.
+pub struct PreparedPaintScene {
+    pub(crate) snapshot: LayoutSnapshot,
+    pub(crate) resources: PaintSceneResources,
+    identity: Rc<()>,
+    composed_hosts: Vec<SourceId>,
+}
+
+impl PreparedPaintScene {
+    /// Import an already computed snapshot. The constructor performs no capture
+    /// or layout; the receipt does not guess how its caller produced the input.
+    pub fn new_with_work(
+        snapshot: LayoutSnapshot,
+        resources: PaintSceneResources,
+    ) -> Result<SceneWork<Self>, String> {
+        Ok(SceneWork {
+            output: Self::new(snapshot, resources)?,
+            work: SceneWorkStats::default(),
+        })
+    }
+
+    /// Measure this call's full-context snapshot entry, not recursive layout
+    /// internals or work previously performed to create the styled input.
+    pub fn from_styled_with_work(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+    ) -> Result<SceneWork<Self>, String> {
+        let work = Cell::new(SceneWorkStats::default());
+        let output = Self::capture_styled(styled, identities, inputs, images, Some(&work))?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Prepare and measure one independent HTML scene. Parsing/styling precedes
+    /// exactly one full-context snapshot operation; paint and copy remain zero.
+    pub fn from_html_with_work(
+        html: &str,
+        css: &str,
+        viewport: crate::Viewport,
+        images: &crate::ImageAssets,
+        options: &crate::ScreenshotOptions<'_>,
+    ) -> Result<SceneWork<Self>, SceneSourceError> {
+        let work = Cell::new(SceneWorkStats::default());
+        let output = Self::capture_html(html, css, viewport, images, options, Some(&work))?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Selected paint with an operation-local work receipt. The primary canvas
+    /// remains page-sized. Visits are dispatches, never a changed-pixel claim.
+    pub fn component_rgba_with_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<SceneWork<crate::DecodedScreenshot>, SceneSourceError> {
+        let work = Cell::new(SceneWorkStats::default());
+        let pixels = self.component_pixmap_work(selection, page, scale, Some(&work))?;
+        let bounds = crate::DevicePixelRect {
+            x: 0,
+            y: 0,
+            width: pixels.width(),
+            height: pixels.height(),
+        };
+        let output = crate::scene_work::copy_pixels(&pixels, bounds, &work)
+            .map_err(SceneSourceError::Paint)?;
+        Ok(SceneWork {
+            output,
+            work: work.get(),
+        })
+    }
+
+    /// Paint selected content on the full page canvas, then copy the clipped
+    /// output region. Empty intersections perform neither paint nor copy.
+    pub fn component_region_with_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        rect: crate::ScreenshotRect,
+        scale: f64,
+    ) -> Result<SceneWork<Option<crate::ScreenshotRegion>>, SceneSourceError> {
+        self.validate_component(selection)?;
+        let canvas = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        let work = Cell::new(SceneWorkStats::default());
+        let Some(bounds) =
+            crate::region::clipped_bounds(rect, scale, canvas).map_err(SceneSourceError::Paint)?
+        else {
+            return Ok(SceneWork {
+                output: None,
+                work: work.get(),
+            });
+        };
+        let pixels = self.component_pixmap_work(selection, page, scale, Some(&work))?;
+        let image = crate::scene_work::copy_pixels(&pixels, bounds, &work)
+            .map_err(SceneSourceError::Paint)?;
+        Ok(SceneWork {
+            output: Some(crate::ScreenshotRegion { bounds, image }),
+            work: work.get(),
+        })
+    }
+
+    /// Transfer one layout and its immutable resources. Reject malformed decoded
+    /// buffers before either painter or an orientation transform reads them.
+    pub fn new(snapshot: LayoutSnapshot, resources: PaintSceneResources) -> Result<Self, String> {
+        for (name, image) in &resources.images {
+            let canonical_empty = image.rgba.is_empty() && image.width == 0 && image.height == 0;
+            let expected = (u64::from(image.width) * u64::from(image.height)).checked_mul(4);
+            let canonical_pixels = image.width > 0
+                && image.height > 0
+                && !crate::image_paint::over_budget(image.width, image.height)
+                && expected == Some(image.rgba.len() as u64);
+            if !canonical_empty && !canonical_pixels {
+                return Err(format!("invalid decoded scene image {name:?}"));
+            }
+        }
+        Ok(Self {
+            snapshot,
+            resources,
+            identity: Rc::new(()),
+            composed_hosts: Vec::new(),
+        })
+    }
+
+    /// Capture a fully styled scene. The forest must include the complete scene
+    /// context, including siblings influencing layout and all styled ancestors.
+    /// Capturing only a detached component defines an independent fixture, not
+    /// an in-page component optimization. Inputs are borrowed for this call only.
+    pub fn from_styled(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+    ) -> Result<Self, String> {
+        Self::capture_styled(styled, identities, inputs, images, None)
+    }
+
+    fn capture_styled(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<Self, String> {
+        let snapshot = Self::capture_snapshot(styled, identities, inputs, work)?;
+        Self::new(
+            snapshot,
+            PaintSceneResources {
+                images,
+                shadow_layers: HashMap::new(),
+            },
+        )
+    }
+
+    fn capture_snapshot(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<LayoutSnapshot, String> {
+        if let Some(work) = work {
+            let mut counts = work.get();
+            counts.full_context_capture_calls += 1;
+            work.set(counts);
+        }
+        turbo_dom_layout::layout_snapshot::snapshot_html_styled_tree_with_paint(
+            styled,
+            identities,
+            inputs,
+            &mut turbo_dom_layout::Diagnostics::default(),
+        )
+        .map_err(|error| error.to_string())
+    }
+
+    /// Trusted embedder boundary: the caller supplies the already composed,
+    /// fully styled whole-scene forest, including assigned slots and closed roots
+    /// it owns. This API neither traverses guest `ShadowRoot` handles nor grants
+    /// closed-root access. Host identities must refer to elements in that forest;
+    /// raw roots have no border box and must not be supplied as invented elements.
+    /// Effect evidence is still derived from actual styles, never caller flags.
+    pub fn from_composed_styled(
+        styled: &[turbo_dom_layout::StyledNode],
+        identities: &[turbo_dom_layout::layout_snapshot::SourceIdentity],
+        hosts: &[SourceId],
+        inputs: &turbo_dom_layout::layout_snapshot::SnapshotInputs<'_>,
+        images: PaintImages,
+    ) -> Result<Self, String> {
+        let mut scene = Self::from_styled(styled, identities, inputs, images)?;
+        for host in hosts {
+            if !scene.snapshot.source(*host).is_some_and(|source| {
+                source.kind == turbo_dom_layout::layout_snapshot::SourceKind::Element
+            }) {
+                return Err(format!("composed host {host:?} is not a captured element"));
+            }
+        }
+        scene.composed_hosts = hosts.to_vec();
+        Ok(scene)
+    }
+
+    /// Host-box selection includes its captured composed descendants, including
+    /// slot-assigned content. Bounds remain an explicit page/anchor choice.
+    pub fn composed_host(&self, id: SourceId) -> Result<SceneSource, SceneSourceError> {
+        if !self.composed_hosts.contains(&id) {
+            return Err(SceneSourceError::NotComposedHost(id));
+        }
+        self.source(id)
+    }
+
+    /// Prepare an independent HTML document scene. This does not reconstruct a
+    /// live page or a shadow tree from serialization. All identities are assigned
+    /// by the capture and exposed through source paths, not guest attributes.
+    /// Capture/resource options are retained; output dimensions/background/scale
+    /// are explicit when painting. Nonempty `ScreenshotOptions::masks` are
+    /// unsupported here and return a typed error rather than dropping redaction.
+    /// Use `PreparedScreenshot::new` for legacy masked document screenshots.
+    pub fn from_html(
+        html: &str,
+        css: &str,
+        viewport: crate::Viewport,
+        images: &crate::ImageAssets,
+        options: &crate::ScreenshotOptions<'_>,
+    ) -> Result<Self, SceneSourceError> {
+        Self::capture_html(html, css, viewport, images, options, None)
+    }
+
+    fn capture_html(
+        html: &str,
+        css: &str,
+        viewport: crate::Viewport,
+        images: &crate::ImageAssets,
+        options: &crate::ScreenshotOptions<'_>,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<Self, SceneSourceError> {
+        if !options.masks.is_empty() {
+            return Err(SceneSourceError::UnsupportedCaptureOption("masks"));
+        }
+        let mut decoded = crate::image_paint::decode_all(images);
+        crate::capture_resources::add_metadata(&mut decoded, options.image_metadata);
+        crate::image_paint::add_data_uri_images(&mut decoded, css, html);
+        let tree = crate::parse_document(html, css, viewport, &mut decoded, options);
+        #[cfg(test)]
+        tests::observe_image_storage(&decoded);
+        turbo_dom_layout::set_media_viewport_height(viewport.height as f32);
+        let html_options = turbo_dom_layout::HtmlOptions {
+            linked_css: css,
+            uncapped_images: true,
+            ..Default::default()
+        };
+        let mut styled =
+            turbo_dom_layout::style_html_tree(&tree, "", viewport.width as f32, &html_options);
+        crate::apply_idl_states(&mut styled, options.idl_states);
+        let mut identities = Vec::new();
+        capture_identities(&styled, &mut Vec::new(), &mut identities);
+        let snapshot = options
+            .with_fonts(|fonts| {
+                let _root_font = turbo_dom_layout::style::root_font_scope(
+                    turbo_dom_layout::style::document_root_font_px(&styled),
+                );
+                let resolver = crate::image_paint::AssetResolver(&decoded);
+                let images = turbo_dom_layout::ImageCtx {
+                    resolver: &resolver,
+                    body_height: None,
+                };
+                let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+                    width: viewport.width as f32,
+                    height: viewport.height as f32,
+                    fonts,
+                    images: &images,
+                };
+                Self::capture_snapshot(&styled, &identities, &inputs, work)
+            })
+            .map_err(SceneSourceError::Capture)?;
+        // Layout borrows pixels for intrinsic sizing only. Transfer their owned
+        // storage once the resolver borrow ends instead of duplicating every asset.
+        Self::new(
+            snapshot,
+            PaintSceneResources {
+                images: decoded,
+                shadow_layers: HashMap::new(),
+            },
+        )
+        .map_err(SceneSourceError::Capture)
+    }
+
+    /// Resolve an exact captured forest path (root, then child indices including
+    /// text). The returned token is permanently tied to this immutable scene.
+    pub fn source_at_path(&self, path: &[usize]) -> Result<SceneSource, SceneSourceError> {
+        let source = self
+            .snapshot
+            .sources()
+            .iter()
+            .find(|source| source.path == path)
+            .ok_or_else(|| SceneSourceError::MissingPath(path.to_vec()))?;
+        self.source(source.id)
+    }
+
+    /// Borrow retained geometry/provenance without re-reading the live document.
+    #[must_use]
+    pub fn layout(&self) -> &LayoutSnapshot {
+        &self.snapshot
+    }
+
+    pub fn source(&self, id: SourceId) -> Result<SceneSource, SceneSourceError> {
+        if self.snapshot.source(id).is_none() {
+            return Err(SceneSourceError::MissingSource(id));
+        }
+        Ok(SceneSource {
+            owner: self.identity.clone(),
+            id,
+        })
+    }
+
+    pub fn select(&self, source: &SceneSource) -> Result<SceneSelection, SceneSourceError> {
+        self.validate(source)?;
+        Ok(SceneSelection::new(&self.snapshot, source.clone()))
+    }
+
+    pub(crate) fn validate(&self, source: &SceneSource) -> Result<(), SceneSourceError> {
+        if !Rc::ptr_eq(&self.identity, &source.owner) {
+            return Err(SceneSourceError::ForeignScene);
+        }
+        // A token is minted only after source lookup. The matching owner keeps
+        // the immutable source map unchanged, so membership cannot disappear.
+        Ok(())
+    }
+
+    /// Paint selected own content on an explicit page-sized transparent canvas.
+    /// Ancestor own paint and unrelated paint are omitted, while transforms,
+    /// clips and group opacity retain the complete context-owned schedule.
+    /// Overflow and shadows are clipped only by the explicit page canvas.
+    pub fn component_rgba(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<crate::DecodedScreenshot, SceneSourceError> {
+        let pixels = self.component_pixmap(selection, page, scale)?;
+        crate::region::copy_pixels(
+            &pixels,
+            crate::DevicePixelRect {
+                x: 0,
+                y: 0,
+                width: pixels.width(),
+                height: pixels.height(),
+            },
+        )
+        .map_err(SceneSourceError::Paint)
+    }
+
+    /// Explicit component-anchor rectangle in page coordinates. Neighbors are
+    /// suppressed before this crop. Returned bounds retain the page origin.
+    pub fn component_region(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        rect: crate::ScreenshotRect,
+        scale: f64,
+    ) -> Result<Option<crate::ScreenshotRegion>, SceneSourceError> {
+        self.validate_component(selection)?;
+        let canvas = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        let Some(bounds) =
+            crate::region::clipped_bounds(rect, scale, canvas).map_err(SceneSourceError::Paint)?
+        else {
+            return Ok(None);
+        };
+        let pixels = self.component_pixmap(selection, page, scale)?;
+        let image = crate::region::copy_pixels(&pixels, bounds).map_err(SceneSourceError::Paint)?;
+        Ok(Some(crate::ScreenshotRegion { bounds, image }))
+    }
+
+    fn validate_component(&self, selection: &SceneSelection) -> Result<(), SceneSourceError> {
+        self.validate(&selection.source)?;
+        if let Some(source) = self.snapshot.sources().iter().find(|source| {
+            self.snapshot
+                .unsupported_inline_geometry(source.id)
+                .is_some()
+                || self.snapshot.unsupported_svg_source_geometry(source.id)
+        }) {
+            return Err(SceneSourceError::UnsupportedNativeGeometry(source.id));
+        }
+        if !self.snapshot.paint_metadata().is_some_and(
+            turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::supports_component_paint,
+        ) {
+            return Err(SceneSourceError::UnknownPaintCapabilities);
+        }
+        Ok(())
+    }
+
+    fn component_pixmap(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
+        self.component_pixmap_work(selection, page, scale, None)
+    }
+
+    fn component_pixmap_work(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+        work: Option<&Cell<SceneWorkStats>>,
+    ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
+        self.validate_component(selection)?;
+        let mut own = std::collections::HashSet::new();
+        crate::selection::fragment_addresses(
+            self.snapshot.galley(),
+            &selection.own_fragments,
+            &mut 0,
+            &mut own,
+        );
+        let context = crate::selection::SelectedPaint {
+            resources: &self.resources,
+            layers: self
+                .snapshot
+                .paint_metadata()
+                .expect("validated paint metadata")
+                .shadow_layers(),
+            own,
+        };
+        match work {
+            Some(work) => self.paint_context(
+                &crate::scene_work::WorkPaint {
+                    input: &context,
+                    work,
+                },
+                page,
+                scale,
+            ),
+            None => self.paint_context(&context, page, scale),
+        }
+    }
+
+    fn paint_context(
+        &self,
+        context: &impl crate::shadow_layers::PaintInput,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<tiny_skia::Pixmap, SceneSourceError> {
+        crate::paint_png::paint_scaled_pixmap_with_masks(
+            self.snapshot.galley(),
+            page.width,
+            page.height,
+            Rgba {
+                r: 0,
+                g: 0,
+                b: 0,
+                a: 0,
+            },
+            context,
+            scale,
+            &[],
+        )
+        .map_err(SceneSourceError::Paint)
+    }
+
+    /// Retain the full scene at explicit canvas dimensions and background. No
+    /// layout, resource decoding, root background propagation or DOM access occurs.
+    pub fn screenshot(
+        &self,
+        width: u32,
+        height: u32,
+        background: Rgba,
+        scale: f64,
+    ) -> Result<PreparedScreenshot, String> {
+        crate::screenshot_pixel_size(width, height, scale)?;
+        Ok(PreparedScreenshot::from_scene(
+            self, width, height, background, scale,
+        ))
+    }
+}
+
+fn capture_identities(
+    nodes: &[turbo_dom_layout::StyledNode],
+    path: &mut Vec<usize>,
+    out: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+) {
+    for (index, node) in nodes.iter().enumerate() {
+        path.push(index);
+        out.push(turbo_dom_layout::layout_snapshot::SourceIdentity {
+            id: SourceId(out.len() as u64 + 1),
+            path: path.clone(),
+        });
+        if let turbo_dom_layout::StyledNode::Element(element) = node {
+            capture_identities(&element.children, path, out);
+        }
+        path.pop();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct DecodedStorage {
+        name: String,
+        pointer: usize,
+        bytes: usize,
+    }
+    thread_local! {
+        static IMAGE_STORAGE: std::cell::RefCell<Option<Vec<DecodedStorage>>> =
+            const { std::cell::RefCell::new(None) };
+    }
+
+    pub(super) fn observe_image_storage(images: &PaintImages) {
+        IMAGE_STORAGE.with(|slot| {
+            if let Some(storage) = slot.borrow_mut().as_mut() {
+                storage.extend(images.iter().map(|(name, image)| DecodedStorage {
+                    name: name.clone(),
+                    pointer: image.rgba.as_ptr() as usize,
+                    bytes: image.rgba.len(),
+                }));
+            }
+        });
+    }
+
+    #[test]
+    fn html_capture_transfers_decoded_pixel_storage_without_copying() {
+        IMAGE_STORAGE.with(|slot| *slot.borrow_mut() = Some(Vec::new()));
+        let rgba = [255, 0, 0, 255].repeat(73 * 59);
+        let png = crate::DecodedScreenshot::new(73, 59, rgba.clone())
+            .unwrap()
+            .png()
+            .unwrap();
+        let images = crate::ImageAssets::from([("pixel".into(), png)]);
+        let page = crate::Viewport {
+            width: 80,
+            height: 65,
+        };
+        let masks = [crate::ScreenshotMask::new(crate::ScreenshotRect {
+            x: 0.0,
+            y: 0.0,
+            width: 1.0,
+            height: 1.0,
+        })];
+        let options = crate::ScreenshotOptions {
+            masks: &masks,
+            ..Default::default()
+        };
+        assert!(matches!(
+            PreparedPaintScene::from_html_with_work("", "", page, &images, &options),
+            Err(SceneSourceError::UnsupportedCaptureOption("masks"))
+        ));
+        IMAGE_STORAGE.with(|slot| assert!(slot.borrow().as_ref().unwrap().is_empty()));
+        let scene = PreparedPaintScene::from_html_with_work(
+            "<body style='margin:0'><img src='pixel' style='display:block'></body>",
+            "",
+            page,
+            &images,
+            &crate::ScreenshotOptions::default(),
+        )
+        .unwrap();
+        let storage = IMAGE_STORAGE.with(|slot| slot.borrow_mut().take().unwrap());
+        assert_eq!(storage.len(), 1);
+        assert_eq!(storage[0].bytes, 17_228);
+        assert_eq!(scene.work.full_context_capture_calls, 1);
+        assert_eq!(scene.output.resources.images["pixel"].rgba, rgba);
+        drop(images);
+        let source = scene.output.source_at_path(&[0, 1, 0]).unwrap();
+        let selected = scene.output.select(&source).unwrap();
+        let painted = scene.output.component_rgba(&selected, page, 1.0).unwrap();
+        assert_eq!((painted.width(), painted.height()), (80, 65));
+        for (index, pixel) in painted.rgba().as_chunks::<4>().0.iter().enumerate() {
+            let expected = if index % 80 < 73 && index / 80 < 59 {
+                [255, 0, 0, 255]
+            } else {
+                [0, 0, 0, 0]
+            };
+            assert_eq!(*pixel, expected);
+        }
+        for storage in storage {
+            assert_eq!(
+                storage.pointer,
+                scene.output.resources.images[&storage.name].rgba.as_ptr() as usize,
+                "fresh HTML scene duplicated {} decoded image bytes",
+                storage.bytes
+            );
+        }
+    }
+}

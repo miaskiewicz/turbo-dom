@@ -25,7 +25,7 @@
 //! features sit a fifth of a pixel off vertically (the 40px `g`'s bar), which no outline
 //! offset reproduces (#331).
 
-use tiny_skia::{Pixmap, PremultipliedColorU8, Transform};
+use tiny_skia::Transform;
 use turbo_dom_layout::text::FontFace;
 use turbo_dom_layout::{Fragment, PositionedGlyph, Rgba};
 
@@ -33,30 +33,77 @@ use crate::glyph::Pen;
 
 /// Paint outline `o` of `size` px text in `color` over `pm` (exact coverage through the
 /// colour's [`edge_transfer`] table, then source-over).
-pub(crate) fn fill(pm: &mut Pixmap, o: &Outline, color: Rgba, size: f32) {
+pub(crate) fn fill<T: crate::raster_target::RasterTarget>(
+    pm: &mut T,
+    o: &Outline,
+    color: Rgba,
+    size: f32,
+) {
     let Some(window) = o.bounds(pm.width(), pm.height()) else {
         return;
     };
-    let mut cov = Coverage::new(window);
-    cov.add(o);
-    let lut = edge_transfer(luminance_class(color.r, color.g, color.b), size);
-    let mut layer =
-        Pixmap::new(window.2 as u32, window.3 as u32).expect("bounds() is a non-empty window");
-    let alpha = f32::from(color.a) / 255.0;
-    for (px, c) in layer.pixels_mut().iter_mut().zip(cov.finish()) {
-        let a = lut[(c * 255.0).round() as usize] * alpha;
-        let ch = |v: u8| (f32::from(v) * a).round() as u8;
-        *px = PremultipliedColorU8::from_rgba(ch(color.r), ch(color.g), ch(color.b), ch(255))
-            .expect("channels scale by the same alpha");
+    let bounds =
+        tiny_skia::IntRect::from_xywh(window.0, window.1, window.2 as u32, window.3 as u32)
+            .unwrap();
+    pm.paint_layer(bounds, 1.0, tiny_skia::BlendMode::SourceOver, |layer| {
+        let lut = edge_transfer(luminance_class(color.r, color.g, color.b), size);
+        let alpha = f32::from(color.a) / 255.0;
+        let write = |bytes: &mut [u8], c: f32| {
+            let a = lut[(c * 255.0).round() as usize] * alpha;
+            let ch = |v: u8| (f32::from(v) * a).round() as u8;
+            bytes.copy_from_slice(&[ch(color.r), ch(color.g), ch(color.b), ch(255)]);
+        };
+        if T::WINDOWED {
+            fill_retained_rows(layer, o, window, write);
+        } else {
+            let mut cov = Coverage::new(window);
+            cov.add(o);
+            for (pixel, coverage) in layer
+                .data_mut()
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(cov.finish())
+            {
+                write(pixel, coverage);
+            }
+        }
+    });
+}
+
+fn fill_retained_rows(
+    layer: &mut impl crate::raster_target::RasterTarget,
+    o: &Outline,
+    window: (i32, i32, usize, usize),
+    write: impl Fn(&mut [u8], f32),
+) {
+    let retained = layer.storage_bounds();
+    let Some(_row) = layer.reserve_scratch(
+        (window.2 + 2) * std::mem::size_of::<f32>(),
+        crate::raster_target::AllocationStage::GlyphRow,
+    ) else {
+        return;
+    };
+    let mut cov = CoverageBuffer::<true>::row(window, 0);
+    for (y, bytes) in layer
+        .data_mut()
+        .chunks_exact_mut(retained.width() as usize * 4)
+        .enumerate()
+    {
+        // Preserve the original edge clamp, iterative x stepping and row
+        // prefix sums. Only the destination storage is restricted.
+        cov.acc.fill(0.0);
+        cov.retained_row = Some(retained.y() as usize + y);
+        cov.add(o);
+        for (pixel, coverage) in bytes
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(cov.finish().skip(retained.x() as usize))
+        {
+            write(pixel, coverage);
+        }
     }
-    pm.draw_pixmap(
-        window.0,
-        window.1,
-        layer.as_ref(),
-        &tiny_skia::PixmapPaint::default(),
-        Transform::identity(),
-        None,
-    );
 }
 
 /// Outline growth per side per px of font size.
@@ -349,22 +396,37 @@ fn box_shift(na: (f32, f32), nb: (f32, f32), d: f32) -> (f32, f32) {
 
 /// Exact-area coverage over a `w`x`h` window whose top left is `(x0, y0)` (the signed
 /// area / cover accumulation of font-rs).
-pub(crate) struct Coverage {
+pub(crate) type Coverage = CoverageBuffer<false>;
+
+pub(crate) struct CoverageBuffer<const ROW: bool> {
     x0: f32,
     y0: f32,
     w: usize,
     h: usize,
     acc: Vec<f32>,
+    retained_row: Option<usize>,
 }
 
-impl Coverage {
+impl<const ROW: bool> CoverageBuffer<ROW> {
     pub(crate) fn new((x0, y0, w, h): (i32, i32, usize, usize)) -> Self {
-        Coverage {
+        Self {
             x0: x0 as f32,
             y0: y0 as f32,
             w,
             h,
             acc: vec![0.0; (w + 2) * h],
+            retained_row: None,
+        }
+    }
+
+    fn row((x0, y0, w, h): (i32, i32, usize, usize), row: usize) -> Self {
+        Self {
+            x0: x0 as f32,
+            y0: y0 as f32,
+            w,
+            h,
+            acc: vec![0.0; w + 2],
+            retained_row: Some(row),
         }
     }
 
@@ -375,23 +437,24 @@ impl Coverage {
             let mut i = 1;
             while i < c.len() {
                 i += match t[i] {
-                    Seg::Quad => {
-                        self.curve(&[prev, c[i], c[i + 1]]);
-                        2
-                    }
-                    Seg::Cubic => {
-                        self.curve(&[prev, c[i], c[i + 1], c[i + 2]]);
-                        3
-                    }
-                    Seg::Move | Seg::Line => {
-                        self.line(prev, c[i]);
-                        1
-                    }
+                    Seg::Quad => self.curve_segment(&[prev, c[i], c[i + 1]]),
+                    Seg::Cubic => self.curve_segment(&[prev, c[i], c[i + 1], c[i + 2]]),
+                    Seg::Move | Seg::Line => self.line_segment(prev, c[i]),
                 };
                 prev = c[i - 1];
             }
             self.line(prev, c[0]);
         }
+    }
+
+    fn curve_segment(&mut self, points: &[Pt]) -> usize {
+        self.curve(points);
+        points.len() - 1
+    }
+
+    fn line_segment(&mut self, from: Pt, to: Pt) -> usize {
+        self.line(from, to);
+        1
     }
 
     /// A Bézier curve of control polygon `p` as line segments, enough that each strays
@@ -432,7 +495,13 @@ impl Coverage {
             let fy = y as f32;
             let dy = (fy + 1.0).min(q.y) - fy.max(p.y);
             let next = x + dxdy * dy;
-            self.span(y * (self.w + 2), (x, next), dy * dir);
+            if ROW {
+                if self.retained_row == Some(y) {
+                    self.span(0, (x, next), dy * dir);
+                }
+            } else {
+                self.span(y * (self.w + 2), (x, next), dy * dir);
+            }
             x = next;
         }
     }
@@ -544,6 +613,41 @@ mod tests {
         let mut c = Coverage::new(o.bounds(w, h).unwrap());
         c.add(o);
         c.finish().collect()
+    }
+
+    #[test]
+    fn retained_rows_preserve_line_quadratic_and_cubic_coverage() {
+        let mut outline = Outline::new();
+        outline.move_to(1.25, 1.);
+        outline.line_to(8., 1.);
+        outline.quad_to(10., 4., 7., 8.);
+        outline.cubic_to(5., 10., 1., 8., 1.25, 1.);
+        outline.close();
+        let bounds = outline.bounds(20, 20).unwrap();
+        let full = coverage(&outline, 20, 20);
+        for row in 0..bounds.3 {
+            let mut retained = CoverageBuffer::<true>::row(bounds, row);
+            retained.add(&outline);
+            assert_eq!(
+                retained.finish().collect::<Vec<_>>(),
+                full[row * bounds.2..(row + 1) * bounds.2]
+            );
+        }
+        assert!(full.iter().any(|&v| v > 0. && v < 1.));
+    }
+
+    #[test]
+    fn glyph_row_budget_refuses_instead_of_returning_partial_pixels() {
+        let mut outline = Outline::new();
+        square(&mut outline, (1., 1., 12.), true);
+        let area = tiny_skia::IntRect::from_xywh(3, 4, 5, 6).unwrap();
+        let mut target = crate::raster_target::WindowTarget::new(20, 20, area, 120).unwrap();
+        let bounds = outline.bounds(20, 20).unwrap();
+        fill_retained_rows(&mut target, &outline, bounds, |_, _| {
+            panic!("a refused coverage row must not write pixels")
+        });
+        assert_eq!(target.allocations().glyph_row_bytes, 0);
+        assert!(target.finish().unwrap_err().contains("budget"));
     }
 
     #[test]

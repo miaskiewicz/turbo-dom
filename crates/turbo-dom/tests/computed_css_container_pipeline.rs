@@ -143,7 +143,7 @@ fn ancestor<'a>(lengths: &'a LengthContext<'a>, width: Option<f64>) -> Container
 #[test]
 fn actual_container_content_size_activates_only_positive_target_selector() {
     let prepared = model("@container (width > 300px){#target{color:red}}");
-    assert!(run(&prepared, 1, None).unwrap().rules().is_empty());
+    assert_eq!(run(&prepared, 1, None).unwrap().rules(), []);
     assert!(matches!(
         run(&prepared, 2, None),
         Err(MatchError::RequiresContainer(0))
@@ -194,7 +194,7 @@ fn invalid_container_syntax_is_inactive_but_caller_limits_are_not() {
         limits: limits(),
     };
     let invalid = model("@container (width >){#target{color:red}}");
-    assert!(run(&invalid, 2, Some(context)).unwrap().rules().is_empty());
+    assert_eq!(run(&invalid, 2, Some(context)).unwrap().rules(), []);
     let valid = model("@container (width > 300px){#target{color:red}}");
     let mut policy = limits();
     policy.max_output_units = 2;
@@ -320,10 +320,7 @@ fn native_namespace_matching_is_retained_before_container_admission() {
                 Err(MatchError::RequiresContainer(0))
             ));
         } else {
-            assert!(matching_rules(&prepared, &facts, 64)
-                .unwrap()
-                .rules()
-                .is_empty());
+            assert_eq!(matching_rules(&prepared, &facts, 64).unwrap().rules(), []);
         }
     }
 }

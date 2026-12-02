@@ -1,0 +1,238 @@
+{
+  "recordedAt": "2026-11-29",
+  "integratedCommit": "97df8de96d424b9f84418dbbc5d4601c94760cfe",
+  "nativeSHA256": "e7ec190b5815a25faf5ed5f844d9e490cef9a3f439d82a3fd8c0e6b080aa5952",
+  "defaultBackend": "js",
+  "protocol": {
+    "version": "resumable-complete-abba-v1",
+    "protocolId": "8e81e8392c6a0139861018c23c7633617162953d807ee7e5ab56eea6219a7c11",
+    "sources": {
+      "block_worker.py": "8fac54aa07fe245da8bdb6974ba56a218d05b7fe4320fd2b027fb949ea7a7545",
+      "common.py": "082e2f95ad6378a2b21e708ca0c8610940544db33a5f8547b34e127b1e0e5c06",
+      "group_guardian.py": "b44db6752e1af78dd9f58ba67e3b2c0c49a23aefb2bca900e9949a7dfba37fe5",
+      "run.py": "595e8ebe97ac90e7785bf7469948037d5cdf10801e1eaa12ac9dfe399964061d",
+      "test_protocol.py": "d8985d9101a3e997bc8c2b53609d91fa5b113ca1975fd9ec96ff464ca3150288"
+    },
+    "qualification": "Distinct prospective protocol; sampled screening, not continuous isolation. First seven complete valid blocks, no timing-based rejection; no prior blocks imported. Fixed per-block warmups differ from uninterrupted seven-block protocol. Dependency .vite generated cache excluded; all other dependency bytes pinned.",
+    "predeclaredGuard": {
+      "computeNames": [
+        "node",
+        "npm",
+        "pnpm",
+        "yarn",
+        "bun",
+        "rustc",
+        "cargo",
+        "clang",
+        "ninja",
+        "tsgo",
+        "tsc",
+        "turbo-test",
+        "turbo_dom",
+        "turbo_surf",
+        "turbo-dom",
+        "turbo-surf",
+        "vitest",
+        "jest",
+        "esbuild",
+        "webpack",
+        "python",
+        "make"
+      ],
+      "computeCpu": 50,
+      "vmCpu": 150
+    }
+  },
+  "integratedVersusJs": {
+    "status": "observed-qualified-not-fully-pinned-parity-acceptance",
+    "result": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-integrated-vs-js-01/RESULT.json",
+      "sha256": "11bfe66c9b6605df588ac52a6320c231d6c4ff962f277ff857186f1cb501b24a"
+    },
+    "protocol": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-integrated-vs-js-01/PROTOCOL.json",
+      "sha256": "d70a7a0639fc53e10e4a96f2b190ad69efa2434b54f93da625f2caa087e18c9a"
+    },
+    "acceptedAttempts": [
+      "0001",
+      "0002",
+      "0003",
+      "0004",
+      "0005",
+      "0006",
+      "0007"
+    ],
+    "summary": {
+      "wallMs": {
+        "matchedMedianDeltaPct": 7.4953896418759935,
+        "blockDeltasPct": [
+          5.790564919987107,
+          9.444073300808054,
+          5.005833977402974,
+          7.4953896418759935,
+          5.825177427541139,
+          8.362082401274783,
+          8.037756377498862
+        ],
+        "wins": 0,
+        "leftMedian": 1421.6978545009624,
+        "rightMedian": 1527.8013539791573
+      },
+      "callbackMs": {
+        "matchedMedianDeltaPct": 69.8566636733697,
+        "blockDeltasPct": [
+          74.73031036325406,
+          74.76223069416841,
+          69.31659211605452,
+          70.24018116829598,
+          68.66613606434606,
+          67.40751461745984,
+          69.8566636733697
+        ],
+        "wins": 0,
+        "leftMedian": 154.93281349999995,
+        "rightMedian": 262.44733099999996
+      },
+      "childCpuMs": {
+        "matchedMedianDeltaPct": 10.523152631634524,
+        "blockDeltasPct": [
+          8.713947226611406,
+          12.900298899802287,
+          8.590789647261477,
+          10.523152631634524,
+          9.161778535259902,
+          12.204769681570005,
+          11.4051606306806
+        ],
+        "wins": 0,
+        "leftMedian": 1606.893,
+        "rightMedian": 1775.2329999999997
+      }
+    },
+    "windowSummaries": {
+      "2026-11-29T12:50:39.447163+00:00-ba6bfde4": {
+        "wallMs": {
+          "matchedMedianDeltaPct": 7.4953896418759935,
+          "blockDeltasPct": [
+            5.790564919987107,
+            9.444073300808054,
+            5.005833977402974,
+            7.4953896418759935,
+            5.825177427541139,
+            8.362082401274783,
+            8.037756377498862
+          ],
+          "wins": 0,
+          "leftMedian": 1421.6978545009624,
+          "rightMedian": 1527.8013539791573
+        },
+        "callbackMs": {
+          "matchedMedianDeltaPct": 69.8566636733697,
+          "blockDeltasPct": [
+            74.73031036325406,
+            74.76223069416841,
+            69.31659211605452,
+            70.24018116829598,
+            68.66613606434606,
+            67.40751461745984,
+            69.8566636733697
+          ],
+          "wins": 0,
+          "leftMedian": 154.93281349999995,
+          "rightMedian": 262.44733099999996
+        },
+        "childCpuMs": {
+          "matchedMedianDeltaPct": 10.523152631634524,
+          "blockDeltasPct": [
+            8.713947226611406,
+            12.900298899802287,
+            8.590789647261477,
+            10.523152631634524,
+            9.161778535259902,
+            12.204769681570005,
+            11.4051606306806
+          ],
+          "wins": 0,
+          "leftMedian": 1606.893,
+          "rightMedian": 1775.2329999999997
+        }
+      }
+    },
+    "processSamples": 77,
+    "flaggedConflicts": 0,
+    "externalProcessMaxima": {
+      "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer": 36.2,
+      "/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.37/Helpers/Codex (Aperitif Renderer).app/Contents/MacOS/Codex (Aperitif Renderer)": 102.0,
+      "/System/Library/Frameworks/Virtualization.framework/Versions/A/XPCServices/com.apple.Virtualization.VirtualMachine.xpc/Contents/MacOS/com.apple.Virtualization.VirtualMachine": 102.7,
+      "/Applications/ChatGPT.app/Contents/Frameworks/Codex Framework.framework/Versions/158.0.8127.37/Helpers/Codex (Aperitif).app/Contents/MacOS/Codex (Aperitif)": 31.5,
+      "/Applications/User Apps/Docker.app/Contents/MacOS/com.docker.backend": 37.9,
+      "/Applications/User Apps/Docker.app/Contents/MacOS/Docker Desktop.app/Contents/Frameworks/Docker Desktop Helper (Renderer).app/Contents/MacOS/Docker Desktop Helper (Renderer)": 85.7,
+      "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds": 92.7,
+      "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores": 83.7,
+      "gh": 13.2,
+      "/opt/homebrew/bin/gh": 15.1,
+      "/sbin/launchd": 10.2,
+      "/usr/libexec/dasd": 14.4,
+      "/usr/sbin/notifyd": 14.5,
+      "/usr/libexec/runningboardd": 10.9,
+      "/usr/libexec/routined": 36.5,
+      "/System/Library/PrivateFrameworks/CoreEmbeddedSpeechRecognition.framework/speechmaintenanced": 68.3,
+      "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/corespotlightd": 35.2,
+      "/usr/libexec/spotlightknowledged.updater": 10.6,
+      "/System/Library/PrivateFrameworks/CoreSpeech.framework/corespeechd": 12.8,
+      "npm exec commitlint --edit /private/tmp/flux-monthly-isn/.git/worktrees/flux-isn-period/COMMIT_EDITMSG": 35.4,
+      "/System/Library/PrivateFrameworks/MediaAnalysis.framework/Versions/A/mediaanalysisd": 83.9,
+      "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex": 16.8,
+      "/Applications/User Apps/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Versions/158.0.8127.88/Helpers/Google Chrome Helper (Aperitif Renderer).app/Contents/MacOS/Google Chrome Helper (Aperitif Renderer)": 25.8,
+      "/Applications/User Apps/Google Chrome.app/Contents/MacOS/Google Chrome": 21.0,
+      "/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared": 15.7,
+      "/Users/grzegorz/.rustup/toolchains/stable-aarch64-apple-darwin/bin/rustfmt": 61.2,
+      "/Applications/User Apps/Claude.app/Contents/Frameworks/Claude Helper (Renderer).app/Contents/MacOS/Claude Helper (Renderer)": 31.9
+    },
+    "limitations": [
+      "Sampled process-name/CPU guard does not certify continuous isolation.",
+      "Desktop, VM, indexing and other background activity remained.",
+      "A source formatter (rustfmt) reached 61.2% CPU; it is outside the frozen compute-name conflict list. This is explicitly not an isolated-machine result.",
+      "This prospective protocol warms both arms before every ABBA block; it differs from earlier uninterrupted seven-block studies.",
+      "The 2% parity target is not met.",
+      "Post-run resolution audit found a Vitest runner sibling dependency outside the captured consumer dependency manifest. No change was observed, but complete transitive dependency identity was not certified; this is observed timing, not a fully pinned parity acceptance gate."
+    ]
+  },
+  "objectVersusCompact": {
+    "status": "fatal-test-failure-no-aggregate-accepted",
+    "completeBlocksBeforeFailure": 6,
+    "failureAttempt": "0007",
+    "arm": "object",
+    "phase": "warmup",
+    "passedTests": 28,
+    "failedTests": 1,
+    "failures": [
+      {
+        "fullName": "radio: click selects within group",
+        "status": "failed",
+        "duration": 26407.466125000003,
+        "failureMessages": [
+          "Error: STACK_TRACE_ERROR"
+        ]
+      }
+    ],
+    "statusReceipt": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-object-vs-compact-01/attempts/0007/STATUS.json",
+      "sha256": "fed4cb987214b85dd3ebeaafcecab0900d9e74b226bf8f87a6b9ac00e0292459"
+    },
+    "report": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-object-vs-compact-01/attempts/0007/-1-0-v19-native-matching-v15-same-object.json",
+      "sha256": "c96845568a16a1eb780d4c0003e7b403a8b8fecedd05efab50580cd394006cd9"
+    },
+    "cleanup": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-object-vs-compact-01/attempts/0007/CLEANUP.json",
+      "sha256": "805a361afd4b6f66181e5c5c4fbf73c55872c0fe7990ffb3e72caf588672466f"
+    },
+    "policy": "Do not discard correctness failures as contamination or resume this fatal study. Keep prior blocks and failure receipts unchanged; investigate separately.",
+    "diagnosis": {
+      "source": ".evidence/css-perf-088/parity-program-19/resumable-object-vs-compact-01/DIAGNOSIS.json",
+      "sha256": "0fa6f3e892eb99350d69e4167c6c3d59e2581bd46b762b11d44d2504186ec0b2",
+      "summary": "Independent pmset log records Idle Sleep at 12:57:09, acknowledgments at 12:57:11, and Deep Idle wake at 12:57:38 UTC. The guard interval advanced 29.233 seconds wall and 3.101 seconds monotonic (26.132 seconds difference), overlapping the 26.407-second failed radio test. This confirms environmental suspension, not a product defect. The original fatal study stays excluded; any rerun requires a new prospective study with task-scoped idle-sleep inhibition and complete dependency closure."
+    }
+  }
+}

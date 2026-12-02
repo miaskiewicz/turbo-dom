@@ -196,17 +196,39 @@ export class EventTarget {
     const hasListener = useShadow ? shadowPath(this, event, path) : flatPath(this, event.type, path);
     event._path = path;
 
-    const activation = preClickActivation(this, event);
+    const activationTarget = clickActivationTarget(event, path);
+    const activation = preClickActivation(activationTarget);
     dispatchCore(event, path, hasListener, useShadow, target);
-    if (activation) finishActivation(this, event, activation);
-    runDefaultAction(this, event);
+    if (activation) finishActivation(activationTarget, event, activation);
+    if (activationTarget) runDefaultAction(activationTarget, event);
     return !event.defaultPrevented;
   }
 }
 
 // dispatchEvent helpers (plain functions: no per-dispatch closure).
-function preClickActivation(target, event) {
-  if (event.type === 'click' && typeof target.__preClickActivation === 'function') {
+// Capture one activation target from the dispatch path before listeners mutate the DOM.
+// A nonbubbling click can activate its target, but cannot activate an ancestor.
+function clickActivationTarget(event, path) {
+  if (event.type !== 'click' || !(event instanceof MouseEvent || event instanceof PointerEvent)) return null;
+  const end = event.bubbles ? path.length : 1;
+  for (let i = 0; i < end; i++) if (hasActivationBehavior(path[i])) return path[i];
+  return null;
+}
+function hasActivationBehavior(node) {
+  if (node.namespaceURI !== 'http://www.w3.org/1999/xhtml') return false;
+  const name = node.localName;
+  if (name === 'input') return (node.getAttribute('type') || '').toLowerCase() !== 'hidden';
+  if (name === 'summary') return isDetailsSummary(node);
+  return name === 'button' || name === 'label' ||
+    ((name === 'a' || name === 'area') && node.hasAttribute('href'));
+}
+function isDetailsSummary(node) {
+  const parent = node.parentNode;
+  if (parent?.namespaceURI !== 'http://www.w3.org/1999/xhtml' || parent.localName !== 'details') return false;
+  return Array.from(parent.children).find(child => child.namespaceURI === 'http://www.w3.org/1999/xhtml' && child.localName === 'summary') === node;
+}
+function preClickActivation(target) {
+  if (target && typeof target.__preClickActivation === 'function') {
     return target.__preClickActivation();
   }
   return null;

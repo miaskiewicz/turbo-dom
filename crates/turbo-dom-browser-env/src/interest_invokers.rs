@@ -52,6 +52,7 @@ fn call<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     node: v8::Local<'s, v8::Object>,
     args: &[v8::Local<'s, v8::Value>],
+    reported_error: Option<&mut ReportedProjectionError>,
 ) -> Option<v8::Local<'s, v8::Value>> {
     let context = node.get_creation_context(scope)?;
     let hook = context.get_slot::<InterestHook>()?;
@@ -61,8 +62,14 @@ fn call<'s>(
     let result = function.call(scope, receiver.into(), args);
     if !scope.has_terminated() {
         if let Some(error) = scope.exception() {
+            if let Some(reported_error) = reported_error {
+                reported_error.record(scope, error);
+            }
             scope.reset();
             custom_elements::report_value(scope, error);
+            if scope.has_caught() || scope.has_terminated() || scope.is_execution_terminating() {
+                scope.rethrow();
+            }
             return None;
         }
     }
@@ -76,6 +83,14 @@ pub(super) fn observe(
     target: Handle,
     ty: &str,
 ) {
+    // Removing steps already handle attention silently. Treating their still-connected
+    // blur as an ordinary focus transfer cancels a pending interest default action.
+    if ty == "blur"
+        && event_record(scope, event)
+            .is_some_and(|record| get_bool_prop(scope, record, "nativeFocusRemoval"))
+    {
+        return;
+    }
     if !matches!(ty, "focus" | "blur" | "mouseover" | "mouseout" | "keydown") {
         return;
     }
@@ -86,7 +101,7 @@ pub(super) fn observe(
     let node = wrap(scope, target);
     // invariant: engine-built name, far below V8's string length limit
     let kind = v8::String::new(scope, ty).unwrap();
-    call(scope, node, &[kind.into(), node.into(), event.into()]);
+    call(scope, node, &[kind.into(), node.into(), event.into()], None);
 }
 
 /// Removal steps: interest whose invoker or target leaves the tree ends silently.
@@ -102,6 +117,7 @@ pub(super) fn disconnect(scope: &mut v8::PinScope, root: Handle, include_root: b
         scope,
         node,
         &[kind.into(), node.into(), undefined.into(), include.into()],
+        None,
     );
 }
 
@@ -114,7 +130,7 @@ pub(super) fn attribute_changed<'s>(
         return;
     }
     let kind = v8::String::new(scope, "attribute").unwrap();
-    call(scope, element, &[kind.into(), element.into()]);
+    call(scope, element, &[kind.into(), element.into()], None);
 }
 
 /// Whether [`selector`] can change `source`: an interest pseudo-class range (a property of
@@ -178,8 +194,13 @@ fn pseudo_ranges<'i, 't>(
 }
 /// Represent the private interest state as structural selectors within the anchor's root,
 /// exactly as `:popover-open` does.
-pub(super) fn selector(scope: &mut v8::PinScope, anchor: Handle, source: &str) -> Option<String> {
-    selector_impl(scope, anchor, source, false)
+pub(super) fn selector(
+    scope: &mut v8::PinScope,
+    anchor: Handle,
+    source: &str,
+    reported_error: &mut ReportedProjectionError,
+) -> Option<String> {
+    selector_impl(scope, anchor, source, false, Some(reported_error))
 }
 
 pub(super) fn selector_strict(
@@ -187,7 +208,7 @@ pub(super) fn selector_strict(
     anchor: Handle,
     source: &str,
 ) -> Option<String> {
-    selector_impl(scope, anchor, source, true)
+    selector_impl(scope, anchor, source, true, None)
 }
 
 fn selector_impl(
@@ -195,6 +216,7 @@ fn selector_impl(
     anchor: Handle,
     source: &str,
     strict: bool,
+    mut reported_error: Option<&mut ReportedProjectionError>,
 ) -> Option<String> {
     #[cfg(test)]
     SELECTOR_WORK.with(|work| work.transforms.set(work.transforms.get() + 1));
@@ -215,29 +237,35 @@ fn selector_impl(
         context.get_slot::<InterestEngaged>()?;
         context.get_slot::<InterestHook>()?.0.to_local(scope)?;
     }
+    let receipt = ProjectionReceipt::capture()?;
     let mut paths = |kind: &str| -> Option<String> {
         let mut handles = Vec::new();
         if engaged(scope) {
             let node = wrap(scope, anchor);
+            receipt.check()?;
             // invariant: engine-built name, far below V8's string length limit
             let name = v8::String::new(scope, kind).unwrap();
             let args = [name.into(), node.into()];
             let result = if strict {
                 call_strict(scope, node, &args)
             } else {
-                call(scope, node, &args)
+                call(scope, node, &args, reported_error.as_deref_mut())
             };
+            receipt.check()?;
             let list = result.and_then(|value| v8::Local::<v8::Array>::try_from(value).ok());
             if strict && list.is_none() {
                 return None;
             }
             if let Some(list) = list {
                 for index in 0..list.length() {
-                    let handle = list
+                    let object = list
                         .get_index(scope, index)
-                        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+                        .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok());
+                    receipt.check()?;
+                    let handle = object
                         .filter(|object| dom_id_of(scope, *object) == DOM_ID.with(|id| id.get()))
                         .and_then(|object| handle_of(scope, object));
+                    receipt.check()?;
                     if strict && handle.is_none() {
                         return None;
                     }
@@ -247,6 +275,7 @@ fn selector_impl(
                 }
             }
         }
+        receipt.check()?;
         with_tree(|tree| {
             let root = html_popover::selector_root(tree, anchor);
             let paths = handles
@@ -279,6 +308,13 @@ fn selector_impl(
     Some(result)
 }
 
+fn set_engaged(scope: &mut v8::PinScope, value: bool) {
+    selector_projection_attempt::volatile_state_changed();
+    if let Some(flag) = scope.get_current_context().get_slot::<InterestEngaged>() {
+        flag.0.set(value);
+    }
+}
+
 fn native<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -287,10 +323,7 @@ fn native<'s>(
     let operation = args.get(0).to_rust_string_lossy(scope);
     match operation.as_str() {
         "engaged" => {
-            let value = args.get(1).is_true();
-            if let Some(flag) = scope.get_current_context().get_slot::<InterestEngaged>() {
-                flag.0.set(value);
-            }
+            set_engaged(scope, args.get(1).is_true());
             return;
         }
         "focused" => {
@@ -337,9 +370,30 @@ fn native<'s>(
     }
 }
 
+pub(super) fn projection_changed(
+    _scope: &mut v8::PinScope,
+    _args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    selector_projection_attempt::volatile_state_changed();
+}
+
+pub(super) fn projection_marker<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+) -> Option<v8::Local<'s, v8::Function>> {
+    // This marker must not enter ownership_callback: that would introduce a new
+    // lifecycle flush before the private interest state write it certifies.
+    v8::FunctionTemplate::builder(ext!(FunctionCallback, projection_changed))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
+        .build(scope)
+        .get_function(scope)
+}
+
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__interestNative", native);
+    let marker = projection_marker(scope).expect("private projection marker");
+    set_prop(scope, global, "__interestProjectionChanged", marker.into());
     run_js(scope, include_str!("interest_invokers.js"));
     let key = v8::String::new(scope, "__captureInterestHook").unwrap();
     if let Some(function) = global
@@ -388,11 +442,16 @@ mod host_projection_tests {
             scope, callback,
         ))));
         for source in [":interest-source", ":is(:interest-s\\6furce)"] {
-            context.get_slot::<InterestEngaged>().unwrap().0.set(false);
+            set_engaged(scope, false);
             let inactive = prepare_selector(scope, document, source).unwrap();
             assert!(inactive.is_volatile());
             assert!(!with_tree(|tree| tree.matches(target, inactive.match_selector())).unwrap());
-            context.get_slot::<InterestEngaged>().unwrap().0.set(true);
+            let receipt = ProjectionReceipt::capture().unwrap();
+            set_engaged(scope, true);
+            assert!(!receipt.is_current());
+            let receipt = ProjectionReceipt::capture().unwrap();
+            set_engaged(scope, true);
+            assert!(!receipt.is_current());
             let active = prepare_selector(scope, document, source).unwrap();
             assert!(active.is_volatile());
             assert_eq!(inactive.stamp(), active.stamp());
@@ -474,3 +533,7 @@ mod host_projection_tests {
         reset();
     }
 }
+
+#[cfg(all(test, feature = "host-internals"))]
+#[path = "interest_reported_error_tests.rs"]
+mod reported_error_tests;
