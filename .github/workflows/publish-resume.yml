@@ -1,0 +1,160 @@
+name: Resume v0.8.8 publication
+
+# Repair release tooling without moving the already tested release tag.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Upload the exact v0.8.8 tagged packages after source/CI proof'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: publish-v0.8.8-recovery
+  cancel-in-progress: false
+
+env:
+  RUST_TOOLCHAIN: 1.98.0
+  CARGO_TERM_COLOR: always
+  TZ: UTC
+
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    outputs:
+      source_sha: ${{ steps.proof.outputs.source_sha }}
+      artifact_run: ${{ steps.proof.outputs.artifact_run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - id: proof
+        name: Require immutable tag and every original release CI gate
+        run: python scripts/verify-release-resume.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  crates:
+    needs: source
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-publisher
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - name: Require original package versions and generated sources
+        run: |
+          python scripts/check-versions.py --tag v0.8.8
+          sh scripts/check-no-selector-dual.sh
+          python scripts/prepare-generated.py --download
+      - name: Restore permanent verified V8 SDK
+        run: python crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/v8-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
+      - name: Verify published V8 source bytes
+        run: |
+          cargo fetch --manifest-path crates/turbo-dom-v8/crate/Cargo.toml
+          python crates/turbo-dom-v8/scripts/publish_158.py registry-verify
+      - name: Resolve registry V8 without dependency drift
+        run: python .release-publisher/scripts/publish-crates.py --repo "$GITHUB_WORKSPACE" drop-v8-patch
+      - name: Check package lists without uploading
+        if: ${{ !inputs.publish }}
+        run: python .release-publisher/scripts/publish-crates.py --repo "$GITHUB_WORKSPACE" publish --dry-run
+      - name: Publish with Cargo consumer verification enabled
+        if: inputs.publish
+        run: python .release-publisher/scripts/publish-crates.py --repo "$GITHUB_WORKSPACE" publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  npm:
+    name: npm (@miaskiewicz/turbo-dom)
+    needs: [source, crates]
+    if: inputs.publish
+    # Ships exactly the .node files the ci job's napi matrix built and guarded: this job
+    # builds no native addon (prepublishOnly is never run here), only the two WASM targets.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.source.outputs.source_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # The two WASM targets (pkg/ + pkg-web/) ship in the package and are built here, so
+      # the publish runner needs the Rust + wasm toolchain.
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+          targets: wasm32-unknown-unknown
+      - name: Prepare checksum-pinned Cargo sources
+        run: python scripts/prepare-generated.py --download
+      - uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          # Pinned: unpinned it resolves "latest" via the API and fell back to 0.9.1 (no --no-default-features).
+          version: v0.13.1
+      - name: Already published?
+        id: published
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if npm view "@miaskiewicz/turbo-dom@$version" version >/dev/null 2>&1; then
+            echo "@miaskiewicz/turbo-dom@$version is already on npm; skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: npm install --ignore-scripts --legacy-peer-deps
+        if: steps.published.outputs.skip != 'true'
+      # Single bundled package: all platform *.node binaries ship inside it (index.js
+      # loads the matching local binary); the ci job's napi matrix uploaded them.
+      - name: Download the prebuilt binaries
+        if: steps.published.outputs.skip != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: bindings-*
+          path: artifacts
+          run-id: ${{ needs.source.outputs.artifact_run }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Bundle binaries into the package root (every platform the release ships)
+        if: steps.published.outputs.skip != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/css-artifacts.py bundle --artifacts artifacts
+      # Only the WASM targets are built here. prepublishOnly would also rebuild the host
+      # (linux-x64-gnu) addon over the ci one, so it is not run, and publish skips scripts.
+      - name: Build parser and lazy CSS WASM targets
+        if: steps.published.outputs.skip != 'true'
+        run: npm run build:wasm:pkg && npm run build:wasm:web && npm run build:css:wasm:pkg && npm run build:css:wasm:web && npm run assemble:css
+      - name: Verify complete native/WASM payload, versions, sizes and hashes
+        if: steps.published.outputs.skip != 'true'
+        run: npm run check:artifacts
+      - name: glibc ceiling guard (the linux-gnu addons that ship)
+        if: steps.published.outputs.skip != 'true'
+        run: bash scripts/check-glibc-ceiling.sh turbo-dom-parser.linux-x64-gnu.node turbo-dom-parser.linux-arm64-gnu.node native-css/turbo-dom-css.linux-x64-gnu.node native-css/turbo-dom-css.linux-arm64-gnu.node
+      - name: Publish @miaskiewicz/turbo-dom
+        if: steps.published.outputs.skip != 'true'
+        run: npm publish --access public --ignore-scripts
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+

@@ -5,8 +5,11 @@
 import importlib.util
 import json
 import tomllib
+import tempfile
+from types import SimpleNamespace
 import unittest
 import urllib.error
+import copy
 from unittest.mock import patch
 from pathlib import Path
 
@@ -85,6 +88,54 @@ class ForkPublishTest(unittest.TestCase):
 
 
 class PatchTest(unittest.TestCase):
+    def test_path_to_registry_transition_resolves_before_selecting_package(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "crates/turbo-dom-v8").mkdir(parents=True)
+            (root / "crates/turbo-dom-v8/pins-158.json").write_text('{"version":"158.0.0"}')
+            (root / "Cargo.toml").write_text('[workspace]\n[patch.crates-io]\nv8={path="local"}\n')
+            lock = 'version=4\n[[package]]\nname="turbo-dom-v8"\nversion="158.0.0"\n'
+            (root / "Cargo.lock").write_text(lock)
+            calls = []
+            def run(command, **kwargs):
+                calls.append(command)
+                if command[1] == "metadata":
+                    (root / "Cargo.lock").write_text(lock + 'source="registry+https://github.com/rust-lang/crates.io-index"\nchecksum="abc"\n')
+                    return SimpleNamespace(stdout=json.dumps({"packages": [{"name": "turbo-dom-v8",
+                        "version": "158.0.0", "links": "rusty_v8",
+                        "source": "registry+https://github.com/rust-lang/crates.io-index"}]}))
+                return SimpleNamespace(returncode=0)
+            with patch.object(pc, "REPO", root), patch.object(pc.subprocess, "run", side_effect=run):
+                pc.drop_v8_patch()
+                pc.drop_v8_patch()  # A retry still verifies the registry graph.
+            self.assertEqual(calls[1], ["cargo", "metadata", "--format-version", "1"])
+            self.assertFalse(any("update" in call for call in calls))
+            self.assertNotIn("patch", tomllib.loads((root / "Cargo.toml").read_text()))
+
+    def test_only_registry_v8_source_may_change_in_lockfile(self):
+        before = {"version": 4, "package": [
+            {"name": "other", "version": "1.0.0"},
+            {"name": "turbo-dom-v8", "version": "158.0.0", "dependencies": ["other"]}]}
+        after = copy.deepcopy(before)
+        after["package"][1].update(source="registry+https://github.com/rust-lang/crates.io-index", checksum="a" * 64)
+        pc.require_unchanged_dependencies(before, after)
+        for field in ("version", "dependencies"):
+            changed = copy.deepcopy(after)
+            changed["package"][0][field] = "different"
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "beyond the V8 source"):
+                pc.require_unchanged_dependencies(before, changed)
+
+    def test_registry_v8_identity_and_unique_graph_are_required(self):
+        valid = {"name": "turbo-dom-v8", "version": "158.0.0", "links": "rusty_v8",
+                 "source": "registry+https://github.com/rust-lang/crates.io-index"}
+        pc.require_registry_v8({"packages": [valid]}, "158.0.0")
+        for change in ({"source": None}, {"source": "git+https://example.test/v8"},
+                       {"version": "150.4.2"}, {"links": None}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "crates.io distribution"):
+                pc.require_registry_v8({"packages": [dict(valid, **change)]}, "158.0.0")
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            pc.require_registry_v8({"packages": [valid, dict(valid, name="v8")]}, "158.0.0")
+
     def test_strip_the_root_manifest_patch_keeps_everything_else(self):
         text = (pc.REPO / "Cargo.toml").read_text()
         before = tomllib.loads(text)

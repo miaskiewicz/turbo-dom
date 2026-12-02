@@ -220,3 +220,24 @@ The latter packages the derivative, DOM, layout and raster in dependency order,
 then checks a stock-resvg inline SVG pixel through raster's fork-backed painter.
 See the derivative README for source identities, commands and remaining release
 gates.
+
+## Resume the v0.8.8 tooling failure
+
+The immutable annotated `v0.8.8` tag points to `82d00da4e3a320aa9a18325f610c13a4fc233db2`.
+Its full tag CI passed in run `46889075533`; publication stopped before the first
+DOM-family upload because Cargo could not select the removed path-source V8
+package with `cargo update -p`. V8 158.0.0 was already published and verified.
+
+`publish-crates.py drop-v8-patch` now resolves Cargo metadata first, requires the
+single matching registry V8 distribution, and rejects any other lockfile change.
+The `Resume v0.8.8 publication` manual workflow keeps release tools separate from
+the tagged source. Its gate requires the exact original annotated tag, commit,
+all 33 successful CI jobs, version preflight, and five live binding artifacts.
+It reuses those original tested native binaries and the original npm build and
+payload checks. No tag is moved, Rust source changed, or coverage floor relaxed.
+
+Dispatch `publish-resume.yml` on main with `publish=false` first for source and
+package-list checks. With that run green, dispatch the same workflow commit with
+`publish=true`. Cargo's packaged-consumer verification remains enabled; uploads
+are idempotent and each crate waits for its registry index entry before the next.
+Only notify downstream consumers after actual registry publication is verified.

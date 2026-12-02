@@ -15,7 +15,7 @@ The tiny-skia derivative is independently versioned in pins.json and is publishe
 from its generated manifest before raster, with normal package verification.
 
 `drop-v8-patch` removes the root manifest's pre-publish `[patch.crates-io]` (the
-turbo-dom-v8 candidate branch) and re-locks only turbo-dom-v8, so turbo-dom-browser-env
+turbo-dom-v8 candidate branch) and resolves its registry replacement without changing other locked dependencies, so turbo-dom-browser-env
 is verified against the published fork. `--dry-run` runs `cargo package --list` per
 crate instead of publishing (no network writes).
 """
@@ -107,17 +107,43 @@ def drop_v8_patch(cargo="cargo"):
     stripped = strip_patch_section(text)
     if stripped == text:
         print("no [patch.crates-io] in Cargo.toml")
-        return
     if "patch" in tomllib.loads(stripped):
         raise ValueError("Cargo.toml still has a patch table")
     manifest.write_text(stripped)
+    before = tomllib.loads((REPO / "Cargo.lock").read_text())
     subprocess.run([sys.executable, str(REPO / "scripts/prepare-generated.py"), "--download"], cwd=REPO, check=True)
-    subprocess.run([cargo, "update", "-p", "turbo-dom-v8"], cwd=REPO, check=True)
-    tree = subprocess.run([cargo, "tree", "-p", "turbo-dom-browser-env", "-i", "turbo-dom-v8", "--depth", "0"],
-                          cwd=REPO, check=True, capture_output=True, text=True).stdout
-    print(tree, end="")
-    if "(" in tree.splitlines()[0]:  # registry packages print no "(source)" suffix
-        raise RuntimeError("turbo-dom-v8 still resolves from a git/path source")
+    # The old package ID names a path source. Resolve its registry replacement
+    # before querying it; `cargo update -p` cannot select that replacement yet.
+    metadata = subprocess.run([cargo, "metadata", "--format-version", "1"],
+                              cwd=REPO, check=True, capture_output=True, text=True)
+    version = json.loads((REPO / "crates/turbo-dom-v8/pins-158.json").read_text())["version"]
+    require_registry_v8(json.loads(metadata.stdout), version)
+    after = tomllib.loads((REPO / "Cargo.lock").read_text())
+    require_unchanged_dependencies(before, after)
+    print(f"turbo-dom-v8 {version} resolves from crates.io; other locked dependencies unchanged")
+
+
+def require_registry_v8(metadata, version):
+    packages = [item for item in metadata["packages"]
+                if item["name"] in {"v8", "turbo-dom-v8"} or item.get("links") == "rusty_v8"]
+    if len(packages) != 1:
+        raise ValueError("exactly one registry V8 package is required")
+    package = packages[0]
+    if (package["name"], package["version"], package.get("source"), package.get("links")) != (
+            "turbo-dom-v8", version, "registry+https://github.com/rust-lang/crates.io-index", "rusty_v8"):
+        raise ValueError("V8 is not the expected crates.io distribution")
+
+
+def require_unchanged_dependencies(before, after):
+    def normalized(lock):
+        lock = json.loads(json.dumps(lock))
+        for package in lock["package"]:
+            if package["name"] == "turbo-dom-v8":
+                package.pop("source", None)
+                package.pop("checksum", None)
+        return lock
+    if normalized(before) != normalized(after):
+        raise ValueError("registry transition changed dependencies beyond the V8 source")
 
 
 def workspace_version(name):
@@ -145,7 +171,10 @@ def publish(dry_run=False, cargo="cargo"):
 
 
 def main(argv=None):
+    global REPO
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--repo", type=Path, default=REPO,
+                        help="tagged source workspace to publish; release tools may live separately")
     sub = parser.add_subparsers(dest="command", required=True)
     wait = sub.add_parser("wait-index")
     wait.add_argument("name")
@@ -154,6 +183,7 @@ def main(argv=None):
     pub = sub.add_parser("publish")
     pub.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
+    REPO = args.repo.resolve()
     if args.command == "wait-index":
         wait_index(args.name, args.version)
     elif args.command == "drop-v8-patch":
