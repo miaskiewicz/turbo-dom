@@ -25,13 +25,16 @@ TOOL_VERSION = "27.1.0"
 PINS_158 = ROOT / "crates/turbo-dom-v8/pins-158.json"
 GENERATOR_158 = ROOT / "crates/turbo-dom-v8/scripts/generate_158.py"
 PRIMARY_FILTERS = {
-    "event_handlers": "handler",
-    "worker_scope": "worker_scope::",
-    "trusted_types": "trusted_types::",
+    "event_handlers": ["handler"],
+    "worker_scope": ["worker_scope::"],
+    "trusted_types": ["trusted_types::"],
+    # libtest accepts multiple filters as OR. Other suites still run in the full
+    # baseline and in the mandatory all-targets retry for every primary survivor.
+    "paint_png": ["paint_png::", "column_rule"],
 }
 
 PRIMARY_CARGO_TARGETS = {
-    "paint_png": ["--lib", "--test", "multicol_rule_chrome", "--test", "paint_memory", "--test", "png_rule_progress"],
+    "paint_png": ["--lib", "--test", "multicol_rule_chrome", "--test", "png_rule_progress"],
     "paint_svg": ["--lib", "--test", "multicol_rule_chrome", "--test", "svg_rule_progress"],
 }
 
@@ -351,14 +354,15 @@ def run_job(args):
         report["baseline_test"] = test_phase
         if test_phase["exit_code"]:
             raise ValueError("unmutated all-targets Test phase failed")
-        primary_filter = PRIMARY_FILTERS.get(args.target)
-        primary_args = [primary_filter] if primary_filter else []
+        primary_args = PRIMARY_FILTERS.get(args.target, [])
         primary_targets = primary_cargo_targets(args.target)
         primary_baseline = command(["cargo", "test", "--locked", "-p", package,
-                                    *feature_args, *primary_targets, *primary_args],
+                                    *feature_args, *primary_targets,
+                                    *(["--", *primary_args] if primary_args else [])],
                                    output / "primary-baseline.log")
         report["primary_baseline"] = primary_baseline
         report["primary_cargo_targets"] = primary_targets
+        report["primary_test_filters"] = primary_args
         if primary_baseline["exit_code"]:
             raise ValueError("exact primary baseline failed")
         passed = sum(int(value) for value in re.findall(

@@ -52,38 +52,139 @@ fn target(limit: usize) -> WindowTarget {
 }
 
 #[test]
+fn sparse_texture_repeat_axes_and_scaled_cell_preserve_geometry() {
+    let images = DecodedAssets::new();
+    for (x, y) in [(0., 2.), (2., 0.), (0., 0.)] {
+        let mut p = pattern(2., false);
+        p.step_x = x;
+        p.step_y = y;
+        let g = repeated_texture_geometry(&p, &images, Transform::identity()).unwrap();
+        assert_eq!(g.repeats, (x > 0., y > 0.));
+    }
+    let cell = TileCell {
+        origin: (3., 4.),
+        size: (4., 5.),
+        repeats: (true, false),
+    };
+    let g = cell_texture_geometry(&cell, Transform::from_scale(2., 2.), 80).unwrap();
+    assert_eq!(g.size, (8, 10));
+    assert_eq!(g.at, Transform::from_scale(2., 2.));
+}
+
+#[test]
+fn sparse_texture_canvas_budget_counts_pixels_not_side_lengths() {
+    let mut p = pattern(3., false);
+    p.tile_width = 3.;
+    p.tile_height = 2.;
+    p.step_y = 2.;
+    let images = DecodedAssets::new();
+    let region = ((0., 0., 20., 20.), (0., 0., 3., 2.));
+    let mut window = target(1 << 20);
+    assert!(!paint_windowed_tiles(
+        &mut window,
+        &p,
+        &images,
+        region,
+        Transform::identity(),
+        5
+    ));
+    assert!(paint_windowed_tiles(
+        &mut window,
+        &p,
+        &images,
+        region,
+        Transform::identity(),
+        6
+    ));
+    assert!(window.finish().unwrap().iter().any(|&v| v != 0));
+}
+
+#[test]
+fn rounded_overflow_clips_children_even_when_inside_its_square_bounds() {
+    let mut root = Fragment::new(
+        NodeId(0),
+        0.,
+        0.,
+        20.,
+        20.,
+        pattern(0., false).tile.as_ref().clone(),
+    );
+    root.overflow_clip = Some(OverflowClip {
+        x: 0.,
+        y: 0.,
+        width: 20.,
+        height: 20.,
+        radii: BorderRadii::uniform(10.),
+    });
+    root.children.push(Fragment::new(
+        NodeId(1),
+        0.,
+        0.,
+        20.,
+        20.,
+        pattern(0., false).tile.as_ref().clone(),
+    ));
+    let mut pixels = Pixmap::new(20, 20).unwrap();
+    paint_children(
+        &mut pixels,
+        &PaintNode::new(&root),
+        &DecodedAssets::new(),
+        Transform::identity(),
+    );
+    assert_eq!(pixels.pixel(0, 0).unwrap().alpha(), 0);
+    assert!(pixels.pixel(10, 10).unwrap().alpha() > 0);
+}
+
+#[test]
 fn sparse_texture_repeat_space_and_tinted_image_preserve_native_pixels() {
     let images: DecodedAssets = [("tile".into(), decoded())].into_iter().collect();
     let region = ((0., 0., 20., 20.), (0., 0., 2., 2.));
     for (step, image) in [(2., true), (3., false), (0., false)] {
-        let p = pattern(step, image);
-        let mut full = Pixmap::new(20, 20).unwrap();
-        let tile = Fragment::new(
-            NodeId(0),
-            0.,
-            0.,
-            20.,
-            20.,
-            FragmentContent::Tiles(p.clone()),
-        );
-        paint_tiles(&mut full, &tile, &p, &images, Transform::identity());
-        let mut window = target(1024 * 1024);
-        assert!(paint_windowed_tiles(
-            &mut window,
-            &p,
-            &images,
-            region,
+        for xf in [
             Transform::identity(),
-            400
-        ));
-        let actual = window.finish().unwrap();
-        let expected: Vec<_> = (4..10)
-            .flat_map(|y| {
-                let start = (y * 20 + 3) * 4;
-                full.data()[start..start + 20].iter().copied()
-            })
-            .collect();
-        assert_eq!(actual, expected, "step {step}, image {image}");
+            Transform::from_scale(1.5, 1.5),
+            Transform::from_rotate_at(17., 10., 10.),
+        ] {
+            let p = pattern(step, image);
+            let mut full = Pixmap::new(20, 20).unwrap();
+            let tile = Fragment::new(
+                NodeId(0),
+                0.,
+                0.,
+                20.,
+                20.,
+                FragmentContent::Tiles(p.clone()),
+            );
+            paint_tiles(&mut full, &tile, &p, &images, xf);
+            for (left, top) in [(3, 4), (0, 7), (7, 0)] {
+                let mut window = WindowTarget::new(
+                    20,
+                    20,
+                    IntRect::from_xywh(left, top, 5, 6).unwrap(),
+                    1024 * 1024,
+                )
+                .unwrap();
+                assert!(paint_windowed_tiles(
+                    &mut window,
+                    &p,
+                    &images,
+                    region,
+                    xf,
+                    400
+                ));
+                let actual = window.finish().unwrap();
+                let expected: Vec<_> = (top..top + 6)
+                    .flat_map(|y| {
+                        let start = ((y * 20 + left) * 4) as usize;
+                        full.data()[start..start + 20].iter().copied()
+                    })
+                    .collect();
+                assert_eq!(
+                    actual, expected,
+                    "step {step}, image {image}, transform {xf:?}, region {left}/{top}"
+                );
+            }
+        }
     }
 }
 

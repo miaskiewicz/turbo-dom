@@ -153,6 +153,24 @@ pub fn register(scope: &mut v8::PinScope) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn image_creation_service_rejects_non_objects_and_unbranded_objects() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let callback = v8::Function::new(scope, image_creation_service_callback).unwrap();
+        let receiver = v8::undefined(scope).into();
+        let values = [v8::null(scope).into(), v8::Object::new(scope).into()];
+        for value in values {
+            assert!(callback
+                .call(scope, receiver, &[value])
+                .unwrap()
+                .is_undefined());
+        }
+        assert!(!scope.is_execution_terminating());
+    }
     thread_local! {
         static REENTER_AFTER_LOCAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     }

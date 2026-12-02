@@ -1,0 +1,82 @@
+{
+  "sourceSha256": "3e04eb9ff607eecc6150f9863e1d422638420a4fbaa538fd93befac8a7172ac9",
+  "mutants": [
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:498:8: delete ! in paint_children",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.49
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:952:34: replace > with >= in repeated_texture_geometry",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.53
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:952:55: replace > with >= in repeated_texture_geometry",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.54
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:966:19: replace * with / in cell_texture_geometry",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.56
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:966:39: replace * with / in cell_texture_geometry",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.42
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:1002:84: replace > with >= in paint_windowed_tiles",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.56
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:1002:62: replace * with + in paint_windowed_tiles",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.53
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:1010:32: delete ! in paint_windowed_tiles",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.6
+    },
+    {
+      "name": "crates/turbo-dom-raster/src/paint_png.rs:1022:21: delete ! in paint_windowed_tiles",
+      "exit": 101,
+      "testFailure": true,
+      "seconds": 1.54
+    }
+  ],
+  "sourceCommit": "07b44cecda39c0bfe3415d84dd6b410d6598250d",
+  "productionChanged": false,
+  "originalRegionTestsPassed": 7,
+  "restoredRegionTestsPassed": 7,
+  "primaryExecuted": {
+    "library": 113,
+    "chromeColumnRules": 14,
+    "pngProgress": 1
+  },
+  "imageServiceNegativeTestsPassed": 1,
+  "strictClippy": "passed all targets raster and browser-env host-internals,test-support",
+  "coveragePrior": {
+    "covered": 26883,
+    "coverable": 27546,
+    "floor": 97.6,
+    "passed": false
+  },
+  "coverageRerunPending": true,
+  "mutationFullRerunPending": true,
+  "allTargetBaselineAndSurvivorRetryUnchanged": true,
+  "restoredPrimaryLogSha256": "f4c60211e457c4478b3e16d3969c8ad190ec9223442999fa66c3cd67fdf82499",
+  "imageServiceLogSha256": "ea9b91edfae89d592aa52a5fc7fe87e69b638e99e0bd5e8101c2a117ac23e611",
+  "clippyLogSha256": "2e7162eee6faab72f58102d5a3b1874a772028015f3f7cbe62fef3bb8e2bda14"
+}

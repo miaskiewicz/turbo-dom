@@ -189,7 +189,8 @@ class MutationEvidenceTests(unittest.TestCase):
     def test_painter_primary_reuses_existing_integration_oracles(self):
         png = ms.primary_cargo_targets("paint_png")
         svg = ms.primary_cargo_targets("paint_svg")
-        self.assertEqual(png, ["--lib", "--test", "multicol_rule_chrome", "--test", "paint_memory", "--test", "png_rule_progress"])
+        self.assertEqual(png, ["--lib", "--test", "multicol_rule_chrome", "--test", "png_rule_progress"])
+        self.assertEqual(ms.PRIMARY_FILTERS["paint_png"], ["paint_png::", "column_rule"])
         self.assertEqual(svg, ["--lib", "--test", "multicol_rule_chrome", "--test", "svg_rule_progress"])
         self.assertEqual(ms.primary_cargo_targets("worker_scope"), ["--lib"])
 
