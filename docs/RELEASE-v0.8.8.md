@@ -6,6 +6,10 @@ publication or full-matrix acceptance receipt. Package manifests remain at 0.8.7
 The [changelog](../CHANGELOG.md#unreleased--v088) contains the detailed changes;
 [PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
 
+The [feature guide](FEATURES-v0.8.8.md) maps all 19 completed milestone issues to
+their APIs and limits. [npm usage](NPM-USAGE.md) and [building](BUILDING.md) hold
+advanced options moved out of the shorter README.
+
 ## npm, Jest and Vitest
 
 JavaScript remains the default DOM and CSS backend. `cssBackend: 'rust'` is an
@@ -49,8 +53,12 @@ artifact provenance also differ; this does not isolate CSS or establish parity.
 The embedded candidate manifest was still 0.8.7, with v0.8.8 the development target.
 [Complete cross-release receipt](benchmarks/css-v086-js-v088-rust-2026-11-30.json).
 
-The [README](../README.md#experimental-css-backend-selection-v088-development)
-retains same-package comparisons and their workload and timing qualifications.
+The [performance guide](PERFORMANCE.md) records the latest published **v0.8.7 JS**
+versus private versioned **v0.8.8 Rust** comparison: 12.09% more wall time and
+15.97% more child CPU across three ABBABAAB blocks (24 runs, all 29 tests pass).
+The later bulk-descriptor and native-owned-result screens were effectively flat,
+with mixed directions. No Rust CSS default switch follows from these results.
+Historical same-package measurements remain [archived](benchmarks/README-HISTORY.md).
 
 ## Native DOM and V8
 
@@ -62,7 +70,7 @@ retains same-package comparisons and their workload and timing qualifications.
   [full scope and checks](../tools/parity/evidence/core-interceptor-2026-12-02.md).
 
 - Generated Chrome 158 / V8 15.8.62.31 development graph, task-boundary callbacks
-  (#383), per-context timezone overrides (#501), and primitive DOM Fast API calls
+  (#383), isolate-local timezone overrides (#501), and primitive DOM Fast API calls
   (#300). Downstream V8 consumers must use one coherent fork/SDK/bindings graph.
 - Incremental UTF-16 `document.open`/`write`/`close` streams (#586), with document
   ownership, parser insertion, listener cleanup and readiness controls. Unsupported
