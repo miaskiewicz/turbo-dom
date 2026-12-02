@@ -222,3 +222,23 @@ The next combined-graph CI must still verify the current DOM sources and the
 actual extracted package using these reviewed artifacts. This SDK pin update
 changes neither the V8 source/patch/generated identity nor the blocked publisher,
 and does not establish a permanent SDK distribution route or publish a package.
+
+
+## Linux x64 Ubuntu 22.04 ABI recovery
+
+The original permanent x64 SDK selected newer libc headers and fails to link on
+Ubuntu22.04. It remains immutable; do not alias missing C23 symbols or raise the
+consumer's GLIBC2.35 ceiling. A corrected delivery revision is not accepted until
+actual22.04 linked/extracted consumers and the final ELF guard pass.
+
+The first22.04 recovery built all2395 C++ steps but failed in Cargo bindgen:
+LIBCLANG_PATH was unset and the old distro libclang could not parse current
+libc++ headers. Use install_linux_x64_bindgen_158.sh after the shared Linux
+prerequisites. It selects the signed LLVM21 Jammy packages and bindgen0.72.0,
+writing explicit compiler/library/resource paths to GITHUB_ENV for the next step.
+Before GN, native_linux_x64_bindgen_158.py checks tool identities and executes a
+real libc++ header/pointer-width bindgen smoke with that selected libclang.
+Chromium's C++ compiler, V8 source/patches and use_sysroot=false policy are unchanged.
+The recovery workflow retains the raw static archive, bindgen arguments and logs
+even if binding generation fails. No package/version or old release asset is
+changed by running this candidate-only workflow.

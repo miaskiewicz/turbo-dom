@@ -31,6 +31,11 @@ esac
 
 if [[ "$(uname -s)" == Linux ]]; then
   pkg-config --exists glib-2.0 gmodule-2.0 gobject-2.0 gthread-2.0
+  if [[ "$(uname -m)" == x86_64 ]]; then
+    "$python_cmd" "$repo_root/crates/turbo-dom-v8/scripts/native_linux_x64_bindgen_158.py" \
+      --source "$source_dir" --bindgen-root "${TURBO_V8_X64_BINDGEN_ROOT:?install the x64 bindgen prerequisites first}" \
+      --llvm-root /usr/lib/llvm-21 --receipt "$target_dir/native-toolchain-158.json" >&2
+  fi
   if [[ "$(uname -m)" == aarch64 || "$(uname -m)" == arm64 ]]; then
     # Preserve the caller's Cargo compiler when cd enters upstream's checkout
     # (whose rust-toolchain.toml otherwise silently selects Rust 1.91).

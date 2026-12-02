@@ -37,6 +37,8 @@ jobs:
       - name: Guard tests and generated source
         run: |
           python -m unittest discover -s crates/turbo-dom-v8/scripts -p test_linux_abi_158.py
+          python -m unittest discover -s crates/turbo-dom-v8/scripts -p test_native_linux_x64_bindgen_158.py
+          python -m unittest discover -s crates/turbo-dom-v8/scripts -p test_native_linux_158.py
           python scripts/test_check_glibc_ceiling.py
           python scripts/prepare-generated.py --download
       - name: Reproduce old SDK C23 incompatibility without aliases
@@ -58,14 +60,16 @@ jobs:
               raise SystemExit('Expected published SDK C23 regression did not reproduce')
           PY
       - name: Install source build prerequisites
-        run: bash crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+        run: |
+          bash crates/turbo-dom-v8/scripts/install_linux_158_prerequisites.sh
+          bash crates/turbo-dom-v8/scripts/install_linux_x64_bindgen_158.sh
       - name: Build exact V8 sources against Ubuntu 22.04 headers
         env:
           GN_ARGS: use_sysroot=false
         run: |
           # Explicit host headers; inherited Chromium sysroots must not select newer libc.
           bash crates/turbo-dom-v8/scripts/build_158_sdk.sh \
-            "$RUNNER_TEMP/v8-source" "$RUNNER_TEMP/v8-target" default >> "$GITHUB_ENV"
+            "$RUNNER_TEMP/v8-source" "$RUNNER_TEMP/v8-target" default 2> >(tee "$RUNNER_TEMP/sdk-build.log" >&2) >> "$GITHUB_ENV"
       - name: Audit archive, effective GN arguments and host ABI
         run: |
           python crates/turbo-dom-v8/scripts/linux_abi_158.py \
@@ -109,6 +113,14 @@ jobs:
               bash scripts/check-glibc-ceiling.sh "${binaries[@]}"
             done
           done
+      - name: Preserve raw bindgen arguments when GN completed
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/v8-target/release/gn_out/args.gn" ]]; then
+            cd "$RUNNER_TEMP/v8-source"
+            python tools/get_bindgen_args.py --gn-out "$RUNNER_TEMP/v8-target/release/gn_out" \
+              > "$RUNNER_TEMP/bindgen-args.bin" || echo 'Bindgen argument diagnostics unavailable; original gate result is unchanged.'
+          fi
       - name: Preserve candidate and actual gate evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,6 +131,12 @@ jobs:
           path: |
             ${{ runner.temp }}/sdk-candidate*/
             ${{ runner.temp }}/abi-audit/
+            ${{ runner.temp }}/sdk-build.log
+            ${{ runner.temp }}/bindgen-args.bin
+            ${{ runner.temp }}/v8-target/native-toolchain-158.json
+            ${{ runner.temp }}/v8-target/release/gn_out/obj/librusty_v8.a
+            ${{ runner.temp }}/v8-target/release/gn_out/src_binding.rs
+            ${{ runner.temp }}/v8-target/release/gn_out/args.gn
             ${{ runner.temp }}/extracted-*/receipt.json
             ${{ runner.temp }}/extracted-*/contracts.log
             ${{ runner.temp }}/extracted-*/invocation.json

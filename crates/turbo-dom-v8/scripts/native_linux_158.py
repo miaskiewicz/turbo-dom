@@ -74,7 +74,7 @@ def bindgen_libclang(bindgen_root, expected):
 
 
 
-def bindgen_headers(source, bindgen_root, llvm_root):
+def bindgen_headers(source, bindgen_root, llvm_root, target="aarch64-unknown-linux-gnu"):
     """Validate the same native libclang/header selection used by Cargo bindgen."""
     clang = llvm_root / "bin/clang"
     resource = Path(output(str(clang), "-print-resource-dir"))
@@ -94,7 +94,7 @@ def bindgen_headers(source, bindgen_root, llvm_root):
                           "constexpr unsigned TURBO_V8_POINTER_BYTES = sizeof(void*);\n")
         command = [str(bindgen_root / "bin/bindgen"), str(header),
                    "--allowlist-var", "TURBO_V8_POINTER_BYTES", "--no-layout-tests", "--formatter", "none", "--",
-                   "-x", "c++", "-std=c++20", "--target=aarch64-unknown-linux-gnu", "-nostdinc++",
+                   "-x", "c++", "-std=c++20", "--target=" + target, "-nostdinc++",
                    # Chromium's __config_site deliberately leaves this to GN.
                    # Match its existing default, not an unhardened header mode.
                    "-D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_EXTENSIVE",
@@ -105,7 +105,7 @@ def bindgen_headers(source, bindgen_root, llvm_root):
         smoke = subprocess.check_output(command, env=env, text=True)
     # Clang must actually consume the header, not merely report its version.
     if not re.search(r"\bpub\s+const\s+TURBO_V8_POINTER_BYTES\s*:\s*[^;=]+\s*=\s*8\s*;", smoke):
-        raise ValueError("native bindgen header smoke did not establish the ARM64 pointer width: " + repr(smoke[:2000]))
+        raise ValueError("native bindgen header smoke did not establish the native pointer width: " + repr(smoke[:2000]))
     return resource, headers, hashlib.sha256(smoke.encode()).hexdigest()
 
 def configure(source, bindgen_root, llvm_root, receipt):
