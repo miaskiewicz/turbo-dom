@@ -236,8 +236,10 @@ all 33 successful CI jobs, version preflight, and five live binding artifacts.
 It reuses those original tested native binaries and the original npm build and
 payload checks. No tag is moved, Rust source changed, or coverage floor relaxed.
 
-Dispatch `publish-resume.yml` on main with `publish=false` first for source and
-package-list checks. With that run green, dispatch the same workflow commit with
-`publish=true`. Cargo's packaged-consumer verification remains enabled; uploads
+The workflow supports `publish=false` for source and package-list checks without
+uploads. The fixed helper and all five package-list checks also ran locally on the
+real tagged source. Dispatch with `publish=true` to resume only publication, not
+the full CI matrix. Run the tagged-tree guard before checking out the separate
+release-tool tree, so its duplicate guard is not treated as package source. Cargo's packaged-consumer verification remains enabled; uploads
 are idempotent and each crate waits for its registry index entry before the next.
 Only notify downstream consumers after actual registry publication is verified.

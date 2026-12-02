@@ -50,11 +50,6 @@ jobs:
         with:
           ref: ${{ needs.source.outputs.source_sha }}
           persist-credentials: false
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          path: .release-publisher
-          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -66,6 +61,11 @@ jobs:
           python scripts/check-versions.py --tag v0.8.8
           sh scripts/check-no-selector-dual.sh
           python scripts/prepare-generated.py --download
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: .release-publisher
+          persist-credentials: false
       - name: Restore permanent verified V8 SDK
         run: python crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/v8-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
       - name: Verify published V8 source bytes
