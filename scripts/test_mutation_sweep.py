@@ -113,7 +113,7 @@ class MutationEvidenceTests(unittest.TestCase):
         rows = []
         for index, name in enumerate(names):
             log, diff = f"{index}.log", f"{index}.diff"
-            (directory / log).write_text("actual compiler/test output")
+            (directory / log).write_text("running 1 test\nactual compiler/test output")
             (directory / diff).write_text("actual changed source")
             rows.append({"scenario": {"Mutant": {"name": name}},
                          "summary": (summaries or {}).get(name, "CaughtMutant"),
@@ -148,6 +148,22 @@ class MutationEvidenceTests(unittest.TestCase):
             (root / "mutants.out/0.diff").unlink()
             with self.assertRaisesRegex(ValueError, "evidence"):
                 ms.outcomes(root, ["one"])
+
+    def test_cargo_cli_failure_is_not_a_caught_mutant(self):
+        for log in ("error: unexpected argument 'column_rule' found", "running 0 tests"):
+            with self.subTest(log=log), tempfile.TemporaryDirectory() as temp:
+                root = Path(temp)
+                self.write_outcomes(root, ["one"])
+                (root / "mutants.out/0.log").write_text(log)
+                with self.assertRaisesRegex(ValueError, "did not execute any tests"):
+                    ms.outcomes(root, ["one"])
+
+    def test_mutation_compile_failure_does_not_require_test_execution(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            self.write_outcomes(root, ["one"], {"one": "Unviable"})
+            (root / "mutants.out/0.log").write_text("error[E0277]: no Default implementation")
+            self.assertEqual(ms.outcomes(root, ["one"])["one"]["summary"], "Unviable")
 
     def test_full_matrix_contains_every_target_and_is_bounded(self):
         jobs = ms.matrix("full")["include"]
@@ -191,6 +207,7 @@ class MutationEvidenceTests(unittest.TestCase):
         svg = ms.primary_cargo_targets("paint_svg")
         self.assertEqual(png, ["--lib", "--test", "multicol_rule_chrome", "--test", "png_rule_progress"])
         self.assertEqual(ms.PRIMARY_FILTERS["paint_png"], ["paint_png::", "column_rule"])
+        self.assertEqual(ms.PRIMARY_FILTERS["paint_svg"], ["paint_svg::", "column_rule"])
         self.assertEqual(svg, ["--lib", "--test", "multicol_rule_chrome", "--test", "svg_rule_progress"])
         self.assertEqual(ms.primary_cargo_targets("worker_scope"), ["--lib"])
 
@@ -275,6 +292,7 @@ class MutationEvidenceTests(unittest.TestCase):
         primary = next(argv for argv, name in calls if name == "lib.log")
         fallback = next(argv for argv, name in calls if name == "all-targets.log")
         self.assertIn("worker_scope::", primary)
+        self.assertEqual(primary[-3:], ["--", "--", "worker_scope::"])
         self.assertNotIn("worker_scope::", fallback)
         self.assertIn("--all-targets", fallback)
 

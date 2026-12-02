@@ -31,6 +31,7 @@ PRIMARY_FILTERS = {
     # libtest accepts multiple filters as OR. Other suites still run in the full
     # baseline and in the mandatory all-targets retry for every primary survivor.
     "paint_png": ["paint_png::", "column_rule"],
+    "paint_svg": ["paint_svg::", "column_rule"],
 }
 
 PRIMARY_CARGO_TARGETS = {
@@ -292,6 +293,10 @@ def outcomes(directory, expected):
             path = directory / "mutants.out" / row[key]
             if not path.is_file() or not path.stat().st_size:
                 raise ValueError(f"missing {key} evidence")
+        if row["summary"] in {"CaughtMutant", "MissedMutant"}:
+            log = (directory / "mutants.out" / row["log_path"]).read_text()
+            if not re.search(r"\brunning [1-9]\d* tests?\b", log):
+                raise ValueError("mutant test command did not execute any tests")
         rows[name] = row
     if set(rows) != set(expected) or data["total_mutants"] != len(expected):
         raise ValueError("incomplete or unexpected mutant coverage")
@@ -377,7 +382,9 @@ def run_job(args):
         primary_target_flags = [flag for target_arg in primary_targets for flag in ("-C", target_arg)]
         report["lib_run"] = command([*common, *flags, *primary_target_flags, "--shard",
                                      f"{shard}/{shards}", "-o", str(lib_dir),
-                                     *( ["--", *primary_args] if primary_args else [])], output / "lib.log")
+                                     # One separator belongs to cargo-mutants;
+                                     # the second forwards filters to libtest.
+                                     *( ["--", "--", *primary_args] if primary_args else [])], output / "lib.log")
         rows = outcomes(lib_dir, names)
         after_primary = source_receipt(package)
         write_json(output / "source-after-primary.json", after_primary)
