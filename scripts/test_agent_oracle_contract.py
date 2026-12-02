@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,6 +15,10 @@ AGENT = ROOT / "scripts" / "agent"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def reads_explicit_option(source, option):
+    return re.search(r"\bvalues\." + re.escape(option) + r"\b|\bargs\[['\"]--" + re.escape(option) + r"['\"]\]", source) is not None
 
 
 class AgentOracleContractTests(unittest.TestCase):
@@ -78,8 +83,16 @@ exit 1
             path = ROOT / name
             self.assertEqual(digest(path), expected, name)
             source = path.read_text()
-            self.assertIn("values.chrome", source, name)
-            self.assertIn("values.out", source, name)
+            self.assertTrue(reads_explicit_option(source, "chrome"), name)
+            self.assertTrue(reads_explicit_option(source, "out"), name)
+
+    def test_option_contract_accepts_reviewed_parsers_and_rejects_missing_flags(self):
+        for source in ["use(values.chrome, values.out)", "use(args['--chrome'], args['--out'])", 'use(args["--chrome"], args["--out"])']:
+            self.assertTrue(reads_explicit_option(source, "chrome"))
+            self.assertTrue(reads_explicit_option(source, "out"))
+        for source in ["use(values.browser, values.output)", "use(args['--browser'], args['--output'])"]:
+            self.assertFalse(reads_explicit_option(source, "chrome"))
+            self.assertFalse(reads_explicit_option(source, "out"))
 
     def test_hardcoded_writer_cannot_run_or_touch_historical_fixture(self):
         legacy = self.repo / "scripts" / "window-getters-chrome-control.mjs"

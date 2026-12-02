@@ -170,7 +170,7 @@ test("public styles refuse incomplete CSS resource policy and recover on the shi
 	];
 	try {
 		for (const [cssRuntimePolicyV1, reason] of cases) {
-			setParser({ ...backend, cssBackendVersion: "0.8.7", cssRuntimePolicyV1 });
+			setParser({ ...backend, cssBackendVersion: "0.8.8", cssRuntimePolicyV1 });
 			assert.throws(color, reason);
 		}
 	} finally {

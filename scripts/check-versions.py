@@ -92,6 +92,15 @@ def tiny_skia_errors(pins, raster, generated=None):
     return errors
 
 
+def css_artifact_version_errors(source, version):
+    expected = re.escape(version)
+    if not re.search(r"backendVersion !== ['\"]" + expected + r"['\"]", source):
+        return [f"CSS artifact admission must require version {version}"]
+    if f"expected ABI 1, version {version})" not in source:
+        return [f"CSS artifact error must name version {version}"]
+    return []
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tag")
@@ -99,6 +108,7 @@ def main(argv=None):
     errors = []
     package = json.loads((REPO / "package.json").read_text())
     version = package["version"]
+    errors += css_artifact_version_errors((REPO / "src/runtime/css-artifact.mjs").read_text(), version)
     lock = json.loads((REPO / "package-lock.json").read_text())
     found = {
         "package-lock.json": lock["version"],

@@ -2,7 +2,7 @@
 
 This summary describes integrated changes on `release/0.8.8`. Linked measurement
 receipts identify their exact source and acceptance scope. This is not a
-publication or full-matrix acceptance receipt. Package manifests remain at 0.8.7 pending release preparation.
+publication or full-matrix acceptance receipt. Candidate manifests are now prepared at 0.8.8 on the separate preparation branch; this does not change registry availability.
 The [changelog](../CHANGELOG.md#unreleased--v088) contains the detailed changes;
 [PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
 
@@ -186,3 +186,18 @@ It is not the full 25-shard mutation sweep, which remains a prerelease check.
 Final version synchronization, public API review, required coverage/CI on the
 final graph, portable SDK distribution and publication gates remain necessary.
 No PR, tag or publication is created by these notes.
+
+## Required before release
+
+Both pending native core experiments must receive valid full-workload benchmarks
+before release: omitting the unused generic named-property interceptor and
+skipping ownership reconciliation only when there is no pending work. Both are
+built and correctness-tested, but neither has an accepted speed result or is
+merged. Benchmark only after coordinating a low-load window. Keep or discard each
+from measured wall/CPU results and downstream validation, then freeze the final
+source before the complete release CI/mutation sweep.
+
+The preparation branch does not authorize a merge, PR, tag or publication. The
+accepted consumer pin remains `6d575412dc7f2789aa6d12b3d57a8617fb7630fb` until a
+separate reviewed integration. Turbo-html2pdf is validating that exact graph in a
+fresh chat; turbo-test owns its five-consumer acceptance.

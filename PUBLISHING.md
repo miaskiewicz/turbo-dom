@@ -79,7 +79,9 @@ graph and consumer setup: [docs/CONSOLIDATION.md](docs/CONSOLIDATION.md).
    manifest and the four `crates/*/Cargo.toml` versions, the `version = "X.Y.Z"` of every
    intra-workspace path dependency (turbo-dom-layout -> turbo-dom, turbo-dom-raster ->
    turbo-dom-layout, turbo-dom-browser-env -> turbo-dom), `Cargo.lock`, the README release
-   line and `CHANGELOG.md`. `python3 scripts/check-versions.py` must pass. Rebuild both
+   line and `CHANGELOG.md`. Align the strict CSS artifact version in
+   `src/runtime/css-artifact.mjs` and its fixtures; do not broaden admission to old
+   binaries. `python3 scripts/check-versions.py` checks that contract too. Rebuild both
    parser and lazy CSS WASM packages so generated `pkg/package.json`,
    `pkg-web/package.json`, `pkg-css/package.json` and `pkg-css-web/package.json`
    versions match. `turbo-dom-v8` keeps its upstream-derived version unless the fork
@@ -137,8 +139,9 @@ graph and consumer setup: [docs/CONSOLIDATION.md](docs/CONSOLIDATION.md).
 ## v0.8.8 consumer preparation
 
 The current candidate is on `release/0.8.8`; no release PR, tag or publication
-is authorized by the documentation update. The manifests still identify 0.8.7
-until the coordinated version-bump step. See the
+is authorized by the documentation update. The accepted branch still identifies 0.8.7 until the coordinated version-bump
+step. Private release preparation now aligns manifests and CSS artifact admission
+at 0.8.8; those changes are not merged or published. See the
 [release notes and outstanding gates](docs/RELEASE-v0.8.8.md).
 Consumers pin one immutable producer revision for every DOM-family patch and
 refresh their Cargo lockfiles together. A successful build against one family

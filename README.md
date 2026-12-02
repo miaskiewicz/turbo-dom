@@ -5,8 +5,8 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.7** is the published product family. **v0.8.8 is an unreleased
-candidate** on `release/0.8.8`. Its new APIs are not registry availability claims.
+Release **0.8.8** is prepared on `release/0.8.8`. Publication is pending the
+release workflow; the version bump alone does not establish registry availability.
 See [what is new](docs/FEATURES-v0.8.8.md) and [release status](docs/RELEASE-v0.8.8.md).
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),

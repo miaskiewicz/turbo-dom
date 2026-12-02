@@ -14,7 +14,7 @@ const raw = () => ({
     return 1;
   },
   cssBackendVersion() {
-    return '0.8.7';
+    return '0.8.8';
   },
   CompiledStylesV1,
 });
@@ -32,7 +32,7 @@ test('normalizes real raw functions and rejects partial/version mismatch without
   assert.deepEqual(normalizeCssArtifact(raw()), { cssAbiVersion: 1, CompiledStylesV1 });
   assert.equal(normalizeCssArtifact({ parse() {} }), null);
   assert.equal(normalizeCssArtifact(null), null);
-  for (const value of [{ cssAbiVersion: 2 }, { ...raw(), cssBackendVersion: '0.9.0' }, { cssAbiVersion: 1 }]) {
+  for (const value of [{ cssAbiVersion: 2 }, { ...raw(), cssBackendVersion: '0.9.0' }, { ...raw(), cssBackendVersion: '0.8.7' }, { cssAbiVersion: 1 }]) {
     assert.throws(() => normalizeCssArtifact(value), TypeError);
   }
   const error = {};
@@ -173,7 +173,7 @@ test('default Linux detection and unsupported native host remain independent', (
   assert.ok(detected.resolve(selection('native')));
 });
 test('numeric artifact descriptors preserve their version contract', () => {
-  assert.deepEqual(normalizeCssArtifact({ cssAbiVersion: 1, cssBackendVersion: '0.8.7', CompiledStylesV1 }), {
+  assert.deepEqual(normalizeCssArtifact({ cssAbiVersion: 1, cssBackendVersion: '0.8.8', CompiledStylesV1 }), {
     cssAbiVersion: 1,
     CompiledStylesV1,
   });
@@ -196,7 +196,7 @@ test('bare host imports without Node or WebAssembly and accepts preinitialized w
     await artifact.evaluate();
     const api = artifact.namespace;
     assert.equal(api.createCssArtifactResolver().resolve({mode:'auto',binding:null,revision:0}), null);
-    const binding = {cssAbiVersion:()=>1,cssBackendVersion:()=> '0.8.7',CompiledStylesV1:class{}};
+    const binding = {cssAbiVersion:()=>1,cssBackendVersion:()=> '0.8.8',CompiledStylesV1:class{}};
     assert.equal(api.createCssArtifactResolver({preinitializedWasm:binding}).resolve({mode:'wasm',binding:null,revision:0}).CompiledStylesV1,binding.CompiledStylesV1);
   `;
   const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], {

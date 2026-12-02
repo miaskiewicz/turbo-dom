@@ -45,7 +45,7 @@ manual_midpoint = "allow"
 
 [package]
 name = "turbo-dom-parser"
-version = "0.8.7"
+version = "0.8.8"
 edition = "2021"
 description = "html5ever-backed native parser for turbo-dom (Layer 1)"
 # Ships to npm only (napi/wasm addon); never published to crates.io.
@@ -71,8 +71,8 @@ serde = { version = "1", features = ["derive"], optional = true }
 serde-wasm-bindgen = { version = "0.6", optional = true }
 
 # Loaded only by the separate lazy CSS payload; the default parser stays independent.
-turbo_dom_core = { package = "turbo-dom", path = "crates/turbo-dom", version = "0.8.7", optional = true }
-turbo_dom_layout = { package = "turbo-dom-layout", path = "crates/turbo-dom-layout", version = "0.8.7", optional = true }
+turbo_dom_core = { package = "turbo-dom", path = "crates/turbo-dom", version = "0.8.8", optional = true }
+turbo_dom_layout = { package = "turbo-dom-layout", path = "crates/turbo-dom-layout", version = "0.8.8", optional = true }
 serde_json = { version = "1", optional = true }
 
 [dev-dependencies]

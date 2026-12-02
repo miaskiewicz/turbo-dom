@@ -90,3 +90,11 @@ class SnippetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CssArtifactVersionTests(unittest.TestCase):
+    def test_exact_release_admission_and_error_are_required(self):
+        source = "backendVersion !== '0.8.8'; expected ABI 1, version 0.8.8)"
+        self.assertEqual(cv.css_artifact_version_errors(source, "0.8.8"), [])
+        self.assertTrue(cv.css_artifact_version_errors(source, "0.8.9"))
+        self.assertTrue(cv.css_artifact_version_errors(source.replace("version 0.8.8)", "version 0.8.7)"), "0.8.8"))
