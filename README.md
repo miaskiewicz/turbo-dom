@@ -5,8 +5,8 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.8** is prepared on `release/0.8.8`. Publication is pending the
-release workflow; the version bump alone does not establish registry availability.
+Release **0.8.8**. Package availability and platform validation are tracked by
+the release workflow.
 See [what is new](docs/FEATURES-v0.8.8.md) and [release status](docs/RELEASE-v0.8.8.md).
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
@@ -69,7 +69,7 @@ for explicit parser selection and browser/bare-V8 setup.
 a native DOM. `domBackend: 'rust'` has no Node host port and fails at setup.
 The native V8 DOM used by embedders is the separate browser-env crate.
 
-The v0.8.8 candidate offers Rust computed style while retaining the npm JS DOM:
+v0.8.8 offers Rust computed style while retaining the npm JS DOM:
 
 ```js
 const env = createEnvironment(html, { cssBackend: 'rust' });
@@ -108,7 +108,7 @@ SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and sour
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
 
-## New in the v0.8.8 candidate
+## New in v0.8.8
 
 - **npm compatibility:** URL/base lifecycle, NodeFilter, label activation,
   checkVisibility and parser compatibility modes.

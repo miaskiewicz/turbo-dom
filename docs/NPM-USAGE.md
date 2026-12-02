@@ -1,8 +1,8 @@
 # npm usage and backend options
 
 The root [quick start](../README.md) covers Vitest, Jest and `createEnvironment`.
-The published family is 0.8.7; candidate-only changes are listed in
-[the v0.8.8 feature guide](FEATURES-v0.8.8.md).
+Version-specific additions and publication scope are listed in
+[the v0.8.8 feature guide](FEATURES-v0.8.8.md) and [release notes](RELEASE-v0.8.8.md).
 
 ## Parser and environment
 

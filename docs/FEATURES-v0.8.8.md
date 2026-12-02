@@ -1,8 +1,8 @@
 # v0.8.8 feature guide
 
-This guide describes merged source on `release/0.8.8`, not a published npm or
-crates.io release. Product manifests are prepared at 0.8.8. Exact-source gates and actual registry
-publication remain separate.
+This guide describes the v0.8.8 source APIs. Product versions, exact-source
+validation and registry availability are tracked separately in the release
+workflow; a feature audit alone is not a publication receipt.
 
 ## npm DOM and CSS
 

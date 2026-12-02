@@ -3,7 +3,7 @@
 This summary describes integrated changes on `release/0.8.8`. Linked measurement
 receipts identify their exact source and acceptance scope. This is not a
 publication or full-matrix acceptance receipt. Candidate manifests are now prepared at 0.8.8 on the separate preparation branch; this does not change registry availability.
-The [changelog](../CHANGELOG.md#unreleased--v088) contains the detailed changes;
+The [changelog](../CHANGELOG.md#v088) contains the detailed changes;
 [PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
 
 The [feature guide](FEATURES-v0.8.8.md) maps all 19 completed milestone issues to
