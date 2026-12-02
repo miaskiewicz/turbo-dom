@@ -1,10 +1,12 @@
 # Chrome 158 offline release evidence schema
 
-This is a source-only preparation contract. No active acceptance records are
-included. Run `release_158.py audit-plan --evidence /path/to/evidence.json` to
+This is the historical source-only preparation contract. The active authorized
+publisher is `scripts/publish_158.py`; see [the publication receipt](../../tools/release/v8-158-published.json).
+No active acceptance records are included in this offline schema. Run `release_158.py audit-plan --evidence /path/to/evidence.json` to
 validate reviewed local evidence without network access, compilation, downloads
 or uploads. The standalone `audit_release_158.py --evidence ...` has the same
-contract. Both workflow publication blocks remain unchanged.
+contract. This offline tool retains its original blocked flags; the active workflow now
+uses fresh eight-pair package/runtime evidence and registry byte comparison.
 
 The validator checks trusted reviewer-supplied receipts and local file hashes.
 It is **not** external cryptographic attestation that commands ran, that logs are

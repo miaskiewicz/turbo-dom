@@ -1,5 +1,9 @@
 # Chrome 158 local crate packaging
 
+For the active published fork, permanent SDKs and authorized publishing path, see
+[README.md](README.md) and [PUBLISHING.md](../../PUBLISHING.md). The commands below
+remain local preparation/verification tools and do not upload.
+
 `package_158.py` creates a reviewable local crate artifact. It never contacts a
 registry or publishes, and it does not change the release preflight guard. The
 pinned `rusty_v8` source archive must be present locally; the generated crate
