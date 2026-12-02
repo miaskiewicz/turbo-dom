@@ -83,18 +83,13 @@ jobs:
         with:
           key: mutation-487-${{ matrix.target }}
           cache-on-failure: true
-      - name: Require a pre-provisioned, pinned Chrome 158 SDK and binding
+      - name: Restore permanent pinned Chrome 158 mutation SDK
         if: matrix.browser
-        env:
-          RUSTY_V8_ARCHIVE: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_ARCHIVE }}
-          RUSTY_V8_ARCHIVE_SHA256: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_ARCHIVE_SHA256 }}
-          RUSTY_V8_SRC_BINDING_PATH: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_BINDING }}
-          RUSTY_V8_SRC_BINDING_SHA256: ${{ vars.TURBO_DOM_V8_158_LINUX_X64_BINDING_SHA256 }}
         run: |
-          python3 scripts/mutation_sweep.py verify-sdk
-          for key in RUSTY_V8_ARCHIVE RUSTY_V8_ARCHIVE_SHA256 RUSTY_V8_SRC_BINDING_PATH RUSTY_V8_SRC_BINDING_SHA256; do
-            printf '%s=%s\n' "$key" "${!key}" >> "$GITHUB_ENV"
-          done
+          python3 crates/turbo-dom-v8/scripts/release_sdk_158.py --out "$RUNNER_TEMP/mutation-sdk" --target x86_64-unknown-linux-gnu --variant default >> "$GITHUB_ENV"
+      - name: Verify mutation SDK bytes
+        if: matrix.browser
+        run: python3 scripts/mutation_sweep.py verify-sdk
       - name: Baseline then deterministic mutation shard
         timeout-minutes: 32
         run: >-
