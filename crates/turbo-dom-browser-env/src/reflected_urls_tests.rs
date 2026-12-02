@@ -468,6 +468,7 @@ fn frozen_base_native_invalid_form_actions_match_chrome158() {
 }
 
 #[test]
+#[cfg(feature = "host-internals")]
 fn handler_document_urls_seed_frozen_bases_and_follow_history_without_a_base() {
     super::tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();
