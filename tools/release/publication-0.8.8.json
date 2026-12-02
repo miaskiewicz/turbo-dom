@@ -1,0 +1,114 @@
+{
+  "sourceTag": "v0.8.8",
+  "sourceCommit": "82d00da4e3a320aa9a18325f610c13a4fc233db2",
+  "packages": [
+    {
+      "name": "turbo-dom",
+      "version": "0.8.8",
+      "checksum": "3d91fbadd4c82a19bfe8721e8431c5229210c4f15f138eae37237ee80406f954",
+      "vcs": {
+        "git": {
+          "sha1": "82d00da4e3a320aa9a18325f610c13a4fc233db2",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom"
+      },
+      "verifiedDownload": true
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.8",
+      "checksum": "ff1a33c1da02c3041344e99c95f830f914fff74145434ae236eb094cdab14667",
+      "vcs": {
+        "git": {
+          "sha1": "82d00da4e3a320aa9a18325f610c13a4fc233db2",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-layout"
+      },
+      "verifiedDownload": true
+    },
+    {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "checksum": "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1",
+      "vcs": null,
+      "verifiedDownload": true
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.8",
+      "checksum": "a11e0199332461f7661ebdfe05858ea0c407b6b2805f4bc53918cd409151df02",
+      "vcs": {
+        "git": {
+          "sha1": "82d00da4e3a320aa9a18325f610c13a4fc233db2",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-raster"
+      },
+      "verifiedDownload": true
+    },
+    {
+      "name": "turbo-dom-browser-env",
+      "version": "0.8.8",
+      "checksum": "2acb475a23dabe2406faaf690ff508314dd9460ca1c6f99e11bc871d596651ce",
+      "vcs": {
+        "git": {
+          "sha1": "82d00da4e3a320aa9a18325f610c13a4fc233db2",
+          "dirty": true
+        },
+        "path_in_vcs": "crates/turbo-dom-browser-env"
+      },
+      "verifiedDownload": true
+    },
+    {
+      "name": "turbo-dom-v8",
+      "version": "158.0.0",
+      "checksum": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d",
+      "vcs": null,
+      "verifiedDownload": true
+    }
+  ],
+  "releasedOn": "2026-12-02",
+  "tagObject": "f603216e292c3d1c7486d0092685cafc6c8af011",
+  "tagCiRun": 46889075533,
+  "tagCiSuccesses": 33,
+  "fullMutationsRun": 46878532222,
+  "fullMutantsAccounted": 1653,
+  "publicationRecoveryRun": 46908854575,
+  "publicationToolCommit": "18c7dd45",
+  "npmStatus": "published and public download verified",
+  "notes": "The annotated tag and tagged Rust source were not changed during publication-only recovery. Cargo packaged-consumer verification stayed enabled.",
+  "npm": {
+    "name": "@miaskiewicz/turbo-dom",
+    "version": "0.8.8",
+    "dist": {
+      "shasum": "3aa3e534a17596c9c7c0af10bdd29f8a83a3ba46",
+      "tarball": "https://registry.npmjs.org/@miaskiewicz/turbo-dom/-/turbo-dom-0.8.8.tgz",
+      "fileCount": 144,
+      "integrity": "sha512-itH/M3iGyE3sodGQKgL3odu7FtxvpQY2ByNW7HXDPR0B1TeY9YuKvj2TD21Eb6D5n7C1HdY5ZKzhW9i3ATUaxg==",
+      "signatures": [
+        {
+          "sig": "MEUCIQC44PJfMfJn7tdAcGPi5iITY3GX/kfKfQwR8G2l28CNBQIgJ8gH8/nigMQPn/0vVDfCVwD4blwcqqDgdz51ywbaXS4=",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        },
+        {
+          "sig": "MEQCIBZf7vl8/G9++QbnweG4DB0vX/msIiEf8uryV/nT5a6LAiAq8AEZY982pQNmpQB71cwiFsVrID+5USZNWnofOOs3QQ==",
+          "keyid": "SHA256:DhQ8wR5APBvFHLF/+Tc+AYvPOdTpcIDqOhxsBHRwC7U"
+        }
+      ],
+      "unpackedSize": 125598577
+    },
+    "tarballSha256": "0ad05f348cfa4108e896c03b61f11d936b0d2f23d886e8dcaf7d2b24f262523a",
+    "smoke": [
+      "native parser / JS CSS",
+      "native parser / Rust CSS",
+      "WASM parser / JS CSS"
+    ]
+  },
+  "publicationRecoveryConclusion": "success",
+  "downstreamChatsNotified": [
+    "turbo-test",
+    "turbo-html2pdf"
+  ]
+}

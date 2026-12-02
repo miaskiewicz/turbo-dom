@@ -1,10 +1,12 @@
 # v0.8.8 release notes
 
-This summary describes integrated changes on `release/0.8.8`. Linked measurement
-receipts identify their exact source and acceptance scope. This is not a
-publication or full-matrix acceptance receipt. Candidate manifests are now prepared at 0.8.8 on the separate preparation branch; this does not change registry availability.
+Published on 2026-12-02 from the immutable `v0.8.8` tag at
+`82d00da4e3a320aa9a18325f610c13a4fc233db2`. The npm package and all Rust
+crates are live. [Publication hashes and final CI proof](../tools/release/publication-0.8.8.json)
+record the actual downloads and tagged source. Historical measurement receipts
+below keep their original source identities and scope.
 The [changelog](../CHANGELOG.md#v088) contains the detailed changes;
-[PUBLISHING.md](../PUBLISHING.md) governs the remaining release procedure.
+[PUBLISHING.md](../PUBLISHING.md) documents normal and recovery publication.
 
 The [feature guide](FEATURES-v0.8.8.md) maps all 19 completed milestone issues to
 their APIs and limits. [npm usage](NPM-USAGE.md) and [building](BUILDING.md) hold
@@ -69,7 +71,7 @@ Historical same-package measurements remain [archived](benchmarks/README-HISTORY
   This is not an npm CSS or latest combined release benchmark; see the
   [full scope and checks](../tools/parity/evidence/core-interceptor-2026-12-02.md).
 
-- Generated Chrome 158 / V8 15.8.62.31 development graph, task-boundary callbacks
+- Published Chrome 158 / V8 15.8.62.31 graph, task-boundary callbacks
   (#383), isolate-local timezone overrides (#501), and primitive DOM Fast API calls
   (#300). Downstream V8 consumers must use one coherent fork/SDK/bindings graph.
 - Incremental UTF-16 `document.open`/`write`/`close` streams (#586), with document
@@ -157,51 +159,44 @@ additional adapter controls. Native browser-environment/core/raster inputs are
 byte-identical to their recorded accepted validation graph; this is not a new
 full platform or mutation sweep.
 
-## Remaining release work
+## Final release validation and publication
 
-The V8 158 implementation and scoped platform/package validation under #480 are
-complete: all 27 jobs passed on native graph `5444d3eb` in
-[CI run 46648251213](https://github.com/miaskiewicz/turbo-dom/actions/runs/46648251213).
-All six Windows/Linux x64/ARM64 default/simdutf lanes executed native and extracted
-package contracts. Existing macOS evidence retains its recorded scope. Later frozen-base and review fixes change native browser-environment/core sources
-as well as npm; their validation is separate from that earlier platform receipt.
-See the [final native receipt](../tools/parity/evidence/v8-158-final-native-package-ci.md).
+All 33 tag CI jobs passed in [run 46889075533](https://github.com/miaskiewicz/turbo-dom/actions/runs/46889075533),
+including native/platform, npm/native/WASM, complexity and unchanged coverage gates.
+The full final mutation sweep in [run 46878532222](https://github.com/miaskiewicz/turbo-dom/actions/runs/46878532222)
+accounted for all 1,653 configured mutations across 31 shards. The older
+[affected-line receipt](../tools/parity/evidence/affected-mutations-daa4.md) remains
+historical scoped evidence, not the final complete sweep.
 
-The eight matching SDK bundles now have permanent checksum-pinned release assets.
-The active publisher requires eight native packaged/extracted contract jobs, matching
-distributions and post-upload registry verification before dependent publication.
-Product release CI and registry checks remain gates; source validation alone does
-not establish publication. Follow
+The named-property-interceptor experiment above was accepted after three balanced
+full-workload blocks. The additional empty-work reconciliation shortcut was
+rejected and is not in shipping source. No required experiment is pending for
+this release; further npm Rust CSS performance work belongs to v0.8.9.
+
+`turbo-dom`, `turbo-dom-layout`, `turbo-dom-raster` and `turbo-dom-browser-env`
+0.8.8 are published on crates.io. The independently versioned forks are
+`turbo-dom-v8` 158.0.0 and `turbo-dom-tiny-skia` 0.11.4. Download checksums match
+the registry; all four family archives identify the exact tagged commit.
+The npm package `@miaskiewicz/turbo-dom` 0.8.8 is public, its downloaded tarball
+matches registry SHA-512, and native/JS CSS, native/Rust CSS and WASM-parser smoke
+checks passed from that tarball. Both downstream release chats were notified to
+replace temporary Git pins with the published crates and run their final gates.
+
+The eight matching V8 SDK bundles have permanent checksum-pinned release assets.
+Their native packaged/extracted contracts and source-byte verification passed
+before V8 publication. Follow
 [PACKAGING-158.md](../crates/turbo-dom-v8/PACKAGING-158.md) and
 [RELEASE-AUDIT-158.md](../crates/turbo-dom-v8/RELEASE-AUDIT-158.md).
+Direct V8 consumers still require one coherent archive/bindings graph.
 
-Retained-page repaint (#585) is included in v0.8.8 with conservative full fallbacks;
-incremental style/layout and wider incremental effect groups are not implemented.
-The APIs above do not establish independent component layout or universal browser
-pixels. Scoped native and codec receipts are recorded, including all three unchanged
-100% raster floors. Full release/platform CI and publication gates still apply.
+Publication initially stopped before the first DOM-family upload because Cargo
+could not select a removed path-source V8 package. The main-only helper fix
+resolves its registry replacement first and rejects unrelated lockfile changes.
+[Publication-only recovery 46908854575](https://github.com/miaskiewicz/turbo-dom/actions/runs/46908854575)
+passed without moving the tag, changing Rust/runtime source, disabling Cargo
+package verification, or lowering any coverage floor. It reused the original
+tested native binaries and ran the original npm WASM/payload/glibc checks.
 
-The [affected-line mutation evidence](../tools/parity/evidence/affected-mutations-daa4.md)
-accounts for 140 selected mutations across recorded source/feature graphs:
-108 caught, 31 compiler-unviable and one conditionally equivalent survivor.
-It is not the complete configured mutation sweep, which remains a prerelease check.
-Private preparation has aligned versions and recorded the
-[public Rust API audit](../tools/release/public-api-0.8.8.txt). Required coverage/CI
-on the final graph, portable SDK distribution and publication gates remain
-necessary.
-No PR, tag or publication is created by these notes.
-
-## Required before release
-
-Both pending native core experiments must receive valid full-workload benchmarks
-before release: omitting the unused generic named-property interceptor and
-skipping ownership reconciliation only when there is no pending work. Both are
-built and correctness-tested, but neither has an accepted speed result or is
-merged. Benchmark only after coordinating a low-load window. Keep or discard each
-from measured wall/CPU results and downstream validation, then freeze the final
-source before the complete release CI/mutation sweep.
-
-The preparation branch does not authorize a merge, PR, tag or publication. The
-accepted consumer pin remains `6d575412dc7f2789aa6d12b3d57a8617fb7630fb` until a
-separate reviewed integration. Turbo-html2pdf is validating that exact graph in a
-fresh chat; turbo-test owns its five-consumer acceptance.
+Retained repaint remains conservative: it is not incremental style/layout or
+universal browser pixel parity. npm JavaScript remains the default CSS backend;
+Rust CSS is an explicit opt-in, with no speed-parity claim.
