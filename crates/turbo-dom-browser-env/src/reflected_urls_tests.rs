@@ -89,7 +89,7 @@ fn frozen_base_native_history_causal_repro() {
 }
 
 #[test]
-fn frozen_base_native_matches_chrome158_lifecycle() {
+fn handler_frozen_base_native_matches_chrome158_lifecycle() {
     for (probe, control) in [
         (
             include_str!("../tests/oracles/frozen-base-593/probe.js"),
@@ -465,4 +465,52 @@ fn frozen_base_native_invalid_form_actions_match_chrome158() {
         })
         .collect::<Vec<_>>();
     assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+}
+
+#[test]
+fn handler_document_urls_seed_frozen_bases_and_follow_history_without_a_base() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let template = auxiliary_window_proxy::template(scope);
+    let context = v8::Context::new(
+        scope,
+        v8::ContextOptions {
+            global_template: Some(template),
+            ..Default::default()
+        },
+    );
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><base href=assets/><a href=edit></a>");
+    run_js(scope, "Object.assign(location,{href:'https://example.test/shop/list',origin:'https://example.test',protocol:'https:',host:'example.test',hostname:'example.test',port:'',pathname:'/shop/list',search:'',hash:''})");
+    assert!(auxiliary_contexts::install(
+        scope,
+        context,
+        "https://example.test/shop/list",
+        None,
+    ));
+    let source = v8::String::new(
+        scope,
+        r#"JSON.stringify((()=>{
+          const link=document.querySelector('a');
+          const read=()=>[document.URL,document.baseURI,link.href];
+          const rows=[read()];
+          history.pushState({},'', '/next/page');
+          rows.push(read());
+          document.querySelector('base').remove();
+          rows.push(read());
+          return rows;
+        })())"#,
+    )
+    .unwrap();
+    v8::tc_scope!(let scope, scope);
+    let actual = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", scope.exception().unwrap().to_rust_string_lossy(scope)))
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        actual,
+        r#"[["https://example.test/shop/list","https://example.test/shop/assets/","https://example.test/shop/assets/edit"],["https://example.test/next/page","https://example.test/shop/assets/","https://example.test/shop/assets/edit"],["https://example.test/next/page","https://example.test/next/page","https://example.test/next/edit"]]"#
+    );
+    reset();
 }

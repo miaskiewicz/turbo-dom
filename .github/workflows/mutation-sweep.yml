@@ -61,7 +61,8 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      max-parallel: 4
+      # Separate cloud VMs; same 25 shards and budgets, lower release queue time.
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     name: ${{ matrix.mode }} / ${{ matrix.id }}
     steps:
