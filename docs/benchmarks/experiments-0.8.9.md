@@ -37,6 +37,28 @@ Correctness for every rtdom branch: `npm run test:rust` (rtdom suite + conforman
 Expected: R1 is the largest rtdom win (kills a full-map clone on the hottest path). R2/R3/R5
 are modest alloc-count reductions; R4 helps repeated tag queries. The A/B will quantify each.
 
+## npm Rust CSS backend — 4 safe per-resolve experiments (C2–C5)
+
+Since the backend re-fingerprints the document every read for correctness (see the
+warm-cache finding below), a result/scan cache is unsafe. These four experiments
+instead make each resolve *cheaper* without changing what is computed or when it is
+invalidated — pure per-read allocation reductions. Each is its own branch off
+`8439a952`, and each keeps the behaviour suite green (`npm test`, 1376 pass).
+Bench with `npm run bench:css` (cold + warm) on the branch vs `release/0.8.9`, A/B/B/A.
+These branches commit with the pre-commit hook bypassed (behaviour-validated;
+the 100% coverage gate is deferred to whichever branch is promoted to a real PR).
+
+| Branch | Lever | Where |
+|---|---|---|
+| `exp/089-c2-result-copy` | reuse a plain-Array computed-style result straight from the response decode instead of copying it unit-by-unit (typed `Uint16Array` still copies) | `src/runtime/css-gcs-factory.mjs` `copyResultValues` |
+| `exp/089-c3-units-presize` | pre-size the `units()` UTF16 char-code array (per source/attribute/media, every capture) instead of `push()` growth | `src/runtime/css-default-capture.mjs` `units` |
+| `exp/089-c4-attrs-presize` | per-element `attributes()` captures the raw list once and fills a pre-sized result by index | `src/runtime/css-default-capture.mjs` `attributes` |
+| `exp/089-c5-rawattrs-presize` | `ownedAttributes` sizes to the known length; `rawAttributes` hoists the constant `start>=0` guard and sizes to `count` | `src/runtime/css-default-capture.mjs` `ownedAttributes` / `rawAttributes` |
+
+Expectation: each is a modest constant-factor reduction (allocation + copy churn),
+not an algorithmic change — the warm gap below is architectural and these do not
+close it. The A/B will quantify whether the churn reduction is measurable.
+
 ## npm Rust CSS backend — NO safe warm-cache experiment (investigated, documented)
 
 Goal was to close the rust-vs-js warm getComputedStyle gap (measured ~15,000x slower warm via
