@@ -426,7 +426,9 @@ export function createSharedCssAdapter(options) {
 }
 // Only the public default adapter owns the native capture and JSON policy.
 export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false) {
- return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode);
+ // The public default (npm) adapter certifies its renderToken, so it opts into the
+ // factory's warm short-circuit. The generic shared adapter never does.
+ return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode, true);
 }
 function capturedSources(capture, document, snapshot, context) {
   if (capture !== undefined) return sharedInvoke(capture, undefined, [snapshot, context]);
@@ -449,7 +451,7 @@ function createAdapter({
 	limits,
 	measureScene,
     assemblyContext,
-}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode) {
+}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
 	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
 	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
 	const callbacks = {
@@ -607,6 +609,7 @@ function createAdapter({
       return resolveRetainedResult(prepared,request,entry,slot);
     }
 	const factory = createSharedComputedStyle({
+    trustRenderToken,
     resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,

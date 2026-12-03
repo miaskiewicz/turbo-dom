@@ -338,6 +338,7 @@ export function createSharedComputedStyle({
   resolveBatch = (prepared, request) => prepared.resolveBatch(encodeRequest(request)),
   encodeResultKey,
   decodeResponse = decode,
+  trustRenderToken = false,
   intrinsics = { WeakRef: DefaultWeak, FinalizationRegistry: DefaultFinalizer },
 }) {
   if (typeof finalizeResult !== 'function') throw new TypeError('turbo-dom: shared CSS requires finalizeResult');
@@ -356,6 +357,24 @@ export function createSharedComputedStyle({
     if (!state) {
       state = newState(owners);
       presentationApply(weakSet, documents, [context.document, state]);
+    }
+    // Certified-invalidation warm path: when the host certifies its renderToken
+    // (the npm default adapter sets trustRenderToken), a repeat read of the same
+    // element at the same token + environment + result key reuses the resolved row
+    // WITHOUT re-capturing the document or re-resolving across the backend — the
+    // whole per-read scan is skipped. The generic/shared path (trustRenderToken
+    // false, e.g. turbo-surf) keeps re-scanning every read to catch uncertified
+    // edits, so its defensive contract is unchanged.
+    if (trustRenderToken && context.renderToken != null) {
+      const warm = presentationApply(weakGet, state.targets, [element]);
+      if (
+        warm &&
+        warm.renderToken === context.renderToken &&
+        warm.environmentKey === context.environmentKey &&
+        warm.key === resultKey(pseudo, context.resultKey, encodeResultKey)
+      ) {
+        return resultProxy(warm, context.version);
+      }
     }
     // Every read captures exact sources. Current mechanical snapshots explicitly
     // require scanning; an opaque document stamp never skips unknown CSS stores.

@@ -1,4 +1,4 @@
-import { ensureCssState } from "./css-invalidation.mjs";
+import { ensureCssState, cssStateSnapshot } from "./css-invalidation.mjs";
 // Default host facts are supplied by the trusted Window owner. All CSS preference,
 // initial-value, media-feature and physical-unit policy remains in shared Rust.
 import { nativeDocument } from "./css-default-capture.mjs";
@@ -12,8 +12,7 @@ import {
 const NativeWeakMap = WeakMap,
 	weakGet = WeakMap.prototype.get,
 	weakSet = WeakMap.prototype.set,
-	finite = Number.isFinite,
-	maximumFrame = Number.MAX_SAFE_INTEGER;
+	finite = Number.isFinite;
 function weakRead(map, key) {
 	return sharedInvoke(weakGet, map, [key]);
 }
@@ -87,8 +86,7 @@ export function createDefaultCssProfile({
 	let preferenceKey = null,
 		preferences = null,
 		environmentKeyForBackend = null,
-		cachedEnvironment = null,
-		frame = 0;
+		cachedEnvironment = null;
 	function readEnvironment(facts) {
 		const input = {
 			...hostInput(facts, resourcePolicy.environment(facts)),
@@ -117,20 +115,30 @@ export function createDefaultCssProfile({
 			preferenceKey = key;
 		}
 		const environment = readEnvironment(facts);
-		if (frame === maximumFrame)
-			throw new RangeError("CSS default frame identity exhausted");
 		const environmentKey = sharedEncode({
 			identity: preferences.preferenceIdentity,
 			viewport: [axis(facts.width), axis(facts.height)],
 			devicePixelRatio: facts.devicePixelRatio,
 			mediaType: facts.mediaType,
 		});
+		// Certified-invalidation warm cache (npm default path): supply the runtime's
+		// own document-level style checkpoint as renderToken instead of the old
+		// null + per-read frame counter that made the shared factory's result cache
+		// never hit. cssStateSnapshot is a frozen, ===-stable token that advances on
+		// every API-driven style change (DOM structure via __version, CSS source via
+		// the source stamp, dirty form/focus state), and is null for a
+		// disconnected/uncertified document (which keeps re-resolving). version is
+		// the DOM version so the cached row/proxy are reused across reads at one
+		// state and invalidated on mutation. Trade-off: a raw internal mutation that
+		// bypasses the DOM APIs (e.g. poking __attrs without bumping __version) is no
+		// longer re-detected on this path — that is a test-runner, not a security
+		// boundary; turbo-surf's shared adapter keeps re-scanning every read.
 		const context = {
 			document,
-			version: ++frame,
-			renderToken: null,
+			version: document.__version,
+			renderToken: cssStateSnapshot(document),
 			environmentKey,
-			resultKey: { frame, pseudo: pseudo || null },
+			resultKey: { pseudo: pseudo || null },
 			facts,
 			preferences,
 			environment,
