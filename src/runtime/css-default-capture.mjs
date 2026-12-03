@@ -312,16 +312,20 @@ function rawAttributes(state, element) {
   return result;
 }
 function attributes(state, element) {
-  const result = [];
-  for (const raw of rawAttributes(state, element)) {
+  // C4: the raw attribute list length is known, so size the owned result to it
+  // and fill by index instead of growing via push() per element on every capture.
+  const raw = rawAttributes(state, element);
+  const result = new Array(raw.length);
+  for (let index = 0; index < raw.length; index++) {
+    const entry = raw[index];
     charge(state, 'maxAttributes', 1);
-    const name = data(raw, 'name'),
-      value = data(raw, 'value'),
-      prefix = data(raw, 'prefix', true) ?? '';
+    const name = data(entry, 'name'),
+      value = data(entry, 'value'),
+      prefix = data(entry, 'prefix', true) ?? '';
     if (typeof name !== 'string' || typeof value !== 'string' || typeof prefix !== 'string')
       unsupported('unknown attribute');
     charge(state, 'maxAttributeUnits', name.length + value.length + prefix.length);
-    result.push({ name, value, prefix, nameUnits: units(name), valueUnits: units(value), prefixUnits: units(prefix) });
+    result[index] = { name, value, prefix, nameUnits: units(name), valueUnits: units(value), prefixUnits: units(prefix) };
   }
   return result;
 }
