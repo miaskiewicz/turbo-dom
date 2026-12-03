@@ -38,6 +38,14 @@ const CACHE_CAP: usize = 10_000;
 
 #[cfg(test)]
 thread_local! { static QUERY_CANDIDATE_MATCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+// R5: reused scratch for the querySelectorAll fallback DFS (stack + document order)
+// so a cache-miss query doesn't allocate two fresh Vecs each call. qsa is
+// non-reentrant — candidate selection and matching never call back into it — so a
+// single thread-local pair is safe; it is cleared before every use.
+thread_local! {
+    static QSA_DFS_SCRATCH: std::cell::RefCell<(Vec<Handle>, Vec<Handle>)> =
+        const { std::cell::RefCell::new((Vec::new(), Vec::new())) };
+}
 
 fn query_candidate_matches(tree: &Tree, node: Handle, selectors: &[Complex]) -> bool {
     #[cfg(test)]
@@ -2335,24 +2343,28 @@ impl Tree {
             );
             return rc;
         }
-        let mut stack = vec![self.root()];
-        // document-order DFS
-        let mut order = Vec::new();
-        while let Some(h) = stack.pop() {
-            order.push(h);
-            // push children alloc-free, then reverse the just-added segment so they
-            // pop in document order (a `Vec`-free equivalent of `children().rev()`).
-            let base = stack.len();
-            self.for_each_light_child(h, |c| stack.push(c));
-            stack[base..].reverse();
-        }
-        for h in order {
-            if self.node_type(h) == NodeType::Element
-                && query_candidate_matches(self, h, &selectors)
-            {
-                out.push(h);
+        // document-order DFS over reused thread-local scratch (R5).
+        QSA_DFS_SCRATCH.with(|cell| {
+            let (stack, order) = &mut *cell.borrow_mut();
+            stack.clear();
+            order.clear();
+            stack.push(self.root());
+            while let Some(h) = stack.pop() {
+                order.push(h);
+                // push children alloc-free, then reverse the just-added segment so they
+                // pop in document order (a `Vec`-free equivalent of `children().rev()`).
+                let base = stack.len();
+                self.for_each_light_child(h, |c| stack.push(c));
+                stack[base..].reverse();
             }
-        }
+            for &h in order.iter() {
+                if self.node_type(h) == NodeType::Element
+                    && query_candidate_matches(self, h, &selectors)
+                {
+                    out.push(h);
+                }
+            }
+        });
         let rc: std::rc::Rc<[Handle]> = out.into();
         {
             let mut cache = self.qcache.borrow_mut();
