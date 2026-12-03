@@ -176,7 +176,9 @@ fn serialize_children(tree: &Tree, h: Handle, parent_tag: &str, out: &mut String
 
 /// innerHTML: serialize only the children of `h`.
 pub fn serialize_inner(tree: &Tree, h: Handle) -> String {
-    let mut out = String::new();
+    // R3: pre-size the output ~8 bytes/node so a medium/large serialize skips the
+    // small-buffer realloc ladder (16->32->...). Tied to tree size, not a constant.
+    let mut out = String::with_capacity((tree.node_count() as usize).saturating_mul(8));
     let parent_tag = tree.local_name(h).map(std::string::ToString::to_string);
     serialize_children(tree, h, parent_tag.as_deref().unwrap_or(""), &mut out);
     out
@@ -184,7 +186,8 @@ pub fn serialize_inner(tree: &Tree, h: Handle) -> String {
 
 /// outerHTML: serialize `h` itself + its subtree.
 pub fn serialize_outer(tree: &Tree, h: Handle) -> String {
-    let mut out = String::new();
+    // R3: pre-size the output ~8 bytes/node (see serialize_inner).
+    let mut out = String::with_capacity((tree.node_count() as usize).saturating_mul(8));
     let parent_tag = tree
         .parent(h)
         .and_then(|p| tree.local_name(p).map(std::string::ToString::to_string));
