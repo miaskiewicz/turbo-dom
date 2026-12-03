@@ -116,6 +116,7 @@
     "test:jest": "npm run check:css:host && jest -c test-jest/jest.config.cjs",
     "bench:query": "node bench/query.mjs",
     "bench:scorecard": "node bench/scorecard.mjs",
+    "bench:css": "node bench/css-backend.mjs",
     "conformance:rtdom": "cargo test -p turbo-dom rtdom::conformance::rtdom_html5lib_conformance_full_document -- --nocapture",
     "build:rtdom": "cargo build -p turbo-dom --release",
     "profile:churn": "cargo build --profile profiling --example churn_profile -p turbo-dom && echo 'built \u2014 CPU-profile with:  ./target/profiling/examples/churn_profile & sample $! 20 -file target/churn.sample.txt'",
