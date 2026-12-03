@@ -613,9 +613,8 @@ pub fn computed_style_with_policy(
     h: Handle,
     policy: &StylePolicy,
 ) -> HashMap<String, String> {
-    let mut map: HashMap<String, String> = HashMap::new();
     if tree.node_type(h) != NodeType::Element {
-        return map;
+        return HashMap::new();
     }
 
     let light_rules = match prepare_cascade_cache(tree, h, policy) {
@@ -623,7 +622,11 @@ pub fn computed_style_with_policy(
         PrepareOutcome::Rules(rules) => rules,
     };
 
-    let mut matched = Vec::new();
+    // R2: pre-size the per-element scratch so the common case fills without a
+    // rehash/realloc. `map` holds matched declarations + the inherited set;
+    // `matched` is bounded by the light rule count but usually far smaller.
+    let mut map: HashMap<String, String> = HashMap::with_capacity(INHERITED.len() + 16);
+    let mut matched = Vec::with_capacity(light_rules.len().min(32));
     collect_shadow_and_light_matches(tree, h, policy, &light_rules, &mut matched);
     apply_matched(&mut matched, &mut map);
     apply_inline_overrides(tree, h, policy, &mut map);
