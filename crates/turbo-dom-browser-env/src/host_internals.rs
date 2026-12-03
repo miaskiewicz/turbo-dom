@@ -51,6 +51,15 @@ pub use cached_own_box::{cached_own_box, CachedOwnBox};
 #[path = "document_checkpoint_host.rs"]
 mod document_checkpoint_host;
 pub use document_checkpoint_host::{document_checkpoint, DocumentCheckpoint};
+pub use crate::browser_env::drag_store::{
+    DragAccess, DragData, DragError, DragLimits, DropEffect, EffectAllowed,
+};
+pub use crate::browser_env::drag_operation::{
+    associate_drag_event, create_drag_operation, dispose_drag_operation, drag_verdict,
+    disassociate_drag_event, set_drag_access, set_drag_drop_effect, set_drag_effect_allowed,
+    DisposeOutcome, DragOperationError, DragOperationId, DragVerdict,
+};
+
 #[path = "selector_preparation.rs"]
 mod selector_preparation;
 pub use selector_preparation::{

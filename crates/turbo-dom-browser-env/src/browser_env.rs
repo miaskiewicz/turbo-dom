@@ -28,6 +28,10 @@ mod animations;
 mod css_selector_syntax;
 #[path = "cssom_parser.rs"]
 mod cssom_parser;
+#[path = "drag_store.rs"]
+pub(crate) mod drag_store;
+#[path = "drag_operation.rs"]
+pub(crate) mod drag_operation;
 #[path = "dom_isolation.rs"]
 mod dom_isolation;
 #[path = "dom_ownership.rs"]
