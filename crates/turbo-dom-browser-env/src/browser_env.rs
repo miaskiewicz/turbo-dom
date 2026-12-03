@@ -1803,6 +1803,29 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
     })
 }
 
+/// Commit the native hover chain on the current document's tree (turbo-dom#597). This is a
+/// pure selector-state change — no wrappers are created or destroyed — so, unlike
+/// [`with_tree_mut`], it does not touch wrapper ownership or the mutation epoch; the tree
+/// bumps its own version only when the chain actually changes, so an identical chain avoids
+/// needless invalidation. Returns whether the chain changed, or `None` if no document is
+/// installed in the current context (retired/unavailable).
+pub(crate) fn commit_hover_chain(handles: &[Handle]) -> Option<bool> {
+    DOM.with(|d| {
+        d.borrow_mut()
+            .as_mut()
+            .map(|state| state.tree.set_hover_chain(handles))
+    })
+}
+
+/// Read the native hover chain of the current document's tree (host inspection, #597).
+pub(crate) fn current_hover_chain() -> Option<Vec<Handle>> {
+    DOM.with(|d| {
+        d.borrow()
+            .as_ref()
+            .map(|state| state.tree.hover_chain().to_vec())
+    })
+}
+
 // ---- element methods -------------------------------------------------------------------------
 
 /// Hosts that install their own DOMException after the binding (turbo-surf's runtime) hand

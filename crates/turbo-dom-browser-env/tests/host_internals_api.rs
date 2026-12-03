@@ -532,5 +532,136 @@ fn document_checkpoint_is_public_and_survives_startup_snapshot_rehydration() {
     browser_env::reset();
 }
 
+fn computed(scope: &mut v8::PinScope, id: &str, property: &str) -> String {
+    eval(
+        scope,
+        &format!("getComputedStyle(document.getElementById('{id}')).{property}"),
+    )
+    .to_rust_string_lossy(scope)
+}
+
+fn matches_hover(scope: &mut v8::PinScope, id: &str) -> bool {
+    eval(
+        scope,
+        &format!("document.getElementById('{id}').matches(':hover')"),
+    )
+    .boolean_value(scope)
+}
+
+#[test]
+fn native_hover_chain_drives_selectors_and_cascade() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_html(
+            scope,
+            "<!doctype html><style>#outer:hover{color:rgb(1,2,3)}#leaf:hover{color:rgb(4,5,6)}\
+             #sib:hover{color:rgb(7,8,9)}</style>\
+             <div id=outer><p id=leaf>leaf</p><span id=sib>sib</span></div>",
+        );
+        // Resting state: nothing hovers, no :hover rule applies.
+        assert!(!matches_hover(scope, "outer"));
+        assert_ne!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+        assert_ne!(computed(scope, "leaf", "color"), "rgb(4, 5, 6)");
+
+        // Surf supplies the hit chain (leaf up to its ancestor); the sibling is not in it.
+        let document = object(scope, "document");
+        let leaf = object(scope, "document.getElementById('leaf')");
+        let outer = object(scope, "document.getElementById('outer')");
+        assert_eq!(commit_hover_chain(scope, document, &[leaf, outer]), Ok(true));
+
+        // Selector machinery and the cascade both see :hover consistently.
+        assert!(matches_hover(scope, "leaf"));
+        assert!(matches_hover(scope, "outer"));
+        assert!(!matches_hover(scope, "sib"));
+        assert_eq!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+        assert_eq!(computed(scope, "leaf", "color"), "rgb(4, 5, 6)");
+        assert_ne!(computed(scope, "sib", "color"), "rgb(7, 8, 9)");
+        assert_eq!(
+            eval(scope, "document.querySelectorAll(':hover').length").int32_value(scope),
+            Some(2)
+        );
+
+        // An identical commit changes nothing and avoids needless invalidation.
+        let leaf2 = object(scope, "document.getElementById('leaf')");
+        let outer2 = object(scope, "document.getElementById('outer')");
+        assert_eq!(commit_hover_chain(scope, document, &[leaf2, outer2]), Ok(false));
+
+        // Host inspection returns the live wrappers (identity preserved).
+        let chain = hover_chain(scope, document).unwrap();
+        assert_eq!(chain.len(), 2);
+
+        // Removing a hovered element makes it cease matching before the next reconcile.
+        eval(scope, "document.getElementById('leaf').remove()");
+        assert!(matches_hover(scope, "outer"));
+
+        // An explicit empty chain clears the hover state.
+        assert_eq!(commit_hover_chain(scope, document, &[]), Ok(true));
+        assert!(!matches_hover(scope, "outer"));
+        assert_ne!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+    }
+    browser_env::reset();
+}
+
+#[test]
+fn native_hover_chain_rejects_foreign_and_stale_nodes() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        // Two independent documents in two realms on the same isolate.
+        let context_a = v8::Context::new(scope, Default::default());
+        let context_b = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            browser_env::install_independent_html(scope, "<!doctype html><div id=other></div>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, context_a);
+        browser_env::install_independent_html(scope, "<!doctype html><div id=host></div>");
+        let document = object(scope, "document");
+        let host = object(scope, "document.getElementById('host')");
+
+        // A non-node object is rejected; the chain is never partially committed.
+        let fake = object(scope, "({})");
+        assert_eq!(
+            commit_hover_chain(scope, document, &[host, fake]),
+            Err(HoverCommitError::ForeignNode)
+        );
+        assert!(!matches_hover(scope, "host"));
+
+        // A node of the other document/realm is rejected (no cross-document transfer).
+        let foreign = {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            object(scope, "document.getElementById('other')")
+        };
+        assert_eq!(
+            commit_hover_chain(scope, document, &[foreign]),
+            Err(HoverCommitError::ForeignNode)
+        );
+        assert!(!matches_hover(scope, "host"));
+
+        // The legitimate same-document commit still works after the rejections.
+        let host2 = object(scope, "document.getElementById('host')");
+        assert_eq!(commit_hover_chain(scope, document, &[host2]), Ok(true));
+        assert!(matches_hover(scope, "host"));
+
+        // The other document stays isolated — committing in A never hovers B's node.
+        {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            assert!(!eval(
+                scope,
+                "document.getElementById('other').matches(':hover')"
+            )
+            .boolean_value(scope));
+        }
+    }
+    browser_env::reset();
+}
+
 #[path = "host_internals_api/storage_collection.rs"]
 mod storage_collection;

@@ -226,6 +226,81 @@ pub fn style_revisions() -> StyleRevisions {
     StyleRevisions { cssom, live_state }
 }
 
+/// Why a native hover-chain commit was refused ([`commit_hover_chain`]).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum HoverCommitError {
+    /// No native document is installed in the current context, or the target document's tree
+    /// is retired/unavailable. Nothing was committed.
+    Unavailable,
+    /// A chain entry is not a live node of the target physical document: it belongs to
+    /// another document/realm, or is a stale/retired/forged wrapper. The hover chain is left
+    /// unchanged (the commit is atomic — a rejected entry never partially commits).
+    ForeignNode,
+}
+
+/// Commit a validated native hover chain for one physical document (turbo-dom#597). `chain`
+/// is the embedder's current hit chain — the hovered element and its shadow-including
+/// ancestors, in any order — supplied by Surf's own geometry/routing. An empty slice is a
+/// valid commit that clears the hover state.
+///
+/// turbo-dom owns no cursor, pointer device, capture store or motion planner: it only
+/// stores and matches the chain the host supplies. The committed state feeds the real
+/// selector and style machinery — [`Tree::matches_scoped`], `query_selector(_all)` and the
+/// native `getComputedStyle` cascade all see `:hover` consistently, and the live layout
+/// input reads the same tree version — so a host can commit the chain *before* its trusted
+/// boundary listeners run and have `matches(':hover')` and computed style agree. This call
+/// never dispatches pointer/mouse events, runs no guest JavaScript and settles no
+/// listener-driven mutations; boundary ordering stays with the embedder.
+///
+/// Every entry is validated against `document`'s physical document before any state change:
+/// a node of another document/realm, or a stale/retired/forged wrapper, is rejected with
+/// [`HoverCommitError::ForeignNode`] and the prior chain is kept (atomic, never partially
+/// committed). Non-element and disconnected entries that pass ownership are dropped by the
+/// tree. Returns whether the committed chain changed; an identical chain reports `false` and
+/// avoids needless cache invalidation. Document retirement clears the chain with the rest of
+/// the tree, so no guest callback is needed to release hover references.
+pub fn commit_hover_chain(
+    scope: &mut v8::PinScope,
+    document: v8::Local<v8::Object>,
+    chain: &[v8::Local<v8::Object>],
+) -> Result<bool, HoverCommitError> {
+    let target = document_id_of(scope, document);
+    let _owner = enter_document_of(scope, document);
+    // The entered document must be the one `document` names and own a live tree.
+    if current_document_id() != target || with_tree(|_| ()).is_none() {
+        return Err(HoverCommitError::Unavailable);
+    }
+    // Translate and validate every entry BEFORE mutating state, so a foreign/stale entry
+    // leaves the prior chain untouched (atomic commit).
+    let mut handles = Vec::with_capacity(chain.len());
+    for &node in chain {
+        if document_id_of(scope, node) != target {
+            return Err(HoverCommitError::ForeignNode);
+        }
+        match handle_of(scope, node) {
+            Some(handle) => handles.push(handle),
+            None => return Err(HoverCommitError::ForeignNode),
+        }
+    }
+    crate::browser_env::commit_hover_chain(&handles).ok_or(HoverCommitError::Unavailable)
+}
+
+/// The native hover chain currently committed for `document`'s physical document, as live
+/// node wrappers (turbo-dom#597). Host inspection only; reads no guest getters. `None` when
+/// the document is unavailable/retired.
+pub fn hover_chain<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Option<Vec<v8::Local<'s, v8::Object>>> {
+    let target = document_id_of(scope, document);
+    let _owner = enter_document_of(scope, document);
+    if current_document_id() != target {
+        return None;
+    }
+    let handles = crate::browser_env::current_hover_chain()?;
+    Some(handles.into_iter().map(|h| wrap(scope, h)).collect())
+}
+
 /// Typed result writer for native setter/definer callbacks over the selected V8 ABI.
 pub use crate::browser_env::mutation_result::NamedMutationResult;
 
