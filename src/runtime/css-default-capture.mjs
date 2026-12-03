@@ -285,11 +285,12 @@ function ownedAttributes(state, stored) {
   const length = data(stored, 'length');
   if (length > state.limits.maxAttributes - state.used.maxAttributes)
     throw new CssDomSnapshotLimitError('maxAttributes');
-  const result = [];
+  // C5: length is known — size the owned array and fill by index.
+  const result = new Array(length);
   for (let index = 0; index < length; index++) {
     const raw = data(stored, `${index}`);
     if (!isNativeCssAttribute(raw)) unsupported('foreign original attribute');
-    result.push({name:data(raw,'name'),value:data(raw,'value'),prefix:data(raw,'prefix',true) ?? ''});
+    result[index] = {name:data(raw,'name'),value:data(raw,'value'),prefix:data(raw,'prefix',true) ?? ''};
   }
   return result;
 }
@@ -299,16 +300,19 @@ function rawAttributes(state, element) {
   const index = data(element, '__attrIdx');
   if (index < 0 || !state.buffer) return [];
   const start = number(state, 'attrStart', index),
-    count = number(state, 'attrCount', index),
-    result = [];
+    count = number(state, 'attrCount', index);
   if (count > state.limits.maxAttributes - state.used.maxAttributes)
     throw new CssDomSnapshotLimitError('maxAttributes');
-  for (let offset = 0; offset < count && start >= 0; offset++)
-    result.push({
+  // C5: start is constant for the call, so the loop either runs `count` times or
+  // (start < 0) not at all. Hoist the guard and size the result to count.
+  if (start < 0) return [];
+  const result = new Array(count);
+  for (let offset = 0; offset < count; offset++)
+    result[offset] = {
       name: table(state, 'attrNames', number(state, 'attrNameId', start + offset)),
       value: table(state, 'attrValues', number(state, 'attrValueId', start + offset)),
       prefix: table(state, 'attrPrefixes', number(state, 'attrPrefixId', start + offset)),
-    });
+    };
   return result;
 }
 function attributes(state, element) {
