@@ -32,11 +32,17 @@ import {
 } from './events.mjs';
 
 // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
+// Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
+// and "url" -> "text/uri-list", so a reader using any alias sees the write (#596).
+function normalizeDataTransferFormat(fmt) {
+  const f = String(fmt).toLowerCase();
+  return f === 'text' ? 'text/plain' : f === 'url' ? 'text/uri-list' : f;
+}
 class DataTransfer {
   constructor() { this.__data = new Map(); this.dropEffect = 'none'; this.effectAllowed = 'all'; this.items = []; this.files = []; this.types = []; }
-  setData(fmt, data) { this.__data.set(fmt, String(data)); if (!this.types.includes(fmt)) this.types.push(fmt); }
-  getData(fmt) { return this.__data.get(fmt) ?? ''; }
-  clearData(fmt) { if (fmt) this.__data.delete(fmt); else this.__data.clear(); }
+  setData(fmt, data) { const f = normalizeDataTransferFormat(fmt); this.__data.set(f, String(data)); if (!this.types.includes(f)) this.types.push(f); }
+  getData(fmt) { return this.__data.get(normalizeDataTransferFormat(fmt)) ?? ''; }
+  clearData(fmt) { if (fmt) this.__data.delete(normalizeDataTransferFormat(fmt)); else this.__data.clear(); }
 }
 class ClipboardEvent extends Event {
   constructor(type, init = {}) { super(type, init); this.clipboardData = init.clipboardData ?? new DataTransfer(); }
@@ -365,8 +371,28 @@ export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; }
 // btoa/atob, then Buffer (Node), then a pure-JS fallback so a bare-isolate page
 // that calls btoa/atob doesn't throw.
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const turboBtoa = typeof globalThis.btoa === 'function'
-  ? (s) => globalThis.btoa(s)
+// Capture the host btoa/atob/fetch ONCE at module load. installGlobals redefines
+// globalThis.btoa/atob/fetch as getters that return these very wrappers, so a
+// wrapper that re-read globalThis at call time would recurse into itself (#595).
+// btoa/atob call the captured host directly (no test mocks them live). fetch is
+// different: tests/embedders mock globalThis.fetch and expect window.fetch + XHR
+// to delegate to it LIVE, so fetch resolves the global at call time and only
+// falls back to the captured host when that global is our own wrapper — the
+// installGlobals cycle, where globalThis.fetch getter returns turboFetch itself.
+const hostBtoa = typeof globalThis.btoa === 'function' ? globalThis.btoa.bind(globalThis) : null;
+const hostAtob = typeof globalThis.atob === 'function' ? globalThis.atob.bind(globalThis) : null;
+const hostFetch = typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
+// The live global fetch to use (a mock), or the captured host, or null. Never
+// returns turboFetch itself, so invoking the result cannot recurse (#595).
+function liveFetchOrHost() {
+  const g = globalThis.fetch;
+  return (typeof g === 'function' && g !== turboFetch) ? g : (hostFetch || null);
+}
+// Installed as window.fetch only when a host fetch exists, so liveFetchOrHost()
+// always returns a function here (a mock, else the host).
+function turboFetch(...args) { return liveFetchOrHost()(...args); }
+const turboBtoa = hostBtoa
+  ? (s) => hostBtoa(s)
   : typeof Buffer !== 'undefined'
     ? (s) => Buffer.from(String(s), 'binary').toString('base64')
     : (s) => {
@@ -380,8 +406,8 @@ const turboBtoa = typeof globalThis.btoa === 'function'
         }
         return out;
       };
-const turboAtob = typeof globalThis.atob === 'function'
-  ? (s) => globalThis.atob(s)
+const turboAtob = hostAtob
+  ? (s) => hostAtob(s)
   : typeof Buffer !== 'undefined'
     ? (s) => Buffer.from(String(s), 'base64').toString('binary')
     : (s) => {
@@ -449,8 +475,9 @@ function makeXHR() {
     __fire(type) { const ev = { type, target: this }; if (typeof this['on' + type] === 'function') this['on' + type](ev); for (const cb of this.__listeners.get(type) || []) cb(ev); }
     abort() { this.__aborted = true; this.readyState = 0; this.__fire('abort'); }
     send(body) {
-      if (!globalThis.fetch) { this.readyState = 4; this.status = 0; this.__fire('error'); this.__fire('loadend'); return; }
-      globalThis.fetch(this.__url, { method: this.__method, headers: this.__headers, body }).then(async (res) => {
+      const doFetch = liveFetchOrHost();
+      if (!doFetch) { this.readyState = 4; this.status = 0; this.__fire('error'); this.__fire('loadend'); return; }
+      doFetch(this.__url, { method: this.__method, headers: this.__headers, body }).then(async (res) => {
         if (this.__aborted) return;
         this.status = res.status; this.statusText = res.statusText; this.responseText = await res.text(); this.response = this.responseText;
         this.readyState = 4; this.__fire('readystatechange'); this.__fire('load'); this.__fire('loadend');
@@ -531,7 +558,7 @@ const STATIC_BASE = {
   Blob: BlobBase, File: TURBO_FILE, FileReader,
   AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
-  fetch: globalThis.fetch ? (...a) => globalThis.fetch(...a) : undefined,
+  fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,
   FormData: TurboFormData, ReadableStream: globalThis.ReadableStream,
   crypto: globalThis.crypto, Crypto: globalThis.Crypto, SubtleCrypto: globalThis.SubtleCrypto,
