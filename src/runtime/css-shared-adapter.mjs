@@ -1,4 +1,5 @@
 import {createNativeAssemblyRequests} from './css-native-assembly.mjs';
+import {decodeBinaryResponse} from './css-binary-codec.mjs';
 import {encodeCssRequestState} from './css-rust-wire.mjs';
 import {createStyleStateSession} from './css-native-style-state.mjs';
 import { matchingIntrinsicsIntact } from './css-matching-integrity.mjs';
@@ -40,6 +41,26 @@ function required(value, name) {
 	if (typeof value !== "function")
 		throw new TypeError(`turbo-dom: shared adapter requires ${name}`);
 	return value;
+}
+// JSON result transport (default): strings decode as JSON; an already-decoded
+// object (the bulk memo passthrough) is returned as is.
+function decodeResponseJson(response) {
+	return typeof response === "string" ? decode(response) : response;
+}
+// Binary result transport (wire-bin-v1 opt-in): JSON strings still decode as
+// JSON (metadata/policy/UA/serialize responses), a Uint8Array/Buffer decodes via
+// the compact codec (the resolve response), and an object passes through.
+function decodeResponseBinary(response) {
+	if (typeof response === "string") return decode(response);
+	if (ArrayBuffer.isView(response)) return decodeBinaryResponse(response);
+	return response;
+}
+// Pick the result transport pair once per adapter. decodeTransport decodes the raw
+// backend return at the bulk crossing; decodeResponse is the factory's decoder.
+function binaryTransport(binaryResult) {
+	return binaryResult
+		? { decodeTransport: decodeBinaryResponse, decodeResponse: decodeResponseBinary }
+		: { decodeTransport: decode, decodeResponse: decodeResponseJson };
 }
 function call(backend, name, request) {
 	return decode(
@@ -425,10 +446,10 @@ export function createSharedCssAdapter(options) {
  return createAdapter(options, false);
 }
 // Only the public default adapter owns the native capture and JSON policy.
-export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false) {
+export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false, binaryResult = false) {
  // The public default (npm) adapter certifies its renderToken, so it opts into the
  // factory's warm short-circuit. The generic shared adapter never does.
- return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode, true);
+ return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode, true, binaryResult);
 }
 function capturedSources(capture, document, snapshot, context) {
   if (capture !== undefined) return sharedInvoke(capture, undefined, [snapshot, context]);
@@ -452,7 +473,11 @@ function createAdapter({
 	measureScene,
     assemblyContext,
     resetContext,
-}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
+}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false, binaryResult = false) {
+	// G2: binary result transport picks the compact codec for the resolve response
+	// and the matching binary backend method; otherwise the JSON transport is used,
+	// byte-for-byte unchanged. Only ever armed on the certified default bulk path.
+	const { decodeTransport, decodeResponse } = binaryTransport(binaryResult);
 	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
 	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
 	const callbacks = {
@@ -594,13 +619,23 @@ function createAdapter({
   function resolveCompleteRequest(prepared, request, entry) {
     if(requestState && sharedInvoke(wireGet,templateRequests,[request]))throw new TypeError('turbo-dom: context-template-v1 requires retained matching capability');
     stateSession?.requireMatching(request);
-    return prepared.resolveBatch(entry ? encodeMatchingRequest(request, entry) : sharedEncode(request));
+    const wire = entry ? encodeMatchingRequest(request, entry) : sharedEncode(request);
+    return binaryResult ? prepared.resolveBatchBinV1(wire) : prepared.resolveBatch(wire);
   }
+ function resolveMatchingWire(prepared, wire, token) {
+      return binaryResult ? prepared.resolveMatchingBinV1(wire, token) : prepared.resolveMatchingV1(wire, token);
+ }
+ // The retained matching path needs store + resolve, plus the binary resolve when
+ // the binary result transport is armed; otherwise fall back to the complete wire.
+ function retainedCapable(prepared) {
+      return typeof prepared.storeMatchingV1 === 'function' && typeof prepared.resolveMatchingV1 === 'function' &&
+          (!binaryResult || typeof prepared.resolveMatchingBinV1 === 'function');
+ }
  function resolveRetainedResult(prepared,request,entry,slot) {
       if(requestState && sharedInvoke(wireGet,templateRequests,[request]))return resolveRequestState(prepared, request, entry, slot);
       const wire = encodeTargetRequest(request, entry);
       const projected = stateSession?.resolve(prepared, wire, slot.token, request);
-      return projected === undefined ? prepared.resolveMatchingV1(wire, slot.token) : projected;
+      return projected === undefined ? resolveMatchingWire(prepared, wire, slot.token) : projected;
  }
 
     function resolveBatchRaw(prepared, request) {
@@ -610,8 +645,7 @@ function createAdapter({
       if (!entry) return resolveCompleteRequest(prepared, request, entry);
       // Older native and WASM artifacts use the complete wire. A new prepared
       // model or a fresh exact matching entry must install its own answer set.
-      if (!cacheOwn(entry.mechanical, 'contextRoots') ||
-          typeof prepared.storeMatchingV1 !== 'function' || typeof prepared.resolveMatchingV1 !== 'function') {
+      if (!cacheOwn(entry.mechanical, 'contextRoots') || !retainedCapable(prepared)) {
         return resolveCompleteRequest(prepared, request, entry);
       }
       let slot = sharedInvoke(wireGet, retainedMatching, [prepared]);
@@ -631,7 +665,7 @@ function createAdapter({
     function resolveBatch(prepared, request) {
       if (bulkState !== null && bulkState.request === request) {
         if (bulkState.prepared === prepared && bulkState.output !== undefined) return bulkState.output;
-        const output = decode(resolveBatchRaw(prepared, request));
+        const output = decodeTransport(resolveBatchRaw(prepared, request));
         bulkState.prepared = prepared;
         bulkState.output = output;
         return output;
@@ -679,7 +713,7 @@ function createAdapter({
     encodeCompileKey: modelKeys?.compile,
     encodePrepareKey: modelKeys?.prepare,
 		encodeResultKey: sharedEncode,
-		decodeResponse: response => typeof response === 'string' ? decode(response) : response,
+		decodeResponse,
 		selectBackend() {
 			selectedBackend = selectBackend();
 			return selectedBackend;

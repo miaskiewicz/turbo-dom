@@ -278,6 +278,25 @@ impl MatchingSlot {
         self.resolve_with_contexts(prepared, wire, false)
             .map(|resolved| resolved.response)
     }
+    // G2: compact binary transport for the retained resolve response. Shares the
+    // matching facts and cascade with `resolve`; only the output encode differs.
+    // The JSON result cache is bypassed (binary is an opt-in bench prototype).
+    pub(crate) fn resolve_bin(
+        &self,
+        prepared: &PreparedStyles,
+        wire: &str,
+    ) -> Result<Vec<u8>, String> {
+        let input: ResolveInput = parse(wire)?;
+        input.validate()?;
+        #[cfg(test)]
+        {
+            self.parse_calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.cascade_calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        super::apply_matching_bin(prepared, input, &self.facts)
+    }
     fn resolve_with_contexts(
         &self,
         prepared: &PreparedStyles,

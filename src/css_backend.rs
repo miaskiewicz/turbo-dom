@@ -309,6 +309,9 @@ impl PreparedHandle {
     fn resolve_batch(&self, source: &str) -> Result<String, String> {
         crate::css_resolve::resolve_batch(self.model()?, source)
     }
+    fn resolve_batch_bin(&self, source: &str) -> Result<Vec<u8>, String> {
+        crate::css_resolve::resolve_batch_bin(self.model()?, source)
+    }
     fn resolve_container_geometry(&self, source: &str) -> Result<String, String> {
         let plan = self
             .model()?
@@ -358,6 +361,15 @@ impl PreparedHandle {
             .filter(|slot| slot.token() == token)
             .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
             .resolve(model, wire)
+    }
+    #[cfg(any(feature = "napi-bind", test))]
+    fn resolve_matching_bin(&self, wire: &str, token: &str) -> Result<Vec<u8>, String> {
+        let model = self.model()?;
+        self.matching
+            .as_ref()
+            .filter(|slot| slot.token() == token)
+            .ok_or_else(|| "CSSBackendFacts:StaleMatching".to_owned())?
+            .resolve_bin(model, wire)
     }
     #[cfg(any(feature = "napi-bind", test))]
     fn resolve_style_state(
@@ -558,6 +570,7 @@ fn legacy_compiled_metadata(styles: &CompiledStyles) -> Result<String, String> {
 #[cfg(all(feature = "napi-bind", not(test)))]
 mod native {
     use super::{CompiledHandle, PreparedHandle};
+    use napi::bindgen_prelude::Uint8Array;
     use napi::Result;
     use napi_derive::napi;
 
@@ -664,6 +677,17 @@ mod native {
         pub fn resolve_matching_v1(&self, wire: String, token: String) -> Result<String> {
             self.handle.resolve_matching(&wire, &token).map_err(error)
         }
+        #[napi(js_name = "resolveMatchingBinV1")]
+        pub fn resolve_matching_bin_v1(
+            &self,
+            wire: String,
+            token: String,
+        ) -> Result<Uint8Array> {
+            self.handle
+                .resolve_matching_bin(&wire, &token)
+                .map(Uint8Array::from)
+                .map_err(error)
+        }
         #[napi(js_name = "resolveRequestTemplateV1")]
         pub fn resolve_request_template_v1(&self, wire: String, token: String) -> Result<String> {
             self.handle
@@ -684,6 +708,13 @@ mod native {
         #[napi(js_name = "resolveBatch")]
         pub fn resolve_batch(&self, request: String) -> Result<String> {
             self.handle.resolve_batch(&request).map_err(error)
+        }
+        #[napi(js_name = "resolveBatchBinV1")]
+        pub fn resolve_batch_bin_v1(&self, request: String) -> Result<Uint8Array> {
+            self.handle
+                .resolve_batch_bin(&request)
+                .map(Uint8Array::from)
+                .map_err(error)
         }
         #[napi(js_name = "resolveContainerGeometry")]
         pub fn resolve_container_geometry(&self, request: String) -> Result<String> {
@@ -809,6 +840,10 @@ mod wasm {
         pub fn resolve_batch(&self, request: String) -> Result<String, JsValue> {
             self.handle.resolve_batch(&request).map_err(error)
         }
+        #[wasm_bindgen(js_name=resolveBatchBinV1)]
+        pub fn resolve_batch_bin_v1(&self, request: String) -> Result<Vec<u8>, JsValue> {
+            self.handle.resolve_batch_bin(&request).map_err(error)
+        }
         #[wasm_bindgen(js_name=resolveContainerGeometry)]
         pub fn resolve_container_geometry(&self, request: String) -> Result<String, JsValue> {
             self.handle
@@ -914,6 +949,118 @@ mod tests {
         assert!(row["values"].get("font-family").is_none());
         assert!(row["values"].get("color").is_none());
         assert_eq!(row["publicKeys"], json!([]));
+    }
+    // Minimal mirror of the JS binary decoder (src/runtime/css-binary-codec.mjs),
+    // used to prove resolve_batch_bin / resolve_matching_bin encode the same rows
+    // the JSON wire does.
+    fn bin_u32(bytes: &[u8], pos: &mut usize) -> u32 {
+        let value = u32::from_le_bytes(bytes[*pos..*pos + 4].try_into().unwrap());
+        *pos += 4;
+        value
+    }
+    fn bin_units(bytes: &[u8], pos: &mut usize) -> Value {
+        let count = bin_u32(bytes, pos) as usize;
+        let mut units = Vec::with_capacity(count);
+        for _ in 0..count {
+            units.push(u16::from_le_bytes(bytes[*pos..*pos + 2].try_into().unwrap()));
+            *pos += 2;
+        }
+        json!(units)
+    }
+    fn bin_str(bytes: &[u8], pos: &mut usize) -> String {
+        let len = bin_u32(bytes, pos) as usize;
+        let text = String::from_utf8(bytes[*pos..*pos + len].to_vec()).unwrap();
+        *pos += len;
+        text
+    }
+    fn bin_map(bytes: &[u8], pos: &mut usize) -> Value {
+        let count = bin_u32(bytes, pos) as usize;
+        let mut map = serde_json::Map::new();
+        for _ in 0..count {
+            let key = bin_str(bytes, pos);
+            map.insert(key, bin_units(bytes, pos));
+        }
+        Value::Object(map)
+    }
+    fn decode_bin(bytes: &[u8]) -> Value {
+        let mut pos = 0usize;
+        let geometry_only = bytes[pos] != 0;
+        pos += 1;
+        let count = bin_u32(bytes, &mut pos) as usize;
+        let mut rows = Vec::with_capacity(count);
+        for _ in 0..count {
+            let id = bin_u32(bytes, &mut pos);
+            let font = f64::from_le_bytes(bytes[pos..pos + 8].try_into().unwrap());
+            pos += 8;
+            let root = f64::from_le_bytes(bytes[pos..pos + 8].try_into().unwrap());
+            pos += 8;
+            let decoration = if bytes[pos] == 0 {
+                pos += 1;
+                Value::Null
+            } else {
+                pos += 1;
+                let value = bin_units(bytes, &mut pos);
+                let origin = bin_str(bytes, &mut pos);
+                let important = bytes[pos] != 0;
+                let inline = bytes[pos + 1] != 0;
+                pos += 2;
+                let order = (bin_u32(bytes, &mut pos), bin_u32(bytes, &mut pos));
+                json!({"value":value,"origin":origin,"important":important,"inline":inline,"order":[order.0,order.1]})
+            };
+            let values = bin_map(bytes, &mut pos);
+            let renderer = bin_map(bytes, &mut pos);
+            let custom = bin_map(bytes, &mut pos);
+            let keys_len = bin_u32(bytes, &mut pos) as usize;
+            let mut keys = Vec::with_capacity(keys_len);
+            for _ in 0..keys_len {
+                keys.push(bin_str(bytes, &mut pos));
+            }
+            rows.push(json!({"id":id,"fontSizePx":font,"rootFontSizePx":root,"declaredTextDecoration":decoration,"values":values,"rendererValues":renderer,"custom":custom,"publicKeys":keys}));
+        }
+        assert_eq!(pos, bytes.len());
+        json!({"abiVersion":1,"geometryOnly":geometry_only,"targets":rows})
+    }
+    fn bin_matches_json(json_text: &str, bytes: &[u8]) {
+        let json: Value = serde_json::from_str(json_text).unwrap();
+        let decoded = decode_bin(bytes);
+        assert_eq!(decoded["geometryOnly"], json["geometryOnly"]);
+        let expected = json["targets"].as_array().unwrap();
+        let actual = decoded["targets"].as_array().unwrap();
+        assert_eq!(actual.len(), expected.len());
+        for (row, want) in actual.iter().zip(expected) {
+            for field in [
+                "id",
+                "values",
+                "rendererValues",
+                "custom",
+                "publicKeys",
+                "fontSizePx",
+                "rootFontSizePx",
+                "declaredTextDecoration",
+            ] {
+                assert_eq!(row[field], want[field], "{field}");
+            }
+        }
+    }
+    #[test]
+    fn binary_batch_wire_matches_the_json_batch_wire() {
+        let source = compiled(".x{color:red;text-decoration:underline}");
+        let prepared = prepared(&source);
+        let input = request(2, true);
+        let text = input.to_string();
+        bin_matches_json(
+            &prepared.resolve_batch(&text).unwrap(),
+            &prepared.resolve_batch_bin(&text).unwrap(),
+        );
+    }
+    #[test]
+    fn binary_retained_wire_matches_the_json_retained_wire() {
+        let (owner, token, input) = retained_fixture();
+        let wire = retained_input(&input);
+        bin_matches_json(
+            &owner.resolve_matching(&wire, &token).unwrap(),
+            &owner.resolve_matching_bin(&wire, &token).unwrap(),
+        );
     }
     #[test]
     fn renderer_inherited_family_wins_over_child_initial_context() {

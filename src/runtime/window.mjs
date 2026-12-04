@@ -1,7 +1,7 @@
 import { NodeFilter } from './node-filter.mjs';
 import { installVisibilityStyleReader } from './check-visibility.mjs';
 import {validateCssRequestProtocol} from './css-request-protocol.mjs';
-import {validateCssResultProtocol} from './css-result-protocol.mjs';
+import {validateCssResultProtocol, binaryResultProtocol} from './css-result-protocol.mjs';
 import {originalTextCodecValue} from './parser-origin.mjs';
 import { isCssHostProxy } from './css-host-identity.mjs';
 // Layer 3 — lazy `window`. A Proxy whose globals are factories that materialize
@@ -253,6 +253,7 @@ export function readNativeCssWindowContext(document){
 export function createWindow(document, { url = 'http://localhost/', cssBackend = 'js', cssResultProtocol = 'wire-v1', cssRequestProtocol = 'wire-v1' } = {}) {
   if (cssBackend !== 'js' && cssBackend !== 'rust') throw new TypeError('turbo-dom: cssBackend must be "js" or "rust"');
   const nativeStateMode=validateCssResultProtocol(cssBackend,cssResultProtocol);
+  const binaryResult=binaryResultProtocol(cssResultProtocol);
   const requestState=validateCssRequestProtocol(cssBackend,cssRequestProtocol,cssResultProtocol);
   const touched = new Set();
   let windowProxy;
@@ -290,7 +291,7 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
     }, 0);
   }
   const lazy = {
-    getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1"}),
+    getComputedStyle: () => cssBackend === 'js' ? makeGetComputedStyle() : makeDefaultGetComputedStyle({requireBackend:true,nativeStateMode,requestState,assemblyMode:cssRequestProtocol === "native-assembly-v1",binaryResult}),
     origin: () => new URL(url).origin,
     // subsystem grouping: history co-materializes with (and shares) location
     location: () => makeLocation(url, (oldURL, newURL) => {

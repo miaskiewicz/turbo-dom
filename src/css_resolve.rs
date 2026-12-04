@@ -991,7 +991,7 @@ impl<C> ResolveInput<C> {
         Ok(())
     }
 }
-pub(super) fn resolve_batch(prepared: &PreparedStyles, source: &str) -> Result<String, String> {
+fn parse_resolve_batch(source: &str) -> Result<(ResolveInput, ValidatedMatching), String> {
     let request: Request = parse(source)?;
     let input = ResolveInput {
         abi_version: request.abi_version,
@@ -1007,7 +1007,31 @@ pub(super) fn resolve_batch(prepared: &PreparedStyles, source: &str) -> Result<S
         context_answers: request.context_answers,
     }
     .validate(input.limits, |_| ())?;
+    Ok((input, matching))
+}
+pub(super) fn resolve_batch(prepared: &PreparedStyles, source: &str) -> Result<String, String> {
+    let (input, matching) = parse_resolve_batch(source)?;
     apply_matching(prepared, input, &matching)
+}
+// G2: compact binary wire for the resolve response. Same cascade; only the final
+// transport encode differs from `resolve_batch` (JSON). Opt-in, never the default.
+pub(super) fn resolve_batch_bin(
+    prepared: &PreparedStyles,
+    source: &str,
+) -> Result<Vec<u8>, String> {
+    let (input, matching) = parse_resolve_batch(source)?;
+    apply_matching_bin(prepared, input, &matching)
+}
+fn apply_matching_bin(
+    prepared: &PreparedStyles,
+    input: ResolveInput,
+    matching: &ValidatedMatching,
+) -> Result<Vec<u8>, String> {
+    let batch = resolve_targets(prepared, input, matching, false, false, false)?;
+    Ok(result_bin::encode_rows(
+        prepared.is_geometry_only(),
+        &batch.output,
+    ))
 }
 fn apply_matching(
     prepared: &PreparedStyles,
@@ -1119,6 +1143,75 @@ impl<'a> From<&'a DeclaredDecoration> for WireDecoration<'a> {
             origin: value.origin,
             value: &value.value,
         }
+    }
+}
+// G2 compact binary codec for the resolve response. Little-endian throughout.
+// Layout (decoder lives in src/runtime/css-binary-codec.mjs):
+//   u8 geometryOnly, u32 rowCount, then each row:
+//   u32 id, f64 fontSizePx, f64 rootFontSizePx, decoration,
+//   map values, map rendererValues, map custom, u32 keyCount, keyCount * str.
+// map = u32 entryCount, then entryCount * (str key, units value).
+// str = u32 byteLen + utf8 bytes. units = u32 count + count * u16. decoration =
+// u8 present; if 1: units value, str origin, u8 important, u8 inline, u32 o0, u32 o1.
+mod result_bin {
+    use super::{BTreeMap, DeclaredDecoration, ResultRow};
+    fn put_u32(out: &mut Vec<u8>, value: u32) {
+        out.extend_from_slice(&value.to_le_bytes());
+    }
+    fn put_f64(out: &mut Vec<u8>, value: f64) {
+        out.extend_from_slice(&value.to_le_bytes());
+    }
+    fn put_str(out: &mut Vec<u8>, value: &str) {
+        put_u32(out, value.len() as u32);
+        out.extend_from_slice(value.as_bytes());
+    }
+    fn put_units(out: &mut Vec<u8>, units: &[u16]) {
+        put_u32(out, units.len() as u32);
+        for &unit in units {
+            out.extend_from_slice(&unit.to_le_bytes());
+        }
+    }
+    fn put_map(out: &mut Vec<u8>, map: &BTreeMap<String, Vec<u16>>) {
+        put_u32(out, map.len() as u32);
+        for (key, value) in map {
+            put_str(out, key);
+            put_units(out, value);
+        }
+    }
+    fn put_decoration(out: &mut Vec<u8>, decoration: Option<&DeclaredDecoration>) {
+        let Some(decoration) = decoration else {
+            out.push(0);
+            return;
+        };
+        out.push(1);
+        put_units(out, &decoration.value);
+        put_str(out, decoration.origin);
+        out.push(u8::from(decoration.important));
+        out.push(u8::from(decoration.inline));
+        put_u32(out, decoration.order.0 as u32);
+        put_u32(out, decoration.order.1 as u32);
+    }
+    fn put_row(out: &mut Vec<u8>, row: &ResultRow) {
+        put_u32(out, row.id);
+        put_f64(out, row.font_size_px);
+        put_f64(out, row.root_font_size_px);
+        put_decoration(out, row.declared_text_decoration.as_ref());
+        put_map(out, &row.values);
+        put_map(out, &row.renderer_values);
+        put_map(out, &row.custom);
+        put_u32(out, row.public_keys.len() as u32);
+        for key in &row.public_keys {
+            put_str(out, key);
+        }
+    }
+    pub(super) fn encode_rows(geometry_only: bool, rows: &[ResultRow]) -> Vec<u8> {
+        let mut out = Vec::new();
+        out.push(u8::from(geometry_only));
+        put_u32(&mut out, rows.len() as u32);
+        for row in rows {
+            put_row(&mut out, row);
+        }
+        out
     }
 }
 fn resolve_targets<'a>(
