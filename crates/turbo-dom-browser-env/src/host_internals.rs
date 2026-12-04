@@ -98,6 +98,11 @@ pub use crate::browser_env::auxiliary_window_proxy::{
 pub use crate::browser_env::hyperlink_activation::{
     hyperlink_activation_handled, set_hyperlink_activation_handler, HyperlinkActivationHandler,
 };
+/// Sequential keyboard focus navigation (Tab / Shift+Tab) as a trusted keydown's default action
+/// (turbo-dom#605). See [`sequential_focus_navigation`].
+pub use crate::browser_env::{
+    sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep,
+};
 pub use crate::browser_env::{
     host_composed_children, set_animation_presentation, AnimationPresentation,
 };

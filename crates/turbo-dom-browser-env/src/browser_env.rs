@@ -11569,6 +11569,9 @@ mod range_live;
 #[path = "selection.rs"]
 mod selection;
 pub use selection::{keyboard_control_selection, CaretKey, KeyboardSelectionOutcome};
+pub use focus_group::{
+    sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep,
+};
 
 /// Reclaim native tree records only after their actual owner Document is collected.
 /// Call at a host execution/GC boundary; this never clears a retained document.
