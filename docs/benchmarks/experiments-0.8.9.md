@@ -147,3 +147,36 @@ keyword-vs-canonical computed-style assertions (likely more than font-weight).
 - Residual ~83x rust-vs-js per read is `readContext` overhead — the next lever if gCS-heavy
   suites become the target.
 - Treat the keyword-vs-canonical computed-value divergence as a migration work item.
+
+## FINAL: shipped on release/0.8.9 (merge 3a82825e) — js vs rust, full vitest
+
+The warm cache + capture reuse + C2/C3 micro-opts are MERGED into release/0.8.9. Stack and its
+effect on the real vitest run (darwin-arm64 dev box; 2 runs each; directional, not the low-CPU
+A/B/B/A rig):
+
+| layer (cumulative) | warm tests-phase vs js | notes |
+|---|---|---|
+| baseline rust (no warm cache) | ~179x (cold) | per-read re-resolve + re-capture |
+| + warm cache (renderToken + result cache) | ~51x | skips the backend resolve on repeat reads |
+| + readContext facts fast-path | ~48x | skips 3 per-read JSON encodes |
+| + capture reuse (hardened) | **~19x** | one document capture per version, not per element |
+
+Measured on the merged branch, js vs rust, both metrics:
+- FULL real suite (`test-vitest/`, 32 tests): js ~482ms total / ~173ms tests; rust ~502ms / ~272ms.
+  => rust **~4% slower total** (was ~12% pre-warm-cache), ~1.6x tests-phase. gCS is a sliver of a
+  run dominated by vite transform + env setup, so the backend choice is ~a wash on a normal suite.
+- gCS-heavy suite (`bench/vitest-css`, 6 blocks, `npm run bench:css:vitest`): js ~354ms / ~23ms;
+  rust ~755ms / ~434ms. => rust **~2.1x total, ~19x tests-phase** (down from ~12x total / ~179x
+  tests at the cold baseline).
+
+Net: the rust CSS backend is now viable for real vitest suites — ~4% on a normal run, ~2x on a
+gCS-assertion-heavy one, from an original ~15,000x microbench warm gap. All green (test:cov 1378,
+100% line/func, 97.4% branch), two adversarial review rounds, turbo-surf's generic shared adapter
+(`trustRenderToken=false`) untouched and still re-scanning every read.
+
+### Still-open migration work items (not perf)
+- Keyword-vs-canonical computed-value divergence (e.g. `font-weight: bold` on js vs `700` on rust)
+  — a codemod / guidance for `toHaveStyle` assertions when flipping npm js -> rust.
+- The certified-invalidation trade-off: raw INTERNAL mutations that bypass the DOM APIs
+  (`__attrs[i].value=`) are not re-observed on the trusted path (test-runner, not a security
+  boundary). Landing the trust-policy change on the real migration still wants a security sign-off.
