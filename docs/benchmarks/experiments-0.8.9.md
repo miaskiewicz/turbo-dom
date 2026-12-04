@@ -211,13 +211,30 @@ crossing COUNT was only ~30% of the cost; collapsing 120->1 crossing leaves the 
 JSON codec of the all-elements response** as the dominant remaining cost (it scales with element
 count: 80 cards > 40 cards). That directly motivates G2.
 
-### G2 — compact binary wire codec (next; needs Rust + build:css)
-The boundary is a JSON string: `resolve_batch(&self, source: &str) -> Result<String, String>`
-(`src/css_backend.rs`), JS side `encodeRequest = JSON.stringify` / `decodeResponse = JSON.parse`.
-After batching, each version is ONE large all-elements response, so replacing JSON with a compact
-binary wire (length-prefixed bytes / postcard) attacks the now-dominant cost. Rust: add a
-`resolve_batch_bin(&[u8]) -> Vec<u8>` + wasm/napi glue; JS: byte codec + `build:css` (native + 2
-wasm). Independent branch off release/0.8.9.
+### G2 — compact binary wire codec — DONE, NEGATIVE (branch `exp/089-g2-codec` @ 14b39560)
+Opt-in `cssResultProtocol: "wire-bin-v1"` (rust only; default JSON path byte-identical, armed only
+on the certified default bulk path): Rust `resolveBatchBinV1`/`resolveMatchingBinV1` emit a
+length-prefixed LE binary wire (values stay UTF-16 units); JS `css-binary-codec.mjs` decodes it to
+JSON.parse's exact object shape. Rust round-trip tests assert binary == JSON rows; all gates green
+(test:cov 100/100/97.41, codec module 100/100/100; test:rust; build:css native + 2 wasm).
+
+Result: **no measurable win, keep opt-in/unmerged.**
+- gCS-heavy (`BENCH_CARDS=40`, tests-phase): JSON 969/957ms vs binary 965/989ms — no difference.
+  G1 already collapsed to one encode/decode per version and warm reads dominate wall-clock, so the
+  codec is a tiny slice of the ~960ms.
+- Isolated codec micro-bench: binary wire is **75% of JSON size** (325KB vs 433KB @ 600 rows) but
+  JS decode is **~27% SLOWER than native `JSON.parse`** (0.73x; a Uint16Array variant was 0.47x).
+  No JS decode strategy beat `JSON.parse` — you can't beat V8's C++ parser from interpreted JS
+  (matches the repo's documented "JS-side boundary loses"). The smaller wire doesn't help because
+  the factory needs materialized JS objects, so the decode can't stay in the buffer.
+- Only promising direction left: a consumer that reads the binary buffer LAZILY without building
+  JS objects — not a drop-in decoder. Not pursued.
+
+### B3 — fused compile+prepare+resolve ABI (queued; needs Rust + build:css)
+One native `compute_all(compileKey, prepareKey, targets)` collapsing the 3 cold crossings into 1.
+After warming, compile/prepare are already cached (`synchronize` no-ops) and G1 already made resolve
+1 crossing, so B3's win is only on the COLD/first-version path — low expected value given G1+G2.
+Independent branch off release/0.8.9.
 
 ### B3 — fused compile+prepare+resolve ABI (next; needs Rust + build:css)
 One native `compute_all(compileKey, prepareKey, targets)` collapsing the 3 cold crossings into 1.
