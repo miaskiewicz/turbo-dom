@@ -448,3 +448,52 @@ attack on the dominant cost. Recorded here only to close it: do NOT pursue.
   decision) > E5 (dead end). Everything is gated to the `trustRenderToken` default adapter;
   turbo-surf's untrusted shared adapter keeps re-scanning every read and is never touched by any
   of these.
+
+## E7 — per-element content-signature memo (DRAFTED, queued post-RC)
+
+Target: cut the synthetic gCS-heavy rust/js **tests-phase from ~15× to ~5×**. Not for the v0.8.9
+RC (release is frozen for validation); a post-RC branch, trusted-gated, surf untouched.
+
+### Hotspot profile that justifies it (2026-12-04, release/0.8.9 @ e81ba60b, 2400 cold / 48k reads)
+Instrumented the npm factory phases on the bench's render/read pattern (after correcting a harness
+artifact: a full-grid leak that made per-read capture O(n²) — the real bench's React unmount removes
+grid content, leaving only empty containers). Wall ~659ms, matching the bench:
+| phase | ms | % | |
+|---|---|---|---|
+| resolve (backend crossing + find row) | 184 | 28% | per-element cold |
+| materialize (ownResult/copyResultValues) | 159 | 24% | per-element cold |
+| proxy-build (ownValuesFast) | 9 | 1% | already cheap — trust-gated lazy works |
+| getValue × 48k (getPropertyValue decode) | 18 | 3% | already cheap — lazy per-prop cache |
+| capture walk + querySelector + vitest env | ~288 | 44% | capture is turbo-dom's; qsa/env are harness |
+
+Conclusion: **resolve + materialize = 52% is per-element cold work a per-element memo skips on a
+hit.** proxy-build and the 48k decodes are ALREADY cheap, so E4 (relax the proxy poison hardening)
+and codec/decode tuning would be wasted — don't pursue them for this bench.
+
+### Design
+E1 keyed the memo on a WHOLE-DOCUMENT digest — all-or-nothing (any change anywhere misses
+everything; it never hit on the leaky bench). E7 keys **per element** on a hash of just that
+element's cascade-determining inputs, so each element hits independently and survives partial
+document changes (and the empty-container leak):
+- ancestor chain's selector-relevant state (inheritance + descendant/child selectors),
+- the element's own localName / namespace / every attribute / selector-state,
+- the structural-pseudo-relevant sibling context (`:nth-child` etc.),
+- `compileKey` + `environmentKey`.
+Memo `signature → fully-built proxy` (cache the built proxy, not just the row) so a hit pays neither
+resolve nor materialize nor the proxy map own. Seam: `css-shared-adapter.mjs` per-element structural
+entry + `css-gcs-factory.mjs` memo; gated to `trustRenderToken` (the generic/surf adapter never
+takes it).
+
+### Expected lever + the honest ceiling
+~95% hits skip ~52% → **~659ms → ~330ms (~15× → ~7×)**. Reaching **~5×** needs E7 PLUS
+cross-version capture-reuse (skip the per-block capture walk on an E7 hit — E1/E2's capture
+machinery extended per-element); the residual `querySelector` + vitest `env` buckets are not
+turbo-dom's to cut.
+
+### Soundness (the hard part)
+Per-element is trickier than whole-document: the signature must provably capture everything
+affecting THAT element's computed style — inherited-from-ancestors, matched rules, structural-pseudo
+position — or it serves wrong styles. Same discipline as E1: hits byte-identical to a fresh cold
+rust resolve AND the js oracle, plus a per-element MISS battery (change an ancestor class, a
+sibling's position, the element's own state/attr, the stylesheet, the viewport). Medium-high risk;
+build behind those differential tests.
