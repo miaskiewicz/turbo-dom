@@ -580,6 +580,14 @@
   // Trusted Types check, then validate the sanitizer configuration.
   ns.sanitizerUnsafeArguments = (receiver, html, options, owner, name) => {
     const prefix = `Failed to execute '${name}' on '${owner}': `;
+    // A TrustedHTMLParserOptions (turbo-dom#599) is a vetted parser configuration:
+    // it satisfies the sink's Trusted Types check (no default-policy createHTML runs)
+    // and supplies the sanitizer from the policy's createParserOptions result.
+    const parser = ns.trustedParserOptions(options);
+    if (parser) {
+      const spec = sanitizerSpec(parser, prefix, "SetHTMLUnsafeOptions", true);
+      return { html: domString(trustedOrString(html, prefix), prefix), config: resolve(spec, false, prefix) };
+    }
     html = trustedOrString(html, prefix);
     const spec = sanitizerSpec(options, prefix, "SetHTMLUnsafeOptions", true);
     html = native("trustedHTML.convert", receiver, html, `${owner} ${name}`, prefix);
