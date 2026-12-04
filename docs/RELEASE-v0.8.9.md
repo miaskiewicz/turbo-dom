@@ -9,12 +9,16 @@ Consumer-facing changes and the one required adaptation are in
 [docs/MIGRATION-v0.8.9.md](MIGRATION-v0.8.9.md). Perf method, A/B numbers and the
 rejected experiments are in [docs/benchmarks/experiments-0.8.9.md](benchmarks/experiments-0.8.9.md).
 
-## npm CSS backend — rust backend reaches js parity on real suites
+## npm CSS backend — rust path sped up substantially; js stays the default
 
-The `cssBackend: 'rust'` path was ~+14% wall / +18% cpu slower than the js backend at
-v0.8.8 on a real vitest suite; at 0.8.9 it is **at parity** (test-vitest 32-test suite:
-rust ~492ms vs js ~498ms total, tests-phase even). Cumulative, all gated to the certified
-default adapter (`trustRenderToken`); turbo-surf's generic shared adapter is untouched:
+The `cssBackend: 'rust'` path was ~+14% wall / +18% cpu slower than the js backend at v0.8.8
+on a real vitest suite. 0.8.9 closes most of that: on a normal vitest suite (test-vitest, 32
+tests) **total wall is now roughly a wash** (rust ~525ms vs js ~507ms, ~3–5%, dominated by
+vite transform + env setup, which are backend-independent). But the **DOM/CSS execution
+(tests-phase) is still ~1.7× the js backend** (rust ~311ms vs js ~180ms), so rust is **not at
+parity** on a normal suite and **`cssBackend` stays `'js'` by default** — rust remains opt-in.
+Cumulative wins, all gated to the certified default adapter (`trustRenderToken`); turbo-surf's
+generic shared adapter is untouched:
 
 - **Certified-invalidation warm cache** — a frozen, ===-stable `renderToken` from the
   runtime's document style checkpoint drives the shared factory's result cache; one document
@@ -26,13 +30,24 @@ default adapter (`trustRenderToken`); turbo-surf's generic shared adapter is unt
 - **Trust-gated lazy computed-style decode** — the trusted proxy owns units and defers the
   per-property string build to first read (only read properties are stringified); the
   untrusted (surf) path keeps the hardened eager `defineProperty` ownership byte-for-byte.
+- **E7 per-element cross-version signature memo** — a repeat render of an element whose
+  per-element signature matches an earlier render reuses the materialized row, skipping the
+  backend resolve. Soundly gated: the feature gate is an **allowlist** of signature-bound
+  pseudo-classes (own captured state + `:root`/`:focus` + `:lang` + structural), so any pseudo
+  reading uncaptured state (`:valid` / `:target` / `:placeholder-shown` / `:indeterminate` /
+  `:dir` / media state / …) or any unknown/future pseudo disables the memo rather than serve a
+  stale value.
+- **E8 per-read result-key memo** — the result key is encoded once per version on the reused
+  context identity instead of per read in `get()`/`warmProxy`.
 - Micro-opts: result-copy reuse (C2), units pre-size (C3).
 - The CSS runtime functions were brought under the repo's cc ≤ 9 complexity gate.
 
-A pathological gCS-assertion-only microbench still favors the js backend ~22× (a known,
-non-representative worst case; gap-closing experiments are drafted in the experiments doc).
-Migration gotcha: the rust backend canonicalizes computed values (`font-weight: 700` vs the
-js backend's `bold`, colors as `rgb(...)`) — adjust `toHaveStyle` keyword assertions.
+A pathological gCS-assertion-only microbench (thousands of warm `getComputedStyle` reads and
+almost nothing else) still favors the js backend ~5× on the cascade / ~1.4× wall — a known,
+non-representative worst case. Migration gotcha: the rust backend canonicalizes computed values
+(`font-weight: 700` vs the js backend's `bold`, colors as `rgb(...)`) — adjust `toHaveStyle`
+keyword assertions. Making rust the default is deferred until the normal-suite execution gap is
+closed and the `toHaveStyle` value-canonicalization change is handled as a migration.
 
 ## Rust DOM runtime (rtdom / `turbo-dom` crate)
 

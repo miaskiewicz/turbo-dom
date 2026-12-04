@@ -13,11 +13,18 @@ at the time); this file reconstructs them from history.
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
 [migration note](docs/MIGRATION-v0.8.9.md).
 
-- CSS backend: the `cssBackend: 'rust'` path reaches parity with the js backend on real
-  vitest suites (was ~+14% wall / +18% cpu at v0.8.8) via the certified-invalidation warm
-  cache, batch resolve-all-per-version (N→1 backend crossings), and a trust-gated lazy
-  computed-style decode. All gated to the certified default adapter; turbo-surf's generic
-  shared adapter is untouched. The CSS runtime was brought under the cc ≤ 9 complexity gate.
+- CSS backend: the `cssBackend: 'rust'` path was substantially sped up (it was ~+14% wall /
+  +18% cpu slower than js at v0.8.8) — certified-invalidation warm cache, batch
+  resolve-all-per-version (N→1 backend crossings), trust-gated lazy computed-style decode, a
+  per-element cross-version signature memo (E7) and a per-read result-key memo (E8). On a
+  normal vitest suite total wall is now roughly a wash (~3–5%), but the DOM/CSS execution
+  (tests-phase) is still ~1.7× the js backend, so **`cssBackend` stays `'js'` by default** and
+  rust is opt-in. All gated to the certified default adapter; turbo-surf's generic shared
+  adapter is untouched. The CSS runtime was brought under the cc ≤ 9 complexity gate.
+- CSS (E7) soundness: the per-element memo's feature gate is an allowlist of signature-bound
+  pseudo-classes — any pseudo reading state the signature does not capture (`:valid` /
+  `:target` / `:placeholder-shown` / `:indeterminate` / `:dir` / media state / …) or any
+  unknown/future pseudo disables the memo rather than risk serving a stale computed value.
 - rtdom: `getComputedStyle` memo returns a shared `Rc<HashMap>` (hottest path 6900 → 0
   allocs/op, ~21×), and `getElementsByTagName` is version-cached (repeated query 11,383 → 82
   ns/op, ~139×, the RTL getByRole pattern).

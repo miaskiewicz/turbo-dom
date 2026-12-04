@@ -497,3 +497,53 @@ position — or it serves wrong styles. Same discipline as E1: hits byte-identic
 rust resolve AND the js oracle, plus a per-element MISS battery (change an ancestor class, a
 sibling's position, the element's own state/attr, the stylesheet, the viewport). Medium-high risk;
 build behind those differential tests.
+
+## FINAL: E7 + E8 merged; three-way normal-suite bench; js stays the default (2026-12-04)
+
+E7 (per-element cross-version signature memo) and E8 (per-read result-key memo) are both merged
+into release/0.8.9 (E7 merge `defe102e`, E8 merge `fc70dde5`).
+
+### E7 soundness hardening (shipped)
+The per-element memo is only sound if its feature gate disables for any selector the per-element
+signature cannot bound. The signature captures the element's own state
+(`checked`/`selected`/`disabled`/`required`/`readOnly`/`customElementState`/`hover`/`active`/
+`focus-visible`), its attributes, localName/namespace, `:root`/`:focus` markers and structural
+position. The gate was a **denylist** (`:has`/`:empty`/`:focus-within`/`+`/`~`/`:nth-of-S`/at-rules/
+nesting); any other state pseudo fell through and left the memo ARMED. Fix (`css-element-signature.mjs`):
+inverted the structured gate to an **allowlist** (`SIGNATURE_BOUND_PSEUDO`) — a pseudo keeps the memo
+armed only when its truth is fully determined by the signature (own captured state + their
+complements `:enabled`/`:optional`/`:read-write`, `:root`/`:focus`, and `:lang` whose source attr is
+on the captured path). Every other pseudo-class — `:valid`/`:invalid`/`:in-range`/`:placeholder-shown`/
+`:indeterminate`/`:default`/`:autofill`/`:target`/media state/`:link`/`:scope`/`:dir` and any
+unknown/future one — disables the memo. `foldRawText` (UA raw-text scan) gained the matching off-path
+denylist. 44 new tests (unit classifier + foldRawText + factory-level disable battery + captured-pseudo
+regression guards); test:cov 100/100/97.36, cc<=9, 1503 suite green.
+
+### E8 per-read result-key memo (shipped)
+`get()` and `warmProxy` each re-encoded the result key (`sharedEncode`) every read, though it is a pure
+function of the version-stable reused context. Memoized on the `(context, pseudo)` identity
+(`resultKeyFor`, mirrors E2's `keysFor`), trusted-gated. Measured (gCS-heavy, quiet machine): tests-phase
+~215ms -> ~205ms (~4-5%, within noise), ~1-2% wall. Modest, pure, low-risk.
+
+### Three-way normal-suite benchmark (the decision driver)
+Earlier "parity on a real suite" claims were partly a MEASUREMENT BUG: `test-vitest/vitest.config.mjs`
+hardcodes no `cssBackend`, so a run that only set `TURBO_DOM_CSS_BACKEND` benched default-vs-default
+(js-vs-js). Re-ran with a config that forces the backend via that env var. Same workload, interleaved,
+quiet machine:
+
+| suite | backend | tests-phase (DOM+CSS) | total wall |
+|---|---|---|---|
+| normal (test-vitest, 32 tests) | v0.8.6 js | ~169ms | ~389ms (7 files) |
+| normal (test-vitest, 32 tests) | v0.8.9 js | ~180ms | ~507ms |
+| normal (test-vitest, 32 tests) | v0.8.9 rust | ~311ms | ~525ms |
+
+v0.8.9 same-suite apples-to-apples: rust tests-phase **~1.7× js** (311 vs 180ms); total wall **~3–5%**
+(525 vs 507ms — vite transform/import/environment dominate wall and are backend-independent). The
+gCS-heavy microbench (pathological warm-read-only) is ~5× cascade / ~1.4× wall and is NOT representative.
+
+### Decision: `cssBackend: 'js'` remains the npm default in v0.8.9
+Rust is **not at parity** on a normal suite — ~1.7× slower on the actual DOM/CSS execution. Flipping the
+default would also impose the computed-value canonicalization (`toHaveStyle` keyword) breakage on every
+consumer. The rust-default switch is deferred until (a) the normal-suite execution gap is closed and
+(b) the value-canonicalization change is handled as a migration/major bump. See the memory note
+`css-backend-default-decision`.

@@ -48,12 +48,14 @@ real paint; the install service / `navigator.install`) remains the embedder's co
 
 ## Performance — npm JS runtime (no API change)
 
-The rust CSS backend (`cssBackend: 'rust'`) is now ~at parity with the js backend on real
-vitest suites (was ~+14% wall / +18% cpu at v0.8.8); the batch resolve-all-per-version +
-warm cache + trust-gated lazy decode are internal and change no public runtime surface. On
-a pathological gCS-assertion-only microbench the rust backend is still ~22× the js backend
-(a known, non-representative worst case under active investigation — see
-`docs/benchmarks/experiments-0.8.9.md`).
+The rust CSS backend (`cssBackend: 'rust'`) was sped up substantially (it was ~+14% wall /
++18% cpu slower than js at v0.8.8) via the batch resolve-all-per-version + warm cache +
+trust-gated lazy decode + the E7 per-element signature memo + the E8 result-key memo — all
+internal, changing no public runtime surface. It is **not at parity** on a normal vitest suite:
+total wall is roughly a wash (~3–5%, dominated by vite transform/env) but the DOM/CSS execution
+is still ~1.7× the js backend, so **`cssBackend` stays `'js'` by default** and rust is opt-in.
+On a pathological gCS-assertion-only microbench the rust backend is ~5× the js cascade / ~1.4×
+wall (a known, non-representative worst case — see `docs/benchmarks/experiments-0.8.9.md`).
 
 **`toHaveStyle` gotcha when flipping a suite from the js to the rust CSS backend:** computed
 values come back canonicalized by the rust backend (e.g. `font-weight: 700` vs the js
