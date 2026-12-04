@@ -107,7 +107,10 @@ suite (all of the below composed) passes with 0 failures.
 - **#607** The shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount bump instead of
   deep-cloning the `Vec` on every hit. Byte-identical output; the clone is 4–9× cheaper (flat,
   O(1) in run length, vs the old O(glyph-count) copy) and a full cache hit roughly halves on
-  the hottest text path.
+  the hottest text path. End-to-end, an isolated pre/post-#607 A/B (turbo-html2pdf PDF render,
+  two addons differing only by the turbo-dom-layout rev, 4 rounds) measured **~5–6% faster on
+  prose-heavy workloads** (e.g. legal), tapering on lighter ones — modest and exactly where the
+  repeated-shape-hit mechanism predicts.
 
 ## Fixes
 

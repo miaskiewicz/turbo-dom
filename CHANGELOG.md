@@ -46,7 +46,9 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
   navigation across shadow roots and frames (`sequential_focus_navigation`, #605).
 - Perf (turbo-dom-layout): the shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount
   bump instead of deep-cloning the `Vec` on every cache hit — the clone is 4–9× cheaper (flat,
-  O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607).
+  O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607). An
+  isolated pre/post A/B (turbo-html2pdf PDF render, only the turbo-dom-layout rev differing)
+  measured ~5–6% faster on prose-heavy workloads, tapering on lighter ones.
 - Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
   `Rc<HashMap>` return.
 
