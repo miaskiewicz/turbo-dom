@@ -150,19 +150,26 @@ test('capture detects unavailable native helpers and recovers after restoration'
 test('selector state follows genuine control data and rejects unknown state descriptors',()=>{
  const {document,window}=createEnvironment('<body><style>input{color:blue}input:checked{color:red}</style><input type="checkbox">');
  const control=document.querySelector('input');
+ // Defining internal fields (`__checked`, `nodeType`) directly is a raw poke that
+ // advances neither the document version nor the render token, so under the warm
+ // cache a repeat read would be served warm and skip the capture that refuses them.
+ // A certified DOM edit (bump()) before each defensive read advances the token and
+ // forces the cold capture, so every refusal is exercised on a genuine scan. It runs
+ // on document.body so it never touches the control's poisoned fields.
+ let warmBump=0;const bump=()=>document.body.setAttribute('data-warm',String(++warmBump));
  assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
  control.checked=true;
  assert.equal(window.getComputedStyle(control).color,'rgb(255, 0, 0)');
  let calls=0;
  Object.defineProperty(control,'__checked',{configurable:true,get(){calls++;return true}});
- assert.throws(()=>window.getComputedStyle(control),/unknown native state __checked/);
+ bump();assert.throws(()=>window.getComputedStyle(control),/unknown native state __checked/);
  assert.equal(calls,0);
  Object.defineProperty(control,'__checked',{value:false,writable:true,configurable:true});
- assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
+ bump();assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
  Object.defineProperty(control,'nodeType',{value:1,configurable:true});
- assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
+ bump();assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
  Object.defineProperty(control,'nodeType',{value:3,configurable:true});
- assert.throws(()=>window.getComputedStyle(control),/changed native nodeType/);
+ bump();assert.throws(()=>window.getComputedStyle(control),/changed native nodeType/);
 });
 test('native capture treats stale buffered wrappers and invalid node data as unavailable',()=>{
  const {document}=environment(),body=document.body,html=document.documentElement;
@@ -180,19 +187,25 @@ test('native capture treats stale buffered wrappers and invalid node data as una
 test('a connected focused element needs a genuine element wrapper and admitted state getter',()=>{
  const {document,window}=createEnvironment('<body><style>input:focus{color:red}</style><input>');
  const input=document.querySelector('input'),element=Object.getPrototypeOf(input);
+ // Poking `document.__active` and the prototype `required` descriptor directly are
+ // raw edits that leave the render token unchanged; a certified DOM edit (bump())
+ // before each defensive read forces the cold capture so every refusal and the
+ // recovery are exercised on a genuine scan. bump() runs on document.body so it
+ // never touches the poisoned focus target or prototype.
+ let warmBump=0;const bump=()=>document.body.setAttribute('data-warm',String(++warmBump));
  input.focus();
  assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
  document.__active=document.createTextNode('not an element');
- assert.throws(()=>window.getComputedStyle(input),/foreign focused node/);
+ bump();assert.throws(()=>window.getComputedStyle(input),/foreign focused node/);
  document.__active=input;
  const original=Object.getOwnPropertyDescriptor(element,'required');
  try {
    Object.defineProperty(element,'required',{configurable:true,value:false});
-   assert.throws(()=>window.getComputedStyle(input),/changed native required getter/);
+   bump();assert.throws(()=>window.getComputedStyle(input),/changed native required getter/);
  } finally {
    Object.defineProperty(element,'required',original);
  }
- assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
+ bump();assert.equal(window.getComputedStyle(input).color,'rgb(255, 0, 0)');
 });
 
 test('native selector snapshots reject nonprimitive and inherited private state without coercion',()=>{

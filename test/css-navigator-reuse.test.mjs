@@ -36,7 +36,11 @@ test('default adapter installs retained matching once across unchanged fresh cap
    adapter:Object.fromEntries(Object.entries(policy.adapter).map(([name,value])=>[name,()=>value]))}});
  const adapter=createDefaultSharedCssAdapter(options,true,true),target=env.document.querySelector('div');
  try {for(let i=0;i<3;i++)assert.equal(adapter.get(target).color,'rgb(255, 0, 0)');
-  assert.equal(compiles,1);assert.equal(resolves,3);assert.equal(installs,1);
+  // Three reads at an unchanged render token: the first is a cold resolve, the next
+  // two are warm hits that reuse the resolved row and issue no backend resolve (was
+  // 3 under the old per-read re-resolve). Matching is still installed exactly once
+  // and the backend is compiled once.
+  assert.equal(compiles,1);assert.equal(resolves,1);assert.equal(installs,1);
  } finally {adapter.dispose();}
 });
 test('raw attrs, states, focus, text, order and membership each invalidate selector token',()=>{

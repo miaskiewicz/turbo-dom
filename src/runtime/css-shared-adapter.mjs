@@ -426,7 +426,9 @@ export function createSharedCssAdapter(options) {
 }
 // Only the public default adapter owns the native capture and JSON policy.
 export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false) {
- return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode);
+ // The public default (npm) adapter certifies its renderToken, so it opts into the
+ // factory's warm short-circuit. The generic shared adapter never does.
+ return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode, true);
 }
 function capturedSources(capture, document, snapshot, context) {
   if (capture !== undefined) return sharedInvoke(capture, undefined, [snapshot, context]);
@@ -449,7 +451,8 @@ function createAdapter({
 	limits,
 	measureScene,
     assemblyContext,
-}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode) {
+    resetContext,
+}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
 	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
 	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
 	const callbacks = {
@@ -480,6 +483,15 @@ function createAdapter({
 		"profile",
 	);
 	let active = null;
+	let captureMemo = null;
+	// A freshly built document capture is held here, NOT in captureMemo, until the
+	// read that produced it finishes the full codec (compile + prepare + resolve)
+	// without throwing. A read whose codec rejects poisoned/foreign sources throws
+	// before the pending capture is promoted, so captureMemo never retains a capture
+	// built while a prototype/global/source alias was poisoned, and a later clean
+	// read at the same certified context rebuilds instead of re-serving / re-throwing
+	// on the tainted snapshot. Only a clean capture is ever committed or reused.
+	let pendingCapture = null;
 	let selectedBackend = null;
 	const requestWires = new RequestWires();
  const retainedMatching = new RequestWires();
@@ -607,6 +619,7 @@ function createAdapter({
       return resolveRetainedResult(prepared,request,entry,slot);
     }
 	const factory = createSharedComputedStyle({
+    trustRenderToken,
     resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,
@@ -619,6 +632,18 @@ function createAdapter({
 		},
 		readContext,
 		captureSources(document, context) {
+			// Reuse the whole document capture (snapshot + selector facts + routing +
+			// sources + UA) across distinct-element reads at one version. The capture
+			// is document-level, and the certified default profile returns a shared
+			// context OBJECT per (document, token, pseudo, env), so key on context
+			// identity — only the per-element resolveRequest/backend resolve then runs
+			// per element, turning N document-walks into one. Gated to the certified
+			// default adapter (trustRenderToken); the generic shared adapter never
+			// caches and re-scans every read.
+			if (trustRenderToken && captureMemo !== null && captureMemo.context === context) {
+				active = captureMemo.active;
+				return captureMemo.sources;
+			}
 			const snapshot = captureSnapshot(document, context);
             const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
             if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
@@ -646,6 +671,10 @@ function createAdapter({
 						);
 			if (ua.abiVersion !== 1) throw new Error("CSS user agent ABI");
 			active = { snapshot, ua, backend, context, contextual, routing, navigator };
+			// Hold the capture as pending; it is promoted to captureMemo only once the
+			// read completes the codec cleanly (see the get() wrapper). Never cache it
+			// here, where the sources have not yet survived compile/prepare/resolve.
+			if (trustRenderToken) pendingCapture = { context, active, sources };
 			return sources;
 		},
 		compileRequest(sources) {
@@ -765,22 +794,37 @@ function createAdapter({
 	return {
 		get(element, pseudo) {
 			try {
-				return factory.get(element, pseudo ?? null);
+				const result = factory.get(element, pseudo ?? null);
+				// The read finished the codec without throwing, so a capture built this
+				// read is proven clean and may now be committed for distinct-element reuse.
+				// A memo hit (or the generic path) leaves pendingCapture null and keeps the
+				// already-committed captureMemo as is.
+				if (pendingCapture !== null) captureMemo = pendingCapture;
+				return result;
 			} finally {
 				active = null;
 				selectedBackend = null;
+				// Drop any capture built this read. On success it is already promoted
+				// above; on a throw it is dropped so no poisoned capture is retained.
+				pendingCapture = null;
 			}
 		},
 		reset(document) {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			resetContext?.();
 			factory.reset(document);
 		},
 		dispose() {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			resetContext?.();
 			factory.dispose();
 		},
 	};

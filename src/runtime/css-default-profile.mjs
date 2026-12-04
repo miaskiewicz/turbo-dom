@@ -1,4 +1,4 @@
-import { ensureCssState } from "./css-invalidation.mjs";
+import { ensureCssState, cssStateSnapshot } from "./css-invalidation.mjs";
 // Default host facts are supplied by the trusted Window owner. All CSS preference,
 // initial-value, media-feature and physical-unit policy remains in shared Rust.
 import { nativeDocument } from "./css-default-capture.mjs";
@@ -13,7 +13,46 @@ const NativeWeakMap = WeakMap,
 	weakGet = WeakMap.prototype.get,
 	weakSet = WeakMap.prototype.set,
 	finite = Number.isFinite,
-	maximumFrame = Number.MAX_SAFE_INTEGER;
+	descriptorOf = Object.getOwnPropertyDescriptor;
+// Adopted stylesheets are an externally mutable, UNTRACKED CSS source on this
+// path: reassigning `document.adoptedStyleSheets`, editing an adopted sheet's
+// rules (`insertRule` / `rule.cssText`) and mutating the sequence are plain
+// property/array writes with no invalidation hook, so none of them advances the
+// certified render token. When an adopted sequence is present we therefore drop
+// the warm token (null), which makes the shared factory skip BOTH its warm
+// short-circuit and its result cache and re-capture + re-resolve on every read —
+// exactly the pre-warm-cache behaviour. That keeps adopted-sheet edits,
+// reassignment and hostile-sheet refusal fully live and re-observed through the
+// normal CSSOM/adoptedStyleSheets APIs. The warm speedup targets the common page
+// with no adopted sheets; adopted sheets are rare.
+function ownDataValue(object, name) {
+	// Only an own data value counts. getOwnPropertyDescriptor runs no getter, and the
+	// caller never touches the value itself (not even its .length) — on a hostile proxy
+	// that would run a guest trap during readContext. A missing property or an accessor
+	// (a raw defineProperty poke) reads as absent; the capture still refuses an accessor
+	// on its own scan.
+	const field = descriptorOf(object, name);
+	return !field || !("value" in field) ? undefined : field.value;
+}
+function adoptedStyleSheetsActive(document) {
+	// The capture reads `adoptedStyleSheets` off the document AND off every shadow
+	// root it discovers (css-default-sources.mjs `adoptedSources` runs for every
+	// `snapshot.roots` entry), so a shadow root's adopted sequence is just as
+	// externally-mutable and untracked as the document's: assigning
+	// `shadowRoot.adoptedStyleSheets`, editing an adopted sheet or mutating the
+	// sequence in place has no invalidation hook and never advances the render token.
+	// There is no O(1) registry of shadow roots (the capture finds them only by the
+	// full tree walk the warm path exists to skip), so whenever the document uses
+	// shadow DOM at all (`__hasShadow`, set by attachShadow / declarative promotion)
+	// we conservatively drop the warm token too — identical treatment to a document
+	// adopted sequence. The warm speedup still covers the common no-adopted,
+	// no-shadow page; shadow trees are almost always styled via adopted sheets, so
+	// dropping the token for them is both correct and barely narrower than the
+	// adopted-sheets rule already is.
+	const value = ownDataValue(document, "adoptedStyleSheets");
+	if (value !== undefined && value !== null) return true;
+	return ownDataValue(document, "__hasShadow") === true;
+}
 function weakRead(map, key) {
 	return sharedInvoke(weakGet, map, [key]);
 }
@@ -88,7 +127,10 @@ export function createDefaultCssProfile({
 		preferences = null,
 		environmentKeyForBackend = null,
 		cachedEnvironment = null,
-		frame = 0;
+		lastFactsKey = null,
+		lastEnvironment = null,
+		lastEnvironmentKey = null,
+		lastContext = null;
 	function readEnvironment(facts) {
 		const input = {
 			...hostInput(facts, resourcePolicy.environment(facts)),
@@ -110,31 +152,78 @@ export function createDefaultCssProfile({
 		const document = nativeDocument(element);
 		ensureCssState(document);
 		const facts = readWindowContext(document);
-		const input = hostInput(facts, resourcePolicy.preferences(facts));
-		const key = sharedEncode(input);
-		if (key !== preferenceKey) {
-			preferences = invoke(backend, "cssComputedPreferencesV1", input, decodeResult);
-			preferenceKey = key;
+		// Warm-read fast path: preferences, environment and environmentKey depend ONLY
+		// on the window facts (host/viewport/dpi/media/font). Gate the three encode-
+		// heavy recomputes behind a cheap scalar signature of those facts so a repeat
+		// read at an unchanged environment skips all three sharedEncode() calls (and
+		// the backend preference/environment round-trips stay cached). A real
+		// viewport/media/host/font change flips the signature and forces the full
+		// recompute, so nothing is served stale across a genuine environment change.
+		const factsKey =
+			facts.hostPlatform + "|" + facts.width + "|" + facts.height + "|" +
+			facts.devicePixelRatio + "|" + facts.mediaType + "|" + (facts.fontOverride ?? "");
+		if (factsKey !== lastFactsKey) {
+			const input = hostInput(facts, resourcePolicy.preferences(facts));
+			const key = sharedEncode(input);
+			if (key !== preferenceKey) {
+				preferences = invoke(backend, "cssComputedPreferencesV1", input, decodeResult);
+				preferenceKey = key;
+			}
+			lastEnvironment = readEnvironment(facts);
+			lastEnvironmentKey = sharedEncode({
+				identity: preferences.preferenceIdentity,
+				viewport: [axis(facts.width), axis(facts.height)],
+				devicePixelRatio: facts.devicePixelRatio,
+				mediaType: facts.mediaType,
+			});
+			lastFactsKey = factsKey;
 		}
-		const environment = readEnvironment(facts);
-		if (frame === maximumFrame)
-			throw new RangeError("CSS default frame identity exhausted");
-		const environmentKey = sharedEncode({
-			identity: preferences.preferenceIdentity,
-			viewport: [axis(facts.width), axis(facts.height)],
-			devicePixelRatio: facts.devicePixelRatio,
-			mediaType: facts.mediaType,
-		});
+		const environment = lastEnvironment;
+		const environmentKey = lastEnvironmentKey;
+		// Certified-invalidation warm cache (npm default path): supply the runtime's
+		// own document-level style checkpoint as renderToken instead of the old
+		// null + per-read frame counter that made the shared factory's result cache
+		// never hit. cssStateSnapshot is a frozen, ===-stable token that advances on
+		// every API-driven style change (DOM structure via __version, CSS source via
+		// the source stamp, dirty form/focus state), and is null for a
+		// disconnected/uncertified document (which keeps re-resolving). version is
+		// the DOM version so the cached row/proxy are reused across reads at one
+		// state and invalidated on mutation. Trade-off: a raw internal mutation that
+		// bypasses the DOM APIs (e.g. poking __attrs without bumping __version) is no
+		// longer re-detected on this path — that is a test-runner, not a security
+		// boundary; turbo-surf's shared adapter keeps re-scanning every read.
+		const renderToken = cssStateSnapshot(document);
+		// Externally mutable adopted sheets have no invalidation hook, so they must
+		// never ride the warm token; fall back to a per-read re-scan.
+		const effectiveToken = adoptedStyleSheetsActive(document) ? null : renderToken;
+		const pseudoKey = pseudo || null;
+		// readContext is element-INDEPENDENT (no element field), so at one
+		// (document, token, pseudo, environment) every element gets an identical
+		// context. Return the SAME object: css-default-profile ties each snapshot to
+		// the exact context that produced it (world()/scene identity), so a shared
+		// context object is what lets the adapter cache that snapshot + capture
+		// across distinct-element reads at the same version. Skipped when the token
+		// is null (adopted/shadow -> per-read re-scan anyway).
+		if (
+			effectiveToken !== null && lastContext &&
+			lastContext.document === document &&
+			lastContext.renderToken === effectiveToken &&
+			lastContext.environmentKey === environmentKey &&
+			lastContext.resultKey.pseudo === pseudoKey
+		) {
+			return lastContext;
+		}
 		const context = {
 			document,
-			version: ++frame,
-			renderToken: null,
+			version: document.__version,
+			renderToken: effectiveToken,
 			environmentKey,
-			resultKey: { frame, pseudo: pseudo || null },
+			resultKey: { pseudo: pseudoKey },
 			facts,
 			preferences,
 			environment,
 		};
+		if (effectiveToken !== null) lastContext = context;
 		return context;
 	}
 	function captureSnapshot(document, context) {
@@ -226,6 +315,10 @@ export function createDefaultCssProfile({
 		profile,
 		limits,
 		measureScene,
+		// Drop the shared per-(document,token,pseudo,env) context object on adapter
+		// reset/dispose so a reused context identity can never outlive the capture
+		// memo it was keyed against.
+		resetContext() { lastContext = null; },
         assemblyContext: assemblyOwned ? snapshot => {
             const context = snapshotContext(snapshot);
             if (!assemblyOwned(context.preferences, context.environment)) return undefined;
