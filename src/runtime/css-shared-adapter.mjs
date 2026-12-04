@@ -482,6 +482,7 @@ function createAdapter({
 		"profile",
 	);
 	let active = null;
+	let captureMemo = null;
 	let selectedBackend = null;
 	const requestWires = new RequestWires();
  const retainedMatching = new RequestWires();
@@ -622,6 +623,18 @@ function createAdapter({
 		},
 		readContext,
 		captureSources(document, context) {
+			// Reuse the whole document capture (snapshot + selector facts + routing +
+			// sources + UA) across distinct-element reads at one version. The capture
+			// is document-level, and the certified default profile returns a shared
+			// context OBJECT per (document, token, pseudo, env), so key on context
+			// identity — only the per-element resolveRequest/backend resolve then runs
+			// per element, turning N document-walks into one. Gated to the certified
+			// default adapter (trustRenderToken); the generic shared adapter never
+			// caches and re-scans every read.
+			if (trustRenderToken && captureMemo !== null && captureMemo.context === context) {
+				active = captureMemo.active;
+				return captureMemo.sources;
+			}
 			const snapshot = captureSnapshot(document, context);
             const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
             if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
@@ -649,6 +662,7 @@ function createAdapter({
 						);
 			if (ua.abiVersion !== 1) throw new Error("CSS user agent ABI");
 			active = { snapshot, ua, backend, context, contextual, routing, navigator };
+			if (trustRenderToken) captureMemo = { context, active, sources };
 			return sources;
 		},
 		compileRequest(sources) {

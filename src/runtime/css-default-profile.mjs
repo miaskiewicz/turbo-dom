@@ -129,7 +129,8 @@ export function createDefaultCssProfile({
 		cachedEnvironment = null,
 		lastFactsKey = null,
 		lastEnvironment = null,
-		lastEnvironmentKey = null;
+		lastEnvironmentKey = null,
+		lastContext = null;
 	function readEnvironment(facts) {
 		const input = {
 			...hostInput(facts, resourcePolicy.environment(facts)),
@@ -192,18 +193,37 @@ export function createDefaultCssProfile({
 		// longer re-detected on this path — that is a test-runner, not a security
 		// boundary; turbo-surf's shared adapter keeps re-scanning every read.
 		const renderToken = cssStateSnapshot(document);
+		// Externally mutable adopted sheets have no invalidation hook, so they must
+		// never ride the warm token; fall back to a per-read re-scan.
+		const effectiveToken = adoptedStyleSheetsActive(document) ? null : renderToken;
+		const pseudoKey = pseudo || null;
+		// readContext is element-INDEPENDENT (no element field), so at one
+		// (document, token, pseudo, environment) every element gets an identical
+		// context. Return the SAME object: css-default-profile ties each snapshot to
+		// the exact context that produced it (world()/scene identity), so a shared
+		// context object is what lets the adapter cache that snapshot + capture
+		// across distinct-element reads at the same version. Skipped when the token
+		// is null (adopted/shadow -> per-read re-scan anyway).
+		if (
+			effectiveToken !== null && lastContext &&
+			lastContext.document === document &&
+			lastContext.renderToken === effectiveToken &&
+			lastContext.environmentKey === environmentKey &&
+			lastContext.resultKey.pseudo === pseudoKey
+		) {
+			return lastContext;
+		}
 		const context = {
 			document,
 			version: document.__version,
-			// Externally mutable adopted sheets have no invalidation hook, so they
-			// must never ride the warm token; fall back to a per-read re-scan.
-			renderToken: adoptedStyleSheetsActive(document) ? null : renderToken,
+			renderToken: effectiveToken,
 			environmentKey,
-			resultKey: { pseudo: pseudo || null },
+			resultKey: { pseudo: pseudoKey },
 			facts,
 			preferences,
 			environment,
 		};
+		if (effectiveToken !== null) lastContext = context;
 		return context;
 	}
 	function captureSnapshot(document, context) {
