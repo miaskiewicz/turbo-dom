@@ -241,3 +241,35 @@ One native `compute_all(compileKey, prepareKey, targets)` collapsing the 3 cold 
 After warming, compile/prepare are already cached (`synchronize` no-ops), so B3's win is mostly on
 the COLD/first-version path; lower priority than G2 given batching already made resolve 1 crossing.
 Independent branch off release/0.8.9.
+
+### Lazy buffer-backed reads — DONE, NEGATIVE (safe variant a wash; 7% only by relaxing hardening)
+Follows G2's lesson: the win isn't a faster decoder, it's not materializing properties no test reads.
+Profiled the batched cold path (20×40×4 gCS-heavy scene, 2400 cold reads): cross(rust+boundary)
+~122ms, **JSON.parse ~6ms** (confirms G2 was doomed), factory `copyResultValues` ~110ms, and the
+proxy's `copyValues` eagerly `decodeUnits`-builds a string for every one of ~300 computed longhands
+per element (720k string builds) when a test reads ~3.
+
+Tried three variants in `src/runtime/css-computed-proxy.mjs`:
+- **v1 (reference + lazy decode):** gCS-heavy tests-phase **868ms vs 941ms eager (~10%)** — but BREAKS
+  the snapshot contract: `createComputedStyleProxy` is a by-contract immutable primitive snapshot
+  (test `css-computed-proxy` #74 mutates the source after creation and still expects originals;
+  native-state-v1 units are backed by memory freed on model disposal). Referencing source units is
+  unsafe. Rejected.
+- **v2 (eager own via `defineProperty`-append + lazy string):** keeps every contract, **946ms = WASH.**
+  Proves the dominant cost is the eager per-unit `append` (`Object.defineProperty` per unit, done for
+  ALL properties for ownership), not the `fromCharCode` string build.
+- **v3 (eager own via plain `arr[i]=` + lazy string):** **879/875ms vs 949/943ms eager (~7%)** — but
+  plain index assignment trips the poison-safety hardening: `css-factory-integrity` poisons
+  `Array.prototype['0']` (a throwing setter) and asserts zero callouts; `append`/`defineProperty`
+  bypasses it, `arr[i]=` invokes it. `slice`/`Array.from`/spread trip the `species`/`iterator`/`push`
+  poison modes the same way. Rejected.
+
+**Conclusion:** the snapshot MUST eagerly own each unit via `defineProperty`-per-unit (poison-safety +
+mutation-immunity + native-state disposal), and that eager own IS the cost — so a *safe* lazy decode is
+a wash. The ~7% is real but only reachable by **relaxing the proxy's poison-safe ownership hardening**
+(dedicated `numeric`/`species`/`iterator`/`push` integrity tests), which is a deliberate defensive
+contract. True lazy would need a buffer-backed consumer that never builds an owned primitive snapshot —
+a larger rearchitecture, not a drop-in. Reverted to the eager baseline; `test:cov` 1378 green.
+
+### B3 — SKIPPED (per decision): G1 already made resolve 1 crossing and G2 proved the JS boundary
+can't win, so B3's cold-path-only upside isn't worth the Rust + build:css.
