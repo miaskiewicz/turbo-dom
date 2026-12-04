@@ -5,6 +5,37 @@ environment for vitest/jest. Format based on [Keep a Changelog](https://keepacha
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
+<a id="unreleased--v089"></a>
+<a id="v089"></a>
+
+## [0.8.9] - 2026-12-04
+
+See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
+[migration note](docs/MIGRATION-v0.8.9.md).
+
+- CSS backend: the `cssBackend: 'rust'` path reaches parity with the js backend on real
+  vitest suites (was ~+14% wall / +18% cpu at v0.8.8) via the certified-invalidation warm
+  cache, batch resolve-all-per-version (N→1 backend crossings), and a trust-gated lazy
+  computed-style decode. All gated to the certified default adapter; turbo-surf's generic
+  shared adapter is untouched. The CSS runtime was brought under the cc ≤ 9 complexity gate.
+- rtdom: `getComputedStyle` memo returns a shared `Rc<HashMap>` (hottest path 6900 → 0
+  allocs/op, ~21×), and `getElementsByTagName` is version-cached (repeated query 11,383 → 82
+  ns/op, ~139×, the RTL getByRole pattern).
+- Chrome 158 browser-env interfaces, each verified against a real 158.0.8127.107 control:
+  HTML-in-Canvas (`CanvasPaintEvent` / `ElementGeometryUpdateEvent` / `ElementImage`, #598),
+  `TrustedHTMLParserOptions` (#599), `HTMLInstallElement` / `InstallResultEvent` /
+  `oninstallresult` (#600), and the operation-owned HTML5 drag data store + native CSS
+  `:hover` chain commit (#597).
+- Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
+  `Rc<HashMap>` return.
+
+Compatibility: **breaking Rust API** — `rtdom::cascade::computed_style` and
+`computed_style_with_policy` now return `Rc<HashMap<String, String>>` (was
+`HashMap<String, String>`); direct crates.io consumers (turbo-surf) must deref/clone or adopt
+`Rc` (read-only `&`/`.get` callers deref-coerce unchanged). The Chrome 158 interfaces are
+additive window surface. The npm CSS loader now requires an exact 0.8.9 artifact version;
+older binaries are rejected rather than reused.
+
 <a id="unreleased--v088"></a>
 <a id="v088"></a>
 

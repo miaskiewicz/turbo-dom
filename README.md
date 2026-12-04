@@ -5,9 +5,9 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.8**. Package availability and platform validation are tracked by
+Release **0.8.9**. Package availability and platform validation are tracked by
 the release workflow.
-See [what is new](docs/FEATURES-v0.8.8.md) and [release status](docs/RELEASE-v0.8.8.md).
+See [what is new](docs/FEATURES-v0.8.9.md) and [release status](docs/RELEASE-v0.8.9.md).
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
 [turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf) and
@@ -69,7 +69,7 @@ for explicit parser selection and browser/bare-V8 setup.
 a native DOM. `domBackend: 'rust'` has no Node host port and fails at setup.
 The native V8 DOM used by embedders is the separate browser-env crate.
 
-v0.8.8 offers Rust computed style while retaining the npm JS DOM:
+v0.8.9 offers Rust computed style while retaining the npm JS DOM:
 
 ```js
 const env = createEnvironment(html, { cssBackend: 'rust' });
@@ -103,12 +103,12 @@ let dom = Dom::parse("<main><p class=card>Hello</p></main>");
 let cards = dom.tree.query_selector_all("p.card");
 ```
 
-The v0.8.8 native graph uses Chrome 158/V8 15.8.62.31 with matching explicit
+The v0.8.9 native graph uses Chrome 158/V8 15.8.62.31 with matching explicit
 SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and source
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
 
-## New in v0.8.8
+## New in v0.8.9
 
 - **npm compatibility:** URL/base lifecycle, NodeFilter, label activation,
   checkVisibility and parser compatibility modes.
@@ -117,9 +117,9 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 - **Native rendering:** bounded page-region paint, context-preserving component
   scenes, exact visual comparison and transactional retained repaint tiles.
 
-[The feature guide](docs/FEATURES-v0.8.8.md) maps every release milestone ticket to
+[The feature guide](docs/FEATURES-v0.8.9.md) maps every release milestone ticket to
 its API, scope and supporting docs. The [changelog](CHANGELOG.md) records detailed
-fixes; [release notes](docs/RELEASE-v0.8.8.md) separate merged work from final gates.
+fixes; [release notes](docs/RELEASE-v0.8.9.md) separate merged work from final gates.
 
 ## Limits
 

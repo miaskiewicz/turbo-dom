@@ -102,7 +102,7 @@ function observed(options = {}) {
 		...native,
 		...overrides,
 		CompiledStylesV1: Compiled,
-		cssBackendVersion: "0.8.8",
+		cssBackendVersion: "0.8.9",
 	};
 	return count;
 }
