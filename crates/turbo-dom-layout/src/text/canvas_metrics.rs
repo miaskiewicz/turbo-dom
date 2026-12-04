@@ -166,7 +166,7 @@ impl FontFace {
 
     fn canvas_shape(&self, text: &str, shaping: CanvasShaping) -> Vec<super::ShapedGlyph> {
         if shaping != CanvasShaping::NoKerning {
-            return self.shape(text);
+            return self.shape(text).to_vec();
         }
         let mut buffer = rustybuzz::UnicodeBuffer::new();
         buffer.push_str(text);

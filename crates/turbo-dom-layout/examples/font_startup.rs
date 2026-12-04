@@ -116,7 +116,7 @@ impl Fingerprints {
         let text = "AV office ffi العربية א🙂";
         let glyphs: Vec<_> = face
             .shape(text)
-            .into_iter()
+            .iter()
             .map(|g| {
                 [
                     i64::from(g.glyph_id),
