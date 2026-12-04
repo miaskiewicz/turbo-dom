@@ -37,6 +37,28 @@ Correctness for every rtdom branch: `npm run test:rust` (rtdom suite + conforman
 Expected: R1 is the largest rtdom win (kills a full-map clone on the hottest path). R2/R3/R5
 are modest alloc-count reductions; R4 helps repeated tag queries. The A/B will quantify each.
 
+#### MEASURED A/B (2026-12-04) — rebased onto current release/0.8.9 first
+The original r1-r5 branches were forked at the old base `8439a952`; release advanced 22 commits past
+them (and those commits touched rtdom: query.rs/tree.rs/query_cascade.rs/hover_state.rs), so each
+experiment commit was **rebased onto current release/0.8.9** (clean cherry-pick, `exp/089-r*-v2`)
+before measuring, vs a current-release baseline. `hotspot_report` (300 cards, best-of-6);
+`allocs/op` is the deterministic signal (qsa-cold ns swings 0.7-1.0ms are machine noise — allocs
+identical).
+
+| exp | hotspot | baseline | rebased v2 | verdict |
+|---|---|---|---|---|
+| **R1** `Rc<HashMap>` gCS | getComputedStyle/card | 6900 allocs / 113992 ns | **0 allocs / 5265 ns** | **WIN ~21×, alloc-free** |
+| R2 cascade presize | getComputedStyle/card | 6900 allocs / 282 KB | 6900 allocs / 988 KB | ditch (allocs flat, bytes up) |
+| R3 serialize presize | serialize_inner | 2137 allocs | 2127 allocs | ditch (−10/2137, negligible) |
+| R4 bytag cache | getElementsByTagName | — | (no bench line) | inconclusive — `hotspot_report` has no getElementsByTagName case |
+| R5 qsa scratch | qsa cold | 8735 allocs | 8715 allocs | ditch (−20/8735, negligible) |
+
+**R1 is the winner and is validated** on `exp/089-r1-gcs-rc-v2`: rtdom lib tests 372 passed / 0
+failed; churn-alloc gate PASS (372.0 allocs/op ≤ 380 ceiling). The `getComputedStyle` memo returns
+a shared `Rc<HashMap>` instead of cloning the whole resolved map per call, so the hottest rtdom path
+becomes allocation-free. R2/R3/R5 ditched (flat/negligible). R4 cannot be judged by the current
+harness — it needs a repeated-`getElementsByTagName` bench case added before it can be validated.
+
 ## npm Rust CSS backend — 4 safe per-resolve experiments (C2–C5)
 
 Since the backend re-fingerprints the document every read for correctness (see the
