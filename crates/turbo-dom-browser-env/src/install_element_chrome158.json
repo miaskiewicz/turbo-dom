@@ -1,0 +1,198 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.107",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.107",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+  "probe": "install_element_probe.js",
+  "probeSha256": "608aa23a189d812684b67b8d443dd2353b699b15c24b8c396df93dc1ceb8e8c3",
+  "collectedAt": "2026-12-04T11:30:04.260Z",
+  "collector": "install-element-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "window": {
+      "HTMLInstallElement": "function",
+      "InstallResultEvent": "function",
+      "HTMLInstallElementDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": false,
+        "set": false
+      },
+      "InstallResultEventDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": false,
+        "set": false
+      },
+      "oninstallresultInWindow": true,
+      "oninstallresultOwnOnWindow": true,
+      "oninstallresultDefault": null,
+      "navigatorInstall": "undefined",
+      "oninstallresultIsCb": true,
+      "oninstallresultFired": 1,
+      "oninstallresultNull": null,
+      "oninstallresultReAdd": "function",
+      "oninstallresultCancels": false,
+      "oninstallresultNonFn": null
+    },
+    "interface": {
+      "name": "HTMLInstallElement",
+      "length": 0,
+      "protoParent": "HTMLElement",
+      "ctorParent": "HTMLElement",
+      "ownProtoNames": [
+        "manifestId",
+        "manifest",
+        "isValid",
+        "invalidReason",
+        "onvalidationstatuschange",
+        "constructor"
+      ],
+      "toStringTag": "HTMLInstallElement",
+      "construct0": "TypeError: Failed to construct 'HTMLInstallElement': Illegal constructor",
+      "construct1": "TypeError: Failed to construct 'HTMLInstallElement': Illegal constructor",
+      "construct2": "TypeError: Failed to construct 'HTMLInstallElement': Illegal constructor"
+    },
+    "members": {
+      "manifestId": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "manifest": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "isValid": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": false
+      },
+      "invalidReason": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": false
+      },
+      "onvalidationstatuschange": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "constructor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": false,
+        "set": false
+      }
+    },
+    "element": {
+      "ctorName": "HTMLInstallElement",
+      "toString": "[object HTMLInstallElement]",
+      "outerHTML": "<install></install>",
+      "instanceofHIE": true,
+      "instanceofHTMLElement": true,
+      "instanceofElement": true,
+      "instanceofNode": true,
+      "ownProps": [],
+      "localName": "install",
+      "tagName": "INSTALL",
+      "namespaceURI": "http://www.w3.org/1999/xhtml",
+      "manifestDefault": "",
+      "manifestIdDefault": "",
+      "isValidDefault": false,
+      "invalidReasonDefault": "",
+      "onvalidationstatuschangeDefault": null,
+      "oninstallresultInEl": true,
+      "oninstallresultOwnOnEl": false,
+      "oninstallresultInDiv": true,
+      "oninstallresultInSvg": true,
+      "oninstallresultInMath": true,
+      "onvalidationstatuschangeInDiv": false,
+      "onvalidationstatuschangeInWindow": false,
+      "manifestAfterSetAttr": "app.webmanifest",
+      "manifestAttrAfterSetProp": "next.webmanifest",
+      "manifestIdAfterSetAttr": "id-one",
+      "manifestIdAttrAfterSetProp": "id-two",
+      "isValidAfterAssign": "TypeError: Cannot set property isValid of #<HTMLInstallElement> which has only a getter",
+      "invalidReasonAfterAssign": "TypeError: Cannot set property invalidReason of #<HTMLInstallElement> which has only a getter",
+      "isValidStays": false,
+      "invalidReasonStays": "",
+      "manifestWrongReceiver": "TypeError: Illegal invocation",
+      "isValidWrongReceiver": "TypeError: Illegal invocation",
+      "onvalidationstatuschangeWrongReceiver": "TypeError: Illegal invocation",
+      "manifestSetterNoArg": null,
+      "manifestSymbol": "TypeError: Failed to set the 'manifest' property on 'HTMLInstallElement': Cannot convert a Symbol value to a string",
+      "onvalidationstatuschangeIsCb": true,
+      "onvalidationstatuschangeFired": 1,
+      "onvalidationstatuschangeNonFn": null,
+      "onvalidationstatuschangeNull": null,
+      "onvalidationstatuschangeCancels": false,
+      "oninstallresultIsCb": true,
+      "oninstallresultFired": 1,
+      "oninstallresultEventCtor": "InstallResultEvent",
+      "oninstallresultNull": null
+    },
+    "event": {
+      "name": "InstallResultEvent",
+      "length": 1,
+      "protoParent": "Event",
+      "ownProtoNames": [
+        "result",
+        "constructor"
+      ],
+      "toStringTag": "InstallResultEvent",
+      "resultDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": false
+      },
+      "requireType": "TypeError: Failed to construct 'InstallResultEvent': 1 argument required, but only 0 present.",
+      "defaultResult": "aborted",
+      "emptyDictResult": "aborted",
+      "successResult": "success",
+      "abortedResult": "aborted",
+      "invalidResult": "TypeError: Failed to construct 'InstallResultEvent': Failed to read the 'result' property from 'InstallResultEventInit': The provided value 'invalid' is not a valid enum value of type InstallResult.",
+      "nullResult": "TypeError: Failed to construct 'InstallResultEvent': Failed to read the 'result' property from 'InstallResultEventInit': The provided value 'null' is not a valid enum value of type InstallResult.",
+      "instanceofEvent": true,
+      "type": "installresult",
+      "bubbles": true,
+      "cancelable": true,
+      "isTrustedDefault": false,
+      "resultWrongReceiver": "TypeError: Illegal invocation"
+    },
+    "dispatch": {
+      "ret": true,
+      "seen": {
+        "same": true,
+        "result": "success",
+        "isTrusted": false,
+        "type": "installresult"
+      }
+    }
+  }
+}

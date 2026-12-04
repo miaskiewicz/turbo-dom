@@ -11425,6 +11425,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // After custom_elements re-creates the HTML constructors, so static members stay on them.
     run_js(scope, include_str!("interface_members.js"));
     run_js(scope, include_str!("html_reflections.js"));
+    // HTMLInstallElement members (the <install> element; turbo-dom#600). After html_reflections.js
+    // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
+    // constructor) matches Chrome 158.
+    run_js(scope, include_str!("html_install.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -14282,3 +14286,7 @@ mod focus_mutation_continuation_compare;
 #[cfg(test)]
 #[path = "check_visibility_tests.rs"]
 mod check_visibility_tests;
+
+#[cfg(test)]
+#[path = "install_element_tests.rs"]
+mod install_element_tests;

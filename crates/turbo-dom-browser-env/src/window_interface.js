@@ -33,5 +33,22 @@
     for (const object of [Window, proto]) if (!hasOwn(object, name)) define(object, name, { value, enumerable: true });
   }
   define(proto, Symbol.toStringTag, { value: 'Window', configurable: true });
+  // oninstallresult: the window's InstallResultEvent handler (Chrome 158 install surface,
+  // miaskiewicz/turbo-dom#600). Own on the window, like Chrome's window event handlers; it routes
+  // through the window's own listener list, so window.dispatchEvent(new
+  // InstallResultEvent('installresult')) invokes it.
+  const addWindow = windowCallbacks.addEventListener, removeWindow = windowCallbacks.removeEventListener;
+  let installHandler = null, installCallback = null;
+  define(g, 'oninstallresult', {
+    enumerable: true, configurable: true,
+    get: make(function () { return installHandler; }, 'get oninstallresult', 0),
+    set: make(function (value) {
+      value = typeof value === 'function' ? value : null;
+      if (!installCallback) installCallback = make(function (event) { if (installHandler && apply(installHandler, g, [event]) === false) event.preventDefault(); }, 'oninstallresult', 1);
+      if (value && !installHandler) apply(addWindow, g, ['installresult', installCallback]);
+      if (!value && installHandler) apply(removeWindow, g, ['installresult', installCallback]);
+      installHandler = value;
+    }, 'set oninstallresult', 1),
+  });
   if (!embedded) setPrototype(g, proto);
 })();
