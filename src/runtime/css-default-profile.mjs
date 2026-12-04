@@ -25,17 +25,33 @@ const NativeWeakMap = WeakMap,
 // reassignment and hostile-sheet refusal fully live and re-observed through the
 // normal CSSOM/adoptedStyleSheets APIs. The warm speedup targets the common page
 // with no adopted sheets; adopted sheets are rare.
+function ownDataValue(object, name) {
+	// Only an own data value counts. getOwnPropertyDescriptor runs no getter, and the
+	// caller never touches the value itself (not even its .length) — on a hostile proxy
+	// that would run a guest trap during readContext. A missing property or an accessor
+	// (a raw defineProperty poke) reads as absent; the capture still refuses an accessor
+	// on its own scan.
+	const field = descriptorOf(object, name);
+	return !field || !("value" in field) ? undefined : field.value;
+}
 function adoptedStyleSheetsActive(document) {
-	// Only an own data value counts. getOwnPropertyDescriptor runs no getter, and we
-	// never touch the value itself (not even its .length) — on a hostile proxy that
-	// would run a guest trap during readContext — so any present non-null value forces
-	// the fresh scan, where the capture validates or refuses it. A missing property or
-	// an accessor (a raw defineProperty poke) leaves the fast path, and the capture
-	// still refuses an accessor on its own scan.
-	const field = descriptorOf(document, "adoptedStyleSheets");
-	if (!field || !("value" in field)) return false;
-	const value = field.value;
-	return value !== undefined && value !== null;
+	// The capture reads `adoptedStyleSheets` off the document AND off every shadow
+	// root it discovers (css-default-sources.mjs `adoptedSources` runs for every
+	// `snapshot.roots` entry), so a shadow root's adopted sequence is just as
+	// externally-mutable and untracked as the document's: assigning
+	// `shadowRoot.adoptedStyleSheets`, editing an adopted sheet or mutating the
+	// sequence in place has no invalidation hook and never advances the render token.
+	// There is no O(1) registry of shadow roots (the capture finds them only by the
+	// full tree walk the warm path exists to skip), so whenever the document uses
+	// shadow DOM at all (`__hasShadow`, set by attachShadow / declarative promotion)
+	// we conservatively drop the warm token too — identical treatment to a document
+	// adopted sequence. The warm speedup still covers the common no-adopted,
+	// no-shadow page; shadow trees are almost always styled via adopted sheets, so
+	// dropping the token for them is both correct and barely narrower than the
+	// adopted-sheets rule already is.
+	const value = ownDataValue(document, "adoptedStyleSheets");
+	if (value !== undefined && value !== null) return true;
+	return ownDataValue(document, "__hasShadow") === true;
 }
 function weakRead(map, key) {
 	return sharedInvoke(weakGet, map, [key]);

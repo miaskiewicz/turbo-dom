@@ -30,6 +30,27 @@ test('private model keys retain live raw sources, media, CSSOM, adoption and vie
  document.adoptedStyleSheets=[];assert.equal(read(),blue);
 });
 
+test('shadow-root adopted stylesheets stay re-observed under the warm cache',()=>{
+ // A shadow root's adoptedStyleSheets is read by the capture for every root
+ // (css-default-sources.mjs adoptedSources) yet assigning/editing/mutating it has no
+ // invalidation hook, exactly like the document's. There is no O(1) shadow-root
+ // registry, so the warm token must drop whenever shadow DOM is in use; otherwise the
+ // first reads warm-cache the inner element and every later shadow-adopted change is
+ // served stale. Each assertion here is a normal-API mutation that must re-resolve.
+ const {document,window}=createEnvironment('<div id="host"></div>');
+ const host=document.getElementById('host');
+ const root=host.attachShadow({mode:'open'});
+ root.innerHTML='<span>y</span>';
+ const inner=root.querySelector('span');
+ const read=()=>window.getComputedStyle(inner).color;
+ assert.equal(read(),'');assert.equal(read(),'');
+ const sheet=new CSSStyleSheet();sheet.insertRule('span{color:red}');root.adoptedStyleSheets=[sheet];
+ assert.equal(read(),red);
+ sheet.cssRules[0].cssText='span{color:blue}';assert.equal(read(),blue);
+ const sheet2=new CSSStyleSheet();sheet2.insertRule('span{color:red}');root.adoptedStyleSheets=[sheet2];assert.equal(read(),red);
+ root.adoptedStyleSheets.length=0;assert.equal(read(),'');
+});
+
 test('object-returning policy aliases remain mutable and descriptor refusals do not become cached hits',()=>{
  const {document,window}=createEnvironment('<style>p{color:red}</style><p>value</p>');
  const target=document.querySelector('p'),policy=JSON.parse(native.cssRuntimePolicyV1());
