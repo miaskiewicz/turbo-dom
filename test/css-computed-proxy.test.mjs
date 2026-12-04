@@ -119,3 +119,42 @@ test('invalid transport is rejected before returning a snapshot without coercion
   assert.equal(empty.length, 0);
   assert.deepEqual([...empty], []);
 });
+
+test('trusted fast path: lazy owned reads, validation, callback presentation and mutation-immunity', () => {
+  // Happy path + key set + missing key (base: units defined / undefined; no callback).
+  const proxy = createComputedStyleProxy(row(), 7, { trusted: true });
+  assert.equal(proxy.__v, 7);
+  assert.equal(proxy.color, 'rgb(1, 2, 3)');
+  assert.equal(proxy.color, 'rgb(1, 2, 3)'); // cache hit
+  assert.equal(proxy.fontSize, '16px');
+  assert.equal(proxy.getPropertyValue('--Case'), 'UP');
+  assert.equal(proxy.getPropertyValue('missing'), ''); // units === undefined
+  assert.equal(proxy.length, 5);
+  assert.deepEqual([...proxy], ['color', 'font-size', 'margin-left', '--Case', '--case']);
+  // Eager validation still rejects a bad transport before returning (both throw branches).
+  for (const value of ['red', null, {}, [-1], [65536], [1.5], [NaN]]) {
+    assert.throws(() => createComputedStyleProxy({ values: { color: value } }, 0, { trusted: true }), TypeError);
+  }
+  // resolveProperty (used-property) presentation over the lazy base: pending hit + miss,
+  // presented cache, non-string return rejection, non-function rejection.
+  let calls = 0;
+  const used = { ...row(), usedProperties: ['margin-left'] };
+  const presented = createComputedStyleProxy(used, 1, {
+    trusted: true,
+    resolveProperty: (name, base) => { calls++; assert.equal(name, 'margin-left'); assert.equal(base, '0px'); return '123px'; },
+    propertyContext: {},
+  });
+  assert.equal(presented['margin-left'], '123px'); // pending -> callback
+  assert.equal(presented['margin-left'], '123px'); // presented cache hit
+  assert.equal(presented.color, 'rgb(1, 2, 3)');   // not pending -> base
+  assert.equal(calls, 1);
+  assert.throws(() => createComputedStyleProxy(used, 1, { trusted: true, resolveProperty: 5, propertyContext: {} }).color, TypeError);
+  const bad = createComputedStyleProxy(used, 1, { trusted: true, resolveProperty: () => 9, propertyContext: {} });
+  assert.throws(() => bad['margin-left'], TypeError);
+  // Mutation-immunity: the snapshot owns a copy, so mutating the source after creation is ignored.
+  const result = row();
+  const snap = createComputedStyleProxy(result, 1, { trusted: true });
+  result.values.color.fill(0);
+  result.values = {};
+  assert.equal(snap.color, 'rgb(1, 2, 3)');
+});

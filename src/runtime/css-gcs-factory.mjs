@@ -80,11 +80,12 @@ function propertyContext(resolved, request, context, snapshots) {
   const providerContext = immutableData(request.providerContext, snapshots);
   return freezePresentation({ row, batch, providerContext, context: immutableReadContext(context) });
 }
-function presentationOptions(resolveProperty, row, resolved, request, context, snapshots) {
-  if (resolveProperty === undefined) return undefined;
+function presentationOptions(resolveProperty, row, resolved, request, context, snapshots, trusted) {
+  if (resolveProperty === undefined) return trusted ? { trusted: true } : undefined;
   return {
     resolveProperty,
     propertyContext: row.usedProperties.length ? propertyContext(resolved, request, context, snapshots) : undefined,
+    trusted,
   };
 }
 function usedMetadata(row, snapshots) {
@@ -434,7 +435,7 @@ export function createSharedComputedStyle({
         presentationSnapshots,
       );
       const batch = presentationBatch(state.resources.prepared, resolved, row, request, resolveBatch, decodeResponse);
-      const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots);
+      const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots, trustRenderToken);
       const proxy = createComputedStyleProxy(row, context.version, presentation);
       entry = {
         row,
