@@ -126,7 +126,10 @@ export function createDefaultCssProfile({
 	let preferenceKey = null,
 		preferences = null,
 		environmentKeyForBackend = null,
-		cachedEnvironment = null;
+		cachedEnvironment = null,
+		lastFactsKey = null,
+		lastEnvironment = null,
+		lastEnvironmentKey = null;
 	function readEnvironment(facts) {
 		const input = {
 			...hostInput(facts, resourcePolicy.environment(facts)),
@@ -148,19 +151,34 @@ export function createDefaultCssProfile({
 		const document = nativeDocument(element);
 		ensureCssState(document);
 		const facts = readWindowContext(document);
-		const input = hostInput(facts, resourcePolicy.preferences(facts));
-		const key = sharedEncode(input);
-		if (key !== preferenceKey) {
-			preferences = invoke(backend, "cssComputedPreferencesV1", input, decodeResult);
-			preferenceKey = key;
+		// Warm-read fast path: preferences, environment and environmentKey depend ONLY
+		// on the window facts (host/viewport/dpi/media/font). Gate the three encode-
+		// heavy recomputes behind a cheap scalar signature of those facts so a repeat
+		// read at an unchanged environment skips all three sharedEncode() calls (and
+		// the backend preference/environment round-trips stay cached). A real
+		// viewport/media/host/font change flips the signature and forces the full
+		// recompute, so nothing is served stale across a genuine environment change.
+		const factsKey =
+			facts.hostPlatform + "|" + facts.width + "|" + facts.height + "|" +
+			facts.devicePixelRatio + "|" + facts.mediaType + "|" + (facts.fontOverride ?? "");
+		if (factsKey !== lastFactsKey) {
+			const input = hostInput(facts, resourcePolicy.preferences(facts));
+			const key = sharedEncode(input);
+			if (key !== preferenceKey) {
+				preferences = invoke(backend, "cssComputedPreferencesV1", input, decodeResult);
+				preferenceKey = key;
+			}
+			lastEnvironment = readEnvironment(facts);
+			lastEnvironmentKey = sharedEncode({
+				identity: preferences.preferenceIdentity,
+				viewport: [axis(facts.width), axis(facts.height)],
+				devicePixelRatio: facts.devicePixelRatio,
+				mediaType: facts.mediaType,
+			});
+			lastFactsKey = factsKey;
 		}
-		const environment = readEnvironment(facts);
-		const environmentKey = sharedEncode({
-			identity: preferences.preferenceIdentity,
-			viewport: [axis(facts.width), axis(facts.height)],
-			devicePixelRatio: facts.devicePixelRatio,
-			mediaType: facts.mediaType,
-		});
+		const environment = lastEnvironment;
+		const environmentKey = lastEnvironmentKey;
 		// Certified-invalidation warm cache (npm default path): supply the runtime's
 		// own document-level style checkpoint as renderToken instead of the old
 		// null + per-read frame counter that made the shared factory's result cache
