@@ -103,3 +103,47 @@ Exact seams identified:
   `renderToken` + `environmentKey`.
 - `src/runtime/css-shared-adapter.mjs` `captureSources` callback (~line 621): the per-read
   `captureSnapshot` + selector-facts + routing + source capture that dominates warm cost.
+
+## UPDATE: certified-invalidation warm cache — BUILT (feat/089-css-warm-cache)
+
+The warm cache above WAS built as a real, reviewed feature on `feat/089-css-warm-cache`
+(tip `f5dd92e0`, pushed; standalone, NOT merged into release/0.8.9). It wires `renderToken`
+from `cssStateSnapshot`, pins `version` to `document.__version`, drops the per-read `frame`,
+and adds a gated `trustRenderToken` warm short-circuit — only `createDefaultSharedCssAdapter`
+(the npm default adapter) opts in; turbo-surf's shared adapter keeps `trustRenderToken=false`
+and re-scans every read. It drops the warm token (full re-scan) whenever the document OR any
+shadow root has `adoptedStyleSheets` (an untracked source). An adversarial round found + fixed
+one real hole (shadow-root adopted stylesheets served stale). Gate: `npm run test:cov` green,
+1377 tests, 100% line/func, 97.4% branch. Normal-DOM-API guarantees preserved; only raw
+internal pokes (e.g. `__attrs[i].value=`) are intentionally not re-observed (test-runner, not a
+security boundary).
+
+### Microbench (`npm run bench:css`, synthetic gCS loop — "in the void")
+- rust warm: baseline ~247 → feature ~44,500 gCS/elem/s = **~180x** (stable; cold unchanged ~55).
+- rust still trails js warm (~3.9M) by **~88x** — residual is per-read `readContext`
+  (`cssStateSnapshot` + window-context + environmentKey encode) vs js's bare per-version Map memo.
+
+### Real vitest build (`npm run bench:css:vitest`, bench/vitest-css/ — the signal that matters)
+Actual React/RTL suite under the turbo-dom vitest env, `TURBO_DOM_CSS_BACKEND=js|rust`:
+- Small/light suite (`test-vitest/`, 32 tests): rust total **~10-12%** slower than js (520ms vs
+  463ms); gCS is a sliver of a run dominated by vite transform + env setup. Rust passes 32/32.
+- gCS-heavy suite (bench/vitest-css/, scaled): rust tests-phase is **LINEAR** at ~198ms/block
+  vs js ~2.4ms/block = **~83x per block** (matches the microbench's ~88x; the warm cache is
+  active here). No accumulation across renders. Total blows out with gCS density — 24 blocks:
+  rust ~5.1s vs js ~0.45s ≈ **11x**, widening as the suite does more `toHaveStyle`/computed reads.
+- So gCS perf is a non-issue for light suites, a real cost for style-assertion-heavy ones. The
+  180x microbench win is "in the void": in a real vitest run gCS is a slice of a slice.
+
+### Migration gotcha (behavioral, not perf)
+The rust backend returns canonical computed values where the js backend returns authored
+keywords: computed `font-weight` is `700` (rust) vs `bold` (js). `toHaveStyle({fontWeight:
+'bold'})` passes on js, FAILS on rust. Flipping npm js->rust needs a codemod / guidance for
+keyword-vs-canonical computed-style assertions (likely more than font-weight).
+
+### Recommendation
+- Warm cache: correct and ~180x on the hot path, but in real vitest runs it mostly matters for
+  gCS-heavy suites; keep it standalone until the migration needs it, then land with a security
+  review of the trust-policy change.
+- Residual ~83x rust-vs-js per read is `readContext` overhead — the next lever if gCS-heavy
+  suites become the target.
+- Treat the keyword-vs-canonical computed-value divergence as a migration work item.
