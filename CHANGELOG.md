@@ -33,6 +33,20 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
   `TrustedHTMLParserOptions` (#599), `HTMLInstallElement` / `InstallResultEvent` /
   `oninstallresult` (#600), and the operation-owned HTML5 drag data store + native CSS
   `:hover` chain commit (#597).
+- Native HTML5 drag + mouse events (browser-env), each verified against a real Chrome 158
+  control: host drag operations now enforce live document ownership on every read/mutation
+  (#601); `DragEvent` is a branded `class DragEvent extends MouseEvent` with a readonly,
+  operation-owned `dataTransfer` (#602); and `MouseEvent` `offsetX/Y`/`layerX/Y` derive from
+  the event target's box (via the embedder geometry seam) with Chrome's per-member WebIDL
+  `long` conversion, inherited by `PointerEvent`/`WheelEvent`/`DragEvent` (#606).
+- Trusted host editing/keyboard seams (browser-env), host-only and never guest-callable, each
+  matched to a frozen Chrome 158 control: canonical text-control editing on a focused
+  `<input>`/`<textarea>` via `editing_user_input` (#603); canonical keyboard caret/selection
+  defaults (`keyboard_control_selection`, #604); and host sequential Tab/Shift+Tab focus
+  navigation across shadow roots and frames (`sequential_focus_navigation`, #605).
+- Perf (turbo-dom-layout): the shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount
+  bump instead of deep-cloning the `Vec` on every cache hit — the clone is 4–9× cheaper (flat,
+  O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607).
 - Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
   `Rc<HashMap>` return.
 

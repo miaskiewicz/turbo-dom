@@ -73,6 +73,42 @@ suite: 1078 tests pass.
 - **#600** `HTMLInstallElement`, `InstallResultEvent`, `oninstallresult`.
 - **#597** operation-owned HTML5 drag data store + native CSS `:hover` chain commit.
 
+## Native drag, keyboard and focus host seams (browser-env)
+
+Follow-on host surface for turbo-surf's native input lifecycle, each verified against a real
+Chrome 158 control and host-only (never exposed to guest page JS). The combined browser-env
+suite (all of the below composed) passes with 0 failures.
+
+- **#601** Every host drag operation call (`set_drag_access`, `disassociate_drag_event`,
+  `set_drag_effect_allowed`, `set_drag_drop_effect`, `drag_verdict`, `dispose_drag_operation`)
+  now validates a live owning document before any read/mutation — a `with_owned_op` guard that
+  rejects foreign/retired/unavailable owners; dispose gains a checked `Foreign` outcome that
+  leaves another document's operation intact.
+- **#602** `DragEvent` is a branded `class DragEvent extends MouseEvent` over the existing
+  mouse-event machinery (instanceof chain + inherited coordinates/buttons/modifiers), with a
+  readonly `dataTransfer` that preserves the operation-owned wrapper for a host drag's lifetime.
+- **#606** `MouseEvent` `offsetX/Y` and `layerX/Y` derive from the event target's box (via the
+  embedder's `getBoundingClientRect` geometry seam) instead of copying client coords, plus
+  Chrome's per-member WebIDL `long` conversion; inherited by `PointerEvent`/`WheelEvent`/
+  `DragEvent`. Transform/SVG local-point mapping is documented as the embedder's richer seam.
+- **#603** `editing_user_input` performs canonical typing/deletion on a focused
+  `<input>`/`<textarea>` (cancelable `beforeinput`/`input`, UTF-16 boundaries, live re-resolve
+  after `beforeinput`), returning a cancel/stale/mutated outcome.
+- **#604** `keyboard_control_selection` applies canonical keyboard caret movement + selection
+  extension (Arrow/Home/End, Shift) on a control, scheduling the measured `select`/
+  `selectionchange` events; the public `setSelectionRange` path is untouched.
+- **#605** `sequential_focus_navigation` computes + commits the next Tab/Shift+Tab focus target
+  across shadow roots and frames (tabindex order, disabled/hidden/inert skipping), re-resolving
+  the live target after guest callbacks so a stale target is never committed; frame/Page routing
+  stays the embedder's.
+
+## Shaping perf (turbo-dom-layout)
+
+- **#607** The shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount bump instead of
+  deep-cloning the `Vec` on every hit. Byte-identical output; the clone is 4–9× cheaper (flat,
+  O(1) in run length, vs the old O(glyph-count) copy) and a full cache hit roughly halves on
+  the hottest text path.
+
 ## Fixes
 
 - browser-env cascade callers adapted to R1's `Rc<HashMap>` return (`view_transitions`,
@@ -85,3 +121,10 @@ Run the documented gates on the release head (`scripts/check-versions.py`,
 `npm run check:css:host`, `test:cov`, `test:vitest`, `test:jest`, `conformance`) plus the full
 CI matrix, then validate the RC in turbo-surf, turbo-test and turbo-html2pdf before creating
 the release PR / tag. Do not tag or publish without the owner's explicit authorization.
+
+Note: turbo-test and turbo-html2pdf first validated the RC at an earlier tip; the seven
+browser-env/layout issues above (#601–#607) advanced it, so re-validate the consumers against
+the current release head. The combined browser-env + layout + raster suite is green on that
+head (0 failures). Before the final tag, the consumer repins must also drop their temporary
+`[patch.crates-io]` to the local worktree and point at the published 0.8.9 crates (the
+release-guard rejects `[patch]`).
