@@ -1,0 +1,512 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.107",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.107",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+  "probe": "mouse_geometry_seam_probe.js",
+  "probeSha256": "c193f88a33f73576d3905a824f5094df483eb3d7d3bccb3526ce953bf55e4b84",
+  "collectedAt": "2026-12-04T20:01:03.221Z",
+  "collector": "mouse-geometry-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "positioned": {
+      "clientX": 90.7,
+      "clientY": 60.3,
+      "border": {
+        "left": 5,
+        "top": 5
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        1,
+        0,
+        0,
+        1.0000003814697265,
+        -40.000003051757815,
+        -30.00002376556396,
+        5,
+        5,
+        40.000003051757815,
+        30.000012321467466,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 40,
+        "top": 30,
+        "width": 224,
+        "height": 124
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 46,
+        "offsetY": 25,
+        "layerX": 50,
+        "layerY": 30
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90.7,
+        "clientY": 60.3,
+        "offsetX": 45.69999694824219,
+        "offsetY": 25.299999237060547,
+        "layerX": 50,
+        "layerY": 30
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 46,
+        "offsetY": 25,
+        "layerX": 50,
+        "layerY": 30
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 46,
+        "offsetY": 25,
+        "layerX": 50,
+        "layerY": 30
+      }
+    },
+    "fracOrigin": {
+      "clientX": 90.7,
+      "clientY": 60.3,
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        1,
+        0,
+        0,
+        1.0000003814697265,
+        -40.593753051757815,
+        -30.39064876556396,
+        0,
+        0,
+        40.593753051757815,
+        30.39063717245591,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 40.59375,
+        "top": 30.390625,
+        "width": 100,
+        "height": 50
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 50,
+        "offsetY": 30,
+        "layerX": 50,
+        "layerY": 29
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90.7,
+        "clientY": 60.3,
+        "offsetX": 50.10624694824219,
+        "offsetY": 29.909374237060547,
+        "layerX": 50,
+        "layerY": 29
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 50,
+        "offsetY": 30,
+        "layerX": 50,
+        "layerY": 29
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "offsetX": 50,
+        "offsetY": 30,
+        "layerX": 50,
+        "layerY": 29
+      }
+    },
+    "transform": {
+      "clientX": 160.5,
+      "clientY": 140.5,
+      "border": {
+        "left": 3,
+        "top": 3
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        0.5,
+        0,
+        0,
+        0.6666664123535156,
+        -28.5,
+        -62.333295059204104,
+        3,
+        3,
+        57,
+        93.49997825621729,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 57,
+        "top": 93.5,
+        "width": 252,
+        "height": 99
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160,
+        "clientY": 140,
+        "offsetX": 49,
+        "offsetY": 28,
+        "layerX": 103,
+        "layerY": 47
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160.5,
+        "clientY": 140.5,
+        "offsetX": 48.75,
+        "offsetY": 28.333335876464844,
+        "layerX": 103,
+        "layerY": 47
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160,
+        "clientY": 140,
+        "offsetX": 49,
+        "offsetY": 28,
+        "layerX": 103,
+        "layerY": 47
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160,
+        "clientY": 140,
+        "offsetX": 49,
+        "offsetY": 28,
+        "layerX": 103,
+        "layerY": 47
+      }
+    },
+    "rotated": {
+      "clientX": 360.5,
+      "clientY": 160.5,
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        0.8660247802734375,
+        -0.5,
+        0.5,
+        0.8660255432128906,
+        -328.1086639404297,
+        95.09616584777834,
+        0,
+        0,
+        331.6987059030982,
+        81.69873008743103,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 281.69873046875,
+        "top": 81.69873046875,
+        "width": 136.6025390625,
+        "height": 136.6025390625
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 360,
+        "clientY": 160,
+        "offsetX": 64,
+        "offsetY": 54,
+        "layerX": 28,
+        "layerY": 78
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 360.5,
+        "clientY": 160.5,
+        "offsetX": 64.34326934814453,
+        "offsetY": 53.843265533447266,
+        "layerX": 28,
+        "layerY": 78
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 360,
+        "clientY": 160,
+        "offsetX": 64,
+        "offsetY": 54,
+        "layerX": 28,
+        "layerY": 78
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 360,
+        "clientY": 160,
+        "offsetX": 64,
+        "offsetY": 54,
+        "layerX": 28,
+        "layerY": 78
+      }
+    },
+    "svg": {
+      "clientX": 30.5,
+      "clientY": 30.5,
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        1,
+        0,
+        0,
+        1,
+        -5,
+        -5,
+        0,
+        0,
+        5,
+        5,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 15,
+        "top": 15,
+        "width": 50,
+        "height": 50
+      },
+      "mouse": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30,
+        "clientY": 30,
+        "offsetX": 26,
+        "offsetY": 26,
+        "layerX": 25,
+        "layerY": 25
+      },
+      "pointer": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30.5,
+        "clientY": 30.5,
+        "offsetX": 25.5,
+        "offsetY": 25.5,
+        "layerX": 25,
+        "layerY": 25
+      },
+      "wheel": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30,
+        "clientY": 30,
+        "offsetX": 26,
+        "offsetY": 26,
+        "layerX": 25,
+        "layerY": 25
+      },
+      "drag": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30,
+        "clientY": 30,
+        "offsetX": 26,
+        "offsetY": 26,
+        "layerX": 25,
+        "layerY": 25
+      }
+    },
+    "scrolled": {
+      "clientX": 50.4,
+      "clientY": 310.6,
+      "border": {
+        "left": 2,
+        "top": 2
+      },
+      "scrollX": 0,
+      "scrollY": 500,
+      "seam": [
+        1,
+        0,
+        0,
+        1,
+        -9.999998474121092,
+        -299.9999938964844,
+        2,
+        2,
+        9.999998474121092,
+        299.9999938964844,
+        0,
+        500
+      ],
+      "bbox": {
+        "left": 10,
+        "top": 300,
+        "width": 104,
+        "height": 104
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50,
+        "clientY": 310,
+        "offsetX": 38,
+        "offsetY": 9,
+        "layerX": 40,
+        "layerY": -490
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50.4,
+        "clientY": 310.6,
+        "offsetX": 38.400001525878906,
+        "offsetY": 8.600006103515625,
+        "layerX": 40,
+        "layerY": -490
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50,
+        "clientY": 310,
+        "offsetX": 38,
+        "offsetY": 9,
+        "layerX": 40,
+        "layerY": -490
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50,
+        "clientY": 310,
+        "offsetX": 38,
+        "offsetY": 9,
+        "layerX": 40,
+        "layerY": -490
+      }
+    },
+    "iframe": {
+      "clientX": 70.5,
+      "clientY": 80.5,
+      "border": {
+        "left": 4,
+        "top": 4
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "seam": [
+        0.6666667938232422,
+        0,
+        0,
+        0.6666664123535156,
+        -2.00000896453858,
+        -15.333310317993167,
+        4,
+        4,
+        3.000012874600824,
+        22.999974250783637,
+        0,
+        0
+      ],
+      "bbox": {
+        "left": 3,
+        "top": 23,
+        "width": 162,
+        "height": 102
+      },
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 70,
+        "clientY": 80,
+        "offsetX": 41,
+        "offsetY": 34,
+        "layerX": 67,
+        "layerY": 57
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 70.5,
+        "clientY": 80.5,
+        "offsetX": 41,
+        "offsetY": 34.333335876464844,
+        "layerX": 67,
+        "layerY": 57
+      },
+      "wheel": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 70,
+        "clientY": 80,
+        "offsetX": 41,
+        "offsetY": 34,
+        "layerX": 67,
+        "layerY": 57
+      },
+      "drag": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 70,
+        "clientY": 80,
+        "offsetX": 41,
+        "offsetY": 34,
+        "layerX": 67,
+        "layerY": 57
+      }
+    }
+  }
+}

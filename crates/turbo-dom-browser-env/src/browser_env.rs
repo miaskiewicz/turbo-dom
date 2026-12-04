@@ -14220,6 +14220,9 @@ mod drag_event_tests;
 #[path = "mouse_coordinates_tests.rs"]
 mod mouse_coordinates_tests;
 #[cfg(test)]
+#[path = "mouse_geometry_seam_tests.rs"]
+mod mouse_geometry_seam_tests;
+#[cfg(test)]
 #[path = "form_pseudo_tests.rs"]
 mod form_pseudo_tests;
 #[cfg(test)]
