@@ -295,3 +295,26 @@ a larger rearchitecture, not a drop-in. Reverted to the eager baseline; `test:co
 
 ### B3 — SKIPPED (per decision): G1 already made resolve 1 crossing and G2 proved the JS boundary
 can't win, so B3's cold-path-only upside isn't worth the Rust + build:css.
+
+## ROUGH directional: v0.8.6-js vs v0.8.9-rust (not the guarded study)
+Quick interleaved vitest run (test-vitest, 32 tests), NOT the quiet-machine A/B/B/A. Proxy: ran
+v0.8.9-js vs v0.8.9-rust — faithful because the JS backend (cascade.mjs) is ~unchanged 0.8.6→0.8.9
+(all v0.8.9 work was the rust batch/warm-cache + rtdom). The prepared published-v0.8.6 consumer's
+vitest install was gone, so the exact published-0.8.6 run was not re-done here.
+- js ~468ms total / ~168ms tests; rust ~463ms / ~166ms → **parity** (rust a hair faster, within noise).
+- Trajectory vs the prior guarded study (css-v086-js-v088-rust): v0.8.8-rust was **+14% wall / +18%
+  cpu / +81% callback** slower than v0.8.6-js; at v0.8.9 rust is **at parity** — the batch + warm
+  cache closed that gap. Suite wall is dominated by vitest transform/setup (~1.5s); tests-phase is
+  the only turbo-dom-controlled slice.
+
+## Chrome 158 interface tickets (#598/#599/#600) — all implemented against the real binary
+Branded Chrome 158.0.8127.107 (exec sha cfcdabbe…, = the reporters' build) used as oracle over raw CDP.
+- #598 (`exp/089-issue-598` @ 116634b7): CanvasPaintEvent / ElementGeometryUpdateEvent / ElementImage.
+  Flag-gating suspicion OVERTURNED — CanvasDrawElement is default-on in 158 (default == flag-on across
+  about:blank/data:/localhost); real Event subclasses + non-constructable ElementImage; control captured.
+- #599 (`exp/089-issue-599` @ 47df47fc): TrustedHTMLParserOptions — real 158 control replaced the
+  annotated-155 splice; first pass was wrong 3 ways (input TypeError, key order, no-new message), fixed →
+  leaf-for-leaf match.
+- #600 (`exp/089-issue-600` @ bc0a30b5): HTMLInstallElement / InstallResultEvent / oninstallresult —
+  verified genuinely default-exposed in 158; implemented, browser-env 1043 tests pass.
+All three: no inert stubs, embedder (turbo-surf#556) boundary respected, gates green, pushed, no PR/CI.
