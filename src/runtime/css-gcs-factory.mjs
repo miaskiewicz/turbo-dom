@@ -261,15 +261,23 @@ function resultKey(pseudo, value, encoder = encode) {
   if (value !== undefined) dataProperty(data, 'value', value);
   return encoder(data);
 }
+function allPlainArrays(entries) {
+  for (let pair = 0; pair < entries.length; pair++) if (!presentationArray(entries[pair][1])) return false;
+  return true;
+}
 function copyResultValues(values) {
-  const copy = createRecord(null),
-    entries = resultEntries(values ?? {});
+  const source = values ?? {},
+    entries = resultEntries(source);
+  // E6: on the certified default path the decoded response is a fresh JSON.parse'd
+  // object this read owns exclusively, and every value is already an owned plain Array
+  // (C2). Adopt the whole record instead of rebuilding it key-by-key. A record that
+  // carries any typed Uint16Array (shared/backend-owned, e.g. native-state) still
+  // copies each such value into an owned plain array below.
+  if (allPlainArrays(entries)) return source;
+  const copy = createRecord(null);
   for (let pair = 0; pair < entries.length; pair++) {
     const name = entries[pair][0],
       units = entries[pair][1];
-    // C2: a plain Array is already a fresh, owned result straight from the response
-    // decode (JSON.parse), so reuse it directly and skip the per-unit copy. A typed
-    // Uint16Array (shared/backend-owned) still copies into an owned plain array.
     if (presentationArray(units)) {
       copy[name] = units;
     } else if (units instanceof NativeU16) {

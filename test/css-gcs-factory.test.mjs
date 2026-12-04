@@ -411,6 +411,19 @@ test('old public proxy descriptor edits cannot poison a new version of the owned
   assert.throws(() => bad.factory.get(bad.element), TypeError);
   bad.factory.dispose();
 });
+test('E6: a record with a typed Uint16Array value copies each unit while plain-array records are adopted', () => {
+  // A record that is entirely plain Arrays is adopted whole (the common default-path
+  // JSON.parse result); a record carrying a shared/backend-owned Uint16Array falls back
+  // to the per-unit copy, mixed alongside an adopted plain-array sibling.
+  const u16 = (value) => new Uint16Array(units(value));
+  const mixed = fixture({
+    finalizeResult: () => ({ values: { color: u16('rgb(1, 2, 3)'), width: units('42px') }, custom: {} }),
+  });
+  const style = mixed.factory.get(mixed.element);
+  assert.equal(style.getPropertyValue('color'), 'rgb(1, 2, 3)');
+  assert.equal(style.getPropertyValue('width'), '42px');
+  mixed.factory.dispose();
+});
 test('factory weak ownership never roots document or element through native owner registry', async () => {
   const { spawnSync } = await import('node:child_process');
   const module = new URL('../src/runtime/css-gcs-factory.mjs', import.meta.url).href;
