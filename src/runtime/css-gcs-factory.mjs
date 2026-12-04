@@ -415,6 +415,23 @@ export function createSharedComputedStyle({
   }
   const structuralMemo = newStructuralMemo();
   let structuralKeyCache = null;
+  // E2: the compile/prepare keys are pure functions of (sources, context), both of
+  // which the certified default path holds STABLE across the distinct-element reads of
+  // one version (captureSources returns the same sources object and readContext the
+  // same context object). Re-encoding them per element re-serialises the whole UA
+  // stylesheet every read (the dominant post-E1 cost); memoise them on those two
+  // identities so a version's keys are built once, not once per element. Gated to the
+  // certified path (trustRenderToken); the generic shared adapter re-captures every
+  // read, so its sources identity changes and this always recomputes — unchanged.
+  let keyMemo = null;
+  function keysFor(sources, context) {
+    if (keyMemo !== null && keyMemo.sources === sources && keyMemo.context === context) return keyMemo;
+    const compileKey = encodeCompileKey(compileRequest(sources, context));
+    const prepareKey = encodePrepareKey(prepareRequest(sources, context));
+    const keys = { sources, context, compileKey, prepareKey };
+    if (trustRenderToken) keyMemo = keys;
+    return keys;
+  }
   // The structural memo key combines the compiled-stylesheet key, the environment key
   // and the host digest. The host digest already folds in the prepare semantics
   // (source origin / disabled / media / scope) with node ids canonicalized to stable
@@ -512,8 +529,7 @@ export function createSharedComputedStyle({
     // require scanning; an opaque document stamp never skips unknown CSS stores.
     const sources = captureSources(context.document, context);
     if (sources.status !== 'captured') throw new SharedCssCapabilityError('source capture unsupported');
-    const compileKey = encodeCompileKey(compileRequest(sources, context));
-    const prepareKey = encodePrepareKey(prepareRequest(sources, context));
+    const { compileKey, prepareKey } = keysFor(sources, context);
     synchronize(state, backend, compileKey, prepareKey, createFacts, decodeResponse);
     const key = resultKey(pseudo, context.resultKey, encodeResultKey);
     let entry = presentationApply(weakGet, state.targets, [element]);
@@ -535,6 +551,7 @@ export function createSharedComputedStyle({
     const resources = owners?.all() ?? [];
     documents = new NativeWeakMap();
     structuralKeyCache = null;
+    keyMemo = null;
     if (structuralMemo !== null) presentationApply(structuralClear, structuralMemo, []);
     retireAll(resources, owners);
   }
