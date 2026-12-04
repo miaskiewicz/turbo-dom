@@ -296,3 +296,33 @@ test('E7: a pseudo-element read is never memoised and stays correct across re-re
   assert.equal(fx.adapter.get(document.querySelector('.card'), '::before').color, before);
   fx.adapter.dispose();
 });
+
+// ── State-pseudo soundness at the FACTORY level ──────────────────────────────
+// The reachable gap: an AUTHOR stylesheet using a state pseudo the per-element signature does
+// not capture (validity / target / placeholder / indeterminate / range / autofill / …). The
+// gate must DISABLE the memo for such a sheet (every re-render re-crosses the backend), or a
+// toggle of that state on an equal-signature element would be served a stale computed style.
+// Control: a captured pseudo (:hover) must still ARM, proving the harness can arm here (so a
+// disabled result is the gate's doing, not the UA sheet's).
+function armsOnRerender(styleSheet) {
+  const fx = makeFixture();
+  const { document } = createEnvironment(styleSheet + '<div id="host"><div class="card">x</div></div>');
+  snapshot((el) => fx.adapter.get(el), document, ALL);
+  document.getElementById('host').innerHTML = document.getElementById('host').innerHTML;
+  fx.crossings.length = 0;
+  snapshot((el) => fx.adapter.get(el), document, ALL);
+  const armed = fx.crossings.length === 0;
+  fx.adapter.dispose();
+  return armed;
+}
+test('E7 SOUNDNESS: a captured-state author sheet still ARMS (control)', () => {
+  assert.equal(armsOnRerender('<style>.card:hover{color:red}.card{color:#112233}</style>'), true,
+    ':hover is captured by the signature -> the memo must arm');
+});
+for (const pseudo of [':valid', ':invalid', ':target', ':placeholder-shown', ':indeterminate',
+  ':default', ':in-range', ':out-of-range', ':autofill', ':user-invalid']) {
+  test(`E7 SOUNDNESS: an author sheet using ${pseudo} DISABLES the memo`, () => {
+    assert.equal(armsOnRerender(`<style>input${pseudo}{color:red}.card{color:#112233}</style>`), false,
+      `${pseudo} reads uncaptured state -> the memo must be disabled, not armed`);
+  });
+}

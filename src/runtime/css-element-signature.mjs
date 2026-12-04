@@ -45,13 +45,31 @@ const STRUCTURAL = new Set([
   'nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type',
 ]);
 const NTH = new Set(['nth-child', 'nth-last-child', 'nth-of-type', 'nth-last-of-type']);
-// Pseudos that read descendants or the shadow tree: the match of a node depends on nodes
-// OFF its ancestor-or-self path, so the per-element signature cannot bound them.
-const UNBOUNDED_PSEUDO = new Set(['has', 'empty', 'focus-within', 'host-context']);
 // The forgiving / unforgiving selector-list pseudos: recurse into their arguments.
 const LIST_PSEUDO = new Set(['not', 'is', 'where', '-webkit-any']);
 // Sibling combinators read preceding siblings and their contents -> off-path.
 const SIBLING_COMBINATOR = new Set(['+', '~']);
+// Pseudo-classes whose truth is FULLY determined by the per-element signature: the element's
+// own state that css-default-capture.selectorState records (checked / disabled / enabled is
+// its complement / required / optional is its complement / readOnly / customElementState /
+// hover / active / focus-visible), plus the :root and :focus markers. A node with an equal
+// signature is equal on every one of these, so a rule using only them cannot distinguish two
+// equal-signature nodes. Every OTHER pseudo-class — form validity (:valid / :invalid / :in-range
+// / :placeholder-shown / :indeterminate / :default / :autofill / :user-*), :target, media
+// state, :link / :visited, :scope, :host, :state(), :fullscreen / :modal / :popover-open, and
+// any UNKNOWN or future pseudo — reads state the signature does not capture, so it DISABLES the
+// memo (the allowlist default in classifyPseudo). Adding a name here REQUIRES capturing that
+// state in selectorState, or the memo would serve a stale value when the state toggles.
+const SIGNATURE_BOUND_PSEUDO = new Set([
+  'root', 'focus', 'focus-visible', 'hover', 'active',
+  'checked', 'disabled', 'enabled', 'required', 'optional',
+  'read-only', 'read-write', 'defined',
+  // :lang(..) resolves against the nearest lang attribute on the ancestor-or-self path (all
+  // path attributes are captured) plus the version-constant document default -> determined by
+  // the signature. :dir() is NOT here: dir=auto resolves from the element's text content,
+  // which the signature does not capture.
+  'lang',
+]);
 
 // Read a pseudo's parsed argument AST (non-enumerable on the token).
 function pseudoParsed(pseudo) {
@@ -65,10 +83,12 @@ function pseudoParsed(pseudo) {
 // pseudo found anywhere else forces the universal guard (every node relevant).
 function classifyPseudo(pseudo, acc, direct) {
   const name = pseudo.name;
-  if (UNBOUNDED_PSEUDO.has(name)) { acc.bounded = false; return; }
   if (NTH.has(name) && pseudoParsed(pseudo)?.of != null) { acc.bounded = false; return; }
   if (STRUCTURAL.has(name)) { acc.usesStructural = true; if (!direct) acc.universalGuard = true; return; }
-  if (LIST_PSEUDO.has(name)) scanList(pseudoParsed(pseudo)?.list, acc);
+  if (LIST_PSEUDO.has(name)) { scanList(pseudoParsed(pseudo)?.list, acc); return; }
+  // Allowlist default: anything not proven captured by the signature (the UNBOUNDED pseudos
+  // that read off-path, every uncaptured state pseudo, and any unknown/future one) disables.
+  if (!SIGNATURE_BOUND_PSEUDO.has(name)) acc.bounded = false;
 }
 function scanCompound(compound, acc, direct) {
   const pseudos = compound.pseudos;
@@ -207,7 +227,23 @@ export function splitStyleRules(text) {
 // any UA text.
 // Any at-rule (@media / @container / @scope / @layer / …) carries scoping, container-query
 // or cascade-layer semantics a raw scan cannot model, so its presence disables the memo.
-const UA_UNBOUNDED = /:has\(|:empty|:focus-within|[+~@]/;
+// The off-path state pseudos a raw UA scan disables on: every state pseudo NOT in
+// classifyPseudo's SIGNATURE_BOUND_PSEUDO allowlist (form validity, :target, media state,
+// link history, :scope, …). A denylist (not an allowlist) because foldRawText scans the UA
+// text whole — selectors and declaration bodies together — so an allowlist would trip on
+// value keywords; these names never appear as CSS values. A `(?![-a-z])` tail stops a prefix
+// from matching a longer name. Kept in sync with SIGNATURE_BOUND_PSEUDO.
+const UA_OFF_PATH_PSEUDO = [
+  'target', 'target-within', 'valid', 'invalid', 'user-valid', 'user-invalid',
+  'in-range', 'out-of-range', 'placeholder-shown', 'indeterminate', 'default',
+  'autofill', 'modal', 'popover-open', 'fullscreen', 'picture-in-picture',
+  'any-link', 'link', 'visited', 'local-link', 'scope', 'current', 'past', 'future',
+  'playing', 'paused', 'seeking', 'buffering', 'stalled', 'muted', 'volume-locked', 'dir',
+];
+const UA_UNBOUNDED = new RegExp(
+  ':has\\(|:empty|:focus-within|[+~@]|' +
+    UA_OFF_PATH_PSEUDO.map((name) => ':' + name + '(?![-a-z])').join('|'),
+);
 const UA_STRUCTURAL = /:nth-|:first-child|:last-child|:only-child|:first-of-type|:last-of-type|:only-of-type/;
 export function foldRawText(text, acc) {
   const lower = text.toLowerCase();

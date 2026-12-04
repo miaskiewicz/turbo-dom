@@ -244,3 +244,88 @@ test('buildElementSignature treats a parentless node as its own only sibling', (
   const sig = buildElementSignature({ rowsById, documentElementId: 1, focusTargetId: null, nodeId: 1, features });
   assert.match(sig, /\u00051\/1\/1\/1/);
 });
+
+// ── State-pseudo soundness (turbo-dom E7 hardening) ──────────────────────────
+// The per-element signature captures only the element's OWN state that
+// css-default-capture.selectorState records (checked / selected / disabled / required /
+// readOnly / customElementState / hover / active / focus-visible), plus its attributes,
+// localName+namespace, :root / :focus markers and structural position. A pseudo-class whose
+// truth needs anything else — form validity, :target, placeholder, indeterminate, range,
+// autofill, fullscreen, media state, custom :state(), the scoping root, link history — or
+// any UNKNOWN / future pseudo, is NOT determined by the signature, so the gate MUST disable
+// the memo (bounded=false); otherwise a state toggle on an equal-signature element would be
+// served a silently-stale computed style. Unknown pseudos the parser rejects also disable
+// (foldAuthorSource turns a parse failure into bounded=false), so the helper accepts either.
+function soundlyHandled(selector) {
+  let parsed;
+  try { parsed = parseSelectorList(selector); } catch { return true; }
+  return classifySelectorFeatures([parsed]).bounded === false;
+}
+
+const UNCAPTURED_STATE_PSEUDOS = [
+  ':valid', ':invalid', ':user-valid', ':user-invalid',
+  ':in-range', ':out-of-range',
+  ':placeholder-shown', ':indeterminate', ':default', ':autofill',
+  ':target',
+  ':modal', ':popover-open', ':fullscreen', ':picture-in-picture',
+  ':any-link', ':link', ':visited',
+  ':playing', ':paused', ':seeking', ':buffering', ':stalled', ':muted', ':volume-locked',
+  ':scope', ':current', ':past', ':future',
+];
+for (const pseudo of UNCAPTURED_STATE_PSEUDOS) {
+  test(`gate: uncaptured pseudo ${pseudo} disables the memo (bare, compound, nested)`, () => {
+    assert.ok(soundlyHandled(`a${pseudo}`), `${pseudo} alone must disable`);
+    assert.ok(soundlyHandled(`a.b${pseudo}`), `${pseudo} in a compound must disable`);
+    assert.ok(soundlyHandled(`.x ${pseudo}`), `${pseudo} on the subject must disable`);
+    assert.ok(soundlyHandled(`:is(a${pseudo})`), `:is(${pseudo}) must disable`);
+    assert.ok(soundlyHandled(`:not(${pseudo})`), `:not(${pseudo}) must disable`);
+    assert.ok(soundlyHandled(`:where(div, a${pseudo})`), `:where(.., ${pseudo}) must disable`);
+  });
+}
+
+// An unknown / future pseudo that the parser rejects today must disable; this guards the
+// forward-compat property: a pseudo added to the engine WITHOUT a matching signature capture
+// is caught by the gate's allowlist default, never silently armed.
+test('gate: an unknown pseudo is not armed (parser rejects it, gate would disable it)', () => {
+  assert.ok(soundlyHandled('a:totally-made-up-future-state'));
+  assert.ok(soundlyHandled('a:state(foo)'));
+});
+
+// :dir(..) resolves dir=auto from the element's text content, which the signature does not
+// capture, so it must disable (unlike :lang(..), whose source attribute is on the path).
+test('gate: :dir(..) disables but :lang(..) stays armed', () => {
+  assert.ok(soundlyHandled('a:dir(ltr)'), ':dir must disable');
+  assert.equal(classifySelectorFeatures([parseSelectorList('a:lang(en)')]).bounded, true, ':lang must stay armed');
+});
+
+// The common pseudos the signature DOES capture must keep the memo armed, or E7 never fires
+// on a realistic sheet. These parse in the Chrome-156 engine; the gate must leave bounded=true.
+const CAPTURED_STATE_PSEUDOS = [
+  ':root', ':focus', ':focus-visible', ':hover', ':active',
+  ':checked', ':disabled', ':enabled', ':required', ':optional',
+  ':read-only', ':read-write', ':defined',
+];
+for (const pseudo of CAPTURED_STATE_PSEUDOS) {
+  test(`gate: captured pseudo ${pseudo} keeps the memo armed`, () => {
+    const parsed = parseSelectorList(`a${pseudo}`);
+    assert.equal(classifySelectorFeatures([parsed]).bounded, true, `${pseudo} must stay armed`);
+  });
+}
+
+// foldRawText is the UA sheet's conservative scan. It must also disable on an uncaptured state
+// pseudo (defense for a future UA sheet), while leaving the current UA pseudos (:not, :root)
+// and captured state pseudos armed.
+for (const name of ['target', 'valid', 'invalid', 'in-range', 'out-of-range',
+  'placeholder-shown', 'indeterminate', 'default', 'autofill', 'modal', 'popover-open',
+  'fullscreen', 'picture-in-picture', 'user-invalid', 'any-link']) {
+  test(`foldRawText: UA text using :${name} disables the memo`, () => {
+    const acc = newFeatures();
+    foldRawText(`x:${name}{color:red}`, acc);
+    assert.equal(acc.bounded, false, `:${name} in UA text must disable`);
+  });
+}
+test('foldRawText: UA text using only captured / handled pseudos stays armed', () => {
+  const acc = newFeatures();
+  foldRawText(':root{color:#000}input:not([type]):hover:checked:disabled{color:red}', acc);
+  assert.equal(acc.bounded, true, 'captured/handled pseudos must not disable the UA scan');
+});
