@@ -2808,6 +2808,21 @@
     ['wheelDelta','wheelDeltaX','wheelDeltaY'].forEach(function(name){member(WheelEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(wheelStates,this);return -3*(name==='wheelDeltaX'?state.deltaX:state.deltaY);}},name).get});});
     ['DOM_DELTA_PIXEL','DOM_DELTA_LINE','DOM_DELTA_PAGE'].forEach(function(name,value){[WheelEvent,WheelEvent.prototype].forEach(function(object){Object.defineProperty(object,name,{value:value,enumerable:true,configurable:true});});});
     tagEvent(WheelEvent,'WheelEvent');g.WheelEvent=WheelEvent;
+    // DragEvent extends MouseEvent (turbo-dom#602): a branded interface over the very mouse-event
+    // machinery above, so it inherits clientX/Y, buttons, the modifier getters, getModifierState,
+    // pageX/offsetX, etc., and is `instanceof MouseEvent`. The one own member, `dataTransfer`, is a
+    // readonly interface member kept in a private record (illegal invocation on a foreign receiver),
+    // default null. A host drag supplies its operation-owned DataTransfer wrapper as the init
+    // member (`new DragEvent(type, { dataTransfer })`); the readonly getter returns that exact
+    // wrapper for the event's lifetime. An ordinary construction reads the wrapper (or null) from
+    // the init dict. The DataTransfer interface is installed later (file_inputs.js), so the member
+    // is validated lazily against g.DataTransfer at construction time, as a `DataTransfer?` IDL.
+    var dragStates=new WeakMap();
+    function dragDataTransfer(value){if(value===undefined||value===null)return null;var DT=g.DataTransfer;if(DT&&value instanceof DT)return value;throw new TypeError("Failed to construct 'DragEvent': Failed to read the 'dataTransfer' property from 'DragEventInit': Failed to convert value to 'DataTransfer'.");}
+    class DragEvent extends MouseEvent {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'DragEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,dragStates,this,{dataTransfer:dragDataTransfer((init||{}).dataTransfer)});}
+    }
+    readonly(DragEvent.prototype,dragStates,['dataTransfer']);tagEvent(DragEvent,'DragEvent');g.DragEvent=DragEvent;
     // Dictionary-member events (CustomEvent, PopStateEvent, HashChangeEvent): private state
     // behind readonly getters, like the UI family above.
     var customStates=new WeakMap(), popStates=new WeakMap(), hashStates=new WeakMap();
@@ -2948,11 +2963,11 @@
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
     // Use the native class bridge for actual implementations, preserving private
     // records and subclass new.target rather than replacing Function.toString.
-    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
+    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
     [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
     [CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
-    [PointerEvent,WheelEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
-    sub('CompositionEvent'); sub('DragEvent'); sub('ClipboardEvent');
+    [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
+    sub('CompositionEvent'); sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
     // The installer captures and deletes this function before guest execution.
     g.__captureEventRecord=function(event){return getEventRecord(event);};

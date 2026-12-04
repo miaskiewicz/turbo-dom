@@ -14210,6 +14210,9 @@ mod file_inputs_tests;
 #[path = "drag_operation_tests.rs"]
 mod drag_operation_tests;
 #[cfg(test)]
+#[path = "drag_event_tests.rs"]
+mod drag_event_tests;
+#[cfg(test)]
 #[path = "form_pseudo_tests.rs"]
 mod form_pseudo_tests;
 #[cfg(test)]
