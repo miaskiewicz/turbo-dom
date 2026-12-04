@@ -618,6 +618,17 @@ export function nativeCssConnected(element, document, maximumDepth) {
   throw new CssDomSnapshotLimitError('maxDepth');
 }
 function sameSelectorOwner(left,right){return !!left && left.identity===right.identity && left.incarnation===right.incarnation;}
+// E7: build the id->row map once, on first armed access, from the selector input the
+// digest already walks (same node rows, same ids). Memoised so a version pays for it once.
+function lazySignatureSource(input){
+  let memo;
+  return ()=>(memo ??= buildSignatureSource(input));
+}
+function buildSignatureSource(input){
+  const rowsById=new NativeMap(),nodes=input.nodes;
+  for(let index=0;index<nodes.length;index++)rowsById.set(nodes[index].id,nodes[index]);
+  return{rowsById,documentElementId:input.documentElementId,focusTargetId:input.focusTarget};
+}
 export function createDefaultCssCapture() {
   const nativeNodeBrand = isNativeCssNode;
   const documents = new NativeWeakMap(), selectorInputs = new NativeWeakMap(), selectorReuse = new NativeWeakMap();
@@ -679,7 +690,12 @@ export function createDefaultCssCapture() {
         return record.id;
       },
     };
-    weakWrite(selectorInputs,snapshot,{input:selectorInput(snapshot,limits),document,identity:allocator.identity,incarnation:allocator.incarnation});
+    const selInput=selectorInput(snapshot,limits);
+    // E7 per-element signature material: a lazily built id->row map + the document
+    // element / focus ids, read ONLY by an armed (certified default) read when probing
+    // the per-element memo. Nothing else touches it, so a plain read pays nothing.
+    snapshot.signatureSource=lazySignatureSource(selInput);
+    weakWrite(selectorInputs,snapshot,{input:selInput,document,identity:allocator.identity,incarnation:allocator.incarnation});
     guardHelpers();
     unchanged(document,buffer,startVersion);
     bufferInput.finish();

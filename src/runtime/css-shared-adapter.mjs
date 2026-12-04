@@ -25,6 +25,8 @@ import {
 // Proxy trap-free. Original hook/Proxy errors propagate unchanged.
 import { createSharedComputedStyle } from "./css-gcs-factory.mjs";
 import { captureCssSources } from "./css-sources.mjs";
+import { parseSelectorList } from "./selectors.mjs";
+import { newFeatures, scanSelectorList, splitStyleRules, foldRawText, buildElementSignature } from "./css-element-signature.mjs";
 import {
 	compileSharedPrograms,
 	collectSharedAnswers,
@@ -224,6 +226,56 @@ function uses(sources, snapshot, ua, profile, routing) {
 			implicitScopeRoot: use.implicitScopeRootId,
 		})),
 	);
+}
+function tryParseSelectors(prelude) {
+	try { return parseSelectorList(prelude); }
+	catch { return null; }
+}
+// Classify one author source's selectors into the gate accumulator. The whole-sheet text is
+// split into flat rule preludes (classified by the sound AST gate, which yields tight
+// relevance guards). When it cannot be split with certainty — an at-rule (scoping /
+// container query / cascade layer), CSS nesting, or malformed text — the memo is disabled
+// for this stylesheet, because those semantics are not captured by a per-element signature.
+function foldAuthorSource(text, acc) {
+	const preludes = splitStyleRules(text);
+	if (preludes === null) { acc.bounded = false; return; }
+	for (let index = 0; index < preludes.length; index++) {
+		const parsed = tryParseSelectors(preludes[index]);
+		if (parsed === null) acc.bounded = false;
+		else scanSelectorList(parsed, acc);
+	}
+}
+// Classify the selector features of a captured version (author sources + UA sheet). Any
+// off-path feature anywhere leaves `bounded` false so the factory disables the per-element
+// memo for this stylesheet. Pure; once per version. Soundness argument: css-element-signature.mjs.
+function captureFeatures(sources, ua) {
+	const features = newFeatures();
+	const authored = sources.sources;
+	for (let index = 0; index < authored.length; index++) foldAuthorSource(authored[index].text, features);
+	foldRawText(asText(ua.text), features);
+	if (ua.documentText) foldRawText(asText(ua.documentText), features);
+	return features;
+}
+// UA source text may arrive as a UTF-16 code-unit array (the wire form) or a string.
+function asText(value) {
+	return typeof value === 'string' ? value : sharedText(value);
+}
+// The prepare-semantics fingerprint of a version: which sheets apply, their origin /
+// disabled state / media / scope depth. Shared by every element of a version and prepended
+// to each per-element signature, so disabling a sheet or changing its media forces a miss
+// (neither is folded into compileKey). The scope ROOT node ids are deliberately NOT keyed:
+// their record positions drift as the document grows across re-renders (which defeated every
+// hit), and the only sub-document scoping — `@scope` (an at-rule, so the splitter bails and
+// the memo is disabled) and shadow trees (bulk is never armed for them) — cannot reach an
+// armed stylesheet, so an element's scope membership is already fixed by its path signature.
+function usesFingerprint(rows) {
+	let text = '';
+	for (let index = 0; index < rows.length; index++) {
+		const use = rows[index];
+		text += '\u0004' + use.sourceId + ';' + use.origin + ';' + use.disabled + ';' +
+			(use.media === null ? '' : sharedApply('arrayJoin', use.media, ',')) + ';' + use.scopeDepth;
+	}
+	return text;
 }
 function routedTarget(snapshot, record, facts, profile) {
   const id = record.id;
@@ -676,8 +728,31 @@ function createAdapter({
       }
       return projectionRequest(bulkTarget(element, context, bulkState.request));
     }
+    // E7 per-element memo entry: on the certified default bulk path, this element's
+    // content signature (prepare fingerprint + its ancestor-or-self path contributions)
+    // so the factory can reuse an already-built proxy from a structurally-identical read
+    // of this SAME element across versions. Returns undefined whenever bulk is not armed,
+    // the capture carries no signature source / routing, or the stylesheet uses an
+    // off-path selector feature (features.bounded false) — all of which keep the generic
+    // and uncertified paths byte-identical.
+    function structuralEntry({ element, pseudo, context, metadata }) {
+      if (!bulkArmed(context, pseudo, metadata)) return undefined;
+      const snapshot = active.snapshot, routing = active.routing, features = active.features;
+      if (routing === null || features === undefined || !features.bounded) return undefined;
+      if (snapshot.signatureSource === undefined) return undefined;
+      const source = snapshot.signatureSource();
+      const signature = usesFingerprint(active.uses) + '\u0006' + buildElementSignature({
+        rowsById: source.rowsById,
+        documentElementId: source.documentElementId,
+        focusTargetId: source.focusTargetId,
+        nodeId: snapshot.nodeId(element),
+        features,
+      });
+      return { signature };
+    }
 	const factory = createSharedComputedStyle({
     trustRenderToken,
+    structuralEntry,
     resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,
@@ -748,6 +823,14 @@ function createAdapter({
 		},
 		prepareRequest(sources, context) {
 			const rows = uses(sources, active.snapshot, active.ua, profile, active.routing);
+			// Stash for the E7 per-element memo: the matched uses (prepare fingerprint) and
+			// the version's classified selector features (which gate and shape every
+			// per-element signature). ONLY on the certified path — the untrusted shared
+			// adapter never arms the memo, so it must not pay the classification cost.
+			if (trustRenderToken) {
+				active.uses = rows;
+				active.features = captureFeatures(sources, active.ua);
+			}
 			return {
 				abiVersion: 1,
 				uses: rows,
