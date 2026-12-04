@@ -235,10 +235,18 @@ pub enum CaretKey {
     ArrowLeft,
     /// Move the caret one grapheme right, or collapse a range to its end (extend: grow/shrink right).
     ArrowRight,
-    /// Move to the start of the line (the value start for an `<input>`, the current line for a `<textarea>`).
+    /// Move to the start of the line (the value start for an `<input>`, the current rendered line
+    /// for a `<textarea>` via the live caret-line geometry seam, else the nearest newline).
     Home,
-    /// Move to the end of the line (the value end for an `<input>`, the current line for a `<textarea>`).
+    /// Move to the end of the line (the value end for an `<input>`, the current rendered line for a
+    /// `<textarea>` via the live caret-line geometry seam, else the nearest newline).
     End,
+    /// Move (or extend) one rendered line up, keeping the caret's preferred horizontal position
+    /// across repeated vertical presses (Blink's sticky x). Needs the live caret-line geometry seam.
+    ArrowUp,
+    /// Move (or extend) one rendered line down, keeping the caret's preferred horizontal position
+    /// across repeated vertical presses (Blink's sticky x). Needs the live caret-line geometry seam.
+    ArrowDown,
 }
 
 impl CaretKey {
@@ -248,6 +256,8 @@ impl CaretKey {
             CaretKey::ArrowRight => "ArrowRight",
             CaretKey::Home => "Home",
             CaretKey::End => "End",
+            CaretKey::ArrowUp => "ArrowUp",
+            CaretKey::ArrowDown => "ArrowDown",
         }
     }
 }
@@ -268,6 +278,11 @@ pub enum KeyboardSelectionOutcome {
     /// control, direction was tracked like Blink's `SelectionModifier`, and value ranges (which
     /// follow value edits, not caret moves) were left intact.
     Moved,
+    /// A vertical caret move (`ArrowUp` / `ArrowDown`) on an addressable control had no resolvable
+    /// rendered-line geometry — no live caret-line geometry seam is installed, or the seam does not
+    /// own this control. Nothing was changed; the selection is left intact and no caret is invented.
+    /// (Horizontal moves and Home/End never report this: Home/End degrade to the newline model.)
+    UnsupportedGeometry,
 }
 
 /// Apply the uncanceled keyboard default action of `key` (with `extend` for a Shift-held key) to
@@ -309,14 +324,15 @@ pub fn keyboard_control_selection(
     let name = v8::String::new(scope, key.name()).unwrap();
     let extend = v8::Boolean::new(scope, extend);
     let receiver = v8::undefined(scope).into();
-    // keyboardControl returns 0 rejected / 1 moved / 2 unchanged; a thrown or missing value is
-    // treated as a rejection that changed nothing.
+    // keyboardControl returns 0 rejected / 1 moved / 2 unchanged / 3 unsupported geometry; a thrown
+    // or missing value is treated as a rejection that changed nothing.
     match function
         .call(scope, receiver, &[control.into(), name.into(), extend.into()])
         .and_then(|value| value.integer_value(scope))
     {
         Some(1) => KeyboardSelectionOutcome::Moved,
         Some(2) => KeyboardSelectionOutcome::Unchanged,
+        Some(3) => KeyboardSelectionOutcome::UnsupportedGeometry,
         _ => KeyboardSelectionOutcome::Rejected,
     }
 }
@@ -1642,6 +1658,8 @@ pub(super) mod tests {
             "ArrowRight" => CaretKey::ArrowRight,
             "Home" => CaretKey::Home,
             "End" => CaretKey::End,
+            "ArrowUp" => CaretKey::ArrowUp,
+            "ArrowDown" => CaretKey::ArrowDown,
             other => panic!("unknown key step {other}"),
         }
     }
