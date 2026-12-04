@@ -44,6 +44,15 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
   `<input>`/`<textarea>` via `editing_user_input` (#603); canonical keyboard caret/selection
   defaults (`keyboard_control_selection`, #604); and host sequential Tab/Shift+Tab focus
   navigation across shadow roots and frames (`sequential_focus_navigation`, #605).
+- Browser-env host geometry + vertical caret, hardening/extending the above (each verified
+  against a real Chrome 158 control): trusted `MouseEvent` `offsetX/Y`/`layerX/Y` now map
+  through a private host-owned geometry seam (`mouseEventGeometry`) that page script cannot
+  replace or observe and that resolves transformed/SVG/nested-frame targets the axis-aligned
+  rect could not — a page override of `getBoundingClientRect`/`getComputedStyle` can no longer
+  alter a trusted event's coordinates or run during the read (#609); and
+  `keyboard_control_selection` gains ArrowUp/ArrowDown vertical caret navigation with Chrome's
+  sticky preferred-x plus a rendered-line (soft-wrap-aware) Home/End fix via a live text-layout
+  seam, with a distinct `UnsupportedGeometry` outcome when geometry can't be resolved (#610).
 - Perf (turbo-dom-layout): the shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount
   bump instead of deep-cloning the `Vec` on every cache hit — the clone is 4–9× cheaper (flat,
   O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607). An

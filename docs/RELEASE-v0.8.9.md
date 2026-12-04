@@ -101,6 +101,19 @@ suite (all of the below composed) passes with 0 failures.
   across shadow roots and frames (tabindex order, disabled/hidden/inert skipping), re-resolving
   the live target after guest callbacks so a stale target is never committed; frame/Page routing
   stays the embedder's.
+- **#609** Trusted `MouseEvent` `offsetX/Y` / `layerX/Y` map through a private host-owned
+  geometry seam (`mouseEventGeometry`, an engine-namespace hook unreachable by page script)
+  instead of the page-replaceable `getBoundingClientRect` / `getComputedStyle` #606 used — so a
+  page override can neither alter a trusted event's coordinates nor execute during the read — and
+  it resolves transformed / SVG / nested-frame targets the axis-aligned rect could not. A null /
+  throwing / foreign seam falls back to Chrome's page-coordinate initializer, never invented
+  coordinates; inherited by `PointerEvent` / `WheelEvent` / `DragEvent`.
+- **#610** `keyboard_control_selection` adds ArrowUp / ArrowDown vertical caret navigation (+
+  Shift extension) with Chrome's sticky preferred-x across repeated moves, plus a rendered-line
+  Home/End fix (soft-wrap-aware via a live text-layout seam `registerControlCaretGeometry`,
+  keeping the existing no-seam newline behavior for single-line inputs and hard-newline
+  textareas); unresolved geometry returns a distinct `UnsupportedGeometry` outcome rather than an
+  invented caret.
 
 ## Shaping perf (turbo-dom-layout)
 
