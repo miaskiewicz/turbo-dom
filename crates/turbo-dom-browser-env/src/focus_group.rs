@@ -323,6 +323,280 @@ pub(super) fn keydown(scope: &mut v8::PinScope, event: v8::Local<v8::Object>, ta
     }
 }
 
+// ---------------------------------------------------------------------------
+// Sequential keyboard focus navigation (Tab / Shift+Tab) — host-only (turbo-dom#605).
+// ---------------------------------------------------------------------------
+
+/// Where a sequential-focus step begins within the addressed document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SequentialFocusOrigin {
+    /// Ordinary Tab / Shift+Tab inside one browsing context: begin from the document's current
+    /// focus. When nothing in the document's order is focused, a forward step begins at the top of
+    /// the order and a backward step at its end.
+    ActiveElement,
+    /// The embedder routed focus into this document from its parent frame (Tab crossed a frame
+    /// boundary) or wrapped at the top of the browsing-context chain: a forward step begins before
+    /// the first, a backward step after the last, sequentially focusable area.
+    FrameEntry,
+}
+
+/// The result of one admitted, uncanceled sequential-focus step. Tab and Shift+Tab are the
+/// *default action* of a trusted `keydown` the embedder already dispatched and found uncanceled;
+/// this applies that default. Trusted event dispatch is never exposed to guest code — the
+/// embedder owns key identity, dispatch and `preventDefault`, and only calls this afterwards.
+///
+/// The binding resolves and commits within one physical document's focus scope (shadow-including).
+/// Frame descent/ascent, top-level wrap and any Page-level routing are the embedder's: it supplies
+/// the frame ⇄ child-document linkage (the binding reads it) and acts on [`EnterFrame`] /
+/// [`LeaveDocument`].
+///
+/// [`EnterFrame`]: SequentialFocusStep::EnterFrame
+/// [`LeaveDocument`]: SequentialFocusStep::LeaveDocument
+#[derive(Clone)]
+pub enum SequentialFocusStep<'s> {
+    /// Focus was committed to this element of the addressed document (its wrapper, shadow-including
+    /// — a focused shadow element retargets to its host for `activeElement`). The focusing steps
+    /// ran: the previously focused element was blurred and the target focused, exactly like a
+    /// trusted `HTMLElement.focus()`.
+    Focused(v8::Local<'s, v8::Object>),
+    /// The next area in the order is this frame owner (`<iframe>`/`<frame>`). Nothing was
+    /// committed; the embedder routes focus into the frame's child browsing context and calls again
+    /// with [`SequentialFocusOrigin::FrameEntry`] (forward → its first area; backward → its last).
+    EnterFrame(v8::Local<'s, v8::Object>),
+    /// The order ran past the end (forward) / start (backward) of this document with no area to
+    /// land on. The embedder routes to the parent frame (continuing after/before that frame owner),
+    /// or, for the top-level document, wraps to the other end (call again with `FrameEntry`).
+    LeaveDocument,
+    /// Nothing changed: no live document is installed, `document` is foreign/stale/not a document,
+    /// a guest callback (blur/focusout listener) moved focus or terminated, or the resolved target
+    /// was removed/detached before the focusing steps could land. Stale targets are never committed.
+    Rejected,
+}
+
+/// A valid HTML integer `tabindex`, or `None` when the attribute is absent or not an integer.
+fn tabindex_value(tree: &Tree, node: Handle) -> Option<i32> {
+    let raw = tree.get_attribute(node, "tabindex")?;
+    let trimmed = raw.trim_matches(|c: char| c.is_ascii_whitespace());
+    let (sign, digits) = match trimmed.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
+    };
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse::<i32>().ok().map(|value| sign * value)
+}
+
+/// An `<iframe>`/`<frame>` owner whose child browsing context the embedder routes into.
+fn is_frame_owner(tree: &Tree, node: Handle) -> bool {
+    tree.namespace_id(node) == 0 && matches!(tree.local_name(node), Some("iframe" | "frame"))
+}
+
+/// Node-tree pre-order elements directly owned by `root`'s tree scope. A shadow host is a leaf of
+/// this scope (its shadow tree is a nested scope, walked by [`scope_sequence`]); every other
+/// element is descended into so its own focusable descendants become independent members.
+fn scope_members(tree: &Tree, root: Handle, out: &mut Vec<Handle>) {
+    for child in tree.children(root) {
+        if tree.node_type_id(child) != 1 {
+            continue;
+        }
+        out.push(child);
+        if tree.shadow_root(child).is_none() {
+            scope_members(tree, child, out);
+        }
+    }
+}
+
+/// Append `root`'s scope to the sequential focus order: its directly-owned areas with a positive
+/// `tabindex` first (ascending by value, ties in tree order), then the rest in tree order, each
+/// scope owner's shadow tree spliced in right after it (CSS/HTML scoped tab order). Only rendered,
+/// enabled, non-inert areas with a non-negative tabindex are focusable; a negative-tabindex scope
+/// owner is skipped from the order but its shadow tree still participates.
+fn scope_sequence(
+    root_scope: Handle,
+    dialog: Handle,
+    policy: &turbo_dom_parser::rtdom::cascade::StylePolicy,
+    out: &mut Vec<Handle>,
+) {
+    let Some(members) = with_tree(|tree| {
+        let mut members = Vec::new();
+        scope_members(tree, root_scope, &mut members);
+        members
+    }) else {
+        return;
+    };
+    let mut positive: Vec<(i32, usize, Handle)> = Vec::new();
+    for (index, &node) in members.iter().enumerate() {
+        if let Some(value) = with_tree(|tree| tabindex_value(tree, node)).flatten() {
+            if value > 0 {
+                positive.push((value, index, node));
+            }
+        }
+    }
+    positive.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+    let ordered = positive.iter().map(|entry| entry.2).chain(
+        members.iter().copied().filter(|&node| {
+            with_tree(|tree| tabindex_value(tree, node))
+                .flatten()
+                .is_none_or(|value| value <= 0)
+        }),
+    );
+    for node in ordered.collect::<Vec<_>>() {
+        let focusable = with_tree(|tree| {
+            html_dialog::focusable(tree, node, dialog, policy)
+                && tabindex_value(tree, node).is_none_or(|value| value >= 0)
+        })
+        .unwrap_or(false);
+        if focusable {
+            out.push(node);
+        }
+        if let Some(shadow) = with_tree(|tree| tree.shadow_root(node)).flatten() {
+            scope_sequence(shadow, dialog, policy, out);
+        }
+    }
+}
+
+/// Commit the sequential-focus default action to `node` (a live element of the CURRENT document),
+/// running the focusing steps exactly like a trusted `HTMLElement.focus()`: blur the previously
+/// focused element (blur + bubbling focusout, relatedTarget = the new target), re-resolve the
+/// target against any guest blur-listener mutation, make it `activeElement` and fire focus +
+/// bubbling focusin (relatedTarget = the previously focused element). Returns the committed
+/// wrapper, or `None` when a guest callback moved focus, terminated, or left the target
+/// disconnected/foreign before the steps could land — so a stale target is never committed. This
+/// mirrors `browser_env::el_focus` for an already-resolved same-document target.
+fn commit_focus<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    handle: Handle,
+) -> Option<v8::Local<'s, v8::Object>> {
+    if !node_has_window_owner(scope, node)
+        || !with_tree(|tree| is_connected(tree, handle)).unwrap_or(false)
+        || html_dialog::blocks_focus(handle)
+    {
+        return None;
+    }
+    let prev = ACTIVE.with(|active| *active.borrow());
+    if prev == Some(handle) {
+        return Some(node);
+    }
+    let previous = prev
+        .filter(|&p| with_tree(|tree| is_connected(tree, p)).unwrap_or(false))
+        .map(|handle| wrap(scope, handle));
+    let previous_frame = previous
+        .is_some_and(|previous| document_stream::focus_child_document(scope, previous).is_some());
+    if !previous_frame {
+        ACTIVE.with(|active| *active.borrow_mut() = None);
+    }
+    let sequence = focus_changed();
+    let previous = previous.filter(|&previous| !focus_child_blur(scope, previous));
+    if previous_frame && FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+        ACTIVE.with(|active| *active.borrow_mut() = None);
+    }
+    if let Some(p) = previous {
+        focus_event(scope, p, "blur", Some(node));
+        let related = (FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence).then_some(node);
+        focus_event(scope, p, "focusout", related);
+    }
+    if FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+        return None;
+    }
+    let _current_owner = DomScope::for_object(scope, node);
+    let expected_owner = dom_id_of(scope, node);
+    if handle_of(scope, node)
+        .is_none_or(|handle| !with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))
+    {
+        return None;
+    }
+    if !focus_frame_chain(scope) || FOCUS_SEQUENCE.with(std::cell::Cell::get) != sequence {
+        return None;
+    }
+    let _latest_owner = DomScope::for_object(scope, node);
+    if dom_id_of(scope, node) != expected_owner || !node_has_window_owner(scope, node) {
+        return None;
+    }
+    let handle = handle_of(scope, node)
+        .filter(|&handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false))?;
+    ACTIVE.with(|active| *active.borrow_mut() = Some(handle));
+    focus_event(scope, node, "focus", previous);
+    if FOCUS_SEQUENCE.with(std::cell::Cell::get) == sequence {
+        focus_event(scope, node, "focusin", previous);
+    }
+    selection::focused(scope, node);
+    Some(node)
+}
+
+/// Apply the sequential keyboard focus-navigation default action (Tab when `backward` is false,
+/// Shift+Tab when true) to `document`'s physical document (turbo-dom#605).
+///
+/// The embedder calls this only *after* it has dispatched the trusted `keydown` and found it
+/// uncanceled: the cancelable keydown is honored because a canceled key never reaches here. The
+/// binding computes the document's sequential focus order — rendered, enabled, non-inert areas,
+/// ordered by positive/zero tabindex, crossing shadow roots (scoped tab order) — resolves the next
+/// area from `origin`, and commits the focusing steps to it, re-validating the live target against
+/// guest blur-listener mutations so a stale/removed/foreign target is never committed. A frame
+/// owner or running off the end returns a routing directive for the embedder (which owns frame
+/// descent, top-level wrap and Page routing); see [`SequentialFocusStep`].
+///
+/// Ownership is validated first: a `document` of another physical document/realm, a retired tree,
+/// or anything that is not the current document is [`SequentialFocusStep::Rejected`] with nothing
+/// changed.
+pub fn sequential_focus_navigation<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<v8::Object>,
+    backward: bool,
+    origin: SequentialFocusOrigin,
+) -> SequentialFocusStep<'s> {
+    let target_doc = dom_id_of(scope, document);
+    let _owner = DomScope::for_object(scope, document);
+    // The entered document must be exactly the one `document` names and own a live root; and
+    // `document` must be that document's own document node (not a node of it or a forged wrapper).
+    if DOM_ID.with(std::cell::Cell::get) != target_doc {
+        return SequentialFocusStep::Rejected;
+    }
+    let root = match with_tree(Tree::root) {
+        Some(root) => root,
+        None => return SequentialFocusStep::Rejected,
+    };
+    if handle_of(scope, document) != Some(root)
+        || with_tree(|tree| tree.node_type_id(root) == 9) != Some(true)
+    {
+        return SequentialFocusStep::Rejected;
+    }
+    let policy = css_policy::cascade_policy(scope);
+    let mut sequence = Vec::new();
+    scope_sequence(root, root, &policy, &mut sequence);
+    if sequence.is_empty() {
+        return SequentialFocusStep::LeaveDocument;
+    }
+    let next = match origin {
+        SequentialFocusOrigin::FrameEntry => {
+            Some(if backward { sequence.len() - 1 } else { 0 })
+        }
+        SequentialFocusOrigin::ActiveElement => {
+            let active = ACTIVE
+                .with(|active| *active.borrow())
+                .filter(|&handle| with_tree(|tree| is_connected(tree, handle)).unwrap_or(false));
+            match active.and_then(|handle| sequence.iter().position(|&node| node == handle)) {
+                Some(index) if backward => index.checked_sub(1),
+                Some(index) => (index + 1 < sequence.len()).then_some(index + 1),
+                None => Some(if backward { sequence.len() - 1 } else { 0 }),
+            }
+        }
+    };
+    let Some(index) = next else {
+        return SequentialFocusStep::LeaveDocument;
+    };
+    let target = sequence[index];
+    if with_tree(|tree| is_frame_owner(tree, target)).unwrap_or(false) {
+        return SequentialFocusStep::EnterFrame(wrap(scope, target));
+    }
+    let wrapper = wrap(scope, target);
+    match commit_focus(scope, wrapper, target) {
+        Some(node) => SequentialFocusStep::Focused(node),
+        None => SequentialFocusStep::Rejected,
+    }
+}
+
 fn native<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,

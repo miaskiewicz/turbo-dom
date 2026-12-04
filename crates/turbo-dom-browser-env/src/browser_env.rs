@@ -189,7 +189,7 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
-pub use editing::editing_user_input;
+pub use editing::{editing_user_input, editing_user_input_outcome, EditingInputOutcome};
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
 #[path = "html_dialog.rs"]
@@ -11568,6 +11568,10 @@ mod range_contents;
 mod range_live;
 #[path = "selection.rs"]
 mod selection;
+pub use selection::{keyboard_control_selection, CaretKey, KeyboardSelectionOutcome};
+pub use focus_group::{
+    sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep,
+};
 
 /// Reclaim native tree records only after their actual owner Document is collected.
 /// Call at a host execution/GC boundary; this never clears a retained document.
