@@ -95,7 +95,11 @@ test('ordinary CSS resolves the inheritance chain and keeps complete scene input
   const adapter = createDefaultSharedCssAdapter(profile, true, true);
   const style = adapter.get(target);
   assert.equal(style.color, 'rgb(0, 0, 255)');
-  assert.deepEqual(targetCounts, [4]);
+  // Batch (G1/B1/B2): the first read at a render token resolves EVERY element in one
+  // crossing (not just this element's 4-node inheritance chain), so later distinct
+  // elements reuse the decoded output with no crossing. The all-elements target count
+  // equals the document's element count.
+  assert.deepEqual(targetCounts, [document.querySelectorAll('*').length]);
   targetCounts.length = 0;
   assert.equal(adapter.get(target).color, style.color);
   // Warm hit: the repeat read at an unchanged render token reuses the resolved row
@@ -111,8 +115,11 @@ test('ordinary CSS resolves the inheritance chain and keeps complete scene input
   assert.equal(sized.width, '123px');
   assert.equal(style.color, 'rgb(0, 0, 255)');
   assert.equal(compileCount, 2);
-  assert.equal(targetCounts[0], 4);
-  assert.equal(targetCounts[1], document.querySelectorAll('*').length);
-  assert.equal(targetCounts.length, 2);
+  // The re-resolve at the new token is a single all-elements batch. Its output already
+  // carries complete scene inputs, so the used-width (50% of 246px = 123px) follow-up
+  // reuses the same request from the batch memo instead of issuing a second crossing
+  // (was [4, allElements] under the old lean-chain + full-request-for-geometry flow).
+  assert.equal(targetCounts[0], document.querySelectorAll('*').length);
+  assert.equal(targetCounts.length, 1);
   adapter.dispose();
 });
