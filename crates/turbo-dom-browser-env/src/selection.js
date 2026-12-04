@@ -1230,8 +1230,47 @@
     if (frame && controlOf(frame) === control && focusedIn(control)) scheduleChange(frame);
     return true;
   }});
+  // Keyboard caret / selection default action for a focused text control (an embedder's key
+  // driver: Surf owns key identity and dispatch; this runs as the uncanceled default). It drives
+  // the canonical SelectionModifier over the control's cached selection, so direction, grapheme
+  // stepping and line boundaries follow Blink and value ranges (which only follow value edits)
+  // are untouched. selectionchange fires through the modifier on any change; a `select` event
+  // fires only when the result is a non-empty range, like Chrome's text-control selection path.
+  //   ArrowLeft/ArrowRight: move (collapse a range to its edge) or, with `extend`, extend by one
+  //   grapheme. Home/End: the line boundary (the value edges for an <input>, the current line for
+  //   a <textarea>), moved or extended. Returns 0 when the addressed control is not the focused,
+  //   connected, selection-supporting text control of the active document (state left unchanged),
+  //   1 when the selection moved, 2 when it was an in-bounds no-op (e.g. ArrowLeft at offset 0).
+  const CARET_KEYS = create(null);
+  CARET_KEYS.ArrowLeft = {__proto__: null, forward: false, granularity: 'character'};
+  CARET_KEYS.ArrowRight = {__proto__: null, forward: true, granularity: 'character'};
+  CARET_KEYS.Home = {__proto__: null, forward: false, granularity: 'lineboundary'};
+  CARET_KEYS.End = {__proto__: null, forward: true, granularity: 'lineboundary'};
+  function keyboardControl(control, key, extend) {
+    const spec = CARET_KEYS[key];
+    if (!spec || !isNode(control) || !supportsSelection(control)) return 0;
+    const document = ownerDocument(control);
+    // Stale / foreign / not-the-focused-control: the addressed control must be the connected,
+    // focused text control of the active browsing context, with the frame selection inside it.
+    if (!document || !Native('active', document) || !connected(control)) return 0;
+    // The focused, focusable control: readonly still moves its caret, but a disabled (unfocusable)
+    // control is never the focused editable control.
+    if (!focusedIn(control) || !Native('focusable', control)) return 0;
+    const state = stateOf(document);
+    if (controlOf(state) !== control) return 0;
+    const selection = cached(control);
+    const before = {__proto__: null, start: selection.start, end: selection.end, direction: selection.direction};
+    modify(state, extend, spec.forward, spec.granularity);
+    if (selection.start === before.start && selection.end === before.end && selection.direction === before.direction) return 2;
+    // Keyboard caret movement queues `selectionchange` through the modifier; Chrome additionally
+    // fires `select` only when the resulting selection is a non-empty range (a collapsed caret,
+    // including a shift-extension that collapses back, fires selectionchange alone).
+    if (selection.start !== selection.end) scheduleElement(control, 'select');
+    return 1;
+  }
+
   // A watched control is leaving the document: its live value ranges disconnect.
   function controlRemoved(control) { opaqueEach(control, opaqueDisconnect); }
 
-  return [focused, sync, textareaChanged, typeChanged, controlRemoved];
+  return [focused, sync, textareaChanged, typeChanged, controlRemoved, keyboardControl];
 });

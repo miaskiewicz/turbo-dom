@@ -11568,6 +11568,7 @@ mod range_contents;
 mod range_live;
 #[path = "selection.rs"]
 mod selection;
+pub use selection::{keyboard_control_selection, CaretKey, KeyboardSelectionOutcome};
 
 /// Reclaim native tree records only after their actual owner Document is collected.
 /// Call at a host execution/GC boundary; this never clears a retained document.
