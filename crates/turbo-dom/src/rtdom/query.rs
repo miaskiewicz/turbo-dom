@@ -2456,6 +2456,27 @@ impl Tree {
     }
 
     pub fn get_elements_by_tag_name(&self, tag: &str) -> Vec<Handle> {
+        // R4: version-cache the result (mirrors qsa / get_element_by_id and the JS
+        // __byTag cache) so repeated getElementsByTagName on one DOM version skips
+        // the full-tree DFS + match. Key = tag prefixed with \u{2} (never a tag char,
+        // and distinct from id's \u{1} and raw selector keys).
+        let key = {
+            let mut k = String::with_capacity(tag.len() + 1);
+            k.push('\u{2}');
+            k.push_str(tag);
+            k
+        };
+        {
+            let mut cache = self.qcache.borrow_mut();
+            if cache.version != self.version {
+                cache.version = self.version;
+                cache.map.clear();
+                cache.candidates = None;
+            }
+            if let Some(hit) = cache.map.get(&key) {
+                return hit.to_vec();
+            }
+        }
         let any = tag == "*";
         let mut out = Vec::new();
         let mut stack = vec![self.root()];
@@ -2476,7 +2497,12 @@ impl Tree {
                 out.push(h);
             }
         }
-        out
+        let rc: std::rc::Rc<[Handle]> = out.into();
+        {
+            let mut cache = self.qcache.borrow_mut();
+            bounded_insert(&mut cache.map, key, rc.clone());
+        }
+        rc.to_vec()
     }
 }
 
