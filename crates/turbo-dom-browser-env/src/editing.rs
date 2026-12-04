@@ -47,17 +47,55 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     run_js(scope, include_str!("editing.js"));
 }
 
+/// What a trusted [`editing_user_input`] call did, with no guest-controlled payload exposed.
+///
+/// The three cases let an embedder's input driver tell a guest `preventDefault()` on the
+/// cancelable `beforeinput` apart from a target that was never editable (or went stale, lost
+/// focus, was removed, became `readonly`/`disabled` or stopped being an editable text control
+/// during `beforeinput`) apart from an edit that actually reached editable content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditingInputOutcome {
+    /// The input reached no editable target: no selection, a non-editable or `readonly`/`disabled`
+    /// control, an unsupported input type, or a target that went stale, lost focus, was removed or
+    /// stopped being an editable text control before the edit could commit. Nothing was edited.
+    Unreachable,
+    /// A cancelable `beforeinput` was dispatched and the guest canceled it; nothing was edited.
+    Canceled,
+    /// Editable content — the document selection, a focused `<input>`/`<textarea>`, or the focused
+    /// element's `EditContext` — was edited and a trusted `input` event fired.
+    Mutated,
+}
+
 /// Trusted user text input for embedder input drivers (Chrome's typing path, which unlike
 /// `execCommand` fires a cancelable `beforeinput` with target ranges first): `input_type` is one of
 /// `insertText`, `deleteContentBackward`, `deleteContentForward`, `insertParagraph` or
-/// `insertLineBreak`, applied at the selection of `target`'s document, or to the EditContext of
-/// its focused element. Returns whether the input reached editable content.
+/// `insertLineBreak`.
+///
+/// The edit is bound to `target`'s document and applied to the live editable content focused when
+/// the command commits: a focused `<input>`/`<textarea>` (plain-text value edits, firing
+/// `beforeinput`/`input` at the control), otherwise the focused element's `EditContext`, otherwise
+/// the document selection inside a contenteditable host. Focus, ownership, removal and
+/// type/editability changes made by a `beforeinput` listener are re-resolved against the live
+/// focused control before anything is edited, so a stale or wrong control is never edited.
+///
+/// Returns whether the input reached editable content (i.e. was not [`EditingInputOutcome::Unreachable`]);
+/// [`editing_user_input_outcome`] returns the full three-way result.
 pub fn editing_user_input(
     scope: &mut v8::PinScope,
     target: v8::Local<v8::Object>,
     input_type: &str,
     data: Option<&str>,
 ) -> bool {
+    editing_user_input_outcome(scope, target, input_type, data) != EditingInputOutcome::Unreachable
+}
+
+/// The full three-way result of a trusted [`editing_user_input`] call. See [`EditingInputOutcome`].
+pub fn editing_user_input_outcome(
+    scope: &mut v8::PinScope,
+    target: v8::Local<v8::Object>,
+    input_type: &str,
+    data: Option<&str>,
+) -> EditingInputOutcome {
     let _dom = DomScope::for_object(scope, target);
     let id = DOM_ID.with(std::cell::Cell::get);
     let Some(context) = DOM_CONTEXTS.with(|contexts| {
@@ -66,13 +104,13 @@ pub fn editing_user_input(
             .get(&id)
             .and_then(|context| context.to_local(scope))
     }) else {
-        return false;
+        return EditingInputOutcome::Unreachable;
     };
     let Some(function) = context
         .get_slot::<EditingInput>()
         .and_then(|entry| entry.0.to_local(scope))
     else {
-        return false;
+        return EditingInputOutcome::Unreachable;
     };
     let scope = &mut v8::ContextScope::new(scope, context);
     // invariant: engine-built name, far below V8's string length limit
@@ -83,7 +121,14 @@ pub fn editing_user_input(
         None => v8::null(scope).into(),
     };
     let receiver = v8::undefined(scope).into();
-    function
+    // editing.js's userInput returns an engine-built numeric code (0 unreachable / 1 mutated /
+    // 2 canceled); a thrown or missing value is treated as unreachable.
+    match function
         .call(scope, receiver, &[target.into(), kind.into(), data])
-        .is_some_and(|value| value.is_true())
+        .and_then(|value| value.integer_value(scope))
+    {
+        Some(1) => EditingInputOutcome::Mutated,
+        Some(2) => EditingInputOutcome::Canceled,
+        _ => EditingInputOutcome::Unreachable,
+    }
 }

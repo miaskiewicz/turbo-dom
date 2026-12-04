@@ -189,7 +189,7 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
-pub use editing::editing_user_input;
+pub use editing::{editing_user_input, editing_user_input_outcome, EditingInputOutcome};
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
 #[path = "html_dialog.rs"]
