@@ -392,7 +392,7 @@ export function createSharedComputedStyle({
       warm &&
       warm.renderToken === context.renderToken &&
       warm.environmentKey === context.environmentKey &&
-      warm.key === resultKey(pseudo, context.resultKey, encodeResultKey)
+      warm.key === resultKeyFor(pseudo, context)
     ) {
       return resultProxy(warm, context.version);
     }
@@ -422,6 +422,22 @@ export function createSharedComputedStyle({
     const keys = { sources, context, compileKey, prepareKey };
     if (trustRenderToken) keyMemo = keys;
     return keys;
+  }
+  // E8: the result key is a pure function of (pseudo, context.resultKey). On the certified
+  // default path the context object is reused across the distinct-element reads of one version
+  // (readContext returns the same lastContext), and the pseudo is fixed, so the encoded key is
+  // identical across every one of those reads. get() and warmProxy each re-encoded it per read
+  // (two sharedEncode calls on a warm miss, one on a warm hit); memoise it on the (context,
+  // pseudo) identity so a version's result key is encoded once, not once or twice per element.
+  // Gated to the certified path (trustRenderToken); the generic shared adapter rebuilds its
+  // context every read, so the identity changes and this always recomputes — unchanged.
+  let resultKeyMemo = null;
+  function resultKeyFor(pseudo, context) {
+    if (resultKeyMemo !== null && resultKeyMemo.context === context && resultKeyMemo.pseudo === pseudo)
+      return resultKeyMemo.key;
+    const key = resultKey(pseudo, context.resultKey, encodeResultKey);
+    if (trustRenderToken) resultKeyMemo = { context, pseudo, key };
+    return key;
   }
   // E7 cross-version per-element memo: only armed on the certified default path
   // (trustRenderToken + a host-supplied structuralEntry). On a cold read whose per-element
@@ -497,7 +513,7 @@ export function createSharedComputedStyle({
     if (sources.status !== 'captured') throw new SharedCssCapabilityError('source capture unsupported');
     const { compileKey, prepareKey } = keysFor(sources, context);
     synchronize(state, backend, compileKey, prepareKey, createFacts, decodeResponse);
-    const key = resultKey(pseudo, context.resultKey, encodeResultKey);
+    const key = resultKeyFor(pseudo, context);
     let entry = presentationApply(weakGet, state.targets, [element]);
     if (!cachedResult(entry, context, state.generation, key)) {
       entry = resolveEntry(state, element, pseudo, context, sources, compileKey, backend, key);
