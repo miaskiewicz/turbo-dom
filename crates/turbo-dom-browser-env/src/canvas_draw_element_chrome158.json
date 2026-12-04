@@ -1,0 +1,171 @@
+{
+  "about": "HTML-in-Canvas interface exposure control for miaskiewicz/turbo-dom#598: CanvasPaintEvent, ElementGeometryUpdateEvent and the non-constructable ElementImage. Captured from real branded Chrome 158 over raw CDP (Runtime.evaluate) in about:blank, a data: document and a plain localhost HTTP document; all three realms returned byte-identical results, recorded once below. The feature is exposed by default in this build (re-verify with --flags \"--enable-blink-features=CanvasDrawElement\": identical). Key order is not compared (own names sorted); key_order.js owns prototype ordering and these interfaces are outside the committed Chrome 156 key-order control.",
+  "browser": "Chrome/158.0.8127.107",
+  "v8": "15.8.62.84",
+  "chromeRevision": "03768130ff041b65ae5b9ec12e4f1902756ffb44",
+  "executableSha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+  "executablePath": "/private/tmp/turbo-surf-v088-chrome158-branded-verified/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-04",
+  "errors": [],
+  "probeSha256": "a6787b72303f682e8da4fbf43f64c7d0af03bcb89bbb4664f52c30edbd10ccf4",
+  "result": {
+    "CanvasPaintEvent": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 1,
+      "name": "CanvasPaintEvent",
+      "protoNames": [
+        "changedElements",
+        "constructor"
+      ],
+      "protoParent": "[object Event]",
+      "toStringTag": "CanvasPaintEvent"
+    },
+    "ElementGeometryUpdateEvent": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 1,
+      "name": "ElementGeometryUpdateEvent",
+      "protoNames": [
+        "constructor",
+        "elements"
+      ],
+      "protoParent": "[object Event]",
+      "toStringTag": "ElementGeometryUpdateEvent"
+    },
+    "ElementImage": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 0,
+      "name": "ElementImage",
+      "protoNames": [
+        "close",
+        "constructor"
+      ],
+      "protoParent": "[object Object]",
+      "toStringTag": "ElementImage"
+    },
+    "events": {
+      "CanvasPaintEvent": {
+        "zeroArg": [
+          "throw",
+          "TypeError",
+          "Failed to construct 'CanvasPaintEvent': 1 argument required, but only 0 present."
+        ],
+        "basic": {
+          "type": "test",
+          "bubbles": false,
+          "cancelable": false,
+          "isTrusted": false,
+          "memberLength": 0,
+          "memberIsArray": true,
+          "instanceofEvent": true
+        },
+        "sameObject": true,
+        "full": {
+          "memberFirstIsEl": true,
+          "memberLength": 1,
+          "bubbles": true,
+          "cancelable": true
+        },
+        "nullInit": {
+          "type": "test",
+          "memberLength": 0
+        },
+        "dispatch": {
+          "returned": true,
+          "listenerSawSame": true,
+          "isTrustedAfter": false,
+          "trustedInListener": false
+        }
+      },
+      "ElementGeometryUpdateEvent": {
+        "zeroArg": [
+          "throw",
+          "TypeError",
+          "Failed to construct 'ElementGeometryUpdateEvent': 1 argument required, but only 0 present."
+        ],
+        "basic": {
+          "type": "test",
+          "bubbles": false,
+          "cancelable": false,
+          "isTrusted": false,
+          "memberLength": 0,
+          "memberIsArray": true,
+          "instanceofEvent": true
+        },
+        "sameObject": true,
+        "full": {
+          "memberFirstIsEl": true,
+          "memberLength": 1,
+          "bubbles": true,
+          "cancelable": true
+        },
+        "nullInit": {
+          "type": "test",
+          "memberLength": 0
+        },
+        "dispatch": {
+          "returned": true,
+          "listenerSawSame": true,
+          "isTrustedAfter": false,
+          "trustedInListener": false
+        }
+      }
+    },
+    "elementImage": {
+      "newZero": [
+        "throw",
+        "TypeError",
+        "Failed to construct 'ElementImage': Illegal constructor"
+      ],
+      "newOne": [
+        "throw",
+        "TypeError",
+        "Failed to construct 'ElementImage': Illegal constructor"
+      ],
+      "newTwo": [
+        "throw",
+        "TypeError",
+        "Failed to construct 'ElementImage': Illegal constructor"
+      ],
+      "callNoNew": [
+        "throw",
+        "TypeError",
+        "Illegal constructor"
+      ],
+      "closeForged": [
+        "throw",
+        "TypeError",
+        "Illegal invocation"
+      ]
+    }
+  }
+}

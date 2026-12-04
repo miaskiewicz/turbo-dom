@@ -217,6 +217,9 @@ mod canvas_measure_text_tests;
 #[cfg(test)]
 #[path = "canvas_style_tests.rs"]
 mod canvas_style_tests;
+#[cfg(test)]
+#[path = "canvas_draw_element_tests.rs"]
+mod canvas_draw_element_tests;
 #[path = "canvas_text.rs"]
 mod canvas_text;
 #[path = "image_data.rs"]
