@@ -2837,6 +2837,25 @@
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};$call($wmSet,closeStates,this,{wasClean:!!init.wasClean,code:intValue(init.code)&65535,reason:stringValue(init.reason)});}
     }
     readonly(CloseEvent.prototype,closeStates,['wasClean','code','reason']);tagEvent(CloseEvent,'CloseEvent');
+    // HTML-in-Canvas paint / geometry events (turbo-dom#598). Chrome 158 exposes both on a
+    // default window (verified default-flags and under --enable-blink-features=CanvasDrawElement:
+    // canvas_draw_element_chrome158.json). Each is an Event subclass whose single
+    // FrozenArray<Element> dictionary member ([SameObject]) is read once into a frozen array and
+    // returned live. Synthetic construction and dispatch are complete here; the production of
+    // these events from a real canvas paint is the embedder's (turbo-surf's) half, driven by its
+    // layout/raster, and is not synthesized by the bare binding.
+    var canvasPaintStates=new WeakMap(), elementGeometryStates=new WeakMap();
+    function elementSequence(value){var out=[];if(value!==undefined){for(var item of value)out.push(item);}return eventObjectFreeze(out);}
+    class CanvasPaintEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'CanvasPaintEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,canvasPaintStates,this,{changedElements:elementSequence((init||{}).changedElements)});}
+    }
+    readonly(CanvasPaintEvent.prototype,canvasPaintStates,['changedElements']);tagEvent(CanvasPaintEvent,'CanvasPaintEvent');
+    Object.defineProperty(g,'CanvasPaintEvent',{value:CanvasPaintEvent,writable:true,configurable:true,enumerable:false});
+    class ElementGeometryUpdateEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'ElementGeometryUpdateEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,elementGeometryStates,this,{elements:elementSequence((init||{}).elements)});}
+    }
+    readonly(ElementGeometryUpdateEvent.prototype,elementGeometryStates,['elements']);tagEvent(ElementGeometryUpdateEvent,'ElementGeometryUpdateEvent');
+    Object.defineProperty(g,'ElementGeometryUpdateEvent',{value:ElementGeometryUpdateEvent,writable:true,configurable:true,enumerable:false});
     // Native ephemeron records keep Touch brands valid across same-isolate realms.
     var TouchError=TypeError,touchFinite=Number.isFinite,touchFloat=Math.fround,touchIterator=Symbol.iterator,touchListFactory=__ns.makeNamedObject;
     function touchNumberValue(value){return value===undefined?0:+value;}
@@ -3993,6 +4012,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssInterface(name,parent,construct){var ctor=__ns.makeNativeFunction(construct||function(){throw new TypeError('Illegal constructor');},name,0,true);ctor.prototype=$O.create(parent?parent.prototype:$O.prototype);$O.defineProperty(ctor.prototype,'constructor',{value:ctor,writable:true,configurable:true});$O.defineProperty(ctor.prototype,Symbol.toStringTag,{value:name,configurable:true});$O.defineProperty(ctor,'prototype',{writable:false});if(parent)$O.setPrototypeOf(ctor,parent);$O.defineProperty(g,name,{value:ctor,writable:true,configurable:true,enumerable:false});return ctor;}
   function cssMember(proto,name,get,set){var descriptor={enumerable:true,configurable:true,get:__ns.makeNativeFunction(get,'get '+name,0)};if(set)descriptor.set=__ns.makeNativeFunction(cssInvalidating(set),'set '+name,1);$O.defineProperty(proto,name,descriptor);}
   function cssMethod(proto,name,length,method){$O.defineProperty(proto,name,{value:__ns.makeNativeFunction(name==='item'||name==='toString'?method:cssInvalidating(method),name,length),enumerable:true,writable:true,configurable:true});}
+  // ElementImage (turbo-dom#598): a host-produced snapshot of an element, non-constructable from
+  // page script. Every page `new ElementImage(...)` throws "Failed to construct 'ElementImage':
+  // Illegal constructor" and a bare `ElementImage()` call throws "Illegal constructor", exactly as
+  // Chrome 158 (canvas_draw_element_chrome158.json). Modelled on TextMetrics: a plain function so
+  // `new.target` distinguishes the two messages. The prototype carries close(); the factory that
+  // mints genuine instances and a functional close() that releases the host snapshot are the
+  // embedder's (turbo-surf's) half (turbo-surf #556). The binding exposes the interface shape and
+  // the Web-IDL brand guard, so close() on any page-reachable (forged) receiver throws "Illegal
+  // invocation".
+  var ElementImage=function ElementImage(){throw new TypeError(new.target?"Failed to construct 'ElementImage': Illegal constructor":'Illegal constructor');};
+  $O.defineProperty(ElementImage.prototype,'close',{value:__ns.makeNativeFunction(function close(){throw new TypeError('Illegal invocation');},'close',0),writable:true,enumerable:true,configurable:true});
+  $O.defineProperty(ElementImage.prototype,'constructor',{value:ElementImage,writable:true,configurable:true});
+  $O.defineProperty(ElementImage.prototype,Symbol.toStringTag,{value:'ElementImage',configurable:true});
+  $O.defineProperty(ElementImage,'prototype',{writable:false,enumerable:false,configurable:false});
+  $O.defineProperty(g,'ElementImage',{value:ElementImage,writable:true,enumerable:false,configurable:true});
   function mediaQueries(text){text=$c.trim(cssString(text));if(!text)return [];return $c.map(cssParts(text,','),function(query){query=$c.trim(query);return cssNativeParse(query,'media');});}
   var mediaConstructor=cssInterface('MediaList');
   cssMember(mediaConstructor.prototype,'length',function(){return mediaRecord(this).items.length;});
