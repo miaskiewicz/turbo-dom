@@ -618,6 +618,57 @@ export function nativeCssConnected(element, document, maximumDepth) {
   throw new CssDomSnapshotLimitError('maxDepth');
 }
 function sameSelectorOwner(left,right){return !!left && left.identity===right.identity && left.incarnation===right.incarnation;}
+// Cross-version structural fingerprint (E1). A CANONICAL, id-free serialization of
+// exactly the selector-matching input the backend resolve consumes, EXCEPT element
+// text content (CSS matching never reads text). Node IDs drift across re-renders
+// (the per-document allocator only grows), so every id is remapped to its position
+// in the capture's deterministic document order. Two documents produce the same
+// digest IFF their per-record computed styles are guaranteed identical given the
+// same compiled stylesheet + environment (keyed separately in the factory). Text
+// node PRESENCE and position ARE encoded (document order + parent position), so
+// :empty / :nth-child stay sound; only the text string is dropped. Built lazily:
+// only an armed (certified default bulk) read ever asks for it.
+const DIGEST_STATE_KEYS = ['checked','selected','disabled','required','readOnly','customElementState','hover','active','focus-visible'];
+const nativeMapGet = NativeMap.prototype.get, nativeMapSet = NativeMap.prototype.set;
+function digestPositions(nodes) {
+  const positions = new NativeMap();
+  for (let index = 0; index < nodes.length; index++) apply(nativeMapSet, positions, [nodes[index].id, index]);
+  return positions;
+}
+function digestPosition(positions, id) {
+  if (id === null || id === undefined) return -1;
+  const at = apply(nativeMapGet, positions, [id]);
+  return at === undefined ? -1 : at;
+}
+function digestAttributes(attributes) {
+  let text = '';
+  for (let index = 0; index < attributes.length; index++) {
+    const attr = attributes[index];
+    text += '|' + attr.prefix + '\u0001' + attr.name + '\u0002' + attr.value;
+  }
+  return text;
+}
+function digestState(state) {
+  let text = '';
+  for (let index = 0; index < DIGEST_STATE_KEYS.length; index++) text += '\u0003' + state[DIGEST_STATE_KEYS[index]];
+  return text;
+}
+function digestNode(row, positions) {
+  const parent = digestPosition(positions, row.parentId);
+  if (row.nodeType !== 1) return '\n' + row.nodeType + ':' + parent;
+  return '\n1:' + parent + ':' + row.localName + ':' + (row.namespaceURI ?? '') + ':' +
+    digestPosition(positions, row.assignedSlotId) + digestAttributes(row.attributes) + digestState(row.state);
+}
+function structuralDigest(input) {
+  const nodes = input.nodes, positions = digestPositions(nodes);
+  let text = '' + digestPosition(positions, input.focusTarget);
+  for (let index = 0; index < nodes.length; index++) text += digestNode(nodes[index], positions);
+  return text;
+}
+function lazyStructuralDigest(input) {
+  let memo;
+  return () => (memo ??= structuralDigest(input));
+}
 export function createDefaultCssCapture() {
   const nativeNodeBrand = isNativeCssNode;
   const documents = new NativeWeakMap(), selectorInputs = new NativeWeakMap(), selectorReuse = new NativeWeakMap();
@@ -679,7 +730,9 @@ export function createDefaultCssCapture() {
         return record.id;
       },
     };
-    weakWrite(selectorInputs,snapshot,{input:selectorInput(snapshot,limits),document,identity:allocator.identity,incarnation:allocator.incarnation});
+    const selInput = selectorInput(snapshot,limits);
+    snapshot.structuralDigest = lazyStructuralDigest(selInput);
+    weakWrite(selectorInputs,snapshot,{input:selInput,document,identity:allocator.identity,incarnation:allocator.incarnation});
     guardHelpers();
     unchanged(document,buffer,startVersion);
     bufferInput.finish();

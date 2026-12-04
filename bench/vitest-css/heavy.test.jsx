@@ -5,7 +5,7 @@
 // assertions). Scale via env: BENCH_BLOCKS (test count), BENCH_CARDS (elements per
 // render), BENCH_REPEATS (warm re-reads per element).
 import { test, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, cleanup } from '@testing-library/react';
 
 // Defaults sized so the SLOWEST config (rust, warm cache OFF, ~250 gCS/s) finishes
 // in ~30-40s; the warm-cache config collapses that to ~1s. Scale up via env.
@@ -60,6 +60,13 @@ for (let b = 0; b < BLOCKS; b++) {
     // backend difference, not a correctness check for a perf harness).
     expect(window.getComputedStyle(container.querySelector('.card .title')).getPropertyValue('color')).toMatch(/^rgb/);
     unmount();
+    // RTL's unmount() only unmounts React; it leaves the container div it appended to
+    // document.body. Without this the body accumulates one empty container per block,
+    // so the "same Grid 20x" workload this file documents is NOT actually re-rendered
+    // into an identical document (each block's DOM grows). cleanup() removes the
+    // mounted containers (what globals:true auto-cleanup does in the real suite), which
+    // mirrors a real app's unmount and makes every block a genuinely identical render.
+    cleanup();
   });
 }
 

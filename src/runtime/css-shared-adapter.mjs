@@ -676,8 +676,31 @@ function createAdapter({
       }
       return projectionRequest(bulkTarget(element, context, bulkState.request));
     }
+    // Structural memo entry (E1): on the certified default bulk path, expose this
+    // element's cross-version structural digest + its canonical record index so the
+    // factory can reuse an already-materialized row from a structurally-identical
+    // earlier render. Returns undefined whenever bulk is not armed (generic shared
+    // adapter, pseudo, assembly/state/requestState, shadow, container queries, or a
+    // dropped render token) — which keeps every uncertified path byte-identical.
+    function usesFingerprint(rows, routing) {
+      let text = '';
+      for (let index = 0; index < rows.length; index++) {
+        const use = rows[index];
+        text += '\u0004' + use.sourceId + ';' + use.origin + ';' + use.disabled + ';' +
+          (use.media === null ? '' : sharedApply('arrayJoin', use.media, ',')) + ';' + use.scopeDepth +
+          ';' + routing.recordIndex(use.treeScope) + ';' + routing.recordIndex(use.implicitScopeRoot);
+      }
+      return text;
+    }
+    function structuralEntry({ element, pseudo, context, metadata }) {
+      if (!bulkArmed(context, pseudo, metadata)) return undefined;
+      const snapshot = active.snapshot, routing = active.routing;
+      const digest = snapshot.structuralDigest() + '\u0005' + usesFingerprint(active.uses, routing);
+      return { digest, index: routing.recordIndex(snapshot.nodeId(element)) };
+    }
 	const factory = createSharedComputedStyle({
     trustRenderToken,
+    structuralEntry,
     resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,
@@ -748,6 +771,11 @@ function createAdapter({
 		},
 		prepareRequest(sources, context) {
 			const rows = uses(sources, active.snapshot, active.ua, profile, active.routing);
+			// Stash for the structural memo (E1): its canonical fingerprint folds in the
+			// prepare semantics (source origin / disabled / media / scope) with node ids
+			// mapped to stable positions, so the raw prepareKey (which embeds drifting
+			// ids) need not key the memo. Only read on the armed path.
+			active.uses = rows;
 			return {
 				abiVersion: 1,
 				uses: rows,

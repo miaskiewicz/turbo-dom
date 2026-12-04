@@ -20,8 +20,18 @@ const plainPresentationPrototype = Object.prototype;
 const createRecord = Object.create,
   resultEntries = Object.entries,
   NativeWeakMap = WeakMap,
+  NativeMap = Map,
   NativeSet = Set,
   NativeU16 = Uint16Array;
+const structuralGet = Map.prototype.get,
+  structuralSet = Map.prototype.set,
+  structuralClear = Map.prototype.clear,
+  structuralSizeOf = Object.getOwnPropertyDescriptor(Map.prototype, 'size').get;
+// Cap on distinct structural fingerprints retained by the cross-version memo (E1).
+// Every entry is fully content-keyed (compile + prepare + environment + structural
+// digest), so a stale entry can only be a missed reuse, never a wrong value; the cap
+// just bounds memory when many distinct structures are read.
+const STRUCTURAL_MEMO_CAP = 16;
 const weakGet = WeakMap.prototype.get,
   weakSet = WeakMap.prototype.set,
   weakDelete = WeakMap.prototype.delete;
@@ -355,6 +365,7 @@ export function createSharedComputedStyle({
   encodeResultKey,
   decodeResponse = decode,
   trustRenderToken = false,
+  structuralEntry,
   intrinsics = { WeakRef: DefaultWeak, FinalizationRegistry: DefaultFinalizer },
 }) {
   requireFinalize(finalizeResult);
@@ -390,6 +401,103 @@ export function createSharedComputedStyle({
     }
     return state;
   }
+  // Cross-version structural memo (E1): only armed on the certified default path
+  // (trustRenderToken + a host-supplied structuralEntry). On a cold read whose
+  // structural fingerprint matches an earlier render, the already-materialized row +
+  // presentation are reused by canonical record index, skipping the backend resolve
+  // AND the row materialize. The key combines the factory's compile/prepare/
+  // environment keys with the host digest, so it captures EVERY cascade/matching
+  // input (text excluded by the digest, which CSS never reads). The generic shared
+  // adapter supplies no structuralEntry, so this is null and nothing changes there.
+  function newStructuralMemo() {
+    if (trustRenderToken && structuralEntry !== undefined) return new NativeMap();
+    return null;
+  }
+  const structuralMemo = newStructuralMemo();
+  let structuralKeyCache = null;
+  // The structural memo key combines the compiled-stylesheet key, the environment key
+  // and the host digest. The host digest already folds in the prepare semantics
+  // (source origin / disabled / media / scope) with node ids canonicalized to stable
+  // positions, so the raw prepareKey — which embeds drifting node ids and would defeat
+  // every cross-render hit — is deliberately NOT part of the key.
+  function structuralCombined(compileKey, context, digest) {
+    const cache = structuralKeyCache;
+    if (cache !== null && cache.digest === digest && cache.compileKey === compileKey &&
+        cache.environmentKey === context.environmentKey)
+      return cache.combined;
+    const combined = compileKey + '\0' + (context.environmentKey ?? '') + '\0' + digest;
+    structuralKeyCache = { digest, compileKey, environmentKey: context.environmentKey, combined };
+    return combined;
+  }
+  function structuralRows(combined) {
+    let rows = presentationApply(structuralGet, structuralMemo, [combined]);
+    if (rows !== undefined) return rows;
+    if (presentationApply(structuralSizeOf, structuralMemo, []) >= STRUCTURAL_MEMO_CAP)
+      presentationApply(structuralClear, structuralMemo, []);
+    rows = [];
+    presentationApply(structuralSet, structuralMemo, [combined, rows]);
+    return rows;
+  }
+  function memoizableRow(row) {
+    return presentationArray(row.usedProperties) && row.usedProperties.length === 0;
+  }
+  function makeEntry(context, key, generation, row, proxy, presentation) {
+    return {
+      row,
+      version: context.version,
+      proxy,
+      presentation,
+      key,
+      generation,
+      renderToken: context.renderToken,
+      environmentKey: context.environmentKey,
+    };
+  }
+  function reuseEntry(context, key, generation, cached) {
+    const proxy = createComputedStyleProxy(cached.row, context.version, cached.presentation);
+    return makeEntry(context, key, generation, cached.row, proxy, cached.presentation);
+  }
+  function buildEntry(state, element, pseudo, context, sources, key) {
+    const request = resolveRequest({
+      element,
+      pseudo,
+      context,
+      sources,
+      metadata: state.metadata,
+      preparedMetadata: state.preparedMetadata,
+      prepared: state.resources.prepared,
+      facts: state.facts,
+    });
+    const resolved = resolvedRow(state.resources.prepared, request, resolveBatch, decodeResponse);
+    const row = ownResult(
+      finalizeResult(resolved.row, {
+        element,
+        pseudo,
+        context,
+        sources,
+        backend: state.backend,
+        batch: resolved.batch,
+        providerContext: request.providerContext,
+      }),
+      resolveProperty,
+      presentationSnapshots,
+    );
+    const batch = presentationBatch(state.resources.prepared, resolved, row, request, resolveBatch, decodeResponse);
+    const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots, trustRenderToken);
+    const proxy = createComputedStyleProxy(row, context.version, presentation);
+    return makeEntry(context, key, state.generation, row, proxy, presentation);
+  }
+  function resolveEntry(state, element, pseudo, context, sources, compileKey, key) {
+    const structural =
+      structuralMemo === null ? undefined : structuralEntry({ element, pseudo, context, metadata: state.metadata });
+    if (structural === undefined) return buildEntry(state, element, pseudo, context, sources, key);
+    const rows = structuralRows(structuralCombined(compileKey, context, structural.digest));
+    const cached = rows[structural.index];
+    if (cached !== undefined) return reuseEntry(context, key, state.generation, cached);
+    const entry = buildEntry(state, element, pseudo, context, sources, key);
+    if (memoizableRow(entry.row)) rows[structural.index] = { row: entry.row, presentation: entry.presentation };
+    return entry;
+  }
   function get(element, pseudo) {
     if (closed) throw new SharedCssCapabilityError('factory disposed');
     const backend = selectBackend();
@@ -410,43 +518,7 @@ export function createSharedComputedStyle({
     const key = resultKey(pseudo, context.resultKey, encodeResultKey);
     let entry = presentationApply(weakGet, state.targets, [element]);
     if (!cachedResult(entry, context, state.generation, key)) {
-      const request = resolveRequest({
-        element,
-        pseudo,
-        context,
-        sources,
-        metadata: state.metadata,
-        preparedMetadata: state.preparedMetadata,
-        prepared: state.resources.prepared,
-        facts: state.facts,
-      });
-      const resolved = resolvedRow(state.resources.prepared, request, resolveBatch, decodeResponse);
-      const row = ownResult(
-        finalizeResult(resolved.row, {
-          element,
-          pseudo,
-          context,
-          sources,
-          backend,
-          batch: resolved.batch,
-          providerContext: request.providerContext,
-        }),
-        resolveProperty,
-        presentationSnapshots,
-      );
-      const batch = presentationBatch(state.resources.prepared, resolved, row, request, resolveBatch, decodeResponse);
-      const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots, trustRenderToken);
-      const proxy = createComputedStyleProxy(row, context.version, presentation);
-      entry = {
-        row,
-        version: context.version,
-        proxy,
-        presentation,
-        key,
-        generation: state.generation,
-        renderToken: context.renderToken,
-        environmentKey: context.environmentKey,
-      };
+      entry = resolveEntry(state, element, pseudo, context, sources, compileKey, key);
       presentationApply(weakSet, state.targets, [element, entry]);
     }
     return resultProxy(entry, context.version);
@@ -462,6 +534,8 @@ export function createSharedComputedStyle({
     }
     const resources = owners?.all() ?? [];
     documents = new NativeWeakMap();
+    structuralKeyCache = null;
+    if (structuralMemo !== null) presentationApply(structuralClear, structuralMemo, []);
     retireAll(resources, owners);
   }
   return {
