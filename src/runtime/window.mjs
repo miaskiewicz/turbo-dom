@@ -108,8 +108,7 @@ const hostClearTimeout = globalThis.clearTimeout;
 // setTimeout (read at call time, like rAF), so a render tier that owns setTimeout
 // (a virtual-clock pump) catches every scheduler hop → React runs in virtual time,
 // bounded by the drain/deadline — and it exists in the bare V8 isolate, which has
-// no host MessageChannel. See MESSAGECHANNEL-VIRTUALIZE.md + the clock note in
-// CLAUDE.md. Delivery uses delay 0 (a yield, not elapsed time — animations get
+// no host MessageChannel. See the clock note in CLAUDE.md. Delivery uses delay 0 (a yield, not elapsed time — animations get
 // their time from rAF's 16ms frame).
 class MessagePort extends EventTarget {
   constructor() { super(); this.onmessage = null; this.onmessageerror = null; this.__other = null; }

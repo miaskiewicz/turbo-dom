@@ -426,5 +426,4 @@ port of the runtime that applies this spec's same load-bearing ideas (lazy COW t
 identity by handle, version-keyed caches, partial honest `getComputedStyle`, full event model) natively.
 In-process from Rust it measured **~2.7×** the JS runtime on the chatty workload. So the rule generalizes:
 **put the DOM on the same side of the boundary as its consumer** — JS DOM for JS, Rust DOM for Rust;
-never cross the boundary per-node. See `RUST_PORT_PLAN.md` (architecture) and `RUST_PORT_PERF_HISTORY.md`
-(how each JS perf win maps to Rust: PORTS / V8-SPECIFIC / BOUNDARY / ALREADY-RUST).
+never cross the boundary per-node.

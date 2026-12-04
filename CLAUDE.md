@@ -77,8 +77,7 @@ defensive line is removed or `unreachable!()` with its proof in a comment — ne
 or a coverage exclusion. Its
 `bench`/`dump`/`conformance`/`gauntlet` modules are `#[cfg(test)]` gate harness, not shipped
 (tarpaulin skips them). The
-crate publishes from `publish.yml` on a `v*` tag (after turbo-dom-v8, before turbo-dom-layout). See
-`RUST_PORT_PLAN.md`.
+crate publishes from `publish.yml` on a `v*` tag (after turbo-dom-v8, before turbo-dom-layout).
 
 **`crates/turbo-dom-v8` is generated, not vendored.** The v0.8.8 development graph
 uses the Chrome 158 / V8 15.8.62.31 fork, maintained as `pins-158.json`, licensed
@@ -164,7 +163,7 @@ package or publish workflow.
   plus `color`/`css_values`/`cssom`/`svg`/`file`/`canvas`/`custom_elements`/`location`/`mutations`/`node_ref`.
   Test-only harness: `dump.rs` (html5lib tree-dump) + `conformance.rs` (direct gate, 100% since turbo-dom#104) +
   `bench.rs`/`gauntlet.rs`. Coverage-gated in CI (floor raised by the coverage phase). Don't expose rtdom to JS (the boundary loses);
-  the JS path stays `src/runtime/`. Per-commit perf-win → Rust mapping in `RUST_PORT_PERF_HISTORY.md`.
+  the JS path stays `src/runtime/`.
 - `crates/turbo-dom-browser-env` — the rtdom <-> V8 browser binding (moved from turbo-test
   @cb5c64e; `scripts/verify-copied.sh` re-derives that one-time move for review; its Chrome-control
   collectors moved into the crate's `scripts/` in S5, `scripts/verify-copied-collectors.sh`). Shared by

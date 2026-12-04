@@ -4619,8 +4619,8 @@ gains the new selector engine and a few correctness fixes (below).
   `clippy::pedantic` (warn-gated, CI-enforced at `-D warnings`), and a deterministic mutation-churn
   allocation gate (`churn_alloc_gate`) runs in CI, locking the create/append/remove path at ≈363
   allocs/op. `mise.toml` pins the Rust + Node toolchain and provisions prebuilt `wasm-pack`/`wasm-tools`.
-- Architecture + the per-commit JS-perf-win → Rust mapping: `RUST_PORT_PLAN.md`,
-  `RUST_PORT_PERF_HISTORY.md`. (A Phase-1 spike confirmed the spec's thesis: a Rust DOM exposed
+- Architecture + the per-commit JS-perf-win → Rust mapping were tracked during the Rust port.
+  (A Phase-1 spike confirmed the spec's thesis: a Rust DOM exposed
   to JS via WASM is ~0.55× the JS runtime — the boundary loses — so rtdom is Rust-only.)
 
 ## [0.3.5]
