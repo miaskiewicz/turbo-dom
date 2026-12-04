@@ -180,3 +180,47 @@ gCS-assertion-heavy one, from an original ~15,000x microbench warm gap. All gree
 - The certified-invalidation trade-off: raw INTERNAL mutations that bypass the DOM APIs
   (`__attrs[i].value=`) are not re-observed on the trusted path (test-runner, not a security
   boundary). Landing the trust-policy change on the real migration still wants a security sign-off.
+
+## Bridge-crossing experiments (G1/G2/B1/B2/B3) — reduce the rust<->js transfers
+
+On the warm/capture-cached merged branch, a COLD read of each distinct element still issues its
+OWN backend crossing. Probed on a 40-card x (card+span+p) scene (120 distinct cold reads at one
+version): **120 crossings cold, 0 warm**. The crossings, not just the payload, were the open lever.
+
+### G1/B1/B2 — batch resolve-all-per-version (one crossing per version) — DONE, merged
+`defaultRoutedTargets` already builds an all-elements target list and the ABI result is
+`output.targets[]` (one row per target). So on the certified default path (`trustRenderToken`,
+`useCapturedRoutes`, `compactCapture`, no pseudo/assembly/requestState/stateSession) the adapter now
+hands EVERY element the same all-elements request object; the first `resolveBatch` resolves every
+row and later elements reuse the decoded output with no crossing (adapter-only change —
+`css-shared-adapter.mjs` `maybeBulkRequest` / `bulkTarget` + a `resolveBatch` memo; factory and
+turbo-surf's `trustRenderToken=false` path untouched). G1 (batch N targets) == B1 == B2 (resolve
+whole document once) collapse to this one change. Verified: **120 cold reads -> 1 crossing**, 0 warm.
+
+Effect (darwin-arm64 dev box, 2 runs each; directional):
+| suite | metric | baseline rust | BATCH rust | js |
+|---|---|---|---|---|
+| FULL real (`test-vitest/`, 32 tests) | tests-phase | ~272ms | **~166ms** | ~171ms |
+| FULL real | total | ~502ms | **~462ms** | ~461ms |
+| gCS-heavy (`bench/vitest-css` 20x40x4) | tests-phase | ~1.4-1.5s | **~0.97-0.99s** | ~40ms |
+| gCS-heavy 20x80x4 | tests-phase | — | ~1.84s | ~64ms |
+
+Net: on a REAL suite the batch brings rust to **parity with js** (166 vs 171ms tests; no light-suite
+regression even though it resolves all elements). On the synthetic gCS-heavy it is ~1.4x — the
+crossing COUNT was only ~30% of the cost; collapsing 120->1 crossing leaves the **payload size +
+JSON codec of the all-elements response** as the dominant remaining cost (it scales with element
+count: 80 cards > 40 cards). That directly motivates G2.
+
+### G2 — compact binary wire codec (next; needs Rust + build:css)
+The boundary is a JSON string: `resolve_batch(&self, source: &str) -> Result<String, String>`
+(`src/css_backend.rs`), JS side `encodeRequest = JSON.stringify` / `decodeResponse = JSON.parse`.
+After batching, each version is ONE large all-elements response, so replacing JSON with a compact
+binary wire (length-prefixed bytes / postcard) attacks the now-dominant cost. Rust: add a
+`resolve_batch_bin(&[u8]) -> Vec<u8>` + wasm/napi glue; JS: byte codec + `build:css` (native + 2
+wasm). Independent branch off release/0.8.9.
+
+### B3 — fused compile+prepare+resolve ABI (next; needs Rust + build:css)
+One native `compute_all(compileKey, prepareKey, targets)` collapsing the 3 cold crossings into 1.
+After warming, compile/prepare are already cached (`synchronize` no-ops), so B3's win is mostly on
+the COLD/first-version path; lower priority than G2 given batching already made resolve 1 crossing.
+Independent branch off release/0.8.9.

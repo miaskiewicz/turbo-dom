@@ -492,6 +492,10 @@ function createAdapter({
 	// read at the same certified context rebuilds instead of re-serving / re-throwing
 	// on the tainted snapshot. Only a clean capture is ever committed or reused.
 	let pendingCapture = null;
+	// Batch memo (G1/B1/B2): the shared all-elements request + its decoded response
+	// for the current (renderToken, prepared). Rebuilt when either changes; cleared on
+	// reset/dispose. Only armed on the certified default path (see maybeBulkRequest).
+	let bulkState = null;
 	let selectedBackend = null;
 	const requestWires = new RequestWires();
  const retainedMatching = new RequestWires();
@@ -599,7 +603,7 @@ function createAdapter({
       return projected === undefined ? prepared.resolveMatchingV1(wire, slot.token) : projected;
  }
 
-    function resolveBatch(prepared, request) {
+    function resolveBatchRaw(prepared, request) {
       const assembled = assembly?.resolve(prepared, request, resolveBatch);
       if(assembled !== undefined)return assembled;
       const entry = sharedInvoke(wireGet, requestWires, [request]);
@@ -618,6 +622,56 @@ function createAdapter({
       }
       return resolveRetainedResult(prepared,request,entry,slot);
     }
+    // Batch (G1/B1/B2): under the certified default path a cold read of a distinct
+    // element issues its own backend crossing (one per element = N crossings per
+    // version). When bulk is armed, resolveRequest hands every element the SAME
+    // all-elements request object; the first crossing resolves every element's row,
+    // and later elements reuse the decoded output with no crossing (N -> 1). The
+    // decoded object flows back through decodeResponse (passthrough for non-strings).
+    function resolveBatch(prepared, request) {
+      if (bulkState !== null && bulkState.request === request) {
+        if (bulkState.prepared === prepared && bulkState.output !== undefined) return bulkState.output;
+        const output = decode(resolveBatchRaw(prepared, request));
+        bulkState.prepared = prepared;
+        bulkState.output = output;
+        return output;
+      }
+      return resolveBatchRaw(prepared, request);
+    }
+    // Per-element wrapper that reuses the shared all-elements request `inner`, so
+    // one backend crossing answers every element (see resolveBatch). Shape mirrors
+    // capturedChainRequest's return (resultId / request / fullRequest / provider).
+    function bulkTarget(element, context, inner) {
+      const snapshot = active.snapshot, routing = active.routing, backend = active.backend;
+      const resultId = snapshot.nodeId(element);
+      const provider = {
+        namespace: snapshot.records[routing.recordIndex(resultId)].namespaceUnits,
+        pseudo: null, world: profile.world(context, snapshot), backendIdentity: profile.backendIdentity(backend),
+      };
+      return {
+        resultId, request: inner,
+        get fullRequest() { return inner; },
+        materializeProvider: () => ({ ...provider, snapshot: sharedProviderSnapshot(snapshot, limits.providerSnapshot(snapshot)) }),
+      };
+    }
+    // Arm the batch only on the certified default path with no projection/assembly/
+    // state session (the generic shared adapter and the template/native-state/assembly
+    // protocols keep their per-element resolve untouched).
+    function bulkArmed(context, pseudo, metadata) {
+      return trustRenderToken && context.renderToken != null && useCapturedRoutes && !pseudo
+        && !assembly && !requestState && !stateSession
+        && compactCapture(active, profile, pseudo, metadata);
+    }
+    // Builds the shared all-elements request once per (renderToken, prepared); returns
+    // null to fall through to the per-element path.
+    function maybeBulkRequest(element, pseudo, context, metadata, prepared, snapshot, matching) {
+      if (!bulkArmed(context, pseudo, metadata)) return null;
+      if (bulkState === null || bulkState.renderToken !== context.renderToken || bulkState.prepared !== prepared) {
+        const built = fullStyleRequest(element, null, context, metadata, prepared, snapshot, matching);
+        bulkState = { renderToken: context.renderToken, prepared, request: built.request, output: undefined };
+      }
+      return projectionRequest(bulkTarget(element, context, bulkState.request));
+    }
 	const factory = createSharedComputedStyle({
     trustRenderToken,
     resolveBatch,
@@ -625,7 +679,7 @@ function createAdapter({
     encodeCompileKey: modelKeys?.compile,
     encodePrepareKey: modelKeys?.prepare,
 		encodeResultKey: sharedEncode,
-		decodeResponse: decode,
+		decodeResponse: response => typeof response === 'string' ? decode(response) : response,
 		selectBackend() {
 			selectedBackend = selectBackend();
 			return selectedBackend;
@@ -709,6 +763,8 @@ function createAdapter({
             const matching = active.contextual
                 ? matchingEntry(facts, active, prepared, cacheMatching, useCapturedRoutes)
                 : { mechanical: collectSharedAnswers(facts.ordinary, snapshot, context.document, limits.matching), wire: undefined };
+			const bulk = maybeBulkRequest(element, pseudo, context, metadata, prepared, snapshot, matching);
+			if (bulk) return bulk;
 			if (useCapturedRoutes && compactCapture(active, profile, pseudo, metadata)) {
                 if(assembly){
                     const captured=active;
@@ -815,6 +871,7 @@ function createAdapter({
 			selectedBackend = null;
 			captureMemo = null;
 			pendingCapture = null;
+			bulkState = null;
 			resetContext?.();
 			factory.reset(document);
 		},
@@ -824,6 +881,7 @@ function createAdapter({
 			selectedBackend = null;
 			captureMemo = null;
 			pendingCapture = null;
+			bulkState = null;
 			resetContext?.();
 			factory.dispose();
 		},
