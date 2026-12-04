@@ -98,7 +98,10 @@ test('ordinary CSS resolves the inheritance chain and keeps complete scene input
   assert.deepEqual(targetCounts, [4]);
   targetCounts.length = 0;
   assert.equal(adapter.get(target).color, style.color);
-  assert.deepEqual(targetCounts, [4]);
+  // Warm hit: the repeat read at an unchanged render token reuses the resolved row
+  // and never calls resolveBatch, so no target batch is issued (was [4] under the
+  // old per-read re-resolve). Compilation likewise does not repeat.
+  assert.deepEqual(targetCounts, []);
   assert.equal(compileCount, 1);
   targetCounts.length = 0;
   document.querySelector('style').textContent =

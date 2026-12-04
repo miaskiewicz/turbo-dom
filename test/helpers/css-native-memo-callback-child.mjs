@@ -14,8 +14,15 @@ Object.defineProperty(proto,'resolveMatchingV1',{...old,value(input,token){
 try{
  const {window,document}=createEnvironment('<style>div{color:red}</style><div>x</div>');
  const el=document.querySelector('div');
- const first=window.getComputedStyle(el).color,second=window.getComputedStyle(el).color;
+ // A certified DOM edit between reads advances the render token so each read is a
+ // cold resolve that re-invokes the overridden native callback (its output changes
+ // on call 2, it throws on call 3). Without an edit the warm cache would serve the
+ // cached row on the repeat read and skip the callback — the documented trade-off.
+ const first=window.getComputedStyle(el).color;
+ el.setAttribute('data-warm','1');
+ const second=window.getComputedStyle(el).color;
  console.log(JSON.stringify({first,second,calls}));
  assert.equal(first,'rgb(255, 0, 0)');assert.equal(second,'rgb(0, 0, 255)');assert.equal(calls,2);
+ el.setAttribute('data-warm','2');
  assert.throws(()=>window.getComputedStyle(el),error=>error===sentinel);assert.equal(calls,3);
 }finally{Object.defineProperty(proto,'resolveMatchingV1',old)}

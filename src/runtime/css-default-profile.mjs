@@ -12,7 +12,31 @@ import {
 const NativeWeakMap = WeakMap,
 	weakGet = WeakMap.prototype.get,
 	weakSet = WeakMap.prototype.set,
-	finite = Number.isFinite;
+	finite = Number.isFinite,
+	descriptorOf = Object.getOwnPropertyDescriptor;
+// Adopted stylesheets are an externally mutable, UNTRACKED CSS source on this
+// path: reassigning `document.adoptedStyleSheets`, editing an adopted sheet's
+// rules (`insertRule` / `rule.cssText`) and mutating the sequence are plain
+// property/array writes with no invalidation hook, so none of them advances the
+// certified render token. When an adopted sequence is present we therefore drop
+// the warm token (null), which makes the shared factory skip BOTH its warm
+// short-circuit and its result cache and re-capture + re-resolve on every read —
+// exactly the pre-warm-cache behaviour. That keeps adopted-sheet edits,
+// reassignment and hostile-sheet refusal fully live and re-observed through the
+// normal CSSOM/adoptedStyleSheets APIs. The warm speedup targets the common page
+// with no adopted sheets; adopted sheets are rare.
+function adoptedStyleSheetsActive(document) {
+	// Only an own data value counts. getOwnPropertyDescriptor runs no getter, and we
+	// never touch the value itself (not even its .length) — on a hostile proxy that
+	// would run a guest trap during readContext — so any present non-null value forces
+	// the fresh scan, where the capture validates or refuses it. A missing property or
+	// an accessor (a raw defineProperty poke) leaves the fast path, and the capture
+	// still refuses an accessor on its own scan.
+	const field = descriptorOf(document, "adoptedStyleSheets");
+	if (!field || !("value" in field)) return false;
+	const value = field.value;
+	return value !== undefined && value !== null;
+}
 function weakRead(map, key) {
 	return sharedInvoke(weakGet, map, [key]);
 }
@@ -133,10 +157,13 @@ export function createDefaultCssProfile({
 		// bypasses the DOM APIs (e.g. poking __attrs without bumping __version) is no
 		// longer re-detected on this path — that is a test-runner, not a security
 		// boundary; turbo-surf's shared adapter keeps re-scanning every read.
+		const renderToken = cssStateSnapshot(document);
 		const context = {
 			document,
 			version: document.__version,
-			renderToken: cssStateSnapshot(document),
+			// Externally mutable adopted sheets have no invalidation hook, so they
+			// must never ride the warm token; fall back to a per-read re-scan.
+			renderToken: adoptedStyleSheetsActive(document) ? null : renderToken,
 			environmentKey,
 			resultKey: { pseudo: pseudo || null },
 			facts,
