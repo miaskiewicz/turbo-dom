@@ -228,10 +228,16 @@ pub(crate) mod code {
     pub const DUPLICATE: i32 = 3;
 }
 
-/// Is the wrapper's epoch the operation's current one? A stale epoch means the wrapper was
-/// disassociated (or belongs to an earlier dispatch) and has no access.
+/// Is the wrapper live for this access? The wrapper's epoch must be the operation's current
+/// one (a stale epoch means it was disassociated or belongs to an earlier dispatch), AND the
+/// operation must belong to the document currently installed in the calling realm. The
+/// latter is defensive: a host wrapper is only ever created by [`associate_drag_event`] for
+/// the current document and its per-realm brand record cannot be read from another realm, so
+/// in legitimate use the ids already agree; the check refuses any access that does not.
 fn live_epoch(op: &Operation, epoch: u64) -> bool {
-    op.epoch != 0 && op.epoch == epoch
+    op.epoch != 0
+        && op.epoch == epoch
+        && op.doc_id == DOM_ID.with(std::cell::Cell::get)
 }
 
 /// A string write (`setData` / `items.add(data,type)`). `replace` is `setData`'s behaviour
@@ -288,13 +294,74 @@ pub(crate) fn native_clear_all(id: u64, epoch: u64) {
     });
 }
 
-/// `items.remove(index)`. No-op without write access.
-pub(crate) fn native_remove(id: u64, epoch: u64, index: usize) {
+/// `items.remove(index)`. Returns [`code::OK`] when the write was permitted (the index is
+/// then removed if in range, else it is a silent no-op per spec), or [`code::NOOP`] when the
+/// store is not in read/write mode — the JS path then throws `InvalidStateError`.
+pub(crate) fn native_remove(id: u64, epoch: u64, index: usize) -> i32 {
     with_op(DragOperationId(id), |op| {
         if live_epoch(op, epoch) && op.store.access().can_write() {
             op.store.remove(index);
+            code::OK
+        } else {
+            code::NOOP
         }
-    });
+    })
+    .unwrap_or(code::NOOP)
+}
+
+/// `DataTransferItem.kind` at `index`, or empty string without enumeration access / out of
+/// range.
+pub(crate) fn native_item_kind(id: u64, epoch: u64, index: usize) -> String {
+    with_op(DragOperationId(id), |op| {
+        if live_epoch(op, epoch) && op.store.access().can_enumerate() {
+            op.store.item_kind(index).unwrap_or("").to_string()
+        } else {
+            String::new()
+        }
+    })
+    .unwrap_or_default()
+}
+
+/// `DataTransferItem.type` at `index`, or empty string without enumeration access / out of
+/// range.
+pub(crate) fn native_item_type(id: u64, epoch: u64, index: usize) -> String {
+    with_op(DragOperationId(id), |op| {
+        if live_epoch(op, epoch) && op.store.access().can_enumerate() {
+            op.store.item_type(index).unwrap_or("").to_string()
+        } else {
+            String::new()
+        }
+    })
+    .unwrap_or_default()
+}
+
+/// `DataTransferItem.getAsString`'s captured value at `index`. `None` without payload-read
+/// access, for a File item, or an out-of-range index.
+pub(crate) fn native_item_string(id: u64, epoch: u64, index: usize) -> Option<String> {
+    with_op(DragOperationId(id), |op| {
+        if live_epoch(op, epoch) && op.store.access().can_read_payload() {
+            op.store.item_string(index).map(str::to_string)
+        } else {
+            None
+        }
+    })
+    .flatten()
+}
+
+/// `DataTransferItem.getAsFile`'s genuine File value at `index`. `None` without payload-read
+/// access, for a string item, or an out-of-range index.
+pub(crate) fn native_item_file(id: u64, epoch: u64, index: usize) -> Option<v8::Global<v8::Value>> {
+    with_op(DragOperationId(id), |op| {
+        if !(live_epoch(op, epoch) && op.store.access().can_read_payload()) {
+            return None;
+        }
+        let token = op.store.item_file_token(index)?;
+        op.files
+            .iter()
+            .find(|(t, _)| *t == token)
+            .map(|(_, g)| g.clone())
+    })
+    .flatten()
 }
 
 /// The `types` list, or empty without enumeration access.

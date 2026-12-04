@@ -347,6 +347,43 @@ impl DragData {
         out
     }
 
+    /// The item kind at `index` (`"string"` or `"file"`), for `DataTransferItem.kind`.
+    #[must_use]
+    pub fn item_kind(&self, index: usize) -> Option<&'static str> {
+        self.items.get(index).map(|item| match item {
+            Item::String { .. } => "string",
+            Item::File { .. } => "file",
+        })
+    }
+
+    /// The item type at `index` (the normalized MIME type), for `DataTransferItem.type`.
+    #[must_use]
+    pub fn item_type(&self, index: usize) -> Option<&str> {
+        self.items.get(index).map(|item| match item {
+            Item::String { ty, .. } | Item::File { ty, .. } => ty.as_str(),
+        })
+    }
+
+    /// The string value at `index`, for `DataTransferItem.getAsString`. `None` for a File item
+    /// or an out-of-range index.
+    #[must_use]
+    pub fn item_string(&self, index: usize) -> Option<&str> {
+        match self.items.get(index) {
+            Some(Item::String { data, .. }) => Some(data.as_str()),
+            _ => None,
+        }
+    }
+
+    /// The File token at `index`, for `DataTransferItem.getAsFile`. `None` for a string item
+    /// or an out-of-range index.
+    #[must_use]
+    pub fn item_file_token(&self, index: usize) -> Option<u64> {
+        match self.items.get(index) {
+            Some(Item::File { token, .. }) => Some(*token),
+            _ => None,
+        }
+    }
+
     /// The File tokens in order, for the FileList.
     #[must_use]
     pub fn file_tokens(&self) -> Vec<u64> {
@@ -664,6 +701,23 @@ mod tests {
         assert_eq!(store.get_data("t"), Some("123456789"));
         assert_eq!(store.byte_count(), 10);
         assert!(store.failed());
+    }
+
+    #[test]
+    fn per_index_item_accessors() {
+        let mut store = DragData::create(&[], DragLimits::default()).unwrap();
+        store.add_string("text/plain", "hello").unwrap();
+        store.add_file("image/png", "a.png", 10, 42).unwrap();
+        assert_eq!(store.item_kind(0), Some("string"));
+        assert_eq!(store.item_kind(1), Some("file"));
+        assert_eq!(store.item_kind(2), None);
+        assert_eq!(store.item_type(0), Some("text/plain"));
+        assert_eq!(store.item_type(1), Some("image/png"));
+        assert_eq!(store.item_string(0), Some("hello"));
+        assert_eq!(store.item_string(1), None);
+        assert_eq!(store.item_file_token(1), Some(42));
+        assert_eq!(store.item_file_token(0), None);
+        assert_eq!(store.item_file_token(9), None);
     }
 
     #[test]

@@ -11607,6 +11607,9 @@ pub fn reset() {
         dump_missing();
     }
     let _ = DOM.try_with(|d| *d.borrow_mut() = None);
+    // Release every host drag operation and its retained Files/wrappers (#597 A). Done while
+    // the isolate is still alive at reset time, so dropping the File globals is safe.
+    drag_operation::reset();
     // Review R1 M6: the init-script registry is per-thread state too. An
     // embedder that teardown-resets without also calling
     // `clear_init_scripts()` would otherwise leak scripts into the next
@@ -14196,6 +14199,9 @@ mod animations_tests;
 #[cfg(test)]
 #[path = "file_inputs_tests.rs"]
 mod file_inputs_tests;
+#[cfg(test)]
+#[path = "drag_operation_tests.rs"]
+mod drag_operation_tests;
 #[cfg(test)]
 #[path = "form_pseudo_tests.rs"]
 mod form_pseudo_tests;

@@ -663,5 +663,88 @@ fn native_hover_chain_rejects_foreign_and_stale_nodes() {
     browser_env::reset();
 }
 
+/// A minimal branded embedder `File`, captured as the realm's File host, so the drag store
+/// can hold a genuine File the way turbo-surf's does.
+const DRAG_FILE_HOST: &str = r#"(() => {
+  const blobs = new WeakMap(), files = new WeakMap();
+  class Blob { constructor(p=[],o={}){ let s=0; for(const x of p) s+=typeof x==='string'?x.length:(x.length||0); blobs.set(this,{size:s,type:String(o.type||'').toLowerCase()}); } get size(){return blobs.get(this).size;} get type(){return blobs.get(this).type;} }
+  class File extends Blob { constructor(p,n,o={}){ super(p,o); files.set(this,{name:String(n)}); } get name(){return files.get(this).name;} get lastModified(){return 0;} }
+  Object.defineProperty(File.prototype, Symbol.toStringTag, { value: 'File', configurable: true });
+  globalThis.Blob = Blob; globalThis.File = File;
+})()"#;
+
+/// The published host-internals drag surface, driven end to end from OUTSIDE the crate the way
+/// turbo-surf's native drag will: create a document-owned operation, associate a genuine
+/// branded DataTransfer per dispatch, enforce the stage access modes and the quota/effect
+/// verdict, and release it on disposal.
+#[test]
+fn host_drag_operation_surface_drives_a_native_drag() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_html(scope, "<!doctype html><body>");
+        eval(scope, "globalThis.__tasks=[];globalThis.setTimeout=cb=>{__tasks.push(cb);return __tasks.length}");
+        browser_env::capture_popover_scheduler(scope);
+        eval(scope, DRAG_FILE_HOST);
+        browser_env::capture_file_host(scope);
+
+        let document = object(scope, "document");
+        let _entered = enter_document_of(scope, document);
+
+        let id = create_drag_operation(
+            &[("text/plain".to_string(), "seed".to_string())],
+            DragLimits::default(),
+        )
+        .unwrap();
+
+        // dragstart: read/write. The wrapper is a genuine branded DataTransfer the embedder can
+        // attach to a DragEvent in this realm.
+        set_drag_access(id, DragAccess::ReadWrite).unwrap();
+        let wrapper = associate_drag_event(scope, id).unwrap();
+        let key = v8::String::new(scope, "dt").unwrap();
+        context.global(scope).set(scope, key.into(), wrapper.into());
+        assert!(eval(scope, "dt instanceof DataTransfer").boolean_value(scope));
+        assert!(eval(
+            scope,
+            "new DragEvent('dragstart',{dataTransfer:dt}).dataTransfer===dt"
+        )
+        .boolean_value(scope));
+        eval(scope, "dt.setData('text/plain','hello'); dt.items.add(new File(['abcd'],'a.png',{type:'image/png'}))");
+        set_drag_effect_allowed(id, "copyMove").unwrap();
+        set_drag_drop_effect(id, "copy").unwrap();
+
+        let verdict = drag_verdict(id).unwrap();
+        assert_eq!(verdict.item_count, 2);
+        assert!(!verdict.failed);
+        assert_eq!(verdict.selected_effect, DropEffect::Copy);
+
+        // drop: read-only payload; a write is silently refused.
+        disassociate_drag_event(id).unwrap();
+        set_drag_access(id, DragAccess::ReadOnly).unwrap();
+        let drop_wrapper = associate_drag_event(scope, id).unwrap();
+        context.global(scope).set(scope, key.into(), drop_wrapper.into());
+        assert_eq!(
+            eval(scope, "dt.getData('text/plain')").to_rust_string_lossy(scope),
+            "hello"
+        );
+        eval(scope, "dt.setData('text/plain','blocked')");
+        assert_eq!(
+            eval(scope, "dt.getData('text/plain')").to_rust_string_lossy(scope),
+            "hello"
+        );
+
+        assert_eq!(dispose_drag_operation(id), DisposeOutcome::Released);
+        assert_eq!(
+            drag_verdict(id).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+    }
+    browser_env::reset();
+}
+
 #[path = "host_internals_api/storage_collection.rs"]
 mod storage_collection;

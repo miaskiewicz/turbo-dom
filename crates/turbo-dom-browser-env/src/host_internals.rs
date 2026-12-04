@@ -185,6 +185,9 @@ pub fn retire_context(context: v8::Local<v8::Context>) {
     let Some(_document) = enter_context_document(context) else {
         return;
     };
+    // Release the retired document's host drag operations (and their retained Files/wrappers)
+    // without any guest callback (#597 A), while the document is entered so its id is current.
+    crate::browser_env::drag_operation::retire_document(current_document_id());
     DOM.with(|state| {
         if let Some(state) = state.borrow_mut().as_mut() {
             state.browsing_context = false;
