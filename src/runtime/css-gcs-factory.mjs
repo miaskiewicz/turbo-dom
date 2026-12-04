@@ -256,10 +256,18 @@ function copyResultValues(values) {
   for (let pair = 0; pair < entries.length; pair++) {
     const name = entries[pair][0],
       units = entries[pair][1];
-    if (!presentationArray(units) && !(units instanceof NativeU16)) throw new TypeError('turbo-dom: invalid UTF16 computed style result');
-    const owned = [];
-    for (let index = 0; index < units.length; index++) dataProperty(owned, index, units[index]);
-    copy[name] = owned;
+    // C2: a plain Array is already a fresh, owned result straight from the response
+    // decode (JSON.parse), so reuse it directly and skip the per-unit copy. A typed
+    // Uint16Array (shared/backend-owned) still copies into an owned plain array.
+    if (presentationArray(units)) {
+      copy[name] = units;
+    } else if (units instanceof NativeU16) {
+      const owned = [];
+      for (let index = 0; index < units.length; index++) dataProperty(owned, index, units[index]);
+      copy[name] = owned;
+    } else {
+      throw new TypeError('turbo-dom: invalid UTF16 computed style result');
+    }
   }
   return copy;
 }

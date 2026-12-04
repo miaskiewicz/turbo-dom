@@ -188,8 +188,12 @@ function charge(state, name, amount) {
 }
 function units(value) {
   if (typeof value !== 'string') unsupported('non-string text');
-  const result = [];
-  for (let index = 0; index < value.length; index++) result.push(value.charCodeAt(index));
+  // C3: pre-size the UTF16 unit array (one per source text / attribute / media,
+  // on every capture) so a long CSS string or attribute value fills without the
+  // push() realloc ladder. Output identical.
+  const length = value.length;
+  const result = new Array(length);
+  for (let index = 0; index < length; index++) result[index] = value.charCodeAt(index);
   return result;
 }
 function number(state, name, index) {
