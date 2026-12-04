@@ -318,3 +318,133 @@ Branded Chrome 158.0.8127.107 (exec sha cfcdabbe…, = the reporters' build) use
 - #600 (`exp/089-issue-600` @ bc0a30b5): HTMLInstallElement / InstallResultEvent / oninstallresult —
   verified genuinely default-exposed in 158; implemented, browser-env 1043 tests pass.
 All three: no inert stubs, embedder (turbo-surf#556) boundary respected, gates green, pushed, no PR/CI.
+
+## gCS-heavy gap-closing: drafted experiments (target ≤2× js)
+
+DRAFT ONLY — nothing here is implemented, branched or built. The goal is to drive the
+SYNTHETIC worst-case microbench `bench/vitest-css/heavy.test.jsx` (20 blocks × 40 cards ×
+4 warm reads) from **rust ~972ms vs js ~44ms tests-phase (~22×)** down to **≤2× js**. Real
+suites (`test-vitest/`) are already at js parity after the batch + warm cache (merge
+`3a82825e`); this is about the pathological all-gCS case only.
+
+### Confirmed root-cause breakdown (re-read of the code + the 20×40×4 profile above)
+The bench renders the SAME `<Grid>` 20 times into the same document (RTL `render` →
+`unmount`), so each block is a NEW document version with NEW element objects. The warm
+cache (`css-gcs-factory.mjs` `state.targets` is a `WeakMap` keyed on the element OBJECT,
+and `warmProxy` gates on `context.renderToken`) is therefore **cold once per block** — the
+7200 repeat reads inside a block are ~free (a `WeakMap.get` + `resultProxy` rebind), but the
+**2400 cold reads** (20 blocks × ~120 distinct elements) pay the full per-version pipeline.
+The js backend (`cascade.mjs` `makeGetComputedStyle`) rebuilds just as cold each block but
+its cold cost is a pure in-process cascade + `Map` — no boundary, no full-row materialize.
+
+Per-version COLD cost, in descending order (from the profile recorded under "Lazy
+buffer-backed reads" above, 2400 cold reads):
+- **per-element full-row MATERIALIZE ≈ 470ms** — the single biggest bucket. `ownResult` →
+  `copyResultValues` (~110ms) + `createComputedStyleProxy`/`copyValues` eagerly
+  `decodeUnits`-builds a string for EVERY one of ~300 computed longhands per element (~720k
+  `String.fromCharCode` builds) and `defineProperty`-owns each unit, when the test reads ~5.
+  This recurs every block because the elements are new objects.
+- **capture (document walk) ≈ a few hundred ms** — `captureSnapshot` + `captureSelectorFacts`
+  + `captureSourceFacts` + routing, once per version × 20 (`css-shared-adapter.mjs`
+  `captureSources`; memo misses across blocks because `renderToken`/context identity changes).
+- **cross (Rust resolve + ABI marshal) ≈ 122ms** — collapsed to 1 crossing/version by G1 (20 total).
+- **JSON.parse ≈ 6ms** — negligible (confirms G2's "can't beat `JSON.parse` from JS").
+
+So the gap is **per-element cold materialization of the full ~300-longhand row × 2400**, plus
+the per-version capture walk, NOT the crossing count (already 20) and NOT the codec (6ms).
+
+### Ranked experiments
+
+**E1 — Cross-version structural/content-keyed batch memo (JS-mostly + tiny Rust assist). Lever: ~590ms+ of 972ms (crossing + copyResultValues + proxy materialize). THE headline.**
+Hypothesis: the 20 blocks are byte-identical CSS (`compileKey`) and identical structure; only
+text differs (`T{i}`/`body {i}`), which cannot change these computed properties. So the
+per-record computed rows are identical across all 20 versions. Cache the fully-decoded +
+materialized owned rows AND their proxy presentations by `(compileKey + environmentKey +
+structuralFingerprint)`, indexed by RECORD INDEX in the target order; on a re-render whose
+fingerprint matches, skip the crossing, `copyResultValues` and the eager proxy own entirely —
+map each NEW element to its cached row by its record index and only rebind a proxy to the new
+`context.version` (`resultProxy`). Mechanism/seam: `css-shared-adapter.mjs` `bulkState` /
+`maybeBulkRequest` (add a structural-fingerprint key beside `renderToken`), and a new
+record-index→materialized-entry cache in `css-gcs-factory.mjs` alongside the element `WeakMap`
+(`get` would consult it on a warm-miss before resolving). Layer: JS-only if the fingerprint is
+computed from the existing JS snapshot records; a small Rust assist could hash it inside the
+single capture to keep it cheap. Risk: the fingerprint MUST cover every selector/cascade input
+the snapshot feeds Rust — tag, id, class, every selector-relevant attribute, inline units,
+sibling index (for `:nth-child`), parent chain, tree scope/shadow. A missed input = stale
+styles. Gate strictly to the `trustRenderToken` default path; turbo-surf's generic shared
+adapter (`trustRenderToken=false`) never memoizes and is untouched, so no untrusted-path or
+security regression. Floor: a hit still pays the capture walk (it produces the fingerprint) —
+that residual is exactly what E2 attacks.
+
+**E2 — Lower capture / fold the fingerprint INTO the walk (JS-mostly). Lever: the ~few-hundred-ms capture bucket.**
+Hypothesis: the per-version `captureSources` walk (snapshot + selectorFacts + sources +
+routing) is most of what E1's memo-hit still pays, and most of it is structurally stable
+across the 20 blocks. Mechanism/seam: `css-default-capture.mjs` `capture` / `sources` /
+`selectorFacts` emit a cheap incremental structural hash during the ONE walk they already do,
+and `css-shared-adapter.mjs` `captureSources` reuses the prior snapshot's selector facts /
+routing when the hash matches (today it only reuses on exact `context` identity, which misses
+every block). Layer: JS-only. Risk: medium — must never skip an untracked CSS/attribute source
+(the same hazard the warm-cache investigation documented); the hash has to be a superset of
+every matching input, same contract as E1's fingerprint (share one implementation). Combined
+with E1 this is the credible path to ≤2×: E1 removes resolve+materialize across the 19 repeat
+blocks, E2 removes the capture floor E1 leaves behind.
+
+**E3 — native-state-v1 result kept Rust-side + lazy per-property projection on the default path (Rust + build:css). Lever: the ~470ms materialize bucket, for ALL cold reads incl. block 0. Uncertain — may wash.**
+Hypothesis: don't materialize 300 longhands when the test reads ~5. The protocol ALREADY
+exists — `css_native_state.rs` `NativeStyleState`/`Backing` retains `BTreeMap<u32,
+ComputedStyle>` Rust-side, and `PreparedStylesV1.resolveStyleStateV1` + `project_state` +
+`css-native-style-state.mjs` project per request — but it is wired only to the assembly /
+state-session path (turbo-surf), not the certified npm default bulk path (`bulkArmed` in
+`css-shared-adapter.mjs` explicitly requires `!stateSession && !assembly`). Extend it so the
+default bulk resolve returns a RETAINED handle and the computed-style proxy
+(`css-computed-proxy.mjs`) projects only accessed longhands, caching projected strings JS-side
+keyed on version. Layer: Rust + `build:css`. Honesty: this is the same shape as the
+already-NEGATIVE "lazy buffer-backed reads" and G2 findings — a per-property projection
+crosses the boundary, and the repo's settled lesson is "the JS boundary loses". It only wins
+if projection is batched over the small accessed-property SET (not one crossing per property
+per element); otherwise 2400×5 tiny crossings likely wash against 20 big ones. Rank mid,
+flagged as probably partial-or-wash; worth a profiling spike before committing Rust.
+
+**E4 — buffer-backed proxy that never owns a primitive snapshot (JS-only). Lever: ~7% (measured). Gated on a security decision, not a drop-in.**
+Hypothesis/mechanism: the "Lazy buffer-backed reads" section already proved a safe lazy decode
+is a WASH, and the only variants that showed ~7% (`arr[i]=` / reference) BREAK the proxy's
+poison-safe `defineProperty`-per-unit ownership and its immutable-snapshot contract
+(`css-computed-proxy` #74, `css-factory-integrity` poison tests). So this is not a new idea —
+it is a standing proposal to relax that defensive contract (dedicated
+`numeric`/`species`/`iterator`/`push` integrity tests) for ~7%. Layer: JS-only. Rank low: the
+lever is small and the cost is a deliberate hardening contract; only revisit if E1+E2 fall
+short and a security sign-off is on the table. True lazy without owning a snapshot is the
+larger rearchitecture the earlier section named.
+
+**E6 — restrict cold materialization to exposed/needed keys; extend C2 passthrough (JS-only, safe micro). Lever: a slice of the 110ms copyResultValues.**
+Hypothesis: on the bulk path the resolve response is `JSON.parse`d, so `values`/`custom` are
+already owned plain arrays (C2 made plain-Array a passthrough), yet `copyResultValues` +
+`ownResult` still iterate ~300 entries × 2400 rows to re-key an owned record, and
+`createComputedStyleProxy` then re-owns them. Mechanism/seam: `css-gcs-factory.mjs`
+`copyResultValues` / `ownResult` — when the decoded row is already a fresh owned plain object
+from this read's `JSON.parse`, adopt it directly instead of rebuilding, and let the proxy own
+in place. Layer: JS-only, no contract change (the row is this-read-private). Rank low but
+cheap and safe; a constant-factor shave, not an algorithmic change — will not close the gap
+alone but stacks under E1/E2.
+
+**E5 — SharedArrayBuffer / zero-copy wire transfer (Rust + build:css). Lever: ~0. Documented dead end.**
+The profile shows the wire codec is `JSON.parse` ~6ms and the crossing is ~122ms of Rust
+RESOLVE work, not transfer; the dominant cost is JS-side MATERIALIZE (~470ms), which a
+zero-copy buffer cannot remove (the proxy still has to own/decode units to hand out strings).
+SAB across the napi/wasm boundary adds real complexity and an isolate-safety surface for no
+attack on the dominant cost. Recorded here only to close it: do NOT pursue.
+
+### Is ≤2× reachable, and by which combination?
+- **Likely reachable ONLY by E1 + E2 together**, and even then it sits at the edge. E1 removes
+  the crossing + materialize for the 19 repeat blocks (the bulk of 2400 cold reads collapses to
+  ~120 genuinely-cold reads in block 0 + 2280 structural-memo hits); E2 removes the per-version
+  capture walk that an E1 hit would otherwise still pay. Rough arithmetic: block-0 cold
+  (~50ms) + 19 × (cheap fingerprint + Map.get + proxy rebind) could land in the low-hundreds of
+  ms → ~2–4× js. Hitting STRICT ≤2× probably also needs block-0 / all-cold materialization cut
+  (E3 or E4), i.e. not materializing 300 longhands when ~5 are read — and both of those carry a
+  wash/contract risk the repo has already seen.
+- **Honest ranking of value:** E1 (big, mostly-safe, JS) > E2 (enables E1, JS) > E3 (big but
+  likely wash/needs Rust spike) > E6 (small, safe, stacks) > E4 (small, needs security
+  decision) > E5 (dead end). Everything is gated to the `trustRenderToken` default adapter;
+  turbo-surf's untrusted shared adapter keeps re-scanning every read and is never touched by any
+  of these.
