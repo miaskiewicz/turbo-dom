@@ -277,7 +277,9 @@ struct Flow<'t> {
 }
 
 fn style(flow: &Flow, node: Handle) -> HashMap<String, String> {
-    turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy)
+    // rtdom's computed_style_with_policy returns a shared Rc<HashMap> (turbo-dom R1); this
+    // cold selection helper wants an owned map, so clone the inner map.
+    (*turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy)).clone()
 }
 
 fn display_of(tree: &Tree, node: Handle, style: &HashMap<String, String>) -> String {

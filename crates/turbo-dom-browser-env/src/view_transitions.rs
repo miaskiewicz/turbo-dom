@@ -164,7 +164,9 @@ struct Boxes<'a> {
 
 impl Boxes<'_> {
     fn style(&self, node: Handle) -> HashMap<String, String> {
-        computed_style_with_policy(self.tree, node, self.policy)
+        // rtdom's computed_style_with_policy returns a shared Rc<HashMap> (turbo-dom R1);
+        // this cold view-transition helper wants an owned map, so clone the inner map.
+        (*computed_style_with_policy(self.tree, node, self.policy)).clone()
     }
     fn specified(&self, node: Handle, style: &HashMap<String, String>) -> Display {
         let value = get_property_value(style, "display");
