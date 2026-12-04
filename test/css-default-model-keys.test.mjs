@@ -223,6 +223,27 @@ test('source Number callbacks cannot lend aliases through method or global bindi
  }
 });
 
+test('a poisoned cold capture is never committed for distinct-element reuse at the same version',()=>{
+ // Regression: the per-version capture memo must only ever retain a capture built
+ // clean. A cold read whose source codec rejects a foreign `disabled` map throws and
+ // must NOT cache the tainted document capture; a later clean read of a DISTINCT
+ // sibling at the SAME version must rebuild a clean capture and resolve, not re-serve
+ // or re-throw on the poisoned snapshot.
+ const {document,window}=createEnvironment('<style>p{color:red}</style><p id="a">x</p><p id="b">y</p>');
+ const a=document.getElementById('a'),b=document.getElementById('b');
+ document.querySelector('style').sheet;
+ const original=Object.getOwnPropertyDescriptor(Array.prototype,'reduce'),push=Array.prototype.push,apply=Reflect.apply,foreign={marker:1};let error;
+ function reduce(...args){Array.prototype.push=function(...values){if(values[0]?.sourceId!==undefined&&values[0]?.scopeId!==undefined){values[0].disabled=foreign;Array.prototype.push=push;}return apply(push,this,values);};return apply(original.value,this,args);}
+ Object.defineProperty(Array.prototype,'reduce',{...original,value:reduce});
+ try{window.getComputedStyle(a);}catch(caught){error=caught;}finally{Object.defineProperty(Array.prototype,'reduce',original);Array.prototype.push=push;}
+ assert.match(error.message,/CSSBackendTransport:invalid type: map, expected a boolean/);
+ // Distinct sibling at the same version, poison gone: must be a clean cold rebuild.
+ assert.equal(window.getComputedStyle(b).color,red);
+ // And the originally poisoned element resolves cleanly too.
+ assert.equal(window.getComputedStyle(a).color,red);
+ assert.equal(Object.isFrozen(foreign),false);
+});
+
 test('missing source Number helpers preserve original errors and later recovery',()=>{
  for(const global of [false,true]){
   const {document,window}=createEnvironment('<style>p{color:red}</style><p>x</p>'),target=document.querySelector('p');window.getComputedStyle(target);

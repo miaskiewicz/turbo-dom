@@ -451,6 +451,7 @@ function createAdapter({
 	limits,
 	measureScene,
     assemblyContext,
+    resetContext,
 }, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
 	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
 	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
@@ -483,6 +484,14 @@ function createAdapter({
 	);
 	let active = null;
 	let captureMemo = null;
+	// A freshly built document capture is held here, NOT in captureMemo, until the
+	// read that produced it finishes the full codec (compile + prepare + resolve)
+	// without throwing. A read whose codec rejects poisoned/foreign sources throws
+	// before the pending capture is promoted, so captureMemo never retains a capture
+	// built while a prototype/global/source alias was poisoned, and a later clean
+	// read at the same certified context rebuilds instead of re-serving / re-throwing
+	// on the tainted snapshot. Only a clean capture is ever committed or reused.
+	let pendingCapture = null;
 	let selectedBackend = null;
 	const requestWires = new RequestWires();
  const retainedMatching = new RequestWires();
@@ -662,7 +671,10 @@ function createAdapter({
 						);
 			if (ua.abiVersion !== 1) throw new Error("CSS user agent ABI");
 			active = { snapshot, ua, backend, context, contextual, routing, navigator };
-			if (trustRenderToken) captureMemo = { context, active, sources };
+			// Hold the capture as pending; it is promoted to captureMemo only once the
+			// read completes the codec cleanly (see the get() wrapper). Never cache it
+			// here, where the sources have not yet survived compile/prepare/resolve.
+			if (trustRenderToken) pendingCapture = { context, active, sources };
 			return sources;
 		},
 		compileRequest(sources) {
@@ -782,22 +794,37 @@ function createAdapter({
 	return {
 		get(element, pseudo) {
 			try {
-				return factory.get(element, pseudo ?? null);
+				const result = factory.get(element, pseudo ?? null);
+				// The read finished the codec without throwing, so a capture built this
+				// read is proven clean and may now be committed for distinct-element reuse.
+				// A memo hit (or the generic path) leaves pendingCapture null and keeps the
+				// already-committed captureMemo as is.
+				if (pendingCapture !== null) captureMemo = pendingCapture;
+				return result;
 			} finally {
 				active = null;
 				selectedBackend = null;
+				// Drop any capture built this read. On success it is already promoted
+				// above; on a throw it is dropped so no poisoned capture is retained.
+				pendingCapture = null;
 			}
 		},
 		reset(document) {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			resetContext?.();
 			factory.reset(document);
 		},
 		dispose() {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			resetContext?.();
 			factory.dispose();
 		},
 	};

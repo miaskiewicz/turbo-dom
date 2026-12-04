@@ -315,6 +315,10 @@ export function createDefaultCssProfile({
 		profile,
 		limits,
 		measureScene,
+		// Drop the shared per-(document,token,pseudo,env) context object on adapter
+		// reset/dispose so a reused context identity can never outlive the capture
+		// memo it was keyed against.
+		resetContext() { lastContext = null; },
         assemblyContext: assemblyOwned ? snapshot => {
             const context = snapshotContext(snapshot);
             if (!assemblyOwned(context.preferences, context.environment)) return undefined;
