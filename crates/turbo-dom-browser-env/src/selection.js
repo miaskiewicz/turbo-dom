@@ -13,7 +13,7 @@
   const TypeErrorClass = TypeError, StringClass = String, NumberClass = Number, Exception = __tsNs.DOMException;
   const EventClass = g.Event, RangeClass = g.Range, StaticRangeClass = g.StaticRange;
   const WeakMapClass = WeakMap, weakGet = WeakMap.prototype.get, weakSet = WeakMap.prototype.set, weakHas = WeakMap.prototype.has;
-  const min = Math.min, max = Math.max, floor = Math.floor;
+  const min = Math.min, max = Math.max, floor = Math.floor, abs = Math.abs;
   const sliceText = String.prototype.slice, charCode = String.prototype.charCodeAt, lower = String.prototype.toLowerCase;
   // Runtime patterns carry their own exec so guest RegExp.prototype changes stay unseen.
   const regexTest = RegExp.prototype.test, regexExec = RegExp.prototype.exec;
@@ -167,12 +167,13 @@
     state = create(null);
     state.document = document; state.directional = false; state.control = null;
     state.anchor = 0; state.focus = 0; state.cache = null; state.pending = false; state.xpos = null;
+    state.caretLine = null;
     state.edgeAnchor = false; state.edgeFocus = false;
     // The editor positions: start pair = anchor, end pair = focus (null containers: none).
     const editor = create(null);
     editor.startContainer = null; editor.startOffset = 0; editor.endContainer = null; editor.endOffset = 0;
     state.editor = editor;
-    Native('track', document, editor, () => { state.xpos = null; scheduleChange(state); });
+    Native('track', document, editor, () => { state.xpos = null; state.caretLine = null; scheduleChange(state); });
     state.roots = new WeakMapClass();
     state.view = view(state, null);
     mapSet(states, document, state);
@@ -251,7 +252,7 @@
     const before = none(state) ? null : [anchorPoint(state), focusPoint(state)];
     const control = anchor && anchor.inner ? anchor.node : null;
     if (!selectionChanged(before, anchor, focus, state, directional)) { if (viewRoot === null && cached !== undefined) state.cache = cached; return false; }
-    state.cache = null; state.xpos = null;
+    state.cache = null; state.xpos = null; state.caretLine = null;
     state.edgeAnchor = !!(options && options.edgeAnchor); state.edgeFocus = !!(options && options.edgeFocus);
     state.control = control;
     writeEditorState(state, state.editor, anchor, focus, control, directional);
@@ -761,6 +762,81 @@
   // line is a whole paragraph (no wrapping).
   let caretLayout = null;
   define(ns, 'registerSelectionLayout', {__proto__: null, configurable: true, value: hooks => { if (hooks && caretLayout === null) caretLayout = hooks; delete ns.registerSelectionLayout; }});
+  // An embedder with live layout registers text-control caret-line geometry once, before page
+  // script (turbo-dom#610). The hook `boxes(control)` answers, from the control's LIVE native
+  // text layout (turbo-surf's form-control layout; never guest DOM), a flat numeric array of the
+  // caret box of every value offset 0..=value.length as [x, top, bottom] triples
+  // (length === (value.length + 1) * 3), so `control + offset -> {x, top, bottom}`. It is the one
+  // source of rendered-line structure for a focused `<input>` / `<textarea>`: ArrowUp/ArrowDown
+  // follow line boxes keeping the caret's preferred x (Blink's sticky x), and Home/End stop at the
+  // current RENDERED line rather than the nearest `\n`. A control the embedder does not own / cannot
+  // lay out (detached, retired, box-less) answers null — an explicit unsupported, never an invented
+  // caret. Without the hook a control has no line geometry, so vertical keys are unsupported and
+  // Home/End keep the newline-only model (the bare binding's documented gap). Unreachable by page
+  // script (like every `__ns` hook); while present it is authoritative and no guest method is read.
+  let controlGeometry = null;
+  define(ns, 'registerControlCaretGeometry', {__proto__: null, configurable: true, value: fn => { if (typeof fn === 'function' && controlGeometry === null) controlGeometry = fn; delete ns.registerControlCaretGeometry; }});
+  // The control's caret boxes from the host seam, validated to a finite numeric array of the exact
+  // per-offset length, or null (no seam, an unsupported / box-less control, or a throwing seam).
+  function controlCaretBoxes(control) {
+    if (controlGeometry === null) return null;
+    let answer;
+    try { answer = controlGeometry(control); } catch (_) { return null; }
+    if (answer === null || answer === undefined || typeof answer.length !== 'number') return null;
+    const need = (controlValue(control).length + 1) * 3;
+    if (answer.length !== need) return null;
+    const boxes = [];
+    for (let i = 0; i < need; i++) { const n = +answer[i]; if (n !== n || n === Infinity || n === -Infinity) return null; boxes[i] = n; }
+    return boxes;
+  }
+  // The rendered visual lines of a text control from its per-offset caret boxes. Each offset's
+  // (downstream) line is grouped by box top; `dFirst` / `dLast` are each line's min / max offset.
+  // `endOf` is the Home/End line-end: for a line soft-wrapped at a collapsed space (the trailing
+  // space belongs to the first line, Blink), it extends to the next line's first offset, so End
+  // lands on the shared boundary — a hard-newline break (the `\n` is on the line) does not extend.
+  function controlLines(boxes, value, len) {
+    const lineOf = [], top = [], bottom = [], dFirst = [], dLast = [];
+    for (let i = 0; i <= len; i++) {
+      const t = boxes[i * 3 + 1], b = boxes[i * 3 + 2], k = top.length - 1;
+      if (k < 0 || t >= top[k] + 0.5) { top[top.length] = t; bottom[bottom.length] = b; dFirst[dFirst.length] = i; dLast[dLast.length] = i; }
+      else { if (b > bottom[k]) bottom[k] = b; dLast[k] = i; }
+      lineOf[i] = top.length - 1;
+    }
+    const endOf = dLast.slice();
+    for (let k = 0; k + 1 < dFirst.length; k++) {
+      const boundary = dFirst[k + 1];
+      if (boundary > 0 && code(value, boundary - 1) !== 10 && lineOf[boundary - 1] === k && endOf[k] < boundary) endOf[k] = boundary;
+    }
+    const result = create(null);
+    result.lineOf = lineOf; result.dFirst = dFirst; result.dLast = dLast; result.endOf = endOf; result.count = dFirst.length;
+    return result;
+  }
+  // Rendered-line caret move inside a focused text control over its live per-offset caret boxes.
+  // `lineboundary` (Home/End) returns the first / end offset of the caret's current rendered line;
+  // a vertical move (`line`) steps one rendered line (none in that direction: the value edge,
+  // Blink's document-boundary fallback) and lands on the offset whose x is closest to the preferred
+  // x (`state.xpos`, kept across repeated Up/Down). The caret's line is disambiguated at a shared
+  // soft-wrap boundary by `state.caretLine` (the focus line Blink tracks as affinity); the move
+  // returns the resolved line so the next move reads it. Ties in closest-x keep the lower offset.
+  function controlGeometric(boxes, value, len, from, forward, granularity, state) {
+    const lines = controlLines(boxes, value, len), boxX = i => boxes[i * 3];
+    let current = state.caretLine;
+    if (current === null || current < 0 || current >= lines.count || from < lines.dFirst[current] || from > lines.endOf[current]) current = lines.lineOf[from];
+    const result = create(null);
+    if (granularity === 'lineboundary') {
+      result.offset = forward ? lines.endOf[current] : lines.dFirst[current];
+      result.xpos = null; result.caretLine = current;
+      return result;
+    }
+    const x = state.xpos !== null ? state.xpos : boxX(from);
+    result.xpos = x;
+    const target = current + (forward ? 1 : -1);
+    if (target < 0 || target >= lines.count) { result.offset = forward ? len : 0; result.caretLine = forward ? lines.count - 1 : 0; return result; }
+    let best = lines.dFirst[target], bestDistance = Infinity;
+    for (let i = lines.dFirst[target]; i <= lines.dLast[target]; i++) { const distance = abs(boxX(i) - x); if (distance < bestDistance - 1e-6) { best = i; bestDistance = distance; } }
+    result.offset = best; result.caretLine = target;
+    return result;
+  }
   function geometricLineBoundary(from, here, next, box) {
     let edge = from;
     for (let position = next(from); position && position[0] === from[0]; position = next(position)) {
@@ -834,6 +910,18 @@
   function modifyTarget(prep, state, extend, forward, granularity, isCaret, start, end, origin) {
     const vertical = granularity === 'line' || granularity === 'paragraph';
     if (!extend && granularity === 'character' && !isCaret) return { target: forward ? end : start, xpos: null };
+    // A focused text control resolves vertical moves and rendered-line Home/End over its live
+    // caret-line geometry (turbo-dom#610). Without the host seam a control has no line geometry, so
+    // the move keeps the newline-only `step` model (Home/End unchanged, vertical a documented gap).
+    if (prep.control && (vertical || granularity === 'lineboundary')) {
+      const boxes = controlCaretBoxes(prep.control);
+      if (boxes) {
+        const value = prep.layout.texts[0];
+        const result = controlGeometric(boxes, value, value.length, origin[1], forward, vertical ? 'line' : granularity, state);
+        return { target: [0, result.offset], xpos: vertical ? result.xpos : null, caretLine: result.caretLine };
+      }
+      return { target: step(prep.layout, origin, forward, granularity), xpos: null };
+    }
     if (caretLayout !== null && !prep.control && (vertical || granularity === 'lineboundary')) {
       const result = geometric(prep.layout, scopeOf(prep.anchor), origin, forward, granularity, state);
       if (result === undefined) return { target: step(prep.layout, origin, forward, granularity), xpos: null };
@@ -867,7 +955,7 @@
     const { base, extent } = modifyChooseBase(anchorAt, focusAt, extend, state.directional, forward, isCaret);
     const baseFirst = positionOrder(base, extent) <= 0, start = baseFirst ? base : extent, end = baseFirst ? extent : base;
     const origin = modifyPickOrigin(granularity, extend, forward, start, end, extent);
-    const { target: rawTarget, xpos } = modifyTarget(prep, state, extend, forward, granularity, isCaret, start, end, origin);
+    const { target: rawTarget, xpos, caretLine } = modifyTarget(prep, state, extend, forward, granularity, isCaret, start, end, origin);
     if (!rawTarget) return;
     const target = modifyClampTarget(rawTarget, base, baseFirst, extend, isCaret, granularity);
     const { newAnchor, newFocus } = modifyChooseEndpoints(target, base, extent, baseFirst, extend, isCaret, granularity, forward);
@@ -877,6 +965,9 @@
     options.edgeFocus = !layout.control && layout.edges[newFocus[0]] !== 0;
     setSelection(state, anchorPosition, focusPosition, extend, undefined, null, options);
     if (xpos !== null) state.xpos = xpos;
+    // The focus line (Blink's caret affinity) a text-control rendered-line move resolved, so the
+    // next Home/End/Up/Down disambiguates a shared soft-wrap boundary. setSelection cleared it.
+    if (caretLine !== undefined) state.caretLine = caretLine;
   }
 
   // ---- Range.prototype.expand (WebKit legacy) ----------------------------------------------
@@ -1237,15 +1328,22 @@
   // are untouched. selectionchange fires through the modifier on any change; a `select` event
   // fires only when the result is a non-empty range, like Chrome's text-control selection path.
   //   ArrowLeft/ArrowRight: move (collapse a range to its edge) or, with `extend`, extend by one
-  //   grapheme. Home/End: the line boundary (the value edges for an <input>, the current line for
-  //   a <textarea>), moved or extended. Returns 0 when the addressed control is not the focused,
-  //   connected, selection-supporting text control of the active document (state left unchanged),
-  //   1 when the selection moved, 2 when it was an in-bounds no-op (e.g. ArrowLeft at offset 0).
+  //   grapheme. Home/End: the line boundary (the value edges for an <input>, the current RENDERED
+  //   line for a <textarea> via the live caret-line geometry seam, else the nearest newline).
+  //   ArrowUp/ArrowDown: move (or extend) one rendered line, keeping the caret's preferred x across
+  //   repeated presses (Blink's sticky x); this requires the live caret-line geometry seam.
+  //   Returns 0 when the addressed control is not the focused, connected, selection-supporting text
+  //   control of the active document (state left unchanged), 1 when the selection moved, 2 when it
+  //   was an in-bounds no-op (e.g. ArrowLeft at offset 0), and 3 when a vertical move had no
+  //   resolvable line geometry (no host seam / an unsupported control) — a distinct unsupported
+  //   outcome, never an invented caret.
   const CARET_KEYS = create(null);
   CARET_KEYS.ArrowLeft = {__proto__: null, forward: false, granularity: 'character'};
   CARET_KEYS.ArrowRight = {__proto__: null, forward: true, granularity: 'character'};
   CARET_KEYS.Home = {__proto__: null, forward: false, granularity: 'lineboundary'};
   CARET_KEYS.End = {__proto__: null, forward: true, granularity: 'lineboundary'};
+  CARET_KEYS.ArrowUp = {__proto__: null, forward: false, granularity: 'line'};
+  CARET_KEYS.ArrowDown = {__proto__: null, forward: true, granularity: 'line'};
   function keyboardControl(control, key, extend) {
     const spec = CARET_KEYS[key];
     if (!spec || !isNode(control) || !supportsSelection(control)) return 0;
@@ -1258,6 +1356,9 @@
     if (!focusedIn(control) || !Native('focusable', control)) return 0;
     const state = stateOf(document);
     if (controlOf(state) !== control) return 0;
+    // A vertical caret move needs the control's live rendered-line geometry; with none resolvable
+    // it is explicitly unsupported (3), so the caller never falls back to an invented position.
+    if (spec.granularity === 'line' && !controlCaretBoxes(control)) return 3;
     const selection = cached(control);
     const before = {__proto__: null, start: selection.start, end: selection.end, direction: selection.direction};
     modify(state, extend, spec.forward, spec.granularity);

@@ -2776,15 +2776,32 @@
     // from the event target's live layout. offset is relative to the target's PADDING edge
     // (border-box origin + border width); for a non-pointer event it rounds, for a PointerEvent it
     // stays the fractional local point. layer is relative to the target's layer origin in DOCUMENT
-    // space (border-box edge + page scroll) and always floors. The binding owns no layout engine, so
-    // the origin is the target's getBoundingClientRect — the embedder geometry seam: a zero rect in
-    // the bare binding, the host's real rect under turbo-surf — plus its computed border. With no
-    // usable box (no target, a detached node, or the bare binding's all-zero rect) Chrome's
+    // space (layer-origin edge + page scroll) and always floors. With no usable box Chrome's
     // ComputeRelativePosition leaves the coordinate at its page-coordinate initializer, so offset =
-    // round(client) / layer = floor(client); the uniform formula already yields that at a zero
-    // origin, so the degenerate path needs no special case. Transform and SVG-root mapping need the
-    // host's richer local-point seam (an axis-aligned rect cannot invert a transform) and stay the
-    // embedder's half; the rect seam reproduces the untransformed HTML case.
+    // round(client) / layer = floor(client).
+    //
+    // turbo-dom#609 hardens this with a PRIVATE host-owned geometry seam. A trusted input event's
+    // coordinates must not be forgeable by page script, and an axis-aligned rect cannot invert a
+    // transform or map an SVG root. So when the embedder owns layout it installs
+    // `__ns.mouseEventGeometry(target)` on the engine namespace (unreachable by page script, like
+    // every __ns hook); it answers, WITHOUT invoking any guest-replaceable method, the target's
+    // native geometry as a flat numeric array — the inverse world transform (the affine mapping a
+    // viewport point to the target's border-box-local space, turbo-dom-layout's
+    // `native_world_transform` convention [a,b,c,d,e,f]), the target's border widths, the layer
+    // origin in viewport space, and the page scroll:
+    //   [a, b, c, d, e, f, borderLeft, borderTop, layerLeft, layerTop, scrollX, scrollY]
+    //   local = (a*cx + c*cy + e, b*cx + d*cy + f);  offset = local - (borderLeft, borderTop)
+    //   layer = floor(client - (layerLeft, layerTop) - (scrollX, scrollY))
+    // or null for a target that is not an owned, live, rendered box of this document (detached,
+    // retired, foreign, no box) or whose transform is singular/non-invertible (explicit unsupported,
+    // never an invented coordinate). When the seam is present it is AUTHORITATIVE: the getters read
+    // only the array and never touch `target.getBoundingClientRect` / `getComputedStyle`, so a page
+    // override of those cannot change a trusted event's coordinates or run during the read; a null
+    // (or a throwing seam) falls back to the page-coordinate initializer. Only when NO host owns
+    // geometry (no `mouseEventGeometry` function) do the getters use the #606 axis-aligned rect seam
+    // (`getBoundingClientRect` + computed border) — the bare binding's zero rect, or a legacy
+    // embedder's rect — which reproduces the untransformed HTML case and leaves transform/SVG to the
+    // host seam. The inherited DragEvent / PointerEvent / WheelEvent getters use the same path.
     function mouseTargetRect(event){
       var target=eventRecord(event).target;
       if(!target||typeof target.getBoundingClientRect!=='function')return null;
@@ -2793,14 +2810,28 @@
       return rect;
     }
     function mouseBorder(event,prop){try{var cs=g.getComputedStyle(eventRecord(event).target);var v=parseFloat(cs&&cs.getPropertyValue(prop));return isFinite(v)?v:0;}catch(e){return 0;}}
+    // The host geometry seam for an event, or `undefined` when no host owns geometry (fall to the
+    // rect seam). A present host is authoritative: a missing target, a null/unsupported answer or a
+    // throwing seam all return null (the page-coordinate fallback), and no guest method is consulted.
+    function mouseHostGeometry(event){
+      var provider=__ns.mouseEventGeometry;
+      if(typeof provider!=='function')return undefined;
+      var target=eventRecord(event).target;
+      if(target==null)return null;
+      var geo;try{geo=provider(target);}catch(e){return null;}
+      if(geo==null)return null;
+      return geo;
+    }
+    // local = affine * client (border-box-local point); `base` 0 picks x, 1 picks y.
+    function mouseGeoLocal(geo,cx,cy,base){return geo[base]*cx+geo[base+2]*cy+geo[base+4];}
     function floorGetter(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var v=stateOf(mouseStates,this)[name];return mousePointer(this)?v:mouseFloor(v);}},name).get});}
     ['screenX','screenY','clientX','clientY'].forEach(floorGetter);
     readonly(MouseEvent.prototype,mouseStates,['ctrlKey','shiftKey','altKey','metaKey','button','buttons']);
     ['movementX','movementY'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return mouseTrunc(stateOf(mouseStates,this)[name]);}},name).get});});
     relatedGetter(MouseEvent.prototype,mouseStates);
     ['pageX','pageY','x','y'].forEach(function(name){var vertical=name==='pageY'||name==='y',page=name==='pageX'||name==='pageY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var value=stateOf(mouseStates,this)[vertical?'clientY':'clientX'];if(page)value+=vertical?(g.scrollY||0):(g.scrollX||0);return mousePointer(this)?value:mouseFloor(value);}},name).get});});
-    ['offsetX','offsetY'].forEach(function(name){var vertical=name==='offsetY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var raw=stateOf(mouseStates,this)[vertical?'clientY':'clientX'],rect=mouseTargetRect(this),value=rect?raw-(vertical?rect.top:rect.left)-mouseBorder(this,vertical?'border-top-width':'border-left-width'):raw;return mousePointer(this)?value:mouseRound(value);}},name).get});});
-    ['layerX','layerY'].forEach(function(name){var vertical=name==='layerY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var raw=stateOf(mouseStates,this)[vertical?'clientY':'clientX'],rect=mouseTargetRect(this);return mouseFloor(rect?raw-(vertical?rect.top:rect.left)-(vertical?(g.scrollY||0):(g.scrollX||0)):raw);}},name).get});});
+    ['offsetX','offsetY'].forEach(function(name){var vertical=name==='offsetY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var st=stateOf(mouseStates,this),raw=st[vertical?'clientY':'clientX'],geo=mouseHostGeometry(this),value;if(geo===undefined){var rect=mouseTargetRect(this);value=rect?raw-(vertical?rect.top:rect.left)-mouseBorder(this,vertical?'border-top-width':'border-left-width'):raw;}else if(geo){value=mouseGeoLocal(geo,st.clientX,st.clientY,vertical?1:0)-geo[vertical?7:6];}else value=raw;return mousePointer(this)?value:mouseRound(value);}},name).get});});
+    ['layerX','layerY'].forEach(function(name){var vertical=name==='layerY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var st=stateOf(mouseStates,this),raw=st[vertical?'clientY':'clientX'],geo=mouseHostGeometry(this),value;if(geo===undefined){var rect=mouseTargetRect(this);value=rect?raw-(vertical?rect.top:rect.left)-(vertical?(g.scrollY||0):(g.scrollX||0)):raw;}else if(geo){value=raw-geo[vertical?9:8]-geo[vertical?11:10];}else value=raw;return mouseFloor(value);}},name).get});});
     ['fromElement','toElement'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(mouseStates,this),event=eventRecord(this);return (name==='fromElement')===(event.type==='mouseover'||event.type==='mouseenter')?state.relatedTarget:event.target;}},name).get});});
     function modifier(states,receiver,key){var state=stateOf(states,receiver);return !!state[modifierNames[eventString(key)]];}
     member(MouseEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(mouseStates,this,key);}});

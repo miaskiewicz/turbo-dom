@@ -145,6 +145,27 @@ pub const ENGINE_NAMESPACE_PARAM: &str = "__tsNs";
 ///   like Chrome 156; percentage translates in `transform` resolve against the border box
 ///   (turbo-dom#316). Without a `layoutUsedSize` a rendered box reports its declared size
 ///   (or `""`), and a transform list with a percentage keeps its declared text.
+/// - `mouseEventGeometry(target)` (miaskiewicz/turbo-dom#609): the trusted-input geometry
+///   seam a mouse event's `offsetX` / `offsetY` / `layerX` / `layerY` read (and the branded
+///   `PointerEvent` / `WheelEvent` / `DragEvent` that inherit them). It answers the event
+///   target's native geometry as a flat numeric array, mapping the event's viewport point into
+///   the target's local / padding / layer coordinate space WITHOUT any page-replaceable method:
+///   `[a, b, c, d, e, f, borderLeft, borderTop, layerLeft, layerTop, scrollX, scrollY]`, where
+///   `[a, b, c, d, e, f]` is the INVERSE world transform in turbo-dom-layout's
+///   `native_world_transform` convention — the affine that maps a viewport point `(cx, cy)` to the
+///   target's border-box-local point `(a*cx + c*cy + e, b*cx + d*cy + f)` — `borderLeft` /
+///   `borderTop` are the target's border widths (so `local - border` is `offset`), `layerLeft` /
+///   `layerTop` are the layer origin in viewport space (`layer = floor(client - layerOrigin -
+///   scroll)`) and `scrollX` / `scrollY` are the frame's scroll. An embedder builds it from
+///   turbo-dom-layout's world/hit transforms and its own live geometry + scroll, and MUST validate
+///   that `target` is a live, owned, rendered box of this document, returning `null` for a target
+///   that is detached, retired, foreign or box-less, or whose transform is singular / not
+///   invertible (explicit unsupported — the binding then uses Chrome's page-coordinate initializer,
+///   never an invented coordinate). While this hook is a function it is AUTHORITATIVE: the getters
+///   read only its array and never call `target.getBoundingClientRect` / `getComputedStyle`, so a
+///   page override of those cannot alter a trusted event's coordinates or run during the read.
+///   Without this hook the getters fall back to the #606 axis-aligned rect seam
+///   (`getBoundingClientRect` + computed border), which the bare binding leaves at a zero rect.
 /// - `cssSupports(text)` / `cssSupportsProperty(property, value)`: the cascade's
 ///   declaration grammar, for an embedder's `CSS.supports()`. String coercion of the
 ///   arguments goes through a private `String` primordial captured at install
