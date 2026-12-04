@@ -267,7 +267,6 @@ const NEVER_PSEUDO_CLASSES: &[&str] = &[
     "focus-within",
     "future",
     "host",
-    "hover",
     "in-range",
     "indeterminate",
     "invalid",
@@ -400,7 +399,13 @@ fn allowed_after_pseudo_element(element: &str, functional: bool, p: &Pseudo) -> 
     if ELEMENT_LIKE.contains(&element) {
         return after_element_like(p);
     }
-    let plain = |list: &[&str]| matches!(p, Pseudo::Unknown(u) if u.arg.is_none() && list.contains(&u.name.to_ascii_lowercase().as_str()));
+    // `:hover` is an implemented pseudo (`Pseudo::Hover`), not `Unknown`, so match it by
+    // name wherever these lists allow "hover" after a pseudo-element (turbo-dom#597).
+    let plain = |list: &[&str]| match p {
+        Pseudo::Unknown(u) => u.arg.is_none() && list.contains(&u.name.to_ascii_lowercase().as_str()),
+        Pseudo::Hover => list.contains(&"hover"),
+        _ => false,
+    };
     if SCROLLBAR.contains(&element) {
         return plain(AFTER_SCROLLBAR) || matches!(p, Pseudo::Disabled | Pseudo::Enabled);
     }
@@ -450,6 +455,7 @@ fn after_element_like(p: &Pseudo) -> bool {
                 | Pseudo::Defined
                 | Pseudo::Fullscreen
                 | Pseudo::FullscreenAncestor
+                | Pseudo::Hover
         ),
     }
 }

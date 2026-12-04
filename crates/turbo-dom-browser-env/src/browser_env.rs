@@ -28,6 +28,10 @@ mod animations;
 mod css_selector_syntax;
 #[path = "cssom_parser.rs"]
 mod cssom_parser;
+#[path = "drag_store.rs"]
+pub(crate) mod drag_store;
+#[path = "drag_operation.rs"]
+pub(crate) mod drag_operation;
 #[path = "dom_isolation.rs"]
 mod dom_isolation;
 #[path = "dom_ownership.rs"]
@@ -1800,6 +1804,29 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             bump_mutation_epoch();
             result
         })
+    })
+}
+
+/// Commit the native hover chain on the current document's tree (turbo-dom#597). This is a
+/// pure selector-state change — no wrappers are created or destroyed — so, unlike
+/// [`with_tree_mut`], it does not touch wrapper ownership or the mutation epoch; the tree
+/// bumps its own version only when the chain actually changes, so an identical chain avoids
+/// needless invalidation. Returns whether the chain changed, or `None` if no document is
+/// installed in the current context (retired/unavailable).
+pub(crate) fn commit_hover_chain(handles: &[Handle]) -> Option<bool> {
+    DOM.with(|d| {
+        d.borrow_mut()
+            .as_mut()
+            .map(|state| state.tree.set_hover_chain(handles))
+    })
+}
+
+/// Read the native hover chain of the current document's tree (host inspection, #597).
+pub(crate) fn current_hover_chain() -> Option<Vec<Handle>> {
+    DOM.with(|d| {
+        d.borrow()
+            .as_ref()
+            .map(|state| state.tree.hover_chain().to_vec())
     })
 }
 
@@ -11580,6 +11607,9 @@ pub fn reset() {
         dump_missing();
     }
     let _ = DOM.try_with(|d| *d.borrow_mut() = None);
+    // Release every host drag operation and its retained Files/wrappers (#597 A). Done while
+    // the isolate is still alive at reset time, so dropping the File globals is safe.
+    drag_operation::reset();
     // Review R1 M6: the init-script registry is per-thread state too. An
     // embedder that teardown-resets without also calling
     // `clear_init_scripts()` would otherwise leak scripts into the next
@@ -14169,6 +14199,9 @@ mod animations_tests;
 #[cfg(test)]
 #[path = "file_inputs_tests.rs"]
 mod file_inputs_tests;
+#[cfg(test)]
+#[path = "drag_operation_tests.rs"]
+mod drag_operation_tests;
 #[cfg(test)]
 #[path = "form_pseudo_tests.rs"]
 mod form_pseudo_tests;

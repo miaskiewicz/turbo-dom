@@ -48,6 +48,8 @@
       isFile: branded ? (value) => { if (value === null || typeof value !== 'object') return false; try { apply(branded, value, []); return true; } catch { return false; } }
         : (value) => value instanceof File,
       name: read(branded, 'name'), type: read(getter(blob, 'type'), 'type'), lastModified: read(getter(prototype, 'lastModified'), 'lastModified'),
+      // Genuine Blob.size, captured here so a guest `size` override cannot evade the quota.
+      size: read(getter(blob, 'size'), 'size'),
     };
   };
   const isFile = (value) => host !== null && host.isFile(value);
@@ -220,13 +222,31 @@
     }
     return '';
   };
-  const effect = (member) => function (value) { transferRecord(this); string(value, failure('set', 'DataTransfer', member)); };
-  interfaceObject('DataTransfer', 0, (prototype) => {
-    getter(prototype, 'dropEffect', function () { transferRecord(this); return 'none'; }, effect('dropEffect'));
-    getter(prototype, 'effectAllowed', function () { transferRecord(this); return 'none'; }, effect('effectAllowed'));
-    getter(prototype, 'items', function () { return createItemList(transferRecord(this)); });
+  // Host-backed operation store (#597 A): a genuine branded DataTransfer whose record holds
+  // only {op, epoch}. Every access routes to the Rust operation registry, which owns the
+  // store, the stage access mode, quota and the genuine Files; nothing here can forge mode or
+  // accounting. Ordinary `new DataTransfer()` keeps the guest-side store above.
+  const DRAG_OK = 0, DRAG_NOOP = 1, DRAG_QUOTA = 2, DRAG_DUP = 3;
+  const drag = (verb, h, a, b, c, d) => native('hostDrag', verb, h.op, h.epoch, a, b, c, d);
+  const quotaError = (prefix) => new Exception(prefix + 'The drag data store exceeded its quota.', 'QuotaExceededError');
+  const hostWriteString = (h, replace, type, data, prefix) => {
+    const code = drag('write-string', h, replace, type, data);
+    if (code === DRAG_QUOTA) throw quotaError(prefix);
+    if (code === DRAG_DUP) throw new Exception(prefix + "An item already exists for type '" + type + "'.", 'NotSupportedError');
+    return code;
+  };
+  const effect = (member, which) => function (value) {
+    const state = transferRecord(this);
+    value = string(value, failure('set', 'DataTransfer', member));
+    if (state.host) drag('effect-set', state.host, which, value);
+  };
+  const DataTransferPrototype = interfaceObject('DataTransfer', 0, (prototype) => {
+    getter(prototype, 'dropEffect', function () { const s = transferRecord(this); return s.host ? drag('effect-get', s.host, 'drop') : 'none'; }, effect('dropEffect', 'drop'));
+    getter(prototype, 'effectAllowed', function () { const s = transferRecord(this); return s.host ? drag('effect-get', s.host, 'allowed') : 'none'; }, effect('effectAllowed', 'allowed'));
+    getter(prototype, 'items', function () { const s = transferRecord(this); return s.host ? createHostItemList(s.host) : createItemList(s); });
     getter(prototype, 'types', function () {
       const state = transferRecord(this);
+      if (state.host) return freeze(drag('types', state.host));
       if (!state.types) {
         const types = [];
         let files = false;
@@ -238,18 +258,22 @@
     });
     getter(prototype, 'files', function () {
       const state = transferRecord(this);
+      if (state.host) return createFileList(drag('files', state.host));
       if (!state.files) { state.files = createFileList([]); changed(state); }
       return state.files;
     });
     method(prototype, 'clearData', 0, function (format) {
       const state = transferRecord(this);
-      removeStrings(state, format === undefined ? undefined : normalize(string(format, failure('execute', 'DataTransfer', 'clearData'))));
+      const type = format === undefined ? undefined : normalize(string(format, failure('execute', 'DataTransfer', 'clearData')));
+      if (state.host) { drag('clear-data', state.host, type); return; }
+      removeStrings(state, type);
     });
     method(prototype, 'getData', 1, function (format) {
       const state = transferRecord(this), prefix = failure('execute', 'DataTransfer', 'getData');
       required(arguments.length, 1, prefix);
       format = lowerAscii(stripAscii(string(format, prefix)));
       const type = normalize(format);
+      if (state.host) { const data = drag('get-data', state.host, type); if (data === undefined) return ''; return format === 'url' ? firstURL(data) : data; }
       for (let at = 0; at < state.items.length; at++) {
         const entry = state.items[at];
         if (entry.kind === 'string' && entry.type === type) return format === 'url' ? firstURL(entry.data) : entry.data;
@@ -261,6 +285,7 @@
       required(arguments.length, 2, prefix);
       const type = normalize(string(format, prefix));
       data = string(data, prefix);
+      if (state.host) { hostWriteString(state.host, true, type, data, prefix); return; }
       removeStrings(state, type);
       addString(state, data, type);
     });
@@ -276,6 +301,13 @@
     if (new.target === undefined) throw new TypeErrorValue("Failed to construct 'DataTransfer': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
     setRecord(this, {__proto__: null, kind: 'DataTransfer', items: [], files: null, types: null});
   });
+  // Host factory, captured by the binding before any page script, then deleted (see
+  // create_host_data_transfer). A guest never sees it, so it cannot build an op-backed wrapper.
+  g.__dragHostFactory = (op, epoch) => {
+    const transfer = create(DataTransferPrototype);
+    setRecord(transfer, {__proto__: null, kind: 'DataTransfer', host: {__proto__: null, op, epoch}});
+    return transfer;
+  };
 
   // DataTransferItemList and DataTransferItem wrappers are new on every access, like Blink's.
   const itemListRecord = branded('DataTransferItemList'), itemRecord = branded('DataTransferItem');
@@ -286,11 +318,32 @@
     setRecord(list, {__proto__: null, kind: 'DataTransferItemList', owner});
     return list;
   };
+  // Host-backed item / item-list wrappers (#597 A): a position into the operation store, not
+  // a captured entry. Enumeration, payload reads and writes all route through the stage mode.
+  const createHostItem = (h, index) => { const item = create(ItemPrototype); setRecord(item, {__proto__: null, kind: 'DataTransferItem', host: h, index}); return item; };
+  const createHostItemList = (h) => {
+    const list = indexed(ItemListPrototype, 'DataTransferItemList', () => drag('length', h), (index) => createHostItem(h, index));
+    setRecord(list, {__proto__: null, kind: 'DataTransferItemList', host: h});
+    return list;
+  };
+  const hostAdd = (h, argc, data, type, prefix) => {
+    if (argc === 1) {
+      if (!isFile(data)) throw new TypeErrorValue(prefix + "parameter 1 is not of type 'File'.");
+      const code = drag('add-file', h, host.type(data), host.name(data), host.size(data), data);
+      if (code === DRAG_QUOTA) throw quotaError(prefix);
+      return code === DRAG_NOOP ? null : createHostItem(h, drag('length', h) - 1);
+    }
+    data = string(data, prefix); type = string(type, prefix);
+    const code = hostWriteString(h, false, type, data, prefix);
+    return code === DRAG_NOOP ? null : createHostItem(h, drag('length', h) - 1);
+  };
   ItemListPrototype = interfaceObject('DataTransferItemList', 0, (prototype) => {
-    getter(prototype, 'length', function () { return itemListRecord(this).owner.items.length; });
+    getter(prototype, 'length', function () { const r = itemListRecord(this); return r.host ? drag('length', r.host) : r.owner.items.length; });
     method(prototype, 'add', 1, function (data, type) {
-      const owner = itemListRecord(this).owner, prefix = failure('execute', 'DataTransferItemList', 'add');
+      const r = itemListRecord(this), prefix = failure('execute', 'DataTransferItemList', 'add');
       required(arguments.length, 1, prefix);
+      if (r.host) return hostAdd(r.host, arguments.length, data, type, prefix);
+      const owner = r.owner;
       if (arguments.length === 1) {
         if (!isFile(data)) throw new TypeErrorValue(prefix + "parameter 1 is not of type 'File'.");
         const entry = freeze({__proto__: null, kind: 'file', type: host.type(data), file: data});
@@ -308,27 +361,34 @@
       return createItem(owner.items[owner.items.length - 1]);
     });
     method(prototype, 'clear', 0, function () {
-      const owner = itemListRecord(this).owner;
+      const r = itemListRecord(this);
+      if (r.host) { drag('clear-all', r.host); return; }
+      const owner = r.owner;
       if (owner.items.length) { owner.items.length = 0; changed(owner); }
     });
     method(prototype, 'remove', 1, function (index) {
-      const owner = itemListRecord(this).owner, prefix = failure('execute', 'DataTransferItemList', 'remove');
+      const r = itemListRecord(this), prefix = failure('execute', 'DataTransferItemList', 'remove');
       required(arguments.length, 1, prefix);
       index = numeric(index, prefix) | 0;
+      if (r.host) { if (drag('remove', r.host, index) === DRAG_NOOP) throw new Exception(prefix + 'The list is not writable.', 'InvalidStateError'); return; }
+      const owner = r.owner;
       if (index >= 0 && index < owner.items.length) { removeAt(owner.items, index); changed(owner); }
     });
   });
   define(ItemListPrototype, Symbol.iterator, {__proto__: null, value: values, writable: true, configurable: true});
   ItemPrototype = interfaceObject('DataTransferItem', 0, (prototype) => {
-    getter(prototype, 'kind', function () { return itemRecord(this).entry.kind; });
-    getter(prototype, 'type', function () { return itemRecord(this).entry.type; });
-    method(prototype, 'getAsFile', 0, function () { const entry = itemRecord(this).entry; return entry.kind === 'file' ? entry.file : null; });
+    getter(prototype, 'kind', function () { const r = itemRecord(this); return r.host ? drag('item-kind', r.host, r.index) : r.entry.kind; });
+    getter(prototype, 'type', function () { const r = itemRecord(this); return r.host ? drag('item-type', r.host, r.index) : r.entry.type; });
+    method(prototype, 'getAsFile', 0, function () { const r = itemRecord(this); if (r.host) { const f = drag('item-file', r.host, r.index); return f === undefined ? null : f; } return r.entry.kind === 'file' ? r.entry.file : null; });
     method(prototype, 'getAsString', 1, function (callback) {
-      const entry = itemRecord(this).entry, prefix = failure('execute', 'DataTransferItem', 'getAsString');
+      const r = itemRecord(this), prefix = failure('execute', 'DataTransferItem', 'getAsString');
       required(arguments.length, 1, prefix);
       if (callback === null || callback === undefined) return;
       if (typeof callback !== 'function') throw new TypeErrorValue(prefix + "parameter 1 is not of type 'Function'.");
-      if (entry.kind === 'string') native('schedule', () => apply(callback, undefined, [entry.data]));
+      // Capture the value NOW, under current access. A later disassociation cannot erase an
+      // already-admitted callback, and cannot grant a new read (native returns undefined).
+      if (r.host) { const value = drag('item-string', r.host, r.index); if (value !== undefined) native('schedule', () => apply(callback, undefined, [value])); return; }
+      if (r.entry.kind === 'string') native('schedule', () => apply(callback, undefined, [r.entry.data]));
     });
     method(prototype, 'webkitGetAsEntry', 0, function () { itemRecord(this); return null; });
     method(prototype, 'getAsFileSystemHandle', 0, function () { itemRecord(this); return apply(resolve, PromiseValue, [undefined]); });

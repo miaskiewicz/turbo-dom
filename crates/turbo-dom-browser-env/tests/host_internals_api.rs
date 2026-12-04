@@ -532,5 +532,219 @@ fn document_checkpoint_is_public_and_survives_startup_snapshot_rehydration() {
     browser_env::reset();
 }
 
+fn computed(scope: &mut v8::PinScope, id: &str, property: &str) -> String {
+    eval(
+        scope,
+        &format!("getComputedStyle(document.getElementById('{id}')).{property}"),
+    )
+    .to_rust_string_lossy(scope)
+}
+
+fn matches_hover(scope: &mut v8::PinScope, id: &str) -> bool {
+    eval(
+        scope,
+        &format!("document.getElementById('{id}').matches(':hover')"),
+    )
+    .boolean_value(scope)
+}
+
+#[test]
+fn native_hover_chain_drives_selectors_and_cascade() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_html(
+            scope,
+            "<!doctype html><style>#outer:hover{color:rgb(1,2,3)}#leaf:hover{color:rgb(4,5,6)}\
+             #sib:hover{color:rgb(7,8,9)}</style>\
+             <div id=outer><p id=leaf>leaf</p><span id=sib>sib</span></div>",
+        );
+        // Resting state: nothing hovers, no :hover rule applies.
+        assert!(!matches_hover(scope, "outer"));
+        assert_ne!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+        assert_ne!(computed(scope, "leaf", "color"), "rgb(4, 5, 6)");
+
+        // Surf supplies the hit chain (leaf up to its ancestor); the sibling is not in it.
+        let document = object(scope, "document");
+        let leaf = object(scope, "document.getElementById('leaf')");
+        let outer = object(scope, "document.getElementById('outer')");
+        assert_eq!(commit_hover_chain(scope, document, &[leaf, outer]), Ok(true));
+
+        // Selector machinery and the cascade both see :hover consistently.
+        assert!(matches_hover(scope, "leaf"));
+        assert!(matches_hover(scope, "outer"));
+        assert!(!matches_hover(scope, "sib"));
+        assert_eq!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+        assert_eq!(computed(scope, "leaf", "color"), "rgb(4, 5, 6)");
+        assert_ne!(computed(scope, "sib", "color"), "rgb(7, 8, 9)");
+        assert_eq!(
+            eval(scope, "document.querySelectorAll(':hover').length").int32_value(scope),
+            Some(2)
+        );
+
+        // An identical commit changes nothing and avoids needless invalidation.
+        let leaf2 = object(scope, "document.getElementById('leaf')");
+        let outer2 = object(scope, "document.getElementById('outer')");
+        assert_eq!(commit_hover_chain(scope, document, &[leaf2, outer2]), Ok(false));
+
+        // Host inspection returns the live wrappers (identity preserved).
+        let chain = hover_chain(scope, document).unwrap();
+        assert_eq!(chain.len(), 2);
+
+        // Removing a hovered element makes it cease matching before the next reconcile.
+        eval(scope, "document.getElementById('leaf').remove()");
+        assert!(matches_hover(scope, "outer"));
+
+        // An explicit empty chain clears the hover state.
+        assert_eq!(commit_hover_chain(scope, document, &[]), Ok(true));
+        assert!(!matches_hover(scope, "outer"));
+        assert_ne!(computed(scope, "outer", "color"), "rgb(1, 2, 3)");
+    }
+    browser_env::reset();
+}
+
+#[test]
+fn native_hover_chain_rejects_foreign_and_stale_nodes() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        // Two independent documents in two realms on the same isolate.
+        let context_a = v8::Context::new(scope, Default::default());
+        let context_b = v8::Context::new(scope, Default::default());
+        {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            browser_env::install_independent_html(scope, "<!doctype html><div id=other></div>");
+        }
+        let scope = &mut v8::ContextScope::new(scope, context_a);
+        browser_env::install_independent_html(scope, "<!doctype html><div id=host></div>");
+        let document = object(scope, "document");
+        let host = object(scope, "document.getElementById('host')");
+
+        // A non-node object is rejected; the chain is never partially committed.
+        let fake = object(scope, "({})");
+        assert_eq!(
+            commit_hover_chain(scope, document, &[host, fake]),
+            Err(HoverCommitError::ForeignNode)
+        );
+        assert!(!matches_hover(scope, "host"));
+
+        // A node of the other document/realm is rejected (no cross-document transfer).
+        let foreign = {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            object(scope, "document.getElementById('other')")
+        };
+        assert_eq!(
+            commit_hover_chain(scope, document, &[foreign]),
+            Err(HoverCommitError::ForeignNode)
+        );
+        assert!(!matches_hover(scope, "host"));
+
+        // The legitimate same-document commit still works after the rejections.
+        let host2 = object(scope, "document.getElementById('host')");
+        assert_eq!(commit_hover_chain(scope, document, &[host2]), Ok(true));
+        assert!(matches_hover(scope, "host"));
+
+        // The other document stays isolated — committing in A never hovers B's node.
+        {
+            let scope = &mut v8::ContextScope::new(scope, context_b);
+            assert!(!eval(
+                scope,
+                "document.getElementById('other').matches(':hover')"
+            )
+            .boolean_value(scope));
+        }
+    }
+    browser_env::reset();
+}
+
+/// A minimal branded embedder `File`, captured as the realm's File host, so the drag store
+/// can hold a genuine File the way turbo-surf's does.
+const DRAG_FILE_HOST: &str = r#"(() => {
+  const blobs = new WeakMap(), files = new WeakMap();
+  class Blob { constructor(p=[],o={}){ let s=0; for(const x of p) s+=typeof x==='string'?x.length:(x.length||0); blobs.set(this,{size:s,type:String(o.type||'').toLowerCase()}); } get size(){return blobs.get(this).size;} get type(){return blobs.get(this).type;} }
+  class File extends Blob { constructor(p,n,o={}){ super(p,o); files.set(this,{name:String(n)}); } get name(){return files.get(this).name;} get lastModified(){return 0;} }
+  Object.defineProperty(File.prototype, Symbol.toStringTag, { value: 'File', configurable: true });
+  globalThis.Blob = Blob; globalThis.File = File;
+})()"#;
+
+/// The published host-internals drag surface, driven end to end from OUTSIDE the crate the way
+/// turbo-surf's native drag will: create a document-owned operation, associate a genuine
+/// branded DataTransfer per dispatch, enforce the stage access modes and the quota/effect
+/// verdict, and release it on disposal.
+#[test]
+fn host_drag_operation_surface_drives_a_native_drag() {
+    init_v8();
+    let isolate = &mut v8::Isolate::new(Default::default());
+    isolate.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        browser_env::install_html(scope, "<!doctype html><body>");
+        eval(scope, "globalThis.__tasks=[];globalThis.setTimeout=cb=>{__tasks.push(cb);return __tasks.length}");
+        browser_env::capture_popover_scheduler(scope);
+        eval(scope, DRAG_FILE_HOST);
+        browser_env::capture_file_host(scope);
+
+        let document = object(scope, "document");
+        let _entered = enter_document_of(scope, document);
+
+        let id = create_drag_operation(
+            &[("text/plain".to_string(), "seed".to_string())],
+            DragLimits::default(),
+        )
+        .unwrap();
+
+        // dragstart: read/write. The wrapper is a genuine branded DataTransfer the embedder can
+        // attach to a DragEvent in this realm.
+        set_drag_access(id, DragAccess::ReadWrite).unwrap();
+        let wrapper = associate_drag_event(scope, id).unwrap();
+        let key = v8::String::new(scope, "dt").unwrap();
+        context.global(scope).set(scope, key.into(), wrapper.into());
+        assert!(eval(scope, "dt instanceof DataTransfer").boolean_value(scope));
+        assert!(eval(
+            scope,
+            "new DragEvent('dragstart',{dataTransfer:dt}).dataTransfer===dt"
+        )
+        .boolean_value(scope));
+        eval(scope, "dt.setData('text/plain','hello'); dt.items.add(new File(['abcd'],'a.png',{type:'image/png'}))");
+        set_drag_effect_allowed(id, "copyMove").unwrap();
+        set_drag_drop_effect(id, "copy").unwrap();
+
+        let verdict = drag_verdict(id).unwrap();
+        assert_eq!(verdict.item_count, 2);
+        assert!(!verdict.failed);
+        assert_eq!(verdict.selected_effect, DropEffect::Copy);
+
+        // drop: read-only payload; a write is silently refused.
+        disassociate_drag_event(id).unwrap();
+        set_drag_access(id, DragAccess::ReadOnly).unwrap();
+        let drop_wrapper = associate_drag_event(scope, id).unwrap();
+        context.global(scope).set(scope, key.into(), drop_wrapper.into());
+        assert_eq!(
+            eval(scope, "dt.getData('text/plain')").to_rust_string_lossy(scope),
+            "hello"
+        );
+        eval(scope, "dt.setData('text/plain','blocked')");
+        assert_eq!(
+            eval(scope, "dt.getData('text/plain')").to_rust_string_lossy(scope),
+            "hello"
+        );
+
+        assert_eq!(dispose_drag_operation(id), DisposeOutcome::Released);
+        assert_eq!(
+            drag_verdict(id).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+    }
+    browser_env::reset();
+}
+
 #[path = "host_internals_api/storage_collection.rs"]
 mod storage_collection;
