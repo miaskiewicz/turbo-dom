@@ -148,6 +148,16 @@ export function createDefaultCssProfile({
 		cachedEnvironment = environment;
 		return environment;
 	}
+	// readContext is element-INDEPENDENT, so at one (document, token, pseudo, env)
+	// the previously built context can be returned as-is. Null token (adopted/shadow)
+	// always rebuilds. Extracted so readContext stays within the complexity budget.
+	function contextReusable(effectiveToken, document, environmentKey, pseudoKey) {
+		return effectiveToken !== null && lastContext &&
+			lastContext.document === document &&
+			lastContext.renderToken === effectiveToken &&
+			lastContext.environmentKey === environmentKey &&
+			lastContext.resultKey.pseudo === pseudoKey;
+	}
 	function readContext(element, pseudo) {
 		const document = nativeDocument(element);
 		ensureCssState(document);
@@ -197,22 +207,12 @@ export function createDefaultCssProfile({
 		// never ride the warm token; fall back to a per-read re-scan.
 		const effectiveToken = adoptedStyleSheetsActive(document) ? null : renderToken;
 		const pseudoKey = pseudo || null;
-		// readContext is element-INDEPENDENT (no element field), so at one
-		// (document, token, pseudo, environment) every element gets an identical
-		// context. Return the SAME object: css-default-profile ties each snapshot to
-		// the exact context that produced it (world()/scene identity), so a shared
-		// context object is what lets the adapter cache that snapshot + capture
-		// across distinct-element reads at the same version. Skipped when the token
-		// is null (adopted/shadow -> per-read re-scan anyway).
-		if (
-			effectiveToken !== null && lastContext &&
-			lastContext.document === document &&
-			lastContext.renderToken === effectiveToken &&
-			lastContext.environmentKey === environmentKey &&
-			lastContext.resultKey.pseudo === pseudoKey
-		) {
-			return lastContext;
-		}
+		// Return the SAME object across distinct-element reads at one
+		// (document, token, pseudo, environment): css-default-profile ties each
+		// snapshot to the exact context that produced it (world()/scene identity),
+		// so a shared context object is what lets the adapter cache that snapshot +
+		// capture across those reads (see contextReusable).
+		if (contextReusable(effectiveToken, document, environmentKey, pseudoKey)) return lastContext;
 		const context = {
 			document,
 			version: document.__version,

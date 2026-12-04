@@ -441,6 +441,25 @@ function assemblySession(mode, context, retained, state) {
     prepared => sharedInvoke(wireGet,retained,[prepared]),
     (prepared,slot) => sharedInvoke(wireSet,retained,[prepared,slot]),state);
 }
+function validateAdapterInputs({ selectBackend, readContext, captureSnapshot, captureSelectorFacts, captureSourceFacts, profile, limits, measureScene }) {
+	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
+	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
+	const callbacks = { selectBackend, readContext, captureSnapshot, measureScene };
+	const names = sharedKeys(callbacks);
+	for (let index = 0; index < names.length; index++)
+		required(callbacks[names[index]], names[index]);
+	requireMethods(
+		limits,
+		["compile", "prepare", "matching", "resolve", "serialize", "property", "providerSnapshot"],
+		"limits",
+	);
+	requireMethods(
+		profile,
+		["environment", "targetContext", "scopeDepth", "world", "backendIdentity"],
+		"profile",
+	);
+}
+
 function createAdapter({
 	selectBackend,
 	readContext,
@@ -453,35 +472,7 @@ function createAdapter({
     assemblyContext,
     resetContext,
 }, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
-	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
-	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
-	const callbacks = {
-		selectBackend,
-		readContext,
-		captureSnapshot,
-		measureScene,
-	};
-	const names = sharedKeys(callbacks);
-	for (let index = 0; index < names.length; index++)
-		required(callbacks[names[index]], names[index]);
-	requireMethods(
-		limits,
-		[
-			"compile",
-			"prepare",
-			"matching",
-			"resolve",
-			"serialize",
-			"property",
-			"providerSnapshot",
-		],
-		"limits",
-	);
-	requireMethods(
-		profile,
-		["environment", "targetContext", "scopeDepth", "world", "backendIdentity"],
-		"profile",
-	);
+	validateAdapterInputs({ selectBackend, readContext, captureSnapshot, captureSelectorFacts, captureSourceFacts, profile, limits, measureScene });
 	let active = null;
 	let captureMemo = null;
 	// A freshly built document capture is held here, NOT in captureMemo, until the
@@ -638,6 +629,19 @@ function createAdapter({
       }
       return resolveBatchRaw(prepared, request);
     }
+    // Selector-matching context for a freshly captured snapshot: the facts
+    // navigator, the contextual matching domains and the shared routing. Extracted
+    // from captureSources to keep it within the complexity budget.
+    function matchingContext(snapshot, context) {
+      const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
+      if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
+      if (snapshot.roots.length > 1 && navigator === undefined) throw new TypeError('turbo-dom: shared adapter shadow matching context unsupported');
+      const contextual = navigator !== undefined
+        ? sharedInvoke(required(limits.contextualMatching, 'limits.contextualMatching'), limits, [{snapshot}])
+        : null;
+      const routing = contextual ? createSharedRouting(snapshot, contextual.routing) : null;
+      return { navigator, contextual, routing };
+    }
     // Per-element wrapper that reuses the shared all-elements request `inner`, so
     // one backend crossing answers every element (see resolveBatch). Shape mirrors
     // capturedChainRequest's return (resultId / request / fullRequest / provider).
@@ -699,13 +703,7 @@ function createAdapter({
 				return captureMemo.sources;
 			}
 			const snapshot = captureSnapshot(document, context);
-            const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
-            if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
-            if (snapshot.roots.length > 1 && navigator === undefined) throw new TypeError('turbo-dom: shared adapter shadow matching context unsupported');
-            const contextual = navigator !== undefined
-                ? sharedInvoke(required(limits.contextualMatching, 'limits.contextualMatching'), limits, [{snapshot}])
-                : null;
-            const routing = contextual ? createSharedRouting(snapshot, contextual.routing) : null;
+            const { navigator, contextual, routing } = matchingContext(snapshot, context);
 			const sources = capturedSources(captureSourceFacts, document, snapshot, context);
 			const backend = selectedBackend;
 			const userAgentSource = profile.userAgentSource;

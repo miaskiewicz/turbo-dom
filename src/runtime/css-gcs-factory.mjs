@@ -330,6 +330,13 @@ function presentationCache(resolveProperty) {
   return resolveProperty === undefined ? null : new PresentationWeakMap();
 }
 
+function validOwner(context, element) {
+  if (!object(context.document) || !object(element)) throw new TypeError('turbo-dom: shared CSS invalid owner');
+}
+function requireFinalize(finalizeResult) {
+  if (typeof finalizeResult !== 'function') throw new TypeError('turbo-dom: shared CSS requires finalizeResult');
+}
+
 export function createSharedComputedStyle({
   selectBackend,
   readContext,
@@ -349,41 +356,49 @@ export function createSharedComputedStyle({
   trustRenderToken = false,
   intrinsics = { WeakRef: DefaultWeak, FinalizationRegistry: DefaultFinalizer },
 }) {
-  if (typeof finalizeResult !== 'function') throw new TypeError('turbo-dom: shared CSS requires finalizeResult');
+  requireFinalize(finalizeResult);
   const presentationSnapshots = presentationCache(resolveProperty);
   let documents = new NativeWeakMap(),
     owners,
     closed = false;
+  // Certified-invalidation warm path: when the host certifies its renderToken
+  // (the npm default adapter sets trustRenderToken), a repeat read of the same
+  // element at the same token + environment + result key reuses the resolved row
+  // WITHOUT re-capturing the document or re-resolving across the backend — the
+  // whole per-read scan is skipped. The generic/shared path (trustRenderToken
+  // false, e.g. turbo-surf) keeps re-scanning every read to catch uncertified
+  // edits, so its defensive contract is unchanged. Returns undefined on a miss.
+  function warmProxy(state, element, pseudo, context) {
+    if (!(trustRenderToken && context.renderToken != null)) return undefined;
+    const warm = presentationApply(weakGet, state.targets, [element]);
+    if (
+      warm &&
+      warm.renderToken === context.renderToken &&
+      warm.environmentKey === context.environmentKey &&
+      warm.key === resultKey(pseudo, context.resultKey, encodeResultKey)
+    ) {
+      return resultProxy(warm, context.version);
+    }
+    return undefined;
+  }
+  function stateFor(document) {
+    let state = presentationApply(weakGet, documents, [document]);
+    if (!state) {
+      state = newState(owners);
+      presentationApply(weakSet, documents, [document, state]);
+    }
+    return state;
+  }
   function get(element, pseudo) {
     if (closed) throw new SharedCssCapabilityError('factory disposed');
     const backend = selectBackend();
     if (!backend) throw new SharedCssCapabilityError('backend unavailable');
     owners ??= registry(intrinsics);
     const context = readContext(element, pseudo);
-    if (!object(context.document) || !object(element)) throw new TypeError('turbo-dom: shared CSS invalid owner');
-    let state = presentationApply(weakGet, documents, [context.document]);
-    if (!state) {
-      state = newState(owners);
-      presentationApply(weakSet, documents, [context.document, state]);
-    }
-    // Certified-invalidation warm path: when the host certifies its renderToken
-    // (the npm default adapter sets trustRenderToken), a repeat read of the same
-    // element at the same token + environment + result key reuses the resolved row
-    // WITHOUT re-capturing the document or re-resolving across the backend — the
-    // whole per-read scan is skipped. The generic/shared path (trustRenderToken
-    // false, e.g. turbo-surf) keeps re-scanning every read to catch uncertified
-    // edits, so its defensive contract is unchanged.
-    if (trustRenderToken && context.renderToken != null) {
-      const warm = presentationApply(weakGet, state.targets, [element]);
-      if (
-        warm &&
-        warm.renderToken === context.renderToken &&
-        warm.environmentKey === context.environmentKey &&
-        warm.key === resultKey(pseudo, context.resultKey, encodeResultKey)
-      ) {
-        return resultProxy(warm, context.version);
-      }
-    }
+    validOwner(context, element);
+    const state = stateFor(context.document);
+    const warmed = warmProxy(state, element, pseudo, context);
+    if (warmed !== undefined) return warmed;
     // Every read captures exact sources. Current mechanical snapshots explicitly
     // require scanning; an opaque document stamp never skips unknown CSS stores.
     const sources = captureSources(context.document, context);
