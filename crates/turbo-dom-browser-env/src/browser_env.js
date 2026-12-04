@@ -2757,8 +2757,50 @@
     class MouseEvent extends UIEvent {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);$call($wmSet,mouseStates,this,mouseState(init||{}));relatedRecord(this,$call($wmGet,mouseStates,this).relatedTarget);}
     }
-    readonly(MouseEvent.prototype,mouseStates,['screenX','screenY','clientX','clientY','ctrlKey','shiftKey','altKey','metaKey','button','buttons','movementX','movementY']);relatedGetter(MouseEvent.prototype,mouseStates);
-    ['pageX','pageY','x','y','offsetX','offsetY','layerX','layerY'].forEach(function(name){var axis=name.endsWith('X')||name==='x'?'clientX':'clientY',page=name.startsWith('page');member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var value=stateOf(mouseStates,this)[axis];return page?value+(axis==='clientX'?(g.scrollX||0):(g.scrollY||0)):value;}},name).get});});
+    // MouseEvent coordinates are WebIDL `long`s that Chrome converts from the stored double, and
+    // the conversion differs by member (measured against Chrome 158, mouse_coordinates_chrome158.json):
+    //   * screenX/Y, clientX/Y, x/y, pageX/Y -> Math.floor (90.7 -> 90, -3.9 -> -4)
+    //   * movementX/Y -> truncate toward zero (saturated_cast<int>: -2.7 -> -2)
+    // EXCEPT a PointerEvent keeps its coordinates as fractional doubles (sub-pixel pointer
+    // coordinates): clientX 90.7 stays 90.7, offsetX stays the raw local point — only layerX/Y and
+    // movementX/Y are still integers. Chrome keeps one getter per member on MouseEvent.prototype and
+    // branches on pointer-ness (the subclasses DragEvent / PointerEvent / WheelEvent inherit them),
+    // so the getters below branch on the instance's PointerEvent state record rather than defining
+    // own members on PointerEvent.prototype (which would move the descriptor owner and the key order).
+    // (turbo-dom#602 deliberately left this shared conversion for #606.)
+    var mouseTrunc=Math.trunc,mouseFloor=Math.floor,mouseRnd=Math.round;
+    // std::round: nearest integer, half away from zero (Math.round is half toward +Inf).
+    function mouseRound(value){return value<0?-mouseRnd(-value):mouseRnd(value);}
+    function mousePointer(event){return $call($wmGet,pointerStates,event);}
+    // offsetX/offsetY and layerX/layerY (turbo-dom#606) are TARGET-RELATIVE: Chrome computes them
+    // from the event target's live layout. offset is relative to the target's PADDING edge
+    // (border-box origin + border width); for a non-pointer event it rounds, for a PointerEvent it
+    // stays the fractional local point. layer is relative to the target's layer origin in DOCUMENT
+    // space (border-box edge + page scroll) and always floors. The binding owns no layout engine, so
+    // the origin is the target's getBoundingClientRect — the embedder geometry seam: a zero rect in
+    // the bare binding, the host's real rect under turbo-surf — plus its computed border. With no
+    // usable box (no target, a detached node, or the bare binding's all-zero rect) Chrome's
+    // ComputeRelativePosition leaves the coordinate at its page-coordinate initializer, so offset =
+    // round(client) / layer = floor(client); the uniform formula already yields that at a zero
+    // origin, so the degenerate path needs no special case. Transform and SVG-root mapping need the
+    // host's richer local-point seam (an axis-aligned rect cannot invert a transform) and stay the
+    // embedder's half; the rect seam reproduces the untransformed HTML case.
+    function mouseTargetRect(event){
+      var target=eventRecord(event).target;
+      if(!target||typeof target.getBoundingClientRect!=='function')return null;
+      var rect;try{rect=target.getBoundingClientRect();}catch(e){return null;}
+      if(!rect||(!rect.left&&!rect.top&&!rect.width&&!rect.height&&!rect.right&&!rect.bottom))return null;
+      return rect;
+    }
+    function mouseBorder(event,prop){try{var cs=g.getComputedStyle(eventRecord(event).target);var v=parseFloat(cs&&cs.getPropertyValue(prop));return isFinite(v)?v:0;}catch(e){return 0;}}
+    function floorGetter(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var v=stateOf(mouseStates,this)[name];return mousePointer(this)?v:mouseFloor(v);}},name).get});}
+    ['screenX','screenY','clientX','clientY'].forEach(floorGetter);
+    readonly(MouseEvent.prototype,mouseStates,['ctrlKey','shiftKey','altKey','metaKey','button','buttons']);
+    ['movementX','movementY'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return mouseTrunc(stateOf(mouseStates,this)[name]);}},name).get});});
+    relatedGetter(MouseEvent.prototype,mouseStates);
+    ['pageX','pageY','x','y'].forEach(function(name){var vertical=name==='pageY'||name==='y',page=name==='pageX'||name==='pageY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var value=stateOf(mouseStates,this)[vertical?'clientY':'clientX'];if(page)value+=vertical?(g.scrollY||0):(g.scrollX||0);return mousePointer(this)?value:mouseFloor(value);}},name).get});});
+    ['offsetX','offsetY'].forEach(function(name){var vertical=name==='offsetY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var raw=stateOf(mouseStates,this)[vertical?'clientY':'clientX'],rect=mouseTargetRect(this),value=rect?raw-(vertical?rect.top:rect.left)-mouseBorder(this,vertical?'border-top-width':'border-left-width'):raw;return mousePointer(this)?value:mouseRound(value);}},name).get});});
+    ['layerX','layerY'].forEach(function(name){var vertical=name==='layerY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var raw=stateOf(mouseStates,this)[vertical?'clientY':'clientX'],rect=mouseTargetRect(this);return mouseFloor(rect?raw-(vertical?rect.top:rect.left)-(vertical?(g.scrollY||0):(g.scrollX||0)):raw);}},name).get});});
     ['fromElement','toElement'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(mouseStates,this),event=eventRecord(this);return (name==='fromElement')===(event.type==='mouseover'||event.type==='mouseenter')?state.relatedTarget:event.target;}},name).get});});
     function modifier(states,receiver,key){var state=stateOf(states,receiver);return !!state[modifierNames[eventString(key)]];}
     member(MouseEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(mouseStates,this,key);}});

@@ -1,0 +1,115 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.107",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.107",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+  "probe": "mouse_coordinates_probe.js",
+  "probeSha256": "89607955c35c93df90fb38153b49f4a7de54856e2d81f30951d1cf898f02697f",
+  "collectedAt": "2026-12-04T18:16:52.256Z",
+  "collector": "mouse-coordinates-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "truncation": {
+      "screenX": 11,
+      "screenY": 22,
+      "clientX": 90,
+      "clientY": 40,
+      "movementX": 3,
+      "movementY": -2,
+      "x": 90,
+      "y": 40,
+      "pageX": 90,
+      "pageY": 40
+    },
+    "negative": {
+      "clientX": -4,
+      "clientY": -1,
+      "screenX": -8,
+      "x": -4
+    },
+    "nonDispatched": {
+      "target": null,
+      "offsetX": 91,
+      "offsetY": 40,
+      "layerX": 90,
+      "layerY": 40,
+      "pageX": 90,
+      "pageY": 40
+    },
+    "nonDispatchedFrac": {
+      "offsetX": 34,
+      "offsetY": 22,
+      "layerX": 33,
+      "layerY": 22
+    },
+    "detached": {
+      "targetIsDetached": true,
+      "currentIsDetached": true,
+      "offsetX": 34,
+      "offsetY": 22,
+      "layerX": 33,
+      "layerY": 22,
+      "pageX": 33,
+      "pageY": 22,
+      "clientX": 33
+    },
+    "afterDispatch": {
+      "target": true,
+      "offsetX": 34,
+      "offsetY": 22,
+      "layerX": 33,
+      "layerY": 22
+    },
+    "related": {
+      "offsetX": 51,
+      "layerX": 50,
+      "related": true
+    },
+    "inheritors": {
+      "PointerEvent": {
+        "isMouseEvent": true,
+        "clientX": 90.7,
+        "clientY": 40.2,
+        "offsetX": 90.7,
+        "offsetY": 40.2,
+        "layerX": 90,
+        "layerY": 40
+      },
+      "WheelEvent": {
+        "isMouseEvent": true,
+        "clientX": 90,
+        "clientY": 40,
+        "offsetX": 91,
+        "offsetY": 40,
+        "layerX": 90,
+        "layerY": 40
+      },
+      "DragEvent": {
+        "isMouseEvent": true,
+        "clientX": 90,
+        "clientY": 40,
+        "offsetX": 91,
+        "offsetY": 40,
+        "layerX": 90,
+        "layerY": 40
+      }
+    },
+    "legacy": {
+      "clientX": 7,
+      "clientY": 8,
+      "offsetX": 7,
+      "offsetY": 8,
+      "layerX": 7,
+      "layerY": 8
+    }
+  }
+}
