@@ -7,7 +7,7 @@ fn control_direction(text: &str) -> bool {
     buffer.direction() == rustybuzz::Direction::RightToLeft
 }
 
-fn control_shape(face: &FontFace, text: &str, rtl: Option<bool>) -> Vec<ShapedGlyph> {
+fn control_shape(face: &FontFace, text: &str, rtl: Option<bool>) -> Arc<[ShapedGlyph]> {
     let mut buffer = UnicodeBuffer::new();
     buffer.push_str(text);
     buffer.guess_segment_properties();
@@ -23,6 +23,7 @@ fn control_shape(face: &FontFace, text: &str, rtl: Option<bool>) -> Vec<ShapedGl
         &[],
         buffer,
     ))
+    .into()
 }
 
 fn face() -> FontFace {

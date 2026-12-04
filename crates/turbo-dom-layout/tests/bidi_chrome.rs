@@ -326,7 +326,7 @@ fn static_visual_order(case: &Value) -> Vec<(f64, char)> {
                     .find(|shaped| shaped.iter().map(|g| g.glyph_id).eq(ids.iter().copied()))
                     .expect("the drawn glyphs are the run shaped in one direction");
                 let scale = face.scale(*font_size);
-                for (glyph, shaped) in glyphs.iter().zip(&shaped) {
+                for (glyph, shaped) in glyphs.iter().zip(shaped.iter()) {
                     let cluster = &text[glyph.text_start as usize..glyph.text_end as usize];
                     let pen = x + glyph.x - scale * shaped.x_offset as f32;
                     for ch in cluster.chars().filter(|c| !c.is_whitespace()) {

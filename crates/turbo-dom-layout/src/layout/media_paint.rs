@@ -322,7 +322,8 @@ fn text_fragment(
     let mut pen = 0.0;
     let glyphs = face
         .shape(text)
-        .into_iter()
+        .iter()
+        .copied()
         .map(|g| {
             let start = g.cluster;
             let glyph = PositionedGlyph {

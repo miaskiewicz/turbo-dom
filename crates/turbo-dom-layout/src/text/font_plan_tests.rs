@@ -4,7 +4,7 @@ fn face() -> FontFace {
     FontFace::collection_fixture_faces()[0].clone()
 }
 
-fn control(face: &FontFace, text: &str, rtl: Option<bool>) -> Vec<ShapedGlyph> {
+fn control(face: &FontFace, text: &str, rtl: Option<bool>) -> Arc<[ShapedGlyph]> {
     let mut buffer = UnicodeBuffer::new();
     buffer.push_str(text);
     if let Some(rtl) = rtl {
@@ -20,6 +20,7 @@ fn control(face: &FontFace, text: &str, rtl: Option<bool>) -> Vec<ShapedGlyph> {
         &[],
         buffer,
     ))
+    .into()
 }
 
 #[test]

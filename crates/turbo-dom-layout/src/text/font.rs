@@ -544,13 +544,13 @@ impl FontFace {
     /// (width measurement, then emission, plus duplicate strings). The lock is
     /// held only around the cache get/put, never across shaping itself.
     #[must_use]
-    pub fn shape(&self, text: &str) -> Vec<ShapedGlyph> {
+    pub fn shape(&self, text: &str) -> Arc<[ShapedGlyph]> {
         if let Some(hit) = self.cached_shape(text) {
             return hit;
         }
         let glyphs = self.shape_uncached(text);
         self.store_shape(text, &glyphs);
-        glyphs
+        glyphs.into()
     }
 
     fn shape_uncached(&self, text: &str) -> Vec<ShapedGlyph> {
@@ -565,7 +565,7 @@ impl FontFace {
     /// an override or a number's level can set against the script's own (UAX #9;
     /// miaskiewicz/turbo-dom#238).
     #[must_use]
-    pub fn shape_in(&self, text: &str, rtl: bool) -> Vec<ShapedGlyph> {
+    pub fn shape_in(&self, text: &str, rtl: bool) -> Arc<[ShapedGlyph]> {
         if guessed_rtl(text) == rtl {
             return self.shape(text);
         }
@@ -584,7 +584,7 @@ impl FontFace {
         });
         let glyphs = self.shape_buffer(buffer);
         self.store_forced_shape(&key, &glyphs);
-        glyphs
+        glyphs.into()
     }
 
     /// [`measure`](Self::measure) shaped in direction `rtl` ([`shape_in`](Self::shape_in)).
@@ -595,7 +595,7 @@ impl FontFace {
         advance as f32 * self.scale(font_size) + letter_spacing * cluster_count(&glyphs) as f32
     }
 
-    fn cached_shape(&self, text: &str) -> Option<Vec<ShapedGlyph>> {
+    fn cached_shape(&self, text: &str) -> Option<Arc<[ShapedGlyph]>> {
         self.shape_cache
             .lock()
             .expect("shape cache not poisoned")
@@ -609,7 +609,7 @@ impl FontFace {
             .insert(text, glyphs);
     }
 
-    fn cached_forced_shape(&self, key: &str) -> Option<Vec<ShapedGlyph>> {
+    fn cached_forced_shape(&self, key: &str) -> Option<Arc<[ShapedGlyph]>> {
         self.shape_cache
             .lock()
             .expect("shape cache not poisoned")
@@ -748,26 +748,28 @@ struct ShapeCache {
 }
 
 struct ShapeEntry {
-    glyphs: Vec<ShapedGlyph>,
+    // An `Arc<[_]>` so a cache hit is a refcount bump, not a `Vec` clone: the same run is
+    // shaped repeatedly on the hot text path (miaskiewicz/turbo-dom#607).
+    glyphs: Arc<[ShapedGlyph]>,
     bytes: usize,
     used: u64,
 }
 impl ShapeCache {
-    fn get(&mut self, text: &str) -> Option<Vec<ShapedGlyph>> {
+    fn get(&mut self, text: &str) -> Option<Arc<[ShapedGlyph]>> {
         let used = self.next_tick();
         let entry = self.entries.get_mut(text)?;
         entry.used = used;
         Some(entry.glyphs.clone())
     }
 
-    fn get_forced(&mut self, key: &str) -> Option<Vec<ShapedGlyph>> {
+    fn get_forced(&mut self, key: &str) -> Option<Arc<[ShapedGlyph]>> {
         let used = self.next_tick();
         let entry = self.forced_entries.get_mut(key)?;
         entry.used = used;
         Some(entry.glyphs.clone())
     }
 
-    fn get_units(&mut self, units: &[u16]) -> Option<Vec<ShapedGlyph>> {
+    fn get_units(&mut self, units: &[u16]) -> Option<Arc<[ShapedGlyph]>> {
         let used = self.next_tick();
         let entry = self.units_entries.get_mut(units)?;
         entry.used = used;
@@ -798,7 +800,7 @@ impl ShapeCache {
         self.entries.insert(
             text.to_string(),
             ShapeEntry {
-                glyphs: glyphs.to_vec(),
+                glyphs: Arc::from(glyphs),
                 bytes,
                 used,
             },
@@ -817,7 +819,7 @@ impl ShapeCache {
         self.forced_entries.insert(
             key.to_string(),
             ShapeEntry {
-                glyphs: glyphs.to_vec(),
+                glyphs: Arc::from(glyphs),
                 bytes,
                 used,
             },
@@ -837,7 +839,7 @@ impl ShapeCache {
         self.units_entries.insert(
             units.to_vec(),
             ShapeEntry {
-                glyphs: glyphs.to_vec(),
+                glyphs: Arc::from(glyphs),
                 bytes,
                 used,
             },

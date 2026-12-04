@@ -1,9 +1,10 @@
 //! Preserve original DOM units in cache keys while using the selected fallback
 //! face’s real replacement glyph, as the UTF-16 shaping buffer does.
 use super::{FontFace, ShapedGlyph};
+use std::sync::Arc;
 
 impl FontFace {
-    pub(crate) fn shape_original_utf16(&self, units: &[u16]) -> Vec<ShapedGlyph> {
+    pub(crate) fn shape_original_utf16(&self, units: &[u16]) -> Arc<[ShapedGlyph]> {
         if let Some(hit) = self
             .shape_cache
             .lock()
@@ -17,7 +18,7 @@ impl FontFace {
             .lock()
             .expect("shape cache not poisoned")
             .insert_units(units, &glyphs);
-        glyphs
+        glyphs.into()
     }
 
     fn shape_units_uncached(&self, units: &[u16]) -> Vec<ShapedGlyph> {
@@ -44,7 +45,7 @@ impl FontFace {
         chunk: &mut String,
         offset: &mut usize,
     ) {
-        output.extend(self.shape(chunk).into_iter().map(|mut glyph| {
+        output.extend(self.shape(chunk).iter().copied().map(|mut glyph| {
             glyph.cluster += *offset as u32;
             glyph
         }));
