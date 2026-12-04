@@ -312,43 +312,158 @@ fn rejects_foreign_unknown_disposed_and_forged_handles() {
     // Two independent documents in two realms on one isolate (distinct physical-document ids).
     let context_a = v8::Context::new(scope, Default::default());
     let context_b = v8::Context::new(scope, Default::default());
+
+    // Document B owns a fully configured operation: a stage, both effects, string + genuine
+    // File payload, and a LIVE association (its wrapper stays `dt` in realm B). Every one of
+    // these must be byte-for-byte unchanged after document A attempts to reach it by id.
     let id_b = {
         let scope = &mut v8::ContextScope::new(scope, context_b);
         setup_independent(scope, "<!doctype html><body>B");
         let doc = object(scope, "document");
         let _entered = DomScope::for_object(scope, doc);
-        create_drag_operation(&[], DragLimits::default()).unwrap()
+        let id_b = create_drag_operation(
+            &[("text/plain".into(), "B-seed".into())],
+            DragLimits::default(),
+        )
+        .unwrap();
+        associate_as_dt(scope, id_b, DragAccess::ReadWrite);
+        assert!(set_drag_effect_allowed(id_b, "copy").unwrap());
+        assert!(set_drag_drop_effect(id_b, "copy").unwrap());
+        eval(
+            scope,
+            "dt.setData('text/html','<b>B</b>'); dt.items.add(new File(['bbbb'],'b.png',{type:'image/png'}))",
+        );
+        id_b
     };
-    let scope = &mut v8::ContextScope::new(scope, context_a);
-    setup_independent(scope, "<!doctype html><body>A");
-    let doc_a = object(scope, "document");
-    let _entered = DomScope::for_object(scope, doc_a);
-    let id_a = create_drag_operation(&[], DragLimits::default()).unwrap();
+    // Baseline read from B's own realm (seed + text/html + File = 3 items; copy/copy effects).
+    let baseline_b = {
+        let scope = &mut v8::ContextScope::new(scope, context_b);
+        let doc = object(scope, "document");
+        let _entered = DomScope::for_object(scope, doc);
+        let v = drag_verdict(id_b).unwrap();
+        assert_eq!(v.item_count, 3);
+        assert_eq!(v.effect_allowed, EffectAllowed::Copy);
+        assert_eq!(v.drop_effect, DropEffect::Copy);
+        assert!(!v.failed);
+        v
+    };
 
-    // Associating document B's operation from realm/document A is rejected before any wrapper
-    // is built — no cross-document transfer.
-    assert_eq!(
-        associate_drag_event(scope, id_b).unwrap_err(),
-        DragOperationError::ForeignDocument
-    );
-    // An unknown / disposed operation id is rejected everywhere.
-    assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::Released);
-    assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::AlreadyGone);
-    assert_eq!(set_drag_access(id_a, DragAccess::ReadWrite).unwrap_err(), DragOperationError::UnknownOperation);
-    assert_eq!(drag_verdict(id_a).unwrap_err(), DragOperationError::UnknownOperation);
-    assert_eq!(associate_drag_event(scope, id_a).unwrap_err(), DragOperationError::UnknownOperation);
+    // --- Document A: the foreign realm trying to reach B's operation by id. ---
+    let id_c_items = {
+        let scope = &mut v8::ContextScope::new(scope, context_a);
+        setup_independent(scope, "<!doctype html><body>A");
+        let doc_a = object(scope, "document");
+        let _entered = DomScope::for_object(scope, doc_a);
+        let id_a = create_drag_operation(&[], DragLimits::default()).unwrap();
 
-    // A guest cannot forge an operation-backed wrapper: the factory global was deleted, and an
-    // ordinary `new DataTransfer()` is its own guest-side store, not the host operation's.
-    assert_eq!(text(scope, "typeof globalThis.__dragHostFactory"), "undefined");
-    let id_c = create_drag_operation(&[("text/plain".into(), "host".into())], DragLimits::default()).unwrap();
-    associate_as_dt(scope, id_c, DragAccess::ReadWrite);
-    eval(scope, "globalThis.guest=new DataTransfer(); guest.setData('text/plain','guest-only')");
-    // The guest DataTransfer never touched the operation store.
-    assert_eq!(text(scope, "guest.getData('text/plain')"), "guest-only");
-    assert_eq!(text(scope, "dt.getData('text/plain')"), "host");
-    assert_eq!(drag_verdict(id_c).unwrap().item_count, 1);
+        // Every host read/mutation of document B's operation from document A is refused with
+        // ForeignDocument, before touching B's store: association (no cross-document wrapper),
+        // stage, both effect setters, the verdict read, disassociation, AND disposal.
+        assert_eq!(associate_drag_event(scope, id_b).unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(set_drag_access(id_b, DragAccess::Protected).unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(disassociate_drag_event(id_b).unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(set_drag_effect_allowed(id_b, "move").unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(set_drag_drop_effect(id_b, "move").unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(drag_verdict(id_b).unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::Foreign);
+
+        // An unknown / disposed operation id is rejected everywhere (same-owner dispose first,
+        // then the id is gone for every path).
+        assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::Released);
+        assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::AlreadyGone);
+        assert_eq!(set_drag_access(id_a, DragAccess::ReadWrite).unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(set_drag_effect_allowed(id_a, "copy").unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(set_drag_drop_effect(id_a, "copy").unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(disassociate_drag_event(id_a).unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(drag_verdict(id_a).unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(associate_drag_event(scope, id_a).unwrap_err(), DragOperationError::UnknownOperation);
+
+        // A guest cannot forge an operation-backed wrapper: the factory global was deleted, and
+        // an ordinary `new DataTransfer()` is its own guest-side store, not a host operation's.
+        assert_eq!(text(scope, "typeof globalThis.__dragHostFactory"), "undefined");
+        let id_c = create_drag_operation(&[("text/plain".into(), "host".into())], DragLimits::default()).unwrap();
+        associate_as_dt(scope, id_c, DragAccess::ReadWrite);
+        eval(scope, "globalThis.guest=new DataTransfer(); guest.setData('text/plain','guest-only')");
+        // The guest DataTransfer never touched the operation store.
+        assert_eq!(text(scope, "guest.getData('text/plain')"), "guest-only");
+        assert_eq!(text(scope, "dt.getData('text/plain')"), "host");
+        drag_verdict(id_c).unwrap().item_count
+    };
+    assert_eq!(id_c_items, 1);
+
+    // --- Back in document B: nothing the foreign realm did reached the operation. ---
+    {
+        let scope = &mut v8::ContextScope::new(scope, context_b);
+        let doc = object(scope, "document");
+        let _entered = DomScope::for_object(scope, doc);
+        // Verdict (effects + item/byte counts + latch) is identical to the baseline.
+        assert_eq!(drag_verdict(id_b).unwrap(), baseline_b);
+        // Stage + association are intact: B's own live wrapper still reads the payload (a
+        // foreign disassociate would have bumped the epoch and flipped the stage), the genuine
+        // File is still retained, and the string payload is unchanged.
+        assert_eq!(text(scope, "dt.getData('text/plain')"), "B-seed");
+        assert_eq!(text(scope, "dt.getData('text/html')"), "<b>B</b>");
+        assert_eq!(text(scope, "dt.items.length"), "3");
+        assert_eq!(text(scope, "dt.files.length"), "1");
+        assert_eq!(text(scope, "dt.effectAllowed+','+dt.dropEffect"), "copy,copy");
+        // The legitimate owner can now dispose it, exactly once.
+        assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::Released);
+        assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::AlreadyGone);
+    }
     reset();
+}
+
+#[test]
+fn host_calls_refused_without_a_live_document_but_leave_the_operation_intact() {
+    super::tests::init_v8();
+    let isolate = &mut super::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    setup(scope, "<!doctype html><body>");
+    let id = create_drag_operation(&[("text/plain".into(), "seed".into())], DragLimits::default()).unwrap();
+    set_drag_access(id, DragAccess::ReadWrite).unwrap();
+    assert!(set_drag_effect_allowed(id, "copy").unwrap());
+
+    {
+        // Enter a never-installed document id: the calling context has no live owning document.
+        let _bare = DomScope::enter(u64::MAX);
+        assert!(with_tree_absent());
+        assert_eq!(set_drag_access(id, DragAccess::Protected).unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(set_drag_effect_allowed(id, "move").unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(set_drag_drop_effect(id, "move").unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(disassociate_drag_event(id).unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(drag_verdict(id).unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(associate_drag_event(scope, id).unwrap_err(), DragOperationError::Unavailable);
+        // Dispose in an unavailable context leaves a live operation to its real owner, but an
+        // already-gone id reports idempotently gone.
+        assert_eq!(dispose_drag_operation(id), DisposeOutcome::Foreign);
+        let never = create_drag_operation(&[], DragLimits::default());
+        assert_eq!(never.unwrap_err(), DragOperationError::Unavailable);
+    }
+
+    // Back under the owning document, every field the unavailable-context calls tried to change
+    // is intact (stage still read/write, effect still copy, not disassociated, not disposed).
+    let v = drag_verdict(id).unwrap();
+    assert!(!v.failed);
+    assert_eq!(v.item_count, 1);
+    assert_eq!(v.effect_allowed, EffectAllowed::Copy);
+    set_drag_access(id, DragAccess::ReadOnly).unwrap();
+    associate_as_dt(scope, id, DragAccess::ReadOnly);
+    assert_eq!(text(scope, "dt.getData('text/plain')"), "seed");
+
+    // A gone id in an unavailable context is idempotently AlreadyGone (not Foreign).
+    assert_eq!(dispose_drag_operation(id), DisposeOutcome::Released);
+    {
+        let _bare = DomScope::enter(u64::MAX);
+        assert_eq!(dispose_drag_operation(id), DisposeOutcome::AlreadyGone);
+    }
+    reset();
+}
+
+/// True when no native document (Tree) is installed in the current calling context.
+fn with_tree_absent() -> bool {
+    DOM.with(|d| d.borrow().is_none())
 }
 
 #[test]
