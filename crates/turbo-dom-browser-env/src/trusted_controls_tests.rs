@@ -422,3 +422,136 @@ fn template_contents_details_toggle_runs() {
     );
     assert_eq!(got.to_string(), r#"["closed>open"]"#);
 }
+
+// -------------------------------------------------------------------------------------------
+// turbo-dom#599: Chrome 158 TrustedHTMLParserOptions + TrustedTypePolicy.createParserOptions,
+// against the real Chrome 158 control `trusted_html_parser_options_chrome158.json` (its probe
+// `trusted_html_parser_options_probe.js` + cases `..._cases.json`, recorded with the collector
+// `scripts/trusted-types-control/trusted-types-chrome.mjs` against branded desktop Chrome
+// 158.0.8127.107 / V8 15.8.62.84). Browsing-context-free surface only; cross-realm / iframe /
+// secure-context realm behaviour is recorded as prose evidence in the issue.
+
+/// The binding's TrustedHTMLParserOptions surface and createParserOptions input behaviour match
+/// the recorded Chrome 158 control leaf for leaf (interface descriptor, constructor / prototype
+/// shape, illegal construction with and without `new`, the createParserOptions method descriptor
+/// and its own-key position after `constructor`, and every accepted / rejected input).
+#[test]
+fn trusted_html_parser_options_match_chrome158() {
+    let probe = include_str!("trusted_html_parser_options_probe.js");
+    let cases = include_bytes!("trusted_html_parser_options_cases.json");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("trusted_html_parser_options_chrome158.json")).unwrap();
+    assert_eq!(control["browser"], "Chrome/158.0.8127.107");
+    assert_eq!(control["v8"], "15.8.62.84");
+    assert_eq!(control["errors"], serde_json::json!([]));
+    assert_eq!(
+        control["probeSha256"],
+        format!(
+            "{:x}",
+            <sha2::Sha256 as sha2::Digest>::digest(probe.as_bytes())
+        )
+    );
+    assert_eq!(
+        control["casesSha256"],
+        format!("{:x}", <sha2::Sha256 as sha2::Digest>::digest(&cases[..]))
+    );
+    let expected = &control["result"][0]["result"];
+    assert_matches_control(&run_probe(probe), expected);
+}
+
+/// The callback receives the converted dictionary (sanitizer kept, runScripts coerced) and
+/// any forwarded extra arguments; a missing callback, a non-function rule and a callback that
+/// returns a non-object all throw, while a function return is a valid object.
+#[test]
+fn parser_options_callback_and_errors() {
+    let got = run_probe(
+        r#"(() => {
+          let captured = null, extra = null;
+          const p = trustedTypes.createPolicy('cb', { createParserOptions: (o, ...rest) => { captured = o; extra = rest; return o; } });
+          const s = new Sanitizer();
+          p.createParserOptions({ runScripts: true, sanitizer: s }, 'a', 42, { x: 1 });
+          const err = (fn) => { try { fn(); return 'no-throw'; } catch (e) { return e.name; } };
+          const nonObject = [0, 123, true, false, 'string', null, undefined].map(v =>
+            err(() => trustedTypes.createPolicy('r' + String(v), { createParserOptions: () => v }).createParserOptions({})));
+          const functionReturn = trustedTypes.createPolicy('fn', { createParserOptions: () => (x) => x }).createParserOptions({}) instanceof TrustedHTMLParserOptions;
+          const defaultRunScripts = (() => {
+            let seen; trustedTypes.createPolicy('d0', { createParserOptions: (o) => { seen = o.runScripts; return o; } }).createParserOptions({}); return seen;
+          })();
+          return {
+            capturedRunScripts: captured.runScripts,
+            capturedSanitizer: captured.sanitizer instanceof Sanitizer,
+            extra,
+            defaultRunScripts,
+            nonObject,
+            functionReturn,
+            missing: err(() => trustedTypes.createPolicy('m', { createHTML: (h) => h }).createParserOptions({})),
+            badRule: err(() => trustedTypes.createPolicy('bad', { createParserOptions: 5 })),
+          };
+        })()"#,
+    );
+    assert_eq!(
+        got,
+        serde_json::json!({
+            "capturedRunScripts": true,
+            "capturedSanitizer": true,
+            "extra": ["a", 42, { "x": 1 }],
+            "defaultRunScripts": false,
+            "nonObject": ["TypeError", "TypeError", "TypeError", "TypeError", "TypeError", "TypeError", "TypeError"],
+            "functionReturn": true,
+            "missing": "TypeError",
+            "badRule": "TypeError",
+        })
+    );
+}
+
+/// A TrustedHTMLParserOptions passed to the unsafe parser sinks applies the policy's resolved
+/// sanitizer (dropping forbidden elements), leaves content alone when no sanitizer is given,
+/// accepts a TrustedHTML markup argument, and the plain-dictionary path still works.
+#[test]
+fn parser_options_sinks_apply_sanitizer() {
+    let got = run_probe(
+        r#"(() => {
+          const pass = trustedTypes.createPolicy('pass', { createParserOptions: (o) => o });
+          const el = document.createElement('div'); document.body.appendChild(el);
+          el.setHTMLUnsafe("<div id='a'><span id='b'></span></div>", pass.createParserOptions({ sanitizer: { removeElements: ['span'] } }));
+          const hostEl = document.createElement('div'); document.body.appendChild(hostEl);
+          const root = hostEl.attachShadow({ mode: 'open' });
+          root.setHTMLUnsafe("<div id='c'><span id='d'></span></div>", pass.createParserOptions({ sanitizer: { removeElements: ['span'] } }));
+          const noSan = document.createElement('div'); document.body.appendChild(noSan);
+          noSan.setHTMLUnsafe("<p id='e'><span id='f'></span></p>", pass.createParserOptions({}));
+          const doc = Document.parseHTMLUnsafe("<div id='g'><span id='h'></span></div>", pass.createParserOptions({ sanitizer: { removeElements: ['span'] } }));
+          const hp = trustedTypes.createPolicy('hp', { createHTML: (h) => h, createParserOptions: (o) => o });
+          const trusted = hp.createHTML("<div id='t'><span id='u'></span></div>");
+          const te = document.createElement('div'); document.body.appendChild(te);
+          te.setHTMLUnsafe(trusted, hp.createParserOptions({ sanitizer: { removeElements: ['span'] } }));
+          const plain = document.createElement('div'); document.body.appendChild(plain);
+          plain.setHTMLUnsafe("<div id='p'><span id='q'></span></div>", { sanitizer: { removeElements: ['span'] } });
+          // A branded value that is NOT a TrustedHTMLParserOptions (here a TrustedHTML) is not
+          // treated as parser options; it flows through the ordinary options path (no sanitizer).
+          const ttOpt = trustedTypes.createPolicy('hb', { createHTML: (h) => h }).createHTML('ignored');
+          const wo = document.createElement('div'); document.body.appendChild(wo);
+          wo.setHTMLUnsafe("<div id='w'><span id='v'></span></div>", ttOpt);
+          return {
+            elAllowed: !!el.querySelector('#a'), elForbidden: !!el.querySelector('#b'),
+            shadowAllowed: !!root.querySelector('#c'), shadowForbidden: !!root.querySelector('#d'),
+            noSanKept: !!noSan.querySelector('#f'),
+            docAllowed: !!doc.querySelector('#g'), docForbidden: !!doc.querySelector('#h'),
+            trustedAllowed: !!te.querySelector('#t'), trustedForbidden: !!te.querySelector('#u'),
+            plainAllowed: !!plain.querySelector('#p'), plainForbidden: !!plain.querySelector('#q'),
+            brandedNonParserKept: !!wo.querySelector('#v'),
+          };
+        })()"#,
+    );
+    assert_eq!(
+        got,
+        serde_json::json!({
+            "elAllowed": true, "elForbidden": false,
+            "shadowAllowed": true, "shadowForbidden": false,
+            "noSanKept": true,
+            "docAllowed": true, "docForbidden": false,
+            "trustedAllowed": true, "trustedForbidden": false,
+            "plainAllowed": true, "plainForbidden": false,
+            "brandedNonParserKept": true,
+        })
+    );
+}

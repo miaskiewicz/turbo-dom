@@ -12,6 +12,9 @@
   const typeNames = ['TrustedHTML', 'TrustedScript', 'TrustedScriptURL'];
   const methods = ['createHTML', 'createScript', 'createScriptURL'];
   const callbackNames = ['CreateHTMLCallback', 'CreateScriptCallback', 'CreateURLCallback'];
+  // The policy option set createPolicy reads, including the Chrome 158 parser-options
+  // callback (turbo-dom#599); only the first three map to the Trusted* value types.
+  const policyCallbackNames = ['createHTML', 'createScript', 'createScriptURL', 'createParserOptions'];
   const mapping = parse(mappingSource), HTML = 'http://www.w3.org/1999/xhtml', SVG = 'http://www.w3.org/2000/svg', XLINK = 'http://www.w3.org/1999/xlink';
   function read(object, kind) {
     const state = nativeRecord(true, object);
@@ -64,8 +67,14 @@
   function accessor(prototype, name, callback) {
     define(prototype, name, { get: native(callback, 'get ' + name, 0), enumerable: true, configurable: true });
   }
-  function startInterface(name) {
-    const constructor = native(function () { throw new TypeErrorClass("Failed to construct '" + name + "': Illegal constructor"); }, name, 0, true, false, false);
+  function startInterface(name, illegalConstructor) {
+    const body = function () { throw new TypeErrorClass("Failed to construct '" + name + "': Illegal constructor"); };
+    // `illegalConstructor` (TrustedHTMLParserOptions, turbo-dom#599) rejects a call without
+    // `new` as Blink does, with the bare "Illegal constructor" message (require_new + the
+    // call-without-new message); `new` still reaches the body's construct message.
+    const constructor = illegalConstructor
+      ? native(body, name, 0, true, false, true, 'Illegal constructor')
+      : native(body, name, 0, true, false, false);
     const prototype = create(Object.prototype);
     define(constructor, 'prototype', { value: prototype, writable: false });
     interfaces[name] = constructor;
@@ -84,6 +93,12 @@
     for (const name of ['toJSON', 'toString']) member(prototype, name, function () { return read(this, type).value; }, 0);
     finishInterface(type);
   }
+  // Chrome 158 (shipped 157): the immutable, member-less result of
+  // TrustedTypePolicy.createParserOptions(). Its prototype carries only the
+  // constructor and the brand tag; the resolved sanitizer / runScripts live in
+  // the native record, never as public properties (turbo-dom#599).
+  startInterface('TrustedHTMLParserOptions', true);
+  finishInterface('TrustedHTMLParserOptions');
   const emptyHTML = make('TrustedHTML', { value: '' }), emptyScript = make('TrustedScript', { value: '' });
   // Review R2 V8 H1: the factory's state object must have a null prototype,
   // so Rust-side `install_policy` writing `state.set('authorize', fn)` cannot
@@ -100,8 +115,8 @@
   for (const name of ['emptyHTML', 'emptyScript', 'defaultPolicy']) accessor(factoryPrototype, name, function () { return read(this, 'TrustedTypePolicyFactory')[name]; });
   function readPolicyRules(options) {
     const rules = create(null);
-    for (let index = 0; index < methods.length; index++) {
-      const method = methods[index];
+    for (let index = 0; index < policyCallbackNames.length; index++) {
+      const method = policyCallbackNames[index];
       const callback = options == null ? undefined : options[method];
       if (callback !== undefined && typeof callback !== 'function') throw failure('createPolicy', 'TrustedTypePolicyFactory', "Failed to read the '" + method + "' property from 'TrustedTypePolicyOptions': The given value is not a function.");
       rules[method] = callback;
@@ -210,6 +225,25 @@
     }, 1);
   }
   finishInterface('TrustedTypePolicy');
+  // TrustedTypePolicy.createParserOptions(options, ...args): the SetHTMLUnsafeOptions input is
+  // WebIDL-converted (a non-nullish non-object throws), then the policy's createParserOptions
+  // callback runs over the converted dictionary (extra arguments forwarded) and must return an
+  // object, which is branded as an immutable, member-less TrustedHTMLParserOptions. Defined
+  // after `finishInterface` so its own-key position matches Chrome 158 (after `constructor`,
+  // before the toStringTag symbol) (turbo-dom#599).
+  member(policyPrototype, 'createParserOptions', function (options) {
+    const state = read(this, 'TrustedTypePolicy');
+    if (options != null && typeof options !== 'object' && typeof options !== 'function') throw failure('createParserOptions', 'TrustedTypePolicy', "The provided value is not of type 'SetHTMLUnsafeOptions'.");
+    const callback = state.rules.createParserOptions;
+    if (!callback) throw failure('createParserOptions', 'TrustedTypePolicy', "Policy " + state.name + "'s TrustedTypePolicyOptions did not specify a 'createParserOptions' member.");
+    const converted = create(null);
+    converted.runScripts = !!(options != null && options.runScripts);
+    if (options != null && options.sanitizer !== undefined) converted.sanitizer = options.sanitizer;
+    const args = create(null); args.length = arguments.length; args[0] = converted; for (let i = 1; i < arguments.length; i++) args[i] = arguments[i];
+    const result = apply(callback, undefined, args);
+    if (result === null || (typeof result !== 'object' && typeof result !== 'function')) throw failure('createParserOptions', 'TrustedTypePolicy', "The 'createParserOptions' callback did not return a 'TrustedHTMLParserOptionsDictionary'.");
+    return make('TrustedHTMLParserOptions', { options: result });
+  }, 0);
   function runDefaultPolicy(state, type, text, sink) {
     const policy = read(state.defaultPolicy, 'TrustedTypePolicy');
     let index = 0; while (index < typeNames.length && typeNames[index] !== type) index++;
@@ -257,5 +291,13 @@
     });
   }
   nativeRecord(false, g, { factory, convert });
+  // Engine-internal (page script cannot reach __tsNs): the parser sinks read a
+  // TrustedHTMLParserOptions' resolved callback result to apply its sanitizer and
+  // treat the markup as Trusted-Types-vetted (turbo-dom#599). Returns null for
+  // any value that is not a branded TrustedHTMLParserOptions.
+  __tsNs.trustedParserOptions = function (value) {
+    const state = nativeRecord(true, value);
+    return state && state.kind === 'TrustedHTMLParserOptions' ? state.options : null;
+  };
   define(g, 'trustedTypes', { get: native(function () { return factory; }, 'get trustedTypes', 0), enumerable: true, configurable: true });
 })();
