@@ -6152,13 +6152,14 @@ thread_local! {
 #[cfg(feature = "host-internals")]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ListenerSource {
-    /// Registered through `addEventListener` — the only source this accessor reads, since the
-    /// binding tracks those in the host listener table.
+    /// Registered through a genuine `addEventListener` call.
     AddEventListener,
-    /// Reserved for a follow-up: a property-assigned `on*` handler (e.g. `el.onclick = fn`).
-    /// Those functions live on the V8 element slot, not in the host listener table, so they
-    /// need separate set-time tracking and are out of scope for this accessor today. No entry
-    /// this accessor produces ever carries it yet.
+    /// A JS-property-assigned `on*` handler (`el.onclick = fn`) with no content attribute
+    /// backing it. The setter registers a wrapper listener in the host table marked
+    /// `inline_handler`; when no `onclick="…"` content-attribute source is recorded for it, the
+    /// accessor reports it here. An `on*` wrapper that DOES have a content-attribute source is
+    /// excluded from the accessor entirely (the embedder reads attribute handlers separately),
+    /// so no reported entry is ever double-counted.
     Property,
 }
 
@@ -6193,6 +6194,9 @@ pub(crate) fn listeners_for_handle(handle: Handle) -> Vec<ListenerInfo> {
                 if listener.removed.get() {
                     continue;
                 }
+                let Some(source) = listener_info_source(*node, ty, listener.inline_handler) else {
+                    continue;
+                };
                 rows.push((
                     listener.id,
                     ListenerInfo {
@@ -6200,7 +6204,7 @@ pub(crate) fn listeners_for_handle(handle: Handle) -> Vec<ListenerInfo> {
                         capture: listener.capture,
                         passive: listener.passive,
                         once: listener.once,
-                        source: ListenerSource::AddEventListener,
+                        source,
                     },
                 ));
             }
@@ -6208,6 +6212,23 @@ pub(crate) fn listeners_for_handle(handle: Handle) -> Vec<ListenerInfo> {
         rows.sort_by(|a, b| a.1.event_type.cmp(&b.1.event_type).then(a.0.cmp(&b.0)));
         rows.into_iter().map(|(_, info)| info).collect()
     })
+}
+
+/// How a live listener on `node` for event `ty` is sourced, or `None` when the accessor must
+/// exclude it. A genuine `addEventListener` is always [`ListenerSource::AddEventListener`]. A
+/// GlobalEventHandlers `on*` wrapper (`inline_handler`) is [`ListenerSource::Property`] when no
+/// `on{ty}` content-attribute source is recorded for the node, and excluded (returns `None`)
+/// when one is — the embedder reads content-attribute handlers statically elsewhere, so an
+/// attribute-derived wrapper must be neither relabelled Property nor double-reported.
+#[cfg(feature = "host-internals")]
+fn listener_info_source(node: Handle, ty: &str, inline_handler: bool) -> Option<ListenerSource> {
+    if !inline_handler {
+        return Some(ListenerSource::AddEventListener);
+    }
+    if event_handlers::has_attribute_source(node, &format!("on{ty}")) {
+        return None;
+    }
+    Some(ListenerSource::Property)
 }
 
 /// The whole live listener table grouped by node handle: every handle that has at least one
@@ -6224,6 +6245,9 @@ pub(crate) fn listeners_summary_table() -> HashMap<Handle, Vec<ListenerInfo>> {
                 if listener.removed.get() {
                     continue;
                 }
+                let Some(source) = listener_info_source(*node, ty, listener.inline_handler) else {
+                    continue;
+                };
                 rows.entry(*node).or_default().push((
                     listener.id,
                     ListenerInfo {
@@ -6231,7 +6255,7 @@ pub(crate) fn listeners_summary_table() -> HashMap<Handle, Vec<ListenerInfo>> {
                         capture: listener.capture,
                         passive: listener.passive,
                         once: listener.once,
-                        source: ListenerSource::AddEventListener,
+                        source,
                     },
                 ));
             }
@@ -6277,6 +6301,27 @@ fn el_add_event_listener<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     args: v8::FunctionCallbackArguments<'s>,
     _rv: v8::ReturnValue,
+) {
+    add_event_listener_impl(scope, args, false);
+}
+/// The marked variant of [`el_add_event_listener`] that the GlobalEventHandlers `on*` IDL
+/// setter calls (bound to JS as `__inlineHandlerAdd`). It is byte-for-byte the plain add except
+/// the registered listener carries `inline_handler: true`, which only the host-internals
+/// accessor reads — dispatch and removal are identical. Both the property path (`el.onclick =
+/// fn`) and the lazily compiled content-attribute path install through that one setter, so both
+/// come here (turbo-dom#172); the accessor then separates property from attribute by whether a
+/// content-attribute source is recorded.
+fn el_add_inline_handler<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
+    add_event_listener_impl(scope, args, true);
+}
+fn add_event_listener_impl<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    args: v8::FunctionCallbackArguments<'s>,
+    inline_handler: bool,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(node) = receiver_handle(scope, &args, &[]) else {
@@ -6330,6 +6375,7 @@ fn el_add_event_listener<'s, 'i>(
         signal,
         removed: std::rc::Rc::new(std::cell::Cell::new(false)),
         abort_hook: None,
+        inline_handler,
     };
     event_listeners::attach(scope, args.this(), &ty, &mut listener);
     LISTENERS.with(|listeners| {

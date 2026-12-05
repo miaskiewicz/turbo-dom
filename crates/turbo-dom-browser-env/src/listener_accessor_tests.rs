@@ -37,8 +37,19 @@ fn info(event_type: &str, capture: bool, passive: bool, once: bool) -> ListenerI
         capture,
         passive,
         once,
-        // Everything this accessor reads comes from the addEventListener table.
+        // A genuine addEventListener registration.
         source: ListenerSource::AddEventListener,
+    }
+}
+
+/// A JS-property-assigned `on*` handler (`el.onclick = fn`) with no content attribute behind it.
+fn prop(event_type: &str) -> ListenerInfo {
+    ListenerInfo {
+        event_type: event_type.to_owned(),
+        capture: false,
+        passive: false,
+        once: false,
+        source: ListenerSource::Property,
     }
 }
 
@@ -197,6 +208,120 @@ fn summary_groups_by_handle() {
             assert_eq!(summary.len(), 2);
 
             // The per-handle reader agrees with the grouped table.
+            assert_eq!(host::listeners_for(a_handle), summary[&a_handle]);
+        },
+    );
+}
+
+/// `el.onclick = fn` (no content attribute) is reported as exactly ONE entry sourced
+/// `Property` — not a second `AddEventListener` duplicate for the same wrapper.
+#[test]
+fn property_handler_reports_single_property_entry() {
+    with_page("<!doctype html><button id=b></button>", |scope| {
+        let button = object(scope, "globalThis.b = document.getElementById('b')");
+        eval(scope, "b.onclick = () => {};");
+        let handle = host::handle_of(scope, button).unwrap();
+        assert_eq!(
+            host::listeners_for(handle),
+            vec![prop("click")],
+            "a property-assigned on* handler is one Property entry, no addEventListener double"
+        );
+    });
+}
+
+/// `addEventListener` keeps its `AddEventListener` source even next to a property handler
+/// (regression on the unchanged path), and the two coexist as two distinct entries on the
+/// same node and type.
+#[test]
+fn property_and_add_event_listener_coexist() {
+    with_page("<!doctype html><button id=b></button>", |scope| {
+        let button = object(scope, "globalThis.b = document.getElementById('b')");
+        eval(
+            scope,
+            "b.onclick = () => {};\
+             b.addEventListener('click', () => {});",
+        );
+        let handle = host::handle_of(scope, button).unwrap();
+        assert_eq!(
+            host::listeners_for(handle),
+            vec![prop("click"), info("click", false, false, false)],
+            "one Property (the on* handler) and one AddEventListener (the explicit add)"
+        );
+    });
+}
+
+/// Clearing a property handler (`el.onclick = null`) removes its wrapper listener, so no
+/// `Property` entry remains.
+#[test]
+fn property_handler_cleared_by_null() {
+    with_page("<!doctype html><button id=b></button>", |scope| {
+        let button = object(scope, "globalThis.b = document.getElementById('b')");
+        eval(scope, "b.onclick = () => {};");
+        let handle = host::handle_of(scope, button).unwrap();
+        assert_eq!(host::listeners_for(handle), vec![prop("click")]);
+        eval(scope, "b.onclick = null;");
+        assert!(
+            host::listeners_for(handle).is_empty(),
+            "assigning null removes the property handler's wrapper listener"
+        );
+    });
+}
+
+/// A content-attribute `onclick="…"` handler, once its wrapper is installed (lazy compile on
+/// first handler read), is NOT reported as `Property` and is NOT double-reported — it is
+/// excluded from the accessor entirely, while a genuine addEventListener on the same node is
+/// still reported.
+#[test]
+fn attribute_handler_is_excluded() {
+    with_page(
+        "<!doctype html><div id=d onclick=\"globalThis.x=1\"></div>",
+        |scope| {
+            let div = object(scope, "globalThis.d = document.getElementById('d')");
+            // Force the lazy compile + wrapper install (as a page read or dispatch would).
+            eval(
+                scope,
+                "void d.onclick; d.addEventListener('keydown', () => {});",
+            );
+            let handle = host::handle_of(scope, div).unwrap();
+            assert_eq!(
+                host::listeners_for(handle),
+                vec![info("keydown", false, false, false)],
+                "the attribute-derived onclick wrapper is excluded; only the real add shows"
+            );
+        },
+    );
+}
+
+/// The grouped summary applies the same sourcing: a node with a property handler reports a
+/// `Property` entry, a node with only a content-attribute handler reports nothing from the
+/// excluded wrapper, and addEventListener stays `AddEventListener`.
+#[test]
+fn summary_sources_property_attribute_and_add() {
+    with_page(
+        "<!doctype html><div id=a></div><div id=b onclick=\"globalThis.y=1\"></div><div id=c></div>",
+        |scope| {
+            let a = object(scope, "globalThis.a = document.getElementById('a')");
+            let b = object(scope, "globalThis.b = document.getElementById('b')");
+            let c = object(scope, "globalThis.c = document.getElementById('c')");
+            eval(
+                scope,
+                "a.onclick = () => {};\
+                 void b.onclick;\
+                 c.addEventListener('scroll', () => {});",
+            );
+            let a_handle = host::handle_of(scope, a).unwrap();
+            let b_handle = host::handle_of(scope, b).unwrap();
+            let c_handle = host::handle_of(scope, c).unwrap();
+
+            let summary = host::listeners_summary();
+            assert_eq!(summary.get(&a_handle), Some(&vec![prop("click")]));
+            // b's only wrapper is attribute-derived, so it is excluded and b is absent.
+            assert_eq!(summary.get(&b_handle), None);
+            assert_eq!(
+                summary.get(&c_handle),
+                Some(&vec![info("scroll", false, false, false)])
+            );
+            assert_eq!(summary.len(), 2);
             assert_eq!(host::listeners_for(a_handle), summary[&a_handle]);
         },
     );

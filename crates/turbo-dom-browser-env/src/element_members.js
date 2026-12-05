@@ -5,7 +5,10 @@
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
   const matches = g.__elementMembersMatches, prepare = g.__prepareInlineHandler, note = g.__noteInlineHandler;
   const selectorDiagnostic = g.__selectorDiagnostic;
-  delete g.__elementMembersMatches; delete g.__prepareInlineHandler; delete g.__noteInlineHandler; delete g.__selectorDiagnostic;
+  // event_handlers::register (element_members.rs) also (re)binds __inlineHandlerAdd for the
+  // GlobalEventHandlers on* setter; this module does not use it, so drop it off the global like
+  // the two handlers above, or it leaks as a page-reachable shim (key_order_tests).
+  delete g.__elementMembersMatches; delete g.__prepareInlineHandler; delete g.__noteInlineHandler; delete g.__selectorDiagnostic; delete g.__inlineHandlerAdd;
   const nodeType = Object.getOwnPropertyDescriptor(g.Node.prototype, 'nodeType').get;
   const listen = g.EventTarget.prototype.addEventListener, unlisten = g.EventTarget.prototype.removeEventListener;
   const apply = Reflect.apply, StringValue = String, LocalTypeError = TypeError;

@@ -22,6 +22,21 @@ pub(super) struct State {
 fn source(node: Handle, name: &str) -> Option<Vec<u16>> {
     with_tree(|tree| tree.get_attribute_utf16(node, name)).flatten()
 }
+/// Whether `node` has a recorded `name` (e.g. `"onclick"`) CONTENT-ATTRIBUTE source — a real
+/// `onclick="…"` value, not a bare property assignment (which records a `None` value through
+/// `note`). The host-internals listener accessor uses this to tell an attribute-derived `on*`
+/// wrapper (excluded, the embedder reads those statically) from a property-assigned one
+/// (reported as `ListenerSource::Property`).
+pub(super) fn has_attribute_source(node: Handle, name: &str) -> bool {
+    DOM.with(|dom| {
+        dom.borrow().as_ref().is_some_and(|state| {
+            matches!(
+                state.event_handlers.sources.get(&(node, name.to_owned())),
+                Some(Some(_))
+            )
+        })
+    })
+}
 pub(super) fn note(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -417,6 +432,10 @@ pub(super) fn register(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__prepareInlineHandler", prepare);
     bind_method(scope, global, "__noteInlineHandler", note);
+    // The marked addEventListener the GlobalEventHandlers `on*` setter uses, so the registered
+    // wrapper listener carries `inline_handler` for the host-internals accessor. Read into a
+    // bootstrap local and deleted off the global, like the two natives above.
+    bind_method(scope, global, "__inlineHandlerAdd", super::el_add_inline_handler);
 }
 pub(super) fn install(
     scope: &mut v8::PinScope,

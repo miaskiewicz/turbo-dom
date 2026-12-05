@@ -513,6 +513,13 @@ pub(super) struct Listener {
     pub signal: Option<v8::Weak<v8::Object>>,
     pub removed: std::rc::Rc<std::cell::Cell<bool>>,
     pub abort_hook: Option<v8::Weak<v8::Function>>,
+    /// True only for the wrapper listener a GlobalEventHandlers `on*` IDL setter registers
+    /// (`el.onclick = fn`, or a lazily compiled `onclick="…"` content attribute, both of which
+    /// install through the same setter — turbo-dom#172). Default false for every genuine
+    /// `addEventListener`. Purely additive: it never changes dispatch or removal, only how the
+    /// host-internals listener accessor sources the entry (property vs attribute vs
+    /// addEventListener).
+    pub inline_handler: bool,
 }
 fn subscription(
     scope: &mut v8::PinScope,

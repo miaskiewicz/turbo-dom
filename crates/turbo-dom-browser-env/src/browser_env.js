@@ -162,6 +162,7 @@
   var styleStateEpoch=g.__styleStateEpoch,bumpStyleState=g.__bumpStyleState;delete g.__styleStateEpoch;delete g.__bumpStyleState;__tsNs.bumpStyleState=bumpStyleState;
   var cssFontNumber=Number,cssFontString=String,cssFontFinite=Number.isFinite,cssFontPrecision=Number.prototype.toPrecision,cssFontLower=String.prototype.toLowerCase;
   var prepareInlineHandler=g.__prepareInlineHandler,noteInlineHandler=g.__noteInlineHandler;delete g.__prepareInlineHandler;delete g.__noteInlineHandler;
+  var inlineHandlerAdd=g.__inlineHandlerAdd;delete g.__inlineHandlerAdd;
   var collectionGet=g.__getCollectionRecord,collectionSet=g.__setCollectionRecord;
   var appliedInlineRead=g.__readAppliedInlineStyle,appliedInlineWrite=g.__writeAppliedInlineStyle,inlineSheetAllowed=g.__isInlineSheetAllowed;
   delete g.__readAppliedInlineStyle;delete g.__writeAppliedInlineStyle;delete g.__isInlineSheetAllowed;
@@ -6771,7 +6772,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           var handlers=$call($wmGet,eventHandlers,this);if(!handlers){handlers=$create(null);$call($wmSet,eventHandlers,this,handlers);}
           var entry=handlers[name];
           if(!entry){entry={value:null,callback:__ns.makeNativeFunction(function(event){var current=$call($wmGet,eventHandlers,this)[name].value;if(current&&$call(current,this,event)===false)event.preventDefault();},name,1)};handlers[name]=entry;}
-          if(value&&!entry.value)$call(__ns.handlerAdd||handlerAdd,this,type,entry.callback);
+          if(value&&!entry.value)$call(inlineHandlerAdd||__ns.handlerAdd||handlerAdd,this,type,entry.callback);
           if(!value&&entry.value)$call(__ns.handlerRemove||handlerRemove,this,type,entry.callback);
           entry.value=value;
         },'set '+name,1)});
