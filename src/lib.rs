@@ -213,6 +213,14 @@ mod napi_front {
     pub fn parse_fragment(html: String, context: Option<String>) -> JsNode {
         core::parse_html_fragment_context(&html, context.as_deref().unwrap_or("")).into()
     }
+
+    /// Parse an HTML fragment into the `SoA` flat buffer (the lazy-inflate `innerHTML`
+    /// fast path). Same `context` contract as `parseFragment`; node 0 is the fragment
+    /// root, its children the parsed nodes.
+    #[napi(js_name = "parseFragmentBuffer")]
+    pub fn parse_fragment_buffer(html: String, context: Option<String>) -> JsSoa {
+        core::parse_html_soa_fragment(&html, context.as_deref().unwrap_or("")).into()
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -239,6 +247,12 @@ mod wasm_front {
     #[wasm_bindgen(js_name = "parseBuffer")]
     pub fn parse_buffer(html: &str) -> Result<JsValue, JsValue> {
         let soa = core::parse_html_soa(html);
+        serde_wasm_bindgen::to_value(&soa).map_err(|e| JsValue::from_str(&e.to_string()))
+    }
+
+    #[wasm_bindgen(js_name = "parseFragmentBuffer")]
+    pub fn parse_fragment_buffer(html: &str, context: Option<String>) -> Result<JsValue, JsValue> {
+        let soa = core::parse_html_soa_fragment(html, context.as_deref().unwrap_or(""));
         serde_wasm_bindgen::to_value(&soa).map_err(|e| JsValue::from_str(&e.to_string()))
     }
 }

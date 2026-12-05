@@ -1451,13 +1451,94 @@ function toNode(doc, n) { return typeof n === 'string' ? doc.createTextNode(n) :
 
 // Fragment-parse `html` with `context` (an element; null = <body>) into owned nodes of
 // `doc`. Elements in other namespaces parse like <body> too.
-function parseMarkup(context, html, doc) {
-  const ns = context === null ? '' : context.__ns;
-  const name = context === null ? '' : ns === '' ? context.localName : ns === 'svg' || ns === 'math' ? `${ns} ${context.localName}` : '';
-  const frag = getParser().parseFragment(String(html), name);
+// Fragment-buffer memo: like index.mjs parseBufferCached, but keyed on (context, html) and
+// holding a read-only Buffer. The SoA is immutable, so one Buffer can back every innerHTML=
+// with the same markup; each call inflates FRESH owned nodes from it (never the buffer).
+const __fragCache = new Map();
+const __FRAG_CACHE_MAX = 64;
+function parseFragmentBufferCached(binding, html, context) {
+  const key = context + '\x00' + html;
+  const hit = __fragCache.get(key);
+  if (hit !== undefined) return hit;
+  const buf = new Buffer(binding.parseFragmentBuffer(html, context));
+  // Evict the single oldest entry on overflow (Map keeps insertion order).
+  if (__fragCache.size >= __FRAG_CACHE_MAX) __fragCache.delete(__fragCache.keys().next().value);
+  __fragCache.set(key, buf);
+  return buf;
+}
+// Inflate a fragment subtree into FULLY-OWNED nodes of `doc`, straight from the SoA columns
+// (the lazy twin of __inflateNested — same owned shape, read from the buffer not a JS tree).
+function inflateOwnedElement(doc, buf, idx) {
+  const tag = buf.tagName(idx);
+  const node = newElement(doc, tag, buf.ns(idx));
+  node.__attrs = cssNativeAttrs(buf.attrs(idx));
+  // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
+  if (node.__ns === '' && node.__attrs.length !== 0) parsedIsAttribute(node);
+  if (tag === 'template') {
+    for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
+      if (buf.nodeType(c) === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') {
+        node.__content = inflateOwnedFromBuffer(doc.__templateDocument(), buf, c, DOCUMENT_FRAGMENT_NODE);
+        break;
+      }
+    }
+  }
+  return node;
+}
+function inflateOwnedKids(doc, buf, idx, node) {
+  const kids = [];
+  for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
+    const nt = buf.nodeType(c);
+    // a template's `content` fragment is not a child — it's `.content` (handled above)
+    if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;
+    const child = inflateOwnedFromBuffer(doc, buf, c, nt);
+    child.parentNode = node;
+    kids.push(child);
+  }
+  return kids;
+}
+function inflateOwnedFromBuffer(doc, buf, idx, nt) {
+  let node;
+  switch (nt) {
+    case ELEMENT_NODE: node = inflateOwnedElement(doc, buf, idx); break;
+    case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
+    case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
+    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
+    case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
+    default: node = new Comment(doc, ''); break;
+  }
+  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateOwnedKids(doc, buf, idx, node));
+  return node;
+}
+// The html5lib context string for a fragment parse: "" (no element / body context),
+// a bare local name (HTML), or "<ns> <local>" for an svg/math context element.
+function fragmentContextName(context) {
+  if (context === null) return '';
+  const ns = context.__ns;
+  if (ns === '') return context.localName;
+  return ns === 'svg' || ns === 'math' ? `${ns} ${context.localName}` : '';
+}
+// SoA fast path: the fragment root's top-level children, inflated as owned nodes of `doc`.
+function bufferFragmentNodes(doc, buf) {
   const nodes = [];
-  // (template contents never sit at the top level: they hang off their <template>)
+  for (let c = buf.firstChild(0); c !== -1; c = buf.nextSib(c)) nodes.push(inflateOwnedFromBuffer(doc, buf, c, buf.nodeType(c)));
+  return nodes;
+}
+// Fallback (injected bindings with no parseFragmentBuffer): the nested parse tree.
+// (template contents never sit at the top level: they hang off their <template>)
+function nestedFragmentNodes(doc, frag) {
+  const nodes = [];
   for (const rawChild of frag.children) nodes.push(doc.__inflateNested(rawChild));
+  return nodes;
+}
+function parseMarkup(context, html, doc) {
+  const source = String(html);
+  // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
+  if (source === '') return [];
+  const name = fragmentContextName(context);
+  const binding = getParser();
+  const nodes = typeof binding.parseFragmentBuffer === 'function'
+    ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
+    : nestedFragmentNodes(doc, binding.parseFragment(source, name));
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
   if (nodes.length !== 0 && doc.__ceRegistry !== undefined) parsedFragment(nodes);
   return nodes;

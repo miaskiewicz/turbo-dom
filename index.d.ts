@@ -48,3 +48,9 @@ export declare function parseBuffer(html: string): JsSoa
  * e.g. "body" (default), "td", or namespaced "svg path" / "math ms".
  */
 export declare function parseFragment(html: string, context?: string | undefined | null): JsNode
+/**
+ * Parse an HTML fragment into the `SoA` flat buffer (the lazy-inflate `innerHTML`
+ * fast path). Same `context` contract as `parseFragment`; node 0 is the fragment
+ * root, its children the parsed nodes.
+ */
+export declare function parseFragmentBuffer(html: string, context?: string | undefined | null): JsSoa
