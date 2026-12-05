@@ -762,4 +762,108 @@ mod tests {
             "invalid dropEffect ignored"
         );
     }
+
+    #[test]
+    fn limits_getter_returns_configured_limits() {
+        let limits = DragLimits {
+            max_items: 7,
+            max_bytes: 123,
+        };
+        let store = DragData::create(&[], limits).unwrap();
+        assert_eq!(store.limits(), limits);
+        assert_eq!(store.limits().max_items, 7);
+        assert_eq!(store.limits().max_bytes, 123);
+    }
+
+    #[test]
+    fn clear_strings_keeps_files_then_clear_all_empties() {
+        let mut store = DragData::create(&[], DragLimits::default()).unwrap();
+        store.add_string("text/plain", "hello").unwrap();
+        store.add_string("text/html", "<b>x</b>").unwrap();
+        store.add_file("image/png", "a.png", 100, 1).unwrap();
+        let before = store.byte_count();
+        assert_eq!(store.item_count(), 3);
+        // clearData() drops every string item but keeps the File and its bytes.
+        store.clear_strings();
+        assert_eq!(store.item_count(), 1);
+        assert_eq!(store.item_kind(0), Some("file"));
+        assert_eq!(
+            store.byte_count(),
+            "image/png".len() + "a.png".len() + 100
+        );
+        assert!(before > store.byte_count());
+        // items.clear() removes everything, including the File.
+        store.clear_all();
+        assert_eq!(store.item_count(), 0);
+        assert_eq!(store.byte_count(), 0);
+    }
+
+    #[test]
+    fn remove_file_item_frees_file_bytes_and_ignores_out_of_range() {
+        let mut store = DragData::create(&[], DragLimits::default()).unwrap();
+        store.add_file("image/png", "a.png", 50, 9).unwrap();
+        store.add_string("text/plain", "x").unwrap();
+        let full = store.byte_count();
+        // Removing the File exercises Item::bytes() on the File arm.
+        store.remove(0);
+        assert_eq!(store.item_count(), 1);
+        assert_eq!(
+            store.byte_count(),
+            full - ("image/png".len() + "a.png".len() + 50)
+        );
+        assert_eq!(store.item_kind(0), Some("string"));
+        // An out-of-range index is a silent no-op.
+        store.remove(5);
+        assert_eq!(store.item_count(), 1);
+    }
+
+    #[test]
+    fn effect_allowed_parse_as_str_round_trip_every_variant() {
+        for token in [
+            "uninitialized",
+            "none",
+            "copy",
+            "copyLink",
+            "copyMove",
+            "link",
+            "linkMove",
+            "move",
+            "all",
+        ] {
+            let parsed = EffectAllowed::parse(token).expect("valid token parses");
+            assert_eq!(parsed.as_str(), token, "round-trips {token}");
+        }
+        assert_eq!(EffectAllowed::parse("bogus"), None);
+    }
+
+    #[test]
+    fn drop_effect_parse_as_str_round_trip_every_variant() {
+        for token in ["none", "copy", "link", "move"] {
+            assert_eq!(DropEffect::parse(token).expect("valid token").as_str(), token);
+        }
+        assert_eq!(DropEffect::parse("bogus"), None);
+    }
+
+    #[test]
+    fn effect_allowed_permits_matches_the_full_matrix() {
+        use DropEffect::{Copy, Link, Move, None as DNone};
+        // Each row: effectAllowed and whether it permits [none, copy, link, move].
+        let cases = [
+            ("uninitialized", [true, true, true, true]),
+            ("all", [true, true, true, true]),
+            ("none", [true, false, false, false]),
+            ("copy", [true, true, false, false]),
+            ("link", [true, false, true, false]),
+            ("move", [true, false, false, true]),
+            ("copyLink", [true, true, true, false]),
+            ("copyMove", [true, true, false, true]),
+            ("linkMove", [true, false, true, true]),
+        ];
+        for (allowed, perms) in cases {
+            let ea = EffectAllowed::parse(allowed).unwrap();
+            for (effect, expected) in [DNone, Copy, Link, Move].into_iter().zip(perms) {
+                assert_eq!(ea.permits(effect), expected, "{allowed} permits {effect:?}");
+            }
+        }
+    }
 }

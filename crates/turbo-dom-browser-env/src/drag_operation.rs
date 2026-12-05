@@ -145,10 +145,10 @@ pub fn create_drag_operation(
     if with_tree(|_| ()).is_none() {
         return Err(DragOperationError::Unavailable);
     }
-    let store = DragData::create(initial, limits).map_err(|e| match e {
-        DragError::OverQuota => DragOperationError::Quota,
-        DragError::DuplicateType => DragOperationError::Quota,
-    })?;
+    // `DragData::create` validates the whole initial set atomically and only ever reports an
+    // over-quota failure (it retains strings directly, so it never produces a duplicate-type
+    // error); either way the host surfaces it as `Quota`.
+    let store = DragData::create(initial, limits).map_err(|_| DragOperationError::Quota)?;
     Ok(REGISTRY.with(|r| {
         let mut reg = r.borrow_mut();
         reg.next_id += 1;
@@ -479,14 +479,14 @@ pub(crate) fn native_add_file(
             return code::NOOP;
         }
         let token = op.next_file_token;
+        // `add_file` charges quota and never deduplicates, so its only failure is over-quota.
         match op.store.add_file(ty, name, size, token) {
             Ok(()) => {
                 op.next_file_token += 1;
                 op.files.push((token, file));
                 code::OK
             }
-            Err(DragError::OverQuota) => code::QUOTA,
-            Err(DragError::DuplicateType) => code::NOOP,
+            Err(_) => code::QUOTA,
         }
     })
     .unwrap_or(code::NOOP)
@@ -524,10 +524,4 @@ fn create_host_data_transfer<'s>(
     epoch: u64,
 ) -> Option<v8::Local<'s, v8::Object>> {
     super::file_inputs::create_host_data_transfer(scope, op, epoch)
-}
-
-/// Translate a node/document wrapper to its physical-document id, for host ownership checks.
-#[allow(dead_code)]
-pub(crate) fn owner_document_of(scope: &mut v8::PinScope, object: v8::Local<v8::Object>) -> u64 {
-    dom_id_of(scope, object)
 }

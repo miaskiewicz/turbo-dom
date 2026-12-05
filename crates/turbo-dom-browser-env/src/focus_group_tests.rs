@@ -357,6 +357,20 @@ fn step_name(step: &SequentialFocusStep) -> &'static str {
     }
 }
 
+#[test]
+fn step_name_labels_every_sequential_focus_step() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let node = v8::Object::new(scope);
+    assert_eq!(step_name(&SequentialFocusStep::Focused(node)), "Focused");
+    assert_eq!(step_name(&SequentialFocusStep::EnterFrame(node)), "EnterFrame");
+    assert_eq!(step_name(&SequentialFocusStep::LeaveDocument), "LeaveDocument");
+    assert_eq!(step_name(&SequentialFocusStep::Rejected), "Rejected");
+}
+
 /// turbo-dom#194: the ARIA element references, DOMTokenList, focusgroup, referenceTarget and
 /// interest-invoker members (and the trusted keydown / hover / Escape paths behind them) keep
 /// working when the page replaces every configurable builtin, like Chrome 156.
@@ -449,4 +463,21 @@ fn element_array_setters_reject_non_objects_like_chrome156() {
             "{message}|{message}|{message}|sel:b:1|sel2:b|hid:q:q"
         ))
     );
+}
+
+#[test]
+fn sequential_focus_rejects_a_non_document_target() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    // A bare object is not the current document node and owns no live tree: navigation is
+    // rejected with nothing changed, instead of committing focus to a forged target.
+    let stray = v8::Object::new(scope);
+    assert!(matches!(
+        sequential_focus_navigation(scope, stray, false, SequentialFocusOrigin::ActiveElement),
+        SequentialFocusStep::Rejected
+    ));
+    crate::browser_env::reset();
 }

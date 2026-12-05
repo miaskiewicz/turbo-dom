@@ -775,3 +775,34 @@ fn editor_state_is_owned_by_each_context() {
     assert_eq!(first, serde_json::json!([true, true, "p"]));
     assert_eq!(second, serde_json::json!([false, false, "div"]));
 }
+
+#[test]
+fn editing_and_delete_report_unreachable_after_context_teardown() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(set_computed_font_defaults(context, "Times", 16.0));
+    install_with_html(scope, "<!doctype html><body><input></body>");
+    let document = {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "document").unwrap();
+        global
+            .get(scope, key.into())
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    };
+    // Teardown unregisters the document's owning context; a trusted editing / keyboard-delete
+    // call through the saved wrapper then reports Unreachable instead of panicking.
+    reset();
+    assert_eq!(
+        editing_user_input_outcome(scope, document, "insertText", Some("x")),
+        EditingInputOutcome::Unreachable
+    );
+    assert!(!editing_user_input(scope, document, "insertText", Some("x")));
+    assert_eq!(
+        keyboard_delete_content(scope, document, false),
+        KeyboardDeleteOutcome::Unreachable
+    );
+}

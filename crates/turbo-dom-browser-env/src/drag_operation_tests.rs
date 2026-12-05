@@ -586,6 +586,114 @@ fn with_tree_absent() -> bool {
 }
 
 #[test]
+fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
+    super::tests::init_v8();
+    let isolate = &mut super::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    setup(scope, "<!doctype html><body>");
+
+    // create() refuses an over-quota initial set and surfaces it as Quota (no store panic).
+    assert_eq!(
+        create_drag_operation(&[("a".into(), "x".repeat((1 << 20) + 1))], DragLimits::default())
+            .unwrap_err(),
+        DragOperationError::Quota
+    );
+
+    let id = create_drag_operation(&[], DragLimits::default()).unwrap();
+
+    // --- read/write stage: duplicate add, clearData(type)/clearData(), remove, items.clear ---
+    associate_as_dt(scope, id, DragAccess::ReadWrite);
+    eval(scope, "dt.setData('text/plain','p'); dt.setData('text/html','<b>')");
+    // items.add with a duplicate string type is rejected (NotSupportedError).
+    assert!(
+        attempt(scope, "dt.items.add('again','text/plain')").starts_with("NotSupportedError"),
+        "duplicate items.add must throw NotSupportedError"
+    );
+    // clearData(type) removes one string item; the other survives.
+    eval(scope, "dt.clearData('text/html')");
+    assert_eq!(text(scope, "Array.from(dt.types).join()"), "text/plain");
+    // clearData() with no argument removes every string item.
+    eval(scope, "dt.setData('text/html','<i>'); dt.clearData()");
+    assert_eq!(text(scope, "dt.items.length"), "0");
+    // items.remove(index) in a writable store actually removes the item at that index.
+    eval(scope, "dt.items.add('a','text/a'); dt.items.add('b','text/b')");
+    assert_eq!(text(scope, "dt.items.length"), "2");
+    eval(scope, "dt.items.remove(0)");
+    assert_eq!(text(scope, "dt.items.length"), "1");
+    assert_eq!(text(scope, "dt.items[0].type"), "text/b");
+    // items.clear() empties everything.
+    eval(scope, "dt.items.clear()");
+    assert_eq!(text(scope, "dt.items.length"), "0");
+
+    // Effects through the guest DataTransfer setters (native_effect_set, both branches).
+    eval(scope, "dt.effectAllowed='copyMove'; dt.dropEffect='move'");
+    assert_eq!(text(scope, "dt.effectAllowed"), "copyMove");
+    assert_eq!(text(scope, "dt.dropEffect"), "move");
+    // An invalid token is ignored by both setters.
+    eval(scope, "dt.effectAllowed='bogus'; dt.dropEffect='bogus'");
+    assert_eq!(text(scope, "dt.effectAllowed"), "copyMove");
+    assert_eq!(text(scope, "dt.dropEffect"), "move");
+
+    // --- read-only stage: a File add is silently refused (no write access) ---
+    associate_as_dt(scope, id, DragAccess::ReadOnly);
+    eval(
+        scope,
+        "globalThis.g=new File(['x'],'f.bin',{type:'application/octet-stream'}); dt.items.add(g)",
+    );
+    assert_eq!(text(scope, "dt.files.length"), "0", "read-only File add is a no-op");
+
+    // --- stale wrapper reads: effect getters return defaults, saved item kind/type empty ---
+    associate_as_dt(scope, id, DragAccess::ReadWrite);
+    eval(scope, "dt.setData('text/plain','v'); globalThis.savedItem=dt.items[0]; globalThis.savedDt=dt");
+    disassociate_drag_event(id).unwrap();
+    assert_eq!(text(scope, "savedDt.effectAllowed"), "uninitialized");
+    assert_eq!(text(scope, "savedDt.dropEffect"), "none");
+    assert_eq!(text(scope, "savedItem.kind"), "");
+    assert_eq!(text(scope, "savedItem.type"), "");
+    // Effect SETTERS on the stale wrapper are silently ignored (native_effect_set's
+    // not-live-epoch early return) and never reach the store.
+    eval(scope, "savedDt.effectAllowed='copy'; savedDt.dropEffect='move'");
+    assert_eq!(text(scope, "savedDt.effectAllowed"), "uninitialized");
+    assert_eq!(text(scope, "savedDt.dropEffect"), "none");
+
+    // --- after dispose, a saved wrapper's effect getters hit the unknown-op default path ---
+    associate_as_dt(scope, id, DragAccess::ReadWrite);
+    eval(scope, "globalThis.savedDt2=dt");
+    assert_eq!(dispose_drag_operation(id), DisposeOutcome::Released);
+    assert_eq!(text(scope, "savedDt2.effectAllowed"), "uninitialized");
+    assert_eq!(text(scope, "savedDt2.dropEffect"), "none");
+
+    reset();
+}
+
+#[test]
+fn add_file_over_byte_quota_latches_failure() {
+    super::tests::init_v8();
+    let isolate = &mut super::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    setup(scope, "<!doctype html><body>");
+    let id = create_drag_operation(&[], DragLimits::default()).unwrap();
+    associate_as_dt(scope, id, DragAccess::ReadWrite);
+    // A File whose branded size alone exceeds 1 MiB is refused (native_add_file QUOTA path):
+    // items.add throws QuotaExceededError, the store is unchanged, and failure latches.
+    eval(
+        scope,
+        "globalThis.big=new File(['x'.repeat((1<<20)+1)],'big.bin',{type:'application/octet-stream'})",
+    );
+    assert!(
+        attempt(scope, "dt.items.add(big)").starts_with("QuotaExceededError"),
+        "over-quota File add throws QuotaExceededError"
+    );
+    assert_eq!(text(scope, "dt.files.length"), "0");
+    assert!(drag_verdict(id).unwrap().failed, "over-quota File add latches failure");
+    reset();
+}
+
+#[test]
 fn captured_brands_survive_guest_constructor_replacement() {
     super::tests::init_v8();
     let isolate = &mut super::tests::new_isolate();
