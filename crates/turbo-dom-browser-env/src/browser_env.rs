@@ -189,7 +189,10 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
-pub use editing::{editing_user_input, editing_user_input_outcome, EditingInputOutcome};
+pub use editing::{
+    editing_user_input, editing_user_input_outcome, keyboard_delete_content, EditingInputOutcome,
+    KeyboardDeleteOutcome,
+};
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
 #[path = "html_dialog.rs"]
@@ -14351,6 +14354,10 @@ mod view_transitions_tests;
 #[cfg(test)]
 #[path = "editing_tests.rs"]
 mod editing_tests;
+
+#[cfg(test)]
+#[path = "keyboard_delete_tests.rs"]
+mod keyboard_delete_tests;
 
 // turbo-dom-browser-env crate surface (scripts/browser-env-rewrite.sh).
 #[path = "crate_surface.rs"]

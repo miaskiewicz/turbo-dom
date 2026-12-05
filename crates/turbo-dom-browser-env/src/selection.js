@@ -1321,6 +1321,13 @@
     if (frame && controlOf(frame) === control && focusedIn(control)) scheduleChange(frame);
     return true;
   }});
+  // A select-free text-control range set (TextControlElement::SetSelectionRange WITHOUT the
+  // `select` event the public setSelectionRange seam schedules): it schedules only selectionchange
+  // on a change, never select. The keyboard-deletion default (editing.js, turbo-surf#542) uses it
+  // to extend a collapsed caret over the grapheme it is about to remove, so Backspace/Delete never
+  // fire a select event. Returns whether the cached selection changed.
+  define(ns, 'setControlSelection', {__proto__: null, configurable: true, value: (control, start, end, direction) =>
+    setControlRange(control, start, end, direction === 'forward' || direction === 'backward' ? direction : 'none')});
   // Keyboard caret / selection default action for a focused text control (an embedder's key
   // driver: Surf owns key identity and dispatch; this runs as the uncanceled default). It drives
   // the canonical SelectionModifier over the control's cached selection, so direction, grapheme

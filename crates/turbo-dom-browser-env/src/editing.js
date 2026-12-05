@@ -2955,6 +2955,53 @@
   }
   native('capture', userInput);
 
+  // turbo-surf#542: the native keyboard-deletion default for a focused <input>/<textarea>
+  // (Backspace = forward:false, Delete = forward:true). Unlike the public setSelectionRange seam,
+  // this never schedules a `select` event — Chrome's Backspace/Delete fire only the cancelable
+  // beforeinput, then input and selectionchange. A non-collapsed selection is deleted whole; a
+  // collapsed caret removes exactly one grapheme cluster in the given direction (astral/combining
+  // correct through the typing path's UTF-16 boundary helpers). A collapsed-caret no-op (Backspace
+  // at 0 / Delete at the value end) deletes nothing and dispatches nothing.
+  // The deletion range [from, to] for a control, or null for a collapsed-caret no-op.
+  function keyboardDeleteRange(value, a, b, forward) {
+    if (a !== b) return [a, b];
+    if (!forward) return a === 0 ? null : [backwardBoundary(value, a), a];
+    return a >= value.length ? null : [a, forwardBoundary(value, a)];
+  }
+  // Delete [from, to] of the live focused control select-free: extend over it through the
+  // select-free range set, replace it with nothing (the typing path's select-free value edit),
+  // then fire the trusted input event. No select event is ever scheduled.
+  function keyboardDeleteApply(c, from, to, inputType) {
+    ns.setControlSelection(c.el, from, to, 'none');
+    ns.replaceControlSelection(c.el, '');
+    dispatch(c.el, inputEvent('input', inputType, null, false));
+  }
+  function keyboardDelete(target, forward) {
+    const doc = typeOf(target) === 9 ? target : ownerOf(target);
+    if (doc !== document) return INPUT_UNREACHABLE;
+    streamCache = null; resetMemo();
+    try {
+      const control = focusedControl(doc);
+      if (control === null || !controlEditable(control)) return INPUT_UNREACHABLE;
+      const before = controlState(control.el);
+      // Chrome fires NO beforeinput for a collapsed-caret no-op (Backspace at 0 / Delete at end).
+      if (keyboardDeleteRange(before[0], before[1], before[2], forward) === null) return INPUT_UNREACHABLE;
+      const inputType = forward ? 'deleteContentForward' : 'deleteContentBackward';
+      if (!controlBeforeInput(control, inputType, null)) return INPUT_CANCELED;
+      // Re-resolve the live focused editable control: a beforeinput listener may have moved focus,
+      // detached, readonly/disabled or retyped it. Nothing is edited when none remains.
+      const now = focusedControl(doc);
+      if (now === null || !connectedOf(now.el) || !controlEditable(now)) return INPUT_UNREACHABLE;
+      const live = controlState(now.el);
+      const range = keyboardDeleteRange(live[0], live[1], live[2], forward);
+      if (range === null) return INPUT_UNREACHABLE;
+      refreshOpen(doc);
+      keyboardDeleteApply(now, range[0], range[1], inputType);
+      return INPUT_MUTATED;
+    } finally { marks = list(); streamCache = null; }
+  }
+  native('captureDelete', keyboardDelete);
+
   for (let i = 0; i < methods.length; i++) define(DP, methods[i][0], { __proto__: null, value: make(methods[i][1], methods[i][0], 1), writable: true, enumerable: true, configurable: true });
 
   // ---- HTMLElement.contentEditable / isContentEditable ----------------------------------------------------
