@@ -1667,20 +1667,64 @@ function explicitLabelControl(label, id) {
   const candidate = findLabelDescendant(root, node => labelAttribute(node, 'id') === id);
   return candidate && isLabelable(candidate) ? candidate : null;
 }
+// `el.labels` is read for every labelable element during RTL / dom-accessibility-api
+// getByRole / getByLabelText, so the association root's label walk is memoized (like
+// `__computedStyle` / synthetic geometry) instead of re-walking per `.labels` read. The index
+// maps every control -> its labels in document order and is stored on the root (document OR
+// shadow root), keyed on the owning document's `__version`; one walk serves every `.labels`
+// read of that root until the next mutation bumps the version. The build walks only
+// `root.__children()`, so each tree's associations stay scoped — shadow encapsulation holds.
 function collectAssociatedLabels(el, out) {
   const root = associationRoot(el);
   if (!root) return;
-  const state = {id: labelAttribute(el, 'id'), firstId: null,
+  const labels = cssOriginApply(documentBaseMapGet, labelIndexFor(root), [el]);
+  if (labels !== undefined) for (let i = 0; i < labels.length; i++)
+    cssOriginDefine(out, out.length, {__proto__: null, value: labels[i], writable: true, enumerable: true, configurable: true});
+}
+// A shadow root's mutations bump its owner document's shared `__version`, so key on that; a
+// document's own `ownerDocument` is itself, so this reads the right version for either root.
+function labelIndexFor(root) {
+  const version = root.ownerDocument.__version;
+  const cached = root.__labelIndex;
+  if (cached !== undefined && cached.__v === version) return cached.map;
+  const map = buildLabelIndex(root);
+  root.__labelIndex = {__v: version, map};
+  return map;
+}
+// One walk reproducing the per-element semantics: `<label for>` resolves against the FIRST
+// element with that id (which blocks later duplicates even when not labelable), nested labels
+// resolve to their first labelable descendant, and labels land in document order.
+function buildLabelIndex(root) {
+  const state = {firstById: {__proto__: null},
     records: {__proto__: null, length: 0}, pending: {__proto__: null, length: 0}, active: {__proto__: null, length: 0}};
-  walkLabelDescendants(root, node => recordLabelAssociation(node, state), node => finishLabelAssociation(node, state));
+  walkLabelDescendants(root, node => indexVisit(node, state), node => indexLeave(node, state));
+  const map = new WeakMap(), forCache = {__proto__: null};
   for (let i = 0; i < state.records.length; i++) {
     const row = state.records[i];
-    const matched = row.id === null ? row.control === el : !!state.id && state.firstId === el && row.id === state.id;
-    if (matched) cssOriginDefine(out, out.length, {__proto__: null, value: row.label, writable: true, enumerable: true, configurable: true});
+    const control = row.id === null ? row.control : resolveForTarget(row.id, state.firstById, forCache);
+    if (control) {
+      let list = cssOriginApply(documentBaseMapGet, map, [control]);
+      if (list === undefined) cssOriginApply(documentBaseMapSet, map, [control, (list = [])]);
+      list[list.length] = row.label;
+    }
   }
+  return map;
 }
-function recordLabelAssociation(node, state) {
-  if (state.id && state.firstId === null && labelAttribute(node, 'id') === state.id) state.firstId = node;
+// Resolve (and cache per distinct `for` id, so a labelability check reads attrs once however
+// many labels share the id) the first element with `forId`, if it is labelable.
+function resolveForTarget(forId, firstById, forCache) {
+  let control = forCache[forId];
+  if (control !== undefined) return control;
+  const first = forId === '' ? undefined : firstById[forId];
+  control = first !== undefined && isLabelable(first) ? first : null;
+  forCache[forId] = control;
+  return control;
+}
+// Per-element enter: record the first element seen for each id, the `<label>` rows in document
+// order, and resolve a nested label's control to its first labelable descendant via `pending`.
+function indexVisit(node, state) {
+  const id = labelAttribute(node, 'id');
+  if (id !== null && id !== '' && state.firstById[id] === undefined) state.firstById[id] = node;
   if (labelKind(node) === 'label') {
     const row = {label: node, id: labelAttribute(node, 'for'), control: null};
     state.records[state.records.length++] = row;
@@ -1693,7 +1737,8 @@ function recordLabelAssociation(node, state) {
   }
   return false;
 }
-function finishLabelAssociation(node, state) {
+// Leaving a label that never found a labelable descendant drops it from the pending stack.
+function indexLeave(node, state) {
   if (labelKind(node) !== 'label') return;
   const row = state.active[--state.active.length];
   if (state.pending[state.pending.length - 1] === row) state.pending.length--;
