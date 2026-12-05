@@ -6145,6 +6145,103 @@ thread_local! {
     static LISTENERS: RefCell<HashMap<(Handle, String), Vec<event_listeners::Listener>>> = RefCell::new(HashMap::new());
 }
 
+/// How a reported listener was registered.
+#[cfg(feature = "host-internals")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ListenerSource {
+    /// Registered through `addEventListener` — the only source this accessor reads, since the
+    /// binding tracks those in the host listener table.
+    AddEventListener,
+    /// Reserved for a follow-up: a property-assigned `on*` handler (e.g. `el.onclick = fn`).
+    /// Those functions live on the V8 element slot, not in the host listener table, so they
+    /// need separate set-time tracking and are out of scope for this accessor today. No entry
+    /// this accessor produces ever carries it yet.
+    Property,
+}
+
+/// A host-internals read of ONE live event listener the binding tracks: the event type, the
+/// three observable flags, and how it was registered, with NO function identity, id, signal
+/// or node — nothing that could leak a callback handle or its source text. Exposed publicly
+/// from [`host_internals`].
+#[cfg(feature = "host-internals")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ListenerInfo {
+    pub event_type: String,
+    pub capture: bool,
+    pub passive: bool,
+    pub once: bool,
+    pub source: ListenerSource,
+}
+
+/// All LIVE listeners registered on `handle` (one [`ListenerInfo`] per listener, so the caller
+/// can count), gathered across every event type keyed on that handle. Listeners pending
+/// removal (`removed == true`) are excluded. Deterministic: sorted by (event type, then the
+/// binding's listener id, which is not exposed). Backs [`host_internals::listeners_for`].
+#[cfg(feature = "host-internals")]
+pub(crate) fn listeners_for_handle(handle: Handle) -> Vec<ListenerInfo> {
+    LISTENERS.with(|listeners| {
+        let listeners = listeners.borrow();
+        let mut rows: Vec<(u32, ListenerInfo)> = Vec::new();
+        for ((node, ty), list) in listeners.iter() {
+            if *node != handle {
+                continue;
+            }
+            for listener in list {
+                if listener.removed.get() {
+                    continue;
+                }
+                rows.push((
+                    listener.id,
+                    ListenerInfo {
+                        event_type: ty.clone(),
+                        capture: listener.capture,
+                        passive: listener.passive,
+                        once: listener.once,
+                        source: ListenerSource::AddEventListener,
+                    },
+                ));
+            }
+        }
+        rows.sort_by(|a, b| a.1.event_type.cmp(&b.1.event_type).then(a.0.cmp(&b.0)));
+        rows.into_iter().map(|(_, info)| info).collect()
+    })
+}
+
+/// The whole live listener table grouped by node handle: every handle that has at least one
+/// live listener maps to its [`ListenerInfo`]s (same ordering as [`listeners_for_handle`]). A
+/// handle whose listeners are all pending removal does not appear. Backs
+/// [`host_internals::listeners_summary`].
+#[cfg(feature = "host-internals")]
+pub(crate) fn listeners_summary_table() -> HashMap<Handle, Vec<ListenerInfo>> {
+    LISTENERS.with(|listeners| {
+        let listeners = listeners.borrow();
+        let mut rows: HashMap<Handle, Vec<(u32, ListenerInfo)>> = HashMap::new();
+        for ((node, ty), list) in listeners.iter() {
+            for listener in list {
+                if listener.removed.get() {
+                    continue;
+                }
+                rows.entry(*node).or_default().push((
+                    listener.id,
+                    ListenerInfo {
+                        event_type: ty.clone(),
+                        capture: listener.capture,
+                        passive: listener.passive,
+                        once: listener.once,
+                        source: ListenerSource::AddEventListener,
+                    },
+                ));
+            }
+        }
+        rows.into_iter()
+            .map(|(handle, mut list)| {
+                list.sort_by(|a, b| a.1.event_type.cmp(&b.1.event_type).then(a.0.cmp(&b.0)));
+                (handle, list.into_iter().map(|(_, info)| info).collect())
+            })
+            .collect()
+    })
+}
+
 fn get_prop<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     object: v8::Local<v8::Object>,
@@ -14129,6 +14226,9 @@ mod sampler_refresh_tests;
 #[cfg(all(test, feature = "host-internals"))]
 #[path = "sampler_validation_tests.rs"]
 mod sampler_validation_tests;
+#[cfg(all(test, feature = "host-internals"))]
+#[path = "listener_accessor_tests.rs"]
+mod listener_accessor_tests;
 
 #[cfg(test)]
 #[path = "dom_projection_tests.rs"]

@@ -205,6 +205,33 @@ pub fn is_connected(tree: &Tree, handle: Handle) -> bool {
     binding_is_connected(tree, handle)
 }
 
+/// One live event listener the binding tracks: its event type, the three observable flags,
+/// and how it was registered ([`ListenerSource`]). It deliberately carries NO callback, id,
+/// signal or node — a read never exposes a listener's function identity/handle or source
+/// text, and nothing here is reachable from page JS.
+pub use crate::browser_env::{ListenerInfo, ListenerSource};
+
+/// All LIVE event listeners registered on `handle`, one [`ListenerInfo`] per listener so the
+/// caller can count them, across every event type. Listeners pending removal (removed, or an
+/// aborted/once-consumed listener the binding has marked gone) are excluded. The result is
+/// deterministic: sorted by event type, then by registration order within a type. Empty when
+/// `handle` has no live listeners.
+///
+/// `handle` is read in whatever document the embedder resolved it in (e.g. via
+/// [`handle_of`]); the binding's listener table is thread-wide, so a caller that wants a
+/// single document/frame scopes the result with the handles it already resolves.
+pub fn listeners_for(handle: Handle) -> Vec<ListenerInfo> {
+    crate::browser_env::listeners_for_handle(handle)
+}
+
+/// The whole live listener table grouped by node handle: every handle with at least one live
+/// listener maps to its [`ListenerInfo`]s (ordered as in [`listeners_for`]). A handle whose
+/// listeners are all pending removal is absent. The caller scopes to a document/frame itself
+/// using the handles it resolves (the table is thread-wide, not per document).
+pub fn listeners_summary() -> std::collections::HashMap<Handle, Vec<ListenerInfo>> {
+    crate::browser_env::listeners_summary_table()
+}
+
 /// The private interface record of a DOM wrapper (e.g. a document's
 /// `cssHost`, whose `sheet`/`readAdopted`/`exportSheet` methods produce
 /// [`SheetSnapshot`] JSON, and its `imageHost`, whose `setState(img, state)`
