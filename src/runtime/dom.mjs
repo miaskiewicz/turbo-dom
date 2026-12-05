@@ -969,16 +969,32 @@ export class Element extends Node {
   set alt(x) { this.setAttribute('alt', x); }
 
   // option
-  get selected() { return this.__selected !== undefined ? this.__selected : this.hasAttribute('selected'); }
+  get selected() {
+    // WHATWG selectedness: in a single <select> with no explicitly-selected option,
+    // the first non-disabled option is selected and all others are not — this governs
+    // every option regardless of a stale `__selected === false` an exclusive select
+    // left behind. `undefined` = regime not applicable (multiple select, no <select>
+    // parent, or some option explicitly selected) → honor the option's own state.
+    if (this.localName === 'option') {
+      const auto = autoSelectedOption(this);
+      if (auto !== undefined) return auto === this;
+    }
+    return this.__selected !== undefined ? this.__selected : this.hasAttribute('selected');
+  }
   set selected(x) {
     this.__selected = !!x;
     touchCssState(this.ownerDocument);
-    // single-select: selecting one option deselects the others (exclusive)
-    if (x && this.localName === 'option') {
+    // explicit selectedness changed: invalidate the parent <select>'s auto-default
+    // memo (these state writes don't bump Document.__version). Single-select also
+    // deselects the others (exclusive).
+    if (this.localName === 'option') {
       let sel = this.parentNode;
       while (sel && sel.localName !== 'select') sel = sel.parentNode;
-      if (sel && !sel.multiple) {
-        for (const o of sel.getElementsByTagName('option')) if (o !== this) o.__selected = false;
+      if (sel) {
+        sel.__autoSelected = undefined;
+        if (x && !sel.multiple) {
+          for (const o of sel.getElementsByTagName('option')) if (o !== this) o.__selected = false;
+        }
       }
     }
   }
@@ -992,10 +1008,9 @@ export class Element extends Node {
   set multiple(x) { if (x) this.setAttribute('multiple', ''); else this.removeAttribute('multiple'); }
   get selectedOptions() { return Array.from(this.getElementsByTagName('option')).filter((o) => o.selected); }
   get selectedIndex() {
-    const list = Array.from(this.getElementsByTagName('option'));
-    const i = list.findIndex((o) => o.selected);
-    if (i >= 0) return i;
-    return list.length && !this.multiple ? 0 : -1;
+    // `.selected` already folds in the auto-default (first enabled option of a
+    // single-select), so findIndex agrees with the getter / selectedOptions.
+    return Array.from(this.getElementsByTagName('option')).findIndex((o) => o.selected);
   }
   set selectedIndex(idx) { Array.from(this.getElementsByTagName('option')).forEach((o, i) => { o.selected = (i === Number(idx)); }); }
 
@@ -1693,6 +1708,7 @@ function resetControl(el) {
     el.__value = undefined;
   } else if (tag === 'select') {
     for (const o of el.getElementsByTagName('option')) o.__selected = o.hasAttribute('selected');
+    el.__autoSelected = undefined; // explicit selectedness reset; __version unchanged
   }
 }
 function submitIfType(el, type) {
@@ -1709,10 +1725,44 @@ function cloneDeep(source, el, doc) {
   }
 }
 function selectValue(el) {
-  const list = Array.from(el.getElementsByTagName('option'));
-  const s = list.find((o) => o.selected);
-  if (s) return s.value;
-  return list.length && !el.multiple ? list[0].value : '';
+  // `.selected` folds in the auto-default, so the selected option (if any,
+  // including the single-select first-enabled default) carries the value.
+  const s = Array.from(el.getElementsByTagName('option')).find((o) => o.selected);
+  return s ? s.value : '';
+}
+
+// The WHATWG "selectedness setting algorithm" default for the single <select> that
+// contains `option`. Returns `undefined` when the regime does not apply — a `multiple`
+// select, no <select> ancestor, or some option explicitly selected (attribute, or
+// script-set `__selected === true`) — so the caller honors the option's own state.
+// Otherwise returns the first non-disabled option (the one that is selected), or `null`
+// when every option is disabled (nothing selected). Memoized on the <select> keyed by
+// Document.__version (like cascade.mjs / synthetic geometry); script-state changes that
+// don't bump __version clear the memo at their mutation site (the `selected` setter,
+// resetControl). So a hot `.selected` / `:checked` read walks a few parents then hits
+// the memo — never an allocating sibling scan per read.
+function autoSelectedOption(option) {
+  let sel = option.parentNode;
+  while (sel && sel.localName !== 'select') sel = sel.parentNode;
+  if (!sel || sel.multiple) return undefined;
+  const doc = sel.ownerDocument;
+  const v = doc ? (doc.__version || 0) : 0;
+  const memo = sel.__autoSelected;
+  if (memo !== undefined && memo.v === v) return memo.opt;
+  const opt = computeAutoSelected(sel);
+  sel.__autoSelected = { v, opt };
+  return opt;
+}
+function computeAutoSelected(sel) {
+  const options = sel.getElementsByTagName('option');
+  let first = null;
+  for (let i = 0; i < options.length; i++) {
+    const o = options[i];
+    // any explicitly-selected option turns the default regime off
+    if (o.__selected !== undefined ? o.__selected : o.hasAttribute('selected')) return undefined;
+    if (first === null && disabledState(o) !== true) first = o;
+  }
+  return first; // the chosen default, or null when every option is disabled
 }
 
 function valueToTextNode(doc, value) {
