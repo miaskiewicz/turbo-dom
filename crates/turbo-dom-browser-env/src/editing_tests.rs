@@ -800,7 +800,12 @@ fn editing_and_delete_report_unreachable_after_context_teardown() {
         editing_user_input_outcome(scope, document, "insertText", Some("x")),
         EditingInputOutcome::Unreachable
     );
-    assert!(!editing_user_input(scope, document, "insertText", Some("x")));
+    assert!(!editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("x")
+    ));
     assert_eq!(
         keyboard_delete_content(scope, document, false),
         KeyboardDeleteOutcome::Unreachable

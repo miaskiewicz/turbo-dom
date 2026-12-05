@@ -787,10 +787,7 @@ mod tests {
         store.clear_strings();
         assert_eq!(store.item_count(), 1);
         assert_eq!(store.item_kind(0), Some("file"));
-        assert_eq!(
-            store.byte_count(),
-            "image/png".len() + "a.png".len() + 100
-        );
+        assert_eq!(store.byte_count(), "image/png".len() + "a.png".len() + 100);
         assert!(before > store.byte_count());
         // items.clear() removes everything, including the File.
         store.clear_all();
@@ -839,7 +836,10 @@ mod tests {
     #[test]
     fn drop_effect_parse_as_str_round_trip_every_variant() {
         for token in ["none", "copy", "link", "move"] {
-            assert_eq!(DropEffect::parse(token).expect("valid token").as_str(), token);
+            assert_eq!(
+                DropEffect::parse(token).expect("valid token").as_str(),
+                token
+            );
         }
         assert_eq!(DropEffect::parse("bogus"), None);
     }

@@ -366,8 +366,14 @@ fn step_name_labels_every_sequential_focus_step() {
     let scope = &mut v8::ContextScope::new(scope, context);
     let node = v8::Object::new(scope);
     assert_eq!(step_name(&SequentialFocusStep::Focused(node)), "Focused");
-    assert_eq!(step_name(&SequentialFocusStep::EnterFrame(node)), "EnterFrame");
-    assert_eq!(step_name(&SequentialFocusStep::LeaveDocument), "LeaveDocument");
+    assert_eq!(
+        step_name(&SequentialFocusStep::EnterFrame(node)),
+        "EnterFrame"
+    );
+    assert_eq!(
+        step_name(&SequentialFocusStep::LeaveDocument),
+        "LeaveDocument"
+    );
     assert_eq!(step_name(&SequentialFocusStep::Rejected), "Rejected");
 }
 

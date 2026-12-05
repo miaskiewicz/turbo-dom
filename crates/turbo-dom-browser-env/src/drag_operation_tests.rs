@@ -596,8 +596,11 @@ fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
 
     // create() refuses an over-quota initial set and surfaces it as Quota (no store panic).
     assert_eq!(
-        create_drag_operation(&[("a".into(), "x".repeat((1 << 20) + 1))], DragLimits::default())
-            .unwrap_err(),
+        create_drag_operation(
+            &[("a".into(), "x".repeat((1 << 20) + 1))],
+            DragLimits::default()
+        )
+        .unwrap_err(),
         DragOperationError::Quota
     );
 
@@ -605,7 +608,10 @@ fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
 
     // --- read/write stage: duplicate add, clearData(type)/clearData(), remove, items.clear ---
     associate_as_dt(scope, id, DragAccess::ReadWrite);
-    eval(scope, "dt.setData('text/plain','p'); dt.setData('text/html','<b>')");
+    eval(
+        scope,
+        "dt.setData('text/plain','p'); dt.setData('text/html','<b>')",
+    );
     // items.add with a duplicate string type is rejected (NotSupportedError).
     assert!(
         attempt(scope, "dt.items.add('again','text/plain')").starts_with("NotSupportedError"),
@@ -618,7 +624,10 @@ fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
     eval(scope, "dt.setData('text/html','<i>'); dt.clearData()");
     assert_eq!(text(scope, "dt.items.length"), "0");
     // items.remove(index) in a writable store actually removes the item at that index.
-    eval(scope, "dt.items.add('a','text/a'); dt.items.add('b','text/b')");
+    eval(
+        scope,
+        "dt.items.add('a','text/a'); dt.items.add('b','text/b')",
+    );
     assert_eq!(text(scope, "dt.items.length"), "2");
     eval(scope, "dt.items.remove(0)");
     assert_eq!(text(scope, "dt.items.length"), "1");
@@ -642,11 +651,18 @@ fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
         scope,
         "globalThis.g=new File(['x'],'f.bin',{type:'application/octet-stream'}); dt.items.add(g)",
     );
-    assert_eq!(text(scope, "dt.files.length"), "0", "read-only File add is a no-op");
+    assert_eq!(
+        text(scope, "dt.files.length"),
+        "0",
+        "read-only File add is a no-op"
+    );
 
     // --- stale wrapper reads: effect getters return defaults, saved item kind/type empty ---
     associate_as_dt(scope, id, DragAccess::ReadWrite);
-    eval(scope, "dt.setData('text/plain','v'); globalThis.savedItem=dt.items[0]; globalThis.savedDt=dt");
+    eval(
+        scope,
+        "dt.setData('text/plain','v'); globalThis.savedItem=dt.items[0]; globalThis.savedDt=dt",
+    );
     disassociate_drag_event(id).unwrap();
     assert_eq!(text(scope, "savedDt.effectAllowed"), "uninitialized");
     assert_eq!(text(scope, "savedDt.dropEffect"), "none");
@@ -654,7 +670,10 @@ fn create_quota_and_guest_clear_remove_effect_and_file_paths() {
     assert_eq!(text(scope, "savedItem.type"), "");
     // Effect SETTERS on the stale wrapper are silently ignored (native_effect_set's
     // not-live-epoch early return) and never reach the store.
-    eval(scope, "savedDt.effectAllowed='copy'; savedDt.dropEffect='move'");
+    eval(
+        scope,
+        "savedDt.effectAllowed='copy'; savedDt.dropEffect='move'",
+    );
     assert_eq!(text(scope, "savedDt.effectAllowed"), "uninitialized");
     assert_eq!(text(scope, "savedDt.dropEffect"), "none");
 
@@ -689,7 +708,10 @@ fn add_file_over_byte_quota_latches_failure() {
         "over-quota File add throws QuotaExceededError"
     );
     assert_eq!(text(scope, "dt.files.length"), "0");
-    assert!(drag_verdict(id).unwrap().failed, "over-quota File add latches failure");
+    assert!(
+        drag_verdict(id).unwrap().failed,
+        "over-quota File add latches failure"
+    );
     reset();
 }
 
