@@ -376,14 +376,7 @@ pub enum SequentialFocusStep<'s> {
 /// A valid HTML integer `tabindex`, or `None` when the attribute is absent or not an integer.
 fn tabindex_value(tree: &Tree, node: Handle) -> Option<i32> {
     let raw = tree.get_attribute(node, "tabindex")?;
-    let trimmed = raw.trim_matches(|c: char| c.is_ascii_whitespace());
-    let (sign, digits) = match trimmed.strip_prefix('-') {
-        Some(rest) => (-1, rest),
-        None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
-    };
-    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
+    let (sign, digits) = html_dialog::tabindex_integer(raw)?;
     digits.parse::<i32>().ok().map(|value| sign * value)
 }
 

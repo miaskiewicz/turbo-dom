@@ -166,6 +166,20 @@ pub(super) fn focusable(
     rendered_up_to_dialog(tree, node, dialog, policy)
 }
 
+/// The sign (+1/-1) and digit text of a syntactically valid HTML `tabindex` integer — ASCII
+/// whitespace trimmed, an optional leading `-`/`+`, then one or more ASCII digits — or `None`
+/// when the value is not a valid integer. One rule shared by focusability (`focusable`, via
+/// `.is_some()`) and sequential ordering (`focus_group::tabindex_value`, which parses the value)
+/// so the two can never drift (turbo-dom#605).
+pub(super) fn tabindex_integer(raw: &str) -> Option<(i32, &str)> {
+    let trimmed = raw.trim_matches(|c: char| c.is_ascii_whitespace());
+    let (sign, digits) = match trimmed.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
+    };
+    (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())).then_some((sign, digits))
+}
+
 fn focusable_kind(tree: &Tree, node: Handle) -> bool {
     let attribute = |name: &str| tree.get_attribute(node, name);
     let native = match (tree.namespace_id(node), tree.local_name(node)) {
@@ -193,11 +207,7 @@ fn focusable_kind(tree: &Tree, node: Handle) -> bool {
         }
         _ => false,
     };
-    let tabindex = attribute("tabindex").is_some_and(|value| {
-        let value = value.trim_matches(|c: char| c.is_ascii_whitespace());
-        let digits = value.strip_prefix(['-', '+']).unwrap_or(value);
-        !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
-    });
+    let tabindex = attribute("tabindex").is_some_and(|value| tabindex_integer(value).is_some());
     let editable = tree.namespace_id(node) == 0
         && attribute("contenteditable").is_some_and(|value| {
             matches!(
