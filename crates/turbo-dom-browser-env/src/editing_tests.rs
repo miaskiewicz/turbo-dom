@@ -385,6 +385,118 @@ fn typing_keeps_value_ranges() {
     });
 }
 
+/// turbo-surf#568 (host_input.rs::typing_keeps_value_ranges_and_fires_no_select_events): the
+/// typing/insert editing seam restores the caret through the select-FREE range set, so — like
+/// Chrome — it fires NO `select` event, while the value-range splice from f7ef0a92 still holds.
+/// Unlike `typing_keeps_value_ranges` above, this DRAINS the async scheduler (`Native('schedule')`
+/// → the captured `setTimeout`, a FIFO `__tasks` queue) before counting events: without the drain
+/// the scheduled `select` tasks never run, so a pre-fix regression reads 0 falsely. A final
+/// `execCommand('selectAll')` case proves the explicit select-all command is NOT over-suppressed
+/// (it still fires `select`), and a `deleteContentBackward` case proves deletes stay select-free.
+#[test]
+fn typing_keeps_value_ranges_and_fires_no_select_events() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(set_computed_font_defaults(context, "Times", 16.0));
+    install_with_html(
+        scope,
+        "<!doctype html><html><head></head><body>\
+         <input id=q value='hello world'><textarea id=t>hello world</textarea></body></html>",
+    );
+    // FIFO task queue standing in for the scheduler, then capture it so `Native('schedule')` routes
+    // the async `select` / `selectionchange` tasks into `__tasks` for draining.
+    run_js(
+        scope,
+        "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
+    );
+    capture_popover_scheduler(scope);
+    let document = {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "document").unwrap();
+        global
+            .get(scope, key.into())
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    };
+    // Log every select / selectionchange on BOTH controls (prefixed by control id), the way surf's
+    // host_input.rs test does, so we can assert zero `select` and tolerate `selectionchange`.
+    step(
+        scope,
+        "window.q=document.getElementById('q');window.t=document.getElementById('t');window.log=[];\
+         for(const el of[q,t]){\
+           el.addEventListener('select',()=>log.push(el.id+':select'));\
+           el.addEventListener('selectionchange',()=>log.push(el.id+':selectionchange'));\
+         }",
+    );
+    // Drain the FIFO queue so scheduled events dispatch; flush microtasks around it.
+    let drain = |scope: &mut v8::PinScope| {
+        scope.perform_microtask_checkpoint();
+        step(scope, "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();");
+        scope.perform_microtask_checkpoint();
+    };
+
+    // --- <input>: type "XY" over the selection (2,5) of "hello world" -------------------------
+    step(
+        scope,
+        "q.focus();q.setSelectionRange(2,5);window.r=q.createValueRange(6,11);",
+    );
+    drain(scope); // flush the setup setSelectionRange's own select/selectionchange
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+    drain(scope);
+    // Value "heXY world", caret (4,4), the value range (6,11) follows to (5,10); zero `select`.
+    assert_eq!(
+        read(scope, "[q.value,q.selectionStart,q.selectionEnd,r.startOffset,r.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["heXY world",4,4,5,10,0]"#
+    );
+
+    // --- <textarea>: the same edit, same select-free contract ---------------------------------
+    step(
+        scope,
+        "t.focus();t.setSelectionRange(2,5);window.rt=t.createValueRange(6,11);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+    drain(scope);
+    assert_eq!(
+        read(scope, "[t.value,t.selectionStart,t.selectionEnd,rt.startOffset,rt.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["heXY world",4,4,5,10,0]"#
+    );
+
+    // --- deleteContentBackward stays select-free and still adjusts the value range ------------
+    step(
+        scope,
+        "q.value='hello world';q.focus();q.setSelectionRange(2,5);window.rd=q.createValueRange(6,11);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(scope, document, "deleteContentBackward", None));
+    drain(scope);
+    assert_eq!(
+        read(scope, "[q.value,q.selectionStart,q.selectionEnd,rd.startOffset,rd.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["he world",2,2,3,8,0]"#
+    );
+
+    // --- execCommand('selectAll') DOES fire select (not over-suppressed) ----------------------
+    step(
+        scope,
+        "q.value='hello world';q.focus();q.setSelectionRange(0,0);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;document.execCommand('selectAll');");
+    drain(scope);
+    // Chrome fires `select` for the explicit select-all command; at least one landed on #q.
+    assert_eq!(
+        read(scope, "[q.selectionStart,q.selectionEnd,log.filter(e=>e==='q:select').length>=1]"),
+        r#"[0,11,true]"#
+    );
+    reset();
+}
+
 /// EditContext, its event interfaces, HTMLElement.editContext and ariaNotify against Chrome 156.
 #[test]
 fn edit_context_matches_chrome_156() {

@@ -2171,7 +2171,13 @@
   const controlOf = el => nameOf(el) === 'textarea' ? areaAccess : inputAccess;
   function controlState(el) { const a = controlOf(el); return [apply(a.value.get, el, []), apply(a.start, el, []), apply(a.end, el, [])]; }
   function controlEditable(c) { return !apply(c.access.readOnly, c.el, []) && !apply(c.access.disabled, c.el, []); }
-  function controlSet(el, value, start, end) { const a = controlOf(el); if (apply(a.value.get, el, []) !== value) apply(a.value.set, el, [value]); apply(a.range, el, [start, end]); }
+  // The caret restore is select-FREE: typing/insert (adjustControlValueRanges), undo and redo are
+  // edits Chrome does NOT fire a `select` event for, so route it through the select-free range set
+  // (ns.setControlSelection -> setControlRange) instead of the public setSelectionRange seam
+  // (a.range), which schedules a `select` event. Positions selectionStart/selectionEnd identically;
+  // the edit caret is collapsed so direction is moot ('none', matching the delete path). The
+  // explicit select-all command (controlSelectAll) still uses a.range + its own select dispatch.
+  function controlSet(el, value, start, end) { const a = controlOf(el); if (apply(a.value.get, el, []) !== value) apply(a.value.set, el, [value]); ns.setControlSelection(el, start, end, 'none'); }
   function controlEdit(doc, c, kind, inputType, data, compute) {
     const editor = editorOf(doc), el = c.el, before = controlState(el);
     const change = compute(before[0], before[1], before[2]);
