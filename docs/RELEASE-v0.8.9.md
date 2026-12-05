@@ -125,6 +125,25 @@ suite (all of the below composed) passes with 0 failures.
   prose-heavy workloads** (e.g. legal), tapering on lighter ones — modest and exactly where the
   repeated-shape-hit mechanism predicts.
 
+## npm JS runtime fixes (consumer-reported, #611 / #612)
+
+Two bugs reported by a consumer against the RC, both in the npm JS runtime only — no Rust crate
+touched (the Rust browser-env already answered `CSS.supports` correctly via its engine grammar):
+
+- **#611** A single `<select>` with no explicitly-selected `<option>` now applies the WHATWG
+  selectedness setting algorithm on the option itself: `options[0].selected`, `selectedOptions`,
+  `selectedIndex`/`value`, `:checked` and `@testing-library`'s `toHaveValue` all agree. The fix
+  flows through the `option.selected` getter (so `:checked` inherits it), memoized per
+  `Document.__version` with targeted invalidation at the `selected` setter and form reset;
+  `defaultSelected` stays attribute-only.
+- **#612** `window.CSS.supports` was `() => true`. It now validates a property/value pair through
+  the existing css-shorthand declaration grammar (a positive `valid === true` is required; the
+  grammar's pass-through case counts as unsupported) and parses `@supports` condition strings
+  (`and`/`or`/`not`, nested parens; `selector()`/functional notation unimplemented → false),
+  matching jsdom on the reported cases. Documented limit: a real property the engine lacks a
+  strict value grammar for returns false (required to reject unknown properties and
+  `-webkit-touch-callout`).
+
 ## Fixes
 
 - browser-env cascade callers adapted to R1's `Rc<HashMap>` return (`view_transitions`,
@@ -138,9 +157,10 @@ Run the documented gates on the release head (`scripts/check-versions.py`,
 CI matrix, then validate the RC in turbo-surf, turbo-test and turbo-html2pdf before creating
 the release PR / tag. Do not tag or publish without the owner's explicit authorization.
 
-Note: turbo-test and turbo-html2pdf first validated the RC at an earlier tip; the seven
-browser-env/layout issues above (#601–#607) advanced it, so re-validate the consumers against
-the current release head. The combined browser-env + layout + raster suite is green on that
-head (0 failures). Before the final tag, the consumer repins must also drop their temporary
+Note: turbo-test and turbo-html2pdf validated the RC after the browser-env/layout issues
+(#601–#610) landed; the combined browser-env + layout + raster suite is green on that head (0
+failures). The two consumer-reported fixes above (#611 / #612) are npm JS-runtime only — no Rust
+crate changed — so they advance the npm package but do NOT require re-validating the Rust
+consumers. Before the final tag, the consumer repins must also drop their temporary
 `[patch.crates-io]` to the local worktree and point at the published 0.8.9 crates (the
 release-guard rejects `[patch]`).

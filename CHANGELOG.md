@@ -60,6 +60,12 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
   measured ~5–6% faster on prose-heavy workloads, tapering on lighter ones.
 - Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
   `Rc<HashMap>` return.
+- Fix (npm JS runtime, consumer-reported): a single `<select>` with no explicitly-selected
+  option now reports the WHATWG selectedness default on the option itself — `options[0].selected`,
+  `selectedOptions`, `:checked` and `toHaveValue` all agree (#611); and `window.CSS.supports` is
+  no longer a `() => true` stub — it validates through the existing declaration grammar and parses
+  `@supports` condition strings, matching jsdom on unknown properties, invalid values and compound
+  conditions (#612). No Rust crate changed.
 
 Compatibility: **breaking Rust API** — `rtdom::cascade::computed_style` and
 `computed_style_with_policy` now return `Rc<HashMap<String, String>>` (was
