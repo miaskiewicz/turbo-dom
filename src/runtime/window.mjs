@@ -21,6 +21,7 @@ import { makeGetComputedStyle } from './cascade.mjs';
 import { makeDefaultGetComputedStyle } from './css-default.mjs';
 import { makeCustomElements, constructCustomElement } from './custom-elements.mjs';
 import { CSSStyleSheet } from './cssom.mjs';
+import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
   Node, Element, SVGElement, MathMLElement, Text, Comment, Document, DocumentFragment, DocumentType, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot,
@@ -485,6 +486,113 @@ function makeXHR() {
   };
 }
 
+// --------------------------------------------------------------- CSS.supports ----
+// Honest `CSS.supports` (turbo-dom#612). "Supported" = the engine's own declaration
+// grammar (the same `src/runtime/css-shorthand.mjs` machinery behind `el.style`, which the
+// Rust browser-env uses for CSS.supports too — turbo-dom#322/#370) POSITIVELY validates the
+// `prop: value` pair: a shorthand whose `expand()` accepts the value, or a longhand whose
+// `longhandValue()` reports `valid: true`. `valid: null` is the grammar's pass-through case —
+// an UNKNOWN property (`not-a-property`, `-webkit-touch-callout`) or a known property the
+// engine models only as pass-through — and is treated as NOT supported, so unknown properties
+// and (like jsdom) properties the engine doesn't validate return false rather than a blanket
+// true. LIMITATION: a real CSS property the engine lacks a strict value grammar for (e.g.
+// `cursor`) yields `valid: null` and so returns false here, even though a browser supports it;
+// the engine has no complete property registry, and matching the issue's required results
+// requires rejecting the pass-through case. Value errors ARE caught where a grammar exists
+// (e.g. `display: not-a-value`, `color: bogus` → false).
+const CSS_IDENT = /^-?[A-Za-z_][\w-]*$/;
+function cssSupportsDeclaration(property, value) {
+  const name = String(property).trim().toLowerCase();
+  const val = String(value).trim();
+  if (!val) return false;
+  // A custom property accepts any non-empty value (CSS Variables; registered or not).
+  if (name.startsWith('--')) return true;
+  if (!CSS_IDENT.test(name)) return false;
+  if (canonical(name) !== null) return expand(name, val) !== null; // shorthand
+  return longhandValue(longhandAlias(name) ?? name, val).valid === true; // longhand
+}
+
+// Parse a `@supports` <supports-condition> into top-level tokens: balanced `( … )` groups,
+// `and` / `or` / `not` keywords, and functional notation like `selector(…)` (unsupported).
+const cssIsWs = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+// The index just past the `)` that closes the paren opening at `start` (end of string if none).
+function cssMatchParen(text, start) {
+  let depth = 0;
+  for (let j = start; j < text.length; j++) {
+    if (text[j] === '(') depth++;
+    else if (text[j] === ')' && --depth === 0) return j + 1;
+  }
+  return text.length;
+}
+// The index just past a bare word starting at `i` (stops at whitespace or a paren).
+function cssScanWord(text, i) {
+  let j = i;
+  while (j < text.length && !cssIsWs(text[j]) && text[j] !== '(' && text[j] !== ')') j++;
+  return j;
+}
+function cssTokenizeCondition(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    if (cssIsWs(text[i])) { i++; continue; }
+    if (text[i] === '(') { const end = cssMatchParen(text, i); tokens.push({ t: 'group', text: text.slice(i + 1, end - 1) }); i = end; continue; }
+    const j = cssScanWord(text, i);
+    const word = text.slice(i, j).toLowerCase();
+    if (text[j] === '(') { tokens.push({ t: 'func', name: word }); i = cssMatchParen(text, j); } // selector(…) etc.
+    else { tokens.push({ t: 'word', value: word }); i = j; }
+  }
+  return tokens;
+}
+
+// A group's inner text is a declaration (`prop: value`) unless it opens a nested condition.
+function cssEvalGroup(inner) {
+  const t = inner.trim();
+  if (t[0] === '(' || /^not\s/i.test(t)) return cssEvalTokens(cssTokenizeCondition(t));
+  const colon = t.indexOf(':');
+  if (colon < 0) return false;
+  return cssSupportsDeclaration(t.slice(0, colon), t.slice(colon + 1));
+}
+
+function cssEvalLeaf(tok) {
+  if (tok.t === 'group') return cssEvalGroup(tok.text);
+  return false; // selector(…)/font-tech(…)/etc are not implemented
+}
+
+// Combine a running result with the next leaf value under `op` ('and'/'or'; default 'and').
+const cssApplyOp = (result, op, v) => (result === null ? v : op === 'or' ? (result || v) : (result && v));
+function cssEvalTokens(tokens) {
+  let result = null, op = 'and', negate = false;
+  for (const tok of tokens) {
+    if (tok.t === 'word') {
+      if (tok.value === 'not') negate = true;
+      else if (tok.value === 'and' || tok.value === 'or') op = tok.value;
+      else return false; // stray junk keyword
+      continue;
+    }
+    let v = cssEvalLeaf(tok);
+    if (negate) { v = !v; negate = false; }
+    result = cssApplyOp(result, op, v);
+    op = 'and'; // adjacent leaves with no operator are combined leniently with `and`
+  }
+  return result === null ? false : result;
+}
+
+// The single-argument form: a <supports-condition>, or (jsdom-lenient, per the issue) a bare
+// `prop: value` declaration with no wrapping parens.
+function cssSupportsCondition(conditionText) {
+  const text = String(conditionText).trim();
+  if (!text) return false;
+  if (text[0] !== '(' && !/^not\s/i.test(text)) {
+    const colon = text.indexOf(':');
+    return colon < 0 ? false : cssSupportsDeclaration(text.slice(0, colon), text.slice(colon + 1));
+  }
+  return cssEvalTokens(cssTokenizeCondition(text));
+}
+
+function cssSupports(a, b) {
+  return arguments.length >= 2 ? cssSupportsDeclaration(a, b) : cssSupportsCondition(a);
+}
+
 // Stateless globals — identical for every window, so built ONCE at module load
 // instead of per createWindow() (per test file). createWindow's Proxy falls back
 // to this after its tiny per-env `base`. Nothing here captures document/url/window.
@@ -568,7 +676,7 @@ const STATIC_BASE = {
   reportError: (e) => { void e; },
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
-  CSS: { supports: () => true, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
+  CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
   XMLHttpRequest: makeXHR(),
   Worker: class Worker { constructor() {} postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} },
   // timers delegate to captured host fns (NOT bare names — installed bare names
