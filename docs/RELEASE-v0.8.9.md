@@ -12,11 +12,15 @@ rejected experiments are in [docs/benchmarks/experiments-0.8.9.md](benchmarks/ex
 ## npm CSS backend — rust path sped up substantially; js stays the default
 
 The `cssBackend: 'rust'` path was ~+14% wall / +18% cpu slower than the js backend at v0.8.8
-on a real vitest suite. 0.8.9 closes most of that: on a normal vitest suite (test-vitest, 32
-tests) **total wall is now roughly a wash** (rust ~525ms vs js ~507ms, ~3–5%, dominated by
-vite transform + env setup, which are backend-independent). But the **DOM/CSS execution
-(tests-phase) is still ~1.7× the js backend** (rust ~311ms vs js ~180ms), so rust is **not at
-parity** on a normal suite and **`cssBackend` stays `'js'` by default** — rust remains opt-in.
+on a real vitest suite. 0.8.9 narrows the *wall* gap, but the backend is **not at parity**, and
+the gap widens with how CSS-heavy the suite is. On the `bench/vitest-css` harness (one worker,
+v0.8.9 js vs rust): a normal `test-vitest` suite runs rust ~1.1× wall / ~1.1× cpu with the
+**DOM/CSS tests-phase ~2× the js backend**; a getComputedStyle-heavy suite runs rust ~1.7× wall
+/ ~1.5× cpu with the **tests-phase ~4×**. Total wall is diluted by vite transform + env setup
+(~0.75 s/run, backend-independent, ~70% of a js run), so the wall multiple is load-sensitive and
+smaller than the execution multiple — earlier "roughly a wash" readings came from lighter suites
+on a less-loaded machine. Because the DOM/CSS **tests-phase stays ~1.7–4× the js backend**
+depending on CSS load, **`cssBackend` stays `'js'` by default** — rust remains opt-in.
 Cumulative wins, all gated to the certified default adapter (`trustRenderToken`); turbo-surf's
 generic shared adapter is untouched:
 
