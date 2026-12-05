@@ -10,7 +10,7 @@
   },
   "inventory_reference_commit": "fb00d7c383f253b4050e769a8873eaedecb7bed7",
   "expected_inventory_counts": {
-    "event_handlers": 45,
+    "event_handlers": 47,
     "worker_scope": 11,
     "trusted_types": 98,
     "paint_png": 1069,
