@@ -8,7 +8,7 @@ at the time); this file reconstructs them from history.
 <a id="unreleased--v089"></a>
 <a id="v089"></a>
 
-## [0.8.9] - 2026-12-04
+## [0.8.9] - 2026-12-05
 
 See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
 [migration note](docs/MIGRATION-v0.8.9.md).
@@ -58,6 +58,23 @@ See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
   O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607). An
   isolated pre/post A/B (turbo-html2pdf PDF render, only the turbo-dom-layout rev differing)
   measured ~5–6% faster on prose-heavy workloads, tapering on lighter ones.
+- Host-internals listener + native-input seams (browser-env; turbo-surf #560/#542/#568),
+  host-only, never guest-callable: a read-only `host_internals::listeners_for(handle)` /
+  `listeners_summary()` returning `ListenerInfo { event_type, capture, passive, once, source }`
+  over the tracked listener table (counts + flags only, no callback handles), with
+  `ListenerSource::{AddEventListener, Property}` distinguishing `addEventListener` from a
+  property-assigned `on*` handler (attribute-derived wrappers excluded, so entries stay
+  disjoint); `keyboard_delete_content(control, forward)`, a select-free Backspace/Delete
+  grapheme default (cancelable `beforeinput` → `input` → `selectionchange`, never `select`);
+  and a value-range fix so typing/insert edits adjust a control's `createValueRange`
+  OpaqueRanges like deletes do, with the typing/insert caret restore made select-free (fires
+  `selectionchange`, never `select`, matching Chrome — `execCommand selectAll` still fires it).
+- npm runtime perf: `el.labels` is version-cached per `Document.__version` (one document-order
+  walk reused across reads, instead of walking the tree on every read — large win on RTL
+  `getByRole`/`getByLabelText`, which read `.labels` per labelable element); and `innerHTML` /
+  `insertAdjacentHTML` parse through a SoA buffer (`parseFragmentBuffer`) with lazy inflate +
+  per-`(html, context)` memoization rather than the eager nested marshal (~2–25× on large
+  fragments; small fragments and the non-crossing `innerHTML=""` fast path unchanged).
 - Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
   `Rc<HashMap>` return.
 - Fix (npm JS runtime, consumer-reported): a single `<select>` with no explicitly-selected

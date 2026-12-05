@@ -129,6 +129,19 @@ suite (all of the below composed) passes with 0 failures.
   prose-heavy workloads** (e.g. legal), tapering on lighter ones — modest and exactly where the
   repeated-shape-hit mechanism predicts.
 
+## Host-internals listener accessor + native-input seams (browser-env)
+
+Surf-routed host-only additions on top of the native-input stack above (turbo-surf #560 / #542 / #568), each verified against the browser-env contracts; never exposed to guest page JS.
+
+- **Listener accessor** — `host_internals::listeners_for(handle)` and `listeners_summary()` return `ListenerInfo { event_type, capture, passive, once, source }` for the live listeners the binding tracks (counts + flags + type strings only; no callback handle / id / node). `ListenerSource::{AddEventListener, Property}` distinguishes a genuine `addEventListener` from a JS property-assigned `on*` handler (`el.onclick = fn`); an attribute-derived `on*` wrapper is excluded (the embedder reads content-attribute handlers statically), so the two sources stay disjoint and are never double-counted.
+- **`keyboard_delete_content(control, forward)`** — a canonical Backspace/Delete default: deletes the current selection, or one grapheme at a collapsed caret (UTF-16 / astral correct), firing cancelable `beforeinput` → `input` → `selectionchange` and **never** a `select` event (uses the engine's select-free range primitive). Returns `KeyboardDeleteOutcome { Unreachable, Canceled, Mutated }`.
+- **Editing value ranges + select-free typing** — `controlEdit`'s value write now adjusts a control's `createValueRange` OpaqueRanges on typing/insert edits, mirroring the delete/replace seam (typing "XY" over (2,5) of "hello world" keeps a `createValueRange(6,11)` as (5,10)); and its caret restore is select-free, so typing / insert / undo / redo fire `selectionchange` but never `select` (Chrome's behaviour). `execCommand selectAll` still fires `select`.
+
+## npm runtime perf — label index + SoA fragment parse
+
+- **`el.labels` version-cache** — the control→labels association is built once per `Document.__version` (one document-order walk) instead of walked on every `.labels` read. dom-accessibility-api reads `.labels` for every labelable element during `getByRole({name})` / `getByLabelText`, so label-heavy React/RTL suites see a large drop in DOM-walk work. Test-time only — the hot query / parse / match / event paths never touch it.
+- **SoA `parseFragmentBuffer` for `innerHTML`** — `innerHTML` / `insertAdjacentHTML` / `ShadowRoot.innerHTML` / `Range.createContextualFragment` parse through the same SoA typed-array buffer `parseBuffer` uses (lazy inflate + per-`(html, context)` memoization) instead of the eager nested parse + marshal. ~2–25× on large fragments; small fragments and the non-crossing `innerHTML=""` fast path are unchanged. React/RTL builds via `createElement`, so this targets innerHTML-heavy / vanilla-DOM tests.
+
 ## npm JS runtime fixes (consumer-reported, #611 / #612)
 
 Two bugs reported by a consumer against the RC, both in the npm JS runtime only — no Rust crate
@@ -161,10 +174,13 @@ Run the documented gates on the release head (`scripts/check-versions.py`,
 CI matrix, then validate the RC in turbo-surf, turbo-test and turbo-html2pdf before creating
 the release PR / tag. Do not tag or publish without the owner's explicit authorization.
 
-Note: turbo-test and turbo-html2pdf validated the RC after the browser-env/layout issues
-(#601–#610) landed; the combined browser-env + layout + raster suite is green on that head (0
-failures). The two consumer-reported fixes above (#611 / #612) are npm JS-runtime only — no Rust
-crate changed — so they advance the npm package but do NOT require re-validating the Rust
-consumers. Before the final tag, the consumer repins must also drop their temporary
-`[patch.crates-io]` to the local worktree and point at the published 0.8.9 crates (the
-release-guard rejects `[patch]`).
+Note: after the #601–#610 work, the RC advanced with the surf-routed browser-env host seams
+(listener accessor #560, `keyboard_delete_content` #542, property-source, and the editing
+value-range + select-free-typing fixes #568), the two npm perf features (label index, SoA
+`parseFragmentBuffer`) and the #611 / #612 npm fixes — so the consumers are re-validated against
+the current release head (the editing/select fixes change browser-env, which the Rust consumers
+build). turbo-surf, turbo-test and turbo-html2pdf are repinned to the final tip and running
+their full suites (turbo-test also runs its five app-validation targets — website-global,
+standalone-chat-app, payroll-app, ui-design-components and flux-apis/Jest). Before the final
+tag, the consumer repins must drop their temporary `[patch.crates-io]` to the local worktree and
+point at the published 0.8.9 crates (the release-guard rejects `[patch]`).
