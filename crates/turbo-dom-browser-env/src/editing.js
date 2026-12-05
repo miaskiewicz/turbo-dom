@@ -2178,7 +2178,14 @@
     if (change === null) return;
     const open = editor.open;
     const continuing = kind !== null && open !== null && open.control === el && editor.undo[editor.undo.length - 1] === open && (kind === 'insert' || kind === 'forward' || open.kind === kind) && editor.openValid;
-    controlSet(el, change[0], change[1], change[1]);
+    // Write the new value and follow the edit through the control's value ranges (createValueRange
+    // OpaqueRanges), the same adjustment the delete/replace seam already makes. The value write runs
+    // inside adjustControlValueRanges with controlValueChanged suppressed (else it would collapse
+    // the ranges before they could be spliced). Delete kinds carry change[2] = the deleted
+    // [start,end]; insert/replace kinds replace the pre-edit selection [before[1],before[2]].
+    const editStart = change[2] ? change[2][0] : before[1], editEnd = change[2] ? change[2][1] : before[2];
+    ns.adjustControlValueRanges(el, before[0], editStart, editEnd, change[0].length - before[0].length + (editEnd - editStart),
+      () => controlSet(el, change[0], change[1], change[1]));
     let step;
     if (continuing) step = open;
     else {

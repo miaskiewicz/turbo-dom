@@ -345,6 +345,46 @@ fn trusted_input_edits_focused_text_controls() {
     });
 }
 
+/// turbo-surf#568: the typing/insert editing seam adjusts a focused control's `createValueRange`
+/// OpaqueRanges the same way the delete/replace seam already does (Chrome's text-control value
+/// ranges follow every value edit, not just deletions), and it never fires a `select` event.
+/// Covers both `editStart`/`editEnd` branches of `controlEdit`: an insert/replace (the pre-edit
+/// selection) and a delete (the deleted range `change[2]`), asserting the delete path adjusts the
+/// range exactly once (not doubly, which would happen if the delete reached both seams).
+#[test]
+fn typing_keeps_value_ranges() {
+    // Insert branch: typing "XY" over the selection (2,5) of "hello world" yields "heXY world",
+    // caret (4,4), and a value range created at (6,11) follows to (5,10) — no `select` event.
+    with_control_doc("<input id=i value='hello world'>", |scope, document| {
+        step(
+            scope,
+            "window.i=document.getElementById('i');window.sel=0;\
+             i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
+             i.addEventListener('select',()=>sel++);",
+        );
+        assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+        assert_eq!(
+            read(scope, "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"),
+            r#"["heXY world",4,4,5,10,0]"#
+        );
+    });
+    // Delete branch: deleting the selection (2,5) of "hello world" yields "he world", and the
+    // value range (6,11) follows to (3,8), adjusted once (change[2] = [2,5]) — no `select` event.
+    with_control_doc("<input id=i value='hello world'>", |scope, document| {
+        step(
+            scope,
+            "window.i=document.getElementById('i');window.sel=0;\
+             i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
+             i.addEventListener('select',()=>sel++);",
+        );
+        assert!(editing_user_input(scope, document, "deleteContentBackward", None));
+        assert_eq!(
+            read(scope, "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"),
+            r#"["he world",2,2,3,8,0]"#
+        );
+    });
+}
+
 /// EditContext, its event interfaces, HTMLElement.editContext and ariaNotify against Chrome 156.
 #[test]
 fn edit_context_matches_chrome_156() {

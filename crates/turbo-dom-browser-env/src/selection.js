@@ -1260,6 +1260,18 @@
       opaqueReplace(state, start, end - start, inserted); state.value = value;
     });
   };
+  // Exposed so the typing/insert editing seam (editing.js controlEdit) adjusts value ranges the
+  // same way the delete/replace seam (replaceControlSelection, below) already does: `setValue`
+  // performs the value write (editing.js controlSet) with `controlValueChanged` suppressed — so it
+  // still marks the control dirty but skips the API-style whole-value replacement that would
+  // collapse every range — then `valueEdited` splices the ranges over the edited [start,end).
+  define(ns, 'adjustControlValueRanges', {__proto__: null, configurable: true, value:
+    (control, before, start, end, inserted, setValue) => {
+      const record = cached(control);
+      record.suppress++;
+      try { setValue(); } finally { record.suppress--; }
+      valueEdited(control, before, start, end, inserted);
+    }});
   const opaqueMethods = [
     ['disconnect', function () { opaqueDisconnect(opaqueState(this)); }],
     ['getBoundingClientRect', function () { return opaqueGeometry(opaqueRefresh(opaqueState(this)), false); }],
