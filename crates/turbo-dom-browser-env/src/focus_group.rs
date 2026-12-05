@@ -427,13 +427,14 @@ fn scope_sequence(
         }
     }
     positive.sort_by(|a, b| a.0.cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let ordered = positive.iter().map(|entry| entry.2).chain(
-        members.iter().copied().filter(|&node| {
+    let ordered = positive
+        .iter()
+        .map(|entry| entry.2)
+        .chain(members.iter().copied().filter(|&node| {
             with_tree(|tree| tabindex_value(tree, node))
                 .flatten()
                 .is_none_or(|value| value <= 0)
-        }),
-    );
+        }));
     for node in ordered.collect::<Vec<_>>() {
         let focusable = with_tree(|tree| {
             html_dialog::focusable(tree, node, dialog, policy)
@@ -562,9 +563,7 @@ pub fn sequential_focus_navigation<'s>(
         return SequentialFocusStep::LeaveDocument;
     }
     let next = match origin {
-        SequentialFocusOrigin::FrameEntry => {
-            Some(if backward { sequence.len() - 1 } else { 0 })
-        }
+        SequentialFocusOrigin::FrameEntry => Some(if backward { sequence.len() - 1 } else { 0 }),
         SequentialFocusOrigin::ActiveElement => {
             let active = ACTIVE
                 .with(|active| *active.borrow())

@@ -177,7 +177,8 @@ pub(super) fn tabindex_integer(raw: &str) -> Option<(i32, &str)> {
         Some(rest) => (-1, rest),
         None => (1, trimmed.strip_prefix('+').unwrap_or(trimmed)),
     };
-    (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())).then_some((sign, digits))
+    (!digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()))
+        .then_some((sign, digits))
 }
 
 fn focusable_kind(tree: &Tree, node: Handle) -> bool {

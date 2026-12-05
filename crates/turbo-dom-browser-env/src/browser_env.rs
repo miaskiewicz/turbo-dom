@@ -28,14 +28,14 @@ mod animations;
 mod css_selector_syntax;
 #[path = "cssom_parser.rs"]
 mod cssom_parser;
-#[path = "drag_store.rs"]
-pub(crate) mod drag_store;
-#[path = "drag_operation.rs"]
-pub(crate) mod drag_operation;
 #[path = "dom_isolation.rs"]
 mod dom_isolation;
 #[path = "dom_ownership.rs"]
 mod dom_ownership;
+#[path = "drag_operation.rs"]
+pub(crate) mod drag_operation;
+#[path = "drag_store.rs"]
+pub(crate) mod drag_store;
 #[path = "element_internals.rs"]
 mod element_internals;
 #[path = "element_members.rs"]
@@ -215,14 +215,14 @@ mod pointer_events;
 mod typed_om;
 pub use pointer_events::{host_pointer, PointerLockPolicy};
 #[cfg(test)]
+#[path = "canvas_draw_element_tests.rs"]
+mod canvas_draw_element_tests;
+#[cfg(test)]
 #[path = "canvas_measure_text_tests.rs"]
 mod canvas_measure_text_tests;
 #[cfg(test)]
 #[path = "canvas_style_tests.rs"]
 mod canvas_style_tests;
-#[cfg(test)]
-#[path = "canvas_draw_element_tests.rs"]
-mod canvas_draw_element_tests;
 #[path = "canvas_text.rs"]
 mod canvas_text;
 #[path = "image_data.rs"]
@@ -11714,10 +11714,8 @@ mod range_contents;
 mod range_live;
 #[path = "selection.rs"]
 mod selection;
+pub use focus_group::{sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep};
 pub use selection::{keyboard_control_selection, CaretKey, KeyboardSelectionOutcome};
-pub use focus_group::{
-    sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep,
-};
 
 /// Reclaim native tree records only after their actual owner Document is collected.
 /// Call at a host execution/GC boundary; this never clears a retained document.
@@ -14267,6 +14265,9 @@ mod viewport_cssom_tests;
 #[path = "css_live_tests.rs"]
 mod css_live_tests;
 #[cfg(all(test, feature = "host-internals"))]
+#[path = "listener_accessor_tests.rs"]
+mod listener_accessor_tests;
+#[cfg(all(test, feature = "host-internals"))]
 #[path = "sampler_diagnostics.rs"]
 mod sampler_diagnostics;
 #[cfg(all(test, feature = "host-internals"))]
@@ -14275,9 +14276,6 @@ mod sampler_refresh_tests;
 #[cfg(all(test, feature = "host-internals"))]
 #[path = "sampler_validation_tests.rs"]
 mod sampler_validation_tests;
-#[cfg(all(test, feature = "host-internals"))]
-#[path = "listener_accessor_tests.rs"]
-mod listener_accessor_tests;
 
 #[cfg(test)]
 #[path = "dom_projection_tests.rs"]
@@ -14357,23 +14355,14 @@ mod form_outputs_tests;
 #[path = "animations_tests.rs"]
 mod animations_tests;
 #[cfg(test)]
-#[path = "file_inputs_tests.rs"]
-mod file_inputs_tests;
+#[path = "drag_event_tests.rs"]
+mod drag_event_tests;
 #[cfg(test)]
 #[path = "drag_operation_tests.rs"]
 mod drag_operation_tests;
 #[cfg(test)]
-#[path = "drag_event_tests.rs"]
-mod drag_event_tests;
-#[cfg(test)]
-#[path = "mouse_coordinates_tests.rs"]
-mod mouse_coordinates_tests;
-#[cfg(test)]
-#[path = "mouse_geometry_seam_tests.rs"]
-mod mouse_geometry_seam_tests;
-#[cfg(test)]
-#[path = "vertical_caret_tests.rs"]
-mod vertical_caret_tests;
+#[path = "file_inputs_tests.rs"]
+mod file_inputs_tests;
 #[cfg(test)]
 #[path = "form_pseudo_tests.rs"]
 mod form_pseudo_tests;
@@ -14384,6 +14373,12 @@ mod html_dialog_tests;
 #[path = "key_order_tests.rs"]
 mod key_order_tests;
 #[cfg(test)]
+#[path = "mouse_coordinates_tests.rs"]
+mod mouse_coordinates_tests;
+#[cfg(test)]
+#[path = "mouse_geometry_seam_tests.rs"]
+mod mouse_geometry_seam_tests;
+#[cfg(test)]
 #[path = "pointer_events_tests.rs"]
 mod pointer_events_tests;
 #[cfg(test)]
@@ -14392,6 +14387,9 @@ mod sanitizer_tests;
 #[cfg(test)]
 #[path = "typed_om_tests.rs"]
 mod typed_om_tests;
+#[cfg(test)]
+#[path = "vertical_caret_tests.rs"]
+mod vertical_caret_tests;
 
 #[cfg(test)]
 #[path = "view_transitions_tests.rs"]

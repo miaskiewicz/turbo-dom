@@ -266,7 +266,11 @@ fn hotspot_report() {
     // R4 version-caches this (like the JS __byTag); the win shows here as a cache hit.
     rows.push((
         "getElementsByTagName div (repeated)".into(),
-        measure(|| base.get_elements_by_tag_name("div").len() as u64, 300, 5000),
+        measure(
+            || base.get_elements_by_tag_name("div").len() as u64,
+            300,
+            5000,
+        ),
     ));
 
     // 3. querySelectorAll cold (fresh tree each time — full matcher walk, no cache benefit)

@@ -29,7 +29,8 @@ fn dispatch(
         }
         // editing.js's keyboard-deletion entry point (turbo-surf#542).
         "captureDelete" => {
-            let function = v8::Local::<v8::Function>::try_from(args.get(1)).expect("keyboard delete");
+            let function =
+                v8::Local::<v8::Function>::try_from(args.get(1)).expect("keyboard delete");
             if scope
                 .get_current_context()
                 .get_slot::<EditingDelete>()

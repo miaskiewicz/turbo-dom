@@ -327,7 +327,11 @@ pub fn keyboard_control_selection(
     // keyboardControl returns 0 rejected / 1 moved / 2 unchanged / 3 unsupported geometry; a thrown
     // or missing value is treated as a rejection that changed nothing.
     match function
-        .call(scope, receiver, &[control.into(), name.into(), extend.into()])
+        .call(
+            scope,
+            receiver,
+            &[control.into(), name.into(), extend.into()],
+        )
         .and_then(|value| value.integer_value(scope))
     {
         Some(1) => KeyboardSelectionOutcome::Moved,
@@ -397,7 +401,8 @@ struct Flow<'t> {
 fn style(flow: &Flow, node: Handle) -> HashMap<String, String> {
     // rtdom's computed_style_with_policy returns a shared Rc<HashMap> (turbo-dom R1); this
     // cold selection helper wants an owned map, so clone the inner map.
-    (*turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy)).clone()
+    (*turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy))
+        .clone()
 }
 
 fn display_of(tree: &Tree, node: Handle, style: &HashMap<String, String>) -> String {
@@ -1719,7 +1724,11 @@ pub(super) mod tests {
             }
             // Flush queued selectionchange / select tasks before the next take() reads them.
             v8::tc_scope!(let tc, scope);
-            let drain = v8::String::new(tc, "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();").unwrap();
+            let drain = v8::String::new(
+                tc,
+                "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+            )
+            .unwrap();
             v8::Script::compile(tc, drain, None)
                 .and_then(|script| script.run(tc))
                 .unwrap_or_else(|| {
@@ -1839,68 +1848,179 @@ pub(super) mod tests {
                 keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
                 Moved
             );
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[3,3,"none"]"#);
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::End, false), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd]"), "[5,5]");
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[3,3,"none"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::End, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[5,5]"
+            );
             // ArrowRight at the end is an in-bounds no-op.
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, false), Unchanged);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd]"), "[5,5]");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                Unchanged
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[5,5]"
+            );
             // A shift extension builds a range, a plain arrow collapses it to the edge.
             key_step(scope, "i.setSelectionRange(1,4);");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[1,1,"none"]"#);
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, true), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[1,2,"forward"]"#);
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,1,"none"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,2,"forward"]"#
+            );
         });
         // Direction reversal: shift-left past the anchor, then shift-right back across it.
         with_keyboard_doc("<input id=i value=hello>", |scope, _document| {
-            key_step(scope, "window.i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);");
+            key_step(
+                scope,
+                "window.i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);",
+            );
             let i = key_object(scope, "window.i");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowLeft, true), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[1,2,"backward"]"#);
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, true), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[2,2,"forward"]"#);
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, true), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"), r#"[2,3,"forward"]"#);
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,2,"backward"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[2,2,"forward"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[2,3,"forward"]"#
+            );
         });
         // UTF-16 grapheme boundaries: a surrogate pair moves as one unit.
         with_keyboard_doc("<input id=i>", |scope, _document| {
             key_step(scope, "window.i=document.getElementById('i');i.value='x\u{1f44d}y';i.focus();i.setSelectionRange(3,3);");
             let i = key_object(scope, "window.i");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd]"), "[1,1]");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd]"), "[0,0]");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[1,1]"
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[0,0]"
+            );
             // ArrowLeft at offset 0 is an in-bounds no-op.
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false), Unchanged);
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Unchanged
+            );
         });
         // readonly still allows caret movement (selection, not editing); disabled cannot be focused.
-        with_keyboard_doc("<input id=i value=hello readonly><input id=d value=q disabled>", |scope, _document| {
-            key_step(scope, "window.i=document.getElementById('i');window.d=document.getElementById('d');i.focus();i.setSelectionRange(1,1);");
-            let i = key_object(scope, "window.i");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, false), Moved);
-            assert_eq!(key_read(scope, "[i.selectionStart,i.selectionEnd]"), "[2,2]");
-            // A disabled control never becomes the focused control, so it is rejected unchanged.
-            key_step(scope, "d.focus();d.setSelectionRange?d.setSelectionRange(1,1):0;");
-            let d = key_object(scope, "window.d");
-            assert_eq!(keyboard_control_selection(scope, d, CaretKey::ArrowRight, false), Rejected);
-        });
+        with_keyboard_doc(
+            "<input id=i value=hello readonly><input id=d value=q disabled>",
+            |scope, _document| {
+                key_step(scope, "window.i=document.getElementById('i');window.d=document.getElementById('d');i.focus();i.setSelectionRange(1,1);");
+                let i = key_object(scope, "window.i");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Moved
+                );
+                assert_eq!(
+                    key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                    "[2,2]"
+                );
+                // A disabled control never becomes the focused control, so it is rejected unchanged.
+                key_step(
+                    scope,
+                    "d.focus();d.setSelectionRange?d.setSelectionRange(1,1):0;",
+                );
+                let d = key_object(scope, "window.d");
+                assert_eq!(
+                    keyboard_control_selection(scope, d, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+            },
+        );
         // An unsupported <input> type, an unfocused control and a removed (stale) control are rejected.
-        with_keyboard_doc("<input id=i value=hello><input id=n type=number value=5><input id=j value=zz>", |scope, _document| {
-            key_step(scope, "window.i=document.getElementById('i');window.n=document.getElementById('n');window.j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);");
-            // Unsupported type: number has no selection, so it is rejected even if addressed.
-            let n = key_object(scope, "window.n");
-            assert_eq!(keyboard_control_selection(scope, n, CaretKey::ArrowRight, false), Rejected);
-            // Not the focused control: j is connected and selectable but not focused.
-            let j = key_object(scope, "window.j");
-            assert_eq!(keyboard_control_selection(scope, j, CaretKey::ArrowRight, false), Rejected);
-            // The focused control remains addressable and moves.
-            let i = key_object(scope, "window.i");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, false), Moved);
-            // A removed control is stale: rejected, leaving nothing to change.
-            key_step(scope, "i.remove();");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, false), Rejected);
-        });
+        with_keyboard_doc(
+            "<input id=i value=hello><input id=n type=number value=5><input id=j value=zz>",
+            |scope, _document| {
+                key_step(scope, "window.i=document.getElementById('i');window.n=document.getElementById('n');window.j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);");
+                // Unsupported type: number has no selection, so it is rejected even if addressed.
+                let n = key_object(scope, "window.n");
+                assert_eq!(
+                    keyboard_control_selection(scope, n, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+                // Not the focused control: j is connected and selectable but not focused.
+                let j = key_object(scope, "window.j");
+                assert_eq!(
+                    keyboard_control_selection(scope, j, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+                // The focused control remains addressable and moves.
+                let i = key_object(scope, "window.i");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Moved
+                );
+                // A removed control is stale: rejected, leaving nothing to change.
+                key_step(scope, "i.remove();");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+            },
+        );
         // Guest primordial replacements cannot reshape or suppress the default action.
         with_keyboard_doc("<input id=i value=hello>", |scope, _document| {
             key_step(
@@ -1915,11 +2035,17 @@ pub(super) mod tests {
                    EventTarget.prototype.dispatchEvent=poison; globalThis.Event=poison; globalThis.Range=poison;"#,
             );
             let i = key_object(scope, "window.i");
-            assert_eq!(keyboard_control_selection(scope, i, CaretKey::ArrowRight, true), Moved);
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
             // The control's own selection accessors run on captured primordials, so they still read
             // the moved range even though the guest replaced getAttribute, the Range and the getters.
             assert_eq!(
-                key_read(scope, "[i.selectionStart,i.selectionEnd,i.selectionDirection]"),
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
                 r#"[2,3,"forward"]"#
             );
         });

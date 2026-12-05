@@ -572,7 +572,10 @@ fn native_hover_chain_drives_selectors_and_cascade() {
         let document = object(scope, "document");
         let leaf = object(scope, "document.getElementById('leaf')");
         let outer = object(scope, "document.getElementById('outer')");
-        assert_eq!(commit_hover_chain(scope, document, &[leaf, outer]), Ok(true));
+        assert_eq!(
+            commit_hover_chain(scope, document, &[leaf, outer]),
+            Ok(true)
+        );
 
         // Selector machinery and the cascade both see :hover consistently.
         assert!(matches_hover(scope, "leaf"));
@@ -589,7 +592,10 @@ fn native_hover_chain_drives_selectors_and_cascade() {
         // An identical commit changes nothing and avoids needless invalidation.
         let leaf2 = object(scope, "document.getElementById('leaf')");
         let outer2 = object(scope, "document.getElementById('outer')");
-        assert_eq!(commit_hover_chain(scope, document, &[leaf2, outer2]), Ok(false));
+        assert_eq!(
+            commit_hover_chain(scope, document, &[leaf2, outer2]),
+            Ok(false)
+        );
 
         // Host inspection returns the live wrappers (identity preserved).
         let chain = hover_chain(scope, document).unwrap();
@@ -653,11 +659,10 @@ fn native_hover_chain_rejects_foreign_and_stale_nodes() {
         // The other document stays isolated — committing in A never hovers B's node.
         {
             let scope = &mut v8::ContextScope::new(scope, context_b);
-            assert!(!eval(
-                scope,
-                "document.getElementById('other').matches(':hover')"
-            )
-            .boolean_value(scope));
+            assert!(
+                !eval(scope, "document.getElementById('other').matches(':hover')")
+                    .boolean_value(scope)
+            );
         }
     }
     browser_env::reset();
@@ -726,7 +731,9 @@ fn host_drag_operation_surface_drives_a_native_drag() {
         disassociate_drag_event(id).unwrap();
         set_drag_access(id, DragAccess::ReadOnly).unwrap();
         let drop_wrapper = associate_drag_event(scope, id).unwrap();
-        context.global(scope).set(scope, key.into(), drop_wrapper.into());
+        context
+            .global(scope)
+            .set(scope, key.into(), drop_wrapper.into());
         assert_eq!(
             eval(scope, "dt.getData('text/plain')").to_rust_string_lossy(scope),
             "hello"

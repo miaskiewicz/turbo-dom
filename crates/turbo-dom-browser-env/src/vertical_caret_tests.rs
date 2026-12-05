@@ -74,7 +74,11 @@ fn run_steps(geometry: &serde_json::Value) -> serde_json::Value {
         "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
     );
     capture_popover_scheduler(scope);
-    set_global(scope, "__geomJSON", &serde_json::to_string(geometry).unwrap());
+    set_global(
+        scope,
+        "__geomJSON",
+        &serde_json::to_string(geometry).unwrap(),
+    );
     run_js(scope, INSTALL_SEAM);
     let steps: serde_json::Value = serde_json::from_str(STEPS).unwrap();
     let mut results = Vec::new();
@@ -108,7 +112,11 @@ fn run_steps(geometry: &serde_json::Value) -> serde_json::Value {
             }
         }
         v8::tc_scope!(let tc, scope);
-        let drain = v8::String::new(tc, "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();").unwrap();
+        let drain = v8::String::new(
+            tc,
+            "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+        )
+        .unwrap();
         v8::Script::compile(tc, drain, None)
             .and_then(|script| script.run(tc))
             .unwrap();
@@ -145,7 +153,9 @@ fn vertical_caret_matches_chrome_158() {
     let mut diffs = Vec::new();
     for (index, (chrome, ours)) in expected.iter().zip(actual).enumerate() {
         if chrome != ours {
-            diffs.push(format!("step {index}\n  chrome:  {chrome}\n  binding: {ours}"));
+            diffs.push(format!(
+                "step {index}\n  chrome:  {chrome}\n  binding: {ours}"
+            ));
         }
     }
     assert!(diffs.is_empty(), "{}", diffs.join("\n"));
@@ -154,7 +164,11 @@ fn vertical_caret_matches_chrome_158() {
 /// Install a page, pin the UA font and capture the private scheduler, then run `body` with the
 /// installed scope and a geometry seam that answers `provider` (engine script registering the
 /// private hook). For the host-outcome coverage of vertical navigation.
-fn with_doc(provider: &str, html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>)) {
+fn with_doc(
+    provider: &str,
+    html: &str,
+    body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>),
+) {
     super::tests::init_v8();
     let isolate = &mut crate::browser_env::tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -222,62 +236,151 @@ fn vertical_navigation_host_outcomes() {
     const SEAM: &str = "__tsNs.registerControlCaretGeometry(control => control && control.id === 't' \
         ? [0,0,20, 10,0,20, 20,0,20, 30,0,20, 0,20,40, 10,20,40, 0,40,60, 10,40,60, 20,40,60, 30,40,60, 40,40,60] \
         : null);";
-    with_doc(SEAM, "<textarea id=t>aaaabbcccc</textarea>", |scope, _document| {
-        key_step(scope, "window.t=document.getElementById('t');t.focus();t.setSelectionRange(3,3);");
-        let t = key_object(scope, "window.t");
-        // Caret at offset 3 (line0, x30). Down -> line1 (offsets 4 x0, 5 x10); closest to x30 is
-        // offset 5. The preferred x = 30 is remembered.
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[5,5]");
-        // Down again from the short line1 -> line2, STILL closest to the preferred x 30 -> offset 9
-        // (x30), not to line1's landing column 10. This is the sticky preferred x.
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[9,9]");
-        // Up twice returns to the start column (x30): line1 offset 5, then line0 offset 3.
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowUp, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[5,5]");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowUp, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[3,3]");
-        // A fresh caret resets the preferred x: from offset 0 (x0), Down keeps column 0 -> offset 4.
-        key_step(scope, "t.setSelectionRange(0,0);");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[4,4]");
-        // Shift+Down extends (non-collapsed), tracking direction forward.
-        key_step(scope, "t.setSelectionRange(1,1);");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, true), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd,t.selectionDirection]"), r#"[1,5,"forward"]"#);
-        // Down at the last line is an in-bounds no-op once the caret is already at the value end.
-        key_step(scope, "t.setSelectionRange(10,10);");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), Unchanged);
-        // Home/End on the shared soft-wrap boundary follow the rendered line via the seam.
-        key_step(scope, "t.setSelectionRange(2,2);");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::End, false), Moved);
-        assert_eq!(key_read(scope, "t.selectionStart"), "4"); // line0 end = shared boundary 4
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::Home, false), Moved);
-        assert_eq!(key_read(scope, "t.selectionStart"), "0"); // affinity keeps the caret on line0
-    });
+    with_doc(
+        SEAM,
+        "<textarea id=t>aaaabbcccc</textarea>",
+        |scope, _document| {
+            key_step(
+                scope,
+                "window.t=document.getElementById('t');t.focus();t.setSelectionRange(3,3);",
+            );
+            let t = key_object(scope, "window.t");
+            // Caret at offset 3 (line0, x30). Down -> line1 (offsets 4 x0, 5 x10); closest to x30 is
+            // offset 5. The preferred x = 30 is remembered.
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+                "[5,5]"
+            );
+            // Down again from the short line1 -> line2, STILL closest to the preferred x 30 -> offset 9
+            // (x30), not to line1's landing column 10. This is the sticky preferred x.
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+                "[9,9]"
+            );
+            // Up twice returns to the start column (x30): line1 offset 5, then line0 offset 3.
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowUp, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+                "[5,5]"
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowUp, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+                "[3,3]"
+            );
+            // A fresh caret resets the preferred x: from offset 0 (x0), Down keeps column 0 -> offset 4.
+            key_step(scope, "t.setSelectionRange(0,0);");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+                "[4,4]"
+            );
+            // Shift+Down extends (non-collapsed), tracking direction forward.
+            key_step(scope, "t.setSelectionRange(1,1);");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[t.selectionStart,t.selectionEnd,t.selectionDirection]"
+                ),
+                r#"[1,5,"forward"]"#
+            );
+            // Down at the last line is an in-bounds no-op once the caret is already at the value end.
+            key_step(scope, "t.setSelectionRange(10,10);");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                Unchanged
+            );
+            // Home/End on the shared soft-wrap boundary follow the rendered line via the seam.
+            key_step(scope, "t.setSelectionRange(2,2);");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::End, false),
+                Moved
+            );
+            assert_eq!(key_read(scope, "t.selectionStart"), "4"); // line0 end = shared boundary 4
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::Home, false),
+                Moved
+            );
+            assert_eq!(key_read(scope, "t.selectionStart"), "0"); // affinity keeps the caret on line0
+        },
+    );
     // No seam at all: a vertical key on a focused control is unsupported (never an invented caret),
     // while a horizontal key still moves and Home/End still work (newline model).
     with_doc("", "<textarea id=t>abc</textarea>", |scope, _document| {
-        key_step(scope, "window.t=document.getElementById('t');t.focus();t.setSelectionRange(1,1);");
+        key_step(
+            scope,
+            "window.t=document.getElementById('t');t.focus();t.setSelectionRange(1,1);",
+        );
         let t = key_object(scope, "window.t");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), UnsupportedGeometry);
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowUp, true), UnsupportedGeometry);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[1,1]");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowRight, false), Moved);
-        assert_eq!(key_read(scope, "[t.selectionStart,t.selectionEnd]"), "[2,2]");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::End, false), Moved);
+        assert_eq!(
+            keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+            UnsupportedGeometry
+        );
+        assert_eq!(
+            keyboard_control_selection(scope, t, CaretKey::ArrowUp, true),
+            UnsupportedGeometry
+        );
+        assert_eq!(
+            key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+            "[1,1]"
+        );
+        assert_eq!(
+            keyboard_control_selection(scope, t, CaretKey::ArrowRight, false),
+            Moved
+        );
+        assert_eq!(
+            key_read(scope, "[t.selectionStart,t.selectionEnd]"),
+            "[2,2]"
+        );
+        assert_eq!(
+            keyboard_control_selection(scope, t, CaretKey::End, false),
+            Moved
+        );
         assert_eq!(key_read(scope, "t.selectionStart"), "3");
     });
     // A seam that does not own the addressed control (answers null) is unsupported for vertical, too.
     const FOREIGN_SEAM: &str =
         "__tsNs.registerControlCaretGeometry(control => control.id === 'other' ? [0,0,20] : null);";
-    with_doc(FOREIGN_SEAM, "<textarea id=t>abc</textarea>", |scope, _document| {
-        key_step(scope, "window.t=document.getElementById('t');t.focus();t.setSelectionRange(1,1);");
-        let t = key_object(scope, "window.t");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), UnsupportedGeometry);
-        // An unfocused / stale control is rejected before geometry is consulted.
-        key_step(scope, "t.blur();");
-        assert_eq!(keyboard_control_selection(scope, t, CaretKey::ArrowDown, false), Rejected);
-    });
+    with_doc(
+        FOREIGN_SEAM,
+        "<textarea id=t>abc</textarea>",
+        |scope, _document| {
+            key_step(
+                scope,
+                "window.t=document.getElementById('t');t.focus();t.setSelectionRange(1,1);",
+            );
+            let t = key_object(scope, "window.t");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                UnsupportedGeometry
+            );
+            // An unfocused / stale control is rejected before geometry is consulted.
+            key_step(scope, "t.blur();");
+            assert_eq!(
+                keyboard_control_selection(scope, t, CaretKey::ArrowDown, false),
+                Rejected
+            );
+        },
+    );
 }

@@ -27,8 +27,8 @@ fn row(id: u32, decoration: bool) -> ResultRow {
         declared_text_decoration: decoration.then_some(DeclaredDecoration {
             value: units.clone(),
             origin: "author",
-            important: id % 2 == 0,
-            inline: id % 3 == 0,
+            important: id.is_multiple_of(2),
+            inline: id.is_multiple_of(3),
             order: (usize::MAX, id as usize),
         }),
         custom: [("--z".into(), units), ("--a".into(), Vec::new())]

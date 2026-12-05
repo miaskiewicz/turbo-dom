@@ -86,7 +86,10 @@ pub enum DragError {
 /// type/name/size (charged from captured brand accessors).
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Item {
-    String { ty: String, data: String },
+    String {
+        ty: String,
+        data: String,
+    },
     /// `token` identifies the genuine `File` value the binding retains in parallel.
     File {
         ty: String,
@@ -121,10 +124,7 @@ impl DragData {
     /// Create a store with initial strings, validated **atomically**: if the whole initial
     /// set would exceed the limits, no store is created and the caller latches failure on its
     /// owner. The store starts disassociated; the host sets the stage mode on association.
-    pub fn create(
-        initial: &[(String, String)],
-        limits: DragLimits,
-    ) -> Result<DragData, DragError> {
+    pub fn create(initial: &[(String, String)], limits: DragLimits) -> Result<DragData, DragError> {
         let mut store = DragData {
             items: Vec::new(),
             bytes: 0,
@@ -227,8 +227,7 @@ impl DragData {
         // Charge the net byte delta against the limit, guarding underflow.
         let projected = self.bytes - freed;
         if projected.checked_add(added_bytes).is_none_or(|t| {
-            t > self.limits.max_bytes
-                || self.items.len() + extra_items > self.limits.max_items
+            t > self.limits.max_bytes || self.items.len() + extra_items > self.limits.max_items
         }) {
             self.failed = true;
             return Err(DragError::OverQuota);
@@ -281,9 +280,9 @@ impl DragData {
     }
 
     fn string_index(&self, ty: &str) -> Option<usize> {
-        self.items.iter().position(
-            |item| matches!(item, Item::String { ty: t, .. } if t == ty),
-        )
+        self.items
+            .iter()
+            .position(|item| matches!(item, Item::String { ty: t, .. } if t == ty))
     }
 
     /// `getData(type)`: the first string item's value for `type`, or `None`.
@@ -502,13 +501,22 @@ impl EffectAllowed {
             EffectAllowed::Link => matches!(effect, DropEffect::Link | DropEffect::None),
             EffectAllowed::Move => matches!(effect, DropEffect::Move | DropEffect::None),
             EffectAllowed::CopyLink => {
-                matches!(effect, DropEffect::Copy | DropEffect::Link | DropEffect::None)
+                matches!(
+                    effect,
+                    DropEffect::Copy | DropEffect::Link | DropEffect::None
+                )
             }
             EffectAllowed::CopyMove => {
-                matches!(effect, DropEffect::Copy | DropEffect::Move | DropEffect::None)
+                matches!(
+                    effect,
+                    DropEffect::Copy | DropEffect::Move | DropEffect::None
+                )
             }
             EffectAllowed::LinkMove => {
-                matches!(effect, DropEffect::Link | DropEffect::Move | DropEffect::None)
+                matches!(
+                    effect,
+                    DropEffect::Link | DropEffect::Move | DropEffect::None
+                )
             }
         }
     }
@@ -664,17 +672,15 @@ mod tests {
     #[test]
     fn file_bytes_charge_size_plus_name_and_type() {
         let mut store = DragData::create(&[], DragLimits::default()).unwrap();
-        store
-            .add_file("image/png", "a.png", 1000, 7)
-            .unwrap();
-        assert_eq!(
-            store.byte_count(),
-            "image/png".len() + "a.png".len() + 1000
-        );
+        store.add_file("image/png", "a.png", 1000, 7).unwrap();
+        assert_eq!(store.byte_count(), "image/png".len() + "a.png".len() + 1000);
         assert_eq!(store.file_tokens(), vec![7]);
         assert_eq!(store.types(), vec!["Files".to_string()]);
         store.add_string("text/plain", "t").unwrap();
-        assert_eq!(store.types(), vec!["text/plain".to_string(), "Files".to_string()]);
+        assert_eq!(
+            store.types(),
+            vec!["text/plain".to_string(), "Files".to_string()]
+        );
     }
 
     #[test]
@@ -727,7 +733,11 @@ mod tests {
         assert!(store.set_effect_allowed("copyMove"));
         assert_eq!(store.effect_allowed(), EffectAllowed::CopyMove);
         assert!(!store.set_effect_allowed("bogus"));
-        assert_eq!(store.effect_allowed(), EffectAllowed::CopyMove, "invalid kept old");
+        assert_eq!(
+            store.effect_allowed(),
+            EffectAllowed::CopyMove,
+            "invalid kept old"
+        );
         assert_eq!(store.effect_allowed().as_str(), "copyMove");
     }
 
@@ -746,6 +756,10 @@ mod tests {
         store.set_effect_allowed("none");
         assert_eq!(store.selected_effect(), DropEffect::None);
         assert!(!store.set_drop_effect("all"));
-        assert_eq!(store.drop_effect(), DropEffect::Link, "invalid dropEffect ignored");
+        assert_eq!(
+            store.drop_effect(),
+            DropEffect::Link,
+            "invalid dropEffect ignored"
+        );
     }
 }

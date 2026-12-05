@@ -273,75 +273,152 @@ fn trusted_input_edits_focused_text_controls() {
                 editing_user_input_outcome(scope, document, "insertText", Some("x")),
                 Mutated
             );
-            assert_eq!(read(scope, "[i.value,ev]"), r#"["axbc",["b:i:insertText:x","i:i:insertText:x"]]"#);
+            assert_eq!(
+                read(scope, "[i.value,ev]"),
+                r#"["axbc",["b:i:insertText:x","i:i:insertText:x"]]"#
+            );
             // insertText over a selection replaces it.
             step(scope, "ev.length=0;i.setSelectionRange(1,3);");
-            assert!(editing_user_input(scope, document, "insertText", Some("YZ")));
+            assert!(editing_user_input(
+                scope,
+                document,
+                "insertText",
+                Some("YZ")
+            ));
             assert_eq!(read(scope, "i.value"), r#""aYZc""#);
             // Backward then forward deletion.
             step(scope, "ev.length=0;i.setSelectionRange(3,3);");
-            assert_eq!(editing_user_input_outcome(scope, document, "deleteContentBackward", None), Mutated);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
             assert_eq!(read(scope, "i.value"), r#""aYc""#);
             step(scope, "i.setSelectionRange(0,0);");
-            assert_eq!(editing_user_input_outcome(scope, document, "deleteContentForward", None), Mutated);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentForward", None),
+                Mutated
+            );
             assert_eq!(read(scope, "i.value"), r#""Yc""#);
             // Backspace at the start is a reached no-op (beforeinput fires, nothing edited).
             step(scope, "ev.length=0;i.setSelectionRange(0,0);");
-            assert_eq!(editing_user_input_outcome(scope, document, "deleteContentBackward", None), Mutated);
-            assert_eq!(read(scope, "[i.value,ev]"), r#"["Yc",["b:i:deleteContentBackward:null"]]"#);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
+            assert_eq!(
+                read(scope, "[i.value,ev]"),
+                r#"["Yc",["b:i:deleteContentBackward:null"]]"#
+            );
             // A focused <textarea>: multiline insert then deletions.
             step(scope, "ev.length=0;t.focus();t.setSelectionRange(2,2);");
-            assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("a\nb")), Mutated);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("a\nb")),
+                Mutated
+            );
             assert_eq!(read(scope, "t.value"), r#""hia\nb""#);
-            assert_eq!(editing_user_input_outcome(scope, document, "deleteContentBackward", None), Mutated);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
             assert_eq!(read(scope, "t.value"), r#""hia\n""#);
             step(scope, "t.setSelectionRange(0,0);");
-            assert_eq!(editing_user_input_outcome(scope, document, "deleteContentForward", None), Mutated);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentForward", None),
+                Mutated
+            );
             assert_eq!(read(scope, "t.value"), r#""ia\n""#);
         },
     );
     // Guest cancels the cancelable beforeinput: nothing edited.
     with_control_doc("<input id=i value=abc>", |scope, document| {
         step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',e=>e.preventDefault(),{once:true});");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("x")), Canceled);
-        assert_eq!(read(scope, "document.getElementById('i').value"), r#""abc""#);
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Canceled
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
     });
     // readonly / disabled controls are unreachable (nothing dispatched, nothing edited).
-    with_control_doc("<input id=i value=abc readonly><input id=d value=q disabled>", |scope, document| {
-        step(scope, "window.ev=[];document.addEventListener('beforeinput',e=>ev.push(e.target.id),true);const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("x")), Unreachable);
-        assert_eq!(read(scope, "[document.getElementById('i').value,ev]"), r#"["abc",[]]"#);
-    });
+    with_control_doc(
+        "<input id=i value=abc readonly><input id=d value=q disabled>",
+        |scope, document| {
+            step(scope, "window.ev=[];document.addEventListener('beforeinput',e=>ev.push(e.target.id),true);const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("x")),
+                Unreachable
+            );
+            assert_eq!(
+                read(scope, "[document.getElementById('i').value,ev]"),
+                r#"["abc",[]]"#
+            );
+        },
+    );
     // An unsupported input type, and insertText with no data, are unreachable.
     with_control_doc("<input id=i value=abc>", |scope, document| {
-        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertFromPaste", Some("x")), Unreachable);
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", None), Unreachable);
-        assert_eq!(read(scope, "document.getElementById('i').value"), r#""abc""#);
+        step(
+            scope,
+            "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);",
+        );
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertFromPaste", Some("x")),
+            Unreachable
+        );
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", None),
+            Unreachable
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
     });
     // A beforeinput listener that moves focus to another control: Chrome edits the newly focused
     // control (the edit re-binds to the live focused control), not the original.
-    with_control_doc("<input id=i value=abc><input id=j value=zz>", |scope, document| {
-        step(scope, "const i=document.getElementById('i'),j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);j.setSelectionRange(0,0);i.addEventListener('beforeinput',()=>{j.focus();j.setSelectionRange(0,0);},{once:true});");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("D")), Mutated);
-        assert_eq!(read(scope, "[i.value,j.value,document.activeElement.id]"), r#"["abc","Dzz","j"]"#);
-    });
+    with_control_doc(
+        "<input id=i value=abc><input id=j value=zz>",
+        |scope, document| {
+            step(scope, "const i=document.getElementById('i'),j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);j.setSelectionRange(0,0);i.addEventListener('beforeinput',()=>{j.focus();j.setSelectionRange(0,0);},{once:true});");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("D")),
+                Mutated
+            );
+            assert_eq!(
+                read(scope, "[i.value,j.value,document.activeElement.id]"),
+                r#"["abc","Dzz","j"]"#
+            );
+        },
+    );
     // A beforeinput listener that removes the control: the target is stale, nothing is edited.
     with_control_doc("<input id=i value=abc>", |scope, document| {
         step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>i.remove(),{once:true});");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("x")), Unreachable);
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
         assert_eq!(read(scope, "document.querySelector('input')"), "null");
     });
     // A beforeinput listener that makes the control readonly, or changes its type away from a text
     // control: the live target is no longer an editable text control, so nothing is edited.
     with_control_doc("<input id=i value=abc>", |scope, document| {
         step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>{i.readOnly=true;},{once:true});");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("x")), Unreachable);
-        assert_eq!(read(scope, "document.getElementById('i').value"), r#""abc""#);
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
     });
     with_control_doc("<input id=i value=abc>", |scope, document| {
         step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>{i.type='checkbox';},{once:true});");
-        assert_eq!(editing_user_input_outcome(scope, document, "insertText", Some("x")), Unreachable);
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
     });
 }
 
@@ -362,9 +439,17 @@ fn typing_keeps_value_ranges() {
              i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
              i.addEventListener('select',()=>sel++);",
         );
-        assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+        assert!(editing_user_input(
+            scope,
+            document,
+            "insertText",
+            Some("XY")
+        ));
         assert_eq!(
-            read(scope, "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"),
+            read(
+                scope,
+                "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"
+            ),
             r#"["heXY world",4,4,5,10,0]"#
         );
     });
@@ -377,9 +462,17 @@ fn typing_keeps_value_ranges() {
              i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
              i.addEventListener('select',()=>sel++);",
         );
-        assert!(editing_user_input(scope, document, "deleteContentBackward", None));
+        assert!(editing_user_input(
+            scope,
+            document,
+            "deleteContentBackward",
+            None
+        ));
         assert_eq!(
-            read(scope, "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"),
+            read(
+                scope,
+                "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"
+            ),
             r#"["he world",2,2,3,8,0]"#
         );
     });
@@ -434,7 +527,10 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     // Drain the FIFO queue so scheduled events dispatch; flush microtasks around it.
     let drain = |scope: &mut v8::PinScope| {
         scope.perform_microtask_checkpoint();
-        step(scope, "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();");
+        step(
+            scope,
+            "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+        );
         scope.perform_microtask_checkpoint();
     };
 
@@ -445,7 +541,12 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     );
     drain(scope); // flush the setup setSelectionRange's own select/selectionchange
     step(scope, "log.length=0;");
-    assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+    assert!(editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("XY")
+    ));
     drain(scope);
     // Value "heXY world", caret (4,4), the value range (6,11) follows to (5,10); zero `select`.
     assert_eq!(
@@ -460,7 +561,12 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     );
     drain(scope);
     step(scope, "log.length=0;");
-    assert!(editing_user_input(scope, document, "insertText", Some("XY")));
+    assert!(editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("XY")
+    ));
     drain(scope);
     assert_eq!(
         read(scope, "[t.value,t.selectionStart,t.selectionEnd,rt.startOffset,rt.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
@@ -474,7 +580,12 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     );
     drain(scope);
     step(scope, "log.length=0;");
-    assert!(editing_user_input(scope, document, "deleteContentBackward", None));
+    assert!(editing_user_input(
+        scope,
+        document,
+        "deleteContentBackward",
+        None
+    ));
     drain(scope);
     assert_eq!(
         read(scope, "[q.value,q.selectionStart,q.selectionEnd,rd.startOffset,rd.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
@@ -491,7 +602,10 @@ fn typing_keeps_value_ranges_and_fires_no_select_events() {
     drain(scope);
     // Chrome fires `select` for the explicit select-all command; at least one landed on #q.
     assert_eq!(
-        read(scope, "[q.selectionStart,q.selectionEnd,log.filter(e=>e==='q:select').length>=1]"),
+        read(
+            scope,
+            "[q.selectionStart,q.selectionEnd,log.filter(e=>e==='q:select').length>=1]"
+        ),
         r#"[0,11,true]"#
     );
     reset();

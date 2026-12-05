@@ -91,7 +91,10 @@ fn drag_operation_dispatch_preserves_wrapper_and_mouse_fields() {
 
     // A plain construction's dataTransfer is the init default (null) — the host operation is a
     // separate, host-only concern.
-    assert_eq!(text(scope, "new DragEvent('dragover').dataTransfer"), "null");
+    assert_eq!(
+        text(scope, "new DragEvent('dragover').dataTransfer"),
+        "null"
+    );
 
     let id = create_drag_operation(
         &[("text/plain".into(), "payload".into())],

@@ -57,7 +57,10 @@ fn read(scope: &mut v8::PinScope, source: &str) -> String {
 /// Drain the FIFO task queue so scheduled `selectionchange` / `select` events dispatch.
 fn drain(scope: &mut v8::PinScope) {
     scope.perform_microtask_checkpoint();
-    step(scope, "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();");
+    step(
+        scope,
+        "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+    );
     scope.perform_microtask_checkpoint();
 }
 
@@ -84,7 +87,10 @@ fn keyboard_delete_fires_chrome_events_without_select() {
                     .and_then(|value| value.to_object(scope))
                     .unwrap()
             };
-            step(scope, "window.i=document.getElementById('i');window.t=document.getElementById('t');");
+            step(
+                scope,
+                "window.i=document.getElementById('i');window.t=document.getElementById('t');",
+            );
 
             // Backspace at a collapsed caret deletes the previous grapheme.
             arm(scope, "i.focus();i.setSelectionRange(2,2);");
@@ -92,19 +98,28 @@ fn keyboard_delete_fires_chrome_events_without_select() {
             // input + beforeinput fired synchronously; selectionchange is still queued; no select.
             assert_eq!(read(scope, "ev"), r#"["beforeinput","input"]"#);
             drain(scope);
-            assert_eq!(read(scope, "[i.value,i.selectionStart,i.selectionEnd,ev]"), r#"["acd",1,1,["beforeinput","input","selectionchange"]]"#);
+            assert_eq!(
+                read(scope, "[i.value,i.selectionStart,i.selectionEnd,ev]"),
+                r#"["acd",1,1,["beforeinput","input","selectionchange"]]"#
+            );
 
             // Delete at a collapsed caret deletes the next grapheme.
             arm(scope, "i.setSelectionRange(0,0);");
             assert_eq!(keyboard_delete_content(scope, document, true), Mutated);
             drain(scope);
-            assert_eq!(read(scope, "[i.value,i.selectionStart,ev]"), r#"["cd",0,["beforeinput","input","selectionchange"]]"#);
+            assert_eq!(
+                read(scope, "[i.value,i.selectionStart,ev]"),
+                r#"["cd",0,["beforeinput","input","selectionchange"]]"#
+            );
 
             // A non-collapsed selection is deleted whole (the existing select-free path).
             arm(scope, "t.focus();t.setSelectionRange(1,4);");
             assert_eq!(keyboard_delete_content(scope, document, false), Mutated);
             drain(scope);
-            assert_eq!(read(scope, "[t.value,t.selectionStart,t.selectionEnd,ev]"), r#"["ho",1,1,["beforeinput","input","selectionchange"]]"#);
+            assert_eq!(
+                read(scope, "[t.value,t.selectionStart,t.selectionEnd,ev]"),
+                r#"["ho",1,1,["beforeinput","input","selectionchange"]]"#
+            );
         },
     );
 }
@@ -116,12 +131,18 @@ fn keyboard_delete_removes_an_astral_grapheme_as_one_unit() {
     with_control_doc("<input id=i>", |scope, document| {
         step(scope, "window.i=document.getElementById('i');i.focus();");
         // Backspace over the trailing emoji+modifier (offsets 1..5 of "x👍🏽y").
-        arm(scope, "i.value='x\\u{1F44D}\\u{1F3FD}y';i.setSelectionRange(5,5);");
+        arm(
+            scope,
+            "i.value='x\\u{1F44D}\\u{1F3FD}y';i.setSelectionRange(5,5);",
+        );
         assert_eq!(keyboard_delete_content(scope, document, false), Mutated);
         drain(scope);
         assert_eq!(read(scope, "[i.value,i.selectionStart]"), r#"["xy",1]"#);
         // Delete of the leading emoji+modifier (offsets 1..5 again).
-        arm(scope, "i.value='x\\u{1F44D}\\u{1F3FD}y';i.setSelectionRange(1,1);");
+        arm(
+            scope,
+            "i.value='x\\u{1F44D}\\u{1F3FD}y';i.setSelectionRange(1,1);",
+        );
         assert_eq!(keyboard_delete_content(scope, document, true), Mutated);
         drain(scope);
         assert_eq!(read(scope, "[i.value,i.selectionStart]"), r#"["xy",1]"#);
@@ -164,13 +185,22 @@ fn keyboard_delete_beforeinput_preventdefault_cancels() {
 #[test]
 fn keyboard_delete_reresolves_the_live_control() {
     // A beforeinput handler moves focus to another input: the delete re-binds to it.
-    with_control_doc("<input id=i value=abc><input id=j value=xyz>", |scope, document| {
-        step(scope, "window.i=document.getElementById('i');window.j=document.getElementById('j');i.focus();i.addEventListener('beforeinput',()=>{j.focus();j.setSelectionRange(2,2);},{once:true});");
-        arm(scope, "i.setSelectionRange(2,2);j.setSelectionRange(2,2);i.focus();");
-        assert_eq!(keyboard_delete_content(scope, document, false), Mutated);
-        drain(scope);
-        assert_eq!(read(scope, "[i.value,j.value,document.activeElement.id]"), r#"["abc","xz","j"]"#);
-    });
+    with_control_doc(
+        "<input id=i value=abc><input id=j value=xyz>",
+        |scope, document| {
+            step(scope, "window.i=document.getElementById('i');window.j=document.getElementById('j');i.focus();i.addEventListener('beforeinput',()=>{j.focus();j.setSelectionRange(2,2);},{once:true});");
+            arm(
+                scope,
+                "i.setSelectionRange(2,2);j.setSelectionRange(2,2);i.focus();",
+            );
+            assert_eq!(keyboard_delete_content(scope, document, false), Mutated);
+            drain(scope);
+            assert_eq!(
+                read(scope, "[i.value,j.value,document.activeElement.id]"),
+                r#"["abc","xz","j"]"#
+            );
+        },
+    );
     // A beforeinput handler that removes the control leaves nothing to edit.
     with_control_doc("<input id=i value=abc>", |scope, document| {
         step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);i.addEventListener('beforeinput',()=>i.remove(),{once:true});");
@@ -187,11 +217,17 @@ fn keyboard_delete_needs_a_focused_editable_control() {
         // Nothing focused.
         assert_eq!(keyboard_delete_content(scope, document, false), Unreachable);
         // A readonly control is focused but not editable.
-        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);");
+        step(
+            scope,
+            "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);",
+        );
         drain(scope);
         step(scope, "ev.length=0;");
         assert_eq!(keyboard_delete_content(scope, document, false), Unreachable);
         drain(scope);
-        assert_eq!(read(scope, "[document.getElementById('i').value,ev]"), r#"["abc",[]]"#);
+        assert_eq!(
+            read(scope, "[document.getElementById('i').value,ev]"),
+            r#"["abc",[]]"#
+        );
     });
 }

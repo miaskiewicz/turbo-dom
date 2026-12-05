@@ -173,10 +173,17 @@ fn mouse_geometry_target_relative_matches_chrome158() {
             }
         }
         // Chrome floors the mouse coordinates to integers; the binding does too.
-        assert_eq!(num(&actual[name]["mouse"], "offsetX").fract(), 0.0, "{name} mouse offset is integral");
+        assert_eq!(
+            num(&actual[name]["mouse"], "offsetX").fract(),
+            0.0,
+            "{name} mouse offset is integral"
+        );
     }
     // A PointerEvent keeps the fractional local point; a MouseEvent over the same box rounds it.
-    assert!(num(&actual["positioned"]["pointer"], "offsetX").fract() != 0.0, "pointer keeps fractions");
+    assert!(
+        num(&actual["positioned"]["pointer"], "offsetX").fract() != 0.0,
+        "pointer keeps fractions"
+    );
     assert_eq!(num(&actual["positioned"]["mouse"], "offsetX"), 46.0);
 
     // relatedTarget does not move the origin.

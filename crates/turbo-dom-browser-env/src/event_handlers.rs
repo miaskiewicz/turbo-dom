@@ -435,7 +435,12 @@ pub(super) fn register(scope: &mut v8::PinScope) {
     // The marked addEventListener the GlobalEventHandlers `on*` setter uses, so the registered
     // wrapper listener carries `inline_handler` for the host-internals accessor. Read into a
     // bootstrap local and deleted off the global, like the two natives above.
-    bind_method(scope, global, "__inlineHandlerAdd", super::el_add_inline_handler);
+    bind_method(
+        scope,
+        global,
+        "__inlineHandlerAdd",
+        super::el_add_inline_handler,
+    );
 }
 pub(super) fn install(
     scope: &mut v8::PinScope,

@@ -402,7 +402,9 @@ fn allowed_after_pseudo_element(element: &str, functional: bool, p: &Pseudo) -> 
     // `:hover` is an implemented pseudo (`Pseudo::Hover`), not `Unknown`, so match it by
     // name wherever these lists allow "hover" after a pseudo-element (turbo-dom#597).
     let plain = |list: &[&str]| match p {
-        Pseudo::Unknown(u) => u.arg.is_none() && list.contains(&u.name.to_ascii_lowercase().as_str()),
+        Pseudo::Unknown(u) => {
+            u.arg.is_none() && list.contains(&u.name.to_ascii_lowercase().as_str())
+        }
         Pseudo::Hover => list.contains(&"hover"),
         _ => false,
     };

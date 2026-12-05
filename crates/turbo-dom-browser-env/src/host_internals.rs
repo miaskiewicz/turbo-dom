@@ -50,15 +50,15 @@ mod cached_own_box;
 pub use cached_own_box::{cached_own_box, CachedOwnBox};
 #[path = "document_checkpoint_host.rs"]
 mod document_checkpoint_host;
-pub use document_checkpoint_host::{document_checkpoint, DocumentCheckpoint};
+pub use crate::browser_env::drag_operation::{
+    associate_drag_event, create_drag_operation, disassociate_drag_event, dispose_drag_operation,
+    drag_verdict, set_drag_access, set_drag_drop_effect, set_drag_effect_allowed, DisposeOutcome,
+    DragOperationError, DragOperationId, DragVerdict,
+};
 pub use crate::browser_env::drag_store::{
     DragAccess, DragData, DragError, DragLimits, DropEffect, EffectAllowed,
 };
-pub use crate::browser_env::drag_operation::{
-    associate_drag_event, create_drag_operation, dispose_drag_operation, drag_verdict,
-    disassociate_drag_event, set_drag_access, set_drag_drop_effect, set_drag_effect_allowed,
-    DisposeOutcome, DragOperationError, DragOperationId, DragVerdict,
-};
+pub use document_checkpoint_host::{document_checkpoint, DocumentCheckpoint};
 
 #[path = "selector_preparation.rs"]
 mod selector_preparation;
@@ -98,13 +98,13 @@ pub use crate::browser_env::auxiliary_window_proxy::{
 pub use crate::browser_env::hyperlink_activation::{
     hyperlink_activation_handled, set_hyperlink_activation_handler, HyperlinkActivationHandler,
 };
+pub use crate::browser_env::{
+    host_composed_children, set_animation_presentation, AnimationPresentation,
+};
 /// Sequential keyboard focus navigation (Tab / Shift+Tab) as a trusted keydown's default action
 /// (turbo-dom#605). See [`sequential_focus_navigation`].
 pub use crate::browser_env::{
     sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep,
-};
-pub use crate::browser_env::{
-    host_composed_children, set_animation_presentation, AnimationPresentation,
 };
 pub use crate::css_snapshot::{RuleSnapshot, SheetSnapshot};
 pub use turbo_dom_parser::rtdom::cascade::StylePolicy;

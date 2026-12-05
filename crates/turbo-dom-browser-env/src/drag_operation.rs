@@ -168,10 +168,7 @@ pub fn create_drag_operation(
 }
 
 /// Set the operation's stage access mode (the issue's required stage policy).
-pub fn set_drag_access(
-    id: DragOperationId,
-    access: DragAccess,
-) -> Result<(), DragOperationError> {
+pub fn set_drag_access(id: DragOperationId, access: DragAccess) -> Result<(), DragOperationError> {
     with_owned_op(id, |op| op.store.set_access(access))
 }
 
@@ -209,10 +206,7 @@ pub fn set_drag_effect_allowed(
 }
 
 /// Set `dropEffect` on the operation store (the embedder's negotiation input).
-pub fn set_drag_drop_effect(
-    id: DragOperationId,
-    value: &str,
-) -> Result<bool, DragOperationError> {
+pub fn set_drag_drop_effect(id: DragOperationId, value: &str) -> Result<bool, DragOperationError> {
     with_owned_op(id, |op| op.store.set_drop_effect(value))
 }
 
@@ -276,9 +270,7 @@ pub(crate) mod code {
 /// the current document and its per-realm brand record cannot be read from another realm, so
 /// in legitimate use the ids already agree; the check refuses any access that does not.
 fn live_epoch(op: &Operation, epoch: u64) -> bool {
-    op.epoch != 0
-        && op.epoch == epoch
-        && op.doc_id == DOM_ID.with(std::cell::Cell::get)
+    op.epoch != 0 && op.epoch == epoch && op.doc_id == DOM_ID.with(std::cell::Cell::get)
 }
 
 /// A string write (`setData` / `items.add(data,type)`). `replace` is `setData`'s behaviour
@@ -434,7 +426,12 @@ pub(crate) fn native_effect_get(id: u64, epoch: u64, which: &str) -> String {
     with_op(DragOperationId(id), |op| {
         // Effects are readable whenever associated (even in protected stages, per the IDL).
         if !live_epoch(op, epoch) {
-            return (if which == "drop" { "none" } else { "uninitialized" }).to_string();
+            return (if which == "drop" {
+                "none"
+            } else {
+                "uninitialized"
+            })
+            .to_string();
         }
         if which == "drop" {
             op.store.drop_effect().as_str().to_string()
@@ -442,7 +439,14 @@ pub(crate) fn native_effect_get(id: u64, epoch: u64, which: &str) -> String {
             op.store.effect_allowed().as_str().to_string()
         }
     })
-    .unwrap_or_else(|| (if which == "drop" { "none" } else { "uninitialized" }).to_string())
+    .unwrap_or_else(|| {
+        (if which == "drop" {
+            "none"
+        } else {
+            "uninitialized"
+        })
+        .to_string()
+    })
 }
 
 /// `dropEffect` / `effectAllowed` setter. `effectAllowed` is admitted only in read/write

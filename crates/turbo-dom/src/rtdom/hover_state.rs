@@ -54,7 +54,8 @@ impl Tree {
     pub fn set_hover_chain(&mut self, chain: &[Handle]) -> bool {
         let mut committed: Vec<Handle> = Vec::with_capacity(chain.len());
         for &h in chain {
-            if self.is_live(h) && self.node_type(h) == NodeType::Element && !committed.contains(&h) {
+            if self.is_live(h) && self.node_type(h) == NodeType::Element && !committed.contains(&h)
+            {
                 committed.push(h);
             }
         }

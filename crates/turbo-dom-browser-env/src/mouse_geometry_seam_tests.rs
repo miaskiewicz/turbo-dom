@@ -197,7 +197,9 @@ fn host_seam_matches_chrome158_including_transforms() {
     // to the float. (A pure translation like the SVG root does not distort, so it is not listed.)
     for name in ["transform", "rotated"] {
         let bbox_left = num(&control[name]["bbox"], "left");
-        let border_left = control[name]["seam"].as_array().unwrap()[6].as_f64().unwrap();
+        let border_left = control[name]["seam"].as_array().unwrap()[6]
+            .as_f64()
+            .unwrap();
         let client_x = num(&control[name], "clientX");
         let rect_offset = client_x - bbox_left - border_left;
         let chrome_offset = num(&control[name]["mouse"], "offsetX");

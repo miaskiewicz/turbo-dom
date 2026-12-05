@@ -175,16 +175,20 @@ fn sequential_focus_outcome_branches() {
     });
 
     // A document with no focusable area leaves the document in either direction.
-    with_focus_doc("<p>text</p><div>only non-focusable</div>", "", |scope, doc| {
-        assert!(matches!(
-            sequential_focus_navigation(scope, doc, fwd, ActiveElement),
-            SequentialFocusStep::LeaveDocument
-        ));
-        assert!(matches!(
-            sequential_focus_navigation(scope, doc, back, FrameEntry),
-            SequentialFocusStep::LeaveDocument
-        ));
-    });
+    with_focus_doc(
+        "<p>text</p><div>only non-focusable</div>",
+        "",
+        |scope, doc| {
+            assert!(matches!(
+                sequential_focus_navigation(scope, doc, fwd, ActiveElement),
+                SequentialFocusStep::LeaveDocument
+            ));
+            assert!(matches!(
+                sequential_focus_navigation(scope, doc, back, FrameEntry),
+                SequentialFocusStep::LeaveDocument
+            ));
+        },
+    );
 
     // Forward entry focuses the first area; backward entry the last. FrameEntry ignores the
     // current focus (the embedder routed in from a parent frame).
@@ -229,7 +233,10 @@ fn sequential_focus_outcome_branches() {
                 SequentialFocusStep::EnterFrame(frame) => {
                     let id = v8::String::new(scope, "id").unwrap();
                     assert_eq!(
-                        frame.get(scope, id.into()).unwrap().to_rust_string_lossy(scope),
+                        frame
+                            .get(scope, id.into())
+                            .unwrap()
+                            .to_rust_string_lossy(scope),
                         "f"
                     );
                 }
@@ -240,7 +247,9 @@ fn sequential_focus_outcome_branches() {
             // resumes at the next area after the frame, Shift+Tab re-enters the frame.
             let focus_frame =
                 v8::String::new(scope, "document.getElementById('f').focus()").unwrap();
-            v8::Script::compile(scope, focus_frame, None).unwrap().run(scope);
+            v8::Script::compile(scope, focus_frame, None)
+                .unwrap()
+                .run(scope);
             assert!(matches!(
                 sequential_focus_navigation(scope, doc, fwd, ActiveElement),
                 SequentialFocusStep::Focused(_)
@@ -254,7 +263,9 @@ fn sequential_focus_outcome_branches() {
             ));
             assert_eq!(active_id(scope), "b");
             // Shift+Tab with the iframe itself marked active steps to the previous area.
-            v8::Script::compile(scope, focus_frame, None).unwrap().run(scope);
+            v8::Script::compile(scope, focus_frame, None)
+                .unwrap()
+                .run(scope);
             assert!(matches!(
                 sequential_focus_navigation(scope, doc, back, ActiveElement),
                 SequentialFocusStep::Focused(_)

@@ -102,7 +102,11 @@ fn set_global<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str, value: v8::Local
 
 /// Associate a wrapper for operation `id` at stage `access` and expose it to guest JS as the
 /// global `dt` (as if attached to a dispatched DragEvent).
-fn associate_as_dt(scope: &mut v8::PinScope, id: super::drag_operation::DragOperationId, access: DragAccess) {
+fn associate_as_dt(
+    scope: &mut v8::PinScope,
+    id: super::drag_operation::DragOperationId,
+    access: DragAccess,
+) {
     set_drag_access(id, access).unwrap();
     let wrapper = associate_drag_event(scope, id).unwrap();
     set_global(scope, "dt", wrapper.into());
@@ -136,16 +140,28 @@ fn drag_lifecycle_modes_effects_and_file_identity() {
         "[object DataTransfer]"
     );
     assert_eq!(text(scope, "dt.getData('text/plain')"), "seed");
-    eval(scope, "dt.setData('text/plain','hello'); dt.setData('text/html','<b>')");
-    eval(scope, "globalThis.f=new File(['abcd'],'a.png',{type:'image/png'}); dt.items.add(f)");
+    eval(
+        scope,
+        "dt.setData('text/plain','hello'); dt.setData('text/html','<b>')",
+    );
+    eval(
+        scope,
+        "globalThis.f=new File(['abcd'],'a.png',{type:'image/png'}); dt.items.add(f)",
+    );
     assert_eq!(text(scope, "dt.items.length"), "3");
-    assert_eq!(text(scope, "Array.from(dt.types).join()"), "text/plain,text/html,Files");
+    assert_eq!(
+        text(scope, "Array.from(dt.types).join()"),
+        "text/plain,text/html,Files"
+    );
     assert_eq!(text(scope, "dt.getData('text/plain')"), "hello");
     // Genuine File identity preserved through the store.
     assert_eq!(text(scope, "dt.files.length"), "1");
     assert_eq!(text(scope, "dt.files[0]===f"), "true");
     assert_eq!(text(scope, "dt.items[2].getAsFile()===f"), "true");
-    assert_eq!(text(scope, "dt.items[0].kind+','+dt.items[0].type"), "string,text/plain");
+    assert_eq!(
+        text(scope, "dt.items[0].kind+','+dt.items[0].type"),
+        "string,text/plain"
+    );
 
     // Effects negotiate through the host policy.
     assert!(set_drag_effect_allowed(id, "copyMove").unwrap());
@@ -162,13 +178,22 @@ fn drag_lifecycle_modes_effects_and_file_identity() {
     disassociate_drag_event(id).unwrap();
     assert_eq!(text(scope, "dt.items.length"), "0");
     assert_eq!(text(scope, "dt.getData('text/plain')"), "");
-    assert_eq!(attempt(scope, "(dt.setData('text/plain','x'),dt.getData('text/plain'))"), "ok:");
+    assert_eq!(
+        attempt(
+            scope,
+            "(dt.setData('text/plain','x'),dt.getData('text/plain'))"
+        ),
+        "ok:"
+    );
 
     // drop: read-only payload, writes are refused per spec.
     associate_as_dt(scope, id, DragAccess::ReadOnly);
     assert_eq!(text(scope, "dt.getData('text/plain')"), "hello");
     assert_eq!(text(scope, "dt.files[0]===f"), "true");
-    assert_eq!(attempt(scope, "dt.setData('text/plain','blocked')"), "ok:undefined");
+    assert_eq!(
+        attempt(scope, "dt.setData('text/plain','blocked')"),
+        "ok:undefined"
+    );
     assert_eq!(text(scope, "dt.getData('text/plain')"), "hello");
     assert_eq!(attempt(scope, "dt.items.add('x','text/x')"), "ok:null");
     assert_eq!(
@@ -178,9 +203,15 @@ fn drag_lifecycle_modes_effects_and_file_identity() {
 
     // protected (e.g. dragover): enumerate types/kinds, but no payload.
     associate_as_dt(scope, id, DragAccess::Protected);
-    assert_eq!(text(scope, "Array.from(dt.types).join()"), "text/plain,text/html,Files");
+    assert_eq!(
+        text(scope, "Array.from(dt.types).join()"),
+        "text/plain,text/html,Files"
+    );
     assert_eq!(text(scope, "dt.items.length"), "3");
-    assert_eq!(text(scope, "dt.items[0].kind+','+dt.items[0].type"), "string,text/plain");
+    assert_eq!(
+        text(scope, "dt.items[0].kind+','+dt.items[0].type"),
+        "string,text/plain"
+    );
     assert_eq!(text(scope, "dt.getData('text/plain')"), "");
     assert_eq!(text(scope, "dt.files.length"), "0");
     assert_eq!(text(scope, "dt.items[0].getAsFile()"), "null");
@@ -196,11 +227,18 @@ fn getasstring_callback_survives_disassociation_but_grants_no_new_read() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     setup(scope, "<!doctype html><body>");
-    let id = create_drag_operation(&[("text/plain".into(), "payload".into())], DragLimits::default()).unwrap();
+    let id = create_drag_operation(
+        &[("text/plain".into(), "payload".into())],
+        DragLimits::default(),
+    )
+    .unwrap();
 
     // drop stage: a getAsString captures the value under allowed access and queues a callback.
     associate_as_dt(scope, id, DragAccess::ReadOnly);
-    eval(scope, "globalThis.seen=[]; globalThis.item=dt.items[0]; item.getAsString(v=>seen.push('cb:'+v))");
+    eval(
+        scope,
+        "globalThis.seen=[]; globalThis.item=dt.items[0]; item.getAsString(v=>seen.push('cb:'+v))",
+    );
     // End the association BEFORE the callback runs; also try to re-read through the saved item.
     disassociate_drag_event(id).unwrap();
     eval(scope, "globalThis.late=item.getAsString?(()=>{let r=''; item.getAsString(v=>{r='reread:'+v}); return r})():''");
@@ -219,11 +257,15 @@ fn saved_wrapper_from_earlier_event_never_regains_access() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     setup(scope, "<!doctype html><body>");
-    let id = create_drag_operation(&[("text/plain".into(), "v1".into())], DragLimits::default()).unwrap();
+    let id = create_drag_operation(&[("text/plain".into(), "v1".into())], DragLimits::default())
+        .unwrap();
 
     // dragstart wrapper saved by the guest.
     associate_as_dt(scope, id, DragAccess::ReadWrite);
-    eval(scope, "globalThis.saved=dt; globalThis.savedItems=dt.items; globalThis.savedList=dt.files");
+    eval(
+        scope,
+        "globalThis.saved=dt; globalThis.savedItems=dt.items; globalThis.savedList=dt.files",
+    );
     disassociate_drag_event(id).unwrap();
 
     // A later drop with a fresh wrapper. The new wrapper works; the saved one stays dead even
@@ -233,7 +275,10 @@ fn saved_wrapper_from_earlier_event_never_regains_access() {
     assert_eq!(text(scope, "saved.getData('text/plain')"), "");
     assert_eq!(text(scope, "saved.items.length"), "0");
     assert_eq!(text(scope, "savedItems.length"), "0");
-    assert_eq!(attempt(scope, "saved.setData('text/plain','forged')"), "ok:undefined");
+    assert_eq!(
+        attempt(scope, "saved.setData('text/plain','forged')"),
+        "ok:undefined"
+    );
     // The forged write through the stale wrapper changed nothing.
     assert_eq!(text(scope, "dt.getData('text/plain')"), "v1");
     reset();
@@ -260,7 +305,10 @@ fn atomic_quota_charged_before_retention_and_latched() {
     );
     assert_eq!(text(scope, "dt.items.length"), "32");
     // Caught quota error still latched the operation for the host to observe.
-    assert!(drag_verdict(id).unwrap().failed, "latch persists across a caught error");
+    assert!(
+        drag_verdict(id).unwrap().failed,
+        "latch persists across a caught error"
+    );
 
     reset();
 }
@@ -359,31 +407,77 @@ fn rejects_foreign_unknown_disposed_and_forged_handles() {
         // Every host read/mutation of document B's operation from document A is refused with
         // ForeignDocument, before touching B's store: association (no cross-document wrapper),
         // stage, both effect setters, the verdict read, disassociation, AND disposal.
-        assert_eq!(associate_drag_event(scope, id_b).unwrap_err(), DragOperationError::ForeignDocument);
-        assert_eq!(set_drag_access(id_b, DragAccess::Protected).unwrap_err(), DragOperationError::ForeignDocument);
-        assert_eq!(disassociate_drag_event(id_b).unwrap_err(), DragOperationError::ForeignDocument);
-        assert_eq!(set_drag_effect_allowed(id_b, "move").unwrap_err(), DragOperationError::ForeignDocument);
-        assert_eq!(set_drag_drop_effect(id_b, "move").unwrap_err(), DragOperationError::ForeignDocument);
-        assert_eq!(drag_verdict(id_b).unwrap_err(), DragOperationError::ForeignDocument);
+        assert_eq!(
+            associate_drag_event(scope, id_b).unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
+        assert_eq!(
+            set_drag_access(id_b, DragAccess::Protected).unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
+        assert_eq!(
+            disassociate_drag_event(id_b).unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
+        assert_eq!(
+            set_drag_effect_allowed(id_b, "move").unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
+        assert_eq!(
+            set_drag_drop_effect(id_b, "move").unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
+        assert_eq!(
+            drag_verdict(id_b).unwrap_err(),
+            DragOperationError::ForeignDocument
+        );
         assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::Foreign);
 
         // An unknown / disposed operation id is rejected everywhere (same-owner dispose first,
         // then the id is gone for every path).
         assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::Released);
         assert_eq!(dispose_drag_operation(id_a), DisposeOutcome::AlreadyGone);
-        assert_eq!(set_drag_access(id_a, DragAccess::ReadWrite).unwrap_err(), DragOperationError::UnknownOperation);
-        assert_eq!(set_drag_effect_allowed(id_a, "copy").unwrap_err(), DragOperationError::UnknownOperation);
-        assert_eq!(set_drag_drop_effect(id_a, "copy").unwrap_err(), DragOperationError::UnknownOperation);
-        assert_eq!(disassociate_drag_event(id_a).unwrap_err(), DragOperationError::UnknownOperation);
-        assert_eq!(drag_verdict(id_a).unwrap_err(), DragOperationError::UnknownOperation);
-        assert_eq!(associate_drag_event(scope, id_a).unwrap_err(), DragOperationError::UnknownOperation);
+        assert_eq!(
+            set_drag_access(id_a, DragAccess::ReadWrite).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+        assert_eq!(
+            set_drag_effect_allowed(id_a, "copy").unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+        assert_eq!(
+            set_drag_drop_effect(id_a, "copy").unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+        assert_eq!(
+            disassociate_drag_event(id_a).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+        assert_eq!(
+            drag_verdict(id_a).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
+        assert_eq!(
+            associate_drag_event(scope, id_a).unwrap_err(),
+            DragOperationError::UnknownOperation
+        );
 
         // A guest cannot forge an operation-backed wrapper: the factory global was deleted, and
         // an ordinary `new DataTransfer()` is its own guest-side store, not a host operation's.
-        assert_eq!(text(scope, "typeof globalThis.__dragHostFactory"), "undefined");
-        let id_c = create_drag_operation(&[("text/plain".into(), "host".into())], DragLimits::default()).unwrap();
+        assert_eq!(
+            text(scope, "typeof globalThis.__dragHostFactory"),
+            "undefined"
+        );
+        let id_c = create_drag_operation(
+            &[("text/plain".into(), "host".into())],
+            DragLimits::default(),
+        )
+        .unwrap();
         associate_as_dt(scope, id_c, DragAccess::ReadWrite);
-        eval(scope, "globalThis.guest=new DataTransfer(); guest.setData('text/plain','guest-only')");
+        eval(
+            scope,
+            "globalThis.guest=new DataTransfer(); guest.setData('text/plain','guest-only')",
+        );
         // The guest DataTransfer never touched the operation store.
         assert_eq!(text(scope, "guest.getData('text/plain')"), "guest-only");
         assert_eq!(text(scope, "dt.getData('text/plain')"), "host");
@@ -405,7 +499,10 @@ fn rejects_foreign_unknown_disposed_and_forged_handles() {
         assert_eq!(text(scope, "dt.getData('text/html')"), "<b>B</b>");
         assert_eq!(text(scope, "dt.items.length"), "3");
         assert_eq!(text(scope, "dt.files.length"), "1");
-        assert_eq!(text(scope, "dt.effectAllowed+','+dt.dropEffect"), "copy,copy");
+        assert_eq!(
+            text(scope, "dt.effectAllowed+','+dt.dropEffect"),
+            "copy,copy"
+        );
         // The legitimate owner can now dispose it, exactly once.
         assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::Released);
         assert_eq!(dispose_drag_operation(id_b), DisposeOutcome::AlreadyGone);
@@ -421,7 +518,11 @@ fn host_calls_refused_without_a_live_document_but_leave_the_operation_intact() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     setup(scope, "<!doctype html><body>");
-    let id = create_drag_operation(&[("text/plain".into(), "seed".into())], DragLimits::default()).unwrap();
+    let id = create_drag_operation(
+        &[("text/plain".into(), "seed".into())],
+        DragLimits::default(),
+    )
+    .unwrap();
     set_drag_access(id, DragAccess::ReadWrite).unwrap();
     assert!(set_drag_effect_allowed(id, "copy").unwrap());
 
@@ -429,12 +530,30 @@ fn host_calls_refused_without_a_live_document_but_leave_the_operation_intact() {
         // Enter a never-installed document id: the calling context has no live owning document.
         let _bare = DomScope::enter(u64::MAX);
         assert!(with_tree_absent());
-        assert_eq!(set_drag_access(id, DragAccess::Protected).unwrap_err(), DragOperationError::Unavailable);
-        assert_eq!(set_drag_effect_allowed(id, "move").unwrap_err(), DragOperationError::Unavailable);
-        assert_eq!(set_drag_drop_effect(id, "move").unwrap_err(), DragOperationError::Unavailable);
-        assert_eq!(disassociate_drag_event(id).unwrap_err(), DragOperationError::Unavailable);
-        assert_eq!(drag_verdict(id).unwrap_err(), DragOperationError::Unavailable);
-        assert_eq!(associate_drag_event(scope, id).unwrap_err(), DragOperationError::Unavailable);
+        assert_eq!(
+            set_drag_access(id, DragAccess::Protected).unwrap_err(),
+            DragOperationError::Unavailable
+        );
+        assert_eq!(
+            set_drag_effect_allowed(id, "move").unwrap_err(),
+            DragOperationError::Unavailable
+        );
+        assert_eq!(
+            set_drag_drop_effect(id, "move").unwrap_err(),
+            DragOperationError::Unavailable
+        );
+        assert_eq!(
+            disassociate_drag_event(id).unwrap_err(),
+            DragOperationError::Unavailable
+        );
+        assert_eq!(
+            drag_verdict(id).unwrap_err(),
+            DragOperationError::Unavailable
+        );
+        assert_eq!(
+            associate_drag_event(scope, id).unwrap_err(),
+            DragOperationError::Unavailable
+        );
         // Dispose in an unavailable context leaves a live operation to its real owner, but an
         // already-gone id reports idempotently gone.
         assert_eq!(dispose_drag_operation(id), DisposeOutcome::Foreign);
@@ -474,12 +593,16 @@ fn captured_brands_survive_guest_constructor_replacement() {
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);
     setup(scope, "<!doctype html><body>");
-    let id = create_drag_operation(&[("text/plain".into(), "v".into())], DragLimits::default()).unwrap();
+    let id =
+        create_drag_operation(&[("text/plain".into(), "v".into())], DragLimits::default()).unwrap();
 
     // A guest replaces the public DataTransfer constructor and prototype AFTER setup. The host
     // factory built its wrapper from the brand captured before guest scripts, so association
     // still yields a genuine, working wrapper routed to the operation store.
-    eval(scope, "globalThis.DataTransfer=function(){return {}}; globalThis.File=function(){return {}}");
+    eval(
+        scope,
+        "globalThis.DataTransfer=function(){return {}}; globalThis.File=function(){return {}}",
+    );
     associate_as_dt(scope, id, DragAccess::ReadWrite);
     assert_eq!(text(scope, "dt.getData('text/plain')"), "v");
     eval(scope, "dt.setData('text/plain','still-host')");
@@ -500,19 +623,31 @@ fn dispose_reset_and_retire_release_without_guest_callbacks() {
     // dispose is idempotent and releases the store + retained Files.
     let id = create_drag_operation(&[], DragLimits::default()).unwrap();
     associate_as_dt(scope, id, DragAccess::ReadWrite);
-    eval(scope, "dt.items.add(new File(['x'],'f.bin',{type:'application/octet-stream'}))");
+    eval(
+        scope,
+        "dt.items.add(new File(['x'],'f.bin',{type:'application/octet-stream'}))",
+    );
     assert_eq!(drag_verdict(id).unwrap().item_count, 1);
     assert_eq!(dispose_drag_operation(id), DisposeOutcome::Released);
-    assert_eq!(drag_verdict(id).unwrap_err(), DragOperationError::UnknownOperation);
+    assert_eq!(
+        drag_verdict(id).unwrap_err(),
+        DragOperationError::UnknownOperation
+    );
 
     // retire_document releases a document's operations with no guest callback.
     let doc = DOM_ID.with(std::cell::Cell::get);
     let retired = create_drag_operation(&[], DragLimits::default()).unwrap();
     super::drag_operation::retire_document(doc);
-    assert_eq!(drag_verdict(retired).unwrap_err(), DragOperationError::UnknownOperation);
+    assert_eq!(
+        drag_verdict(retired).unwrap_err(),
+        DragOperationError::UnknownOperation
+    );
 
     // reset() clears everything that is still alive.
     let leftover = create_drag_operation(&[], DragLimits::default()).unwrap();
     reset();
-    assert_eq!(drag_verdict(leftover).unwrap_err(), DragOperationError::UnknownOperation);
+    assert_eq!(
+        drag_verdict(leftover).unwrap_err(),
+        DragOperationError::UnknownOperation
+    );
 }

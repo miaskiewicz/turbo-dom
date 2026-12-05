@@ -57,32 +57,35 @@ fn prop(event_type: &str) -> ListenerInfo {
 /// listener reports nothing.
 #[test]
 fn listeners_for_reflects_every_flag() {
-    with_page("<!doctype html><button id=b></button><span id=s></span>", |scope| {
-        let button = object(scope, "globalThis.b = document.getElementById('b')");
-        eval(
-            scope,
-            "b.addEventListener('click', () => {});\
+    with_page(
+        "<!doctype html><button id=b></button><span id=s></span>",
+        |scope| {
+            let button = object(scope, "globalThis.b = document.getElementById('b')");
+            eval(
+                scope,
+                "b.addEventListener('click', () => {});\
              b.addEventListener('keydown', () => {}, {capture: true});\
              b.addEventListener('scroll', () => {}, {passive: true});\
              b.addEventListener('pointerup', () => {}, {once: true});",
-        );
-        let handle = host::handle_of(scope, button).unwrap();
-        assert_eq!(
-            host::listeners_for(handle),
-            vec![
-                info("click", false, false, false),
-                info("keydown", true, false, false),
-                info("pointerup", false, false, true),
-                info("scroll", false, true, false),
-            ],
-            "sorted by event type; each flag reported from the registration"
-        );
+            );
+            let handle = host::handle_of(scope, button).unwrap();
+            assert_eq!(
+                host::listeners_for(handle),
+                vec![
+                    info("click", false, false, false),
+                    info("keydown", true, false, false),
+                    info("pointerup", false, false, true),
+                    info("scroll", false, true, false),
+                ],
+                "sorted by event type; each flag reported from the registration"
+            );
 
-        // A node that never registered a listener reports an empty vec.
-        let span = object(scope, "document.getElementById('s')");
-        let span_handle = host::handle_of(scope, span).unwrap();
-        assert!(host::listeners_for(span_handle).is_empty());
-    });
+            // A node that never registered a listener reports an empty vec.
+            let span = object(scope, "document.getElementById('s')");
+            let span_handle = host::handle_of(scope, span).unwrap();
+            assert!(host::listeners_for(span_handle).is_empty());
+        },
+    );
 }
 
 /// Multiple listeners of the same type each yield an entry, so the caller can count them; and
@@ -151,7 +154,10 @@ fn removed_and_fired_once_listeners_are_excluded() {
         );
 
         // A {once:true} listener is present before it fires, gone after a dispatch fires it.
-        eval(scope, "d.addEventListener('focus', () => {}, {once: true});");
+        eval(
+            scope,
+            "d.addEventListener('focus', () => {}, {once: true});",
+        );
         assert_eq!(
             host::listeners_for(handle),
             vec![
