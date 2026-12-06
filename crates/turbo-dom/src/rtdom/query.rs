@@ -2004,6 +2004,39 @@ fn matches_compound<N: Navigator + ?Sized>(nav: &N, h: Handle, c: &Compound) -> 
     c.pseudos.iter().all(|p| matches_pseudo(nav, h, p))
 }
 
+/// `<input>` types that do NOT support the `required` attribute (Chrome: `:required`
+/// never matches these). Every other type — including an absent, empty or unknown `type`,
+/// which defaults to text — supports it.
+const NON_REQUIRED_INPUT_TYPES: [&str; 7] = [
+    "submit", "reset", "button", "hidden", "image", "range", "color",
+];
+
+/// Whether `h` is an `<input>` whose type supports the `required` attribute (Chrome's
+/// input-type gate for `:required`). An `<input>` with no / empty / unknown type defaults
+/// to text, which supports it.
+fn input_supports_required(tree: &Tree, h: Handle) -> bool {
+    match tree.get_attribute(h, "type") {
+        Some(t) => !NON_REQUIRED_INPUT_TYPES
+            .iter()
+            .any(|kind| t.eq_ignore_ascii_case(kind)),
+        None => true,
+    }
+}
+
+/// Chrome's `:required` match: an `<input>` of a supporting type, a `<select>` or a
+/// `<textarea>` whose `required` state is set. Any other element (a `<div required>`,
+/// `<option required>`, `<button required>`, or a submit/range/… input) matches neither
+/// `:required` nor — via this — `:optional`.
+fn matches_required(tree: &Tree, h: Handle) -> bool {
+    match tree.local_name(h) {
+        Some("input") => {
+            input_supports_required(tree, h) && tree.form_state(h, FormProp::Required, "required")
+        }
+        Some("select" | "textarea") => tree.form_state(h, FormProp::Required, "required"),
+        _ => false,
+    }
+}
+
 fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool {
     let tree = nav.tree();
     match p {
@@ -2069,10 +2102,15 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         }
         Pseudo::Disabled => tree.disabled_state(h) == Some(true),
         Pseudo::Enabled => tree.disabled_state(h) == Some(false),
-        Pseudo::Required => tree.form_state(h, FormProp::Required, "required"),
+        Pseudo::Required => matches_required(tree, h),
+        // Chrome's `:optional` applies to input / select / textarea / button (NOT filtered
+        // by input type: a submit / range / color input, and a button, are all optional
+        // when not required); it matches those that do NOT match `:required`.
         Pseudo::Optional => {
-            matches!(tree.local_name(h), Some("input" | "select" | "textarea"))
-                && !tree.form_state(h, FormProp::Required, "required")
+            matches!(
+                tree.local_name(h),
+                Some("input" | "select" | "textarea" | "button")
+            ) && !matches_required(tree, h)
         }
         // HTML read-write rule; non-HTML elements match neither (Chrome).
         Pseudo::ReadOnly => tree.is_html(h) && !tree.read_write(h),

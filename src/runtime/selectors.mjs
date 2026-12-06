@@ -1272,7 +1272,7 @@ const STATE_PSEUDO = {
   'checked': (el) => isChecked(el),
   'disabled': (el) => disabledState(el) === true,
   'enabled': (el) => disabledState(el) === false,
-  'required': (el) => boolAttr(el, 'required', 'required'),
+  'required': (el) => matchesRequired(el),
   'optional': (el) => isOptional(el),
   'read-only': (el) => isHtml(el) && !readWrite(el),
   'read-write': (el) => isHtml(el) && readWrite(el),
@@ -1285,8 +1285,26 @@ function isChecked(el) {
   if (selectorName(el) === 'option') return !!selectorState(el, 'selected');
   return selectorName(el) === 'input' && (inputType(el) === 'checkbox' || inputType(el) === 'radio') && boolAttr(el, 'checked', 'checked');
 }
+// <input> types that do NOT support the `required` attribute (Chrome: `:required` never
+// matches these). Any other type — including an absent / empty / unknown type (defaults to
+// text) — supports it.
+const NON_REQUIRED_INPUT_TYPES = NAMES('submit reset button hidden image range color');
+function inputSupportsRequired(el) {
+  const t = inputType(el); // lowercased, or null when absent
+  return t === null || !NON_REQUIRED_INPUT_TYPES.has(t);
+}
+// Chrome's `:required`: input (supporting type) / select / textarea with `required` set.
+function matchesRequired(el) {
+  const n = selectorName(el);
+  if (n === 'input') return inputSupportsRequired(el) && boolAttr(el, 'required', 'required');
+  if (n === 'select' || n === 'textarea') return boolAttr(el, 'required', 'required');
+  return false;
+}
+// Chrome's `:optional`: input / select / textarea / button (NOT filtered by input type) that
+// do not match `:required`.
 function isOptional(el) {
-  return (selectorName(el) === 'input' || selectorName(el) === 'select' || selectorName(el) === 'textarea') && !boolAttr(el, 'required', 'required');
+  const n = selectorName(el);
+  return (n === 'input' || n === 'select' || n === 'textarea' || n === 'button') && !matchesRequired(el);
 }
 
 // allocation-free "does the class attribute contain this whole-word class"
