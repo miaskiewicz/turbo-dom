@@ -1,0 +1,1892 @@
+{
+  "about": "Chrome-158-new DOM/canvas surface control for miaskiewicz/turbo-dom#618: the streaming/imperative *HTML family on Element.prototype and ShadowRoot.prototype, and the HTML-in-canvas element-image/paint members on HTMLCanvasElement.prototype. Captured from real branded Chrome 158 over raw CDP (Runtime.evaluate) in about:blank, a data: document and a plain localhost HTTP document; all three realms returned byte-identical results, recorded once below. For every member the probe records the own descriptor (shape) AND its observable behavior (return shape, DOM effect, thrown errors; safe *HTML sanitize, *HTMLUnsafe do not). turbo-dom exposes this surface only in its gated Chrome-158 profile (chrome158_surface.rs); the base build is unchanged and the Chrome-156 key-order control still governs the default prototypes.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Applications/User Apps/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-06",
+  "errors": [],
+  "probeSha256": "785fc406f5a0f3949c2245a7251370f08dad86e99866f9e8a29234004c2cb140",
+  "result": {
+    "meta": {
+      "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "location": "about:blank"
+    },
+    "shape": {
+      "Element": {
+        "afterHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "afterHTML",
+            "length": 1,
+            "source": "function afterHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "afterHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "afterHTMLUnsafe",
+            "length": 1,
+            "source": "function afterHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "appendHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "appendHTML",
+            "length": 1,
+            "source": "function appendHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "appendHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "appendHTMLUnsafe",
+            "length": 1,
+            "source": "function appendHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "beforeHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "beforeHTML",
+            "length": 1,
+            "source": "function beforeHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "beforeHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "beforeHTMLUnsafe",
+            "length": 1,
+            "source": "function beforeHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "prependHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "prependHTML",
+            "length": 1,
+            "source": "function prependHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "prependHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "prependHTMLUnsafe",
+            "length": 1,
+            "source": "function prependHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "replaceWithHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "replaceWithHTML",
+            "length": 1,
+            "source": "function replaceWithHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "replaceWithHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "replaceWithHTMLUnsafe",
+            "length": 1,
+            "source": "function replaceWithHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAfterHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAfterHTML",
+            "length": 0,
+            "source": "function streamAfterHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAfterHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAfterHTMLUnsafe",
+            "length": 0,
+            "source": "function streamAfterHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAppendHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAppendHTML",
+            "length": 0,
+            "source": "function streamAppendHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAppendHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAppendHTMLUnsafe",
+            "length": 0,
+            "source": "function streamAppendHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamBeforeHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamBeforeHTML",
+            "length": 0,
+            "source": "function streamBeforeHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamBeforeHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamBeforeHTMLUnsafe",
+            "length": 0,
+            "source": "function streamBeforeHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamHTML",
+            "length": 0,
+            "source": "function streamHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamHTMLUnsafe",
+            "length": 0,
+            "source": "function streamHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamPrependHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamPrependHTML",
+            "length": 0,
+            "source": "function streamPrependHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamPrependHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamPrependHTMLUnsafe",
+            "length": 0,
+            "source": "function streamPrependHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamReplaceWithHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamReplaceWithHTML",
+            "length": 0,
+            "source": "function streamReplaceWithHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamReplaceWithHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamReplaceWithHTMLUnsafe",
+            "length": 0,
+            "source": "function streamReplaceWithHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        }
+      },
+      "ShadowRoot": {
+        "appendHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "appendHTML",
+            "length": 1,
+            "source": "function appendHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "appendHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "appendHTMLUnsafe",
+            "length": 1,
+            "source": "function appendHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "prependHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "prependHTML",
+            "length": 1,
+            "source": "function prependHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "prependHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "prependHTMLUnsafe",
+            "length": 1,
+            "source": "function prependHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAppendHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAppendHTML",
+            "length": 0,
+            "source": "function streamAppendHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamAppendHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamAppendHTMLUnsafe",
+            "length": 0,
+            "source": "function streamAppendHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamHTML",
+            "length": 0,
+            "source": "function streamHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamHTMLUnsafe",
+            "length": 0,
+            "source": "function streamHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamPrependHTML": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamPrependHTML",
+            "length": 0,
+            "source": "function streamPrependHTML() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "streamPrependHTMLUnsafe": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "streamPrependHTMLUnsafe",
+            "length": 0,
+            "source": "function streamPrependHTMLUnsafe() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        }
+      },
+      "HTMLCanvasElement": {
+        "captureElementImage": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "captureElementImage",
+            "length": 1,
+            "source": "function captureElementImage() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "clearElementGeometry": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "clearElementGeometry",
+            "length": 1,
+            "source": "function clearElementGeometry() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "content": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "accessor",
+          "get": {
+            "name": "get content",
+            "length": 0,
+            "source": "function get content() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          },
+          "set": {
+            "name": "set content",
+            "length": 1,
+            "source": "function set content() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "getElementImageDefaultSize": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "getElementImageDefaultSize",
+            "length": 1,
+            "source": "function getElementImageDefaultSize() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "getElementTransform": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "getElementTransform",
+            "length": 1,
+            "source": "function getElementTransform() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "onelementgeometryupdate": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "accessor",
+          "get": {
+            "name": "get onelementgeometryupdate",
+            "length": 0,
+            "source": "function get onelementgeometryupdate() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          },
+          "set": {
+            "name": "set onelementgeometryupdate",
+            "length": 1,
+            "source": "function set onelementgeometryupdate() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "onpaint": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "accessor",
+          "get": {
+            "name": "get onpaint",
+            "length": 0,
+            "source": "function get onpaint() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          },
+          "set": {
+            "name": "set onpaint",
+            "length": 1,
+            "source": "function set onpaint() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "requestPaint": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "requestPaint",
+            "length": 0,
+            "source": "function requestPaint() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        },
+        "updateElementGeometry": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "updateElementGeometry",
+            "length": 1,
+            "source": "function updateElementGeometry() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        }
+      },
+      "DocumentFragment": {
+        "querySelector": {
+          "present": true,
+          "enumerable": true,
+          "configurable": true,
+          "kind": "data",
+          "writable": true,
+          "valueType": "function",
+          "function": {
+            "name": "querySelector",
+            "length": 1,
+            "source": "function querySelector() { [native code] }",
+            "ownKeys": [
+              "length",
+              "name"
+            ],
+            "hasPrototype": false,
+            "constructible": false
+          }
+        }
+      },
+      "prototypeKeyOrder": {
+        "Element": [
+          "namespaceURI",
+          "prefix",
+          "localName",
+          "tagName",
+          "id",
+          "className",
+          "classList",
+          "slot",
+          "attributes",
+          "shadowRoot",
+          "part",
+          "assignedSlot",
+          "innerHTML",
+          "outerHTML",
+          "scrollTop",
+          "scrollLeft",
+          "scrollWidth",
+          "scrollHeight",
+          "clientTop",
+          "clientLeft",
+          "clientWidth",
+          "clientHeight",
+          "onbeforecopy",
+          "onbeforecut",
+          "onbeforepaste",
+          "onsearch",
+          "elementTiming",
+          "customElementRegistry",
+          "onfullscreenchange",
+          "onfullscreenerror",
+          "onwebkitfullscreenchange",
+          "onwebkitfullscreenerror",
+          "activeViewTransition",
+          "role",
+          "ariaAtomic",
+          "ariaAutoComplete",
+          "ariaBusy",
+          "ariaBrailleLabel",
+          "ariaBrailleRoleDescription",
+          "ariaChecked",
+          "ariaColCount",
+          "ariaColIndex",
+          "ariaColSpan",
+          "ariaCurrent",
+          "ariaDescription",
+          "ariaDisabled",
+          "ariaExpanded",
+          "ariaHasPopup",
+          "ariaHidden",
+          "ariaInvalid",
+          "ariaKeyShortcuts",
+          "ariaLabel",
+          "ariaLevel",
+          "ariaLive",
+          "ariaModal",
+          "ariaMultiLine",
+          "ariaMultiSelectable",
+          "ariaOrientation",
+          "ariaPlaceholder",
+          "ariaPosInSet",
+          "ariaPressed",
+          "ariaReadOnly",
+          "ariaRelevant",
+          "ariaRequired",
+          "ariaRoleDescription",
+          "ariaRowCount",
+          "ariaRowIndex",
+          "ariaRowSpan",
+          "ariaSelected",
+          "ariaSetSize",
+          "ariaSort",
+          "ariaValueMax",
+          "ariaValueMin",
+          "ariaValueNow",
+          "ariaValueText",
+          "children",
+          "firstElementChild",
+          "lastElementChild",
+          "childElementCount",
+          "previousElementSibling",
+          "nextElementSibling",
+          "after",
+          "animate",
+          "append",
+          "attachShadow",
+          "before",
+          "checkVisibility",
+          "closest",
+          "computedStyleMap",
+          "getAnimations",
+          "getAttribute",
+          "getAttributeNS",
+          "getAttributeNames",
+          "getAttributeNode",
+          "getAttributeNodeNS",
+          "getBoundingClientRect",
+          "getClientRects",
+          "getElementsByClassName",
+          "getElementsByTagName",
+          "getElementsByTagNameNS",
+          "getHTML",
+          "hasAttribute",
+          "hasAttributeNS",
+          "hasAttributes",
+          "hasPointerCapture",
+          "insertAdjacentElement",
+          "insertAdjacentHTML",
+          "insertAdjacentText",
+          "matches",
+          "moveBefore",
+          "prepend",
+          "querySelector",
+          "querySelectorAll",
+          "releasePointerCapture",
+          "remove",
+          "removeAttribute",
+          "removeAttributeNS",
+          "removeAttributeNode",
+          "replaceChildren",
+          "replaceWith",
+          "requestFullscreen",
+          "requestPointerLock",
+          "scroll",
+          "scrollBy",
+          "scrollIntoView",
+          "scrollIntoViewIfNeeded",
+          "scrollTo",
+          "setAttribute",
+          "setAttributeNS",
+          "setAttributeNode",
+          "setAttributeNodeNS",
+          "setHTMLUnsafe",
+          "setPointerCapture",
+          "startViewTransition",
+          "toggleAttribute",
+          "webkitMatchesSelector",
+          "webkitRequestFullScreen",
+          "webkitRequestFullscreen",
+          "currentCSSZoom",
+          "ariaColIndexText",
+          "ariaRowIndexText",
+          "ariaActionsElements",
+          "ariaActiveDescendantElement",
+          "ariaControlsElements",
+          "ariaDescribedByElements",
+          "ariaDetailsElements",
+          "ariaErrorMessageElements",
+          "ariaFlowToElements",
+          "ariaLabelledByElements",
+          "afterHTML",
+          "afterHTMLUnsafe",
+          "appendHTML",
+          "appendHTMLUnsafe",
+          "beforeHTML",
+          "beforeHTMLUnsafe",
+          "prependHTML",
+          "prependHTMLUnsafe",
+          "replaceWithHTML",
+          "replaceWithHTMLUnsafe",
+          "streamAfterHTML",
+          "streamAfterHTMLUnsafe",
+          "streamAppendHTML",
+          "streamAppendHTMLUnsafe",
+          "streamBeforeHTML",
+          "streamBeforeHTMLUnsafe",
+          "streamHTML",
+          "streamHTMLUnsafe",
+          "streamPrependHTML",
+          "streamPrependHTMLUnsafe",
+          "streamReplaceWithHTML",
+          "streamReplaceWithHTMLUnsafe",
+          "ariaNotify",
+          "pseudo",
+          "setHTML",
+          "constructor"
+        ],
+        "ShadowRoot": [
+          "mode",
+          "host",
+          "onslotchange",
+          "innerHTML",
+          "delegatesFocus",
+          "slotAssignment",
+          "serializable",
+          "clonable",
+          "activeElement",
+          "styleSheets",
+          "pointerLockElement",
+          "fullscreenElement",
+          "adoptedStyleSheets",
+          "pictureInPictureElement",
+          "customElementRegistry",
+          "elementFromPoint",
+          "elementsFromPoint",
+          "getAnimations",
+          "getHTML",
+          "getSelection",
+          "setHTMLUnsafe",
+          "appendHTML",
+          "appendHTMLUnsafe",
+          "prependHTML",
+          "prependHTMLUnsafe",
+          "streamAppendHTML",
+          "streamAppendHTMLUnsafe",
+          "streamHTML",
+          "streamHTMLUnsafe",
+          "streamPrependHTML",
+          "streamPrependHTMLUnsafe",
+          "setHTML",
+          "constructor",
+          "referenceTarget"
+        ],
+        "HTMLCanvasElement": [
+          "width",
+          "height",
+          "captureStream",
+          "getContext",
+          "toBlob",
+          "toDataURL",
+          "transferControlToOffscreen",
+          "constructor",
+          "content",
+          "onpaint",
+          "onelementgeometryupdate",
+          "captureElementImage",
+          "clearElementGeometry",
+          "getElementImageDefaultSize",
+          "getElementTransform",
+          "requestPaint",
+          "updateElementGeometry"
+        ]
+      }
+    },
+    "behavior": {
+      "Element.appendHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'appendHTML' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<i>s</i><b>x</b>",
+          "scriptSurvived": false,
+          "imgOnerror": false
+        }
+      },
+      "Element.appendHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'appendHTMLUnsafe' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<i>s</i><b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\">",
+          "scriptSurvived": true,
+          "imgOnerror": true
+        }
+      },
+      "Element.prependHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'prependHTML' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b><i>s</i>",
+          "scriptSurvived": false,
+          "imgOnerror": false
+        }
+      },
+      "Element.prependHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'prependHTMLUnsafe' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\"><i>s</i>",
+          "scriptSurvived": true,
+          "imgOnerror": true
+        }
+      },
+      "Element.beforeHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'beforeHTML' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b><p>seed</p>",
+          "scriptSurvived": false,
+          "imgOnerror": false
+        }
+      },
+      "Element.beforeHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'beforeHTMLUnsafe' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\"><p>seed</p>",
+          "scriptSurvived": true,
+          "imgOnerror": true
+        }
+      },
+      "Element.afterHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'afterHTML' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<p>seed</p><b>x</b>",
+          "scriptSurvived": false,
+          "imgOnerror": false
+        }
+      },
+      "Element.afterHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'afterHTMLUnsafe' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<p>seed</p><b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\">",
+          "scriptSurvived": true,
+          "imgOnerror": true
+        }
+      },
+      "Element.replaceWithHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'replaceWithHTML' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b>",
+          "scriptSurvived": false,
+          "imgOnerror": false
+        }
+      },
+      "Element.replaceWithHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'replaceWithHTMLUnsafe' on 'Element': 1 argument required, but only 0 present."
+          }
+        },
+        "call": {
+          "ok": true,
+          "return": {
+            "t": "undefined"
+          },
+          "containerHTML": "<b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\">",
+          "scriptSurvived": true,
+          "imgOnerror": true
+        }
+      },
+      "Element.streamAfterHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamAfterHTML' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAfterHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamAfterHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamAfterHTMLUnsafe' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAfterHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "Element.streamAppendHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "<i>s</i>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAppendHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamAppendHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "<i>s</i>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAppendHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "Element.streamBeforeHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamBeforeHTML' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamBeforeHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamBeforeHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamBeforeHTMLUnsafe' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamBeforeHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "Element.streamHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "Element.streamPrependHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "<i>s</i>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamPrependHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamPrependHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "noArgMutated": "<i>s</i>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamPrependHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "Element.streamReplaceWithHTML": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamReplaceWithHTML' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamReplaceWithHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "Element.streamReplaceWithHTMLUnsafe": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "HierarchyRequestError",
+            "message": "Failed to execute 'streamReplaceWithHTMLUnsafe' on 'Element': Cannot stream before/after a node with a null parent"
+          }
+        },
+        "noArgMutated": "<err:HierarchyRequestError>",
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamReplaceWithHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "ShadowRoot.appendHTML": {
+        "ok": true,
+        "return": {
+          "t": "undefined"
+        },
+        "html": "<span>s</span><b>x</b>",
+        "scriptSurvived": false
+      },
+      "ShadowRoot.appendHTMLUnsafe": {
+        "ok": true,
+        "return": {
+          "t": "undefined"
+        },
+        "html": "<span>s</span><b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\">",
+        "scriptSurvived": true
+      },
+      "ShadowRoot.prependHTML": {
+        "ok": true,
+        "return": {
+          "t": "undefined"
+        },
+        "html": "<b>x</b><span>s</span>",
+        "scriptSurvived": false
+      },
+      "ShadowRoot.prependHTMLUnsafe": {
+        "ok": true,
+        "return": {
+          "t": "undefined"
+        },
+        "html": "<b>x</b><script>window.__p=1;</script><img src=\"x\" onerror=\"1\"><span>s</span>",
+        "scriptSurvived": true
+      },
+      "ShadowRoot.streamAppendHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAppendHTML' on 'ShadowRoot': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "ShadowRoot.streamAppendHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamAppendHTMLUnsafe' on 'ShadowRoot': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "ShadowRoot.streamHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamHTML' on 'ShadowRoot': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "ShadowRoot.streamHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamHTMLUnsafe' on 'ShadowRoot': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "ShadowRoot.streamPrependHTML": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamPrependHTML' on 'ShadowRoot': The provided value is not of type 'SetHTMLOptions'."
+          }
+        }
+      },
+      "ShadowRoot.streamPrependHTMLUnsafe": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "object",
+            "ctor": "WritableStream",
+            "tag": "[object WritableStream]",
+            "writableStream": true
+          }
+        },
+        "withString": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'streamPrependHTMLUnsafe' on 'ShadowRoot': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
+          }
+        }
+      },
+      "HTMLCanvasElement.captureElementImage": {
+        "disconnected": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "connectedNoArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "withElement": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': captureElementImage requires the canvas to have the content=drawable attribute."
+          }
+        }
+      },
+      "HTMLCanvasElement.requestPaint": {
+        "noArg": {
+          "ok": true,
+          "value": {
+            "t": "undefined"
+          }
+        }
+      },
+      "HTMLCanvasElement.clearElementGeometry": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "withElement": {
+          "ok": true,
+          "value": {
+            "t": "undefined"
+          }
+        }
+      },
+      "HTMLCanvasElement.getElementImageDefaultSize": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "withElement": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': getElementImageDefaultSize requires the canvas to have the content=drawable attribute."
+          }
+        }
+      },
+      "HTMLCanvasElement.getElementTransform": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "withElement": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': getElementTransform requires the canvas to have the content=drawable attribute."
+          }
+        }
+      },
+      "HTMLCanvasElement.updateElementGeometry": {
+        "noArg": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': 1 argument required, but only 0 present."
+          }
+        },
+        "withElement": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': updateElementGeometry requires the canvas to have the content=drawable attribute."
+          }
+        }
+      },
+      "HTMLCanvasElement.content": {
+        "get": {
+          "ok": true,
+          "value": {
+            "t": "string",
+            "v": "fallback"
+          }
+        },
+        "getConnected": {
+          "ok": true,
+          "value": {
+            "t": "string",
+            "v": "fallback"
+          }
+        },
+        "set": {
+          "ok": true,
+          "trials": {
+            "drawable": {
+              "read": "drawable",
+              "attr": "drawable"
+            },
+            "replaced": {
+              "read": "fallback",
+              "attr": "replaced"
+            },
+            "FALLBACK": {
+              "read": "fallback",
+              "attr": "FALLBACK"
+            },
+            "<empty>": {
+              "read": "fallback",
+              "attr": ""
+            },
+            "bogus": {
+              "read": "fallback",
+              "attr": "bogus"
+            }
+          }
+        }
+      },
+      "HTMLCanvasElement.drawable": {
+        "captureElementImage": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': Descendants passed to captureElementImage must have the 'drawable' attribute."
+          }
+        },
+        "getElementImageDefaultSize": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': Descendants passed to getElementImageDefaultSize must have the 'drawable' attribute."
+          }
+        },
+        "getElementTransform": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': Descendants passed to getElementTransform must have the 'drawable' attribute."
+          }
+        },
+        "updateElementGeometry": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': Descendants passed to updateElementGeometry must have the 'drawable' attribute."
+          }
+        },
+        "clearElementGeometry": {
+          "ok": true,
+          "value": {
+            "t": "undefined"
+          }
+        }
+      },
+      "HTMLCanvasElement.drawableDescendant": {
+        "captureElementImage": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': No cached paint record for element."
+          }
+        },
+        "getElementImageDefaultSize": {
+          "ok": false,
+          "error": {
+            "name": "InvalidStateError",
+            "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': No cached paint record for element."
+          }
+        },
+        "getElementTransform": {
+          "ok": true,
+          "matrix": {
+            "ctor": "DOMMatrix",
+            "is2D": true,
+            "a": 1,
+            "b": 0,
+            "c": 0,
+            "d": 1,
+            "e": 0,
+            "f": 0,
+            "m11": 1,
+            "m22": 1,
+            "m33": 1,
+            "m44": 1
+          }
+        },
+        "updateElementGeometry": {
+          "ok": true,
+          "value": {
+            "t": "undefined"
+          }
+        }
+      },
+      "Element.streamAppendHTML.stream": {
+        "ok": true,
+        "stream": {
+          "t": "object",
+          "ctor": "WritableStream",
+          "tag": "[object WritableStream]",
+          "writableStream": true
+        },
+        "writerCtor": "WritableStreamDefaultWriter",
+        "writeReturns": {
+          "t": "object",
+          "ctor": "Promise",
+          "tag": "[object Promise]",
+          "thenable": true
+        },
+        "syncHTML": "<i>s</i>"
+      },
+      "HTMLCanvasElement.onpaint": {
+        "ok": true,
+        "initial": {
+          "t": "null"
+        },
+        "afterFunction": true,
+        "cleared": {
+          "t": "null"
+        },
+        "nonFunction": {
+          "t": "null"
+        }
+      },
+      "HTMLCanvasElement.onelementgeometryupdate": {
+        "ok": true,
+        "initial": {
+          "t": "null"
+        },
+        "afterFunction": true,
+        "cleared": {
+          "t": "null"
+        },
+        "nonFunction": {
+          "t": "null"
+        }
+      }
+    }
+  }
+}
