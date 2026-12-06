@@ -132,6 +132,7 @@ pub fn clear_interface_records(isolate: &mut v8::Isolate) {
     storage_ownership::clear(isolate);
     collection_records::clear(isolate);
     range_live::clear(isolate);
+    dom_traversal::clear(isolate);
     mutation_observers::clear(isolate);
     html_media::clear();
 }
@@ -11495,6 +11496,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     document_legacy::install(scope);
     capture_node_projector(scope);
     dom_implementation::install(scope);
+    dom_traversal::install(scope);
     xml_documents::install(scope);
     // Root flags must exist before template realization adopts nested contents.
     let declared = shadow_html::register(scope, declared);
@@ -11708,6 +11710,8 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
 /// as JS; the Rust side is purely the rtdom↔V8 binding.
 const BOOTSTRAP: &str = include_str!("browser_env.js");
 
+#[path = "dom_traversal.rs"]
+mod dom_traversal;
 #[path = "range_contents.rs"]
 mod range_contents;
 #[path = "range_live.rs"]
@@ -14460,3 +14464,7 @@ mod check_visibility_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "dom_traversal_tests.rs"]
+mod dom_traversal_tests;
