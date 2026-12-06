@@ -1034,10 +1034,92 @@ fn encode_rows(geometry_only: bool, rows: Vec<ResultRow>) -> Result<String, Stri
         let (rows, wires) = count.get();
         count.set((rows, wires + 1));
     });
-    serde_json::to_string(
-        &serde_json::json!({"abiVersion":1,"geometryOnly":geometry_only,"targets":rows}),
-    )
+    serde_json::to_string(&WireResult {
+        abi_version: 1,
+        geometry_only,
+        targets: WireRows(&rows),
+    })
     .map_err(|error| format!("CSSBackendTransport:{error}"))
+}
+// Preserve the legacy Value serializer's sorted keys without building its tree.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireResult<'a> {
+    abi_version: u32,
+    geometry_only: bool,
+    targets: WireRows<'a>,
+}
+// Workspace feature unification can enable serde_json's insertion-order maps.
+// Probe once; both legacy encodings must stay byte-identical.
+static SORTED_RESULT_KEYS: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| {
+    let mut probe = serde_json::Map::new();
+    probe.insert("z".into(), serde_json::Value::Null);
+    probe.insert("a".into(), serde_json::Value::Null);
+    probe.keys().next().is_some_and(|key| key == "a")
+});
+struct WireRows<'a>(&'a [ResultRow]);
+impl Serialize for WireRows<'_> {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeSeq;
+        let mut sequence = serializer.serialize_seq(Some(self.0.len()))?;
+        let sorted = *SORTED_RESULT_KEYS;
+        for row in self.0 {
+            if sorted {
+                sequence.serialize_element(&WireRow::from(row))?;
+            } else {
+                sequence.serialize_element(row)?;
+            }
+        }
+        sequence.end()
+    }
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct WireRow<'a> {
+    custom: &'a BTreeMap<String, Vec<u16>>,
+    declared_text_decoration: Option<WireDecoration<'a>>,
+    font_size_px: f64,
+    id: u32,
+    public_keys: &'a [String],
+    renderer_values: &'a BTreeMap<String, Vec<u16>>,
+    root_font_size_px: f64,
+    values: &'a BTreeMap<String, Vec<u16>>,
+}
+impl<'a> From<&'a ResultRow> for WireRow<'a> {
+    fn from(row: &'a ResultRow) -> Self {
+        Self {
+            custom: &row.custom,
+            declared_text_decoration: row
+                .declared_text_decoration
+                .as_ref()
+                .map(WireDecoration::from),
+            font_size_px: row.font_size_px,
+            id: row.id,
+            public_keys: &row.public_keys,
+            renderer_values: &row.renderer_values,
+            root_font_size_px: row.root_font_size_px,
+            values: &row.values,
+        }
+    }
+}
+#[derive(Serialize)]
+struct WireDecoration<'a> {
+    important: bool,
+    inline: bool,
+    order: (usize, usize),
+    origin: &'a str,
+    value: &'a [u16],
+}
+impl<'a> From<&'a DeclaredDecoration> for WireDecoration<'a> {
+    fn from(value: &'a DeclaredDecoration) -> Self {
+        Self {
+            important: value.important,
+            inline: value.inline,
+            order: value.order,
+            origin: value.origin,
+            value: &value.value,
+        }
+    }
 }
 fn resolve_targets<'a>(
     prepared: &'a PreparedStyles,
@@ -1129,3 +1211,7 @@ mod context_tests;
 #[cfg(any(feature = "napi-bind", test))]
 #[path = "css_assembly_prefix.rs"]
 pub(crate) mod prefix;
+
+#[cfg(test)]
+#[path = "css_result_wire_tests.rs"]
+mod result_wire_tests;

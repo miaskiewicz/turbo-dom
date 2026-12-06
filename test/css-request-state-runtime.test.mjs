@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createEnvironment} from '../src/runtime/index.mjs';
+import {CSSStyleSheet} from '../src/runtime/cssom.mjs';
 import {loadNativeCss} from './opt-in-helpers/native.mjs';
 const native=loadNativeCss(),prototype=native.PreparedStylesV1.prototype;
 function wrap(name,callback){const field=Object.getOwnPropertyDescriptor(prototype,name);Object.defineProperty(prototype,name,{...field,value:callback(field.value)});return()=>Object.defineProperty(prototype,name,field);}
@@ -27,6 +28,13 @@ test('explicit request-state invokes current callbacks and preserves their origi
  let calls=0;const sentinel=new Error('current compact callback');
  const undo=wrap('resolveMatchingV1',original=>function(...args){calls++;if(calls===2)throw sentinel;return Reflect.apply(original,this,args);});
  try{const{window,document}=environment(),target=document.querySelector('#target');
+  // The compact resolveMatchingV1 reuse path only runs when a repeat read re-resolves
+  // the retained matching. With no adopted sheet the certified-invalidation warm cache
+  // serves repeat same-target reads itself (even cheaper) and never reaches it. An
+  // (empty) adopted stylesheet is an externally mutable, untracked source, so the
+  // default path drops the warm token and re-resolves on every read — exercising the
+  // compact callback exactly as before, so its original error still propagates.
+  document.adoptedStyleSheets=[new CSSStyleSheet()];
   assert.equal(window.getComputedStyle(target).color,'rgb(255, 0, 0)');
   assert.equal(window.getComputedStyle(target).color,'rgb(255, 0, 0)');
   assert.throws(()=>window.getComputedStyle(target),error=>error===sentinel);assert.equal(calls,2);

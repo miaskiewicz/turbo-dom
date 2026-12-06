@@ -1257,7 +1257,7 @@ mod tests {
             cur: Vec::new(),
         };
         let mut pen = 3.0;
-        for g in &shaped {
+        for g in shaped.iter() {
             let at = crate::glyph::Pen {
                 origin_x: pen + g.x_offset as f32 * scale,
                 baseline_y: 50.0 - g.y_offset as f32 * scale,

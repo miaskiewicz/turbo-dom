@@ -1,0 +1,155 @@
+{
+  "browser": "Chrome/158.0.8127.107",
+  "v8": "15.8.62.84",
+  "casesSha256": "aa382f05dfa4118b2d8a188229253e35b2717dc29da9e0227b4c858bc014e361",
+  "probeSha256": "aeae1e0e97f9876472b5805bc0e1a6fe40aa2c29e2ec8d156a33203460680bb5",
+  "collectorSha256": "28c5e30fd556dffcaac973373d4fb0ad0202ab6f168b14f0950b55bf28054fe8",
+  "flags": [
+    "--remote-debugging-port=0",
+    "--user-data-dir=<fresh-profile>",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "about:blank"
+  ],
+  "errors": [],
+  "result": [
+    {
+      "id": "parser-options",
+      "result": {
+        "onWindow": "function",
+        "windowDescriptor": {
+          "key": "TrustedHTMLParserOptions",
+          "enumerable": false,
+          "configurable": true,
+          "writable": true,
+          "type": "function",
+          "name": "TrustedHTMLParserOptions",
+          "length": 0
+        },
+        "constructorShape": [
+          {
+            "key": "length",
+            "enumerable": false,
+            "configurable": true,
+            "writable": false,
+            "type": "number",
+            "value": 0
+          },
+          {
+            "key": "name",
+            "enumerable": false,
+            "configurable": true,
+            "writable": false,
+            "type": "string",
+            "value": "TrustedHTMLParserOptions"
+          },
+          {
+            "key": "prototype",
+            "enumerable": false,
+            "configurable": false,
+            "writable": false,
+            "type": "object"
+          }
+        ],
+        "prototypeParentIsObject": true,
+        "prototypeShape": [
+          {
+            "key": "constructor",
+            "enumerable": false,
+            "configurable": true,
+            "writable": true,
+            "type": "function",
+            "name": "TrustedHTMLParserOptions",
+            "length": 0
+          },
+          {
+            "key": "Symbol(Symbol.toStringTag)",
+            "enumerable": false,
+            "configurable": true,
+            "writable": false,
+            "type": "string",
+            "value": "TrustedHTMLParserOptions"
+          }
+        ],
+        "constructNew": {
+          "error": "TypeError",
+          "message": "Failed to construct 'TrustedHTMLParserOptions': Illegal constructor"
+        },
+        "constructCall": {
+          "error": "TypeError",
+          "message": "Illegal constructor"
+        },
+        "policyMethod": {
+          "key": "createParserOptions",
+          "enumerable": true,
+          "configurable": true,
+          "writable": true,
+          "type": "function",
+          "name": "createParserOptions",
+          "length": 0
+        },
+        "policyPrototypeKeys": [
+          "name",
+          "createHTML",
+          "createScript",
+          "createScriptURL",
+          "constructor",
+          "createParserOptions",
+          "Symbol(Symbol.toStringTag)"
+        ],
+        "inputs": [
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "tag": "[object TrustedHTMLParserOptions]",
+            "string": "[object TrustedHTMLParserOptions]",
+            "instance": true,
+            "ownKeys": 0
+          },
+          {
+            "error": "TypeError",
+            "message": "Failed to execute 'createParserOptions' on 'TrustedTypePolicy': The provided value is not of type 'SetHTMLUnsafeOptions'."
+          },
+          {
+            "error": "TypeError",
+            "message": "Failed to execute 'createParserOptions' on 'TrustedTypePolicy': The provided value is not of type 'SetHTMLUnsafeOptions'."
+          },
+          {
+            "error": "TypeError",
+            "message": "Failed to execute 'createParserOptions' on 'TrustedTypePolicy': The provided value is not of type 'SetHTMLUnsafeOptions'."
+          }
+        ]
+      }
+    }
+  ]
+}

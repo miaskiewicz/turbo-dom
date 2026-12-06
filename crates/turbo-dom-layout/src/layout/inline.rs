@@ -432,10 +432,13 @@ fn primary_cluster_coverage(
         return Vec::new();
     }
     let mut coverage = std::collections::BTreeMap::new();
-    for glyph in original.map_or_else(
-        || run.face.shape(&run.text),
-        |units| run.face.shape_original_utf16(units),
-    ) {
+    for glyph in original
+        .map_or_else(
+            || run.face.shape(&run.text),
+            |units| run.face.shape_original_utf16(units),
+        )
+        .iter()
+    {
         *coverage.entry(glyph.cluster as usize).or_insert(true) &= glyph.glyph_id != 0;
     }
     coverage.into_iter().collect()
@@ -2609,7 +2612,7 @@ fn shape_seg(seg: &Seg, pen_x: f32, baseline: f32, policy: (bool, bool, NativeSc
     };
     let ends: Vec<bool> = crate::text::cluster_ends(&shaped).collect();
     let native = advance_scale.map(|device| native_seg_advances(seg, &shaped, device));
-    for (index, (g, cluster_end)) in shaped.into_iter().zip(ends).enumerate() {
+    for (index, (g, cluster_end)) in shaped.iter().copied().zip(ends).enumerate() {
         let letter_spacing = if cluster_end { seg.letter_spacing } else { 0.0 };
         let ordinary_advance = glyph_advance(seg, scale, g.x_advance, cluster_end, letter_spacing);
         let native_advance = native

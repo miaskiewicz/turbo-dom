@@ -193,6 +193,21 @@ mod tests {
     };
 
     #[test]
+    fn install_is_a_noop_without_a_captured_range_accessor() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        // A bare context never captured the Range accessor slot, so install() returns early
+        // (the turbo-dom#184 termination guard) and installs nothing: the slot stays absent.
+        assert!(context.get_slot::<super::RangeAccessor>().is_none());
+        super::install(scope);
+        assert!(context.get_slot::<super::RangeAccessor>().is_none());
+        reset();
+    }
+
+    #[test]
     fn abstract_node_and_static_ranges_match_chrome_boundaries_and_ownership() {
         let fixture: serde_json::Value =
             serde_json::from_str(include_str!("abstract_ranges_chrome155.json")).unwrap();

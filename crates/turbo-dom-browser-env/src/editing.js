@@ -2171,14 +2171,27 @@
   const controlOf = el => nameOf(el) === 'textarea' ? areaAccess : inputAccess;
   function controlState(el) { const a = controlOf(el); return [apply(a.value.get, el, []), apply(a.start, el, []), apply(a.end, el, [])]; }
   function controlEditable(c) { return !apply(c.access.readOnly, c.el, []) && !apply(c.access.disabled, c.el, []); }
-  function controlSet(el, value, start, end) { const a = controlOf(el); if (apply(a.value.get, el, []) !== value) apply(a.value.set, el, [value]); apply(a.range, el, [start, end]); }
+  // The caret restore is select-FREE: typing/insert (adjustControlValueRanges), undo and redo are
+  // edits Chrome does NOT fire a `select` event for, so route it through the select-free range set
+  // (ns.setControlSelection -> setControlRange) instead of the public setSelectionRange seam
+  // (a.range), which schedules a `select` event. Positions selectionStart/selectionEnd identically;
+  // the edit caret is collapsed so direction is moot ('none', matching the delete path). The
+  // explicit select-all command (controlSelectAll) still uses a.range + its own select dispatch.
+  function controlSet(el, value, start, end) { const a = controlOf(el); if (apply(a.value.get, el, []) !== value) apply(a.value.set, el, [value]); ns.setControlSelection(el, start, end, 'none'); }
   function controlEdit(doc, c, kind, inputType, data, compute) {
     const editor = editorOf(doc), el = c.el, before = controlState(el);
     const change = compute(before[0], before[1], before[2]);
     if (change === null) return;
     const open = editor.open;
     const continuing = kind !== null && open !== null && open.control === el && editor.undo[editor.undo.length - 1] === open && (kind === 'insert' || kind === 'forward' || open.kind === kind) && editor.openValid;
-    controlSet(el, change[0], change[1], change[1]);
+    // Write the new value and follow the edit through the control's value ranges (createValueRange
+    // OpaqueRanges), the same adjustment the delete/replace seam already makes. The value write runs
+    // inside adjustControlValueRanges with controlValueChanged suppressed (else it would collapse
+    // the ranges before they could be spliced). Delete kinds carry change[2] = the deleted
+    // [start,end]; insert/replace kinds replace the pre-edit selection [before[1],before[2]].
+    const editStart = change[2] ? change[2][0] : before[1], editEnd = change[2] ? change[2][1] : before[2];
+    ns.adjustControlValueRanges(el, before[0], editStart, editEnd, change[0].length - before[0].length + (editEnd - editStart),
+      () => controlSet(el, change[0], change[1], change[1]));
     let step;
     if (continuing) step = open;
     else {
@@ -2901,24 +2914,106 @@
     const raw = rawSelection(doc);
     if (active !== null && isElement(active) && isEditable(active) && raw !== null) fireBeforeInput(active, inputType, inputType === 'insertText' ? data : null, [staticRange(raw.start, raw.end)]);
   }
+  // The three outcomes userInput reports back to the embedder's input driver, kept free of any
+  // guest-controlled payload: the input never reached an editable target (UNREACHABLE: no
+  // selection / not editable / readonly / disabled / an unsupported input type / a target that
+  // went stale, lost focus, was removed or stopped being an editable text control), a cancelable
+  // beforeinput was canceled by the guest (CANCELED), or editable content was edited (MUTATED).
+  const INPUT_UNREACHABLE = 0, INPUT_MUTATED = 1, INPUT_CANCELED = 2;
+  const supportedControlInput = inputType => inputType === 'insertText' || inputType === 'deleteContentBackward' || inputType === 'deleteContentForward' || inputType === 'insertParagraph' || inputType === 'insertLineBreak';
+  // Native text controls expose no target ranges to beforeinput (their selection lives in the inner
+  // editor), so the dispatched beforeinput carries an empty target-range list.
+  function controlBeforeInput(c, inputType, data) { return fireBeforeInput(c.el, inputType, inputType === 'insertText' ? data : null, list()); }
+  function runControlCommand(doc, c, inputType, data) {
+    if (inputType === 'insertText') { controlInsertText(doc, c, data === null ? '' : data); return; }
+    if (inputType === 'deleteContentBackward') { controlDelete(doc, c, false); return; }
+    if (inputType === 'deleteContentForward') { controlDelete(doc, c, true); return; }
+    controlParagraph(doc, c, inputType === 'insertLineBreak');
+  }
+  // Trusted input into a focused <input>/<textarea>. Chrome fires a cancelable beforeinput at the
+  // control that was focused when the command began, then — if not canceled — edits the control
+  // that is focused at that point and fires input there. A beforeinput listener may move focus,
+  // detach the control, make it readonly/disabled or change its type: the edit is re-bound to the
+  // live focused editable text control (Chrome edits the newly focused control, e.g. after a
+  // listener calls another input's focus()), and nothing is edited when none remains.
+  function userInputControl(doc, control, inputType, data) {
+    if (!supportedControlInput(inputType)) return INPUT_UNREACHABLE;
+    if (inputType === 'insertText' && data === null) return INPUT_UNREACHABLE;
+    if (!controlEditable(control)) return INPUT_UNREACHABLE;
+    if (!controlBeforeInput(control, inputType, data)) return INPUT_CANCELED;
+    const now = focusedControl(doc);
+    if (now === null || !connectedOf(now.el) || !controlEditable(now)) return INPUT_UNREACHABLE;
+    refreshOpen(doc);
+    runControlCommand(doc, now, inputType, data);
+    return INPUT_MUTATED;
+  }
+  // Returns INPUT_UNREACHABLE / INPUT_MUTATED / INPUT_CANCELED (never a guest-controlled value).
   function userInput(target, inputType, data) {
     const doc = typeOf(target) === 9 ? target : ownerOf(target);
-    if (doc !== document) return false;
+    if (doc !== document) return INPUT_UNREACHABLE;
     streamCache = null; resetMemo();
     try {
-      if (focusedControl(doc) !== null) return false;
+      const control = focusedControl(doc);
+      if (control !== null) return userInputControl(doc, control, inputType, data);
       const active = activeOf(doc);
       if (active !== null && editContexts && editContexts.contextOf(active) !== null)
-        return editContexts.input(active, inputType, data, (element, type, value) => fireBeforeInput(element, type, value, list()));
+        return editContexts.input(active, inputType, data, (element, type, value) => fireBeforeInput(element, type, value, list())) ? INPUT_MUTATED : INPUT_UNREACHABLE;
       const sel = editableSelection(doc);
-      if (sel === null) { userInputNoSelection(doc, active, inputType, data); return false; }
-      if (!dispatchUserInputBeforeInput(doc, sel, inputType, data)) return true;
+      if (sel === null) { userInputNoSelection(doc, active, inputType, data); return INPUT_UNREACHABLE; }
+      if (!dispatchUserInputBeforeInput(doc, sel, inputType, data)) return INPUT_CANCELED;
       refreshOpen(doc);
       runUserInputCommand(doc, inputType, data);
-      return true;
+      return INPUT_MUTATED;
     } finally { marks = list(); streamCache = null; }
   }
   native('capture', userInput);
+
+  // turbo-surf#542: the native keyboard-deletion default for a focused <input>/<textarea>
+  // (Backspace = forward:false, Delete = forward:true). Unlike the public setSelectionRange seam,
+  // this never schedules a `select` event — Chrome's Backspace/Delete fire only the cancelable
+  // beforeinput, then input and selectionchange. A non-collapsed selection is deleted whole; a
+  // collapsed caret removes exactly one grapheme cluster in the given direction (astral/combining
+  // correct through the typing path's UTF-16 boundary helpers). A collapsed-caret no-op (Backspace
+  // at 0 / Delete at the value end) deletes nothing and dispatches nothing.
+  // The deletion range [from, to] for a control, or null for a collapsed-caret no-op.
+  function keyboardDeleteRange(value, a, b, forward) {
+    if (a !== b) return [a, b];
+    if (!forward) return a === 0 ? null : [backwardBoundary(value, a), a];
+    return a >= value.length ? null : [a, forwardBoundary(value, a)];
+  }
+  // Delete [from, to] of the live focused control select-free: extend over it through the
+  // select-free range set, replace it with nothing (the typing path's select-free value edit),
+  // then fire the trusted input event. No select event is ever scheduled.
+  function keyboardDeleteApply(c, from, to, inputType) {
+    ns.setControlSelection(c.el, from, to, 'none');
+    ns.replaceControlSelection(c.el, '');
+    dispatch(c.el, inputEvent('input', inputType, null, false));
+  }
+  function keyboardDelete(target, forward) {
+    const doc = typeOf(target) === 9 ? target : ownerOf(target);
+    if (doc !== document) return INPUT_UNREACHABLE;
+    streamCache = null; resetMemo();
+    try {
+      const control = focusedControl(doc);
+      if (control === null || !controlEditable(control)) return INPUT_UNREACHABLE;
+      const before = controlState(control.el);
+      // Chrome fires NO beforeinput for a collapsed-caret no-op (Backspace at 0 / Delete at end).
+      if (keyboardDeleteRange(before[0], before[1], before[2], forward) === null) return INPUT_UNREACHABLE;
+      const inputType = forward ? 'deleteContentForward' : 'deleteContentBackward';
+      if (!controlBeforeInput(control, inputType, null)) return INPUT_CANCELED;
+      // Re-resolve the live focused editable control: a beforeinput listener may have moved focus,
+      // detached, readonly/disabled or retyped it. Nothing is edited when none remains.
+      const now = focusedControl(doc);
+      if (now === null || !connectedOf(now.el) || !controlEditable(now)) return INPUT_UNREACHABLE;
+      const live = controlState(now.el);
+      const range = keyboardDeleteRange(live[0], live[1], live[2], forward);
+      if (range === null) return INPUT_UNREACHABLE;
+      refreshOpen(doc);
+      keyboardDeleteApply(now, range[0], range[1], inputType);
+      return INPUT_MUTATED;
+    } finally { marks = list(); streamCache = null; }
+  }
+  native('captureDelete', keyboardDelete);
 
   for (let i = 0; i < methods.length; i++) define(DP, methods[i][0], { __proto__: null, value: make(methods[i][1], methods[i][0], 1), writable: true, enumerable: true, configurable: true });
 

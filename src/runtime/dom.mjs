@@ -969,16 +969,32 @@ export class Element extends Node {
   set alt(x) { this.setAttribute('alt', x); }
 
   // option
-  get selected() { return this.__selected !== undefined ? this.__selected : this.hasAttribute('selected'); }
+  get selected() {
+    // WHATWG selectedness: in a single <select> with no explicitly-selected option,
+    // the first non-disabled option is selected and all others are not — this governs
+    // every option regardless of a stale `__selected === false` an exclusive select
+    // left behind. `undefined` = regime not applicable (multiple select, no <select>
+    // parent, or some option explicitly selected) → honor the option's own state.
+    if (this.localName === 'option') {
+      const auto = autoSelectedOption(this);
+      if (auto !== undefined) return auto === this;
+    }
+    return this.__selected !== undefined ? this.__selected : this.hasAttribute('selected');
+  }
   set selected(x) {
     this.__selected = !!x;
     touchCssState(this.ownerDocument);
-    // single-select: selecting one option deselects the others (exclusive)
-    if (x && this.localName === 'option') {
+    // explicit selectedness changed: invalidate the parent <select>'s auto-default
+    // memo (these state writes don't bump Document.__version). Single-select also
+    // deselects the others (exclusive).
+    if (this.localName === 'option') {
       let sel = this.parentNode;
       while (sel && sel.localName !== 'select') sel = sel.parentNode;
-      if (sel && !sel.multiple) {
-        for (const o of sel.getElementsByTagName('option')) if (o !== this) o.__selected = false;
+      if (sel) {
+        sel.__autoSelected = undefined;
+        if (x && !sel.multiple) {
+          for (const o of sel.getElementsByTagName('option')) if (o !== this) o.__selected = false;
+        }
       }
     }
   }
@@ -992,10 +1008,9 @@ export class Element extends Node {
   set multiple(x) { if (x) this.setAttribute('multiple', ''); else this.removeAttribute('multiple'); }
   get selectedOptions() { return Array.from(this.getElementsByTagName('option')).filter((o) => o.selected); }
   get selectedIndex() {
-    const list = Array.from(this.getElementsByTagName('option'));
-    const i = list.findIndex((o) => o.selected);
-    if (i >= 0) return i;
-    return list.length && !this.multiple ? 0 : -1;
+    // `.selected` already folds in the auto-default (first enabled option of a
+    // single-select), so findIndex agrees with the getter / selectedOptions.
+    return Array.from(this.getElementsByTagName('option')).findIndex((o) => o.selected);
   }
   set selectedIndex(idx) { Array.from(this.getElementsByTagName('option')).forEach((o, i) => { o.selected = (i === Number(idx)); }); }
 
@@ -1436,13 +1451,94 @@ function toNode(doc, n) { return typeof n === 'string' ? doc.createTextNode(n) :
 
 // Fragment-parse `html` with `context` (an element; null = <body>) into owned nodes of
 // `doc`. Elements in other namespaces parse like <body> too.
-function parseMarkup(context, html, doc) {
-  const ns = context === null ? '' : context.__ns;
-  const name = context === null ? '' : ns === '' ? context.localName : ns === 'svg' || ns === 'math' ? `${ns} ${context.localName}` : '';
-  const frag = getParser().parseFragment(String(html), name);
+// Fragment-buffer memo: like index.mjs parseBufferCached, but keyed on (context, html) and
+// holding a read-only Buffer. The SoA is immutable, so one Buffer can back every innerHTML=
+// with the same markup; each call inflates FRESH owned nodes from it (never the buffer).
+const __fragCache = new Map();
+const __FRAG_CACHE_MAX = 64;
+function parseFragmentBufferCached(binding, html, context) {
+  const key = context + '\x00' + html;
+  const hit = __fragCache.get(key);
+  if (hit !== undefined) return hit;
+  const buf = new Buffer(binding.parseFragmentBuffer(html, context));
+  // Evict the single oldest entry on overflow (Map keeps insertion order).
+  if (__fragCache.size >= __FRAG_CACHE_MAX) __fragCache.delete(__fragCache.keys().next().value);
+  __fragCache.set(key, buf);
+  return buf;
+}
+// Inflate a fragment subtree into FULLY-OWNED nodes of `doc`, straight from the SoA columns
+// (the lazy twin of __inflateNested — same owned shape, read from the buffer not a JS tree).
+function inflateOwnedElement(doc, buf, idx) {
+  const tag = buf.tagName(idx);
+  const node = newElement(doc, tag, buf.ns(idx));
+  node.__attrs = cssNativeAttrs(buf.attrs(idx));
+  // the fragment parser reads `is` at creation, like the initial parse (custom-elements.mjs)
+  if (node.__ns === '' && node.__attrs.length !== 0) parsedIsAttribute(node);
+  if (tag === 'template') {
+    for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
+      if (buf.nodeType(c) === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') {
+        node.__content = inflateOwnedFromBuffer(doc.__templateDocument(), buf, c, DOCUMENT_FRAGMENT_NODE);
+        break;
+      }
+    }
+  }
+  return node;
+}
+function inflateOwnedKids(doc, buf, idx, node) {
+  const kids = [];
+  for (let c = buf.firstChild(idx); c !== -1; c = buf.nextSib(c)) {
+    const nt = buf.nodeType(c);
+    // a template's `content` fragment is not a child — it's `.content` (handled above)
+    if (nt === DOCUMENT_FRAGMENT_NODE && buf.tagName(c) === 'content') continue;
+    const child = inflateOwnedFromBuffer(doc, buf, c, nt);
+    child.parentNode = node;
+    kids.push(child);
+  }
+  return kids;
+}
+function inflateOwnedFromBuffer(doc, buf, idx, nt) {
+  let node;
+  switch (nt) {
+    case ELEMENT_NODE: node = inflateOwnedElement(doc, buf, idx); break;
+    case TEXT_NODE: node = new Text(doc, buf.text(idx)); break;
+    case COMMENT_NODE: node = new Comment(doc, buf.text(idx)); break;
+    case DOCUMENT_TYPE_NODE: node = new DocumentType(doc, buf.text(idx), buf.publicId(idx), buf.systemId(idx)); break;
+    case DOCUMENT_FRAGMENT_NODE: node = new DocumentFragment(doc); break;
+    default: node = new Comment(doc, ''); break;
+  }
+  if (nt !== TEXT_NODE && nt !== COMMENT_NODE && nt !== DOCUMENT_TYPE_NODE) node.__kids = cssNativeArray(inflateOwnedKids(doc, buf, idx, node));
+  return node;
+}
+// The html5lib context string for a fragment parse: "" (no element / body context),
+// a bare local name (HTML), or "<ns> <local>" for an svg/math context element.
+function fragmentContextName(context) {
+  if (context === null) return '';
+  const ns = context.__ns;
+  if (ns === '') return context.localName;
+  return ns === 'svg' || ns === 'math' ? `${ns} ${context.localName}` : '';
+}
+// SoA fast path: the fragment root's top-level children, inflated as owned nodes of `doc`.
+function bufferFragmentNodes(doc, buf) {
   const nodes = [];
-  // (template contents never sit at the top level: they hang off their <template>)
+  for (let c = buf.firstChild(0); c !== -1; c = buf.nextSib(c)) nodes.push(inflateOwnedFromBuffer(doc, buf, c, buf.nodeType(c)));
+  return nodes;
+}
+// Fallback (injected bindings with no parseFragmentBuffer): the nested parse tree.
+// (template contents never sit at the top level: they hang off their <template>)
+function nestedFragmentNodes(doc, frag) {
+  const nodes = [];
   for (const rawChild of frag.children) nodes.push(doc.__inflateNested(rawChild));
+  return nodes;
+}
+function parseMarkup(context, html, doc) {
+  const source = String(html);
+  // innerHTML="" (and textContent-style clears): no parse, no boundary cross.
+  if (source === '') return [];
+  const name = fragmentContextName(context);
+  const binding = getParser();
+  const nodes = typeof binding.parseFragmentBuffer === 'function'
+    ? bufferFragmentNodes(doc, parseFragmentBufferCached(binding, source, name))
+    : nestedFragmentNodes(doc, binding.parseFragment(source, name));
   // custom elements: upgrades queued at creation (custom-elements.mjs parsedFragment)
   if (nodes.length !== 0 && doc.__ceRegistry !== undefined) parsedFragment(nodes);
   return nodes;
@@ -1652,20 +1748,64 @@ function explicitLabelControl(label, id) {
   const candidate = findLabelDescendant(root, node => labelAttribute(node, 'id') === id);
   return candidate && isLabelable(candidate) ? candidate : null;
 }
+// `el.labels` is read for every labelable element during RTL / dom-accessibility-api
+// getByRole / getByLabelText, so the association root's label walk is memoized (like
+// `__computedStyle` / synthetic geometry) instead of re-walking per `.labels` read. The index
+// maps every control -> its labels in document order and is stored on the root (document OR
+// shadow root), keyed on the owning document's `__version`; one walk serves every `.labels`
+// read of that root until the next mutation bumps the version. The build walks only
+// `root.__children()`, so each tree's associations stay scoped — shadow encapsulation holds.
 function collectAssociatedLabels(el, out) {
   const root = associationRoot(el);
   if (!root) return;
-  const state = {id: labelAttribute(el, 'id'), firstId: null,
+  const labels = cssOriginApply(documentBaseMapGet, labelIndexFor(root), [el]);
+  if (labels !== undefined) for (let i = 0; i < labels.length; i++)
+    cssOriginDefine(out, out.length, {__proto__: null, value: labels[i], writable: true, enumerable: true, configurable: true});
+}
+// A shadow root's mutations bump its owner document's shared `__version`, so key on that; a
+// document's own `ownerDocument` is itself, so this reads the right version for either root.
+function labelIndexFor(root) {
+  const version = root.ownerDocument.__version;
+  const cached = root.__labelIndex;
+  if (cached !== undefined && cached.__v === version) return cached.map;
+  const map = buildLabelIndex(root);
+  root.__labelIndex = {__v: version, map};
+  return map;
+}
+// One walk reproducing the per-element semantics: `<label for>` resolves against the FIRST
+// element with that id (which blocks later duplicates even when not labelable), nested labels
+// resolve to their first labelable descendant, and labels land in document order.
+function buildLabelIndex(root) {
+  const state = {firstById: {__proto__: null},
     records: {__proto__: null, length: 0}, pending: {__proto__: null, length: 0}, active: {__proto__: null, length: 0}};
-  walkLabelDescendants(root, node => recordLabelAssociation(node, state), node => finishLabelAssociation(node, state));
+  walkLabelDescendants(root, node => indexVisit(node, state), node => indexLeave(node, state));
+  const map = new WeakMap(), forCache = {__proto__: null};
   for (let i = 0; i < state.records.length; i++) {
     const row = state.records[i];
-    const matched = row.id === null ? row.control === el : !!state.id && state.firstId === el && row.id === state.id;
-    if (matched) cssOriginDefine(out, out.length, {__proto__: null, value: row.label, writable: true, enumerable: true, configurable: true});
+    const control = row.id === null ? row.control : resolveForTarget(row.id, state.firstById, forCache);
+    if (control) {
+      let list = cssOriginApply(documentBaseMapGet, map, [control]);
+      if (list === undefined) cssOriginApply(documentBaseMapSet, map, [control, (list = [])]);
+      list[list.length] = row.label;
+    }
   }
+  return map;
 }
-function recordLabelAssociation(node, state) {
-  if (state.id && state.firstId === null && labelAttribute(node, 'id') === state.id) state.firstId = node;
+// Resolve (and cache per distinct `for` id, so a labelability check reads attrs once however
+// many labels share the id) the first element with `forId`, if it is labelable.
+function resolveForTarget(forId, firstById, forCache) {
+  let control = forCache[forId];
+  if (control !== undefined) return control;
+  const first = forId === '' ? undefined : firstById[forId];
+  control = first !== undefined && isLabelable(first) ? first : null;
+  forCache[forId] = control;
+  return control;
+}
+// Per-element enter: record the first element seen for each id, the `<label>` rows in document
+// order, and resolve a nested label's control to its first labelable descendant via `pending`.
+function indexVisit(node, state) {
+  const id = labelAttribute(node, 'id');
+  if (id !== null && id !== '' && state.firstById[id] === undefined) state.firstById[id] = node;
   if (labelKind(node) === 'label') {
     const row = {label: node, id: labelAttribute(node, 'for'), control: null};
     state.records[state.records.length++] = row;
@@ -1678,7 +1818,8 @@ function recordLabelAssociation(node, state) {
   }
   return false;
 }
-function finishLabelAssociation(node, state) {
+// Leaving a label that never found a labelable descendant drops it from the pending stack.
+function indexLeave(node, state) {
   if (labelKind(node) !== 'label') return;
   const row = state.active[--state.active.length];
   if (state.pending[state.pending.length - 1] === row) state.pending.length--;
@@ -1693,6 +1834,7 @@ function resetControl(el) {
     el.__value = undefined;
   } else if (tag === 'select') {
     for (const o of el.getElementsByTagName('option')) o.__selected = o.hasAttribute('selected');
+    el.__autoSelected = undefined; // explicit selectedness reset; __version unchanged
   }
 }
 function submitIfType(el, type) {
@@ -1709,10 +1851,44 @@ function cloneDeep(source, el, doc) {
   }
 }
 function selectValue(el) {
-  const list = Array.from(el.getElementsByTagName('option'));
-  const s = list.find((o) => o.selected);
-  if (s) return s.value;
-  return list.length && !el.multiple ? list[0].value : '';
+  // `.selected` folds in the auto-default, so the selected option (if any,
+  // including the single-select first-enabled default) carries the value.
+  const s = Array.from(el.getElementsByTagName('option')).find((o) => o.selected);
+  return s ? s.value : '';
+}
+
+// The WHATWG "selectedness setting algorithm" default for the single <select> that
+// contains `option`. Returns `undefined` when the regime does not apply — a `multiple`
+// select, no <select> ancestor, or some option explicitly selected (attribute, or
+// script-set `__selected === true`) — so the caller honors the option's own state.
+// Otherwise returns the first non-disabled option (the one that is selected), or `null`
+// when every option is disabled (nothing selected). Memoized on the <select> keyed by
+// Document.__version (like cascade.mjs / synthetic geometry); script-state changes that
+// don't bump __version clear the memo at their mutation site (the `selected` setter,
+// resetControl). So a hot `.selected` / `:checked` read walks a few parents then hits
+// the memo — never an allocating sibling scan per read.
+function autoSelectedOption(option) {
+  let sel = option.parentNode;
+  while (sel && sel.localName !== 'select') sel = sel.parentNode;
+  if (!sel || sel.multiple) return undefined;
+  const doc = sel.ownerDocument;
+  const v = doc ? (doc.__version || 0) : 0;
+  const memo = sel.__autoSelected;
+  if (memo !== undefined && memo.v === v) return memo.opt;
+  const opt = computeAutoSelected(sel);
+  sel.__autoSelected = { v, opt };
+  return opt;
+}
+function computeAutoSelected(sel) {
+  const options = sel.getElementsByTagName('option');
+  let first = null;
+  for (let i = 0; i < options.length; i++) {
+    const o = options[i];
+    // any explicitly-selected option turns the default regime off
+    if (o.__selected !== undefined ? o.__selected : o.hasAttribute('selected')) return undefined;
+    if (first === null && disabledState(o) !== true) first = o;
+  }
+  return first; // the chosen default, or null when every option is disabled
 }
 
 function valueToTextNode(doc, value) {

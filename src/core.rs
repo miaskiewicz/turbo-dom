@@ -525,6 +525,38 @@ impl SoaBuilder {
         }
         first
     }
+
+    /// Build a fragment buffer on a fresh builder: node 0 is the `#document-fragment` root
+    /// (`DOCUMENT_NODE`); the parsed nodes (the children of the fragment parser's synthetic
+    /// `<html>`) and their subtrees are linked beneath it in document order.
+    fn alloc_fragment(&mut self, document: &Handle) {
+        let root = self.push_slots(-1);
+        self.soa.node_type[root] = DOCUMENT_NODE;
+        let html = document
+            .children
+            .borrow()
+            .first()
+            .expect("a parsed fragment has one <html> root")
+            .clone();
+        let mut last_child = vec![-1_i32];
+        let mut pending: Vec<(Handle, i32, bool)> = html
+            .children
+            .borrow()
+            .iter()
+            .rev()
+            .map(|child| (child.clone(), root as i32, false))
+            .collect();
+        while let Some((handle, parent, content)) = pending.pop() {
+            let (index, template) = self.alloc_node(&handle, parent);
+            self.link(&mut last_child, (index, parent, content));
+            if let Some(template) = template {
+                pending.push((template, index, true));
+            }
+            for child in handle.children.borrow().iter().rev() {
+                pending.push((child.clone(), index, false));
+            }
+        }
+    }
 }
 
 /// Parse a full document into the `SoA` flat buffer.
@@ -1015,11 +1047,10 @@ pub fn parse_html_fragment(html: &str) -> Node {
     parse_html_fragment_in(html, "", "body")
 }
 
-/// Parse a fragment given an html5lib-style context string:
+/// Resolve an html5lib-style context string into `(namespace, local-name)`:
 /// "" / "body" / "td" (html ns) or "svg path" / "math ms" (foreign ns).
-#[must_use]
-pub fn parse_html_fragment_context(html: &str, context: &str) -> Node {
-    let (ns, local) = match context {
+fn fragment_context_parts(context: &str) -> (&str, &str) {
+    match context {
         "" => ("", "body"),
         s => match s.split_once(' ') {
             Some(("svg", local)) => ("svg", local),
@@ -1027,7 +1058,14 @@ pub fn parse_html_fragment_context(html: &str, context: &str) -> Node {
             Some((_, local)) => ("", local),
             None => ("", s),
         },
-    };
+    }
+}
+
+/// Parse a fragment given an html5lib-style context string:
+/// "" / "body" / "td" (html ns) or "svg path" / "math ms" (foreign ns).
+#[must_use]
+pub fn parse_html_fragment_context(html: &str, context: &str) -> Node {
+    let (ns, local) = fragment_context_parts(context);
     parse_html_fragment_in(html, ns, local)
 }
 
@@ -1079,6 +1117,66 @@ pub fn parse_html_fragment_in(html: &str, context_ns: &str, context_local: &str)
     let [html] =
         <[Node; 1]>::try_from(root.children).expect("a parsed fragment has one <html> root");
     fragment_root(html.children)
+}
+
+/// Parse an HTML fragment into the `SoA` flat buffer — the `innerHTML` fast path. Node 0
+/// is a `#document-fragment` root (`DOCUMENT_NODE`) whose children are the parsed nodes,
+/// the same buffer shape `parse_html_soa` gives a document, so the JS runtime inflates it
+/// with the same lazy machinery. `context` is the html5lib context string ("" / "td" /
+/// "svg path" / "math ms").
+///
+/// Fragments always take html5ever's `parse_fragment` (`RcDom`) path, so the
+/// `arena_soa_equals_the_rcdom_soa` invariant (arena vs `RcDom` for documents) does not
+/// apply here; `<selectedcontent>` is still completed by [`fill_selectedcontent`], exactly
+/// as in [`parse_html_fragment_in`].
+#[must_use]
+pub fn parse_html_soa_fragment(html: &str, context: &str) -> Soa {
+    let (ns, local) = fragment_context_parts(context);
+    parse_html_soa_fragment_in(html, ns, local)
+}
+
+fn parse_html_soa_fragment_in(html: &str, context_ns: &str, context_local: &str) -> Soa {
+    let ns = match context_ns {
+        "svg" => ns!(svg),
+        "math" => ns!(mathml),
+        _ => ns!(html),
+    };
+    // Same RCDATA-context NUL handling as parse_html_fragment_in (miaskiewicz/turbo-dom#92).
+    if ns == ns!(html) && matches!(context_local, "textarea" | "title") && html.contains('\0') {
+        return fragment_text_soa(html, context_ns, context_local);
+    }
+    let ctx = QualName::new(None, ns, LocalName::from(context_local));
+    let dom = parse_fragment(RcDom::default(), opts(), ctx, vec![], false)
+        .from_utf8()
+        .read_from(&mut html.as_bytes())
+        .expect("RcDom read_from is infallible over a byte slice");
+    if mentions_selectedcontent(html) {
+        fill_selectedcontent(&dom.document);
+    }
+    let mut b = soa_builder(0);
+    b.alloc_fragment(&dom.document);
+    b.soa
+}
+
+/// The RCDATA-context (`textarea` / `title`) NUL case as a buffer: Chrome drops a literal
+/// U+0000, so each NUL-free segment is parsed alone and the texts join into one text node
+/// under the fragment root (the same rule as [`parse_html_fragment_in`]).
+fn fragment_text_soa(html: &str, context_ns: &str, context_local: &str) -> Soa {
+    let value: String = html
+        .split('\0')
+        .flat_map(|segment| parse_html_fragment_in(segment, context_ns, context_local).children)
+        .map(|text| text.value)
+        .collect();
+    let mut b = soa_builder(0);
+    let root = b.push_slots(-1);
+    b.soa.node_type[root] = DOCUMENT_NODE;
+    if !value.is_empty() {
+        let idx = b.push_slots(root as i32);
+        b.soa.node_type[idx] = TEXT_NODE;
+        b.soa.text_id[idx] = b.push_string(&value);
+        b.soa.first_child[root] = idx as i32;
+    }
+    b.soa
 }
 
 /// The synthetic root a fragment parse returns (nodeType 9, `#document-fragment`).
@@ -1458,5 +1556,60 @@ mod tests {
         // context is svg path, so a bare <rect> parses in the SVG namespace
         let rect = first(&frag, &|n| n.name == "rect");
         assert!(rect.is_some_and(|n| n.namespace == "svg"));
+    }
+
+    #[test]
+    fn fragment_soa_matches_the_nested_fragment_tree() {
+        // Node 0 is the #document-fragment root; its children are the parsed nodes, read
+        // through the flat arrays exactly as the JS runtime does.
+        let html = "<p class=a>x<template>t</template></p><!--c-->";
+        let soa = parse_html_soa_fragment(html, "");
+        assert_eq!(soa.node_type[0], DOCUMENT_NODE);
+        assert_eq!(soa.parent[0], -1);
+        // document-fragment, p, "x", template, content, "t", comment
+        assert_eq!(soa.node_type, [9, 1, 3, 1, 11, 3, 8]);
+        assert_eq!(soa.parent, [-1, 0, 1, 1, 3, 4, 0]);
+        assert_eq!(soa.first_child, [1, 2, -1, 4, 5, -1, -1]);
+        assert_eq!(soa.next_sib, [-1, 6, 3, -1, -1, -1, -1]);
+        assert_eq!(soa.tag_names[soa.tag_id[4] as usize], "content");
+        // the SoA walk prints the same html5lib dump as the nested fragment tree
+        let nested = conformance_tests::dump_node(&parse_html_fragment_context(html, ""));
+        assert_eq!(conformance_tests::dump_soa(&soa), nested);
+    }
+
+    #[test]
+    fn fragment_soa_honors_context_selectedcontent_and_nul() {
+        // table context: a bare <td> is wrapped in tbody>tr, same as the nested path.
+        let td = parse_html_soa_fragment("<td>x", "table");
+        assert_eq!(
+            conformance_tests::dump_soa(&td),
+            conformance_tests::dump_node(&parse_html_fragment_context("<td>x", "table"))
+        );
+        // svg context: a bare <rect> is in the SVG namespace (ns 1).
+        let svg = parse_html_soa_fragment("<rect/>", "svg path");
+        assert!(svg.ns.contains(&1));
+        // math context: content under <mrow> stays in the MathML namespace (ns 2), and the
+        // buffer walks the same tree as the nested fragment parse.
+        let math = parse_html_soa_fragment("<mi>x</mi>", "math mrow");
+        assert!(math.ns.contains(&2));
+        assert_eq!(
+            conformance_tests::dump_soa(&math),
+            conformance_tests::dump_node(&parse_html_fragment_context("<mi>x</mi>", "math mrow"))
+        );
+        // <selectedcontent> is completed in the fragment path too.
+        let sc = parse_html_soa_fragment(
+            "<select><option>a<selectedcontent></selectedcontent></option></select>",
+            "",
+        );
+        assert!(sc.tag_names.iter().any(|t| t == "selectedcontent"));
+        // RCDATA-context NUL: U+0000 is dropped and the surrounding text joins into one node.
+        let title = parse_html_soa_fragment("a\0b", "title");
+        assert_eq!(title.node_type, [DOCUMENT_NODE, TEXT_NODE]);
+        assert_eq!(title.strings, ["ab".to_string()]);
+        assert_eq!(title.first_child[0], 1);
+        // An all-NUL RCDATA fragment yields the bare root with no text child.
+        let empty = parse_html_soa_fragment("\0", "textarea");
+        assert_eq!(empty.node_type, [DOCUMENT_NODE]);
+        assert_eq!(empty.first_child[0], -1);
     }
 }

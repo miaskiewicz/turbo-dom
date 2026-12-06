@@ -21,6 +21,7 @@ import { makeGetComputedStyle } from './cascade.mjs';
 import { makeDefaultGetComputedStyle } from './css-default.mjs';
 import { makeCustomElements, constructCustomElement } from './custom-elements.mjs';
 import { CSSStyleSheet } from './cssom.mjs';
+import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
   Node, Element, SVGElement, MathMLElement, Text, Comment, Document, DocumentFragment, DocumentType, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot,
@@ -32,11 +33,17 @@ import {
 } from './events.mjs';
 
 // Minimal DataTransfer / clipboard primitives some libraries (user-event) need.
+// Formats are normalized per WHATWG HTML: lowercase, then "text" -> "text/plain"
+// and "url" -> "text/uri-list", so a reader using any alias sees the write (#596).
+function normalizeDataTransferFormat(fmt) {
+  const f = String(fmt).toLowerCase();
+  return f === 'text' ? 'text/plain' : f === 'url' ? 'text/uri-list' : f;
+}
 class DataTransfer {
   constructor() { this.__data = new Map(); this.dropEffect = 'none'; this.effectAllowed = 'all'; this.items = []; this.files = []; this.types = []; }
-  setData(fmt, data) { this.__data.set(fmt, String(data)); if (!this.types.includes(fmt)) this.types.push(fmt); }
-  getData(fmt) { return this.__data.get(fmt) ?? ''; }
-  clearData(fmt) { if (fmt) this.__data.delete(fmt); else this.__data.clear(); }
+  setData(fmt, data) { const f = normalizeDataTransferFormat(fmt); this.__data.set(f, String(data)); if (!this.types.includes(f)) this.types.push(f); }
+  getData(fmt) { return this.__data.get(normalizeDataTransferFormat(fmt)) ?? ''; }
+  clearData(fmt) { if (fmt) this.__data.delete(normalizeDataTransferFormat(fmt)); else this.__data.clear(); }
 }
 class ClipboardEvent extends Event {
   constructor(type, init = {}) { super(type, init); this.clipboardData = init.clipboardData ?? new DataTransfer(); }
@@ -102,8 +109,7 @@ const hostClearTimeout = globalThis.clearTimeout;
 // setTimeout (read at call time, like rAF), so a render tier that owns setTimeout
 // (a virtual-clock pump) catches every scheduler hop → React runs in virtual time,
 // bounded by the drain/deadline — and it exists in the bare V8 isolate, which has
-// no host MessageChannel. See MESSAGECHANNEL-VIRTUALIZE.md + the clock note in
-// CLAUDE.md. Delivery uses delay 0 (a yield, not elapsed time — animations get
+// no host MessageChannel. See the clock note in CLAUDE.md. Delivery uses delay 0 (a yield, not elapsed time — animations get
 // their time from rAF's 16ms frame).
 class MessagePort extends EventTarget {
   constructor() { super(); this.onmessage = null; this.onmessageerror = null; this.__other = null; }
@@ -365,8 +371,28 @@ export function setClock(fn) { __clock = typeof fn === 'function' ? fn : null; }
 // btoa/atob, then Buffer (Node), then a pure-JS fallback so a bare-isolate page
 // that calls btoa/atob doesn't throw.
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const turboBtoa = typeof globalThis.btoa === 'function'
-  ? (s) => globalThis.btoa(s)
+// Capture the host btoa/atob/fetch ONCE at module load. installGlobals redefines
+// globalThis.btoa/atob/fetch as getters that return these very wrappers, so a
+// wrapper that re-read globalThis at call time would recurse into itself (#595).
+// btoa/atob call the captured host directly (no test mocks them live). fetch is
+// different: tests/embedders mock globalThis.fetch and expect window.fetch + XHR
+// to delegate to it LIVE, so fetch resolves the global at call time and only
+// falls back to the captured host when that global is our own wrapper — the
+// installGlobals cycle, where globalThis.fetch getter returns turboFetch itself.
+const hostBtoa = typeof globalThis.btoa === 'function' ? globalThis.btoa.bind(globalThis) : null;
+const hostAtob = typeof globalThis.atob === 'function' ? globalThis.atob.bind(globalThis) : null;
+const hostFetch = typeof globalThis.fetch === 'function' ? globalThis.fetch.bind(globalThis) : null;
+// The live global fetch to use (a mock), or the captured host, or null. Never
+// returns turboFetch itself, so invoking the result cannot recurse (#595).
+function liveFetchOrHost() {
+  const g = globalThis.fetch;
+  return (typeof g === 'function' && g !== turboFetch) ? g : (hostFetch || null);
+}
+// Installed as window.fetch only when a host fetch exists, so liveFetchOrHost()
+// always returns a function here (a mock, else the host).
+function turboFetch(...args) { return liveFetchOrHost()(...args); }
+const turboBtoa = hostBtoa
+  ? (s) => hostBtoa(s)
   : typeof Buffer !== 'undefined'
     ? (s) => Buffer.from(String(s), 'binary').toString('base64')
     : (s) => {
@@ -380,8 +406,8 @@ const turboBtoa = typeof globalThis.btoa === 'function'
         }
         return out;
       };
-const turboAtob = typeof globalThis.atob === 'function'
-  ? (s) => globalThis.atob(s)
+const turboAtob = hostAtob
+  ? (s) => hostAtob(s)
   : typeof Buffer !== 'undefined'
     ? (s) => Buffer.from(String(s), 'base64').toString('binary')
     : (s) => {
@@ -449,14 +475,122 @@ function makeXHR() {
     __fire(type) { const ev = { type, target: this }; if (typeof this['on' + type] === 'function') this['on' + type](ev); for (const cb of this.__listeners.get(type) || []) cb(ev); }
     abort() { this.__aborted = true; this.readyState = 0; this.__fire('abort'); }
     send(body) {
-      if (!globalThis.fetch) { this.readyState = 4; this.status = 0; this.__fire('error'); this.__fire('loadend'); return; }
-      globalThis.fetch(this.__url, { method: this.__method, headers: this.__headers, body }).then(async (res) => {
+      const doFetch = liveFetchOrHost();
+      if (!doFetch) { this.readyState = 4; this.status = 0; this.__fire('error'); this.__fire('loadend'); return; }
+      doFetch(this.__url, { method: this.__method, headers: this.__headers, body }).then(async (res) => {
         if (this.__aborted) return;
         this.status = res.status; this.statusText = res.statusText; this.responseText = await res.text(); this.response = this.responseText;
         this.readyState = 4; this.__fire('readystatechange'); this.__fire('load'); this.__fire('loadend');
       }).catch(() => { if (this.__aborted) return; this.readyState = 4; this.status = 0; this.__fire('error'); this.__fire('loadend'); });
     }
   };
+}
+
+// --------------------------------------------------------------- CSS.supports ----
+// Honest `CSS.supports` (turbo-dom#612). "Supported" = the engine's own declaration
+// grammar (the same `src/runtime/css-shorthand.mjs` machinery behind `el.style`, which the
+// Rust browser-env uses for CSS.supports too — turbo-dom#322/#370) POSITIVELY validates the
+// `prop: value` pair: a shorthand whose `expand()` accepts the value, or a longhand whose
+// `longhandValue()` reports `valid: true`. `valid: null` is the grammar's pass-through case —
+// an UNKNOWN property (`not-a-property`, `-webkit-touch-callout`) or a known property the
+// engine models only as pass-through — and is treated as NOT supported, so unknown properties
+// and (like jsdom) properties the engine doesn't validate return false rather than a blanket
+// true. LIMITATION: a real CSS property the engine lacks a strict value grammar for (e.g.
+// `cursor`) yields `valid: null` and so returns false here, even though a browser supports it;
+// the engine has no complete property registry, and matching the issue's required results
+// requires rejecting the pass-through case. Value errors ARE caught where a grammar exists
+// (e.g. `display: not-a-value`, `color: bogus` → false).
+const CSS_IDENT = /^-?[A-Za-z_][\w-]*$/;
+function cssSupportsDeclaration(property, value) {
+  const name = String(property).trim().toLowerCase();
+  const val = String(value).trim();
+  if (!val) return false;
+  // A custom property accepts any non-empty value (CSS Variables; registered or not).
+  if (name.startsWith('--')) return true;
+  if (!CSS_IDENT.test(name)) return false;
+  if (canonical(name) !== null) return expand(name, val) !== null; // shorthand
+  return longhandValue(longhandAlias(name) ?? name, val).valid === true; // longhand
+}
+
+// Parse a `@supports` <supports-condition> into top-level tokens: balanced `( … )` groups,
+// `and` / `or` / `not` keywords, and functional notation like `selector(…)` (unsupported).
+const cssIsWs = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+// The index just past the `)` that closes the paren opening at `start` (end of string if none).
+function cssMatchParen(text, start) {
+  let depth = 0;
+  for (let j = start; j < text.length; j++) {
+    if (text[j] === '(') depth++;
+    else if (text[j] === ')' && --depth === 0) return j + 1;
+  }
+  return text.length;
+}
+// The index just past a bare word starting at `i` (stops at whitespace or a paren).
+function cssScanWord(text, i) {
+  let j = i;
+  while (j < text.length && !cssIsWs(text[j]) && text[j] !== '(' && text[j] !== ')') j++;
+  return j;
+}
+function cssTokenizeCondition(text) {
+  const tokens = [];
+  let i = 0;
+  while (i < text.length) {
+    if (cssIsWs(text[i])) { i++; continue; }
+    if (text[i] === '(') { const end = cssMatchParen(text, i); tokens.push({ t: 'group', text: text.slice(i + 1, end - 1) }); i = end; continue; }
+    const j = cssScanWord(text, i);
+    const word = text.slice(i, j).toLowerCase();
+    if (text[j] === '(') { tokens.push({ t: 'func', name: word }); i = cssMatchParen(text, j); } // selector(…) etc.
+    else { tokens.push({ t: 'word', value: word }); i = j; }
+  }
+  return tokens;
+}
+
+// A group's inner text is a declaration (`prop: value`) unless it opens a nested condition.
+function cssEvalGroup(inner) {
+  const t = inner.trim();
+  if (t[0] === '(' || /^not\s/i.test(t)) return cssEvalTokens(cssTokenizeCondition(t));
+  const colon = t.indexOf(':');
+  if (colon < 0) return false;
+  return cssSupportsDeclaration(t.slice(0, colon), t.slice(colon + 1));
+}
+
+function cssEvalLeaf(tok) {
+  if (tok.t === 'group') return cssEvalGroup(tok.text);
+  return false; // selector(…)/font-tech(…)/etc are not implemented
+}
+
+// Combine a running result with the next leaf value under `op` ('and'/'or'; default 'and').
+const cssApplyOp = (result, op, v) => (result === null ? v : op === 'or' ? (result || v) : (result && v));
+function cssEvalTokens(tokens) {
+  let result = null, op = 'and', negate = false;
+  for (const tok of tokens) {
+    if (tok.t === 'word') {
+      if (tok.value === 'not') negate = true;
+      else if (tok.value === 'and' || tok.value === 'or') op = tok.value;
+      else return false; // stray junk keyword
+      continue;
+    }
+    let v = cssEvalLeaf(tok);
+    if (negate) { v = !v; negate = false; }
+    result = cssApplyOp(result, op, v);
+    op = 'and'; // adjacent leaves with no operator are combined leniently with `and`
+  }
+  return result === null ? false : result;
+}
+
+// The single-argument form: a <supports-condition>, or (jsdom-lenient, per the issue) a bare
+// `prop: value` declaration with no wrapping parens.
+function cssSupportsCondition(conditionText) {
+  const text = String(conditionText).trim();
+  if (!text) return false;
+  if (text[0] !== '(' && !/^not\s/i.test(text)) {
+    const colon = text.indexOf(':');
+    return colon < 0 ? false : cssSupportsDeclaration(text.slice(0, colon), text.slice(colon + 1));
+  }
+  return cssEvalTokens(cssTokenizeCondition(text));
+}
+
+function cssSupports(a, b) {
+  return arguments.length >= 2 ? cssSupportsDeclaration(a, b) : cssSupportsCondition(a);
 }
 
 // Stateless globals — identical for every window, so built ONCE at module load
@@ -531,7 +665,7 @@ const STATIC_BASE = {
   Blob: BlobBase, File: TURBO_FILE, FileReader,
   AbortController: globalThis.AbortController, AbortSignal: globalThis.AbortSignal,
   TextEncoder: globalThis.TextEncoder, TextDecoder: globalThis.TextDecoder,
-  fetch: globalThis.fetch ? (...a) => globalThis.fetch(...a) : undefined,
+  fetch: hostFetch ? turboFetch : undefined,
   Headers: globalThis.Headers, Request: globalThis.Request, Response: globalThis.Response,
   FormData: TurboFormData, ReadableStream: globalThis.ReadableStream,
   crypto: globalThis.crypto, Crypto: globalThis.Crypto, SubtleCrypto: globalThis.SubtleCrypto,
@@ -542,7 +676,7 @@ const STATIC_BASE = {
   reportError: (e) => { void e; },
   requestIdleCallback: (cb) => hostSetTimeout(() => cb({ didTimeout: false, timeRemaining: () => 50 }), 0),
   cancelIdleCallback: (id) => hostClearTimeout(id),
-  CSS: { supports: () => true, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
+  CSS: { supports: cssSupports, escape: (s) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => '\\' + c) },
   XMLHttpRequest: makeXHR(),
   Worker: class Worker { constructor() {} postMessage() {} terminate() {} addEventListener() {} removeEventListener() {} },
   // timers delegate to captured host fns (NOT bare names — installed bare names

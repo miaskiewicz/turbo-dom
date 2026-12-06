@@ -304,6 +304,10 @@ enum Pseudo {
     // (`Tree::fullscreen_stack`, miaskiewicz/turbo-dom#58).
     Fullscreen,
     FullscreenAncestor,
+    // `:hover`: in the embedder-committed native hover chain (`Tree::hover_chain`,
+    // miaskiewicz/turbo-dom#597). Empty (never matches) on a static document, exactly like
+    // the resting state Chrome reports before a pointer hovers the page.
+    Hover,
     // Cascade-only (produced by `parse_for_cascade`, never by the DOM-API parsers):
     // `:-webkit-any()` (matches like `:is()`, specificity of a pseudo-class).
     WebkitAny(Vec<Complex>),
@@ -1192,6 +1196,7 @@ fn parse_pseudo(name: &str, arg: Option<&str>) -> Pseudo {
         "defined" => Pseudo::Defined,
         "fullscreen" | "-webkit-full-screen" => Pseudo::Fullscreen,
         "-webkit-full-screen-ancestor" => Pseudo::FullscreenAncestor,
+        "hover" => Pseudo::Hover,
         "nth-child" | "nth-last-child" => parse_nth_child_pseudo(name, arg.unwrap_or("")),
         "nth-of-type" | "nth-last-of-type" => parse_nth_of_type_pseudo(name, arg.unwrap_or("")),
         "is" => Pseudo::Is(parse_forgiving_list(arg.unwrap_or(""))),
@@ -2086,6 +2091,7 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         Pseudo::Defined => cascade::is_defined(tree, h),
         Pseudo::Fullscreen => tree.is_fullscreen(h),
         Pseudo::FullscreenAncestor => tree.is_fullscreen_ancestor(h),
+        Pseudo::Hover => tree.is_hover(h),
         Pseudo::Lang(range) => cascade::lang_matches(tree, h, range),
         Pseudo::Dir(rtl) => rtl.is_some_and(|rtl| cascade::is_rtl(tree, h) == rtl),
         Pseudo::Unknown(_) => false,
@@ -2450,6 +2456,27 @@ impl Tree {
     }
 
     pub fn get_elements_by_tag_name(&self, tag: &str) -> Vec<Handle> {
+        // R4: version-cache the result (mirrors qsa / get_element_by_id and the JS
+        // __byTag cache) so repeated getElementsByTagName on one DOM version skips
+        // the full-tree DFS + match. Key = tag prefixed with \u{2} (never a tag char,
+        // and distinct from id's \u{1} and raw selector keys).
+        let key = {
+            let mut k = String::with_capacity(tag.len() + 1);
+            k.push('\u{2}');
+            k.push_str(tag);
+            k
+        };
+        {
+            let mut cache = self.qcache.borrow_mut();
+            if cache.version != self.version {
+                cache.version = self.version;
+                cache.map.clear();
+                cache.candidates = None;
+            }
+            if let Some(hit) = cache.map.get(&key) {
+                return hit.to_vec();
+            }
+        }
         let any = tag == "*";
         let mut out = Vec::new();
         let mut stack = vec![self.root()];
@@ -2470,7 +2497,12 @@ impl Tree {
                 out.push(h);
             }
         }
-        out
+        let rc: std::rc::Rc<[Handle]> = out.into();
+        {
+            let mut cache = self.qcache.borrow_mut();
+            bounded_insert(&mut cache.map, key, rc.clone());
+        }
+        rc.to_vec()
     }
 }
 

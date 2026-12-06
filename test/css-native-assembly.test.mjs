@@ -102,7 +102,7 @@ function observed(options = {}) {
 		...native,
 		...overrides,
 		CompiledStylesV1: Compiled,
-		cssBackendVersion: "0.8.8",
+		cssBackendVersion: "0.8.9",
 	};
 	return count;
 }
@@ -135,7 +135,11 @@ test("native assembly removes repeated JS target payloads while retaining fresh 
 		assert.equal(read(), "rgb(255, 0, 0)");
 		assert.equal(read(), "rgb(255, 0, 0)");
 		assert.equal(counts.graphs, 1);
-		assert.equal(counts.assembled, 2);
+		// Warm hit: the second read at an unchanged token reuses the resolved row and
+		// issues no backend resolve, so only the first (cold) read assembled (was 2
+		// under the old per-read re-resolve). The mutations below each advance the
+		// token and force a fresh assembled read, so the graph counts are unchanged.
+		assert.equal(counts.assembled, 1);
 		assert.equal(counts.targets, 0);
 		p.className = "b";
 		assert.equal(read(), "rgb(0, 0, 255)");
@@ -353,7 +357,9 @@ test("wire and assembly modes return the same snapshots with distinct constructi
 	assert.ok(results[0].counts.targets >= 9);
 	assert.equal(results[0].counts.assembled, 0);
 	assert.equal(results[1].counts.targets, 0);
-	assert.equal(results[1].counts.assembled, 3);
+	// Three reads, but the middle one repeats the first at an unchanged token and is
+	// served warm (no resolve); only the two cold reads assemble (was 3).
+	assert.equal(results[1].counts.assembled, 2);
 	console.log("NATIVE_ASSEMBLY_BOUNDARY", JSON.stringify(results));
 });
 
@@ -401,14 +407,17 @@ test("native-state assembly matches accepted public projection and current state
 			p.style.color = "blue";
 			values.push(read());
 			all.push({ values, counts: { ...counts } });
-			assert.equal(counts.stateCalls, 3);
+			// The repeated second read is a warm hit (unchanged token) and issues no
+			// state resolve; only the first read and the post-mutation read do (was 3).
+			assert.equal(counts.stateCalls, 2);
 		} finally {
 			restore();
 		}
 	}
 	assert.deepEqual(all[0].values, all[1].values);
 	assert.equal(all[0].counts.assembled, 0);
-	assert.equal(all[1].counts.assembled, 3);
+	// Warm hit on the repeated second read: only the two cold reads assemble (was 3).
+	assert.equal(all[1].counts.assembled, 2);
 	assert.equal(all[1].counts.targets, 0);
 });
 test("missing assembled native-state capability uses original typed projection", () => {

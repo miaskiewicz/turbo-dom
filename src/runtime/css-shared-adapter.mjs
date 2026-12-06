@@ -25,6 +25,8 @@ import {
 // Proxy trap-free. Original hook/Proxy errors propagate unchanged.
 import { createSharedComputedStyle } from "./css-gcs-factory.mjs";
 import { captureCssSources } from "./css-sources.mjs";
+import { parseSelectorList } from "./selectors.mjs";
+import { newFeatures, scanSelectorList, splitStyleRules, foldRawText, buildElementSignature } from "./css-element-signature.mjs";
 import {
 	compileSharedPrograms,
 	collectSharedAnswers,
@@ -224,6 +226,56 @@ function uses(sources, snapshot, ua, profile, routing) {
 			implicitScopeRoot: use.implicitScopeRootId,
 		})),
 	);
+}
+function tryParseSelectors(prelude) {
+	try { return parseSelectorList(prelude); }
+	catch { return null; }
+}
+// Classify one author source's selectors into the gate accumulator. The whole-sheet text is
+// split into flat rule preludes (classified by the sound AST gate, which yields tight
+// relevance guards). When it cannot be split with certainty — an at-rule (scoping /
+// container query / cascade layer), CSS nesting, or malformed text — the memo is disabled
+// for this stylesheet, because those semantics are not captured by a per-element signature.
+function foldAuthorSource(text, acc) {
+	const preludes = splitStyleRules(text);
+	if (preludes === null) { acc.bounded = false; return; }
+	for (let index = 0; index < preludes.length; index++) {
+		const parsed = tryParseSelectors(preludes[index]);
+		if (parsed === null) acc.bounded = false;
+		else scanSelectorList(parsed, acc);
+	}
+}
+// Classify the selector features of a captured version (author sources + UA sheet). Any
+// off-path feature anywhere leaves `bounded` false so the factory disables the per-element
+// memo for this stylesheet. Pure; once per version. Soundness argument: css-element-signature.mjs.
+function captureFeatures(sources, ua) {
+	const features = newFeatures();
+	const authored = sources.sources;
+	for (let index = 0; index < authored.length; index++) foldAuthorSource(authored[index].text, features);
+	foldRawText(asText(ua.text), features);
+	if (ua.documentText) foldRawText(asText(ua.documentText), features);
+	return features;
+}
+// UA source text may arrive as a UTF-16 code-unit array (the wire form) or a string.
+function asText(value) {
+	return typeof value === 'string' ? value : sharedText(value);
+}
+// The prepare-semantics fingerprint of a version: which sheets apply, their origin /
+// disabled state / media / scope depth. Shared by every element of a version and prepended
+// to each per-element signature, so disabling a sheet or changing its media forces a miss
+// (neither is folded into compileKey). The scope ROOT node ids are deliberately NOT keyed:
+// their record positions drift as the document grows across re-renders (which defeated every
+// hit), and the only sub-document scoping — `@scope` (an at-rule, so the splitter bails and
+// the memo is disabled) and shadow trees (bulk is never armed for them) — cannot reach an
+// armed stylesheet, so an element's scope membership is already fixed by its path signature.
+function usesFingerprint(rows) {
+	let text = '';
+	for (let index = 0; index < rows.length; index++) {
+		const use = rows[index];
+		text += '\u0004' + use.sourceId + ';' + use.origin + ';' + use.disabled + ';' +
+			(use.media === null ? '' : sharedApply('arrayJoin', use.media, ',')) + ';' + use.scopeDepth;
+	}
+	return text;
 }
 function routedTarget(snapshot, record, facts, profile) {
   const id = record.id;
@@ -426,7 +478,9 @@ export function createSharedCssAdapter(options) {
 }
 // Only the public default adapter owns the native capture and JSON policy.
 export function createDefaultSharedCssAdapter(options, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode = false) {
- return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode);
+ // The public default (npm) adapter certifies its renderToken, so it opts into the
+ // factory's warm short-circuit. The generic shared adapter never does.
+ return createAdapter(options, cacheMatching, useCapturedRoutes, modelKeys, statePolicy, requestState, assemblyMode, true);
 }
 function capturedSources(capture, document, snapshot, context) {
   if (capture !== undefined) return sharedInvoke(capture, undefined, [snapshot, context]);
@@ -439,6 +493,25 @@ function assemblySession(mode, context, retained, state) {
     prepared => sharedInvoke(wireGet,retained,[prepared]),
     (prepared,slot) => sharedInvoke(wireSet,retained,[prepared,slot]),state);
 }
+function validateAdapterInputs({ selectBackend, readContext, captureSnapshot, captureSelectorFacts, captureSourceFacts, profile, limits, measureScene }) {
+	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
+	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
+	const callbacks = { selectBackend, readContext, captureSnapshot, measureScene };
+	const names = sharedKeys(callbacks);
+	for (let index = 0; index < names.length; index++)
+		required(callbacks[names[index]], names[index]);
+	requireMethods(
+		limits,
+		["compile", "prepare", "matching", "resolve", "serialize", "property", "providerSnapshot"],
+		"limits",
+	);
+	requireMethods(
+		profile,
+		["environment", "targetContext", "scopeDepth", "world", "backendIdentity"],
+		"profile",
+	);
+}
+
 function createAdapter({
 	selectBackend,
 	readContext,
@@ -449,37 +522,23 @@ function createAdapter({
 	limits,
 	measureScene,
     assemblyContext,
-}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode) {
-	if (captureSelectorFacts !== undefined) required(captureSelectorFacts, 'captureSelectorFacts');
-	if (captureSourceFacts !== undefined) required(captureSourceFacts, 'captureSourceFacts');
-	const callbacks = {
-		selectBackend,
-		readContext,
-		captureSnapshot,
-		measureScene,
-	};
-	const names = sharedKeys(callbacks);
-	for (let index = 0; index < names.length; index++)
-		required(callbacks[names[index]], names[index]);
-	requireMethods(
-		limits,
-		[
-			"compile",
-			"prepare",
-			"matching",
-			"resolve",
-			"serialize",
-			"property",
-			"providerSnapshot",
-		],
-		"limits",
-	);
-	requireMethods(
-		profile,
-		["environment", "targetContext", "scopeDepth", "world", "backendIdentity"],
-		"profile",
-	);
+    resetContext,
+}, cacheMatching, useCapturedRoutes = false, modelKeys, statePolicy, requestState = false, assemblyMode, trustRenderToken = false) {
+	validateAdapterInputs({ selectBackend, readContext, captureSnapshot, captureSelectorFacts, captureSourceFacts, profile, limits, measureScene });
 	let active = null;
+	let captureMemo = null;
+	// A freshly built document capture is held here, NOT in captureMemo, until the
+	// read that produced it finishes the full codec (compile + prepare + resolve)
+	// without throwing. A read whose codec rejects poisoned/foreign sources throws
+	// before the pending capture is promoted, so captureMemo never retains a capture
+	// built while a prototype/global/source alias was poisoned, and a later clean
+	// read at the same certified context rebuilds instead of re-serving / re-throwing
+	// on the tainted snapshot. Only a clean capture is ever committed or reused.
+	let pendingCapture = null;
+	// Batch memo (G1/B1/B2): the shared all-elements request + its decoded response
+	// for the current (renderToken, prepared). Rebuilt when either changes; cleared on
+	// reset/dispose. Only armed on the certified default path (see maybeBulkRequest).
+	let bulkState = null;
 	let selectedBackend = null;
 	const requestWires = new RequestWires();
  const retainedMatching = new RequestWires();
@@ -587,7 +646,7 @@ function createAdapter({
       return projected === undefined ? prepared.resolveMatchingV1(wire, slot.token) : projected;
  }
 
-    function resolveBatch(prepared, request) {
+    function resolveBatchRaw(prepared, request) {
       const assembled = assembly?.resolve(prepared, request, resolveBatch);
       if(assembled !== undefined)return assembled;
       const entry = sharedInvoke(wireGet, requestWires, [request]);
@@ -606,27 +665,120 @@ function createAdapter({
       }
       return resolveRetainedResult(prepared,request,entry,slot);
     }
+    // Batch (G1/B1/B2): under the certified default path a cold read of a distinct
+    // element issues its own backend crossing (one per element = N crossings per
+    // version). When bulk is armed, resolveRequest hands every element the SAME
+    // all-elements request object; the first crossing resolves every element's row,
+    // and later elements reuse the decoded output with no crossing (N -> 1). The
+    // decoded object flows back through decodeResponse (passthrough for non-strings).
+    function resolveBatch(prepared, request) {
+      if (bulkState !== null && bulkState.request === request) {
+        if (bulkState.prepared === prepared && bulkState.output !== undefined) return bulkState.output;
+        const output = decode(resolveBatchRaw(prepared, request));
+        bulkState.prepared = prepared;
+        bulkState.output = output;
+        return output;
+      }
+      return resolveBatchRaw(prepared, request);
+    }
+    // Selector-matching context for a freshly captured snapshot: the facts
+    // navigator, the contextual matching domains and the shared routing. Extracted
+    // from captureSources to keep it within the complexity budget.
+    function matchingContext(snapshot, context) {
+      const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
+      if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
+      if (snapshot.roots.length > 1 && navigator === undefined) throw new TypeError('turbo-dom: shared adapter shadow matching context unsupported');
+      const contextual = navigator !== undefined
+        ? sharedInvoke(required(limits.contextualMatching, 'limits.contextualMatching'), limits, [{snapshot}])
+        : null;
+      const routing = contextual ? createSharedRouting(snapshot, contextual.routing) : null;
+      return { navigator, contextual, routing };
+    }
+    // Per-element wrapper that reuses the shared all-elements request `inner`, so
+    // one backend crossing answers every element (see resolveBatch). Shape mirrors
+    // capturedChainRequest's return (resultId / request / fullRequest / provider).
+    function bulkTarget(element, context, inner) {
+      const snapshot = active.snapshot, routing = active.routing, backend = active.backend;
+      const resultId = snapshot.nodeId(element);
+      const provider = {
+        namespace: snapshot.records[routing.recordIndex(resultId)].namespaceUnits,
+        pseudo: null, world: profile.world(context, snapshot), backendIdentity: profile.backendIdentity(backend),
+      };
+      return {
+        resultId, request: inner,
+        get fullRequest() { return inner; },
+        materializeProvider: () => ({ ...provider, snapshot: sharedProviderSnapshot(snapshot, limits.providerSnapshot(snapshot)) }),
+      };
+    }
+    // Arm the batch only on the certified default path with no projection/assembly/
+    // state session (the generic shared adapter and the template/native-state/assembly
+    // protocols keep their per-element resolve untouched).
+    function bulkArmed(context, pseudo, metadata) {
+      return trustRenderToken && context.renderToken != null && useCapturedRoutes && !pseudo
+        && !assembly && !requestState && !stateSession
+        && compactCapture(active, profile, pseudo, metadata);
+    }
+    // Builds the shared all-elements request once per (renderToken, prepared); returns
+    // null to fall through to the per-element path.
+    function maybeBulkRequest(element, pseudo, context, metadata, prepared, snapshot, matching) {
+      if (!bulkArmed(context, pseudo, metadata)) return null;
+      if (bulkState === null || bulkState.renderToken !== context.renderToken || bulkState.prepared !== prepared) {
+        const built = fullStyleRequest(element, null, context, metadata, prepared, snapshot, matching);
+        bulkState = { renderToken: context.renderToken, prepared, request: built.request, output: undefined };
+      }
+      return projectionRequest(bulkTarget(element, context, bulkState.request));
+    }
+    // E7 per-element memo entry: on the certified default bulk path, this element's
+    // content signature (prepare fingerprint + its ancestor-or-self path contributions)
+    // so the factory can reuse an already-built proxy from a structurally-identical read
+    // of this SAME element across versions. Returns undefined whenever bulk is not armed,
+    // the capture carries no signature source / routing, or the stylesheet uses an
+    // off-path selector feature (features.bounded false) — all of which keep the generic
+    // and uncertified paths byte-identical.
+    function structuralEntry({ element, pseudo, context, metadata }) {
+      if (!bulkArmed(context, pseudo, metadata)) return undefined;
+      const snapshot = active.snapshot, routing = active.routing, features = active.features;
+      if (routing === null || features === undefined || !features.bounded) return undefined;
+      if (snapshot.signatureSource === undefined) return undefined;
+      const source = snapshot.signatureSource();
+      const signature = usesFingerprint(active.uses) + '\u0006' + buildElementSignature({
+        rowsById: source.rowsById,
+        documentElementId: source.documentElementId,
+        focusTargetId: source.focusTargetId,
+        nodeId: snapshot.nodeId(element),
+        features,
+      });
+      return { signature };
+    }
 	const factory = createSharedComputedStyle({
+    trustRenderToken,
+    structuralEntry,
     resolveBatch,
 		encodeRequest: sharedEncode,
     encodeCompileKey: modelKeys?.compile,
     encodePrepareKey: modelKeys?.prepare,
 		encodeResultKey: sharedEncode,
-		decodeResponse: decode,
+		decodeResponse: response => typeof response === 'string' ? decode(response) : response,
 		selectBackend() {
 			selectedBackend = selectBackend();
 			return selectedBackend;
 		},
 		readContext,
 		captureSources(document, context) {
+			// Reuse the whole document capture (snapshot + selector facts + routing +
+			// sources + UA) across distinct-element reads at one version. The capture
+			// is document-level, and the certified default profile returns a shared
+			// context OBJECT per (document, token, pseudo, env), so key on context
+			// identity — only the per-element resolveRequest/backend resolve then runs
+			// per element, turning N document-walks into one. Gated to the certified
+			// default adapter (trustRenderToken); the generic shared adapter never
+			// caches and re-scans every read.
+			if (trustRenderToken && captureMemo !== null && captureMemo.context === context) {
+				active = captureMemo.active;
+				return captureMemo.sources;
+			}
 			const snapshot = captureSnapshot(document, context);
-            const navigator = captureSelectorFacts === undefined ? undefined : sharedInvoke(captureSelectorFacts, undefined, [snapshot, context]);
-            if (captureSelectorFacts !== undefined) readCssFactsNavigator(navigator);
-            if (snapshot.roots.length > 1 && navigator === undefined) throw new TypeError('turbo-dom: shared adapter shadow matching context unsupported');
-            const contextual = navigator !== undefined
-                ? sharedInvoke(required(limits.contextualMatching, 'limits.contextualMatching'), limits, [{snapshot}])
-                : null;
-            const routing = contextual ? createSharedRouting(snapshot, contextual.routing) : null;
+            const { navigator, contextual, routing } = matchingContext(snapshot, context);
 			const sources = capturedSources(captureSourceFacts, document, snapshot, context);
 			const backend = selectedBackend;
 			const userAgentSource = profile.userAgentSource;
@@ -646,6 +798,10 @@ function createAdapter({
 						);
 			if (ua.abiVersion !== 1) throw new Error("CSS user agent ABI");
 			active = { snapshot, ua, backend, context, contextual, routing, navigator };
+			// Hold the capture as pending; it is promoted to captureMemo only once the
+			// read completes the codec cleanly (see the get() wrapper). Never cache it
+			// here, where the sources have not yet survived compile/prepare/resolve.
+			if (trustRenderToken) pendingCapture = { context, active, sources };
 			return sources;
 		},
 		compileRequest(sources) {
@@ -667,6 +823,14 @@ function createAdapter({
 		},
 		prepareRequest(sources, context) {
 			const rows = uses(sources, active.snapshot, active.ua, profile, active.routing);
+			// Stash for the E7 per-element memo: the matched uses (prepare fingerprint) and
+			// the version's classified selector features (which gate and shape every
+			// per-element signature). ONLY on the certified path — the untrusted shared
+			// adapter never arms the memo, so it must not pay the classification cost.
+			if (trustRenderToken) {
+				active.uses = rows;
+				active.features = captureFeatures(sources, active.ua);
+			}
 			return {
 				abiVersion: 1,
 				uses: rows,
@@ -680,6 +844,8 @@ function createAdapter({
             const matching = active.contextual
                 ? matchingEntry(facts, active, prepared, cacheMatching, useCapturedRoutes)
                 : { mechanical: collectSharedAnswers(facts.ordinary, snapshot, context.document, limits.matching), wire: undefined };
+			const bulk = maybeBulkRequest(element, pseudo, context, metadata, prepared, snapshot, matching);
+			if (bulk) return bulk;
 			if (useCapturedRoutes && compactCapture(active, profile, pseudo, metadata)) {
                 if(assembly){
                     const captured=active;
@@ -765,22 +931,39 @@ function createAdapter({
 	return {
 		get(element, pseudo) {
 			try {
-				return factory.get(element, pseudo ?? null);
+				const result = factory.get(element, pseudo ?? null);
+				// The read finished the codec without throwing, so a capture built this
+				// read is proven clean and may now be committed for distinct-element reuse.
+				// A memo hit (or the generic path) leaves pendingCapture null and keeps the
+				// already-committed captureMemo as is.
+				if (pendingCapture !== null) captureMemo = pendingCapture;
+				return result;
 			} finally {
 				active = null;
 				selectedBackend = null;
+				// Drop any capture built this read. On success it is already promoted
+				// above; on a throw it is dropped so no poisoned capture is retained.
+				pendingCapture = null;
 			}
 		},
 		reset(document) {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			bulkState = null;
+			resetContext?.();
 			factory.reset(document);
 		},
 		dispose() {
       modelKeys?.reset();
 			active = null;
 			selectedBackend = null;
+			captureMemo = null;
+			pendingCapture = null;
+			bulkState = null;
+			resetContext?.();
 			factory.dispose();
 		},
 	};

@@ -483,12 +483,14 @@ fn normalize_font_family(v: &str) -> String {
 /// sort by (spec, order), apply; overlay inline `style`; then inherit the
 /// curated `INHERITED` set from the flattened parent (only values a REAL
 /// rule/inline set, never an initial value).
-pub fn computed_style(tree: &Tree, h: Handle) -> HashMap<String, String> {
+pub fn computed_style(tree: &Tree, h: Handle) -> std::rc::Rc<HashMap<String, String>> {
     computed_style_with_policy(tree, h, &StylePolicy::default())
 }
 
 enum PrepareOutcome {
-    Cached(HashMap<String, String>),
+    // R1: carry the cached map as the shared `Rc` so a cache hit (the hot
+    // repeated-gCS + inheritance-recursion path) returns without cloning the map.
+    Cached(std::rc::Rc<HashMap<String, String>>),
     Rules(std::rc::Rc<Vec<Rule>>),
 }
 
@@ -507,7 +509,7 @@ fn prepare_cascade_cache(tree: &Tree, h: Handle, policy: &StylePolicy) -> Prepar
         }
     }
     if let Some(cached) = c.computed.get(&h) {
-        return PrepareOutcome::Cached((**cached).clone());
+        return PrepareOutcome::Cached(cached.clone());
     }
     if c.rules.is_none() {
         if c.rules_key.is_none() {
@@ -612,10 +614,10 @@ pub fn computed_style_with_policy(
     tree: &Tree,
     h: Handle,
     policy: &StylePolicy,
-) -> HashMap<String, String> {
+) -> std::rc::Rc<HashMap<String, String>> {
     let mut map: HashMap<String, String> = HashMap::new();
     if tree.node_type(h) != NodeType::Element {
-        return map;
+        return std::rc::Rc::new(map);
     }
 
     let light_rules = match prepare_cascade_cache(tree, h, policy) {
@@ -630,12 +632,13 @@ pub fn computed_style_with_policy(
     apply_inheritance(tree, h, policy, &mut map);
 
     // memoize for this (handle, version) — inheritance recursion + repeat calls hit this.
+    // R1: return the shared `Rc` instead of cloning the whole map on every call.
     let result = std::rc::Rc::new(map);
     tree.css_cache
         .borrow_mut()
         .computed
         .insert(h, result.clone());
-    (*result).clone()
+    result
 }
 
 /// Resolve one property from a computed-style map — `""` for absent (honest).

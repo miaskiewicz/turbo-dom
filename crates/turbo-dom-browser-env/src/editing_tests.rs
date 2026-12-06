@@ -179,6 +179,438 @@ fn editing_matches_chrome_156() {
     );
 }
 
+/// Trusted user input into a FOCUSED <input>/<textarea> (turbo-dom#603): Chrome's typing path
+/// fires a cancelable beforeinput then edits the control's plain-text value and fires input,
+/// re-binding to the live focused control across focus/removal/editability changes made during
+/// beforeinput. Replayed against a FROZEN headless Chrome 158 control captured with the shared
+/// scripts/editing-input-chrome-control.mjs collector (real CDP Input.insertText / key events).
+#[test]
+fn trusted_control_input_matches_chrome_158() {
+    let steps = include_str!("editing_control_steps.json");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("editing_control_chrome158.json")).unwrap();
+    assert!(["Chrome/158.0.8127.107", "HeadlessChrome/158.0.8127.107"]
+        .contains(&control["browser"].as_str().unwrap()));
+    assert_eq!(
+        control["stepsSha256"],
+        format!("{:x}", Sha256::digest(steps.as_bytes()))
+    );
+    // CDP Input.insertText on a readonly <input> dispatches a cancelable beforeinput before the
+    // readonly check (no edit, no input); the binding treats a readonly control as unreachable and
+    // dispatches nothing — matching real keyboard typing and Chrome's own readonly Backspace
+    // (result[18], no events). Only the lone readonly-insertText beforeinput differs.
+    let gaps: &[(&str, serde_json::Value, &str)] = &[(
+        "/17/4",
+        serde_json::json!([]),
+        "readonly <input> insertText: Chrome dispatches a lone beforeinput via CDP Input.insertText; \
+         the binding dispatches nothing for a readonly control",
+    )];
+    let actual = run_input_steps(&serde_json::from_str(steps).unwrap());
+    let mut found = Vec::new();
+    differences("", &control["result"], &actual, gaps, &mut found);
+    assert_eq!(triage(&found, gaps), Vec::<String>::new());
+}
+
+/// Install a page, pin the UA font, and run `body` with the installed `document` object and a
+/// scope; for the turbo-dom#603 focused-control host tests.
+fn with_control_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>)) {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(set_computed_font_defaults(context, "Times", 16.0));
+    install_with_html(scope, html);
+    v8::tc_scope!(let scope, scope);
+    let document = {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "document").unwrap();
+        global
+            .get(scope, key.into())
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    };
+    body(scope, document);
+    reset();
+}
+
+/// Run a page script (ignoring its value); used to position selection and install listeners.
+fn step(scope: &mut v8::PinScope, source: &str) {
+    let code = v8::String::new(scope, source).unwrap();
+    v8::Script::compile(scope, code, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("page script failed: {source}"));
+}
+
+/// `JSON.stringify(source)` of a page expression.
+fn read(scope: &mut v8::PinScope, source: &str) -> String {
+    let code = v8::String::new(scope, &format!("JSON.stringify({source})")).unwrap();
+    v8::Script::compile(scope, code, None)
+        .and_then(|script| script.run(scope))
+        .unwrap()
+        .to_rust_string_lossy(scope)
+}
+
+/// turbo-dom#603 real-V8 host coverage: trusted editing into a focused <input>/<textarea> through
+/// the embedder entry point, and the three-way outcome across cancellation, focus/ownership,
+/// removal and type/editability changes made during `beforeinput`. Every new branch of
+/// userInputControl / runControlCommand and the Rust outcome mapping is exercised.
+#[test]
+fn trusted_input_edits_focused_text_controls() {
+    use crate::browser_env::EditingInputOutcome::{Canceled, Mutated, Unreachable};
+    // Insertion, replacement and both deletions in a focused <input>, firing beforeinput + input.
+    with_control_doc(
+        "<input id=i value=abc><textarea id=t>hi</textarea><input id=j value=zz>",
+        |scope, document| {
+            step(
+                scope,
+                "window.ev=[];for(const ty of['beforeinput','input'])document.addEventListener(ty,e=>ev.push(ty[0]+':'+e.target.id+':'+(e.inputType||'')+':'+e.data),true);\
+                 window.i=document.getElementById('i');window.t=document.getElementById('t');window.j=document.getElementById('j');\
+                 i.focus();i.setSelectionRange(1,1);",
+            );
+            // insertText at a collapsed caret.
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("x")),
+                Mutated
+            );
+            assert_eq!(
+                read(scope, "[i.value,ev]"),
+                r#"["axbc",["b:i:insertText:x","i:i:insertText:x"]]"#
+            );
+            // insertText over a selection replaces it.
+            step(scope, "ev.length=0;i.setSelectionRange(1,3);");
+            assert!(editing_user_input(
+                scope,
+                document,
+                "insertText",
+                Some("YZ")
+            ));
+            assert_eq!(read(scope, "i.value"), r#""aYZc""#);
+            // Backward then forward deletion.
+            step(scope, "ev.length=0;i.setSelectionRange(3,3);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
+            assert_eq!(read(scope, "i.value"), r#""aYc""#);
+            step(scope, "i.setSelectionRange(0,0);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentForward", None),
+                Mutated
+            );
+            assert_eq!(read(scope, "i.value"), r#""Yc""#);
+            // Backspace at the start is a reached no-op (beforeinput fires, nothing edited).
+            step(scope, "ev.length=0;i.setSelectionRange(0,0);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
+            assert_eq!(
+                read(scope, "[i.value,ev]"),
+                r#"["Yc",["b:i:deleteContentBackward:null"]]"#
+            );
+            // A focused <textarea>: multiline insert then deletions.
+            step(scope, "ev.length=0;t.focus();t.setSelectionRange(2,2);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("a\nb")),
+                Mutated
+            );
+            assert_eq!(read(scope, "t.value"), r#""hia\nb""#);
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentBackward", None),
+                Mutated
+            );
+            assert_eq!(read(scope, "t.value"), r#""hia\n""#);
+            step(scope, "t.setSelectionRange(0,0);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "deleteContentForward", None),
+                Mutated
+            );
+            assert_eq!(read(scope, "t.value"), r#""ia\n""#);
+        },
+    );
+    // Guest cancels the cancelable beforeinput: nothing edited.
+    with_control_doc("<input id=i value=abc>", |scope, document| {
+        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',e=>e.preventDefault(),{once:true});");
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Canceled
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
+    });
+    // readonly / disabled controls are unreachable (nothing dispatched, nothing edited).
+    with_control_doc(
+        "<input id=i value=abc readonly><input id=d value=q disabled>",
+        |scope, document| {
+            step(scope, "window.ev=[];document.addEventListener('beforeinput',e=>ev.push(e.target.id),true);const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("x")),
+                Unreachable
+            );
+            assert_eq!(
+                read(scope, "[document.getElementById('i').value,ev]"),
+                r#"["abc",[]]"#
+            );
+        },
+    );
+    // An unsupported input type, and insertText with no data, are unreachable.
+    with_control_doc("<input id=i value=abc>", |scope, document| {
+        step(
+            scope,
+            "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);",
+        );
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertFromPaste", Some("x")),
+            Unreachable
+        );
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", None),
+            Unreachable
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
+    });
+    // A beforeinput listener that moves focus to another control: Chrome edits the newly focused
+    // control (the edit re-binds to the live focused control), not the original.
+    with_control_doc(
+        "<input id=i value=abc><input id=j value=zz>",
+        |scope, document| {
+            step(scope, "const i=document.getElementById('i'),j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);j.setSelectionRange(0,0);i.addEventListener('beforeinput',()=>{j.focus();j.setSelectionRange(0,0);},{once:true});");
+            assert_eq!(
+                editing_user_input_outcome(scope, document, "insertText", Some("D")),
+                Mutated
+            );
+            assert_eq!(
+                read(scope, "[i.value,j.value,document.activeElement.id]"),
+                r#"["abc","Dzz","j"]"#
+            );
+        },
+    );
+    // A beforeinput listener that removes the control: the target is stale, nothing is edited.
+    with_control_doc("<input id=i value=abc>", |scope, document| {
+        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>i.remove(),{once:true});");
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
+        assert_eq!(read(scope, "document.querySelector('input')"), "null");
+    });
+    // A beforeinput listener that makes the control readonly, or changes its type away from a text
+    // control: the live target is no longer an editable text control, so nothing is edited.
+    with_control_doc("<input id=i value=abc>", |scope, document| {
+        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>{i.readOnly=true;},{once:true});");
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
+        assert_eq!(
+            read(scope, "document.getElementById('i').value"),
+            r#""abc""#
+        );
+    });
+    with_control_doc("<input id=i value=abc>", |scope, document| {
+        step(scope, "const i=document.getElementById('i');i.focus();i.setSelectionRange(1,1);i.addEventListener('beforeinput',()=>{i.type='checkbox';},{once:true});");
+        assert_eq!(
+            editing_user_input_outcome(scope, document, "insertText", Some("x")),
+            Unreachable
+        );
+    });
+}
+
+/// turbo-surf#568: the typing/insert editing seam adjusts a focused control's `createValueRange`
+/// OpaqueRanges the same way the delete/replace seam already does (Chrome's text-control value
+/// ranges follow every value edit, not just deletions), and it never fires a `select` event.
+/// Covers both `editStart`/`editEnd` branches of `controlEdit`: an insert/replace (the pre-edit
+/// selection) and a delete (the deleted range `change[2]`), asserting the delete path adjusts the
+/// range exactly once (not doubly, which would happen if the delete reached both seams).
+#[test]
+fn typing_keeps_value_ranges() {
+    // Insert branch: typing "XY" over the selection (2,5) of "hello world" yields "heXY world",
+    // caret (4,4), and a value range created at (6,11) follows to (5,10) — no `select` event.
+    with_control_doc("<input id=i value='hello world'>", |scope, document| {
+        step(
+            scope,
+            "window.i=document.getElementById('i');window.sel=0;\
+             i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
+             i.addEventListener('select',()=>sel++);",
+        );
+        assert!(editing_user_input(
+            scope,
+            document,
+            "insertText",
+            Some("XY")
+        ));
+        assert_eq!(
+            read(
+                scope,
+                "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"
+            ),
+            r#"["heXY world",4,4,5,10,0]"#
+        );
+    });
+    // Delete branch: deleting the selection (2,5) of "hello world" yields "he world", and the
+    // value range (6,11) follows to (3,8), adjusted once (change[2] = [2,5]) — no `select` event.
+    with_control_doc("<input id=i value='hello world'>", |scope, document| {
+        step(
+            scope,
+            "window.i=document.getElementById('i');window.sel=0;\
+             i.focus();i.setSelectionRange(2,5);window.r=i.createValueRange(6,11);\
+             i.addEventListener('select',()=>sel++);",
+        );
+        assert!(editing_user_input(
+            scope,
+            document,
+            "deleteContentBackward",
+            None
+        ));
+        assert_eq!(
+            read(
+                scope,
+                "[i.value,i.selectionStart,i.selectionEnd,r.startOffset,r.endOffset,sel]"
+            ),
+            r#"["he world",2,2,3,8,0]"#
+        );
+    });
+}
+
+/// turbo-surf#568 (host_input.rs::typing_keeps_value_ranges_and_fires_no_select_events): the
+/// typing/insert editing seam restores the caret through the select-FREE range set, so — like
+/// Chrome — it fires NO `select` event, while the value-range splice from f7ef0a92 still holds.
+/// Unlike `typing_keeps_value_ranges` above, this DRAINS the async scheduler (`Native('schedule')`
+/// → the captured `setTimeout`, a FIFO `__tasks` queue) before counting events: without the drain
+/// the scheduled `select` tasks never run, so a pre-fix regression reads 0 falsely. A final
+/// `execCommand('selectAll')` case proves the explicit select-all command is NOT over-suppressed
+/// (it still fires `select`), and a `deleteContentBackward` case proves deletes stay select-free.
+#[test]
+fn typing_keeps_value_ranges_and_fires_no_select_events() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(set_computed_font_defaults(context, "Times", 16.0));
+    install_with_html(
+        scope,
+        "<!doctype html><html><head></head><body>\
+         <input id=q value='hello world'><textarea id=t>hello world</textarea></body></html>",
+    );
+    // FIFO task queue standing in for the scheduler, then capture it so `Native('schedule')` routes
+    // the async `select` / `selectionchange` tasks into `__tasks` for draining.
+    run_js(
+        scope,
+        "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
+    );
+    capture_popover_scheduler(scope);
+    let document = {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "document").unwrap();
+        global
+            .get(scope, key.into())
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    };
+    // Log every select / selectionchange on BOTH controls (prefixed by control id), the way surf's
+    // host_input.rs test does, so we can assert zero `select` and tolerate `selectionchange`.
+    step(
+        scope,
+        "window.q=document.getElementById('q');window.t=document.getElementById('t');window.log=[];\
+         for(const el of[q,t]){\
+           el.addEventListener('select',()=>log.push(el.id+':select'));\
+           el.addEventListener('selectionchange',()=>log.push(el.id+':selectionchange'));\
+         }",
+    );
+    // Drain the FIFO queue so scheduled events dispatch; flush microtasks around it.
+    let drain = |scope: &mut v8::PinScope| {
+        scope.perform_microtask_checkpoint();
+        step(
+            scope,
+            "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+        );
+        scope.perform_microtask_checkpoint();
+    };
+
+    // --- <input>: type "XY" over the selection (2,5) of "hello world" -------------------------
+    step(
+        scope,
+        "q.focus();q.setSelectionRange(2,5);window.r=q.createValueRange(6,11);",
+    );
+    drain(scope); // flush the setup setSelectionRange's own select/selectionchange
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("XY")
+    ));
+    drain(scope);
+    // Value "heXY world", caret (4,4), the value range (6,11) follows to (5,10); zero `select`.
+    assert_eq!(
+        read(scope, "[q.value,q.selectionStart,q.selectionEnd,r.startOffset,r.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["heXY world",4,4,5,10,0]"#
+    );
+
+    // --- <textarea>: the same edit, same select-free contract ---------------------------------
+    step(
+        scope,
+        "t.focus();t.setSelectionRange(2,5);window.rt=t.createValueRange(6,11);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("XY")
+    ));
+    drain(scope);
+    assert_eq!(
+        read(scope, "[t.value,t.selectionStart,t.selectionEnd,rt.startOffset,rt.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["heXY world",4,4,5,10,0]"#
+    );
+
+    // --- deleteContentBackward stays select-free and still adjusts the value range ------------
+    step(
+        scope,
+        "q.value='hello world';q.focus();q.setSelectionRange(2,5);window.rd=q.createValueRange(6,11);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;");
+    assert!(editing_user_input(
+        scope,
+        document,
+        "deleteContentBackward",
+        None
+    ));
+    drain(scope);
+    assert_eq!(
+        read(scope, "[q.value,q.selectionStart,q.selectionEnd,rd.startOffset,rd.endOffset,log.filter(e=>e.endsWith(':select')).length]"),
+        r#"["he world",2,2,3,8,0]"#
+    );
+
+    // --- execCommand('selectAll') DOES fire select (not over-suppressed) ----------------------
+    step(
+        scope,
+        "q.value='hello world';q.focus();q.setSelectionRange(0,0);",
+    );
+    drain(scope);
+    step(scope, "log.length=0;document.execCommand('selectAll');");
+    drain(scope);
+    // Chrome fires `select` for the explicit select-all command; at least one landed on #q.
+    assert_eq!(
+        read(
+            scope,
+            "[q.selectionStart,q.selectionEnd,log.filter(e=>e==='q:select').length>=1]"
+        ),
+        r#"[0,11,true]"#
+    );
+    reset();
+}
+
 /// EditContext, its event interfaces, HTMLElement.editContext and ariaNotify against Chrome 156.
 #[test]
 fn edit_context_matches_chrome_156() {
@@ -342,4 +774,40 @@ fn editor_state_is_owned_by_each_context() {
     );
     assert_eq!(first, serde_json::json!([true, true, "p"]));
     assert_eq!(second, serde_json::json!([false, false, "div"]));
+}
+
+#[test]
+fn editing_and_delete_report_unreachable_after_context_teardown() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(set_computed_font_defaults(context, "Times", 16.0));
+    install_with_html(scope, "<!doctype html><body><input></body>");
+    let document = {
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "document").unwrap();
+        global
+            .get(scope, key.into())
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    };
+    // Teardown unregisters the document's owning context; a trusted editing / keyboard-delete
+    // call through the saved wrapper then reports Unreachable instead of panicking.
+    reset();
+    assert_eq!(
+        editing_user_input_outcome(scope, document, "insertText", Some("x")),
+        EditingInputOutcome::Unreachable
+    );
+    assert!(!editing_user_input(
+        scope,
+        document,
+        "insertText",
+        Some("x")
+    ));
+    assert_eq!(
+        keyboard_delete_content(scope, document, false),
+        KeyboardDeleteOutcome::Unreachable
+    );
 }

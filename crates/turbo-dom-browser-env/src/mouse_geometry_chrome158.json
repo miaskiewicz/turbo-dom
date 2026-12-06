@@ -1,0 +1,279 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.107",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.107",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "cfcdabbec617150497f8b8f5842aaec7c239754b2e3edf73f418915867e5499a",
+  "probe": "mouse_geometry_probe.js",
+  "probeSha256": "a642158efd1136cf79976f6ac77c42077f78d508989e4dbd0c9baac315cf2d94",
+  "collectedAt": "2026-12-04T18:18:25.022Z",
+  "collector": "mouse-geometry-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "positioned": {
+      "clientX": 90.7,
+      "clientY": 60.3,
+      "rect": {
+        "left": 40,
+        "top": 30,
+        "width": 224,
+        "height": 124
+      },
+      "border": {
+        "left": 5,
+        "top": 5
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "pageX": 90,
+        "pageY": 60,
+        "offsetX": 46,
+        "offsetY": 25,
+        "layerX": 50,
+        "layerY": 30
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90.7,
+        "clientY": 60.3,
+        "pageX": 90.7,
+        "pageY": 60.3,
+        "offsetX": 45.69999694824219,
+        "offsetY": 25.299999237060547,
+        "layerX": 50,
+        "layerY": 30
+      }
+    },
+    "fracOrigin": {
+      "clientX": 90.7,
+      "clientY": 60.3,
+      "rect": {
+        "left": 40.59375,
+        "top": 30.390625,
+        "width": 100,
+        "height": 50
+      },
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90,
+        "clientY": 60,
+        "pageX": 90,
+        "pageY": 60,
+        "offsetX": 50,
+        "offsetY": 30,
+        "layerX": 50,
+        "layerY": 29
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 90.7,
+        "clientY": 60.3,
+        "pageX": 90.7,
+        "pageY": 60.3,
+        "offsetX": 50.10624694824219,
+        "offsetY": 29.909374237060547,
+        "layerX": 50,
+        "layerY": 29
+      }
+    },
+    "nested": {
+      "clientX": 120.4,
+      "clientY": 110.8,
+      "rect": {
+        "left": 84,
+        "top": 74,
+        "width": 124,
+        "height": 84
+      },
+      "border": {
+        "left": 2,
+        "top": 2
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 120,
+        "clientY": 110,
+        "pageX": 120,
+        "pageY": 110,
+        "offsetX": 34,
+        "offsetY": 35,
+        "layerX": 36,
+        "layerY": 36
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 120.4,
+        "clientY": 110.8,
+        "pageX": 120.4,
+        "pageY": 110.8,
+        "offsetX": 34.400001525878906,
+        "offsetY": 34.80000305175781,
+        "layerX": 36,
+        "layerY": 36
+      }
+    },
+    "scrolled": {
+      "clientX": 50.4,
+      "clientY": 310.6,
+      "rect": {
+        "left": 10,
+        "top": 300,
+        "width": 104,
+        "height": 104
+      },
+      "border": {
+        "left": 2,
+        "top": 2
+      },
+      "scrollX": 0,
+      "scrollY": 500,
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50,
+        "clientY": 310,
+        "pageX": 50,
+        "pageY": 310,
+        "offsetX": 38,
+        "offsetY": 9,
+        "layerX": 40,
+        "layerY": -490
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 50.4,
+        "clientY": 310.6,
+        "pageX": 50.4,
+        "pageY": 310.6,
+        "offsetX": 38.400001525878906,
+        "offsetY": 8.600006103515625,
+        "layerX": 40,
+        "layerY": -490
+      }
+    },
+    "related": {
+      "clientX": 70.9,
+      "clientY": 80.1,
+      "rect": {
+        "left": 15,
+        "top": 25,
+        "width": 100,
+        "height": 100
+      },
+      "seen": {
+        "offsetX": 56,
+        "offsetY": 55,
+        "layerX": 55,
+        "layerY": 55,
+        "related": true
+      }
+    },
+    "transform": {
+      "clientX": 160.5,
+      "clientY": 140.5,
+      "rect": {
+        "left": 70,
+        "top": 85,
+        "width": 200,
+        "height": 100
+      },
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "mouse": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160,
+        "clientY": 140,
+        "pageX": 160,
+        "pageY": 140,
+        "offsetX": 45,
+        "offsetY": 28,
+        "layerX": 90,
+        "layerY": 55
+      },
+      "pointer": {
+        "targetTag": "DIV",
+        "currentTag": "DIV",
+        "clientX": 160.5,
+        "clientY": 140.5,
+        "pageX": 160.5,
+        "pageY": 140.5,
+        "offsetX": 45.25,
+        "offsetY": 27.75,
+        "layerX": 90,
+        "layerY": 55
+      }
+    },
+    "svg": {
+      "clientX": 30.5,
+      "clientY": 30.5,
+      "rect": {
+        "left": 15,
+        "top": 15,
+        "width": 50,
+        "height": 50
+      },
+      "border": {
+        "left": 0,
+        "top": 0
+      },
+      "scrollX": 0,
+      "scrollY": 0,
+      "mouse": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30,
+        "clientY": 30,
+        "pageX": 30,
+        "pageY": 30,
+        "offsetX": 26,
+        "offsetY": 26,
+        "layerX": 25,
+        "layerY": 25
+      },
+      "pointer": {
+        "targetTag": "rect",
+        "currentTag": "rect",
+        "clientX": 30.5,
+        "clientY": 30.5,
+        "pageX": 30.5,
+        "pageY": 30.5,
+        "offsetX": 25.5,
+        "offsetY": 25.5,
+        "layerX": 25,
+        "layerY": 25
+      }
+    }
+  }
+}

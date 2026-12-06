@@ -534,6 +534,17 @@ OWNED="$OWNED check_visibility.js check_visibility_chrome158.json check_visibili
 
 # 1bfc7985 (#593): producer-owned frozen document-base lifecycle implementation.
 OWNED="$OWNED document_base.rs"
+# 0.8.9 crate-owned additions (surf-routed input/editing features, #599 trusted-html
+# parser options, and their Chrome 158 controls) — authored here, never in the move.
+OWNED="$OWNED canvas_draw_element_chrome158.json canvas_draw_element_probe.js canvas_draw_element_tests.rs"
+OWNED="$OWNED drag_event_chrome158.json drag_event_probe.js drag_event_tests.rs drag_operation.rs drag_operation_tests.rs drag_store.rs"
+OWNED="$OWNED editing_control_chrome158.json editing_control_steps.json editing_selection_chrome158.json editing_selection_steps.json"
+OWNED="$OWNED focus_sequential_chrome158.json focus_sequential_steps.json"
+OWNED="$OWNED html_install.js install_element_chrome158.json install_element_probe.js install_element_tests.rs"
+OWNED="$OWNED keyboard_delete_tests.rs listener_accessor_tests.rs"
+OWNED="$OWNED mouse_coordinates_chrome158.json mouse_coordinates_probe.js mouse_coordinates_tests.rs mouse_geometry_chrome158.json mouse_geometry_probe.js mouse_geometry_seam_chrome158.json mouse_geometry_seam_probe.js mouse_geometry_seam_tests.rs"
+OWNED="$OWNED trusted_html_parser_options_cases.json trusted_html_parser_options_chrome158.json trusted_html_parser_options_probe.js"
+OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_caret_tests.rs"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}

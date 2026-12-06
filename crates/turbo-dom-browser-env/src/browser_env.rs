@@ -32,6 +32,10 @@ mod cssom_parser;
 mod dom_isolation;
 #[path = "dom_ownership.rs"]
 mod dom_ownership;
+#[path = "drag_operation.rs"]
+pub(crate) mod drag_operation;
+#[path = "drag_store.rs"]
+pub(crate) mod drag_store;
 #[path = "element_internals.rs"]
 mod element_internals;
 #[path = "element_members.rs"]
@@ -185,7 +189,10 @@ mod element_relations;
 mod file_inputs;
 #[path = "focus_group.rs"]
 mod focus_group;
-pub use editing::editing_user_input;
+pub use editing::{
+    editing_user_input, editing_user_input_outcome, keyboard_delete_content, EditingInputOutcome,
+    KeyboardDeleteOutcome,
+};
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
 #[path = "html_dialog.rs"]
@@ -207,6 +214,9 @@ mod pointer_events;
 #[path = "typed_om.rs"]
 mod typed_om;
 pub use pointer_events::{host_pointer, PointerLockPolicy};
+#[cfg(test)]
+#[path = "canvas_draw_element_tests.rs"]
+mod canvas_draw_element_tests;
 #[cfg(test)]
 #[path = "canvas_measure_text_tests.rs"]
 mod canvas_measure_text_tests;
@@ -1800,6 +1810,29 @@ fn with_tree_mut<R>(f: impl FnOnce(&mut Tree) -> R) -> Option<R> {
             bump_mutation_epoch();
             result
         })
+    })
+}
+
+/// Commit the native hover chain on the current document's tree (turbo-dom#597). This is a
+/// pure selector-state change — no wrappers are created or destroyed — so, unlike
+/// [`with_tree_mut`], it does not touch wrapper ownership or the mutation epoch; the tree
+/// bumps its own version only when the chain actually changes, so an identical chain avoids
+/// needless invalidation. Returns whether the chain changed, or `None` if no document is
+/// installed in the current context (retired/unavailable).
+pub(crate) fn commit_hover_chain(handles: &[Handle]) -> Option<bool> {
+    DOM.with(|d| {
+        d.borrow_mut()
+            .as_mut()
+            .map(|state| state.tree.set_hover_chain(handles))
+    })
+}
+
+/// Read the native hover chain of the current document's tree (host inspection, #597).
+pub(crate) fn current_hover_chain() -> Option<Vec<Handle>> {
+    DOM.with(|d| {
+        d.borrow()
+            .as_ref()
+            .map(|state| state.tree.hover_chain().to_vec())
     })
 }
 
@@ -6115,6 +6148,127 @@ thread_local! {
     static LISTENERS: RefCell<HashMap<(Handle, String), Vec<event_listeners::Listener>>> = RefCell::new(HashMap::new());
 }
 
+/// How a reported listener was registered.
+#[cfg(feature = "host-internals")]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ListenerSource {
+    /// Registered through a genuine `addEventListener` call.
+    AddEventListener,
+    /// A JS-property-assigned `on*` handler (`el.onclick = fn`) with no content attribute
+    /// backing it. The setter registers a wrapper listener in the host table marked
+    /// `inline_handler`; when no `onclick="…"` content-attribute source is recorded for it, the
+    /// accessor reports it here. An `on*` wrapper that DOES have a content-attribute source is
+    /// excluded from the accessor entirely (the embedder reads attribute handlers separately),
+    /// so no reported entry is ever double-counted.
+    Property,
+}
+
+/// A host-internals read of ONE live event listener the binding tracks: the event type, the
+/// three observable flags, and how it was registered, with NO function identity, id, signal
+/// or node — nothing that could leak a callback handle or its source text. Exposed publicly
+/// from [`host_internals`].
+#[cfg(feature = "host-internals")]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ListenerInfo {
+    pub event_type: String,
+    pub capture: bool,
+    pub passive: bool,
+    pub once: bool,
+    pub source: ListenerSource,
+}
+
+/// All LIVE listeners registered on `handle` (one [`ListenerInfo`] per listener, so the caller
+/// can count), gathered across every event type keyed on that handle. Listeners pending
+/// removal (`removed == true`) are excluded. Deterministic: sorted by (event type, then the
+/// binding's listener id, which is not exposed). Backs [`host_internals::listeners_for`].
+#[cfg(feature = "host-internals")]
+pub(crate) fn listeners_for_handle(handle: Handle) -> Vec<ListenerInfo> {
+    LISTENERS.with(|listeners| {
+        let listeners = listeners.borrow();
+        let mut rows: Vec<(u32, ListenerInfo)> = Vec::new();
+        for ((node, ty), list) in listeners.iter() {
+            if *node != handle {
+                continue;
+            }
+            for listener in list {
+                if listener.removed.get() {
+                    continue;
+                }
+                let Some(source) = listener_info_source(*node, ty, listener.inline_handler) else {
+                    continue;
+                };
+                rows.push((
+                    listener.id,
+                    ListenerInfo {
+                        event_type: ty.clone(),
+                        capture: listener.capture,
+                        passive: listener.passive,
+                        once: listener.once,
+                        source,
+                    },
+                ));
+            }
+        }
+        rows.sort_by(|a, b| a.1.event_type.cmp(&b.1.event_type).then(a.0.cmp(&b.0)));
+        rows.into_iter().map(|(_, info)| info).collect()
+    })
+}
+
+/// How a live listener on `node` for event `ty` is sourced, or `None` when the accessor must
+/// exclude it. A genuine `addEventListener` is always [`ListenerSource::AddEventListener`]. A
+/// GlobalEventHandlers `on*` wrapper (`inline_handler`) is [`ListenerSource::Property`] when no
+/// `on{ty}` content-attribute source is recorded for the node, and excluded (returns `None`)
+/// when one is — the embedder reads content-attribute handlers statically elsewhere, so an
+/// attribute-derived wrapper must be neither relabelled Property nor double-reported.
+#[cfg(feature = "host-internals")]
+fn listener_info_source(node: Handle, ty: &str, inline_handler: bool) -> Option<ListenerSource> {
+    if !inline_handler {
+        return Some(ListenerSource::AddEventListener);
+    }
+    if event_handlers::has_attribute_source(node, &format!("on{ty}")) {
+        return None;
+    }
+    Some(ListenerSource::Property)
+}
+
+/// The whole live listener table grouped by node handle: every handle that has at least one
+/// live listener maps to its [`ListenerInfo`]s (same ordering as [`listeners_for_handle`]). A
+/// handle whose listeners are all pending removal does not appear. Backs
+/// [`host_internals::listeners_summary`].
+#[cfg(feature = "host-internals")]
+pub(crate) fn listeners_summary_table() -> HashMap<Handle, Vec<ListenerInfo>> {
+    LISTENERS.with(|listeners| {
+        let listeners = listeners.borrow();
+        let mut rows: HashMap<Handle, Vec<(u32, ListenerInfo)>> = HashMap::new();
+        for ((node, ty), list) in listeners.iter() {
+            for listener in list {
+                if listener.removed.get() {
+                    continue;
+                }
+                let Some(source) = listener_info_source(*node, ty, listener.inline_handler) else {
+                    continue;
+                };
+                rows.entry(*node).or_default().push((
+                    listener.id,
+                    ListenerInfo {
+                        event_type: ty.clone(),
+                        capture: listener.capture,
+                        passive: listener.passive,
+                        once: listener.once,
+                        source,
+                    },
+                ));
+            }
+        }
+        rows.into_iter()
+            .map(|(handle, mut list)| {
+                list.sort_by(|a, b| a.1.event_type.cmp(&b.1.event_type).then(a.0.cmp(&b.0)));
+                (handle, list.into_iter().map(|(_, info)| info).collect())
+            })
+            .collect()
+    })
+}
+
 fn get_prop<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     object: v8::Local<v8::Object>,
@@ -6147,6 +6301,27 @@ fn el_add_event_listener<'s, 'i>(
     scope: &mut v8::PinScope<'s, 'i>,
     args: v8::FunctionCallbackArguments<'s>,
     _rv: v8::ReturnValue,
+) {
+    add_event_listener_impl(scope, args, false);
+}
+/// The marked variant of [`el_add_event_listener`] that the GlobalEventHandlers `on*` IDL
+/// setter calls (bound to JS as `__inlineHandlerAdd`). It is byte-for-byte the plain add except
+/// the registered listener carries `inline_handler: true`, which only the host-internals
+/// accessor reads — dispatch and removal are identical. Both the property path (`el.onclick =
+/// fn`) and the lazily compiled content-attribute path install through that one setter, so both
+/// come here (turbo-dom#172); the accessor then separates property from attribute by whether a
+/// content-attribute source is recorded.
+fn el_add_inline_handler<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    args: v8::FunctionCallbackArguments<'s>,
+    _rv: v8::ReturnValue,
+) {
+    add_event_listener_impl(scope, args, true);
+}
+fn add_event_listener_impl<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    args: v8::FunctionCallbackArguments<'s>,
+    inline_handler: bool,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
     let Some(node) = receiver_handle(scope, &args, &[]) else {
@@ -6200,6 +6375,7 @@ fn el_add_event_listener<'s, 'i>(
         signal,
         removed: std::rc::Rc::new(std::cell::Cell::new(false)),
         abort_hook: None,
+        inline_handler,
     };
     event_listeners::attach(scope, args.this(), &ty, &mut listener);
     LISTENERS.with(|listeners| {
@@ -11398,6 +11574,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // After custom_elements re-creates the HTML constructors, so static members stay on them.
     run_js(scope, include_str!("interface_members.js"));
     run_js(scope, include_str!("html_reflections.js"));
+    // HTMLInstallElement members (the <install> element; turbo-dom#600). After html_reflections.js
+    // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
+    // constructor) matches Chrome 158.
+    run_js(scope, include_str!("html_install.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -11534,6 +11714,8 @@ mod range_contents;
 mod range_live;
 #[path = "selection.rs"]
 mod selection;
+pub use focus_group::{sequential_focus_navigation, SequentialFocusOrigin, SequentialFocusStep};
+pub use selection::{keyboard_control_selection, CaretKey, KeyboardSelectionOutcome};
 
 /// Reclaim native tree records only after their actual owner Document is collected.
 /// Call at a host execution/GC boundary; this never clears a retained document.
@@ -11580,6 +11762,9 @@ pub fn reset() {
         dump_missing();
     }
     let _ = DOM.try_with(|d| *d.borrow_mut() = None);
+    // Release every host drag operation and its retained Files/wrappers (#597 A). Done while
+    // the isolate is still alive at reset time, so dropping the File globals is safe.
+    drag_operation::reset();
     // Review R1 M6: the init-script registry is per-thread state too. An
     // embedder that teardown-resets without also calling
     // `clear_init_scripts()` would otherwise leak scripts into the next
@@ -14080,6 +14265,9 @@ mod viewport_cssom_tests;
 #[path = "css_live_tests.rs"]
 mod css_live_tests;
 #[cfg(all(test, feature = "host-internals"))]
+#[path = "listener_accessor_tests.rs"]
+mod listener_accessor_tests;
+#[cfg(all(test, feature = "host-internals"))]
 #[path = "sampler_diagnostics.rs"]
 mod sampler_diagnostics;
 #[cfg(all(test, feature = "host-internals"))]
@@ -14167,6 +14355,12 @@ mod form_outputs_tests;
 #[path = "animations_tests.rs"]
 mod animations_tests;
 #[cfg(test)]
+#[path = "drag_event_tests.rs"]
+mod drag_event_tests;
+#[cfg(test)]
+#[path = "drag_operation_tests.rs"]
+mod drag_operation_tests;
+#[cfg(test)]
 #[path = "file_inputs_tests.rs"]
 mod file_inputs_tests;
 #[cfg(test)]
@@ -14179,6 +14373,12 @@ mod html_dialog_tests;
 #[path = "key_order_tests.rs"]
 mod key_order_tests;
 #[cfg(test)]
+#[path = "mouse_coordinates_tests.rs"]
+mod mouse_coordinates_tests;
+#[cfg(test)]
+#[path = "mouse_geometry_seam_tests.rs"]
+mod mouse_geometry_seam_tests;
+#[cfg(test)]
 #[path = "pointer_events_tests.rs"]
 mod pointer_events_tests;
 #[cfg(test)]
@@ -14187,6 +14387,9 @@ mod sanitizer_tests;
 #[cfg(test)]
 #[path = "typed_om_tests.rs"]
 mod typed_om_tests;
+#[cfg(test)]
+#[path = "vertical_caret_tests.rs"]
+mod vertical_caret_tests;
 
 #[cfg(test)]
 #[path = "view_transitions_tests.rs"]
@@ -14195,6 +14398,10 @@ mod view_transitions_tests;
 #[cfg(test)]
 #[path = "editing_tests.rs"]
 mod editing_tests;
+
+#[cfg(test)]
+#[path = "keyboard_delete_tests.rs"]
+mod keyboard_delete_tests;
 
 // turbo-dom-browser-env crate surface (scripts/browser-env-rewrite.sh).
 #[path = "crate_surface.rs"]
@@ -14249,3 +14456,7 @@ mod focus_mutation_continuation_compare;
 #[cfg(test)]
 #[path = "check_visibility_tests.rs"]
 mod check_visibility_tests;
+
+#[cfg(test)]
+#[path = "install_element_tests.rs"]
+mod install_element_tests;

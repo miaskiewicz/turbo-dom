@@ -5,6 +5,92 @@ environment for vitest/jest. Format based on [Keep a Changelog](https://keepacha
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
+<a id="unreleased--v089"></a>
+<a id="v089"></a>
+
+## [0.8.9] - 2026-12-05
+
+See the [release summary and outstanding gates](docs/RELEASE-v0.8.9.md) and the
+[migration note](docs/MIGRATION-v0.8.9.md).
+
+- CSS backend: the `cssBackend: 'rust'` path was substantially sped up (it was ~+14% wall /
+  +18% cpu slower than js at v0.8.8) — certified-invalidation warm cache, batch
+  resolve-all-per-version (N→1 backend crossings), trust-gated lazy computed-style decode, a
+  per-element cross-version signature memo (E7) and a per-read result-key memo (E8). On a
+  normal vitest suite total wall is now roughly a wash (~3–5%), but the DOM/CSS execution
+  (tests-phase) is still ~1.7× the js backend, so **`cssBackend` stays `'js'` by default** and
+  rust is opt-in. All gated to the certified default adapter; turbo-surf's generic shared
+  adapter is untouched. The CSS runtime was brought under the cc ≤ 9 complexity gate.
+- CSS (E7) soundness: the per-element memo's feature gate is an allowlist of signature-bound
+  pseudo-classes — any pseudo reading state the signature does not capture (`:valid` /
+  `:target` / `:placeholder-shown` / `:indeterminate` / `:dir` / media state / …) or any
+  unknown/future pseudo disables the memo rather than risk serving a stale computed value.
+- rtdom: `getComputedStyle` memo returns a shared `Rc<HashMap>` (hottest path 6900 → 0
+  allocs/op, ~21×), and `getElementsByTagName` is version-cached (repeated query 11,383 → 82
+  ns/op, ~139×, the RTL getByRole pattern).
+- Chrome 158 browser-env interfaces, each verified against a real 158.0.8127.107 control:
+  HTML-in-Canvas (`CanvasPaintEvent` / `ElementGeometryUpdateEvent` / `ElementImage`, #598),
+  `TrustedHTMLParserOptions` (#599), `HTMLInstallElement` / `InstallResultEvent` /
+  `oninstallresult` (#600), and the operation-owned HTML5 drag data store + native CSS
+  `:hover` chain commit (#597).
+- Native HTML5 drag + mouse events (browser-env), each verified against a real Chrome 158
+  control: host drag operations now enforce live document ownership on every read/mutation
+  (#601); `DragEvent` is a branded `class DragEvent extends MouseEvent` with a readonly,
+  operation-owned `dataTransfer` (#602); and `MouseEvent` `offsetX/Y`/`layerX/Y` derive from
+  the event target's box (via the embedder geometry seam) with Chrome's per-member WebIDL
+  `long` conversion, inherited by `PointerEvent`/`WheelEvent`/`DragEvent` (#606).
+- Trusted host editing/keyboard seams (browser-env), host-only and never guest-callable, each
+  matched to a frozen Chrome 158 control: canonical text-control editing on a focused
+  `<input>`/`<textarea>` via `editing_user_input` (#603); canonical keyboard caret/selection
+  defaults (`keyboard_control_selection`, #604); and host sequential Tab/Shift+Tab focus
+  navigation across shadow roots and frames (`sequential_focus_navigation`, #605).
+- Browser-env host geometry + vertical caret, hardening/extending the above (each verified
+  against a real Chrome 158 control): trusted `MouseEvent` `offsetX/Y`/`layerX/Y` now map
+  through a private host-owned geometry seam (`mouseEventGeometry`) that page script cannot
+  replace or observe and that resolves transformed/SVG/nested-frame targets the axis-aligned
+  rect could not — a page override of `getBoundingClientRect`/`getComputedStyle` can no longer
+  alter a trusted event's coordinates or run during the read (#609); and
+  `keyboard_control_selection` gains ArrowUp/ArrowDown vertical caret navigation with Chrome's
+  sticky preferred-x plus a rendered-line (soft-wrap-aware) Home/End fix via a live text-layout
+  seam, with a distinct `UnsupportedGeometry` outcome when geometry can't be resolved (#610).
+- Perf (turbo-dom-layout): the shape cache stores `Arc<[ShapedGlyph]>` and returns a refcount
+  bump instead of deep-cloning the `Vec` on every cache hit — the clone is 4–9× cheaper (flat,
+  O(1) in run length) and a full cache hit roughly halves; output byte-identical (#607). An
+  isolated pre/post A/B (turbo-html2pdf PDF render, only the turbo-dom-layout rev differing)
+  measured ~5–6% faster on prose-heavy workloads, tapering on lighter ones.
+- Host-internals listener + native-input seams (browser-env; turbo-surf #560/#542/#568),
+  host-only, never guest-callable: a read-only `host_internals::listeners_for(handle)` /
+  `listeners_summary()` returning `ListenerInfo { event_type, capture, passive, once, source }`
+  over the tracked listener table (counts + flags only, no callback handles), with
+  `ListenerSource::{AddEventListener, Property}` distinguishing `addEventListener` from a
+  property-assigned `on*` handler (attribute-derived wrappers excluded, so entries stay
+  disjoint); `keyboard_delete_content(control, forward)`, a select-free Backspace/Delete
+  grapheme default (cancelable `beforeinput` → `input` → `selectionchange`, never `select`);
+  and a value-range fix so typing/insert edits adjust a control's `createValueRange`
+  OpaqueRanges like deletes do, with the typing/insert caret restore made select-free (fires
+  `selectionchange`, never `select`, matching Chrome — `execCommand selectAll` still fires it).
+- npm runtime perf: `el.labels` is version-cached per `Document.__version` (one document-order
+  walk reused across reads, instead of walking the tree on every read — large win on RTL
+  `getByRole`/`getByLabelText`, which read `.labels` per labelable element); and `innerHTML` /
+  `insertAdjacentHTML` parse through a SoA buffer (`parseFragmentBuffer`) with lazy inflate +
+  per-`(html, context)` memoization rather than the eager nested marshal (~2–25× on large
+  fragments; small fragments and the non-crossing `innerHTML=""` fast path unchanged).
+- Fix: browser-env cascade callers (`view_transitions`, `selection`) adapted to the rtdom
+  `Rc<HashMap>` return.
+- Fix (npm JS runtime, consumer-reported): a single `<select>` with no explicitly-selected
+  option now reports the WHATWG selectedness default on the option itself — `options[0].selected`,
+  `selectedOptions`, `:checked` and `toHaveValue` all agree (#611); and `window.CSS.supports` is
+  no longer a `() => true` stub — it validates through the existing declaration grammar and parses
+  `@supports` condition strings, matching jsdom on unknown properties, invalid values and compound
+  conditions (#612). No Rust crate changed.
+
+Compatibility: **breaking Rust API** — `rtdom::cascade::computed_style` and
+`computed_style_with_policy` now return `Rc<HashMap<String, String>>` (was
+`HashMap<String, String>`); direct crates.io consumers (turbo-surf) must deref/clone or adopt
+`Rc` (read-only `&`/`.get` callers deref-coerce unchanged). The Chrome 158 interfaces are
+additive window surface. The npm CSS loader now requires an exact 0.8.9 artifact version;
+older binaries are rejected rather than reused.
+
 <a id="unreleased--v088"></a>
 <a id="v088"></a>
 
@@ -4581,8 +4667,8 @@ gains the new selector engine and a few correctness fixes (below).
   `clippy::pedantic` (warn-gated, CI-enforced at `-D warnings`), and a deterministic mutation-churn
   allocation gate (`churn_alloc_gate`) runs in CI, locking the create/append/remove path at ≈363
   allocs/op. `mise.toml` pins the Rust + Node toolchain and provisions prebuilt `wasm-pack`/`wasm-tools`.
-- Architecture + the per-commit JS-perf-win → Rust mapping: `RUST_PORT_PLAN.md`,
-  `RUST_PORT_PERF_HISTORY.md`. (A Phase-1 spike confirmed the spec's thesis: a Rust DOM exposed
+- Architecture + the per-commit JS-perf-win → Rust mapping were tracked during the Rust port.
+  (A Phase-1 spike confirmed the spec's thesis: a Rust DOM exposed
   to JS via WASM is ~0.55× the JS runtime — the boundary loses — so rtdom is Rust-only.)
 
 ## [0.3.5]

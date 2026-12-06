@@ -162,6 +162,7 @@
   var styleStateEpoch=g.__styleStateEpoch,bumpStyleState=g.__bumpStyleState;delete g.__styleStateEpoch;delete g.__bumpStyleState;__tsNs.bumpStyleState=bumpStyleState;
   var cssFontNumber=Number,cssFontString=String,cssFontFinite=Number.isFinite,cssFontPrecision=Number.prototype.toPrecision,cssFontLower=String.prototype.toLowerCase;
   var prepareInlineHandler=g.__prepareInlineHandler,noteInlineHandler=g.__noteInlineHandler;delete g.__prepareInlineHandler;delete g.__noteInlineHandler;
+  var inlineHandlerAdd=g.__inlineHandlerAdd;delete g.__inlineHandlerAdd;
   var collectionGet=g.__getCollectionRecord,collectionSet=g.__setCollectionRecord;
   var appliedInlineRead=g.__readAppliedInlineStyle,appliedInlineWrite=g.__writeAppliedInlineStyle,inlineSheetAllowed=g.__isInlineSheetAllowed;
   delete g.__readAppliedInlineStyle;delete g.__writeAppliedInlineStyle;delete g.__isInlineSheetAllowed;
@@ -2757,8 +2758,81 @@
     class MouseEvent extends UIEvent {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);$call($wmSet,mouseStates,this,mouseState(init||{}));relatedRecord(this,$call($wmGet,mouseStates,this).relatedTarget);}
     }
-    readonly(MouseEvent.prototype,mouseStates,['screenX','screenY','clientX','clientY','ctrlKey','shiftKey','altKey','metaKey','button','buttons','movementX','movementY']);relatedGetter(MouseEvent.prototype,mouseStates);
-    ['pageX','pageY','x','y','offsetX','offsetY','layerX','layerY'].forEach(function(name){var axis=name.endsWith('X')||name==='x'?'clientX':'clientY',page=name.startsWith('page');member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var value=stateOf(mouseStates,this)[axis];return page?value+(axis==='clientX'?(g.scrollX||0):(g.scrollY||0)):value;}},name).get});});
+    // MouseEvent coordinates are WebIDL `long`s that Chrome converts from the stored double, and
+    // the conversion differs by member (measured against Chrome 158, mouse_coordinates_chrome158.json):
+    //   * screenX/Y, clientX/Y, x/y, pageX/Y -> Math.floor (90.7 -> 90, -3.9 -> -4)
+    //   * movementX/Y -> truncate toward zero (saturated_cast<int>: -2.7 -> -2)
+    // EXCEPT a PointerEvent keeps its coordinates as fractional doubles (sub-pixel pointer
+    // coordinates): clientX 90.7 stays 90.7, offsetX stays the raw local point — only layerX/Y and
+    // movementX/Y are still integers. Chrome keeps one getter per member on MouseEvent.prototype and
+    // branches on pointer-ness (the subclasses DragEvent / PointerEvent / WheelEvent inherit them),
+    // so the getters below branch on the instance's PointerEvent state record rather than defining
+    // own members on PointerEvent.prototype (which would move the descriptor owner and the key order).
+    // (turbo-dom#602 deliberately left this shared conversion for #606.)
+    var mouseTrunc=Math.trunc,mouseFloor=Math.floor,mouseRnd=Math.round;
+    // std::round: nearest integer, half away from zero (Math.round is half toward +Inf).
+    function mouseRound(value){return value<0?-mouseRnd(-value):mouseRnd(value);}
+    function mousePointer(event){return $call($wmGet,pointerStates,event);}
+    // offsetX/offsetY and layerX/layerY (turbo-dom#606) are TARGET-RELATIVE: Chrome computes them
+    // from the event target's live layout. offset is relative to the target's PADDING edge
+    // (border-box origin + border width); for a non-pointer event it rounds, for a PointerEvent it
+    // stays the fractional local point. layer is relative to the target's layer origin in DOCUMENT
+    // space (layer-origin edge + page scroll) and always floors. With no usable box Chrome's
+    // ComputeRelativePosition leaves the coordinate at its page-coordinate initializer, so offset =
+    // round(client) / layer = floor(client).
+    //
+    // turbo-dom#609 hardens this with a PRIVATE host-owned geometry seam. A trusted input event's
+    // coordinates must not be forgeable by page script, and an axis-aligned rect cannot invert a
+    // transform or map an SVG root. So when the embedder owns layout it installs
+    // `__ns.mouseEventGeometry(target)` on the engine namespace (unreachable by page script, like
+    // every __ns hook); it answers, WITHOUT invoking any guest-replaceable method, the target's
+    // native geometry as a flat numeric array — the inverse world transform (the affine mapping a
+    // viewport point to the target's border-box-local space, turbo-dom-layout's
+    // `native_world_transform` convention [a,b,c,d,e,f]), the target's border widths, the layer
+    // origin in viewport space, and the page scroll:
+    //   [a, b, c, d, e, f, borderLeft, borderTop, layerLeft, layerTop, scrollX, scrollY]
+    //   local = (a*cx + c*cy + e, b*cx + d*cy + f);  offset = local - (borderLeft, borderTop)
+    //   layer = floor(client - (layerLeft, layerTop) - (scrollX, scrollY))
+    // or null for a target that is not an owned, live, rendered box of this document (detached,
+    // retired, foreign, no box) or whose transform is singular/non-invertible (explicit unsupported,
+    // never an invented coordinate). When the seam is present it is AUTHORITATIVE: the getters read
+    // only the array and never touch `target.getBoundingClientRect` / `getComputedStyle`, so a page
+    // override of those cannot change a trusted event's coordinates or run during the read; a null
+    // (or a throwing seam) falls back to the page-coordinate initializer. Only when NO host owns
+    // geometry (no `mouseEventGeometry` function) do the getters use the #606 axis-aligned rect seam
+    // (`getBoundingClientRect` + computed border) — the bare binding's zero rect, or a legacy
+    // embedder's rect — which reproduces the untransformed HTML case and leaves transform/SVG to the
+    // host seam. The inherited DragEvent / PointerEvent / WheelEvent getters use the same path.
+    function mouseTargetRect(event){
+      var target=eventRecord(event).target;
+      if(!target||typeof target.getBoundingClientRect!=='function')return null;
+      var rect;try{rect=target.getBoundingClientRect();}catch(e){return null;}
+      if(!rect||(!rect.left&&!rect.top&&!rect.width&&!rect.height&&!rect.right&&!rect.bottom))return null;
+      return rect;
+    }
+    function mouseBorder(event,prop){try{var cs=g.getComputedStyle(eventRecord(event).target);var v=parseFloat(cs&&cs.getPropertyValue(prop));return isFinite(v)?v:0;}catch(e){return 0;}}
+    // The host geometry seam for an event, or `undefined` when no host owns geometry (fall to the
+    // rect seam). A present host is authoritative: a missing target, a null/unsupported answer or a
+    // throwing seam all return null (the page-coordinate fallback), and no guest method is consulted.
+    function mouseHostGeometry(event){
+      var provider=__ns.mouseEventGeometry;
+      if(typeof provider!=='function')return undefined;
+      var target=eventRecord(event).target;
+      if(target==null)return null;
+      var geo;try{geo=provider(target);}catch(e){return null;}
+      if(geo==null)return null;
+      return geo;
+    }
+    // local = affine * client (border-box-local point); `base` 0 picks x, 1 picks y.
+    function mouseGeoLocal(geo,cx,cy,base){return geo[base]*cx+geo[base+2]*cy+geo[base+4];}
+    function floorGetter(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var v=stateOf(mouseStates,this)[name];return mousePointer(this)?v:mouseFloor(v);}},name).get});}
+    ['screenX','screenY','clientX','clientY'].forEach(floorGetter);
+    readonly(MouseEvent.prototype,mouseStates,['ctrlKey','shiftKey','altKey','metaKey','button','buttons']);
+    ['movementX','movementY'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return mouseTrunc(stateOf(mouseStates,this)[name]);}},name).get});});
+    relatedGetter(MouseEvent.prototype,mouseStates);
+    ['pageX','pageY','x','y'].forEach(function(name){var vertical=name==='pageY'||name==='y',page=name==='pageX'||name==='pageY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var value=stateOf(mouseStates,this)[vertical?'clientY':'clientX'];if(page)value+=vertical?(g.scrollY||0):(g.scrollX||0);return mousePointer(this)?value:mouseFloor(value);}},name).get});});
+    ['offsetX','offsetY'].forEach(function(name){var vertical=name==='offsetY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var st=stateOf(mouseStates,this),raw=st[vertical?'clientY':'clientX'],geo=mouseHostGeometry(this),value;if(geo===undefined){var rect=mouseTargetRect(this);value=rect?raw-(vertical?rect.top:rect.left)-mouseBorder(this,vertical?'border-top-width':'border-left-width'):raw;}else if(geo){value=mouseGeoLocal(geo,st.clientX,st.clientY,vertical?1:0)-geo[vertical?7:6];}else value=raw;return mousePointer(this)?value:mouseRound(value);}},name).get});});
+    ['layerX','layerY'].forEach(function(name){var vertical=name==='layerY';member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var st=stateOf(mouseStates,this),raw=st[vertical?'clientY':'clientX'],geo=mouseHostGeometry(this),value;if(geo===undefined){var rect=mouseTargetRect(this);value=rect?raw-(vertical?rect.top:rect.left)-(vertical?(g.scrollY||0):(g.scrollX||0)):raw;}else if(geo){value=raw-geo[vertical?9:8]-geo[vertical?11:10];}else value=raw;return mouseFloor(value);}},name).get});});
     ['fromElement','toElement'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(mouseStates,this),event=eventRecord(this);return (name==='fromElement')===(event.type==='mouseover'||event.type==='mouseenter')?state.relatedTarget:event.target;}},name).get});});
     function modifier(states,receiver,key){var state=stateOf(states,receiver);return !!state[modifierNames[eventString(key)]];}
     member(MouseEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(mouseStates,this,key);}});
@@ -2808,6 +2882,21 @@
     ['wheelDelta','wheelDeltaX','wheelDeltaY'].forEach(function(name){member(WheelEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(wheelStates,this);return -3*(name==='wheelDeltaX'?state.deltaX:state.deltaY);}},name).get});});
     ['DOM_DELTA_PIXEL','DOM_DELTA_LINE','DOM_DELTA_PAGE'].forEach(function(name,value){[WheelEvent,WheelEvent.prototype].forEach(function(object){Object.defineProperty(object,name,{value:value,enumerable:true,configurable:true});});});
     tagEvent(WheelEvent,'WheelEvent');g.WheelEvent=WheelEvent;
+    // DragEvent extends MouseEvent (turbo-dom#602): a branded interface over the very mouse-event
+    // machinery above, so it inherits clientX/Y, buttons, the modifier getters, getModifierState,
+    // pageX/offsetX, etc., and is `instanceof MouseEvent`. The one own member, `dataTransfer`, is a
+    // readonly interface member kept in a private record (illegal invocation on a foreign receiver),
+    // default null. A host drag supplies its operation-owned DataTransfer wrapper as the init
+    // member (`new DragEvent(type, { dataTransfer })`); the readonly getter returns that exact
+    // wrapper for the event's lifetime. An ordinary construction reads the wrapper (or null) from
+    // the init dict. The DataTransfer interface is installed later (file_inputs.js), so the member
+    // is validated lazily against g.DataTransfer at construction time, as a `DataTransfer?` IDL.
+    var dragStates=new WeakMap();
+    function dragDataTransfer(value){if(value===undefined||value===null)return null;var DT=g.DataTransfer;if(DT&&value instanceof DT)return value;throw new TypeError("Failed to construct 'DragEvent': Failed to read the 'dataTransfer' property from 'DragEventInit': Failed to convert value to 'DataTransfer'.");}
+    class DragEvent extends MouseEvent {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'DragEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,dragStates,this,{dataTransfer:dragDataTransfer((init||{}).dataTransfer)});}
+    }
+    readonly(DragEvent.prototype,dragStates,['dataTransfer']);tagEvent(DragEvent,'DragEvent');g.DragEvent=DragEvent;
     // Dictionary-member events (CustomEvent, PopStateEvent, HashChangeEvent): private state
     // behind readonly getters, like the UI family above.
     var customStates=new WeakMap(), popStates=new WeakMap(), hashStates=new WeakMap();
@@ -2837,6 +2926,41 @@
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};$call($wmSet,closeStates,this,{wasClean:!!init.wasClean,code:intValue(init.code)&65535,reason:stringValue(init.reason)});}
     }
     readonly(CloseEvent.prototype,closeStates,['wasClean','code','reason']);tagEvent(CloseEvent,'CloseEvent');
+    // HTML-in-Canvas paint / geometry events (turbo-dom#598). Chrome 158 exposes both on a
+    // default window (verified default-flags and under --enable-blink-features=CanvasDrawElement:
+    // canvas_draw_element_chrome158.json). Each is an Event subclass whose single
+    // FrozenArray<Element> dictionary member ([SameObject]) is read once into a frozen array and
+    // returned live. Synthetic construction and dispatch are complete here; the production of
+    // these events from a real canvas paint is the embedder's (turbo-surf's) half, driven by its
+    // layout/raster, and is not synthesized by the bare binding.
+    var canvasPaintStates=new WeakMap(), elementGeometryStates=new WeakMap();
+    function elementSequence(value){var out=[];if(value!==undefined){for(var item of value)out.push(item);}return eventObjectFreeze(out);}
+    class CanvasPaintEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'CanvasPaintEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,canvasPaintStates,this,{changedElements:elementSequence((init||{}).changedElements)});}
+    }
+    readonly(CanvasPaintEvent.prototype,canvasPaintStates,['changedElements']);tagEvent(CanvasPaintEvent,'CanvasPaintEvent');
+    Object.defineProperty(g,'CanvasPaintEvent',{value:CanvasPaintEvent,writable:true,configurable:true,enumerable:false});
+    class ElementGeometryUpdateEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'ElementGeometryUpdateEvent': 1 argument required, but only 0 present.");super(type,init);$call($wmSet,elementGeometryStates,this,{elements:elementSequence((init||{}).elements)});}
+    }
+    readonly(ElementGeometryUpdateEvent.prototype,elementGeometryStates,['elements']);tagEvent(ElementGeometryUpdateEvent,'ElementGeometryUpdateEvent');
+    Object.defineProperty(g,'ElementGeometryUpdateEvent',{value:ElementGeometryUpdateEvent,writable:true,configurable:true,enumerable:false});
+    // InstallResultEvent (Chrome 158 install surface, miaskiewicz/turbo-dom#600): the `result`
+    // member is the InstallResult enum (`success` / `aborted`, default `aborted`); any other
+    // value is a WebIDL enum error. Private readonly state, like the events above.
+    var installResultStates=new WeakMap();
+    function installResultValue(value){
+      if(value===undefined)return 'aborted';
+      value=eventString(value);
+      if(value!=='success'&&value!=='aborted')throw new TypeError("Failed to construct 'InstallResultEvent': Failed to read the 'result' property from 'InstallResultEventInit': The provided value '"+value+"' is not a valid enum value of type InstallResult.");
+      return value;
+    }
+    class InstallResultEvent extends Event {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError("Failed to construct 'InstallResultEvent': 1 argument required, but only 0 present.");super(type,init);init=init||{};$call($wmSet,installResultStates,this,{result:installResultValue(init.result)});}
+    }
+    readonly(InstallResultEvent.prototype,installResultStates,['result']);tagEvent(InstallResultEvent,'InstallResultEvent');
+    // Chrome lists the interface member (result) before constructor and @@toStringTag.
+    for(var installResultKey of ['constructor',Symbol.toStringTag]){var installResultDesc=Object.getOwnPropertyDescriptor(InstallResultEvent.prototype,installResultKey);if(installResultDesc){delete InstallResultEvent.prototype[installResultKey];Object.defineProperty(InstallResultEvent.prototype,installResultKey,installResultDesc);}}
     // Native ephemeron records keep Touch brands valid across same-isolate realms.
     var TouchError=TypeError,touchFinite=Number.isFinite,touchFloat=Math.fround,touchIterator=Symbol.iterator,touchListFactory=__ns.makeNamedObject;
     function touchNumberValue(value){return value===undefined?0:+value;}
@@ -2913,11 +3037,11 @@
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
     // Use the native class bridge for actual implementations, preserving private
     // records and subclass new.target rather than replacing Function.toString.
-    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
+    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
     [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
     [CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
-    [PointerEvent,WheelEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
-    sub('CompositionEvent'); sub('DragEvent'); sub('ClipboardEvent');
+    [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
+    sub('CompositionEvent'); sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
     // The installer captures and deletes this function before guest execution.
     g.__captureEventRecord=function(event){return getEventRecord(event);};
@@ -3383,6 +3507,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     HR:'HTMLHRElement', OPTGROUP:'HTMLOptGroupElement', MAP:'HTMLMapElement', AREA:'HTMLAreaElement',
     OBJECT:'HTMLObjectElement', EMBED:'HTMLEmbedElement', OUTPUT:'HTMLOutputElement',
     MENU:'HTMLMenuElement', DATA:'HTMLDataElement', TIME:'HTMLTimeElement', PARAM:'HTMLParamElement',
+    // The <install> element (Chrome 158 install surface, turbo-dom#600). Its members live in
+    // html_install.js; the interface prototype is chained to HTMLElement below.
+    INSTALL:'HTMLInstallElement',
   };
   // abstract base / multi-tag interfaces (no single tag → generic nodeType-1 instanceof).
   var htmlAbstract = ['HTMLMediaElement','HTMLTableCellElement','HTMLTableSectionElement','HTMLQuoteElement','HTMLUnknownElement'];
@@ -3993,6 +4120,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssInterface(name,parent,construct){var ctor=__ns.makeNativeFunction(construct||function(){throw new TypeError('Illegal constructor');},name,0,true);ctor.prototype=$O.create(parent?parent.prototype:$O.prototype);$O.defineProperty(ctor.prototype,'constructor',{value:ctor,writable:true,configurable:true});$O.defineProperty(ctor.prototype,Symbol.toStringTag,{value:name,configurable:true});$O.defineProperty(ctor,'prototype',{writable:false});if(parent)$O.setPrototypeOf(ctor,parent);$O.defineProperty(g,name,{value:ctor,writable:true,configurable:true,enumerable:false});return ctor;}
   function cssMember(proto,name,get,set){var descriptor={enumerable:true,configurable:true,get:__ns.makeNativeFunction(get,'get '+name,0)};if(set)descriptor.set=__ns.makeNativeFunction(cssInvalidating(set),'set '+name,1);$O.defineProperty(proto,name,descriptor);}
   function cssMethod(proto,name,length,method){$O.defineProperty(proto,name,{value:__ns.makeNativeFunction(name==='item'||name==='toString'?method:cssInvalidating(method),name,length),enumerable:true,writable:true,configurable:true});}
+  // ElementImage (turbo-dom#598): a host-produced snapshot of an element, non-constructable from
+  // page script. Every page `new ElementImage(...)` throws "Failed to construct 'ElementImage':
+  // Illegal constructor" and a bare `ElementImage()` call throws "Illegal constructor", exactly as
+  // Chrome 158 (canvas_draw_element_chrome158.json). Modelled on TextMetrics: a plain function so
+  // `new.target` distinguishes the two messages. The prototype carries close(); the factory that
+  // mints genuine instances and a functional close() that releases the host snapshot are the
+  // embedder's (turbo-surf's) half (turbo-surf #556). The binding exposes the interface shape and
+  // the Web-IDL brand guard, so close() on any page-reachable (forged) receiver throws "Illegal
+  // invocation".
+  var ElementImage=function ElementImage(){throw new TypeError(new.target?"Failed to construct 'ElementImage': Illegal constructor":'Illegal constructor');};
+  $O.defineProperty(ElementImage.prototype,'close',{value:__ns.makeNativeFunction(function close(){throw new TypeError('Illegal invocation');},'close',0),writable:true,enumerable:true,configurable:true});
+  $O.defineProperty(ElementImage.prototype,'constructor',{value:ElementImage,writable:true,configurable:true});
+  $O.defineProperty(ElementImage.prototype,Symbol.toStringTag,{value:'ElementImage',configurable:true});
+  $O.defineProperty(ElementImage,'prototype',{writable:false,enumerable:false,configurable:false});
+  $O.defineProperty(g,'ElementImage',{value:ElementImage,writable:true,enumerable:false,configurable:true});
   function mediaQueries(text){text=$c.trim(cssString(text));if(!text)return [];return $c.map(cssParts(text,','),function(query){query=$c.trim(query);return cssNativeParse(query,'media');});}
   var mediaConstructor=cssInterface('MediaList');
   cssMember(mediaConstructor.prototype,'length',function(){return mediaRecord(this).items.length;});
@@ -6619,7 +6761,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if(registry){var keys=streamKeys(registry);for(var j=0;j<keys.length;j++)delete registry[keys[j]];}
       }
     };
-    var handlerNames='abort animationcancel animationend animationiteration animationstart auxclick beforeinput beforematch beforetoggle beforexrselect blur cancel canplay canplaythrough change click close command contentvisibilityautostatechange contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter dragleave dragover dragstart drop durationchange emptied ended error focus formdata gotpointercapture input invalid keydown keypress keyup load loadeddata loadedmetadata loadstart lostpointercapture mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup mousewheel paste pause play playing pointercancel pointerdown pointerenter pointerleave pointermove pointerout pointerover pointerrawupdate pointerup progress ratechange reset resize scroll scrollend scrollsnapchange scrollsnapchanging securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled submit suspend timeupdate toggle transitioncancel transitionend transitionrun transitionstart volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel'.split(' ');
+    var handlerNames='abort animationcancel animationend animationiteration animationstart auxclick beforeinput beforematch beforetoggle beforexrselect blur cancel canplay canplaythrough change click close command contentvisibilityautostatechange contextlost contextmenu contextrestored copy cuechange cut dblclick drag dragend dragenter dragleave dragover dragstart drop durationchange emptied ended error focus formdata gotpointercapture input invalid keydown keypress keyup load loadeddata loadedmetadata loadstart lostpointercapture mousedown mouseenter mouseleave mousemove mouseout mouseover mouseup mousewheel paste installresult pause play playing pointercancel pointerdown pointerenter pointerleave pointermove pointerout pointerover pointerrawupdate pointerup progress ratechange reset resize scroll scrollend scrollsnapchange scrollsnapchanging securitypolicyviolation seeked seeking select selectionchange selectstart slotchange stalled submit suspend timeupdate toggle transitioncancel transitionend transitionrun transitionstart volumechange waiting webkitanimationend webkitanimationiteration webkitanimationstart webkittransitionend wheel'.split(' ');
     [['HTMLElement',htmlProto],['SVGElement',prototypes.SVGElement],['MathMLElement',prototypes.MathMLElement]].forEach(function(owner){var checkHandlerReceiver=__ns.domAccessor('nodeType',false,owner[0]);
     handlerNames.forEach(function(type){
       var name='on'+type;
@@ -6630,7 +6772,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           var handlers=$call($wmGet,eventHandlers,this);if(!handlers){handlers=$create(null);$call($wmSet,eventHandlers,this,handlers);}
           var entry=handlers[name];
           if(!entry){entry={value:null,callback:__ns.makeNativeFunction(function(event){var current=$call($wmGet,eventHandlers,this)[name].value;if(current&&$call(current,this,event)===false)event.preventDefault();},name,1)};handlers[name]=entry;}
-          if(value&&!entry.value)$call(__ns.handlerAdd||handlerAdd,this,type,entry.callback);
+          if(value&&!entry.value)$call(inlineHandlerAdd||__ns.handlerAdd||handlerAdd,this,type,entry.callback);
           if(!value&&entry.value)$call(__ns.handlerRemove||handlerRemove,this,type,entry.callback);
           entry.value=value;
         },'set '+name,1)});

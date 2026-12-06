@@ -433,6 +433,31 @@ mod tests {
         }
     }
 
+    /// The `shape` oracle is a real Chrome 155 capture that predates
+    /// TrustedTypePolicy.createParserOptions. Splice that member into its
+    /// `TrustedTypePolicy.prototype` so the comparison reflects the Chrome 158 the binding
+    /// targets, taking the descriptor and its own-key position (right after `constructor`)
+    /// from the committed real Chrome 158 control rather than hand-authoring either
+    /// (turbo-dom#599). Remove once the Trusted Types `shape` control is re-recorded at 158.
+    fn splice_parser_options_member(expected: &mut serde_json::Value) {
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("trusted_html_parser_options_chrome158.json"))
+                .unwrap();
+        let method = control["result"][0]["result"]["policyMethod"].clone();
+        assert_eq!(method["key"], "createParserOptions");
+        let interfaces = expected["interfaces"].as_array_mut().unwrap();
+        let policy = interfaces
+            .iter_mut()
+            .find(|entry| entry["name"] == "TrustedTypePolicy")
+            .unwrap();
+        let prototype = policy["prototype"].as_array_mut().unwrap();
+        let index = prototype
+            .iter()
+            .position(|entry| entry["key"] == "constructor")
+            .unwrap();
+        prototype.insert(index + 1, method);
+    }
+
     #[test]
     fn native_factory_values_descriptors_conversions_and_mapping_match_chrome() {
         super::super::tests::init_v8();
@@ -467,13 +492,21 @@ mod tests {
                 .find(|case| case["id"] == id)
                 .unwrap();
             install_independent_html(scope, case["html"].as_str().unwrap());
-            let expected = oracle["result"]
+            let mut expected = oracle["result"]
                 .as_array()
                 .unwrap()
                 .iter()
                 .find(|case| case["id"] == id)
                 .unwrap()["result"]
                 .clone();
+            // turbo-dom#599: the binding targets Chrome 158, which adds
+            // TrustedTypePolicy.prototype.createParserOptions (shipped Chrome 157). The pinned
+            // `shape` oracle is a real Chrome 155 capture that predates it, so splice that one
+            // documented member into the expected prototype rather than falsify the capture.
+            // Remove this when the Trusted Types controls are re-recorded against Chrome 158.
+            if id == "shape" {
+                splice_parser_options_member(&mut expected);
+            }
             let probe = include_str!("trusted_types_probe.js")
                 .trim()
                 .trim_end_matches(';');

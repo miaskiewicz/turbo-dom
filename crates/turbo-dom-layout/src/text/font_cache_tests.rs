@@ -32,10 +32,10 @@ fn utf8_and_original_utf16_share_one_recency_and_entry_budget() {
     for index in 0..SHAPE_CACHE_ENTRIES - 1 {
         cache.insert(&format!("entry {index}"), &[]);
     }
-    assert_eq!(cache.get_units(&[0xd800]), Some(vec![]));
+    assert_eq!(cache.get_units(&[0xd800]).as_deref(), Some(&[][..]));
     cache.insert("new entry", &[]);
     assert_eq!(cache.get("entry 0"), None);
-    assert_eq!(cache.get_units(&[0xd800]), Some(vec![]));
+    assert_eq!(cache.get_units(&[0xd800]).as_deref(), Some(&[][..]));
     assert_eq!(
         cache.entries.len() + cache.units_entries.len(),
         SHAPE_CACHE_ENTRIES
@@ -61,7 +61,7 @@ fn byte_pressure_evicts_only_the_oldest_payload_across_key_types() {
     assert_eq!(cache.bytes, SHAPE_CACHE_BYTES);
     cache.insert("new", &[]);
     assert_eq!(cache.get(&text), None);
-    assert_eq!(cache.get_units(&units), Some(vec![]));
+    assert_eq!(cache.get_units(&units).as_deref(), Some(&[][..]));
     assert_eq!(cache.bytes, SHAPE_CACHE_BYTES / 2 + 3);
 }
 
@@ -75,7 +75,7 @@ fn recency_counter_rollover_releases_entries_without_overflow() {
     assert_eq!(cache.bytes, 0);
     assert_eq!(cache.get_units(&[0xd800]), None);
     cache.insert("fresh", &[]);
-    assert_eq!(cache.get("fresh"), Some(vec![]));
+    assert_eq!(cache.get("fresh").as_deref(), Some(&[][..]));
     assert_eq!(cache.bytes, 5);
 }
 
@@ -101,7 +101,7 @@ fn duplicate_utf16_results_keep_first_payload_and_account_it_once() {
     cache.insert_units(&[0xd800], &glyphs);
     assert_eq!(cache.bytes, bytes);
     assert_eq!(cache.units_entries.len(), 1);
-    assert_eq!(cache.get_units(&[0xd800]), Some(vec![]));
+    assert_eq!(cache.get_units(&[0xd800]).as_deref(), Some(&[][..]));
     for index in 0..256 {
         cache.insert(&format!("row {index}"), &glyphs);
     }
@@ -182,11 +182,11 @@ fn forced_shapes_share_the_entry_budget_and_global_recency() {
     for index in 0..SHAPE_CACHE_ENTRIES - 3 {
         cache.insert(&format!("entry {index}"), &[]);
     }
-    assert_eq!(cache.get("recent raw"), Some(vec![]));
+    assert_eq!(cache.get("recent raw").as_deref(), Some(&[][..]));
     cache.insert("new raw", &[]);
     assert_eq!(cache.get_forced("\u{200f}abc"), None);
-    assert_eq!(cache.get_units(&[0xd800]), Some(vec![]));
-    assert_eq!(cache.get("recent raw"), Some(vec![]));
+    assert_eq!(cache.get_units(&[0xd800]).as_deref(), Some(&[][..]));
+    assert_eq!(cache.get("recent raw").as_deref(), Some(&[][..]));
     assert_eq!(
         cache.entries.len() + cache.forced_entries.len() + cache.units_entries.len(),
         SHAPE_CACHE_ENTRIES
@@ -203,11 +203,11 @@ fn forced_shapes_share_the_byte_budget_without_flushing_other_domains() {
     cache.insert_units(&units, &[]);
     cache.insert(&raw, &[]);
     assert_eq!(cache.bytes, SHAPE_CACHE_BYTES);
-    assert_eq!(cache.get_forced(&forced), Some(vec![]));
+    assert_eq!(cache.get_forced(&forced).as_deref(), Some(&[][..]));
     cache.insert("x", &[]);
     assert_eq!(cache.get_units(&units), None);
-    assert_eq!(cache.get_forced(&forced), Some(vec![]));
-    assert_eq!(cache.get(&raw), Some(vec![]));
+    assert_eq!(cache.get_forced(&forced).as_deref(), Some(&[][..]));
+    assert_eq!(cache.get(&raw).as_deref(), Some(&[][..]));
     assert_eq!(cache.bytes, SHAPE_CACHE_BYTES * 3 / 4 + 1);
 }
 
@@ -217,7 +217,7 @@ fn forced_shape_duplicates_and_oversize_do_not_corrupt_payload_accounting() {
     cache.insert_forced("\u{200f}abc", &[]);
     let bytes = cache.bytes;
     cache.insert_forced("\u{200f}abc", &face().shape("larger result"));
-    assert_eq!(cache.get_forced("\u{200f}abc"), Some(vec![]));
+    assert_eq!(cache.get_forced("\u{200f}abc").as_deref(), Some(&[][..]));
     assert_eq!(cache.bytes, bytes);
     cache.insert_forced(&"x".repeat(SHAPE_CACHE_BYTES + 1), &[]);
     assert_eq!(cache.bytes, bytes);

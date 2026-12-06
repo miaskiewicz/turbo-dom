@@ -20,8 +20,23 @@ const plainPresentationPrototype = Object.prototype;
 const createRecord = Object.create,
   resultEntries = Object.entries,
   NativeWeakMap = WeakMap,
+  NativeMap = Map,
   NativeSet = Set,
   NativeU16 = Uint16Array;
+const memoGet = Map.prototype.get,
+  memoSet = Map.prototype.set,
+  memoClear = Map.prototype.clear,
+  memoSizeOf = Object.getOwnPropertyDescriptor(Map.prototype, 'size').get;
+// Cap on distinct per-element signatures retained by the E7 memo. Every entry is fully
+// content-keyed (compile + environment + prepare fingerprint + per-element signature), so a
+// stale entry can only ever be a missed reuse, never a wrong value; the cap just bounds
+// memory when many distinct element states are read.
+const ELEMENT_MEMO_CAP = 4096;
+// The E7 memo exists only when the host both certifies its render token AND supplies a
+// per-element signature source (the certified default adapter); otherwise it stays null.
+function newElementMemo(trustRenderToken, structuralEntry) {
+  return trustRenderToken && structuralEntry !== undefined ? new NativeMap() : null;
+}
 const weakGet = WeakMap.prototype.get,
   weakSet = WeakMap.prototype.set,
   weakDelete = WeakMap.prototype.delete;
@@ -80,11 +95,12 @@ function propertyContext(resolved, request, context, snapshots) {
   const providerContext = immutableData(request.providerContext, snapshots);
   return freezePresentation({ row, batch, providerContext, context: immutableReadContext(context) });
 }
-function presentationOptions(resolveProperty, row, resolved, request, context, snapshots) {
-  if (resolveProperty === undefined) return undefined;
+function presentationOptions(resolveProperty, row, resolved, request, context, snapshots, trusted) {
+  if (resolveProperty === undefined) return trusted ? { trusted: true } : undefined;
   return {
     resolveProperty,
     propertyContext: row.usedProperties.length ? propertyContext(resolved, request, context, snapshots) : undefined,
+    trusted,
   };
 }
 function usedMetadata(row, snapshots) {
@@ -256,10 +272,18 @@ function copyResultValues(values) {
   for (let pair = 0; pair < entries.length; pair++) {
     const name = entries[pair][0],
       units = entries[pair][1];
-    if (!presentationArray(units) && !(units instanceof NativeU16)) throw new TypeError('turbo-dom: invalid UTF16 computed style result');
-    const owned = [];
-    for (let index = 0; index < units.length; index++) dataProperty(owned, index, units[index]);
-    copy[name] = owned;
+    // C2: a plain Array is already a fresh, owned result straight from the response
+    // decode (JSON.parse), so reuse it directly and skip the per-unit copy. A typed
+    // Uint16Array (shared/backend-owned) still copies into an owned plain array.
+    if (presentationArray(units)) {
+      copy[name] = units;
+    } else if (units instanceof NativeU16) {
+      const owned = [];
+      for (let index = 0; index < units.length; index++) dataProperty(owned, index, units[index]);
+      copy[name] = owned;
+    } else {
+      throw new TypeError('turbo-dom: invalid UTF16 computed style result');
+    }
   }
   return copy;
 }
@@ -322,6 +346,13 @@ function presentationCache(resolveProperty) {
   return resolveProperty === undefined ? null : new PresentationWeakMap();
 }
 
+function validOwner(context, element) {
+  if (!object(context.document) || !object(element)) throw new TypeError('turbo-dom: shared CSS invalid owner');
+}
+function requireFinalize(finalizeResult) {
+  if (typeof finalizeResult !== 'function') throw new TypeError('turbo-dom: shared CSS requires finalizeResult');
+}
+
 export function createSharedComputedStyle({
   selectBackend,
   readContext,
@@ -338,72 +369,154 @@ export function createSharedComputedStyle({
   resolveBatch = (prepared, request) => prepared.resolveBatch(encodeRequest(request)),
   encodeResultKey,
   decodeResponse = decode,
+  trustRenderToken = false,
+  structuralEntry,
   intrinsics = { WeakRef: DefaultWeak, FinalizationRegistry: DefaultFinalizer },
 }) {
-  if (typeof finalizeResult !== 'function') throw new TypeError('turbo-dom: shared CSS requires finalizeResult');
+  requireFinalize(finalizeResult);
   const presentationSnapshots = presentationCache(resolveProperty);
   let documents = new NativeWeakMap(),
     owners,
     closed = false;
+  // Certified-invalidation warm path: when the host certifies its renderToken
+  // (the npm default adapter sets trustRenderToken), a repeat read of the same
+  // element at the same token + environment + result key reuses the resolved row
+  // WITHOUT re-capturing the document or re-resolving across the backend — the
+  // whole per-read scan is skipped. The generic/shared path (trustRenderToken
+  // false, e.g. turbo-surf) keeps re-scanning every read to catch uncertified
+  // edits, so its defensive contract is unchanged. Returns undefined on a miss.
+  function warmProxy(state, element, pseudo, context) {
+    if (!(trustRenderToken && context.renderToken != null)) return undefined;
+    const warm = presentationApply(weakGet, state.targets, [element]);
+    if (
+      warm &&
+      warm.renderToken === context.renderToken &&
+      warm.environmentKey === context.environmentKey &&
+      warm.key === resultKeyFor(pseudo, context)
+    ) {
+      return resultProxy(warm, context.version);
+    }
+    return undefined;
+  }
+  function stateFor(document) {
+    let state = presentationApply(weakGet, documents, [document]);
+    if (!state) {
+      state = newState(owners);
+      presentationApply(weakSet, documents, [document, state]);
+    }
+    return state;
+  }
+  // E2: the compile/prepare keys are pure functions of (sources, context), both of
+  // which the certified default path holds STABLE across the distinct-element reads of
+  // one version (captureSources returns the same sources object and readContext the
+  // same context object). Re-encoding them per element re-serialises the whole UA
+  // stylesheet every read; memoise them on those two identities so a version's keys are
+  // built once, not once per element. Gated to the certified path (trustRenderToken);
+  // the generic shared adapter re-captures every read, so its sources identity changes
+  // and this always recomputes — unchanged.
+  let keyMemo = null;
+  function keysFor(sources, context) {
+    if (keyMemo !== null && keyMemo.sources === sources && keyMemo.context === context) return keyMemo;
+    const compileKey = encodeCompileKey(compileRequest(sources, context));
+    const prepareKey = encodePrepareKey(prepareRequest(sources, context));
+    const keys = { sources, context, compileKey, prepareKey };
+    if (trustRenderToken) keyMemo = keys;
+    return keys;
+  }
+  // E8: the result key is a pure function of (pseudo, context.resultKey). On the certified
+  // default path the context object is reused across the distinct-element reads of one version
+  // (readContext returns the same lastContext), and the pseudo is fixed, so the encoded key is
+  // identical across every one of those reads. get() and warmProxy each re-encoded it per read
+  // (two sharedEncode calls on a warm miss, one on a warm hit); memoise it on the (context,
+  // pseudo) identity so a version's result key is encoded once, not once or twice per element.
+  // Gated to the certified path (trustRenderToken); the generic shared adapter rebuilds its
+  // context every read, so the identity changes and this always recomputes — unchanged.
+  let resultKeyMemo = null;
+  function resultKeyFor(pseudo, context) {
+    if (resultKeyMemo !== null && resultKeyMemo.context === context && resultKeyMemo.pseudo === pseudo)
+      return resultKeyMemo.key;
+    const key = resultKey(pseudo, context.resultKey, encodeResultKey);
+    if (trustRenderToken) resultKeyMemo = { context, pseudo, key };
+    return key;
+  }
+  // E7 cross-version per-element memo: only armed on the certified default path
+  // (trustRenderToken + a host-supplied structuralEntry). On a cold read whose per-element
+  // signature matches an earlier render of that element, the already-materialized row +
+  // presentation are reused, skipping the backend resolve AND the row materialize; only a
+  // fresh proxy wrapper is built. The key combines the compiled-stylesheet key, the
+  // environment key and the host signature (which folds in the prepare semantics), so it
+  // captures EVERY cascade/matching input. The generic adapter supplies no structuralEntry,
+  // so this stays null and nothing changes there.
+  const elementMemo = newElementMemo(trustRenderToken, structuralEntry);
+  function memoEntryKey(compileKey, context, signature) {
+    return compileKey + '\0' + (context.environmentKey ?? '') + '\0' + signature;
+  }
+  function memoLookup(key) {
+    return presentationApply(memoGet, elementMemo, [key]);
+  }
+  function memoStore(key, row, presentation) {
+    if (presentationApply(memoSizeOf, elementMemo, []) >= ELEMENT_MEMO_CAP)
+      presentationApply(memoClear, elementMemo, []);
+    presentationApply(memoSet, elementMemo, [key, { row, presentation }]);
+  }
+  // Only a zero-used-property row is memoised: a used property carries layout geometry that
+  // is NOT a pure function of the signature (it depends on box sizes), so such rows always
+  // take the fresh resolve (matching E1).
+  function memoizableRow(row) {
+    return presentationArray(row.usedProperties) && row.usedProperties.length === 0;
+  }
+  function makeEntry(context, key, generation, row, proxy, presentation) {
+    return { row, version: context.version, proxy, presentation, key, generation,
+      renderToken: context.renderToken, environmentKey: context.environmentKey };
+  }
+  function reuseEntry(context, key, generation, cached) {
+    const proxy = createComputedStyleProxy(cached.row, context.version, cached.presentation);
+    return makeEntry(context, key, generation, cached.row, proxy, cached.presentation);
+  }
+  function buildEntry(state, element, pseudo, context, sources, backend, key) {
+    const request = resolveRequest({ element, pseudo, context, sources, metadata: state.metadata,
+      preparedMetadata: state.preparedMetadata, prepared: state.resources.prepared, facts: state.facts });
+    const resolved = resolvedRow(state.resources.prepared, request, resolveBatch, decodeResponse);
+    const row = ownResult(
+      finalizeResult(resolved.row, { element, pseudo, context, sources, backend,
+        batch: resolved.batch, providerContext: request.providerContext }),
+      resolveProperty, presentationSnapshots);
+    const batch = presentationBatch(state.resources.prepared, resolved, row, request, resolveBatch, decodeResponse);
+    const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots, trustRenderToken);
+    const proxy = createComputedStyleProxy(row, context.version, presentation);
+    return makeEntry(context, key, state.generation, row, proxy, presentation);
+  }
+  function resolveEntry(state, element, pseudo, context, sources, compileKey, backend, key) {
+    const structural = elementMemo === null ? undefined
+      : structuralEntry({ element, pseudo, context, metadata: state.metadata });
+    if (structural === undefined) return buildEntry(state, element, pseudo, context, sources, backend, key);
+    const memoKey = memoEntryKey(compileKey, context, structural.signature);
+    const cached = memoLookup(memoKey);
+    if (cached !== undefined) return reuseEntry(context, key, state.generation, cached);
+    const entry = buildEntry(state, element, pseudo, context, sources, backend, key);
+    if (memoizableRow(entry.row)) memoStore(memoKey, entry.row, entry.presentation);
+    return entry;
+  }
   function get(element, pseudo) {
     if (closed) throw new SharedCssCapabilityError('factory disposed');
     const backend = selectBackend();
     if (!backend) throw new SharedCssCapabilityError('backend unavailable');
     owners ??= registry(intrinsics);
     const context = readContext(element, pseudo);
-    if (!object(context.document) || !object(element)) throw new TypeError('turbo-dom: shared CSS invalid owner');
-    let state = presentationApply(weakGet, documents, [context.document]);
-    if (!state) {
-      state = newState(owners);
-      presentationApply(weakSet, documents, [context.document, state]);
-    }
+    validOwner(context, element);
+    const state = stateFor(context.document);
+    const warmed = warmProxy(state, element, pseudo, context);
+    if (warmed !== undefined) return warmed;
     // Every read captures exact sources. Current mechanical snapshots explicitly
     // require scanning; an opaque document stamp never skips unknown CSS stores.
     const sources = captureSources(context.document, context);
     if (sources.status !== 'captured') throw new SharedCssCapabilityError('source capture unsupported');
-    const compileKey = encodeCompileKey(compileRequest(sources, context));
-    const prepareKey = encodePrepareKey(prepareRequest(sources, context));
+    const { compileKey, prepareKey } = keysFor(sources, context);
     synchronize(state, backend, compileKey, prepareKey, createFacts, decodeResponse);
-    const key = resultKey(pseudo, context.resultKey, encodeResultKey);
+    const key = resultKeyFor(pseudo, context);
     let entry = presentationApply(weakGet, state.targets, [element]);
     if (!cachedResult(entry, context, state.generation, key)) {
-      const request = resolveRequest({
-        element,
-        pseudo,
-        context,
-        sources,
-        metadata: state.metadata,
-        preparedMetadata: state.preparedMetadata,
-        prepared: state.resources.prepared,
-        facts: state.facts,
-      });
-      const resolved = resolvedRow(state.resources.prepared, request, resolveBatch, decodeResponse);
-      const row = ownResult(
-        finalizeResult(resolved.row, {
-          element,
-          pseudo,
-          context,
-          sources,
-          backend,
-          batch: resolved.batch,
-          providerContext: request.providerContext,
-        }),
-        resolveProperty,
-        presentationSnapshots,
-      );
-      const batch = presentationBatch(state.resources.prepared, resolved, row, request, resolveBatch, decodeResponse);
-      const presentation = presentationOptions(resolveProperty, row, batch, request, context, presentationSnapshots);
-      const proxy = createComputedStyleProxy(row, context.version, presentation);
-      entry = {
-        row,
-        version: context.version,
-        proxy,
-        presentation,
-        key,
-        generation: state.generation,
-        renderToken: context.renderToken,
-        environmentKey: context.environmentKey,
-      };
+      entry = resolveEntry(state, element, pseudo, context, sources, compileKey, backend, key);
       presentationApply(weakSet, state.targets, [element, entry]);
     }
     return resultProxy(entry, context.version);
@@ -419,6 +532,8 @@ export function createSharedComputedStyle({
     }
     const resources = owners?.all() ?? [];
     documents = new NativeWeakMap();
+    keyMemo = null;
+    if (elementMemo !== null) presentationApply(memoClear, elementMemo, []);
     retireAll(resources, owners);
   }
   return {

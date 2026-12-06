@@ -16,6 +16,7 @@ struct Hooks {
     textarea: v8::Weak<v8::Function>,
     input_type: v8::Weak<v8::Function>,
     removed: v8::Weak<v8::Function>,
+    keyboard: v8::Weak<v8::Function>,
 }
 const HOOKS_NAME: &str = concat!(module_path!(), "::Hooks");
 pub(super) const SLOTS: &[context_rehydrate::Entry] = &[context_rehydrate::Entry {
@@ -24,9 +25,13 @@ pub(super) const SLOTS: &[context_rehydrate::Entry] = &[context_rehydrate::Entry
         let Some(mut hooks) = context_rehydrate::functions_of(scope, value) else {
             return false;
         };
-        let (Some(removed), Some(input_type), Some(textarea), Some(focus)) =
-            (hooks.pop(), hooks.pop(), hooks.pop(), hooks.pop())
-        else {
+        let (Some(keyboard), Some(removed), Some(input_type), Some(textarea), Some(focus)) = (
+            hooks.pop(),
+            hooks.pop(),
+            hooks.pop(),
+            hooks.pop(),
+            hooks.pop(),
+        ) else {
             return false;
         };
         context.set_slot(std::rc::Rc::new(Hooks {
@@ -34,6 +39,7 @@ pub(super) const SLOTS: &[context_rehydrate::Entry] = &[context_rehydrate::Entry
             textarea,
             input_type,
             removed,
+            keyboard,
         }));
         true
     },
@@ -48,6 +54,7 @@ pub(super) const SLOTS: &[context_rehydrate::Entry] = &[context_rehydrate::Entry
                 &hooks.textarea,
                 &hooks.input_type,
                 &hooks.removed,
+                &hooks.keyboard,
             ],
         )
     },
@@ -219,6 +226,121 @@ pub(super) fn focused(scope: &mut v8::PinScope, element: v8::Local<v8::Object>) 
     hook.call(scope, receiver.into(), &[element.into()]);
 }
 
+/// A caret-movement key whose uncanceled default action an embedder's key driver applies to the
+/// focused text control through [`keyboard_control_selection`] (Surf owns key identity and
+/// dispatch; this is only the default action of an already-admitted key event).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CaretKey {
+    /// Move the caret one grapheme left, or collapse a range to its start (extend: shrink/grow left).
+    ArrowLeft,
+    /// Move the caret one grapheme right, or collapse a range to its end (extend: grow/shrink right).
+    ArrowRight,
+    /// Move to the start of the line (the value start for an `<input>`, the current rendered line
+    /// for a `<textarea>` via the live caret-line geometry seam, else the nearest newline).
+    Home,
+    /// Move to the end of the line (the value end for an `<input>`, the current rendered line for a
+    /// `<textarea>` via the live caret-line geometry seam, else the nearest newline).
+    End,
+    /// Move (or extend) one rendered line up, keeping the caret's preferred horizontal position
+    /// across repeated vertical presses (Blink's sticky x). Needs the live caret-line geometry seam.
+    ArrowUp,
+    /// Move (or extend) one rendered line down, keeping the caret's preferred horizontal position
+    /// across repeated vertical presses (Blink's sticky x). Needs the live caret-line geometry seam.
+    ArrowDown,
+}
+
+impl CaretKey {
+    fn name(self) -> &'static str {
+        match self {
+            CaretKey::ArrowLeft => "ArrowLeft",
+            CaretKey::ArrowRight => "ArrowRight",
+            CaretKey::Home => "Home",
+            CaretKey::End => "End",
+            CaretKey::ArrowUp => "ArrowUp",
+            CaretKey::ArrowDown => "ArrowDown",
+        }
+    }
+}
+
+/// What a trusted [`keyboard_control_selection`] call did to the addressed control's selection,
+/// with no guest-controlled payload exposed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum KeyboardSelectionOutcome {
+    /// The addressed control was not the connected, focused, selection-supporting text control of
+    /// its document's active browsing context (stale, foreign, unfocused, or an unsupported
+    /// `<input>` type), or the frame selection was not inside it. Nothing was changed.
+    Rejected,
+    /// The control was addressable but the key resolved to an in-bounds no-op (e.g. `ArrowLeft`
+    /// at offset 0, or `Home` already at a line start). The selection was left unchanged and no
+    /// event was queued.
+    Unchanged,
+    /// The caret or selection moved. A `selectionchange` (and a `select`) event was queued at the
+    /// control, direction was tracked like Blink's `SelectionModifier`, and value ranges (which
+    /// follow value edits, not caret moves) were left intact.
+    Moved,
+    /// A vertical caret move (`ArrowUp` / `ArrowDown`) on an addressable control had no resolvable
+    /// rendered-line geometry — no live caret-line geometry seam is installed, or the seam does not
+    /// own this control. Nothing was changed; the selection is left intact and no caret is invented.
+    /// (Horizontal moves and Home/End never report this: Home/End degrade to the newline model.)
+    UnsupportedGeometry,
+}
+
+/// Apply the uncanceled keyboard default action of `key` (with `extend` for a Shift-held key) to
+/// the addressed focused text control `control`, in its own physical document. The embedder's key
+/// driver (turbo-surf) owns key identity and dispatch and calls this only after an admitted,
+/// uncanceled key event; this performs only the canonical caret/selection default over the
+/// control's cached selection, reusing the shared `SelectionModifier` so direction, grapheme
+/// stepping and line boundaries follow Blink and the measured `selectionchange`/`select` events
+/// are queued.
+///
+/// A stale, foreign, unfocused or unsupported control leaves all selection state unchanged
+/// ([`KeyboardSelectionOutcome::Rejected`]); see [`KeyboardSelectionOutcome`] for the three-way
+/// result. This never consults guest-callable trusted input and never duplicates the canonical
+/// control-selection store in selection.js.
+pub fn keyboard_control_selection(
+    scope: &mut v8::PinScope,
+    control: v8::Local<v8::Object>,
+    key: CaretKey,
+    extend: bool,
+) -> KeyboardSelectionOutcome {
+    let _dom = DomScope::for_object(scope, control);
+    let id = DOM_ID.with(std::cell::Cell::get);
+    let Some(context) = DOM_CONTEXTS.with(|contexts| {
+        contexts
+            .borrow()
+            .get(&id)
+            .and_then(|context| context.to_local(scope))
+    }) else {
+        return KeyboardSelectionOutcome::Rejected;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let Some(function) = context
+        .get_slot::<Hooks>()
+        .and_then(|hooks| hooks.keyboard.to_local(scope))
+    else {
+        return KeyboardSelectionOutcome::Rejected;
+    };
+    // invariant: engine-built key name, far below V8's string length limit
+    let name = v8::String::new(scope, key.name()).unwrap();
+    let extend = v8::Boolean::new(scope, extend);
+    let receiver = v8::undefined(scope).into();
+    // keyboardControl returns 0 rejected / 1 moved / 2 unchanged / 3 unsupported geometry; a thrown
+    // or missing value is treated as a rejection that changed nothing.
+    match function
+        .call(
+            scope,
+            receiver,
+            &[control.into(), name.into(), extend.into()],
+        )
+        .and_then(|value| value.integer_value(scope))
+    {
+        Some(1) => KeyboardSelectionOutcome::Moved,
+        Some(2) => KeyboardSelectionOutcome::Unchanged,
+        Some(3) => KeyboardSelectionOutcome::UnsupportedGeometry,
+        _ => KeyboardSelectionOutcome::Rejected,
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Kind {
     /// Block-level box: separate inline formatting context, newline in TextIterator.
@@ -277,7 +399,10 @@ struct Flow<'t> {
 }
 
 fn style(flow: &Flow, node: Handle) -> HashMap<String, String> {
-    turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy)
+    // rtdom's computed_style_with_policy returns a shared Rc<HashMap> (turbo-dom R1); this
+    // cold selection helper wants an owned map, so clone the inner map.
+    (*turbo_dom_parser::rtdom::cascade::computed_style_with_policy(flow.tree, node, flow.policy))
+        .clone()
 }
 
 fn display_of(tree: &Tree, node: Handle, style: &HashMap<String, String>) -> String {
@@ -1271,13 +1396,16 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let removed = hooks
         .get_index(scope, 4)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
+    let keyboard = hooks
+        .get_index(scope, 5)
+        .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
     let sync = hooks
         .get_index(scope, 1)
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
     if let Some(sync) = sync {
         range_contents::set_selection_sync(scope, sync);
     }
-    let stored: Vec<v8::Local<v8::Value>> = [focus, textarea, input_type, removed]
+    let stored: Vec<v8::Local<v8::Value>> = [focus, textarea, input_type, removed, keyboard]
         .into_iter()
         .flatten()
         .map(Into::into)
@@ -1286,8 +1414,9 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let textarea = textarea.and_then(|textarea| dom_ownership::helper_function(scope, textarea));
     let input_type = input_type.and_then(|hook| dom_ownership::helper_function(scope, hook));
     let removed = removed.and_then(|hook| dom_ownership::helper_function(scope, hook));
-    if let (Some(focus), Some(textarea), Some(input_type), Some(removed)) =
-        (focus, textarea, input_type, removed)
+    let keyboard = keyboard.and_then(|hook| dom_ownership::helper_function(scope, hook));
+    if let (Some(focus), Some(textarea), Some(input_type), Some(removed), Some(keyboard)) =
+        (focus, textarea, input_type, removed, keyboard)
     {
         scope
             .get_current_context()
@@ -1296,6 +1425,7 @@ pub(super) fn install(scope: &mut v8::PinScope) {
                 textarea,
                 input_type,
                 removed,
+                keyboard,
             }));
         let stored = v8::Array::new_with_elements(scope, &stored);
         context_rehydrate::store(scope, HOOKS_NAME, stored.into());
@@ -1522,6 +1652,403 @@ pub(super) mod tests {
                 "log": ["selectionchange"]
             })
         );
+    }
+
+    // ---- turbo-dom#604: keyboard caret / selection default action --------------------------------
+
+    /// Map a control key name to its [`CaretKey`].
+    fn caret_key(name: &str) -> CaretKey {
+        match name {
+            "ArrowLeft" => CaretKey::ArrowLeft,
+            "ArrowRight" => CaretKey::ArrowRight,
+            "Home" => CaretKey::Home,
+            "End" => CaretKey::End,
+            "ArrowUp" => CaretKey::ArrowUp,
+            "ArrowDown" => CaretKey::ArrowDown,
+            other => panic!("unknown key step {other}"),
+        }
+    }
+
+    /// Replay keyboard-selection steps: `eval` steps run as global scripts (like CDP
+    /// Runtime.evaluate) and record their JSON value; a key step applies the uncanceled default
+    /// action through [`keyboard_control_selection`] to the live `window.c` control, unless the
+    /// step is `canceled` (the embedder's keydown was canceled, so no default runs). Every step is
+    /// followed by draining the queued selectionchange / select tasks, matching the collector's
+    /// post-step flush so each `take()` sees its own events.
+    fn run_key_steps(steps: &serde_json::Value) -> serde_json::Value {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert!(set_computed_font_defaults(context, "Times", 16.0));
+        install_with_html(
+            scope,
+            "<!doctype html><html><head></head><body></body></html>",
+        );
+        run_js(
+            scope,
+            "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
+        );
+        capture_popover_scheduler(scope);
+        let mut results = Vec::new();
+        for step in steps.as_array().unwrap() {
+            if let Some(code) = step.get("eval").and_then(|code| code.as_str()) {
+                v8::tc_scope!(let tc, scope);
+                let source = v8::String::new(tc, code).unwrap();
+                let value = v8::Script::compile(tc, source, None)
+                    .and_then(|script| script.run(tc))
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "step threw: {:?}",
+                            tc.exception().map(|error| error.to_rust_string_lossy(tc))
+                        )
+                    });
+                let json = v8::json::stringify(tc, value)
+                    .unwrap()
+                    .to_rust_string_lossy(tc);
+                results.push(serde_json::from_str::<serde_json::Value>(&json).unwrap());
+            } else {
+                let key = caret_key(step.get("key").and_then(|key| key.as_str()).unwrap());
+                let extend = step.get("shift").and_then(serde_json::Value::as_bool) == Some(true);
+                let canceled =
+                    step.get("canceled").and_then(serde_json::Value::as_bool) == Some(true);
+                if !canceled {
+                    let source = v8::String::new(scope, "window.c").unwrap();
+                    let control = v8::Script::compile(scope, source, None)
+                        .and_then(|script| script.run(scope))
+                        .and_then(|value| value.to_object(scope))
+                        .unwrap();
+                    keyboard_control_selection(scope, control, key, extend);
+                }
+            }
+            // Flush queued selectionchange / select tasks before the next take() reads them.
+            v8::tc_scope!(let tc, scope);
+            let drain = v8::String::new(
+                tc,
+                "(()=>{let n=100000;while(__tasks.length&&n-->0)__tasks.shift()();})();",
+            )
+            .unwrap();
+            v8::Script::compile(tc, drain, None)
+                .and_then(|script| script.run(tc))
+                .unwrap_or_else(|| {
+                    panic!(
+                        "drain threw: {:?}",
+                        tc.exception().map(|error| error.to_rust_string_lossy(tc))
+                    )
+                });
+        }
+        reset();
+        serde_json::Value::Array(results)
+    }
+
+    /// Keyboard caret movement / selection extension defaults (ArrowLeft/ArrowRight/Home/End with
+    /// and without Shift, grapheme stepping over surrogate pairs and combining sequences, boundary
+    /// no-ops, direction reversal and the canceled-keydown contract) in a focused `<input>` and
+    /// `<textarea>`, replayed against a FROZEN headless Chrome 158 control captured with the real
+    /// CDP key driver (scripts/editing-selection-chrome-control.mjs). Each step records the
+    /// control's value / selectionStart / selectionEnd / selectionDirection, the active element and
+    /// its (sorted, de-duplicated) select + selectionchange events.
+    #[test]
+    fn keyboard_control_selection_matches_chrome_158() {
+        use sha2::{Digest, Sha256};
+        let steps_src = include_str!("editing_selection_steps.json");
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("editing_selection_chrome158.json")).unwrap();
+        assert!(["Chrome/158.0.8127.107", "HeadlessChrome/158.0.8127.107"]
+            .contains(&control["browser"].as_str().unwrap()));
+        assert_eq!(
+            control["stepsSha256"],
+            format!("{:x}", Sha256::digest(steps_src.as_bytes()))
+        );
+        let actual = run_key_steps(&serde_json::from_str(steps_src).unwrap());
+        let expected = control["result"].as_array().unwrap();
+        let actual = actual.as_array().unwrap();
+        assert_eq!(actual.len(), expected.len(), "step count");
+        let mut diffs = Vec::new();
+        for (index, (chrome, ours)) in expected.iter().zip(actual).enumerate() {
+            if chrome != ours {
+                diffs.push(format!(
+                    "step {index}\n  chrome:  {chrome}\n  binding: {ours}"
+                ));
+            }
+        }
+        assert!(diffs.is_empty(), "{}", diffs.join("\n"));
+    }
+
+    /// Install a page and run `body` with the installed scope and `document` object, with the UA
+    /// font pinned and the private scheduler captured (so queued select/selectionchange tasks can
+    /// be drained). For the turbo-dom#604 real-V8 host tests of [`keyboard_control_selection`].
+    fn with_keyboard_doc(html: &str, body: impl FnOnce(&mut v8::PinScope, v8::Local<v8::Object>)) {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        assert!(set_computed_font_defaults(context, "Times", 16.0));
+        install_with_html(scope, html);
+        run_js(
+            scope,
+            "globalThis.__tasks=[];globalThis.setTimeout=callback=>{__tasks.push(callback);return __tasks.length};globalThis.requestAnimationFrame=callback=>setTimeout(()=>callback(0));",
+        );
+        capture_popover_scheduler(scope);
+        let document = {
+            let global = scope.get_current_context().global(scope);
+            let key = v8::String::new(scope, "document").unwrap();
+            global
+                .get(scope, key.into())
+                .and_then(|value| value.to_object(scope))
+                .unwrap()
+        };
+        body(scope, document);
+        reset();
+    }
+
+    /// Run a page script (ignoring its value); positions selection and installs listeners.
+    fn key_step(scope: &mut v8::PinScope, source: &str) {
+        let code = v8::String::new(scope, source).unwrap();
+        v8::Script::compile(scope, code, None)
+            .and_then(|script| script.run(scope))
+            .unwrap_or_else(|| panic!("page script failed: {source}"));
+    }
+
+    /// `JSON.stringify(source)` of a page expression.
+    fn key_read(scope: &mut v8::PinScope, source: &str) -> String {
+        let code = v8::String::new(scope, &format!("JSON.stringify({source})")).unwrap();
+        v8::Script::compile(scope, code, None)
+            .and_then(|script| script.run(scope))
+            .unwrap()
+            .to_rust_string_lossy(scope)
+    }
+
+    /// Resolve a page expression to its object (e.g. the addressed control).
+    fn key_object<'s>(scope: &mut v8::PinScope<'s, '_>, source: &str) -> v8::Local<'s, v8::Object> {
+        let code = v8::String::new(scope, source).unwrap();
+        v8::Script::compile(scope, code, None)
+            .and_then(|script| script.run(scope))
+            .and_then(|value| value.to_object(scope))
+            .unwrap()
+    }
+
+    /// turbo-dom#604 real-V8 host coverage: [`keyboard_control_selection`] against already-selected
+    /// ranges, direction reversals, UTF-16 grapheme boundaries, readonly / disabled / unsupported /
+    /// unfocused / stale controls and guest primordial replacements. Every branch of the outcome
+    /// mapping (Rejected / Unchanged / Moved) is exercised.
+    #[test]
+    fn keyboard_control_selection_host_outcomes() {
+        use KeyboardSelectionOutcome::{Moved, Rejected, Unchanged};
+        // Caret moves, range collapse, boundary no-op and shift extension in a focused <input>.
+        with_keyboard_doc("<input id=i value=hello>", |scope, _document| {
+            key_step(
+                scope,
+                "window.i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);",
+            );
+            let i = key_object(scope, "window.i");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[3,3,"none"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::End, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[5,5]"
+            );
+            // ArrowRight at the end is an in-bounds no-op.
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                Unchanged
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[5,5]"
+            );
+            // A shift extension builds a range, a plain arrow collapses it to the edge.
+            key_step(scope, "i.setSelectionRange(1,4);");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,1,"none"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,2,"forward"]"#
+            );
+        });
+        // Direction reversal: shift-left past the anchor, then shift-right back across it.
+        with_keyboard_doc("<input id=i value=hello>", |scope, _document| {
+            key_step(
+                scope,
+                "window.i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);",
+            );
+            let i = key_object(scope, "window.i");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[1,2,"backward"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[2,2,"forward"]"#
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[2,3,"forward"]"#
+            );
+        });
+        // UTF-16 grapheme boundaries: a surrogate pair moves as one unit.
+        with_keyboard_doc("<input id=i>", |scope, _document| {
+            key_step(scope, "window.i=document.getElementById('i');i.value='x\u{1f44d}y';i.focus();i.setSelectionRange(3,3);");
+            let i = key_object(scope, "window.i");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[1,1]"
+            );
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Moved
+            );
+            assert_eq!(
+                key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                "[0,0]"
+            );
+            // ArrowLeft at offset 0 is an in-bounds no-op.
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowLeft, false),
+                Unchanged
+            );
+        });
+        // readonly still allows caret movement (selection, not editing); disabled cannot be focused.
+        with_keyboard_doc(
+            "<input id=i value=hello readonly><input id=d value=q disabled>",
+            |scope, _document| {
+                key_step(scope, "window.i=document.getElementById('i');window.d=document.getElementById('d');i.focus();i.setSelectionRange(1,1);");
+                let i = key_object(scope, "window.i");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Moved
+                );
+                assert_eq!(
+                    key_read(scope, "[i.selectionStart,i.selectionEnd]"),
+                    "[2,2]"
+                );
+                // A disabled control never becomes the focused control, so it is rejected unchanged.
+                key_step(
+                    scope,
+                    "d.focus();d.setSelectionRange?d.setSelectionRange(1,1):0;",
+                );
+                let d = key_object(scope, "window.d");
+                assert_eq!(
+                    keyboard_control_selection(scope, d, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+            },
+        );
+        // An unsupported <input> type, an unfocused control and a removed (stale) control are rejected.
+        with_keyboard_doc(
+            "<input id=i value=hello><input id=n type=number value=5><input id=j value=zz>",
+            |scope, _document| {
+                key_step(scope, "window.i=document.getElementById('i');window.n=document.getElementById('n');window.j=document.getElementById('j');i.focus();i.setSelectionRange(1,1);");
+                // Unsupported type: number has no selection, so it is rejected even if addressed.
+                let n = key_object(scope, "window.n");
+                assert_eq!(
+                    keyboard_control_selection(scope, n, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+                // Not the focused control: j is connected and selectable but not focused.
+                let j = key_object(scope, "window.j");
+                assert_eq!(
+                    keyboard_control_selection(scope, j, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+                // The focused control remains addressable and moves.
+                let i = key_object(scope, "window.i");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Moved
+                );
+                // A removed control is stale: rejected, leaving nothing to change.
+                key_step(scope, "i.remove();");
+                assert_eq!(
+                    keyboard_control_selection(scope, i, CaretKey::ArrowRight, false),
+                    Rejected
+                );
+            },
+        );
+        // Guest primordial replacements cannot reshape or suppress the default action.
+        with_keyboard_doc("<input id=i value=hello>", |scope, _document| {
+            key_step(
+                scope,
+                r#"window.i=document.getElementById('i');i.focus();i.setSelectionRange(2,2);
+                   const poison=()=>{throw new Error('guest');};
+                   for(const name of ['setStart','setEnd','collapse','cloneRange']) Range.prototype[name]=poison;
+                   for(const [proto,names] of [[Node.prototype,['parentNode','firstChild','nextSibling','nodeType','ownerDocument','isConnected']],[Element.prototype,['localName','namespaceURI']]])
+                     for(const name of names) Object.defineProperty(proto,name,{get:poison,configurable:true});
+                   Element.prototype.getAttribute=poison; HTMLElement.prototype.focus=poison;
+                   Array.prototype[Symbol.iterator]=poison; Intl.Segmenter.prototype.segment=poison;
+                   EventTarget.prototype.dispatchEvent=poison; globalThis.Event=poison; globalThis.Range=poison;"#,
+            );
+            let i = key_object(scope, "window.i");
+            assert_eq!(
+                keyboard_control_selection(scope, i, CaretKey::ArrowRight, true),
+                Moved
+            );
+            // The control's own selection accessors run on captured primordials, so they still read
+            // the moved range even though the guest replaced getAttribute, the Range and the getters.
+            assert_eq!(
+                key_read(
+                    scope,
+                    "[i.selectionStart,i.selectionEnd,i.selectionDirection]"
+                ),
+                r#"[2,3,"forward"]"#
+            );
+        });
     }
 
     /// Developer loop: `SELECTION_PROBE=path cargo test --lib selection::tests::dev -- --ignored`.
