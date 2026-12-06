@@ -537,15 +537,23 @@
     return '�';
   };
   // Resolve a BufferSource to a {bytes, length} without touching a page-patched prototype getter.
+  // A detached ArrayBuffer (or a view over one) is a zero-length byte sequence in Chrome, so
+  // decode() returns "" rather than throwing; constructing a view over detached memory throws, so
+  // a throw here is treated as empty.
+  const empty = () => ({ bytes: new Uint8(0), length: 0 });
   const viewOf = (input) => {
-    if (input === undefined) return { bytes: new Uint8(0), length: 0 };
-    if (input instanceof ArrBuf) { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
+    if (input === undefined) return empty();
+    if (input instanceof ArrBuf) {
+      try { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
+      catch (_e) { return empty(); }
+    }
     if (isView(input)) {
       const dv = input instanceof DataViewC;
       const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
       const offset = apply(dv ? dvByteOff : taByteOff, input, []);
       const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
-      return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen };
+      try { return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen }; }
+      catch (_e) { return empty(); }
     }
     throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
   };

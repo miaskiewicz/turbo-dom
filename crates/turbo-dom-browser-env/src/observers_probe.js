@@ -179,6 +179,33 @@
     scrollMarginBeatsThresholdRange: err(() => new IO(() => {}, { scrollMargin: "bad", threshold: 2 })),
     rootMarginBeatsScrollMargin: err(() => new IO(() => {}, { rootMargin: "bad", scrollMargin: "bad" })),
   };
+  // IntersectionObserver reads its init dictionary members in Web IDL (alphabetical) order, each
+  // option property exactly once — observable via side-effecting getters.
+  out.ioInitReadOrder = (() => {
+    const log = [];
+    const spy = (k, v) => ({ get [k]() { log.push(k); return v; } });
+    try {
+      new IO(() => {}, Object.assign({}, spy("delay", 0), spy("root", null), spy("rootMargin", "0px"),
+        spy("scrollMargin", "0px"), spy("threshold", 0), spy("trackVisibility", false)));
+    } catch (e) { log.push("THREW:" + e.name); }
+    return log.join(",");
+  })();
+  // observe(target) requires an Element argument: 0 args and a non-Element (null / plain object /
+  // Document / Text) each throw a TypeError in Chrome, for both observers.
+  out.observeTargetValidation = {
+    ro0: err(() => RO.prototype.observe.call(new RO(() => {}))),
+    roNull: err(() => new RO(() => {}).observe(null)),
+    roObj: err(() => new RO(() => {}).observe({})),
+    roDoc: err(() => new RO(() => {}).observe(doc)),
+    roText: err(() => new RO(() => {}).observe(doc.createTextNode("x"))),
+    io0: err(() => IO.prototype.observe.call(new IO(() => {}))),
+    ioNull: err(() => new IO(() => {}).observe(null)),
+    ioObj: err(() => new IO(() => {}).observe({})),
+    ioDoc: err(() => new IO(() => {}).observe(doc)),
+    ioText: err(() => new IO(() => {}).observe(doc.createTextNode("x"))),
+    roElementOk: (() => { try { new RO(() => {}).observe(doc.body); return "OK"; } catch (e) { return e.name; } })(),
+    ioElementOk: (() => { try { new IO(() => {}).observe(doc.body); return "OK"; } catch (e) { return e.name; } })(),
+  };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));
   out.roObserveWrongReceiver = err(() => RO.prototype.observe.call({}, doc.body));

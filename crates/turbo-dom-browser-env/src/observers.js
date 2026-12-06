@@ -103,6 +103,7 @@
   // a component that observes then immediately disconnects gets no callback (B3, like Chrome).
   method(ResizeObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(ResizeObserver.prototype, 'observe', 1, function (target) {
+    requireElementTarget('ResizeObserver', arguments.length, target);
     const data = state(states, this), observer = this;
     apply(setAdd, data.observed, [target]);
     microtask(function () {
@@ -178,8 +179,9 @@
     const top = p[0] || '0px', right = p[1] || top, bottom = p[2] || top, left = p[3] || right;
     return top + ' ' + right + ' ' + bottom + ' ' + left;
   };
-  const expandMargin = (value, propName) => {
-    const str = StringValue(value);
+  // Parse an already-ToString'd margin (the Web IDL DOMString conversion happens in the
+  // constructor's phase-1 member read, so this takes a string, not an arbitrary value).
+  const expandMargin = (str, propName) => {
     const parsed = [];
     let start = -1;
     for (let i = 0; i <= str.length; i++) {
@@ -239,6 +241,18 @@
     throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.");
   };
 
+  // observe(target) requires at least one argument and an Element (nodeType 1) — both observers
+  // reject a Document / Text / non-node like Chrome. Uses the captured nodeType getter so a page
+  // that patches Element can't slip a fake through.
+  const requireElementTarget = (ctorName, argc, target) => {
+    if (argc < 1)
+      throw new TypeErrorValue("Failed to execute 'observe' on '" + ctorName + "': 1 argument required, but only 0 present.");
+    let nt = 0;
+    try { nt = apply(nodeTypeOf, target, []); } catch (_e) { nt = 0; }
+    if (nt !== 1)
+      throw new TypeErrorValue("Failed to execute 'observe' on '" + ctorName + "': parameter 1 is not of type 'Element'.");
+  };
+
   const IntersectionObserver = make(function (callback, options) {
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.");
@@ -248,16 +262,23 @@
     // trackVisibility+delay NotSupportedError; then the margin SyntaxError (rootMargin before
     // scrollMargin); then the threshold [0,1] RangeError last. delay is a Web IDL `long`
     // (ToInt32), trackVisibility a boolean.
+    // Phase 1: Web IDL converts every dictionary member, in ALPHABETICAL member order, reading
+    // each option property exactly once (observable via side-effecting getters): delay, root,
+    // rootMargin, scrollMargin, threshold, trackVisibility. The margins are ToString'd here (the
+    // DOMString conversion); their SyntaxError parse is a phase-2 step. root's union TypeError and
+    // threshold's non-finite TypeError are raised here.
     const delay = NumberValue(opts.delay) | 0;
-    // Phase 1: root union + threshold double conversion (their TypeErrors).
     const root = rootOf(opts.root);
+    const rootMarginRaw = opts.rootMargin === undefined ? '0px' : StringValue(opts.rootMargin);
+    const scrollMarginRaw = opts.scrollMargin === undefined ? '0px' : StringValue(opts.scrollMargin);
     const thresholds = thresholdDoubles(opts.threshold);
     const trackVisibility = !!opts.trackVisibility;
-    // Phase 2 body: NotSupportedError, then margin SyntaxError, then threshold RangeError.
+    // Phase 2 body (Chrome's captured throw order): NotSupportedError, then margin SyntaxError
+    // (rootMargin before scrollMargin), then the threshold [0,1] RangeError (in finalizeThresholds).
     if (trackVisibility && delay < 100)
       throw new Exception("Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.", 'NotSupportedError');
-    const rootMargin = expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin, 'rootMargin');
-    const scrollMargin = expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin, 'scrollMargin');
+    const rootMargin = expandMargin(rootMarginRaw, 'rootMargin');
+    const scrollMargin = expandMargin(scrollMarginRaw, 'scrollMargin');
     put(states, this, {
       callback, root, rootMargin, scrollMargin,
       thresholds: finalizeThresholds(thresholds),
@@ -270,6 +291,7 @@
   // Cancellable fire-once delivery, as for ResizeObserver above (B3).
   method(IntersectionObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(IntersectionObserver.prototype, 'observe', 1, function (target) {
+    requireElementTarget('IntersectionObserver', arguments.length, target);
     const data = state(states, this), observer = this;
     apply(setAdd, data.observed, [target]);
     microtask(function () {

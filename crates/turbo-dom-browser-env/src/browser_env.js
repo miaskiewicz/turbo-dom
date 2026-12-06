@@ -6815,7 +6815,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // A Web IDL constant lives on BOTH the interface object and its prototype, same descriptor
       // (Chrome: SVGGradientElement.SVG_SPREADMETHOD_PAD === SVGGradientElement.prototype
       // .SVG_SPREADMETHOD_PAD === 1). Stamp both so the static side isn't a fingerprint tell.
-      function constant(proto,ctor,name,value){var desc={value:value,writable:false,enumerable:true,configurable:false};objDefine(proto,name,desc);objDefine(ctor,name,desc);}
+      // Created configurable so the key-order mover can move + freeze them into Chrome's order
+      // (these interfaces are in key_order_chrome156.json's `fixed` arrays), exactly like the core
+      // constant-bearing interfaces (Node/Event/CSSRule/DOMException); the mover re-adds them
+      // non-configurable. Stamped on BOTH the prototype and the interface object (Web IDL).
+      function constant(proto,ctor,name,value){var desc={value:value,writable:false,enumerable:true,configurable:true};objDefine(proto,name,desc);objDefine(ctor,name,desc);}
       // SVGGraphicsElement — transform / viewport relations (honest null; no layout) and the
       // typed-geometry methods. Member order is Chrome 158's own-name order (F3).
       orderedMembers('SVGGraphicsElement',function(proto){

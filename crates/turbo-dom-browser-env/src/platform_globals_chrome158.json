@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "platform_globals_probe.js",
-  "probeSha256": "051b519afe0983b198638c0877f01b1af3dfc50ed1169db41cb9bae9b7e4f169",
-  "collectedAt": "2026-12-06T18:47:39.324Z",
+  "probeSha256": "349cf30bd6654baea0e0ac469ded45e5868e0148680b80c2ed0397bb01f283b7",
+  "collectedAt": "2026-12-06T21:41:50.440Z",
   "collector": "platform-globals-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -591,7 +591,9 @@
       ],
       "badLabel": "RangeError",
       "badInput": "TypeError",
-      "wrongReceiver": "TypeError"
+      "wrongReceiver": "TypeError",
+      "detachedBuffer": "\"\"",
+      "detachedView": "\"\""
     }
   }
 }

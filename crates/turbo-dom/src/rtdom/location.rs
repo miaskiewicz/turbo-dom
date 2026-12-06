@@ -71,6 +71,9 @@ impl Location {
         // Split authority into hostname + port per WHATWG (userinfo stripped, IPv6 literal
         // and invalid port handled). NOT `rfind(':')`, which mangles IPv6 / userinfo.
         let (hostname, port) = split_host_port(authority);
+        // Normalize the port like Chrome: strip leading zeros and drop the scheme's default
+        // (http/ws 80, https/wss 443, ftp 21) — so `http://h:80/`.port is "" and `:08080` is "8080".
+        let port = normalize_port(&protocol, &port);
 
         // host = hostname[:port]
         let host = if port.is_empty() {
@@ -107,6 +110,34 @@ impl Location {
 /// valid but maps to no port; a non-digit port makes the URL invalid.)
 fn is_valid_port(p: &str) -> bool {
     !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The default port of a WHATWG special scheme (`protocol` includes its trailing `:`), which the
+/// URL serializer omits from `port` / `host` / `origin`.
+fn default_port(protocol: &str) -> Option<&'static str> {
+    match protocol {
+        "http:" | "ws:" => Some("80"),
+        "https:" | "wss:" => Some("443"),
+        "ftp:" => Some("21"),
+        _ => None,
+    }
+}
+
+/// Normalize a digit-run port like Chrome: strip leading zeros, then drop it entirely when it
+/// equals the scheme's default. `digits` is already `""` or an all-ASCII-digit run (from
+/// [`split_host_port`]). An out-of-range value (> 65535) can't reach a live `Location` — a real
+/// browser rejects it at parse time — so it is left as its canonical digits.
+fn normalize_port(protocol: &str, digits: &str) -> String {
+    if digits.is_empty() {
+        return String::new();
+    }
+    let trimmed = digits.trim_start_matches('0');
+    let normalized = if trimmed.is_empty() { "0" } else { trimmed };
+    if default_port(protocol) == Some(normalized) {
+        String::new()
+    } else {
+        normalized.to_string()
+    }
 }
 
 /// Split an `authority` (`[userinfo@]host[:port]`) into `(hostname, port)` per WHATWG:
@@ -342,6 +373,35 @@ mod tests {
         let l = Location::parse("http://[::1]:zz/");
         assert_eq!(l.hostname, "[::1]");
         assert_eq!(l.port, "");
+    }
+
+    #[test]
+    fn port_normalized_like_chrome() {
+        // Chrome 158 (new URL): the scheme's default port is dropped from port/host/origin, and a
+        // non-default port's leading zeros are stripped. Every default-bearing special scheme.
+        for (href, port, host) in [
+            ("http://h:80/", "", "h"),
+            ("https://h:443/", "", "h"),
+            ("ws://h:80/", "", "h"),
+            ("wss://h:443/", "", "h"),
+            ("ftp://h:21/", "", "h"),
+            ("http://h:080/", "", "h"),         // leading zeros → 80 → default dropped
+            ("http://h:08080/", "8080", "h:8080"),
+            ("http://h:8080/", "8080", "h:8080"),
+            ("http://h:443/", "443", "h:443"),  // 443 is not http's default → kept
+            ("http://h:0/", "0", "h:0"),
+            ("http://h:00/", "0", "h:0"),
+            ("http://h:65535/", "65535", "h:65535"),
+        ] {
+            let l = Location::parse(href);
+            assert_eq!(l.port, port, "port of {href}");
+            assert_eq!(l.host, host, "host of {href}");
+        }
+        // A non-special scheme has no default port, so an explicit port is kept verbatim (after
+        // leading-zero stripping) — exercises default_port's None arm.
+        let l = Location::parse("custom://h:080/");
+        assert_eq!(l.port, "80");
+        assert_eq!(l.host, "h:80");
     }
 
     #[test]

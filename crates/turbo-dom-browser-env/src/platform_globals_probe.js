@@ -255,6 +255,11 @@
   td.badLabel = errName(() => new TD('totally-bogus-encoding'));
   td.badInput = errName(() => new TD().decode('not a buffer'));
   td.wrongReceiver = errName(() => TD.prototype.decode.call({}, new Uint8Array([65])));
+  // A detached ArrayBuffer (or a view over one) is a zero-length byte sequence: decode returns ""
+  // (NOT a throw). ArrayBuffer.prototype.transfer() detaches the source (a V8 intrinsic, so this
+  // runs in the bare isolate too — unlike the host structuredClone).
+  td.detachedBuffer = (() => { try { const ab = new ArrayBuffer(4); new Uint8Array(ab)[0] = 65; ab.transfer(); return JSON.stringify(new TD().decode(ab)); } catch (e) { return 'THREW:' + e.name; } })();
+  td.detachedView = (() => { try { const ab = new ArrayBuffer(4); const v = new Uint8Array(ab); ab.transfer(); return JSON.stringify(new TD().decode(v)); } catch (e) { return 'THREW:' + e.name; } })();
   out.td = td;
 
   return JSON.stringify(out);

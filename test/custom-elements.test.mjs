@@ -360,3 +360,18 @@ test('define() rejects an invalid custom element name with a SyntaxError (Chrome
   window.customElements.define('a-b.c', class extends window.HTMLElement {});
   assert.ok(window.customElements.get('x-valid-name') && window.customElements.get('a-b.c'));
 });
+
+test('define() rejects reusing the same constructor under a second name (Chrome parity)', () => {
+  const { window } = env('');
+  const C = class extends window.HTMLElement {};
+  window.customElements.define('a-one', C);
+  // Chrome throws NotSupportedError (DOMException) when the SAME constructor is registered again,
+  // with this exact message.
+  assert.throws(
+    () => window.customElements.define('a-two', C),
+    (e) => e.name === 'NotSupportedError' && /this constructor has already been used with this registry/.test(e.message),
+  );
+  // A different constructor under a new name is fine.
+  window.customElements.define('a-two', class extends window.HTMLElement {});
+  assert.ok(window.customElements.get('a-two'));
+});
