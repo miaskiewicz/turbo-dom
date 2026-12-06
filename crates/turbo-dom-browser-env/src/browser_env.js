@@ -5606,7 +5606,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // non-negative members (stored as a [x,y] pair). A negative value is Chrome's RangeError.
     var __p2dRadiusValue = function(method, r){
       if (r !== null && (typeof r === 'object' || typeof r === 'function')){
-        var rx = +r.x || 0, ry = +r.y || 0;
+        // DOMPointInit x/y are unrestricted doubles defaulting to 0: a missing member is 0, but an
+        // explicit NaN / Infinity is kept (Chrome keeps it; `+r.x || 0` wrongly coerced NaN -> 0).
+        var rx = r.x === undefined ? 0 : +r.x, ry = r.y === undefined ? 0 : +r.y;
         if (rx < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + rx + ' is negative.'));
         if (ry < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + ry + ' is negative.'));
         return [rx, ry];

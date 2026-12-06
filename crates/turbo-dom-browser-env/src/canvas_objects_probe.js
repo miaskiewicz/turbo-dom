@@ -68,6 +68,13 @@
       roundRectNegNumber: run(() => new Path2D().roundRect(0, 0, 10, 10, -1)),
       roundRectNegInArray: run(() => new Path2D().roundRect(0, 0, 10, 10, [1, -2])),
       roundRectTooMany: run(() => new Path2D().roundRect(0, 0, 10, 10, [1, 2, 3, 4, 5])),
+      // A radius that is a non-finite number (scalar or DOMPointInit member) is an unrestricted
+      // double: Chrome keeps it and does not throw (only a negative radius is a RangeError). A
+      // missing DOMPointInit member defaults to 0.
+      roundRectNaNNumber: run(() => { new Path2D().roundRect(0, 0, 10, 10, NaN); return 'ok'; }),
+      roundRectDomPointNaN: run(() => { new Path2D().roundRect(0, 0, 10, 10, { x: NaN, y: 2 }); return 'ok'; }),
+      roundRectDomPointMissingMember: run(() => { new Path2D().roundRect(0, 0, 10, 10, { x: 5 }); return 'ok'; }),
+      roundRectArrayNaN: run(() => { new Path2D().roundRect(0, 0, 10, 10, [{ x: NaN, y: NaN }]); return 'ok'; }),
     };
   }
 
