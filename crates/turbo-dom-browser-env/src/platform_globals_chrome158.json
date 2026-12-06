@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "platform_globals_probe.js",
-  "probeSha256": "94a757bab23b542e2ea0b1223652f32e2739bddc3dd7a7aec87e717b95152c60",
-  "collectedAt": "2026-12-06T16:31:00.814Z",
+  "probeSha256": "6a0d0bcacd7097296894b8c142992aebf37458ad27307bff14b2b7748c6fcba6",
+  "collectedAt": "2026-12-06T17:25:48.499Z",
   "collector": "platform-globals-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -87,7 +87,50 @@
       "TDTag": "TextDecoder",
       "uspIteratorIsEntries": true,
       "callWithoutNew": "TypeError",
-      "constructNoArg": "TypeError"
+      "constructNoArg": "TypeError",
+      "URLProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "USPProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "TEProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "TDProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      }
+    },
+    "objectUrl": {
+      "createObjectURL": {
+        "type": "function",
+        "name": "createObjectURL",
+        "length": 1,
+        "enumerable": true,
+        "configurable": true,
+        "writable": true
+      },
+      "revokeObjectURL": {
+        "type": "function",
+        "name": "revokeObjectURL",
+        "length": 1,
+        "enumerable": true,
+        "configurable": true,
+        "writable": true
+      },
+      "createNoArg": "TypeError",
+      "createNonBlob": "TypeError",
+      "createNull": "TypeError",
+      "revokeNoArg": "TypeError",
+      "revokeString": "no throw"
     },
     "parse": {
       "full": {

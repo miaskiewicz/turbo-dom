@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "dom_traversal_probe.js",
-  "probeSha256": "4ad7a366ecbb30e2606fcbf07513880ebecf2d38bc472f476226a6746752babe",
-  "collectedAt": "2026-12-06T16:41:58.031Z",
+  "probeSha256": "e2107617233e07054a4f4358ffa38de28470d905f373167672838718991543f4",
+  "collectedAt": "2026-12-06T17:26:11.626Z",
   "collector": "dom-traversal-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile, 3 realms)",
   "errors": [],
   "result": {
@@ -42,7 +42,21 @@
       },
       "nodeFilterIsConstructorThrows": "TypeError",
       "nodeIteratorIsConstructorThrows": "TypeError",
-      "treeWalkerIsConstructorThrows": "TypeError"
+      "treeWalkerIsConstructorThrows": "TypeError",
+      "nodeIteratorPrototypeDescriptor": {
+        "enumerable": false,
+        "configurable": false,
+        "kind": "value",
+        "type": "object",
+        "writable": false
+      },
+      "treeWalkerPrototypeDescriptor": {
+        "enumerable": false,
+        "configurable": false,
+        "kind": "value",
+        "type": "object",
+        "writable": false
+      }
     },
     "nodeFilter": {
       "onInterface": {

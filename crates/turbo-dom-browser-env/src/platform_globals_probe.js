@@ -8,6 +8,24 @@
   const names = (o) => Object.getOwnPropertyNames(o);
   const errName = (fn) => { try { fn(); return 'no throw'; } catch (e) { return e.name; } };
   const bytes = (u8) => Array.prototype.slice.call(u8);
+  // An interface object's own `prototype` descriptor flags (Chrome: writable:false,
+  // enumerable:false, configurable:false — a plain function's would be writable:true).
+  const protoDesc = (ctor) => {
+    const d = Object.getOwnPropertyDescriptor(ctor, 'prototype');
+    return d ? { writable: !!d.writable, enumerable: !!d.enumerable, configurable: !!d.configurable } : null;
+  };
+  const fnDesc = (ctor, name) => {
+    const v = ctor[name];
+    const d = Object.getOwnPropertyDescriptor(ctor, name);
+    return {
+      type: typeof v,
+      name: typeof v === 'function' ? v.name : null,
+      length: typeof v === 'function' ? v.length : null,
+      enumerable: d ? !!d.enumerable : null,
+      configurable: d ? !!d.configurable : null,
+      writable: d ? !!d.writable : null,
+    };
+  };
   const out = {};
 
   // ---- interface shape ----
@@ -29,6 +47,22 @@
     uspIteratorIsEntries: USP.prototype[Symbol.iterator] === USP.prototype.entries,
     callWithoutNew: errName(() => URLc('https://a/')),
     constructNoArg: errName(() => new URLc()),
+    // Interface-object `prototype` is non-writable (F1).
+    URLProtoDescriptor: protoDesc(URLc),
+    USPProtoDescriptor: protoDesc(USP),
+    TEProtoDescriptor: protoDesc(TE),
+    TDProtoDescriptor: protoDesc(TD),
+  };
+
+  // ---- URL object-URL statics (F2): presence + the non-Blob TypeError ----
+  out.objectUrl = {
+    createObjectURL: fnDesc(URLc, 'createObjectURL'),
+    revokeObjectURL: fnDesc(URLc, 'revokeObjectURL'),
+    createNoArg: errName(() => URLc.createObjectURL()),
+    createNonBlob: errName(() => URLc.createObjectURL({})),
+    createNull: errName(() => URLc.createObjectURL(null)),
+    revokeNoArg: errName(() => URLc.revokeObjectURL()),
+    revokeString: errName(() => URLc.revokeObjectURL('blob:null/x')),
   };
 
   // ---- URL parsing ----

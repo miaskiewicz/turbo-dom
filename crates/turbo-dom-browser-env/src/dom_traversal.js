@@ -150,6 +150,8 @@
   methodOf(iteratorProto, 'nextNode', 0, function () { return traverse(stateOf(this, 'NodeIterator'), true); });
   methodOf(iteratorProto, 'previousNode', 0, function () { return traverse(stateOf(this, 'NodeIterator'), false); });
   methodOf(iteratorProto, 'detach', 0, function () { stateOf(this, 'NodeIterator'); });
+  // Chrome locks an interface object's `prototype` { writable:false } (F1).
+  define(NodeIterator, 'prototype', { writable: false });
   define(g, 'NodeIterator', { value: NodeIterator, writable: true, enumerable: false, configurable: true });
 
   // --- TreeWalker --------------------------------------------------------------------
@@ -271,6 +273,7 @@
     }
     return null;
   });
+  define(TreeWalker, 'prototype', { writable: false });
   define(g, 'TreeWalker', { value: TreeWalker, writable: true, enumerable: false, configurable: true });
 
   // --- factories on Document.prototype -----------------------------------------------
