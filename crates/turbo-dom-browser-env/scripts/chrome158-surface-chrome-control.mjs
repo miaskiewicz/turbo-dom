@@ -90,9 +90,12 @@ async function evalIn({ send }, url) {
   const sessionId = attached.sessionId;
   await send('Runtime.enable', {}, sessionId);
   await new Promise((r) => setTimeout(r, 400));
+  // The probe is an async IIFE that resolves to the JSON string (it awaits the stream*
+  // write/close round-trips), so await the promise rather than stringifying it.
   const res = await send('Runtime.evaluate', {
-    expression: `JSON.stringify(${probe.trim().replace(/;?\s*$/, '')})`,
+    expression: `(${probe.trim().replace(/;?\s*$/, '')})`,
     returnByValue: true,
+    awaitPromise: true,
   }, sessionId);
   await send('Target.closeTarget', { targetId });
   if (res.result && res.result.exceptionDetails) throw new Error(JSON.stringify(res.result.exceptionDetails));

@@ -41,13 +41,29 @@
   const ownerDocument = ns.domAccessor("ownerDocument", false, "Node");
   const parentNode = ns.domAccessor("parentNode", false, "Node");
   const localName = ns.domAccessor("localName", false, "Element");
+  const namespaceURI = ns.domAccessor("namespaceURI", false, "Element");
   const defaultCreate = g.Document.prototype.createElement;
+  const createElementNS = g.Document.prototype.createElementNS;
+  const HTML_NS = "http://www.w3.org/1999/xhtml";
   const getAttribute = E.getAttribute,
     setAttribute = E.setAttribute;
   const replaceChildren = E.replaceChildren,
     srReplaceChildren = SR.replaceChildren;
   const POS = {
     append: E.append, prepend: E.prepend, before: E.before, after: E.after, replaceWith: E.replaceWith,
+  };
+  const FRAG_POS = { append: g.DocumentFragment.prototype.append, prepend: g.DocumentFragment.prototype.prepend };
+  // A <template>'s parsed children live in its `.content` DocumentFragment, not as direct children;
+  // `contentHost` resolves to that fragment so append/prepend (and the scratch drain) target it, as
+  // Chrome does. Every other element is its own host.
+  const Template = g.HTMLTemplateElement;
+  const templateDesc = Template && Object.getOwnPropertyDescriptor(Template.prototype, "content");
+  const templateContent = templateDesc && templateDesc.get;
+  const contentHost = (el) => {
+    if (templateContent && Template && el instanceof Template) {
+      try { const content = apply(templateContent, el, []); if (content) return content; } catch (e) { /* fall through */ }
+    }
+    return el;
   };
   const SR_POS = { append: SR.append, prepend: SR.prepend };
 
@@ -67,12 +83,19 @@
   };
   const scratchFor = (context) => {
     const doc = apply(ownerDocument, context, []) || g.document;
-    return apply(defaultCreate, doc, [contextTag(context)]);
+    const tag = contextTag(context);
+    let nsUri = null;
+    try { nsUri = apply(namespaceURI, context, []); } catch (e) { nsUri = null; }
+    // A foreign-namespace (SVG/MathML) context parses its fragment in that namespace; an HTML (or
+    // unknown) context uses the HTML path.
+    return nsUri && nsUri !== HTML_NS
+      ? apply(createElementNS, doc, [nsUri, tag])
+      : apply(defaultCreate, doc, [tag]);
   };
-  const drain = (scratch) => {
+  const drain = (host) => {
     const nodes = [];
-    for (let child = scratch.firstChild; child; child = scratch.firstChild) {
-      scratch.removeChild(child);
+    for (let child = host.firstChild; child; child = host.firstChild) {
+      host.removeChild(child);
       nodes[nodes.length] = child;
     }
     return nodes;
@@ -82,7 +105,18 @@
     const scratch = scratchFor(context);
     if (sanitized) apply(setHTML, scratch, [html, options]);
     else apply(setHTMLUnsafe, scratch, [html, options]);
-    return drain(scratch);
+    return drain(contentHost(scratch));
+  };
+  // Insert parsed `nodes` at `position` relative to `owner`: append/prepend target the owner's
+  // content host (its `.content` for a <template>), before/after/replaceWith act on the owner as a
+  // child of its parent. `posTable` is POS (Element) or SR_POS (ShadowRoot).
+  const insertAt = (position, owner, nodes, posTable) => {
+    if (position === "append" || position === "prepend") {
+      const target = contentHost(owner);
+      apply(target === owner ? posTable[position] : FRAG_POS[position], target, nodes);
+    } else {
+      apply(posTable[position], owner, nodes);
+    }
   };
 
   // A stream* / mutator takes one optional SetHTML(Unsafe)Options; a non-dictionary (primitive)
@@ -109,14 +143,14 @@
       required(arguments.length, name, "Element");
       checkOptions(arguments.length > 1, options, name, "Element", sanitized);
       const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
-      apply(POS[position], this, parseNodes(context, html, options, sanitized));
+      insertAt(position, this, parseNodes(context, html, options, sanitized), POS);
     }, name, 1);
   const shadowMutator = (name, position, sanitized) =>
     make(function (html, options) {
       brandShadow(this);
       required(arguments.length, name, "ShadowRoot");
       checkOptions(arguments.length > 1, options, name, "ShadowRoot", sanitized);
-      apply(SR_POS[position], this, parseNodes(this, html, options, sanitized));
+      insertAt(position, this, parseNodes(this, html, options, sanitized), SR_POS);
     }, name, 1);
   const method = (proto, name, value) =>
     define(proto, name, { value: value, writable: true, enumerable: true, configurable: true });
@@ -148,8 +182,12 @@
     const Writable = g.WritableStream;
     let buffer = "";
     return new Writable({
-      write: (chunk) => { buffer += typeof chunk === "string" ? chunk : String(chunk); },
-      close: () => { if (buffer !== "") apply(posTable[position], owner, parseNodes(context, buffer, options, sanitized)); },
+      write: (chunk) => {
+        // Chrome rejects a Symbol chunk (it cannot become a USVString); other values coerce.
+        if (typeof chunk === "symbol") throw new TypeErrorValue("Cannot stream symbols into HTML");
+        buffer += String(chunk);
+      },
+      close: () => { if (buffer !== "") insertAt(position, owner, parseNodes(context, buffer, options, sanitized), posTable); },
     });
   };
   const elementStream = (name, position, sanitized, needsParent, clears) =>

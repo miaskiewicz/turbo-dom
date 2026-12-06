@@ -7,7 +7,7 @@
 // constructibility/own keys, for accessors the get/set function shapes) AND its observable
 // behavior (return value shape, DOM effect, thrown errors; safe variants sanitize, Unsafe variants
 // do not). A single self-contained expression evaluated with JSON.stringify(...) by the collector.
-(function () {
+(async function () {
   "use strict";
   const doc = document;
   const S = (value, depth) => {
@@ -301,5 +301,48 @@
   b["Element.appendHTML.primitiveOptions"] = (function () { try { const d = freshDiv("<i>s</i>"); E.appendHTML.call(d, "<b>x</b>", 5); return { ok: true, html: d.innerHTML }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } })();
   b["Element.appendHTMLUnsafe.primitiveOptions"] = (function () { try { const d = freshDiv("<i>s</i>"); E.appendHTMLUnsafe.call(d, "<b>x</b>", 5); return { ok: true, html: d.innerHTML }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } })();
 
-  return out;
+  // F2/G3: actual streamed insertion. Acquire a writer, write the chunk(s), await close, then read
+  // the final DOM — the real point of the 18 stream* members. Chrome parses incrementally; the final
+  // tree (incl. a tag split across writes) and the safe-vs-unsafe sanitization are what we pin.
+  const streamInsert = async (make, method, chunks) => {
+    try {
+      const host = make();
+      const ws = method(host.target);
+      const w = ws.getWriter();
+      for (const c of chunks) await w.write(c);
+      await w.close();
+      return host.read();
+    } catch (e) { return "<err:" + (e && e.name) + ">"; }
+  };
+  const divHost = (seed) => () => { const d = freshDiv(seed); return { target: d, read: () => d.innerHTML }; };
+  b["stream:appendUnsafe.single"] = await streamInsert(divHost("<i>s</i>"), (d) => E.streamAppendHTMLUnsafe.call(d), ["<b>c</b>"]);
+  b["stream:appendSafe.sanitizes"] = await streamInsert(divHost("<i>s</i>"), (d) => E.streamAppendHTML.call(d), ["<b>c</b><script>1<\/script>"]);
+  b["stream:prependUnsafe"] = await streamInsert(divHost("<i>s</i>"), (d) => E.streamPrependHTMLUnsafe.call(d), ["<b>c</b>"]);
+  b["stream:htmlReplaceUnsafe"] = await streamInsert(divHost("<i>s</i>"), (d) => E.streamHTMLUnsafe.call(d), ["<p>x</p>"]);
+  b["stream:splitTag"] = await streamInsert(divHost(""), (d) => E.streamAppendHTMLUnsafe.call(d), ["<di", "v>hi</div>"]);
+  b["stream:tableContext"] = await streamInsert(() => { const t = doc.createElement("table"); return { target: t, read: () => t.innerHTML }; }, (t) => E.streamAppendHTMLUnsafe.call(t), ["<tr><td>z</td></tr>"]);
+  b["stream:shadowAppend"] = await streamInsert(() => { const r = makeShadow(); return { target: r, read: () => r.innerHTML }; }, (r) => SR.streamAppendHTMLUnsafe.call(r), ["<b>c</b>"]);
+
+  // Round-2 finding validation.
+  // Finding 1: a <template> receiver (its parsed children live in .content, not direct children).
+  const tplInfo = (t) => ({ innerHTML: t.innerHTML, directChildren: t.childNodes.length, contentChildren: t.content ? t.content.childNodes.length : -1 });
+  b["context:template.appendHTMLUnsafe"] = (function () { try { const t = doc.createElement("template"); E.appendHTMLUnsafe.call(t, "<b>x</b>"); return tplInfo(t); } catch (e) { return { err: e && e.name }; } })();
+  b["context:template.appendHTML"] = (function () { try { const t = doc.createElement("template"); E.appendHTML.call(t, "<b>x</b>"); return tplInfo(t); } catch (e) { return { err: e && e.name }; } })();
+  b["context:template.prependHTMLUnsafe"] = (function () { try { const t = doc.createElement("template"); t.innerHTML = "<i>s</i>"; E.prependHTMLUnsafe.call(t, "<b>x</b>"); return tplInfo(t); } catch (e) { return { err: e && e.name }; } })();
+  // Finding 2: a foreign-namespace (SVG) receiver parses in the SVG fragment context.
+  b["context:svg.appendHTMLUnsafe"] = (function () {
+    try {
+      const s = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+      E.appendHTMLUnsafe.call(s, "<rect></rect>");
+      const first = s.firstElementChild;
+      return { html: s.innerHTML, childCount: s.childNodes.length, firstNS: first ? first.namespaceURI : null, firstName: first ? first.localName : null };
+    } catch (e) { return { err: e && e.name }; }
+  })();
+  // Finding 3: a non-string (Symbol) stream chunk — USVString conversion should throw.
+  b["stream:symbolChunk"] = await (async () => {
+    try { const d = freshDiv(""); const ws = E.streamAppendHTMLUnsafe.call(d); const w = ws.getWriter(); await w.write(Symbol("x")); await w.close(); return { ok: true, html: d.innerHTML }; }
+    catch (e) { return { ok: false, name: e && e.name, message: String(e && e.message) }; }
+  })();
+
+  return JSON.stringify(out);
 })();

@@ -19,7 +19,11 @@ const EMBEDDER_STANDINS: &str = r#"(function () {
   const g = globalThis;
   const sinks = new WeakMap(), streamOf = new WeakMap();
   class WritableStream { constructor(underlying) { sinks.set(this, underlying || {}); } getWriter() { return new WritableStreamDefaultWriter(this); } }
-  class WritableStreamDefaultWriter { constructor(stream) { streamOf.set(this, stream); } write(chunk) { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.write === 'function') sink.write(chunk); }); } }
+  class WritableStreamDefaultWriter {
+    constructor(stream) { streamOf.set(this, stream); }
+    write(chunk) { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.write === 'function') sink.write(chunk); }); }
+    close() { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.close === 'function') sink.close(); }); }
+  }
   Object.defineProperty(WritableStream.prototype, Symbol.toStringTag, { value: 'WritableStream', configurable: true });
   Object.defineProperty(WritableStreamDefaultWriter.prototype, Symbol.toStringTag, { value: 'WritableStreamDefaultWriter', configurable: true });
   g.WritableStream = WritableStream;
@@ -47,16 +51,30 @@ fn chrome158_surface_matches_chrome158() {
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
     install_chrome158_surface(scope);
 
-    let probe = format!(
-        "JSON.stringify({})",
-        include_str!("chrome158_surface_probe.js")
-            .trim()
-            .trim_end_matches(';')
-    );
-    let probe = v8::String::new(scope, &probe).unwrap();
-    let result = v8::Script::compile(scope, probe, None)
+    // The probe is an async IIFE resolving to the JSON string (it awaits the stream* write/close
+    // round-trips through the stand-in WritableStream). Run it, then drain microtasks until the
+    // promise settles — the stand-in defers its sink to a microtask, exactly like a real stream.
+    let probe = include_str!("chrome158_surface_probe.js")
+        .trim()
+        .trim_end_matches(';');
+    let probe = v8::String::new(scope, probe).unwrap();
+    let returned = v8::Script::compile(scope, probe, None)
         .and_then(|script| script.run(scope))
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let promise = v8::Local::<v8::Promise>::try_from(returned).expect("probe returns a promise");
+    let mut turns = 0;
+    while promise.state() == v8::PromiseState::Pending && turns < 10_000 {
+        scope.perform_microtask_checkpoint();
+        turns += 1;
+    }
+    assert_eq!(
+        promise.state(),
+        v8::PromiseState::Fulfilled,
+        "probe did not resolve (state {:?}): {}",
+        promise.state(),
+        thrown(Some(promise.result(scope)), scope)
+    );
+    let result = promise.result(scope);
     let actual: serde_json::Value =
         serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
     let expected: serde_json::Value =

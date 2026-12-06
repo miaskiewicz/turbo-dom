@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-06",
   "errors": [],
-  "probeSha256": "5dd47a8378a82d7c86ae7b9929cd336b6eb94c87ab537de799e55121e3cd80c4",
+  "probeSha256": "8ccaa638cee8bba39386a73f3af197c51f7e7d990577e1f7f8ae7cd67675bdc5",
   "result": {
     "meta": {
       "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
@@ -2460,6 +2460,39 @@
           "name": "TypeError",
           "message": "Failed to execute 'appendHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
         }
+      },
+      "stream:appendUnsafe.single": "<i>s</i><b>c</b>",
+      "stream:appendSafe.sanitizes": "<i>s</i><b>c</b>",
+      "stream:prependUnsafe": "<b>c</b><i>s</i>",
+      "stream:htmlReplaceUnsafe": "<p>x</p>",
+      "stream:splitTag": "<div>hi</div>",
+      "stream:tableContext": "<tbody><tr><td>z</td></tr></tbody>",
+      "stream:shadowAppend": "<span>s</span><b>c</b>",
+      "context:template.appendHTMLUnsafe": {
+        "innerHTML": "<b>x</b>",
+        "directChildren": 0,
+        "contentChildren": 1
+      },
+      "context:template.appendHTML": {
+        "innerHTML": "<b>x</b>",
+        "directChildren": 0,
+        "contentChildren": 1
+      },
+      "context:template.prependHTMLUnsafe": {
+        "innerHTML": "<b>x</b><i>s</i>",
+        "directChildren": 0,
+        "contentChildren": 2
+      },
+      "context:svg.appendHTMLUnsafe": {
+        "html": "<rect></rect>",
+        "childCount": 1,
+        "firstNS": "http://www.w3.org/2000/svg",
+        "firstName": "rect"
+      },
+      "stream:symbolChunk": {
+        "ok": false,
+        "name": "TypeError",
+        "message": "Cannot stream symbols into HTML"
       }
     }
   }
