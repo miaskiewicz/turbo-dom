@@ -11578,6 +11578,9 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
     // constructor) matches Chrome 158.
     run_js(scope, include_str!("html_install.js"));
+    // window.visualViewport + the VisualViewport interface (honest stub; no layout engine).
+    // After the EventTarget subclass constructor is captured (eventTargetConstructor).
+    run_js(scope, include_str!("visual_viewport.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -14460,3 +14463,7 @@ mod check_visibility_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "misc_surface_tests.rs"]
+mod misc_surface_tests;

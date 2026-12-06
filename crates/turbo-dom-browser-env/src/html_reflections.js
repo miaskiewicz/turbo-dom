@@ -226,6 +226,24 @@
   text('HTMLHtmlElement', 'html', ['version'], false);
   text('HTMLEmbedElement', 'embed', ['align', 'width', 'height'], false);
   text('HTMLDivElement', 'div', ['align'], false);
+  // HTMLModElement: the <ins> / <del> interface. `cite` is a URL reflection, `dateTime` a plain
+  // DOMString reflection of the `datetime` content attribute.
+  url('HTMLModElement', 'ins|del', ['cite']);
+  text('HTMLModElement', 'ins|del', ['dateTime'], false);
+  // HTMLFrameElement: the legacy <frame>. `src` / `longDesc` are URL reflections; `name` /
+  // `scrolling` / `frameBorder` plain DOMString; `marginHeight` / `marginWidth` are
+  // [LegacyNullToEmptyString] (like the iframe's); `noResize` a boolean. The binding builds no
+  // frame browsing context, so `contentDocument` / `contentWindow` are null (Chrome's answer for
+  // a frame whose document is not loaded here).
+  text('HTMLFrameElement', 'frame', ['name', 'scrolling', 'frameBorder'], false);
+  url('HTMLFrameElement', 'frame', ['src', 'longDesc']);
+  flag('HTMLFrameElement', 'frame', ['noResize']);
+  text('HTMLFrameElement', 'frame', ['marginHeight', 'marginWidth'], true);
+  member('HTMLFrameElement', 'contentDocument', 'frame', () => null);
+  member('HTMLFrameElement', 'contentWindow', 'frame', () => null);
+  // HTMLFrameSetElement: the legacy <frameset>. `cols` / `rows` are plain DOMString reflections;
+  // its window-reflecting event handlers are installed with HTMLBodyElement's below.
+  text('HTMLFrameSetElement', 'frameset', ['cols', 'rows'], false);
   // getSVGDocument(): the content document when it is an SVG document. The binding builds no
   // <object>/<embed> browsing context and an iframe's documents are HTML documents, so for each
   // it is null (Chrome's answer for every non-SVG frame); object.contentDocument /
@@ -283,26 +301,31 @@
       return construct(ctor, ['']);
     }, 'createEvent', 1), writable: true, enumerable: true, configurable: true });
   }
-  // HTMLBodyElement's window-reflecting event handlers: they read and write the handlers of the
-  // body's document's window, and are null / ignored without one. The Gamepad handlers stay
-  // the body's own (Chrome's WindowEventHandlers partial interface on the element).
+  // The WindowEventHandlers partial interface Chrome puts on both HTMLBodyElement and
+  // HTMLFrameSetElement: these handlers read and write the handlers of the element's document's
+  // window, and are null / ignored without one. The Gamepad handlers (ongamepad*) stay the
+  // element's own, since no window reflects them.
   const ownerDocument = find(N, 'ownerDocument').get, defaultView = find(g.Document.prototype, 'defaultView').get;
   const get = Reflect.get, put = Reflect.set;
   const view = (element) => { const document = apply(ownerDocument, element, []); return document ? apply(defaultView, document, []) : null; };
-  for (const type of ['afterprint', 'beforeprint', 'beforeunload', 'blur', 'error', 'focus', 'hashchange', 'languagechange', 'load', 'message', 'messageerror', 'offline', 'online', 'pagehide', 'pageshow', 'popstate', 'rejectionhandled', 'resize', 'scroll', 'storage', 'unhandledrejection', 'unload']) {
-    const name = 'on' + type;
-    member('HTMLBodyElement', name, 'body', (element) => { const window = view(element); if (!window) return null; const value = get(window, name); return value === undefined ? null : value; },
-      (element, value) => { const window = view(element); if (window) put(window, name, value); });
-  }
-  for (const type of ['gamepadconnected', 'gamepaddisconnected']) {
-    const name = 'on' + type, handlers = new WeakMap(), mapGet = WeakMap.prototype.get, mapSet = WeakMap.prototype.set;
-    const callback = make(function (event) { const handler = apply(mapGet, handlers, [this]); if (handler && apply(handler, this, [event]) === false) event.preventDefault(); }, name, 1);
-    const add = g.EventTarget.prototype.addEventListener, drop = g.EventTarget.prototype.removeEventListener;
-    member('HTMLBodyElement', name, 'body', (element) => apply(mapGet, handlers, [element]) || null, (element, value) => {
-      const handler = typeof value === 'function' ? value : null, previous = apply(mapGet, handlers, [element]) || null;
-      if (handler && !previous) apply(add, element, [type, callback]);
-      if (!handler && previous) apply(drop, element, [type, callback]);
-      apply(mapSet, handlers, [element, handler]);
-    });
-  }
+  const windowReflectingHandlers = (owner, tags) => {
+    for (const type of ['afterprint', 'beforeprint', 'beforeunload', 'blur', 'error', 'focus', 'hashchange', 'languagechange', 'load', 'message', 'messageerror', 'offline', 'online', 'pagehide', 'pageshow', 'popstate', 'rejectionhandled', 'resize', 'scroll', 'storage', 'unhandledrejection', 'unload']) {
+      const name = 'on' + type;
+      member(owner, name, tags, (element) => { const window = view(element); if (!window) return null; const value = get(window, name); return value === undefined ? null : value; },
+        (element, value) => { const window = view(element); if (window) put(window, name, value); });
+    }
+    for (const type of ['gamepadconnected', 'gamepaddisconnected']) {
+      const name = 'on' + type, handlers = new WeakMap(), mapGet = WeakMap.prototype.get, mapSet = WeakMap.prototype.set;
+      const callback = make(function (event) { const handler = apply(mapGet, handlers, [this]); if (handler && apply(handler, this, [event]) === false) event.preventDefault(); }, name, 1);
+      const add = g.EventTarget.prototype.addEventListener, drop = g.EventTarget.prototype.removeEventListener;
+      member(owner, name, tags, (element) => apply(mapGet, handlers, [element]) || null, (element, value) => {
+        const handler = typeof value === 'function' ? value : null, previous = apply(mapGet, handlers, [element]) || null;
+        if (handler && !previous) apply(add, element, [type, callback]);
+        if (!handler && previous) apply(drop, element, [type, callback]);
+        apply(mapSet, handlers, [element, handler]);
+      });
+    }
+  };
+  windowReflectingHandlers('HTMLBodyElement', 'body');
+  windowReflectingHandlers('HTMLFrameSetElement', 'frameset');
 })();

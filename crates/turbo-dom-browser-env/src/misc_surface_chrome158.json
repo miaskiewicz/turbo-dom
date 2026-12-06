@@ -1,0 +1,398 @@
+{
+  "about": "gap/misc Chrome-158 DOM surface control: the VisualViewport interface + window.visualViewport (an honest stub in turbo-dom — no layout engine, so width/height = the window inner size, scale = 1, every offset = 0, handlers never self-fire), HTMLModElement (the <ins>/<del> interface, cite/dateTime reflections) and HTMLFrameElement/HTMLFrameSetElement (the legacy <frame>/<frameset>; a <frame> is an HTMLFrameElement, NOT an HTMLIFrameElement). Captured from real branded Chrome 158 over raw CDP in about:blank, a data: document and a plain localhost HTTP document; all three realms returned byte-identical results, recorded once below. URL reflections use absolute URLs and width/height are captured as equality with window.innerWidth/innerHeight, so the result is realm-independent.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Applications/User Apps/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-06",
+  "errors": [],
+  "probeSha256": "4c041c35ec4894aeae1dfd0ab33b55e497e0e2b41b0c3986da82ca1605301df7",
+  "result": {
+    "visualViewport": {
+      "VisualViewport": "function",
+      "visualViewport": "object",
+      "visualViewportDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "name": "VisualViewport",
+      "length": 0,
+      "protoParent": "EventTarget",
+      "ctorParent": "EventTarget",
+      "ownProtoNames": [
+        "offsetLeft",
+        "offsetTop",
+        "pageLeft",
+        "pageTop",
+        "width",
+        "height",
+        "scale",
+        "onresize",
+        "onscroll",
+        "onscrollend",
+        "constructor"
+      ],
+      "toStringTag": "VisualViewport",
+      "members": {
+        "offsetLeft": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "offsetTop": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "pageLeft": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "pageTop": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "width": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "height": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "scale": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "onresize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "onscroll": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "onscrollend": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": false,
+          "set": false
+        }
+      },
+      "construct": "TypeError: Failed to construct 'VisualViewport': Illegal constructor",
+      "instance": {
+        "toString": "[object VisualViewport]",
+        "protoIsVV": true,
+        "instanceofVV": true,
+        "instanceofEventTarget": true,
+        "ownProps": [],
+        "offsetLeft": 0,
+        "offsetTop": 0,
+        "pageLeft": 0,
+        "pageTop": 0,
+        "scale": 1,
+        "widthIsFinite": true,
+        "heightIsFinite": true,
+        "onresizeDefault": null,
+        "onscrollDefault": null,
+        "onscrollendDefault": null,
+        "offsetLeftWrongReceiver": "TypeError: Illegal invocation",
+        "onresizeIsCb": true,
+        "onresizeFired": 1,
+        "onresizeNonFn": null,
+        "onresizeNull": null,
+        "onscrollFired": 1,
+        "onscrollendFired": 1
+      },
+      "replaceableAfterAssign": "replaced"
+    },
+    "mod": {
+      "typeofInterface": "function",
+      "name": "HTMLModElement",
+      "protoParent": "HTMLElement",
+      "ownProtoNames": [
+        "cite",
+        "dateTime",
+        "constructor"
+      ],
+      "toStringTag": "HTMLModElement",
+      "citeDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "dateTimeDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "insCtor": "HTMLModElement",
+      "delCtor": "HTMLModElement",
+      "insToString": "[object HTMLModElement]",
+      "insInstanceofMod": true,
+      "delInstanceofMod": true,
+      "insInstanceofHTMLElement": true,
+      "citeEmptyDefault": "",
+      "dateTimeEmptyDefault": "",
+      "citeWrongReceiver": "TypeError: Illegal invocation",
+      "citeResolved": "https://x.test/a",
+      "citeAttrAfterSet": "https://y.test/b",
+      "dateTime": "2020-01-02T03:04",
+      "dateTimeAttrAfterSet": "2021-05-06"
+    },
+    "frame": {
+      "typeofInterface": "function",
+      "name": "HTMLFrameElement",
+      "protoParent": "HTMLElement",
+      "ownProtoNames": [
+        "name",
+        "scrolling",
+        "src",
+        "frameBorder",
+        "longDesc",
+        "noResize",
+        "contentDocument",
+        "contentWindow",
+        "marginHeight",
+        "marginWidth",
+        "constructor"
+      ],
+      "toStringTag": "HTMLFrameElement",
+      "members": {
+        "name": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "scrolling": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "src": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "frameBorder": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "longDesc": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "noResize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "contentDocument": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "contentWindow": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": false
+        },
+        "marginHeight": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "marginWidth": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": true,
+          "set": true
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": false,
+          "set": false
+        }
+      },
+      "ctorName": "HTMLFrameElement",
+      "instanceofFrame": true,
+      "toString": "[object HTMLFrameElement]",
+      "srcDefault": "",
+      "nameDefault": "",
+      "scrollingDefault": "",
+      "frameBorderDefault": "",
+      "longDescDefault": "",
+      "noResizeDefault": false,
+      "marginWidthDefault": "",
+      "marginHeightDefault": "",
+      "contentDocument": null,
+      "contentWindow": null,
+      "srcWrongReceiver": "TypeError: Illegal invocation",
+      "src": "https://x.test/p.html",
+      "nameReflect": "n",
+      "scrolling": "no",
+      "frameBorder": "1",
+      "longDesc": "https://x.test/d",
+      "noResizeAttr": "",
+      "noResizeTrue": true,
+      "noResizeFalse": false,
+      "marginWidth": "5",
+      "marginHeight": "7",
+      "marginWidthLegacyNull": ""
+    },
+    "frameset": {
+      "typeofInterface": "function",
+      "name": "HTMLFrameSetElement",
+      "protoParent": "HTMLElement",
+      "ownProtoNames": [
+        "cols",
+        "rows",
+        "onblur",
+        "onerror",
+        "onfocus",
+        "onload",
+        "onresize",
+        "onscroll",
+        "onafterprint",
+        "onbeforeprint",
+        "onbeforeunload",
+        "onhashchange",
+        "onlanguagechange",
+        "onmessage",
+        "onmessageerror",
+        "onoffline",
+        "ononline",
+        "onpagehide",
+        "onpageshow",
+        "onpopstate",
+        "onrejectionhandled",
+        "onstorage",
+        "onunhandledrejection",
+        "onunload",
+        "ongamepadconnected",
+        "ongamepaddisconnected",
+        "constructor"
+      ],
+      "toStringTag": "HTMLFrameSetElement",
+      "colsDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "rowsDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "onloadDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "ongamepadconnectedDescriptor": {
+        "writable": null,
+        "enumerable": true,
+        "configurable": true,
+        "get": true,
+        "set": true
+      },
+      "ctorName": "HTMLFrameSetElement",
+      "instanceofFrameset": true,
+      "colsDefault": "",
+      "rowsDefault": "",
+      "onloadDefault": null,
+      "cols": "50%,50%",
+      "rows": "*",
+      "onloadIsCb": true,
+      "onloadReflectsWindow": true,
+      "onloadAfterNull": null,
+      "ongamepadconnectedIsCb": true,
+      "ongamepadconnectedFired": 1,
+      "ongamepadconnectedNull": null
+    }
+  }
+}
