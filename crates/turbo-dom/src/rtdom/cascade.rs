@@ -416,6 +416,32 @@ fn apply_matched(matched: &mut [Rule], out: &mut HashMap<String, String>) {
     }
 }
 
+/// Borrow-path twin of [`collect_matched`]: on the no-shadow cascade path the
+/// matched rules all come from the long-lived `light_rules` `Rc`, so we collect
+/// references and skip cloning each whole `Rule` (its decl `HashMap`, parsed
+/// selector and selector `String`). Only the decls we actually keep get cloned,
+/// in [`apply_matched_refs`].
+fn collect_matched_refs<'a>(tree: &Tree, h: Handle, rules: &'a [Rule], into: &mut Vec<&'a Rule>) {
+    for r in rules {
+        if is_shadow_only_selector(&r.selector) {
+            continue;
+        }
+        if r.matches(tree, h) {
+            into.push(r);
+        }
+    }
+}
+
+/// Borrow-path twin of [`apply_matched`].
+fn apply_matched_refs(matched: &mut [&Rule], out: &mut HashMap<String, String>) {
+    matched.sort_by(|x, y| x.spec.cmp(&y.spec).then(x.order.cmp(&y.order)));
+    for r in matched.iter() {
+        for (k, v) in &r.decls {
+            out.insert(k.clone(), v.clone());
+        }
+    }
+}
+
 /// Flattened-tree parent for inheritance. Crosses the shadow boundary: a
 /// top-level shadow child inherits from the HOST (the JS hops shadow-root→host).
 fn flattened_parent(tree: &Tree, h: Handle) -> Option<Handle> {
@@ -664,9 +690,19 @@ pub fn computed_style_with_policy(
         PrepareOutcome::Rules(rules) => rules,
     };
 
-    let mut matched = Vec::new();
-    collect_shadow_and_light_matches(tree, h, policy, &light_rules, &mut matched);
-    apply_matched(&mut matched, &mut map);
+    // No-shadow fast path: every matched rule lives in the long-lived
+    // `light_rules` `Rc`, so collect references and avoid cloning whole `Rule`s.
+    // The shadow branches push rules built from `shadow_rules` temporaries, so
+    // they keep the owned-`Vec` path.
+    if tree.has_shadow_roots() {
+        let mut matched = Vec::new();
+        collect_shadow_and_light_matches(tree, h, policy, &light_rules, &mut matched);
+        apply_matched(&mut matched, &mut map);
+    } else {
+        let mut matched: Vec<&Rule> = Vec::new();
+        collect_matched_refs(tree, h, &light_rules, &mut matched);
+        apply_matched_refs(&mut matched, &mut map);
+    }
     apply_inline_overrides(tree, h, policy, &mut map);
     apply_inheritance(tree, h, policy, &mut map);
 
