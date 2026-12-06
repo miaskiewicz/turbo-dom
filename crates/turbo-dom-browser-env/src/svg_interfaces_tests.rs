@@ -178,3 +178,50 @@ fn svg_interface_geometry_value_divergence() {
     );
     reset();
 }
+
+/// F3: each intermediate interface prototype carries Chrome's FULL own-name set, in Chrome's
+/// order (the bug that hid was that the intermediates had only getBBox/getCTM). SVGElement
+/// carries ownerSVGElement / viewportElement as accessors.
+#[test]
+fn svg_intermediate_members_match_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let actual = run_probe(scope);
+    let expected = &control()["result"];
+    for (name, want) in expected["intermediateProtoNames"].as_object().unwrap() {
+        assert_eq!(
+            actual["intermediateProtoNames"].get(name),
+            Some(want),
+            "{name} own-name set"
+        );
+    }
+    assert_eq!(
+        actual["svgElementMembers"], expected["svgElementMembers"],
+        "SVGElement ownerSVGElement / viewportElement"
+    );
+    reset();
+}
+
+/// B2: the honest value stubs are FRESH per method call (getBBox / getCTM) and cached per element
+/// for a length attribute — so `rect.width === rect.width`, a write persists on its own element,
+/// and a different element is unaffected. Matches Chrome exactly (no shared mutable singleton).
+#[test]
+fn svg_value_stub_identity_matches_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let actual = run_probe(scope);
+    let expected = &control()["result"];
+    assert_eq!(
+        actual["valueIdentity"], expected["valueIdentity"],
+        "SVG value stub identity / write-isolation"
+    );
+    reset();
+}

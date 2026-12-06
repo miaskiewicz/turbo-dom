@@ -1965,6 +1965,38 @@ fn url_parse_with_base(input: &str, base: Option<&str>) -> Option<url::Url> {
     }
 }
 
+/// Apply a WHATWG component setter to the URL serialized as `href`, returning the components
+/// JSON of the result — or `None` when `href` does not re-parse. `href` is always a
+/// serialization this backend produced from a successful parse, so a non-round-tripping `href`
+/// is a defensive case (not page input); rather than panic in a V8 callback we hand `None` back
+/// and `platform_globals.js` keeps the URL's current components unchanged.
+fn url_set_member(href: &str, member: &str, value: &str) -> Option<String> {
+    use url::quirks;
+    let mut url = url::Url::parse(href).ok()?;
+    match member {
+        "protocol" => drop(quirks::set_protocol(&mut url, value)),
+        "username" => drop(quirks::set_username(&mut url, value)),
+        "password" => drop(quirks::set_password(&mut url, value)),
+        "host" => drop(quirks::set_host(&mut url, value)),
+        "hostname" => drop(quirks::set_hostname(&mut url, value)),
+        "port" => drop(quirks::set_port(&mut url, value)),
+        "pathname" => quirks::set_pathname(&mut url, value),
+        "search" => quirks::set_search(&mut url, value),
+        "hash" => quirks::set_hash(&mut url, value),
+        // platform_globals.js only issues the nine WHATWG component setters above.
+        other => unreachable!("unknown URL member setter {other:?}"),
+    }
+    Some(url_components_json(&url))
+}
+
+/// Set the query on the URL serialized as `href` (the URLSearchParams → URL update), returning
+/// the result's components JSON — or `None` when `href` does not re-parse (see `url_set_member`).
+fn url_set_query(href: &str, query: Option<&str>) -> Option<String> {
+    let mut url = url::Url::parse(href).ok()?;
+    url.set_query(query);
+    Some(url_components_json(&url))
+}
+
 /// The URL / URLSearchParams backend for `platform_globals.js` (`__tsNs.urlNative`). All WHATWG
 /// URL parsing, component mutation and `application/x-www-form-urlencoded` (de)serialization run
 /// through rust-url (`url::quirks` + `url::form_urlencoded`), so the JS layer only marshals; it
@@ -1982,7 +2014,6 @@ fn native_url_dispatch(
     args: v8::FunctionCallbackArguments,
     mut rv: v8::ReturnValue,
 ) {
-    use url::quirks;
     let op = args.get(0).to_rust_string_lossy(scope);
     let arg_str = |scope: &mut v8::PinScope, i: i32| args.get(i).to_rust_string_lossy(scope);
     let set_json = |scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, text: &str| {
@@ -2007,24 +2038,10 @@ fn native_url_dispatch(
             let href = arg_str(scope, 1);
             let member = arg_str(scope, 2);
             let value = arg_str(scope, 3);
-            // `href` is always a serialization this backend produced from a successful parse, so it
-            // re-parses; a failure here would be an internal contract break, not page input.
-            let mut url =
-                url::Url::parse(&href).expect("setMember href is a backend serialization");
-            match member.as_str() {
-                "protocol" => drop(quirks::set_protocol(&mut url, &value)),
-                "username" => drop(quirks::set_username(&mut url, &value)),
-                "password" => drop(quirks::set_password(&mut url, &value)),
-                "host" => drop(quirks::set_host(&mut url, &value)),
-                "hostname" => drop(quirks::set_hostname(&mut url, &value)),
-                "port" => drop(quirks::set_port(&mut url, &value)),
-                "pathname" => quirks::set_pathname(&mut url, &value),
-                "search" => quirks::set_search(&mut url, &value),
-                "hash" => quirks::set_hash(&mut url, &value),
-                // platform_globals.js only issues the nine WHATWG component setters above.
-                other => unreachable!("unknown URL member setter {other:?}"),
+            match url_set_member(&href, &member, &value) {
+                Some(json) => set_json(scope, &mut rv, &json),
+                None => rv.set(v8::null(scope).into()),
             }
-            set_json(scope, &mut rv, &url_components_json(&url));
         }
         "setHref" => {
             let value = arg_str(scope, 1);
@@ -2035,14 +2052,15 @@ fn native_url_dispatch(
         }
         "setQuery" => {
             let href = arg_str(scope, 1);
-            // See `setMember`: `href` is a backend serialization and always re-parses.
-            let mut url = url::Url::parse(&href).expect("setQuery href is a backend serialization");
-            if args.get(2).is_null() {
-                url.set_query(None);
+            let query = if args.get(2).is_null() {
+                None
             } else {
-                url.set_query(Some(&arg_str(scope, 2)));
+                Some(arg_str(scope, 2))
+            };
+            match url_set_query(&href, query.as_deref()) {
+                Some(json) => set_json(scope, &mut rv, &json),
+                None => rv.set(v8::null(scope).into()),
             }
-            set_json(scope, &mut rv, &url_components_json(&url));
         }
         "formParse" => {
             let query = arg_str(scope, 1);

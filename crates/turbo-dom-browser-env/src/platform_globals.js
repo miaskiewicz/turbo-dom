@@ -100,6 +100,9 @@
     // `prototype.constructor` sits first, so delete it and re-add after every member is defined.
     delete ctor.prototype.constructor;
     defineProperty(ctor.prototype, 'constructor', { value: ctor, writable: true, configurable: true });
+    // Chrome marks an interface object's `prototype` { writable:false, enumerable:false,
+    // configurable:false }; a plain function's is writable:true, so lock it after it is wired.
+    defineProperty(ctor, 'prototype', { writable: false });
     defineProperty(g, name, { value: ctor, writable: true, configurable: true, enumerable: false });
     return ctor;
   };
@@ -119,7 +122,10 @@
     if (!state.url) return;
     const owner = mapGet(urlState, state.url);
     const serialized = serializeList(state.list);
-    owner.comp = jsonParse(urlNative('setQuery', owner.comp.href, serialized === '' ? null : serialized));
+    // `null` means the backend could not re-parse the href (defensive — see native_url_dispatch);
+    // keep the current components rather than corrupting them.
+    const next = urlNative('setQuery', owner.comp.href, serialized === '' ? null : serialized);
+    if (next !== null) owner.comp = jsonParse(next);
   };
 
   function URLSearchParamsImpl(init) {
@@ -289,7 +295,10 @@
     function () { return urlBrand(this).comp[name]; },
     function (value) {
       const state = urlBrand(this);
-      state.comp = jsonParse(urlNative('setMember', state.comp.href, name, usv(value)));
+      // `null` means the href could not re-parse (defensive — see native_url_dispatch); leave the
+      // components unchanged rather than corrupting them.
+      const next = urlNative('setMember', state.comp.href, name, usv(value));
+      if (next !== null) state.comp = jsonParse(next);
       refreshParams(state);
     });
   // Member definition order below is Chrome's own-name order: origin, protocol, username, password,
@@ -349,6 +358,39 @@
       mapSet(urlState, instance, { comp: jsonParse(comp), params: null });
       return instance;
     }, 'parse', 1),
+    writable: true, enumerable: true, configurable: true,
+  });
+  // Static object-URL helpers (Chrome exposes URL.createObjectURL / revokeObjectURL on the
+  // interface object; libraries feature-detect them). The binding has no real object-URL store,
+  // so this is an HONEST STUB: a Blob / MediaSource mints a unique `blob:` URL (never pinned — the
+  // token is engine-chosen), and anything else throws Chrome's `TypeError`. `revokeObjectURL` is a
+  // no-op. The constructors are captured at install (pristine), so a page that later replaces
+  // `Blob` cannot defeat the brand check (turbo-dom#199 contract).
+  const BlobCtor = typeof g.Blob === 'function' ? g.Blob : null;
+  const MediaSourceCtor = typeof g.MediaSource === 'function' ? g.MediaSource : null;
+  let objectUrlSeq = 0;
+  const isBlobLike = (value) =>
+    (value !== null && (typeof value === 'object' || typeof value === 'function')) &&
+    ((BlobCtor !== null && value instanceof BlobCtor) || (MediaSourceCtor !== null && value instanceof MediaSourceCtor));
+  defineProperty(URLCtor, 'createObjectURL', {
+    value: make(function (object) {
+      if (arguments.length < 1)
+        throw new TypeErr("Failed to execute 'createObjectURL' on 'URL': 1 argument required, but only 0 present.");
+      if (!isBlobLike(object))
+        throw new TypeErr("Failed to execute 'createObjectURL' on 'URL': Overload resolution failed.");
+      // A fresh opaque identifier; the binding keeps no backing store, so this is honest.
+      objectUrlSeq += 1;
+      return 'blob:null/turbo-dom-' + objectUrlSeq;
+    }, 'createObjectURL', 1),
+    writable: true, enumerable: true, configurable: true,
+  });
+  defineProperty(URLCtor, 'revokeObjectURL', {
+    value: make(function (url) {
+      if (arguments.length < 1)
+        throw new TypeErr("Failed to execute 'revokeObjectURL' on 'URL': 1 argument required, but only 0 present.");
+      usv(url);
+      // No backing store to release.
+    }, 'revokeObjectURL', 1),
     writable: true, enumerable: true, configurable: true,
   });
 

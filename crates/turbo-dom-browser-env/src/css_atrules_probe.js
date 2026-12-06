@@ -130,6 +130,32 @@
     keyframes.cssText = kf.cssText;
   }
 
+  // keyText percentage canonicalization (B5): Blink serializes a <percentage> key as a CSS
+  // number (strip `+`, leading zeros, trailing fractional zeros; six significant digits), and
+  // normalizes from/to. A fresh sheet keeps this independent of the mutation surface above.
+  const canonStyle = document.createElement("style");
+  document.head.append(canonStyle);
+  const canonSheet = canonStyle.sheet;
+  const keyTextCanon = {};
+  for (const input of [
+    "25.0%", "+25%", "025%", "0.50%", ".5%", "100.0%", "50.00%", "0025.50%", "1e1%",
+    "from", "to", "FROM", "25.0%, 50%", "from, 50.0%",
+  ]) {
+    keyTextCanon[input] = tryRun(() => {
+      const idx = canonSheet.insertRule("@keyframes c { " + input + " { opacity: 1 } }", canonSheet.cssRules.length);
+      const rule = canonSheet.cssRules[idx];
+      return rule.cssRules.length ? rule.cssRules[0].keyText : null;
+    });
+  }
+  keyTextCanon.__setter = tryRun(() => {
+    const idx = canonSheet.insertRule("@keyframes cs { 10% { opacity: 0 } }", canonSheet.cssRules.length);
+    const child = canonSheet.cssRules[idx].cssRules[0];
+    child.keyText = "25.0%";
+    const first = child.keyText;
+    child.keyText = "from";
+    return [first, child.keyText];
+  });
+
   const interfaces = [
     "CSSKeyframesRule",
     "CSSKeyframeRule",
@@ -170,5 +196,5 @@
     ["COUNTER_STYLE_RULE", CSSRule.COUNTER_STYLE_RULE],
   ];
 
-  return { rules, marginRules, keyframes, interfaces, constants };
+  return { rules, marginRules, keyframes, keyTextCanon, interfaces, constants };
 })();

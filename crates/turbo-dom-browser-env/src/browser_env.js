@@ -736,14 +736,16 @@
     if (namespace === 'http://www.w3.org/1998/Math/MathML') return true;
     return !$c.test(/^(inline|ruby|ruby-text)$/, display) || namespace === 'http://www.w3.org/1999/xhtml' && usedReplacedTags[tag] === 1;
   }
-  // Blink serializes a used px value with printf's %g: six significant digits, an exact tie
-  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812).
-  function computedUsedPixels(value){
+  // Blink serializes a CSS number with printf's %g: six significant digits, an exact tie
+  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812). Shared
+  // by the used-px serializer and the keyframe keyText canonicalizer (B5).
+  function cssSerializeNumber(value){
     var text = cssApply(cssFontPrecision, value, [6]);
     var digits = $c.replace($c.replace(cssApply(cssFontPrecision, value, [21]), /[-.]|e.*$/g, ''), /^0+/, '');
     if ($c.test(/^\d{5}[02468]50*$/, digits)) text = cssApply(cssFontPrecision, 2 * value - cssFontNumber(text), [6]);
-    return cssFontString(cssFontNumber(text)) + 'px';
+    return cssFontString(cssFontNumber(text));
   }
+  function computedUsedPixels(value){ return cssSerializeNumber(value) + 'px'; }
   // CSS Position 4: a top-layer box whose position is static / relative / sticky is absolute.
   function topLayerPosition(position){ return $c.test(/^(static|relative|sticky)$/, position) ? 'absolute' : position; }
   // Chrome 156 html.css values for a modal dialog (`dialog:modal`) and for ::backdrop; the
@@ -3918,8 +3920,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
   cssRuleMember('CSSNestedDeclarations','style',function(){return cssRuleRecord(this).style;});
   // --- CSS at-rule interface members (gap/cssom-atrules) ---
-  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`, each comma-separated key joined by ", ".
-  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){var t=$c.toLowerCase($c.trim(part));if(t==='from')return '0%';if(t==='to')return '100%';return $c.trim(part);}),', ');}
+  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
+  // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
+  // `025%`->`25%`, `0.50%`->`0.5%`, `1e1%`->`10%`), and each comma-separated key is joined by
+  // ", ". Anything that is not `from`/`to`/`<percentage>` is left verbatim (an invalid key).
+  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){
+    var t=$c.trim(part),lower=$c.toLowerCase(t);
+    if(lower==='from')return '0%';
+    if(lower==='to')return '100%';
+    if(t.length&&$c.charCodeAt(t,t.length-1)===37){
+      var numText=$c.slice(t,0,t.length-1),n=cssFontNumber(numText);
+      if(numText!==''&&cssFontFinite(n))return cssSerializeNumber(n)+'%';
+    }
+    return t;
+  }),', ');}
   // Build a CSSKeyframeRule (type 8) from its key prelude and declaration body.
   function makeKeyframeRule(sheet,parentRule,head,body){var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyframeKeyText(head)};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
   // appendRule's text is a whole keyframe rule ("25% { opacity: .2 }").
@@ -5529,7 +5543,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     };
     // Path2D — a sourceless path builder. The string form parses SVG path data (tolerant:
     // an unparsable command stops the parse, as in Chrome); a Path2D copies the other's ops.
-    var Path2D = function Path2D(){
+    var Path2DImpl = function Path2D(){
       if (!new.target) throw new __cvTypeError("Failed to construct 'Path2D': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
       var ops = [];
       $apply($wmSet, __p2dOps, [this, ops]);
@@ -5538,6 +5552,13 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (arg instanceof Path2D) { var src = $apply($wmGet, __p2dOps, [arg]); for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
       __p2dParse(String(arg), ops);
     };
+    // Wrap the implementation so `Path2D.toString()` is `function Path2D() { [native code] }`
+    // like Chrome (makeNativeFunction with constructor + class-construct so `new` runs the
+    // delegate through Reflect.construct with new.target set). The `instanceof Path2D` checks in
+    // the body resolve to this wrapper, whose prototype is the implementation prototype.
+    var Path2D = __ns.makeNativeFunction ? __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true) : Path2DImpl;
+    Path2D.prototype = Path2DImpl.prototype;
+    $def(Path2D.prototype, 'constructor', { value: Path2D, writable: true, configurable: true });
     var __p2dProto = Path2D.prototype;
     var __p2dBag = function(path){ var ops = $apply($wmGet, __p2dOps, [path]); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
     var __p2dPush = function(path, name, args){ $c.push(__p2dBag(path), [name, args]); };
@@ -5552,7 +5573,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       arcTo: function(x1, y1, x2, y2, r){ __cvNeed('Path2D', 'arcTo', 5, arguments.length); __p2dRadius('arcTo', r); __p2dPush(this, 'arcTo', [+x1, +y1, +x2, +y2, +r]); },
       ellipse: function(x, y, rx, ry, rot, s, e, ccw){ __cvNeed('Path2D', 'ellipse', 7, arguments.length); __p2dRadius('ellipse', rx); __p2dRadius('ellipse', ry); __p2dPush(this, 'ellipse', [+x, +y, +rx, +ry, +rot, +s, +e, !!ccw]); },
       rect: function(x, y, w, h){ __cvNeed('Path2D', 'rect', 4, arguments.length); __p2dPush(this, 'rect', [+x, +y, +w, +h]); },
-      roundRect: function(x, y, w, h){ __cvNeed('Path2D', 'roundRect', 4, arguments.length); __p2dPush(this, 'roundRect', [+x, +y, +w, +h]); },
+      // roundRect records the normalized radii (never dropped) and matches Chrome's radii
+      // validation: a negative radius is a RangeError, and fewer than one or more than four
+      // radii is a RangeError. `radii` is a single number / DOMPointInit or a 1–4 element list.
+      roundRect: function(x, y, w, h, radii){ __cvNeed('Path2D', 'roundRect', 4, arguments.length); __p2dPush(this, 'roundRect', [+x, +y, +w, +h, __p2dRoundRadii('roundRect', radii)]); },
       closePath: function(){ __p2dPush(this, 'closePath', []); },
       addPath: function(path){
         __cvNeed('Path2D', 'addPath', 1, arguments.length);
@@ -5563,6 +5587,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     };
     var __p2dRadius = function(method, r){
       if (+r < 0) throw new __ns.DOMException(__cvDoc('Path2D', method, 'The radius provided (' + (+r) + ') is negative.'), 'IndexSizeError');
+    };
+    // One roundRect corner radius: a non-negative number, or a DOMPointInit {x,y} with
+    // non-negative members (stored as a [x,y] pair). A negative value is Chrome's RangeError.
+    var __p2dRadiusValue = function(method, r){
+      if (r !== null && (typeof r === 'object' || typeof r === 'function')){
+        var rx = +r.x || 0, ry = +r.y || 0;
+        if (rx < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + rx + ' is negative.'));
+        if (ry < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + ry + ' is negative.'));
+        return [rx, ry];
+      }
+      var n = +r;
+      if (n < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + n + ' is negative.'));
+      return n;
+    };
+    // The roundRect `radii` argument → a normalized 1–4 element list of corner radii. A single
+    // number / DOMPointInit becomes a one-element list; a list must hold one to four entries
+    // (Chrome's RangeError otherwise). Captured `Array.isArray` keeps the patched-builtins sweep
+    // clean (turbo-dom#199).
+    var __p2dRoundRadii = function(method, radii){
+      if (radii === undefined) return [0];
+      var list = __cvIsArray(radii) ? radii : [radii];
+      if (list.length < 1 || list.length > 4)
+        throw new __cvRangeError(__cvDoc('Path2D', method, list.length + ' radii provided. Between one and four radii are necessary.'));
+      var out = [];
+      for (var i = 0; i < list.length; i++) $c.push(out, __p2dRadiusValue(method, list[i]));
+      return out;
     };
     // Required-argument counts = Chrome's Function.length for each method (the trailing
     // anticlockwise / radii args are optional, so they do not count).
@@ -5615,7 +5665,13 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       $c.push(cur.ops, [name, pts]);
     };
     // CanvasGradient — not constructible from script; made by createLinear/Radial/ConicGradient.
-    var CanvasGradient = function CanvasGradient(){ throw new __cvTypeError('Illegal constructor'); };
+    // Wrapped so `.toString()` is native; constructor allowed but class-construct off and
+    // require-new off, so BOTH `new CanvasGradient()` and `CanvasGradient()` reach the delegate,
+    // which throws `Illegal constructor` exactly as before.
+    var CanvasGradientImpl = function CanvasGradient(){ throw new __cvTypeError('Illegal constructor'); };
+    var CanvasGradient = __ns.makeNativeFunction ? __ns.makeNativeFunction(CanvasGradientImpl, 'CanvasGradient', 0, true, false, false) : CanvasGradientImpl;
+    CanvasGradient.prototype = CanvasGradientImpl.prototype;
+    $def(CanvasGradient.prototype, 'constructor', { value: CanvasGradient, writable: true, configurable: true });
     var __gradProto = CanvasGradient.prototype;
     var __mkGradient = function(){ var gradient = $create(__gradProto); $apply($wmSet, __gradStops, [gradient, []]); $c.add(__cvPaints, gradient); return gradient; };
     var __addColorStop = function addColorStop(offset, color){
@@ -5633,8 +5689,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     $def(__gradProto, Symbol.toStringTag, { value: 'CanvasGradient', configurable: true });
     $def(CanvasGradient, 'prototype', { writable: false });
     $def(g, 'CanvasGradient', { value: CanvasGradient, writable: true, configurable: true });
-    // CanvasPattern — not constructible from script; made by createPattern.
-    var CanvasPattern = function CanvasPattern(){ throw new __cvTypeError('Illegal constructor'); };
+    // CanvasPattern — not constructible from script; made by createPattern (native toString; see
+    // CanvasGradient above for the makeNativeFunction flags).
+    var CanvasPatternImpl = function CanvasPattern(){ throw new __cvTypeError('Illegal constructor'); };
+    var CanvasPattern = __ns.makeNativeFunction ? __ns.makeNativeFunction(CanvasPatternImpl, 'CanvasPattern', 0, true, false, false) : CanvasPatternImpl;
+    CanvasPattern.prototype = CanvasPatternImpl.prototype;
+    $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
     var __patProto = CanvasPattern.prototype;
     var __mkPattern = function(repetition){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, transform: null }]); $c.add(__cvPaints, pat); return pat; };
     var __setTransform = function setTransform(matrix){
@@ -6691,17 +6751,36 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
     (function(){
       var makeFn=__ns.makeNativeFunction;
-      function svgValue(name,props){var value=Object.create(prototypes[name]);Object.keys(props).forEach(function(key){value[key]=props[key];});return value;}
-      function svgLength(){return svgValue('SVGLength',{unitType:1,value:0,valueInSpecifiedUnits:0,valueAsString:'0'});}
-      // Honest zeroed / identity value stubs, built NOW while the builtins are pristine. The
-      // accessors installed below just hand back these captured references and call no builtin at
-      // access time, so a page that patches Object / Array builtins can never observe the stubs
-      // touch them (turbo-dom#199 intrinsic-capture contract; the patched-builtins sweep covers
-      // every svg:* member). The binding has no layout, so the geometry is a fixed honest stub.
-      var bboxStub=svgValue('SVGRect',{x:0,y:0,width:0,height:0});
-      var ctmStub=svgValue('SVGMatrix',{a:1,b:0,c:0,d:1,e:0,f:0});
-      var lengthStub=svgValue('SVGAnimatedLength',{baseVal:svgLength(),animVal:svgLength()});
-      function captured(value){return function(){return value;};}
+      // Captured at install while the builtins are pristine (turbo-dom#199): every honest value
+      // stub is BUILT FRESH per access with these, never shared, so `getBBox() !== getBBox()` and
+      // a write to one element's value can never leak into another's (B2). The patched-builtins
+      // sweep covers every svg:* member, so no accessor / method touches a live builtin.
+      var objCreate=Object.create,objDefine=Object.defineProperty;
+      var wmGet=WeakMap.prototype.get,wmSet=WeakMap.prototype.set,svgApply=Reflect.apply;
+      // Per-element cache of the animated-length values. Chrome returns the SAME SVGAnimatedLength
+      // for repeated reads of an element's attribute (so `rect.width === rect.width` and a write to
+      // it persists), while a different element has its own (cross-element writes stay isolated).
+      var svgValueCache=new WeakMap();
+      // A fresh value object of interface `name` with own data properties from the [k,v,…] pairs.
+      function freshValue(name,pairs){
+        var value=objCreate(prototypes[name]);
+        for(var i=0;i<pairs.length;i+=2)objDefine(value,pairs[i],{value:pairs[i+1],writable:true,enumerable:true,configurable:true});
+        return value;
+      }
+      // The element's cached value for `key`, built once by `builder` (identity stable per element,
+      // writes persist, cross-element isolated — matching Chrome; turbo-dom#199 captured builtins).
+      function cachedValue(element,key,builder){
+        var cache=svgApply(wmGet,svgValueCache,[element]);
+        if(!cache){cache=objCreate(null);svgApply(wmSet,svgValueCache,[element,cache]);}
+        return cache[key]||(cache[key]=builder());
+      }
+      function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
+      function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
+      function makeRect(){return freshValue('SVGRect',['x',0,'y',0,'width',0,'height',0]);}
+      function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
+      function makePoint(){return freshValue('SVGPoint',['x',0,'y',0]);}
+      // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
+      function fresh(builder){return function(){return builder();};}
       // Chrome lists an interface prototype's own members first and `constructor` / @@toStringTag
       // last; defineInterface writes those two at creation, so re-stamp them after the members.
       function orderedMembers(name,add){
@@ -6713,12 +6792,73 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         Object.defineProperty(proto,'constructor',ctorDescriptor);
         Object.defineProperty(proto,Symbol.toStringTag,tagDescriptor);
       }
+      function getter(proto,name,builder){objDefine(proto,name,{enumerable:true,configurable:true,get:makeFn(builder,'get '+name,0)});}
+      // An animated-length attribute getter: returns the element's cached SVGAnimatedLength.
+      function lengthGetter(proto,name){getter(proto,name,function(){return cachedValue(this,name,makeAnimatedLength);});}
+      function method(proto,name,len,fn){objDefine(proto,name,{value:makeFn(fn,name,len),writable:true,enumerable:true,configurable:true});}
+      function constant(proto,name,value){objDefine(proto,name,{value:value,writable:false,enumerable:true,configurable:false});}
+      // SVGGraphicsElement — transform / viewport relations (honest null; no layout) and the
+      // typed-geometry methods. Member order is Chrome 158's own-name order (F3).
       orderedMembers('SVGGraphicsElement',function(proto){
-        [['getBBox',bboxStub],['getCTM',ctmStub],['getScreenCTM',ctmStub]].forEach(function(pair){
-          Object.defineProperty(proto,pair[0],{value:makeFn(captured(pair[1]),pair[0],0),writable:true,enumerable:true,configurable:true});
-        });
+        getter(proto,'transform',function(){return null;});
+        getter(proto,'nearestViewportElement',function(){return null;});
+        getter(proto,'farthestViewportElement',function(){return null;});
+        getter(proto,'requiredExtensions',function(){return null;});
+        getter(proto,'systemLanguage',function(){return null;});
+        method(proto,'getBBox',0,function(){return makeRect();});
+        method(proto,'getCTM',0,function(){return makeMatrix();});
+        method(proto,'getScreenCTM',0,function(){return makeMatrix();});
       });
-      // Geometry length attributes, each the SVGAnimatedLength honest stub, listed in Chrome's order.
+      // SVGGeometryElement — path geometry (honest zeros / fresh points; no path model).
+      orderedMembers('SVGGeometryElement',function(proto){
+        getter(proto,'pathLength',function(){return null;});
+        method(proto,'getPointAtLength',1,function(){return makePoint();});
+        method(proto,'getTotalLength',0,function(){return 0;});
+        method(proto,'isPointInFill',1,function(){return false;});
+        method(proto,'isPointInStroke',1,function(){return false;});
+      });
+      // SVGTextContentElement — text metrics (honest zeros; no text layout) + the lengthAdjust
+      // enumeration constants.
+      orderedMembers('SVGTextContentElement',function(proto){
+        lengthGetter(proto,'textLength');
+        getter(proto,'lengthAdjust',function(){return null;});
+        constant(proto,'LENGTHADJUST_UNKNOWN',0);
+        constant(proto,'LENGTHADJUST_SPACING',1);
+        constant(proto,'LENGTHADJUST_SPACINGANDGLYPHS',2);
+        method(proto,'getCharNumAtPosition',1,function(){return -1;});
+        method(proto,'getComputedTextLength',0,function(){return 0;});
+        method(proto,'getEndPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getExtentOfChar',1,function(){return makeRect();});
+        method(proto,'getNumberOfChars',0,function(){return 0;});
+        method(proto,'getRotationOfChar',1,function(){return 0;});
+        method(proto,'getStartPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getSubStringLength',2,function(){return 0;});
+        method(proto,'selectSubString',2,function(){});
+      });
+      // SVGTextPositioningElement — the x/y/dx/dy/rotate animated-length-list attributes
+      // (honest null; no attribute-list model).
+      orderedMembers('SVGTextPositioningElement',function(proto){
+        getter(proto,'x',function(){return null;});
+        getter(proto,'y',function(){return null;});
+        getter(proto,'dx',function(){return null;});
+        getter(proto,'dy',function(){return null;});
+        getter(proto,'rotate',function(){return null;});
+      });
+      // SVGGradientElement — gradient reflection + the spreadMethod enumeration constants.
+      orderedMembers('SVGGradientElement',function(proto){
+        getter(proto,'gradientUnits',function(){return null;});
+        getter(proto,'gradientTransform',function(){return null;});
+        getter(proto,'spreadMethod',function(){return null;});
+        getter(proto,'href',function(){return null;});
+        constant(proto,'SVG_SPREADMETHOD_UNKNOWN',0);
+        constant(proto,'SVG_SPREADMETHOD_PAD',1);
+        constant(proto,'SVG_SPREADMETHOD_REFLECT',2);
+        constant(proto,'SVG_SPREADMETHOD_REPEAT',3);
+      });
+      // SVGElement carries ownerSVGElement / viewportElement in Chrome (honest null — no viewport).
+      getter(prototypes.SVGElement,'ownerSVGElement',function(){return null;});
+      getter(prototypes.SVGElement,'viewportElement',function(){return null;});
+      // Geometry length attributes, each a FRESH SVGAnimatedLength honest stub, in Chrome's order.
       var lengthAttrs={SVGRectElement:['x','y','width','height','rx','ry'],SVGCircleElement:['cx','cy','r'],
         SVGEllipseElement:['cx','cy','rx','ry'],SVGLineElement:['x1','y1','x2','y2'],SVGUseElement:['x','y','width','height'],
         SVGImageElement:['x','y','width','height'],SVGLinearGradientElement:['x1','y1','x2','y2'],
@@ -6727,7 +6867,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       Object.keys(lengthAttrs).forEach(function(name){
         orderedMembers(name,function(proto){
           lengthAttrs[name].forEach(function(attr){
-            Object.defineProperty(proto,attr,{enumerable:true,configurable:true,get:makeFn(captured(lengthStub),'get '+attr,0)});
+            lengthGetter(proto,attr);
           });
         });
       });

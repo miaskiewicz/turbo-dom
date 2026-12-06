@@ -20,6 +20,14 @@
   const weakGet = WeakMap.prototype.get, weakSet = WeakMap.prototype.set;
   const push = Array.prototype.push, sort = Array.prototype.sort;
   const toStringTag = Symbol.toStringTag;
+  // Intrinsics captured at install, so a page that later replaces String.prototype.split / trim,
+  // Array.prototype.slice, Array.isArray or RegExp[@@split] cannot influence option parsing or be
+  // observed by it (turbo-dom#199; the margin is hand-parsed char by char, never via String#split
+  // or a regex). The per-observer `observed` Set makes the fire-once delivery cancellable (B3).
+  const arrayIsArray = Array.isArray;
+  const strCharCodeAt = String.prototype.charCodeAt, strSlice = String.prototype.slice;
+  const SetCtor = Set, setProto = Set.prototype;
+  const setAdd = setProto.add, setHas = setProto.has, setDelete = setProto.delete, setClear = setProto.clear;
 
   // A species-proof private microtask (the turbo-dom#199 pattern animations.js uses): an own
   // undefined `constructor` keeps `then` off the page-replaceable Promise[@@species].
@@ -77,15 +85,22 @@
   const ResizeObserver = make(function (callback) {
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'ResizeObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'ResizeObserver': parameter 1 is not of type 'Function'.");
-    put(states, this, { callback });
+    put(states, this, { callback, observed: new SetCtor() });
   }, 'ResizeObserver', 1, true, true);
-  // Fire the callback ONCE, async, with one initial entry (never a loop).
-  method(ResizeObserver.prototype, 'disconnect', 0, function () { state(states, this); });
+  // Fire the callback ONCE, async, with one initial entry (never a loop). The pending delivery is
+  // CANCELLABLE: disconnect() drops every pending target and unobserve(target) drops that one, so
+  // a component that observes then immediately disconnects gets no callback (B3, like Chrome).
+  method(ResizeObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(ResizeObserver.prototype, 'observe', 1, function (target) {
     const data = state(states, this), observer = this;
-    microtask(function () { try { apply(data.callback, observer, [[resizeEntry(target)], observer]); } catch (error) { /* a callback throw must not crash the render tier */ } });
+    apply(setAdd, data.observed, [target]);
+    microtask(function () {
+      if (!apply(setHas, data.observed, [target])) return;
+      apply(setDelete, data.observed, [target]);
+      try { apply(data.callback, observer, [[resizeEntry(target)], observer]); } catch (error) { /* a callback throw must not crash the render tier */ }
+    });
   });
-  method(ResizeObserver.prototype, 'unobserve', 1, function () { state(states, this); });
+  method(ResizeObserver.prototype, 'unobserve', 1, function (target) { apply(setDelete, state(states, this).observed, [target]); });
   expose('ResizeObserver', ResizeObserver);
 
   // ---- IntersectionObserverEntry ----
@@ -101,19 +116,30 @@
     return entry;
   };
 
-  // CSS margin shorthand expanded to four serialized values (top right bottom left).
+  // CSS margin shorthand expanded to four serialized values (top right bottom left). The value is
+  // split on ASCII-whitespace runs CHAR BY CHAR (captured String.prototype.charCodeAt / slice),
+  // never String#split or a regex, so a page that patches those cannot alter or observe it (B1).
   const expandMargin = (value) => {
-    const tokens = StringValue(value).trim().split(/\s+/).slice(0, 4);
-    if (!tokens[0]) tokens[0] = '0px';
-    const [top, right = top, bottom = top, left = right] = tokens;
+    const str = StringValue(value);
+    const tokens = [];
+    let start = -1;
+    for (let i = 0; i <= str.length; i++) {
+      const c = i < str.length ? apply(strCharCodeAt, str, [i]) : 32;
+      const ws = c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
+      if (ws) { if (start >= 0) { apply(push, tokens, [apply(strSlice, str, [start, i])]); start = -1; } }
+      else if (start < 0) start = i;
+    }
+    const top = tokens[0] || '0px', right = tokens[1] || top, bottom = tokens[2] || top, left = tokens[3] || right;
     return top + ' ' + right + ' ' + bottom + ' ' + left;
   };
-  // threshold: a single number or a sequence, each in [0, 1]; returned sorted ascending.
+  // threshold: a single number or a sequence, each in [0, 1]; returned sorted ascending. Uses the
+  // captured Array.isArray and index iteration (never the page-replaceable array @@iterator) so a
+  // patched builtin can neither change the result nor see the parse (B1).
   const parseThresholds = (value) => {
-    const list = Array.isArray(value) ? value : [value === undefined ? 0 : value];
+    const list = arrayIsArray(value) ? value : [value === undefined ? 0 : value];
     const out = [];
-    for (const item of list) {
-      const number = NumberValue(item);
+    for (let i = 0; i < list.length; i++) {
+      const number = NumberValue(list[i]);
       if (!isFinite(number) || number < 0 || number > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
       apply(push, out, [number]);
     }
@@ -132,15 +158,22 @@
       thresholds: parseThresholds(opts.threshold),
       delay: isFinite(NumberValue(opts.delay)) ? NumberValue(opts.delay) : 0,
       trackVisibility: !!opts.trackVisibility,
+      observed: new SetCtor(),
     });
   }, 'IntersectionObserver', 1, true, true);
   for (const name of ['root', 'rootMargin', 'scrollMargin', 'thresholds', 'delay', 'trackVisibility']) reader(IntersectionObserver.prototype, states, name);
-  method(IntersectionObserver.prototype, 'disconnect', 0, function () { state(states, this); });
+  // Cancellable fire-once delivery, as for ResizeObserver above (B3).
+  method(IntersectionObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(IntersectionObserver.prototype, 'observe', 1, function (target) {
     const data = state(states, this), observer = this;
-    microtask(function () { try { apply(data.callback, observer, [[intersectionEntry(target)], observer]); } catch (error) { /* same */ } });
+    apply(setAdd, data.observed, [target]);
+    microtask(function () {
+      if (!apply(setHas, data.observed, [target])) return;
+      apply(setDelete, data.observed, [target]);
+      try { apply(data.callback, observer, [[intersectionEntry(target)], observer]); } catch (error) { /* same */ }
+    });
   });
   method(IntersectionObserver.prototype, 'takeRecords', 0, function () { state(states, this); return []; });
-  method(IntersectionObserver.prototype, 'unobserve', 1, function () { state(states, this); });
+  method(IntersectionObserver.prototype, 'unobserve', 1, function (target) { apply(setDelete, state(states, this).observed, [target]); });
   expose('IntersectionObserver', IntersectionObserver);
 })();

@@ -44,6 +44,9 @@
     nodeFilterIsConstructorThrows: callThrows(() => new g.NodeFilter()),
     nodeIteratorIsConstructorThrows: callThrows(() => new g.NodeIterator()),
     treeWalkerIsConstructorThrows: callThrows(() => new g.TreeWalker()),
+    // Interface objects lock their own `prototype` { writable:false } (F1).
+    nodeIteratorPrototypeDescriptor: descriptor(g.NodeIterator, 'prototype'),
+    treeWalkerPrototypeDescriptor: descriptor(g.TreeWalker, 'prototype'),
   };
 
   const constantNames = [
