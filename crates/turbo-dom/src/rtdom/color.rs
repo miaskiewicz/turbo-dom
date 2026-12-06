@@ -373,9 +373,11 @@ fn hsl_to_rgb(v: &str) -> Option<String> {
         return None;
     }
     let mut h = parse_float_js(parts[0])?;
-    // JS: parseFloat(parts[1]) / 100 — if NaN, the / 100 stays NaN, caught below.
-    let s = parse_float_js(parts[1])? / 100.0;
-    let l = parse_float_js(parts[2])? / 100.0;
+    // Chrome clamps s / l to [0%, 100%] before converting (the sibling `parse_hsl` does the
+    // same): hsl(40, 200%, 50%) == hsl(40, 100%, 50%). Without the clamp an over-range
+    // saturation washes the colour out (rgb(255, 212, 0) instead of rgb(255, 170, 0)).
+    let s = parse_float_js(parts[1])?.clamp(0.0, 100.0) / 100.0;
+    let l = parse_float_js(parts[2])?.clamp(0.0, 100.0) / 100.0;
     let a = parts.get(3).and_then(|p| parse_float_js(p));
 
     h = (((h % 360.0) + 360.0) % 360.0) / 360.0;
@@ -743,6 +745,30 @@ mod tests {
         assert_eq!(
             canon("hsl(0,0%,100%)").as_deref(),
             Some("rgb(255, 255, 255)")
+        );
+    }
+
+    #[test]
+    fn hsl_clamps_saturation_and_lightness() {
+        // Chrome 158 clamps s / l to [0%, 100%] before converting (so does the sibling
+        // `parse_hsl`). hsl(40, 200%, 50%) == hsl(40, 100%, 50%) == rgb(255, 170, 0).
+        assert_eq!(
+            canon("hsl(40, 200%, 50%)").as_deref(),
+            Some("rgb(255, 170, 0)")
+        );
+        // negative saturation clamps up to 0% → grey at the lightness
+        assert_eq!(
+            canon("hsl(40, -50%, 50%)").as_deref(),
+            Some("rgb(128, 128, 128)")
+        );
+        // lightness over 100% clamps to white; under 0% clamps to black
+        assert_eq!(
+            canon("hsl(200, 80%, 150%)").as_deref(),
+            Some("rgb(255, 255, 255)")
+        );
+        assert_eq!(
+            canon("hsl(200, 80%, -20%)").as_deref(),
+            Some("rgb(0, 0, 0)")
         );
     }
 

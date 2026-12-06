@@ -214,14 +214,20 @@ fn strip_comments(css: &str) -> String {
     let bytes = css.as_bytes();
     let mut out = String::with_capacity(bytes.len());
     let mut i = 0usize;
+    // Start of the current retained (non-comment) run. `/*` and `*/` are ASCII, so every
+    // index here lands on a char boundary — retained spans are copied as `&str`, which
+    // keeps multi-byte UTF-8 intact (the old `push(byte as char)` split it per byte).
+    let mut span_start = 0usize;
     while i < bytes.len() {
         if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'*' {
+            out.push_str(&css[span_start..i]);
             i = find_comment_end(bytes, i);
+            span_start = i;
         } else {
-            out.push(bytes[i] as char);
             i += 1;
         }
     }
+    out.push_str(&css[span_start..]);
     out
 }
 
@@ -325,6 +331,27 @@ mod tests {
         assert_eq!(rules.len(), 1);
         assert_eq!(rules[0].selector_text, ".a");
         assert_eq!(rules[0].declarations[0].1, "red");
+    }
+
+    #[test]
+    fn comment_strip_preserves_non_ascii() {
+        // Stripping a comment must not corrupt multi-byte UTF-8 in the retained text:
+        // the old byte-by-byte `push(b as char)` mangled `é` → `Ã©` and `中` likewise.
+        let sheet = CssStyleSheet::from_css("/* c */ .café{content:\"中\"}");
+        assert_eq!(sheet.rules.len(), 1);
+        assert_eq!(sheet.rules[0].selector_text, ".café");
+        assert_eq!(
+            sheet.rules[0].declarations[0],
+            ("content".to_string(), "\"中\"".to_string())
+        );
+        // non-ASCII INSIDE a stripped comment is simply gone, retained text intact
+        let r2 = parse_stylesheet(".über /* 中コメント */ p{wîdth:1é}");
+        // the comment vanishes but the spaces that flanked it remain (no collapsing)
+        assert_eq!(r2[0].selector_text, ".über  p");
+        assert_eq!(
+            r2[0].declarations[0],
+            ("wîdth".to_string(), "1é".to_string())
+        );
     }
 
     #[test]

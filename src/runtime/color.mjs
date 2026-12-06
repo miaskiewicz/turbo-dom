@@ -129,8 +129,11 @@ function parseHslParts(v) {
   const parts = v.slice(open + 1, -1).split(/[,\s/]+/).filter(Boolean);
   if (parts.length < 3 || parts.length > 4) return null;
   const h = parseFloat(parts[0]);
-  const s = parseFloat(parts[1]) / 100;
-  const l = parseFloat(parts[2]) / 100;
+  // Chrome clamps s / l to [0%, 100%] before converting: hsl(40, 200%, 50%) ==
+  // hsl(40, 100%, 50%) (lockstep with rtdom color.rs hsl_to_rgb). NaN survives the clamp
+  // and is caught just below.
+  const s = Math.min(1, Math.max(0, parseFloat(parts[1]) / 100));
+  const l = Math.min(1, Math.max(0, parseFloat(parts[2]) / 100));
   if (Number.isNaN(h) || Number.isNaN(s) || Number.isNaN(l)) return null;
   const a = parts[3] !== undefined ? parseFloat(parts[3]) : undefined;
   return { h: ((h % 360) + 360) % 360 / 360, s, l, a };

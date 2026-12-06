@@ -20,6 +20,8 @@
 //! `Result<(), String>` and rejects a duplicate with `Err` (mirroring the JS
 //! throw) — the registry is never mutated on the error path.
 
+use super::tree::is_custom_element_name;
+
 /// The plain data a custom-element definition carries, minus the (non-portable)
 /// JS class constructor. The embedder associates its own factory with `name`.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -65,13 +67,14 @@ impl CustomElementRegistry {
     }
 
     /// Define a custom element. Validates that `name` is a valid custom-element
-    /// name (per spec: must contain a `-` and start with a lowercase ASCII
-    /// letter) and that it is not already defined.
+    /// name — HTML's rule (Chrome: a lowercase-ASCII start, a `-`, no ASCII uppercase,
+    /// and not a reserved hyphenated name such as `annotation-xml`) — and that it is not
+    /// already defined.
     ///
     /// Returns `Err` (registry unchanged) when the name is invalid or already
     /// defined — mirroring the JS stub's throw, but panic-free.
     pub fn define(&mut self, name: &str, def: CustomElementDefinition) -> Result<(), String> {
-        if !is_valid_name(name) {
+        if !is_custom_element_name(name) {
             return Err(format!("'{name}' is not a valid custom element name"));
         }
         if self.defs.contains_key(name) {
@@ -97,18 +100,6 @@ impl CustomElementRegistry {
     pub fn defined_names(&self) -> Vec<&str> {
         self.defs.keys().map(String::as_str).collect()
     }
-}
-
-/// Valid-custom-element-name check (the portable subset of the HTML spec rule
-/// the JS stub relies on the platform for): a non-empty name that starts with a
-/// lowercase ASCII letter and contains at least one `-`.
-fn is_valid_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    match chars.next() {
-        Some(c) if c.is_ascii_lowercase() => {}
-        _ => return false,
-    }
-    name.contains('-')
 }
 
 #[cfg(test)]
@@ -143,6 +134,38 @@ mod tests {
         assert_eq!(got.name, "x-card");
         assert_eq!(got.extends.as_deref(), Some("div"));
         assert_eq!(got.observed_attributes, vec!["open".to_string()]);
+    }
+
+    #[test]
+    fn define_rejects_invalid_names() {
+        let mut reg = CustomElementRegistry::new();
+        let def = CustomElementDefinition::default();
+        // Chrome 158 `customElements.define(...)` throws a SyntaxError for each of these:
+        // reserved hyphenated names, any ASCII uppercase, a missing hyphen, a non-lowercase
+        // start. The registry must reject them (and stay unchanged).
+        for bad in [
+            "annotation-xml",
+            "color-profile",
+            "font-face",
+            "x-Foo",
+            "My-El",
+            "noHyphen",
+            "3-x",
+            "-x",
+        ] {
+            assert!(
+                reg.define(bad, def.clone()).is_err(),
+                "{bad} must be rejected"
+            );
+            assert!(!reg.is_defined(bad), "{bad} must not be registered");
+        }
+        // Chrome accepts these (lowercase start, a hyphen, no uppercase, not reserved).
+        for good in ["my-el", "x-card", "x-"] {
+            assert!(
+                reg.define(good, CustomElementDefinition::new(good)).is_ok(),
+                "{good} must be accepted"
+            );
+        }
     }
 
     #[test]
