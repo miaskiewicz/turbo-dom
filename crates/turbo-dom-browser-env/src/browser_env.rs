@@ -11587,6 +11587,9 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // A self-contained honest fire-once stub — no layout engine, so geometry is zero and the
     // embedder (turbo-surf) supplies real rects. Interface shape matches Chrome 158 exactly.
     run_js(scope, include_str!("observers.js"));
+    // window.visualViewport + the VisualViewport interface (honest stub; no layout engine).
+    // After the EventTarget subclass constructor is captured (eventTargetConstructor).
+    run_js(scope, include_str!("visual_viewport.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -14481,3 +14484,6 @@ mod observers_tests;
 #[cfg(test)]
 #[path = "dom_traversal_tests.rs"]
 mod dom_traversal_tests;
+#[cfg(test)]
+#[path = "misc_surface_tests.rs"]
+mod misc_surface_tests;

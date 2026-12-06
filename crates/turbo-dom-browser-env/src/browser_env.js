@@ -3507,12 +3507,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     HR:'HTMLHRElement', OPTGROUP:'HTMLOptGroupElement', MAP:'HTMLMapElement', AREA:'HTMLAreaElement',
     OBJECT:'HTMLObjectElement', EMBED:'HTMLEmbedElement', OUTPUT:'HTMLOutputElement',
     MENU:'HTMLMenuElement', DATA:'HTMLDataElement', TIME:'HTMLTimeElement', PARAM:'HTMLParamElement',
+    // The <frame> / <frameset> elements (legacy frames). Chrome 158: a <frame> is an
+    // HTMLFrameElement (NOT an HTMLIFrameElement) and a <frameset> an HTMLFrameSetElement; their
+    // reflections live in html_reflections.js. Single-tag interfaces, so a tag-keyed instanceof.
+    FRAME:'HTMLFrameElement', FRAMESET:'HTMLFrameSetElement',
     // The <install> element (Chrome 158 install surface, turbo-dom#600). Its members live in
     // html_install.js; the interface prototype is chained to HTMLElement below.
     INSTALL:'HTMLInstallElement',
   };
   // abstract base / multi-tag interfaces (no single tag → generic nodeType-1 instanceof).
-  var htmlAbstract = ['HTMLMediaElement','HTMLTableCellElement','HTMLTableSectionElement','HTMLQuoteElement','HTMLUnknownElement'];
+  // HTMLModElement is the <ins> / <del> interface (two tags, so generic like HTMLQuoteElement).
+  var htmlAbstract = ['HTMLMediaElement','HTMLTableCellElement','HTMLTableSectionElement','HTMLQuoteElement','HTMLModElement','HTMLUnknownElement'];
   (function(){
     var baseProto = (g.HTMLElement && g.HTMLElement.prototype) || {};
     var mk = function(name){ var f = g[name]; if (typeof f !== 'function') { f = function(){}; f.prototype = Object.create(baseProto); try { Object.defineProperty(f, 'name', { value: name, configurable: true }); } catch(e){} g[name] = f; } return f; };
@@ -6859,7 +6864,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.keys(nodeOperations).forEach(function(name){var delegate=nodeOperations[name];var fn=__ns.makeNativeFunction(function(){getType.call(this);if(arguments.length<delegate.length)throw new TypeError(name+' requires '+delegate.length+' arguments');return delegate.apply(this,arguments);},name,delegate.length);Object.defineProperty(nodeProto,name,{value:fn,writable:true,configurable:true,enumerable:true});});
     var tags={DIV:'HTMLDivElement',SPAN:'HTMLSpanElement',P:'HTMLParagraphElement',INPUT:'HTMLInputElement',TEXTAREA:'HTMLTextAreaElement',SELECT:'HTMLSelectElement',OPTION:'HTMLOptionElement',BUTTON:'HTMLButtonElement',LABEL:'HTMLLabelElement',CANVAS:'HTMLCanvasElement',A:'HTMLAnchorElement',FORM:'HTMLFormElement',STYLE:'HTMLStyleElement',SCRIPT:'HTMLScriptElement',IFRAME:'HTMLIFrameElement',IMG:'HTMLImageElement',UL:'HTMLUListElement',LI:'HTMLLIElement',TABLE:'HTMLTableElement'};
     Object.keys(htmlByTag).forEach(function(tag){tags[tag]=htmlByTag[tag];});
-    Object.assign(tags,{TD:'HTMLTableCellElement',TH:'HTMLTableCellElement',THEAD:'HTMLTableSectionElement',TBODY:'HTMLTableSectionElement',TFOOT:'HTMLTableSectionElement',COLGROUP:'HTMLTableColElement',Q:'HTMLQuoteElement',BLOCKQUOTE:'HTMLQuoteElement'});
+    Object.assign(tags,{TD:'HTMLTableCellElement',TH:'HTMLTableCellElement',THEAD:'HTMLTableSectionElement',TBODY:'HTMLTableSectionElement',TFOOT:'HTMLTableSectionElement',COLGROUP:'HTMLTableColElement',Q:'HTMLQuoteElement',BLOCKQUOTE:'HTMLQuoteElement',INS:'HTMLModElement',DEL:'HTMLModElement'});
     for(var heading=1;heading<=6;heading++)tags['H'+heading]='HTMLHeadingElement';
     // HTML interfaces follow the exact namespace/local name, including XML-created nodes.
     var htmlInterfaces=Object.create(null);

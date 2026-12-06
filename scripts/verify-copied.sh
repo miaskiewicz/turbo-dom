@@ -545,6 +545,9 @@ OWNED="$OWNED keyboard_delete_tests.rs listener_accessor_tests.rs"
 OWNED="$OWNED mouse_coordinates_chrome158.json mouse_coordinates_probe.js mouse_coordinates_tests.rs mouse_geometry_chrome158.json mouse_geometry_probe.js mouse_geometry_seam_chrome158.json mouse_geometry_seam_probe.js mouse_geometry_seam_tests.rs"
 OWNED="$OWNED trusted_html_parser_options_cases.json trusted_html_parser_options_chrome158.json trusted_html_parser_options_probe.js"
 OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_caret_tests.rs"
+# 0.8.10 gap/misc crate-owned additions (VisualViewport stub, HTMLModElement + HTMLFrameElement /
+# HTMLFrameSetElement mappings, and their Chrome 158 control) — authored here, never in the move.
+OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
