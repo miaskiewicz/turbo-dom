@@ -7,7 +7,7 @@ painting and a V8 browser environment.
 
 Release **0.8.9**. Package availability and platform validation are tracked by
 the release workflow.
-See [what is new](docs/FEATURES-v0.8.9.md) and [release status](docs/RELEASE-v0.8.9.md).
+See [what is new](docs/FEATURES-v0.8.8.md) and [release status](docs/RELEASE-v0.8.9.md).
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
 [turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf) and
@@ -117,7 +117,7 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 - **Native rendering:** bounded page-region paint, context-preserving component
   scenes, exact visual comparison and transactional retained repaint tiles.
 
-[The feature guide](docs/FEATURES-v0.8.9.md) maps every release milestone ticket to
+[The feature guide](docs/FEATURES-v0.8.8.md) maps every release milestone ticket to
 its API, scope and supporting docs. The [changelog](CHANGELOG.md) records detailed
 fixes; [release notes](docs/RELEASE-v0.8.9.md) separate merged work from final gates.
 
