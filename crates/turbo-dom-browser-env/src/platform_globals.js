@@ -1,0 +1,524 @@
+// Platform globals present in Chrome 156+ but absent from a bare V8 isolate: URL, URLSearchParams,
+// TextEncoder and TextDecoder (miaskiewicz/turbo-dom gap/platform-globals). Self-contained module,
+// installed after html_install.js. All real/deterministic:
+//
+//   * URL / URLSearchParams defer every WHATWG decision — parsing, component setters, origin,
+//     IDNA, and application/x-www-form-urlencoded (de)serialization — to the rust-url backend
+//     (`__tsNs.urlNative`, see native_url_dispatch). The JS here only marshals strings and keeps a
+//     URL and its live `searchParams` object in sync, as the standard's "URL object" association
+//     requires.
+//   * TextEncoder / TextDecoder implement the WHATWG UTF-8 encoder and the UTF-8 decoder state
+//     machine (streaming, fatal, ignoreBOM, BOM stripping) in JS — a real codec, not a stub. Only
+//     the UTF-8 label family is supported (TextEncoder is UTF-8-only by spec; TextDecoder's other
+//     encodings are out of scope here and raise RangeError like an unknown label).
+//
+// Captured-intrinsics rule (turbo-dom#199): every builtin this module calls at run time is a
+// reference captured at install (before any page script), invoked through the captured
+// `Reflect.apply`. A page that later patches `WeakSet.prototype.add`, `String.prototype.slice`,
+// `JSON.parse`, a typed-array getter, etc. cannot intercept this module — the sweep
+// (patched_builtins_sweep_probe.js) proves the interface members reach no page-patchable builtin.
+// WeakSet.prototype / WeakMap.prototype method capture also satisfies the turbo-dom#439 audit.
+//
+// The behaviour probe (platform_globals_probe.js) exercises every branch and is pinned to branded
+// Chrome 158 (platform_globals_chrome158.json).
+(function () {
+  'use strict';
+  const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
+  const urlNative = g.__urlNative;
+  try { delete g.__urlNative; } catch (e) { /* always configurable here */ }
+  if (typeof make !== 'function' || typeof urlNative !== 'function') return;
+
+  const apply = Reflect.apply,
+    Obj = Object,
+    defineProperty = Obj.defineProperty,
+    getOwnPropertyDescriptor = Obj.getOwnPropertyDescriptor,
+    objectKeys = Obj.keys,
+    objectCreate = Obj.create,
+    getPrototypeOf = Obj.getPrototypeOf,
+    toStringTag = Symbol.toStringTag,
+    iteratorSym = Symbol.iterator,
+    TypeErr = TypeError,
+    RangeErr = RangeError,
+    jsonParse = JSON.parse,
+    jsonStringify = JSON.stringify,
+    StringCtor = String,
+    fromCharCode = String.fromCharCode,
+    fromCodePoint = String.fromCodePoint,
+    strCharCodeAt = String.prototype.charCodeAt,
+    strSlice = String.prototype.slice,
+    arraySort = Array.prototype.sort,
+    Uint8 = Uint8Array,
+    ArrBuf = ArrayBuffer,
+    DataViewC = DataView,
+    isView = ArrayBuffer.isView,
+    WeakMapC = WeakMap,
+    WeakSetC = WeakSet,
+    wmGet = WeakMap.prototype.get,
+    wmSet = WeakMap.prototype.set,
+    wsAdd = WeakSet.prototype.add,
+    wsHas = WeakSet.prototype.has;
+  // Typed-array / DataView instance getters, captured so `decode`'s BufferSource read never touches
+  // a page-patched prototype getter.
+  const TAproto = getPrototypeOf(Uint8.prototype);
+  const taByteLen = getOwnPropertyDescriptor(TAproto, 'byteLength').get,
+    taByteOff = getOwnPropertyDescriptor(TAproto, 'byteOffset').get,
+    taBuffer = getOwnPropertyDescriptor(TAproto, 'buffer').get,
+    taLength = getOwnPropertyDescriptor(TAproto, 'length').get,
+    dvByteLen = getOwnPropertyDescriptor(DataViewC.prototype, 'byteLength').get,
+    dvByteOff = getOwnPropertyDescriptor(DataViewC.prototype, 'byteOffset').get,
+    dvBuffer = getOwnPropertyDescriptor(DataViewC.prototype, 'buffer').get;
+
+  const mapGet = (m, k) => apply(wmGet, m, [k]);
+  const mapSet = (m, k, v) => apply(wmSet, m, [k, v]);
+  const setAdd = (s, v) => apply(wsAdd, s, [v]);
+  const setHas = (s, v) => apply(wsHas, s, [v]);
+  const charCode = (s, i) => apply(strCharCodeAt, s, [i]);
+  const sliceFrom = (s, n) => apply(strSlice, s, [n]);
+
+  // USVString coercion: a Symbol is a TypeError, everything else stringifies. (Lone surrogates are
+  // replaced with U+FFFD downstream — the rust-url backend's lossy UTF-16→UTF-8 for URL, and the
+  // JS encoder for the text codecs — matching the USVString conversion.)
+  const usv = (value) => {
+    if (typeof value === 'symbol') throw new TypeErr('Cannot convert a Symbol value to a string');
+    return StringCtor(value);
+  };
+  const method = (proto, name, fn, len) =>
+    defineProperty(proto, name, { value: make(fn, name, len), writable: true, enumerable: true, configurable: true });
+  const accessor = (proto, name, get, set) =>
+    defineProperty(proto, name, {
+      get: make(get, 'get ' + name, 0),
+      set: set ? make(set, 'set ' + name, 1) : undefined,
+      enumerable: true, configurable: true,
+    });
+  const tag = (proto, name) => defineProperty(proto, toStringTag, { value: name, configurable: true });
+  // Build a native-looking interface constructor (require `new`, correct name/length) and expose it
+  // as a non-enumerable global, following the DOMException / Event pattern in browser_env.js.
+  const iface = (impl, name, len) => {
+    const ctor = make(impl, name, len, true, true);
+    ctor.prototype = impl.prototype;
+    // Chrome lists `constructor` LAST among the prototype's own names; a function's default
+    // `prototype.constructor` sits first, so delete it and re-add after every member is defined.
+    delete ctor.prototype.constructor;
+    defineProperty(ctor.prototype, 'constructor', { value: ctor, writable: true, configurable: true });
+    defineProperty(g, name, { value: ctor, writable: true, configurable: true, enumerable: false });
+    return ctor;
+  };
+
+  // ---------------- URLSearchParams ----------------
+  const paramsState = new WeakMapC();
+  const paramsBrand = (self) => {
+    const state = mapGet(paramsState, self);
+    if (!state) throw new TypeErr('Illegal invocation');
+    return state;
+  };
+  const parseQuery = (query) => jsonParse(urlNative('formParse', query));
+  const serializeList = (list) => urlNative('formSerialize', jsonStringify(list));
+  // Push the list back onto the associated URL's query (the URLSearchParams → URL update step): the
+  // serialized pairs are stored verbatim, and an empty list drops the `?` entirely.
+  const updateURL = (state) => {
+    if (!state.url) return;
+    const owner = mapGet(urlState, state.url);
+    const serialized = serializeList(state.list);
+    owner.comp = jsonParse(urlNative('setQuery', owner.comp.href, serialized === '' ? null : serialized));
+  };
+
+  function URLSearchParamsImpl(init) {
+    const list = [];
+    mapSet(paramsState, this, { list, url: null });
+    if (init === undefined || init === null) return;
+    if (typeof init === 'object' && init[iteratorSym] !== undefined) {
+      // sequence<sequence<USVString>>
+      for (const pair of init) {
+        if (pair === null || typeof pair !== 'object' || pair[iteratorSym] === undefined)
+          throw new TypeErr("Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.");
+        const tuple = [];
+        for (const item of pair) tuple[tuple.length] = item;
+        if (tuple.length !== 2)
+          throw new TypeErr("Failed to construct 'URLSearchParams': Sequence initializer must only contain pair elements.");
+        list[list.length] = [usv(tuple[0]), usv(tuple[1])];
+      }
+    } else if (typeof init === 'object') {
+      // record<USVString, USVString>
+      const keys = objectKeys(init);
+      for (let i = 0; i < keys.length; i++) list[list.length] = [usv(keys[i]), usv(init[keys[i]])];
+    } else {
+      // USVString: a single leading "?" is stripped.
+      let text = usv(init);
+      if (charCode(text, 0) === 0x3f) text = sliceFrom(text, 1);
+      const parsed = parseQuery(text);
+      for (let i = 0; i < parsed.length; i++) list[list.length] = parsed[i];
+    }
+  }
+  const USP = URLSearchParamsImpl.prototype;
+  const requireArgs = (count, need, name) => {
+    if (count < need)
+      throw new TypeErr("Failed to execute '" + name + "' on 'URLSearchParams': " + need +
+        " argument" + (need === 1 ? '' : 's') + " required, but only " + count + " present.");
+  };
+  // Member definition order below is Chrome's own-name order: size, append, delete, get, getAll,
+  // has, set, sort, toString, entries, forEach, keys, values, then constructor (via iface).
+  accessor(USP, 'size', function () { return paramsBrand(this).list.length; });
+  method(USP, 'append', function (name, value) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 2, 'append');
+    state.list[state.list.length] = [usv(name), usv(value)];
+    updateURL(state);
+  }, 2);
+  method(USP, 'delete', function (name, value) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 1, 'delete');
+    const n = usv(name), hasValue = arguments.length > 1, v = hasValue ? usv(value) : null;
+    const kept = [];
+    for (let i = 0; i < state.list.length; i++) {
+      const pair = state.list[i];
+      if (pair[0] === n && (!hasValue || pair[1] === v)) continue;
+      kept[kept.length] = pair;
+    }
+    state.list = kept;
+    updateURL(state);
+  }, 1);
+  method(USP, 'get', function (name) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 1, 'get');
+    const n = usv(name);
+    for (let i = 0; i < state.list.length; i++) if (state.list[i][0] === n) return state.list[i][1];
+    return null;
+  }, 1);
+  method(USP, 'getAll', function (name) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 1, 'getAll');
+    const n = usv(name), out = [];
+    for (let i = 0; i < state.list.length; i++) if (state.list[i][0] === n) out[out.length] = state.list[i][1];
+    return out;
+  }, 1);
+  method(USP, 'has', function (name, value) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 1, 'has');
+    const n = usv(name), hasValue = arguments.length > 1, v = hasValue ? usv(value) : null;
+    for (let i = 0; i < state.list.length; i++)
+      if (state.list[i][0] === n && (!hasValue || state.list[i][1] === v)) return true;
+    return false;
+  }, 1);
+  method(USP, 'set', function (name, value) {
+    const state = paramsBrand(this);
+    requireArgs(arguments.length, 2, 'set');
+    const n = usv(name), v = usv(value);
+    let found = false;
+    const kept = [];
+    for (let i = 0; i < state.list.length; i++) {
+      const pair = state.list[i];
+      if (pair[0] !== n) { kept[kept.length] = pair; continue; }
+      if (!found) { kept[kept.length] = [n, v]; found = true; }
+    }
+    if (!found) kept[kept.length] = [n, v];
+    state.list = kept;
+    updateURL(state);
+  }, 2);
+  method(USP, 'sort', function () {
+    const state = paramsBrand(this);
+    // Stable ascending sort by the names' UTF-16 code units (JS `<` on strings is code-unit order).
+    apply(arraySort, state.list, [(a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)]);
+    updateURL(state);
+  }, 0);
+  method(USP, 'toString', function () { return serializeList(paramsBrand(this).list); }, 0);
+  // Iterators: each is a fresh iterator object over the live list.
+  const makeIterator = (self, kind) => {
+    const state = paramsBrand(self);
+    let index = 0;
+    const it = {
+      next: make(function () {
+        if (index >= state.list.length) return { value: undefined, done: true };
+        const pair = state.list[index++];
+        const value = kind === 'key' ? pair[0] : kind === 'value' ? pair[1] : [pair[0], pair[1]];
+        return { value, done: false };
+      }, 'next', 0),
+    };
+    it[iteratorSym] = make(function () { return this; }, '[Symbol.iterator]', 0);
+    return it;
+  };
+  method(USP, 'entries', function () { return makeIterator(this, 'entry'); }, 0);
+  method(USP, 'forEach', function (callback, thisArg) {
+    const state = paramsBrand(this);
+    if (typeof callback !== 'function')
+      throw new TypeErr("Failed to execute 'forEach' on 'URLSearchParams': parameter 1 is not of type 'Function'.");
+    // Index-walk the live list so a callback that appends is observed, as Chrome does.
+    for (let i = 0; i < state.list.length; i++) apply(callback, thisArg, [state.list[i][1], state.list[i][0], this]);
+  }, 1);
+  method(USP, 'keys', function () { return makeIterator(this, 'key'); }, 0);
+  method(USP, 'values', function () { return makeIterator(this, 'value'); }, 0);
+  // @@iterator is the very same function object as entries (Chrome contract).
+  defineProperty(USP, iteratorSym, getOwnPropertyDescriptor(USP, 'entries'));
+  tag(USP, 'URLSearchParams');
+  const URLSearchParamsCtor = iface(URLSearchParamsImpl, 'URLSearchParams', 0);
+
+  // A URLSearchParams whose list is detached (used internally by URL.searchParams).
+  const newParams = () => {
+    const usp = objectCreate(URLSearchParamsCtor.prototype);
+    mapSet(paramsState, usp, { list: [], url: null });
+    return usp;
+  };
+
+  // ---------------- URL ----------------
+  const urlState = new WeakMapC();
+  const urlBrand = (self) => {
+    const state = mapGet(urlState, self);
+    if (!state) throw new TypeErr('Illegal invocation');
+    return state;
+  };
+  // Mirror the URL's current query into its live searchParams object (the URL → URLSearchParams
+  // direction, after any component setter that can touch the query).
+  const refreshParams = (state) => {
+    if (!state.params) return;
+    mapGet(paramsState, state.params).list = parseQuery(sliceFrom(state.comp.search, 1));
+  };
+
+  function URLImpl(url, base) {
+    if (arguments.length < 1)
+      throw new TypeErr("Failed to construct 'URL': 1 argument required, but only 0 present.");
+    const input = usv(url);
+    const baseArg = base === undefined ? undefined : usv(base);
+    const comp = urlNative('parse', input, baseArg);
+    if (comp === null) throw new TypeErr("Failed to construct 'URL': Invalid URL");
+    mapSet(urlState, this, { comp: jsonParse(comp), params: null });
+  }
+  const UP = URLImpl.prototype;
+  // A read-only component getter and a component getter+setter pair (the setter runs the WHATWG
+  // member setter in the backend; an invalid value is a no-op there).
+  const urlGetter = (name) => accessor(UP, name, function () { return urlBrand(this).comp[name]; });
+  const urlMember = (name) => accessor(UP, name,
+    function () { return urlBrand(this).comp[name]; },
+    function (value) {
+      const state = urlBrand(this);
+      state.comp = jsonParse(urlNative('setMember', state.comp.href, name, usv(value)));
+      refreshParams(state);
+    });
+  // Member definition order below is Chrome's own-name order: origin, protocol, username, password,
+  // host, hostname, port, pathname, search, searchParams, hash, href, toJSON, toString, constructor.
+  urlGetter('origin');
+  urlMember('protocol');
+  urlMember('username');
+  urlMember('password');
+  urlMember('host');
+  urlMember('hostname');
+  urlMember('port');
+  urlMember('pathname');
+  urlMember('search');
+  accessor(UP, 'searchParams', function () {
+    const state = urlBrand(this);
+    if (!state.params) {
+      const usp = newParams();
+      const ps = mapGet(paramsState, usp);
+      ps.url = this;
+      ps.list = parseQuery(sliceFrom(state.comp.search, 1));
+      state.params = usp;
+    }
+    return state.params;
+  });
+  urlMember('hash');
+  accessor(UP, 'href',
+    function () { return urlBrand(this).comp.href; },
+    function (value) {
+      const state = urlBrand(this);
+      const comp = urlNative('setHref', usv(value));
+      if (comp === null) throw new TypeErr("Failed to set the 'href' property on 'URL': Invalid URL");
+      state.comp = jsonParse(comp);
+      refreshParams(state);
+    });
+  method(UP, 'toJSON', function () { return urlBrand(this).comp.href; }, 0);
+  method(UP, 'toString', function () { return urlBrand(this).comp.href; }, 0);
+  tag(UP, 'URL');
+  const URLCtor = iface(URLImpl, 'URL', 1);
+  // Static helpers (Chrome exposes URL.canParse since 120 and URL.parse since 126).
+  defineProperty(URLCtor, 'canParse', {
+    value: make(function (url, base) {
+      if (arguments.length < 1)
+        throw new TypeErr("Failed to execute 'canParse' on 'URL': 1 argument required, but only 0 present.");
+      const baseArg = base === undefined ? undefined : usv(base);
+      return urlNative('parse', usv(url), baseArg) !== null;
+    }, 'canParse', 1),
+    writable: true, enumerable: true, configurable: true,
+  });
+  defineProperty(URLCtor, 'parse', {
+    value: make(function (url, base) {
+      if (arguments.length < 1)
+        throw new TypeErr("Failed to execute 'parse' on 'URL': 1 argument required, but only 0 present.");
+      const baseArg = base === undefined ? undefined : usv(base);
+      const comp = urlNative('parse', usv(url), baseArg);
+      if (comp === null) return null;
+      const instance = objectCreate(URLCtor.prototype);
+      mapSet(urlState, instance, { comp: jsonParse(comp), params: null });
+      return instance;
+    }, 'parse', 1),
+    writable: true, enumerable: true, configurable: true,
+  });
+
+  // ---------------- TextEncoder ----------------
+  // WHATWG UTF-8 encoder over the string's code points (surrogate pairs combined; a lone surrogate
+  // becomes U+FFFD, matching the USVString conversion TextEncoder.encode performs). `push(bytes)`
+  // returns false to stop (encodeInto's capacity); `emitUtf8` returns the code units consumed.
+  const emitUtf8 = (str, push) => {
+    let read = 0;
+    const length = str.length;
+    for (let i = 0; i < length; i++) {
+      let cp = charCode(str, i), units = 1;
+      if (cp >= 0xd800 && cp <= 0xdbff) {
+        const next = i + 1 < length ? charCode(str, i + 1) : 0;
+        if (next >= 0xdc00 && next <= 0xdfff) { cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00); units = 2; }
+        else cp = 0xfffd;
+      } else if (cp >= 0xdc00 && cp <= 0xdfff) cp = 0xfffd;
+      let b;
+      if (cp < 0x80) b = [cp];
+      else if (cp < 0x800) b = [0xc0 | (cp >> 6), 0x80 | (cp & 0x3f)];
+      else if (cp < 0x10000) b = [0xe0 | (cp >> 12), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f)];
+      else b = [0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f)];
+      if (!push(b)) break;
+      read += units;
+      i += units - 1;
+    }
+    return read;
+  };
+  const encoderBrand = new WeakSetC();
+  function TextEncoderImpl() { setAdd(encoderBrand, this); }
+  const TE = TextEncoderImpl.prototype;
+  const brandEncoder = (self) => { if (!setHas(encoderBrand, self)) throw new TypeErr('Illegal invocation'); };
+  accessor(TE, 'encoding', function () { brandEncoder(this); return 'utf-8'; });
+  method(TE, 'encode', function (input) {
+    brandEncoder(this);
+    const str = input === undefined ? '' : usv(input);
+    const out = [];
+    emitUtf8(str, (b) => { for (let i = 0; i < b.length; i++) out[out.length] = b[i]; return true; });
+    // Build the view by length + index (never `new Uint8(array)`, which would iterate the array).
+    const u8 = new Uint8(out.length);
+    for (let i = 0; i < out.length; i++) u8[i] = out[i];
+    return u8;
+  }, 0);
+  method(TE, 'encodeInto', function (source, destination) {
+    brandEncoder(this);
+    if (arguments.length < 2)
+      throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': 2 arguments required, but only " + arguments.length + " present.");
+    if (!(destination instanceof Uint8))
+      throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
+    const str = usv(source), cap = apply(taLength, destination, []);
+    let written = 0;
+    const read = emitUtf8(str, (b) => {
+      if (written + b.length > cap) return false;
+      for (let i = 0; i < b.length; i++) destination[written++] = b[i];
+      return true;
+    });
+    return { read, written };
+  }, 2);
+  tag(TE, 'TextEncoder');
+  iface(TextEncoderImpl, 'TextEncoder', 0);
+
+  // ---------------- TextDecoder ----------------
+  // The one supported encoding family (UTF-8 labels per the Encoding Standard); any other label is
+  // treated as unknown and raises RangeError, like a genuinely invalid label.
+  const UTF8_LABELS = {
+    __proto__: null,
+    'unicode-1-1-utf-8': 1, 'unicode11utf8': 1, 'unicode20utf8': 1,
+    'utf-8': 1, 'utf8': 1, 'x-unicode20utf8': 1,
+  };
+  // ASCII-whitespace trim + ASCII lowercase, done char by char so no String.prototype method is
+  // touched at run time, then map to the one supported encoding.
+  const normalizeLabel = (label) => {
+    let start = 0, end = label.length;
+    const ws = (c) => c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
+    while (start < end && ws(charCode(label, start))) start++;
+    while (end > start && ws(charCode(label, end - 1))) end--;
+    let normalized = '';
+    for (let i = start; i < end; i++) {
+      let c = charCode(label, i);
+      if (c >= 65 && c <= 90) c += 32;
+      normalized += fromCharCode(c);
+    }
+    return UTF8_LABELS[normalized] ? 'utf-8' : null;
+  };
+  const decoderState = new WeakMapC();
+  const brandDecoder = (self) => {
+    const state = mapGet(decoderState, self);
+    if (!state) throw new TypeErr('Illegal invocation');
+    return state;
+  };
+  const resetSeq = (d) => { d.bytesNeeded = 0; d.bytesSeen = 0; d.codePoint = 0; d.lower = 0x80; d.upper = 0xbf; };
+  const decodeThrow = () => { throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The encoded data was not valid."); };
+  // The WHATWG UTF-8 decoder state machine; a byte below/above the running continuation boundary is
+  // an error AND is reprocessed as a fresh lead byte (the standard's "prepend to stream").
+  const decodeBytes = (d, bytes, length) => {
+    let out = '', i = 0;
+    while (i < length) {
+      const b = bytes[i];
+      if (d.bytesNeeded === 0) {
+        if (b <= 0x7f) { out += fromCharCode(b); i++; }
+        else if (b >= 0xc2 && b <= 0xdf) { d.bytesNeeded = 1; d.codePoint = b & 0x1f; i++; }
+        else if (b >= 0xe0 && b <= 0xef) { if (b === 0xe0) d.lower = 0xa0; if (b === 0xed) d.upper = 0x9f; d.bytesNeeded = 2; d.codePoint = b & 0x0f; i++; }
+        else if (b >= 0xf0 && b <= 0xf4) { if (b === 0xf0) d.lower = 0x90; if (b === 0xf4) d.upper = 0x8f; d.bytesNeeded = 3; d.codePoint = b & 0x07; i++; }
+        else { if (d.fatal) decodeThrow(); out += '�'; i++; }
+      } else if (b < d.lower || b > d.upper) {
+        resetSeq(d);
+        if (d.fatal) decodeThrow();
+        out += '�';
+        // reprocess b as a lead byte (do not advance i)
+      } else {
+        d.lower = 0x80; d.upper = 0xbf;
+        d.codePoint = (d.codePoint << 6) | (b & 0x3f);
+        d.bytesSeen++; i++;
+        if (d.bytesSeen === d.bytesNeeded) { out += fromCodePoint(d.codePoint); resetSeq(d); }
+      }
+    }
+    return out;
+  };
+  const decodeFlush = (d) => {
+    if (d.bytesNeeded === 0) return '';
+    resetSeq(d);
+    if (d.fatal) decodeThrow();
+    return '�';
+  };
+  // Resolve a BufferSource to a {bytes, length} without touching a page-patched prototype getter.
+  const viewOf = (input) => {
+    if (input === undefined) return { bytes: new Uint8(0), length: 0 };
+    if (input instanceof ArrBuf) { const u = new Uint8(input); return { bytes: u, length: apply(taLength, u, []) }; }
+    if (isView(input)) {
+      const dv = input instanceof DataViewC;
+      const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
+      const offset = apply(dv ? dvByteOff : taByteOff, input, []);
+      const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
+      return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen };
+    }
+    throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
+  };
+  function TextDecoderImpl(label, options) {
+    const normalized = label === undefined ? 'utf-8' : normalizeLabel(usv(label));
+    if (normalized === null)
+      throw new RangeErr("Failed to construct 'TextDecoder': The encoding label provided ('" + usv(label) + "') is invalid.");
+    const opts = options === undefined || options === null ? {} : options;
+    const state = {
+      encoding: normalized,
+      fatal: !!opts.fatal,
+      ignoreBOM: !!opts.ignoreBOM,
+      doNotFlush: false,
+      bomSeen: false,
+      bytesNeeded: 0, bytesSeen: 0, codePoint: 0, lower: 0x80, upper: 0xbf,
+    };
+    mapSet(decoderState, this, state);
+  }
+  const TD = TextDecoderImpl.prototype;
+  accessor(TD, 'encoding', function () { return brandDecoder(this).encoding; });
+  accessor(TD, 'fatal', function () { return brandDecoder(this).fatal; });
+  accessor(TD, 'ignoreBOM', function () { return brandDecoder(this).ignoreBOM; });
+  method(TD, 'decode', function (input, options) {
+    const d = brandDecoder(this);
+    const stream = !!(options && options.stream);
+    if (!d.doNotFlush) { resetSeq(d); d.bomSeen = false; }
+    d.doNotFlush = stream;
+    const view = viewOf(input);
+    let out = decodeBytes(d, view.bytes, view.length);
+    if (!stream) out += decodeFlush(d);
+    if (!d.ignoreBOM && !d.bomSeen && out.length > 0) {
+      if (charCode(out, 0) === 0xfeff) out = sliceFrom(out, 1);
+      d.bomSeen = true;
+    }
+    return out;
+  }, 0);
+  tag(TD, 'TextDecoder');
+  iface(TextDecoderImpl, 'TextDecoder', 0);
+})();
