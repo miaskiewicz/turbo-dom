@@ -406,6 +406,9 @@ mod tests {
         // no listeners anywhere -> dispatch returns true, no panic, phase stays None
         assert!(dom.dispatch_event(span, &mut ev));
         assert_eq!(ev.phase, Phase::None);
+        // event.target is still set on this earliest return path (web-observable: script may
+        // read ev.target after a listener-less dispatch).
+        assert_eq!(ev.target, Some(span));
     }
 
     #[test]

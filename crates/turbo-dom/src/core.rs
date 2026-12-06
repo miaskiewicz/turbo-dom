@@ -245,20 +245,52 @@ fn append_handle(parent: &Handle, child: Handle) {
     parent.children.borrow_mut().push(child);
 }
 
-/// A deep copy of a parsed node (element attributes and template contents included).
+/// A deep copy of a parsed node (element attributes and template contents included). Walks an
+/// explicit work stack, not recursion: the option content `fill_selectedcontent` clones can be
+/// arbitrarily deep (a `<template>` whose contents hold deeply nested markup), so a recursive
+/// clone would overflow the call stack — like `count()` / `walk()`, this is iterative.
 fn deep_clone(node: &Handle) -> Handle {
+    let root = clone_data(node);
+    // (source node, its fresh copy whose children + template contents still need filling)
+    let mut pending = vec![(node.clone(), root.clone())];
+    while let Some((src, dst)) = pending.pop() {
+        if let NodeData::Element {
+            template_contents, ..
+        } = &src.data
+        {
+            if let Some(contents) = template_contents.borrow().as_ref() {
+                let contents_copy = clone_data(contents);
+                if let NodeData::Element {
+                    template_contents: dst_contents,
+                    ..
+                } = &dst.data
+                {
+                    *dst_contents.borrow_mut() = Some(contents_copy.clone());
+                }
+                pending.push((contents.clone(), contents_copy));
+            }
+        }
+        for child in src.children.borrow().iter() {
+            let child_copy = clone_data(child);
+            append_handle(&dst, child_copy.clone());
+            pending.push((child.clone(), child_copy));
+        }
+    }
+    root
+}
+
+/// One node's data cloned without its children or template contents, which `deep_clone` fills.
+fn clone_data(node: &Handle) -> Handle {
     let data = match &node.data {
         NodeData::Element {
             name,
             attrs,
-            template_contents,
             mathml_annotation_xml_integration_point,
+            ..
         } => NodeData::Element {
             name: name.clone(),
             attrs: std::cell::RefCell::new(attrs.borrow().clone()),
-            template_contents: std::cell::RefCell::new(
-                template_contents.borrow().as_ref().map(deep_clone),
-            ),
+            template_contents: std::cell::RefCell::new(None),
             mathml_annotation_xml_integration_point: *mathml_annotation_xml_integration_point,
         },
         NodeData::Text { contents } => NodeData::Text {
@@ -268,9 +300,9 @@ fn deep_clone(node: &Handle) -> Handle {
             contents: contents.clone(),
         },
         // A `<template>` inside the option holds its parsed markup in a
-        // `template_contents` document (not in `children`); cloning the element above
-        // recurses here through it, so a Document node IS reachable and is cloned as one
-        // (its children — the template's content — come along via the loop below).
+        // `template_contents` document (not in `children`); the clone reaches it through the
+        // stack, so a Document node IS reachable and is cloned as one (its children — the
+        // template's content — come along via the loop in `deep_clone`).
         NodeData::Document => NodeData::Document,
         // A template-contents document never carries a doctype (doctypes are dropped in
         // the "in template" insertion mode) and html5ever's HTML tree builder makes no
@@ -279,11 +311,7 @@ fn deep_clone(node: &Handle) -> Handle {
             unreachable!("template contents hold no doctype or processing instruction")
         }
     };
-    let copy = markup5ever_rcdom::Node::new(data);
-    for child in node.children.borrow().iter() {
-        append_handle(&copy, deep_clone(child));
-    }
-    copy
+    markup5ever_rcdom::Node::new(data)
 }
 
 /// Parse a full HTML document. Always yields a Document root (nodeType 9).
@@ -889,6 +917,66 @@ mod tests {
             .expect("template has a content fragment");
         assert_eq!(content.name, "content");
         assert_eq!(content.children[0].value, "Hello");
+    }
+
+    #[test]
+    fn selectedcontent_deep_clones_option_with_template() {
+        // fill_selectedcontent deep-clones the selected option's content into <selectedcontent>:
+        // text, elements, and a <template> whose contents are a Document node with its own
+        // children. Exercises every clone_data arm reached on this path plus the template branch.
+        let html = "<select><option>x<template>y</template></option>\
+                    <selectedcontent></selectedcontent></select>";
+        let doc = parse_html_document(html);
+        let sc = first(&doc, &|n| n.name == "selectedcontent").expect("selectedcontent");
+        assert!(sc
+            .children
+            .iter()
+            .any(|c| c.node_type == TEXT_NODE && c.value == "x"));
+        let tpl = sc
+            .children
+            .iter()
+            .find(|c| c.name == "template")
+            .expect("cloned template");
+        let content = tpl
+            .children
+            .iter()
+            .find(|c| c.node_type == DOCUMENT_FRAGMENT_NODE)
+            .expect("cloned template content");
+        assert!(content
+            .children
+            .iter()
+            .any(|c| c.node_type == TEXT_NODE && c.value == "y"));
+    }
+
+    #[test]
+    fn deep_clone_is_iterative_on_deeply_nested_option_content() {
+        // An <option>'s <template> holds arbitrarily deep markup in its contents; deep_clone must
+        // copy it with an explicit stack, like count() — the old recursive clone overflowed here
+        // (reachable: any document mentioning "selectedcontent" runs fill_selectedcontent).
+        // Exercise the SoA path (deep_clone + the SoA builder are both iterative): 50_000 nested
+        // <div>s clone without overflowing and the <selectedcontent> gets a full-depth copy, so
+        // the buffer holds 2 * 50_000 of them. (The owned-Node path is avoided so a recursive Drop
+        // of the deep owned tree can't mask the clone being iterative.)
+        let depth = 50_000;
+        let html = format!(
+            "<select><option><template>{}{}</template></option>\
+             <selectedcontent></selectedcontent></select>",
+            "<div>".repeat(depth),
+            "</div>".repeat(depth),
+        );
+        let soa = parse_html_soa(&html);
+        let div_id = soa
+            .tag_names
+            .iter()
+            .position(|t| t == "div")
+            .expect("div is interned") as u32;
+        let divs = soa
+            .tag_id
+            .iter()
+            .zip(&soa.node_type)
+            .filter(|&(&tid, &nt)| nt == ELEMENT_NODE && tid == div_id)
+            .count();
+        assert_eq!(divs, 2 * depth);
     }
 
     #[test]

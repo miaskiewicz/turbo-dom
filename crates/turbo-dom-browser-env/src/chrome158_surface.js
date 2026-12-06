@@ -22,6 +22,11 @@
     define = Object.defineProperty,
     apply = Reflect.apply;
   const TypeErrorValue = TypeError;
+  // Captured String + String.prototype.toLowerCase, so a guest that patches either can't
+  // redirect the ToString / case-fold in the canvas `content` reflection (same discipline as
+  // the base DOM methods captured below).
+  const StringOf = g.String,
+    strToLowerCase = g.String.prototype.toLowerCase;
   const E = g.Element.prototype,
     SR = g.ShadowRoot.prototype,
     C = g.HTMLCanvasElement.prototype;
@@ -40,6 +45,8 @@
     setHTMLUnsafe = E.setHTMLUnsafe;
   const ownerDocument = ns.domAccessor("ownerDocument", false, "Node");
   const parentNode = ns.domAccessor("parentNode", false, "Node");
+  const firstChild = ns.domAccessor("firstChild", false, "Node");
+  const removeChild = g.Node.prototype.removeChild;
   const localName = ns.domAccessor("localName", false, "Element");
   const namespaceURI = ns.domAccessor("namespaceURI", false, "Element");
   const defaultCreate = g.Document.prototype.createElement;
@@ -93,9 +100,12 @@
       : apply(defaultCreate, doc, [tag]);
   };
   const drain = (host) => {
+    // Captured firstChild getter + Node.prototype.removeChild, so a guest that patches
+    // Node.prototype can't redirect the scratch parse-and-insert (same discipline as the
+    // base DOM methods captured above).
     const nodes = [];
-    for (let child = host.firstChild; child; child = host.firstChild) {
-      host.removeChild(child);
+    for (let child = apply(firstChild, host, []); child; child = apply(firstChild, host, [])) {
+      apply(removeChild, host, [child]);
       nodes[nodes.length] = child;
     }
     return nodes;
@@ -185,7 +195,7 @@
       write: (chunk) => {
         // Chrome rejects a Symbol chunk (it cannot become a USVString); other values coerce.
         if (typeof chunk === "symbol") throw new TypeErrorValue("Cannot stream symbols into HTML");
-        buffer += String(chunk);
+        buffer += StringOf(chunk);
       },
       close: () => { if (buffer !== "") insertAt(position, owner, parseNodes(context, buffer, options, sanitized), posTable); },
     });
@@ -237,7 +247,7 @@
   // other value (missing, invalid, "replaced", ...) reads back as the default "fallback".
   const contentOf = (canvas) => {
     const raw = apply(getAttribute, canvas, ["content"]);
-    return raw !== null && String(raw).toLowerCase() === "drawable" ? "drawable" : "fallback";
+    return raw !== null && apply(strToLowerCase, StringOf(raw), []) === "drawable" ? "drawable" : "fallback";
   };
   // The element-image / geometry members gate on content=drawable, then on the descendant carrying
   // the `drawable` attribute; with no paint pipeline the last stage is always "no cached paint
@@ -319,7 +329,7 @@
       brandCanvas(this);
       if (typeof value === "symbol")
         throw new TypeErrorValue("Failed to set the 'content' property on 'HTMLCanvasElement': Cannot convert a Symbol value to a string");
-      apply(setAttribute, this, ["content", String(value)]);
+      apply(setAttribute, this, ["content", StringOf(value)]);
     }, "set content", 1),
     enumerable: true, configurable: true,
   });

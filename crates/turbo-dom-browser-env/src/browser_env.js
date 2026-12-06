@@ -6812,7 +6812,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // An animated-length attribute getter: returns the element's cached SVGAnimatedLength.
       function lengthGetter(proto,name){getter(proto,name,function(){return cachedValue(this,name,makeAnimatedLength);});}
       function method(proto,name,len,fn){objDefine(proto,name,{value:makeFn(fn,name,len),writable:true,enumerable:true,configurable:true});}
-      function constant(proto,name,value){objDefine(proto,name,{value:value,writable:false,enumerable:true,configurable:false});}
+      // A Web IDL constant lives on BOTH the interface object and its prototype, same descriptor
+      // (Chrome: SVGGradientElement.SVG_SPREADMETHOD_PAD === SVGGradientElement.prototype
+      // .SVG_SPREADMETHOD_PAD === 1). Stamp both so the static side isn't a fingerprint tell.
+      function constant(proto,ctor,name,value){var desc={value:value,writable:false,enumerable:true,configurable:false};objDefine(proto,name,desc);objDefine(ctor,name,desc);}
       // SVGGraphicsElement — transform / viewport relations (honest null; no layout) and the
       // typed-geometry methods. Member order is Chrome 158's own-name order (F3).
       orderedMembers('SVGGraphicsElement',function(proto){
@@ -6838,9 +6841,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       orderedMembers('SVGTextContentElement',function(proto){
         lengthGetter(proto,'textLength');
         getter(proto,'lengthAdjust',function(){return null;});
-        constant(proto,'LENGTHADJUST_UNKNOWN',0);
-        constant(proto,'LENGTHADJUST_SPACING',1);
-        constant(proto,'LENGTHADJUST_SPACINGANDGLYPHS',2);
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_UNKNOWN',0);
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_SPACING',1);
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_SPACINGANDGLYPHS',2);
         method(proto,'getCharNumAtPosition',1,function(){return -1;});
         method(proto,'getComputedTextLength',0,function(){return 0;});
         method(proto,'getEndPositionOfChar',1,function(){return makePoint();});
@@ -6866,10 +6869,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         getter(proto,'gradientTransform',function(){return null;});
         getter(proto,'spreadMethod',function(){return null;});
         getter(proto,'href',function(){return null;});
-        constant(proto,'SVG_SPREADMETHOD_UNKNOWN',0);
-        constant(proto,'SVG_SPREADMETHOD_PAD',1);
-        constant(proto,'SVG_SPREADMETHOD_REFLECT',2);
-        constant(proto,'SVG_SPREADMETHOD_REPEAT',3);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_UNKNOWN',0);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_PAD',1);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_REFLECT',2);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_REPEAT',3);
       });
       // SVGElement carries ownerSVGElement / viewportElement in Chrome (honest null — no viewport).
       getter(prototypes.SVGElement,'ownerSVGElement',function(){return null;});

@@ -36,8 +36,22 @@ impl CustomElementState {
     }
 }
 
-/// HTML's "valid custom element name" for the names the HTML parser and `createElement`
-/// produce: lowercase ASCII start, a hyphen, no ASCII uppercase, not reserved.
+/// One character of HTML's `PCENChar` production (the characters a valid custom element name may
+/// contain besides the leading `[a-z]`): `-` `.` digits `_` `[a-z]` and the Unicode ranges below.
+fn is_pcen_char(c: char) -> bool {
+    matches!(c,
+        '-' | '.' | '0'..='9' | '_' | 'a'..='z'
+        | '\u{B7}'
+        | '\u{C0}'..='\u{D6}' | '\u{D8}'..='\u{F6}' | '\u{F8}'..='\u{37D}'
+        | '\u{37F}'..='\u{1FFF}' | '\u{200C}'..='\u{200D}' | '\u{203F}'..='\u{2040}'
+        | '\u{2070}'..='\u{218F}' | '\u{2C00}'..='\u{2FEF}' | '\u{3001}'..='\u{D7FF}'
+        | '\u{F900}'..='\u{FDCF}' | '\u{FDF0}'..='\u{FFFD}' | '\u{10000}'..='\u{EFFFF}')
+}
+
+/// HTML's "valid custom element name" (the `PotentialCustomElementName` production): a lowercase
+/// ASCII start, a `-`, every character a `PCENChar`, and not a reserved name. Matches Chrome's
+/// `customElements.define` grammar (lockstep with the npm runtime's `isCustomName`): a dot,
+/// digit, underscore or Unicode letter is allowed but a space or other non-`PCENChar` is not.
 pub(crate) fn is_custom_element_name(name: &str) -> bool {
     const RESERVED: &[&str] = &[
         "annotation-xml",
@@ -51,7 +65,7 @@ pub(crate) fn is_custom_element_name(name: &str) -> bool {
     ];
     name.starts_with(|c: char| c.is_ascii_lowercase())
         && name.contains('-')
-        && !name.chars().any(|c| c.is_ascii_uppercase())
+        && name.chars().all(is_pcen_char)
         && !RESERVED.contains(&name)
 }
 

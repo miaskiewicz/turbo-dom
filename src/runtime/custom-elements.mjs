@@ -47,11 +47,17 @@ function recordCssPrototype(value){
 
 const STATES = new Set([UNDEFINED, FAILED, UNCUSTOMIZED, PRECUSTOMIZED, CUSTOM]);
 
-// HTML's "valid custom element name" for the names the parser and createElement produce.
+// HTML's "valid custom element name" (the PotentialCustomElementName production): a lowercase
+// ASCII start, a '-', and every character a PCENChar — so a dot/digit/underscore/Unicode letter
+// is allowed but a space or other non-PCENChar is not (Chrome's customElements.define grammar;
+// lockstep with rtdom tree::is_custom_element_name).
 const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri',
   'font-face-format', 'font-face-name', 'missing-glyph']);
+const PCEN = '[-.0-9_a-z·À-ÖØ-öø-ͽͿ-῿‌‍' +
+  '‿⁀⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}]';
+const CE_NAME = new RegExp(`^[a-z]${PCEN}*-${PCEN}*$`, 'u');
 export function isCustomName(name) {
-  return /^[a-z][^A-Z]*-[^A-Z]*$/.test(name) && !RESERVED.has(name);
+  return CE_NAME.test(name) && !RESERVED.has(name);
 }
 
 // The `is` value the parser saw (the immutable buffer's attribute, whatever later edits did).
@@ -417,7 +423,12 @@ export function makeCustomElements(document) {
         const msg = `Failed to execute 'define' on 'CustomElementRegistry': "${name}" is not a valid custom element name`;
         throw typeof DOMException === 'function' ? new DOMException(msg, 'SyntaxError') : Object.assign(new Error(msg), { name: 'SyntaxError' });
       }
-      if (reg.defs.has(name)) throw new Error(`'${name}' already defined`);
+      if (reg.defs.has(name)) {
+        // Chrome throws a NotSupportedError DOMException (not a plain Error) for a name already
+        // registered, with this exact message.
+        const msg = `Failed to execute 'define' on 'CustomElementRegistry': the name "${name}" has already been used with this registry`;
+        throw typeof DOMException === 'function' ? new DOMException(msg, 'NotSupportedError') : Object.assign(new Error(msg), { name: 'NotSupportedError' });
+      }
       const localName = options && options.extends != null ? String(options.extends) : name;
       const def = buildDefinition(reg, name, localName, ctor);
       reg.defs.set(name, def);

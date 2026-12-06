@@ -203,6 +203,13 @@ fn svg_intermediate_members_match_chrome158() {
         actual["svgElementMembers"], expected["svgElementMembers"],
         "SVGElement ownerSVGElement / viewportElement"
     );
+    // Web IDL constants are on the interface OBJECT too, not only the prototype (Chrome:
+    // SVGGradientElement.SVG_SPREADMETHOD_PAD === 1), with the same non-writable / enumerable /
+    // non-configurable descriptor — otherwise the static side is an observable fingerprint tell.
+    assert_eq!(
+        actual["interfaceConstants"], expected["interfaceConstants"],
+        "SVG interface-object (static-side) constants"
+    );
     reset();
 }
 

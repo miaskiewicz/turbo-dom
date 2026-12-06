@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "svg_interfaces_probe.js",
-  "probeSha256": "cb98daa849288f5aef69eef5c09d35f7beea660d6ae5aa833347cf60348724d4",
-  "collectedAt": "2026-12-06T17:44:05.571Z",
+  "probeSha256": "9d76a6fd6731e3bad1e35b49c7a7067d65b7896e7ff353bc0098e828fbf83503",
+  "collectedAt": "2026-12-06T19:25:49.900Z",
   "collector": "svg-interfaces-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -1680,6 +1680,54 @@
       "widthCrossElement": false,
       "widthWritePersist": 5,
       "otherElementUnaffected": 0
+    },
+    "interfaceConstants": {
+      "SVGTextContentElement": {
+        "LENGTHADJUST_UNKNOWN": {
+          "value": 0,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        },
+        "LENGTHADJUST_SPACING": {
+          "value": 1,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        },
+        "LENGTHADJUST_SPACINGANDGLYPHS": {
+          "value": 2,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        }
+      },
+      "SVGGradientElement": {
+        "SVG_SPREADMETHOD_UNKNOWN": {
+          "value": 0,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        },
+        "SVG_SPREADMETHOD_PAD": {
+          "value": 1,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        },
+        "SVG_SPREADMETHOD_REFLECT": {
+          "value": 2,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        },
+        "SVG_SPREADMETHOD_REPEAT": {
+          "value": 3,
+          "writable": false,
+          "enumerable": true,
+          "configurable": false
+        }
+      }
     },
     "summary": {
       "pathIsGeometry": true,

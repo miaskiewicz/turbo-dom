@@ -142,6 +142,22 @@
       otherElementUnaffected: (() => { try { return r2.width.baseVal.value; } catch (e) { return e.name; } })(),
     };
   }
+  // Web IDL constants live on the interface OBJECT (static side) as well as its prototype
+  // (Chrome: SVGGradientElement.SVG_SPREADMETHOD_PAD === 1, non-writable / enumerable /
+  // non-configurable). Capture the static-side value + descriptor for each.
+  out.interfaceConstants = {};
+  for (const [name, consts] of [
+    ["SVGTextContentElement", ["LENGTHADJUST_UNKNOWN", "LENGTHADJUST_SPACING", "LENGTHADJUST_SPACINGANDGLYPHS"]],
+    ["SVGGradientElement", ["SVG_SPREADMETHOD_UNKNOWN", "SVG_SPREADMETHOD_PAD", "SVG_SPREADMETHOD_REFLECT", "SVG_SPREADMETHOD_REPEAT"]],
+  ]) {
+    const ctor = win[name];
+    const rec = {};
+    for (const c of consts) {
+      const d = ctor ? Object.getOwnPropertyDescriptor(ctor, c) : undefined;
+      rec[c] = d ? { value: d.value, writable: d.writable, enumerable: d.enumerable, configurable: d.configurable } : null;
+    }
+    out.interfaceConstants[name] = rec;
+  }
   // A couple of cross-cutting identity facts the test asserts directly.
   out.summary = {
     pathIsGeometry: doc.createElementNS(SVGNS, "path") instanceof win.SVGGeometryElement,

@@ -1905,7 +1905,9 @@ mod tests {
         assert!(m(":dir(ltr)", "a"), "P5b: :dir() is evaluated");
         assert!(!m(":dir(rtl)", "a"));
         assert!(crate::rtdom::tree::is_custom_element_name("x-foo"));
-        for not in ["xfoo", "X-foo", "x-Foo", "-x", "annotation-xml"] {
+        // A dot/digit/underscore is a PCENChar (Chrome accepts `a-b.c`); a space is not.
+        assert!(crate::rtdom::tree::is_custom_element_name("a-b.c"));
+        for not in ["xfoo", "X-foo", "x-Foo", "-x", "annotation-xml", "a-b c", "a-b\u{a0}c"] {
             assert!(!crate::rtdom::tree::is_custom_element_name(not), "{not}");
         }
     }

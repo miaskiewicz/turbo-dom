@@ -46,6 +46,8 @@ test('creation-time state without definitions (the Rust engine\'s rule)', () => 
   assert.equal(customElementState(null), 'uncustomized');
   assert.equal(customElementState(document.createElementNS('http://www.w3.org/2000/svg', 'x-a')), 'uncustomized');
   assert.ok(isCustomName('x-a') && !isCustomName('font-face') && !isCustomName('X-a') && !isCustomName('xa'));
+  // PCENChar grammar: a dot is allowed (Chrome accepts `a-b.c`), a space is not.
+  assert.ok(isCustomName('a-b.c') && !isCustomName('a-b c'));
   // createElement(name, {is}) without a definition is undefined; a string option is ignored
   assert.equal(customElementState(document.createElement('button', { is: 'x-b' })), 'undefined');
   assert.equal(customElementState(document.createElement('button', 'x-b')), 'uncustomized');
@@ -114,7 +116,11 @@ test('define() upgrades connected candidates in shadow-including tree order', as
   assert.equal(window.customElements.get('x-a'), XA);
   assert.equal(window.customElements.get('x-none'), undefined);
   assert.equal(window.customElements.getName(XA), 'x-a');
-  assert.throws(() => window.customElements.define('x-a', class extends window.HTMLElement {}), /already defined/);
+  // Chrome throws a NotSupportedError DOMException for a name already used (not a plain Error).
+  assert.throws(
+    () => window.customElements.define('x-a', class extends window.HTMLElement {}),
+    (e) => e.name === 'NotSupportedError' && /has already been used with this registry/.test(e.message),
+  );
   assert.throws(() => window.customElements.define('x-q', 5), TypeError);
   // an element of another document is never upgraded by this registry
   const foreign = new DOMParser().parseFromString('<x-a></x-a>', 'text/html').body.firstChild;
@@ -337,16 +343,18 @@ test('edge paths: nested upgrades, registries without definitions, fragments, ra
 
 test('define() rejects an invalid custom element name with a SyntaxError (Chrome parity)', () => {
   const { window } = env('');
-  // Reserved hyphenated name, ASCII uppercase, and a missing hyphen all throw a SyntaxError
-  // BEFORE the already-defined check — exercising the define() name-validation gate.
-  for (const bad of ['annotation-xml', 'font-face', 'x-Foo', 'nohyphen']) {
+  // Reserved hyphenated name, ASCII uppercase, a missing hyphen, and a name with a non-PCENChar
+  // (a space) all throw a SyntaxError BEFORE the already-defined check — exercising the define()
+  // name-validation gate. 'a-b c' matches Chrome 158, which throws SyntaxError for it.
+  for (const bad of ['annotation-xml', 'font-face', 'x-Foo', 'nohyphen', 'a-b c']) {
     assert.throws(
       () => window.customElements.define(bad, function () {}),
       (e) => e.name === 'SyntaxError',
       `define('${bad}') should throw SyntaxError`,
     );
   }
-  // A valid name still defines without throwing.
+  // Valid names (including a PCENChar dot) still define without throwing.
   window.customElements.define('x-valid-name', class extends window.HTMLElement {});
-  assert.ok(window.customElements.get('x-valid-name'));
+  window.customElements.define('a-b.c', class extends window.HTMLElement {});
+  assert.ok(window.customElements.get('x-valid-name') && window.customElements.get('a-b.c'));
 });
