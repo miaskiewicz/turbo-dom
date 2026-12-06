@@ -316,7 +316,7 @@ pub struct Soa {
     pub pub_id: Vec<i32>,      // doctype PUBLIC id index into strings; -1
     pub sys_id: Vec<i32>,      // doctype SYSTEM id index into strings; -1
     pub attr_start: Vec<i32>,  // offset into attr_* tables; -1 if none
-    pub attr_count: Vec<u16>,  // attrs for this node
+    pub attr_count: Vec<u32>,  // attrs for this node (u32: a tag may carry > u16::MAX)
     // flat attr tables — names/prefixes interned (highly repetitive), values pooled
     pub attr_name_id: Vec<u32>,   // index into attr_names
     pub attr_value_id: Vec<u32>,  // index into attr_values (interned, deduped)
@@ -439,7 +439,7 @@ impl SoaBuilder {
                 let borrowed = attrs.borrow();
                 if !borrowed.is_empty() {
                     self.soa.attr_start[idx] = self.soa.attr_name_id.len() as i32;
-                    self.soa.attr_count[idx] = borrowed.len() as u16;
+                    self.soa.attr_count[idx] = borrowed.len() as u32;
                     for attr in borrowed.iter() {
                         let nid = self.intern_attr_name(&attr.name.local);
                         self.soa.attr_name_id.push(nid);

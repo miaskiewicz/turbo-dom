@@ -320,7 +320,7 @@ pub struct Soa {
     pub pub_id: Vec<i32>,      // doctype PUBLIC id index into strings; -1
     pub sys_id: Vec<i32>,      // doctype SYSTEM id index into strings; -1
     pub attr_start: Vec<i32>,  // offset into attr_* tables; -1 if none
-    pub attr_count: Vec<u16>,  // attrs for this node
+    pub attr_count: Vec<u32>,  // attrs for this node (u32: a tag may carry > u16::MAX)
     // flat attr tables — names/prefixes interned (highly repetitive), values pooled
     pub attr_name_id: Vec<u32>,   // index into attr_names
     pub attr_value_id: Vec<u32>,  // index into attr_values (interned, deduped)
@@ -425,7 +425,7 @@ impl SoaBuilder {
         // normalises a missing prefix to the empty string too (same cache key).
         let empty_prefix = self.empty_prefix_id();
         self.soa.attr_start[idx] = self.soa.attr_name_id.len() as i32;
-        self.soa.attr_count[idx] = attrs.len() as u16;
+        self.soa.attr_count[idx] = attrs.len() as u32;
         // Reserve for this element's attrs in one check instead of per-push.
         let n = attrs.len();
         self.soa.attr_name_id.reserve(n);
@@ -1495,6 +1495,45 @@ mod tests {
         assert_eq!(soa.attr_count, [0, 0, 0, 0, 1, 2, 0, 1]);
         assert_eq!(soa.text_id, [-1; 8]);
         assert_eq!(soa.strings.len(), 0);
+    }
+
+    #[test]
+    fn soa_attr_count_does_not_wrap_past_u16() {
+        // A start tag can carry more than u16::MAX distinct attributes (reachable via
+        // parseRaw). attr_count must hold the real count, not a silently wrapped one that
+        // would desync attr_start/attr_count from the pushed attr_* tables.
+        use std::fmt::Write as _;
+        let n = u16::MAX as usize + 1000; // 66_535
+        let mut html = String::from("<div");
+        for i in 0..n {
+            write!(html, " a{i}").unwrap();
+        }
+        html.push('>');
+
+        // The owned-Node path keeps every attribute regardless of the SoA count type.
+        let doc = parse_html_document(&html);
+        let div = first(&doc, &|node| node.name == "div").unwrap();
+        assert_eq!(div.attrs.len(), n);
+
+        // The SoA count must equal that, and the attr tables stay consistent.
+        let soa = parse_html_soa(&html);
+        let idx = soa
+            .tag_id
+            .iter()
+            .position(|&t| soa.tag_names[t as usize] == "div")
+            .unwrap();
+        assert_eq!(soa.attr_count[idx] as usize, n);
+        let start = soa.attr_start[idx];
+        assert!(start >= 0 && start as usize + n <= soa.attr_name_id.len());
+        // first and last attribute read back correctly through start + count
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize] as usize],
+            "a0"
+        );
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize + n - 1] as usize],
+            format!("a{}", n - 1)
+        );
     }
 
     #[test]

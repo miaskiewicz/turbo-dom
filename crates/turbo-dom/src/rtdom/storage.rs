@@ -140,7 +140,7 @@ impl Tree {
                     if self.is_new(h) {
                         0
                     } else {
-                        usize::from(self.buf.attr_count[h.idx()])
+                        self.buf.attr_count[h.idx()] as usize
                     }
                 },
                 |attrs| match attrs {
