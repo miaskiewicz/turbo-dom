@@ -1917,6 +1917,151 @@ fn native_resolve_document_url(
         rv.set(value.into());
     }
 }
+
+/// Serialize a parsed URL's WHATWG components to the JSON the `platform_globals.js` URL object
+/// reads back (one object per field the IDL exposes). Every getter is `url::quirks`, the module
+/// rust-url ships expressly for implementing the JS `URL` API, so the strings carry the spec
+/// prefixes (`protocol` the trailing `:`, `search` the leading `?`, `hash` the leading `#`,
+/// `host` the `:port`), matching Chrome field for field.
+fn url_components_json(url: &url::Url) -> String {
+    use url::quirks;
+    // Chrome serializes a `file:` URL's origin as "file://" (a tuple origin with an empty host),
+    // whereas WHATWG — and rust-url's `quirks::origin` — treat file origins as opaque ("null").
+    // We follow Chrome, the parity target, for `URL.origin`.
+    let origin = if url.scheme() == "file" {
+        "file://".to_owned()
+    } else {
+        quirks::origin(url)
+    };
+    serde_json::json!({
+        "href": quirks::href(url),
+        "origin": origin,
+        "protocol": quirks::protocol(url),
+        "username": quirks::username(url),
+        "password": quirks::password(url),
+        "host": quirks::host(url),
+        "hostname": quirks::hostname(url),
+        "port": quirks::port(url),
+        "pathname": quirks::pathname(url),
+        "search": quirks::search(url),
+        "hash": quirks::hash(url),
+    })
+    .to_string()
+}
+
+/// Parse `input` with an optional `base`, following WHATWG's two-step URL parse: a base, when
+/// given, is parsed first (a bad base is itself a failure) and the input is resolved against it.
+fn url_parse_with_base(input: &str, base: Option<&str>) -> Option<url::Url> {
+    match base {
+        Some(base) => url::Url::parse(base).ok()?.join(input).ok(),
+        None => url::Url::parse(input).ok(),
+    }
+}
+
+/// The URL / URLSearchParams backend for `platform_globals.js` (`__tsNs.urlNative`). All WHATWG
+/// URL parsing, component mutation and `application/x-www-form-urlencoded` (de)serialization run
+/// through rust-url (`url::quirks` + `url::form_urlencoded`), so the JS layer only marshals; it
+/// never re-implements the standard. Ops:
+/// - `parse(input, base?)` → the components JSON, or `null` on a parse failure.
+/// - `setMember(href, member, value)` → components after a WHATWG component setter (`href` always
+///   re-parses cleanly, so this never fails; an invalid component value is a no-op, as in Chrome).
+/// - `setHref(value)` → components after a fresh parse of `value`, or `null` on failure.
+/// - `setQuery(href, query|null)` → components after setting the query verbatim (the
+///   URLSearchParams → URL update: the serialized pairs are stored as-is; `null` drops the `?`).
+/// - `formParse(query)` → `[[name, value], …]` for `query` (no leading `?`).
+/// - `formSerialize([[name, value], …])` → the serialized query string.
+fn native_url_dispatch(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    use url::quirks;
+    let op = args.get(0).to_rust_string_lossy(scope);
+    let arg_str = |scope: &mut v8::PinScope, i: i32| args.get(i).to_rust_string_lossy(scope);
+    let set_json = |scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, text: &str| {
+        if let Some(value) = v8::String::new(scope, text) {
+            rv.set(value.into());
+        }
+    };
+    match op.as_str() {
+        "parse" => {
+            let input = arg_str(scope, 1);
+            let base = if args.get(2).is_undefined() || args.get(2).is_null() {
+                None
+            } else {
+                Some(arg_str(scope, 2))
+            };
+            match url_parse_with_base(&input, base.as_deref()) {
+                Some(url) => set_json(scope, &mut rv, &url_components_json(&url)),
+                None => rv.set(v8::null(scope).into()),
+            }
+        }
+        "setMember" => {
+            let href = arg_str(scope, 1);
+            let member = arg_str(scope, 2);
+            let value = arg_str(scope, 3);
+            // `href` is always a serialization this backend produced from a successful parse, so it
+            // re-parses; a failure here would be an internal contract break, not page input.
+            let mut url =
+                url::Url::parse(&href).expect("setMember href is a backend serialization");
+            match member.as_str() {
+                "protocol" => drop(quirks::set_protocol(&mut url, &value)),
+                "username" => drop(quirks::set_username(&mut url, &value)),
+                "password" => drop(quirks::set_password(&mut url, &value)),
+                "host" => drop(quirks::set_host(&mut url, &value)),
+                "hostname" => drop(quirks::set_hostname(&mut url, &value)),
+                "port" => drop(quirks::set_port(&mut url, &value)),
+                "pathname" => quirks::set_pathname(&mut url, &value),
+                "search" => quirks::set_search(&mut url, &value),
+                "hash" => quirks::set_hash(&mut url, &value),
+                // platform_globals.js only issues the nine WHATWG component setters above.
+                other => unreachable!("unknown URL member setter {other:?}"),
+            }
+            set_json(scope, &mut rv, &url_components_json(&url));
+        }
+        "setHref" => {
+            let value = arg_str(scope, 1);
+            match url::Url::parse(&value) {
+                Ok(url) => set_json(scope, &mut rv, &url_components_json(&url)),
+                Err(_) => rv.set(v8::null(scope).into()),
+            }
+        }
+        "setQuery" => {
+            let href = arg_str(scope, 1);
+            // See `setMember`: `href` is a backend serialization and always re-parses.
+            let mut url = url::Url::parse(&href).expect("setQuery href is a backend serialization");
+            if args.get(2).is_null() {
+                url.set_query(None);
+            } else {
+                url.set_query(Some(&arg_str(scope, 2)));
+            }
+            set_json(scope, &mut rv, &url_components_json(&url));
+        }
+        "formParse" => {
+            let query = arg_str(scope, 1);
+            let pairs: Vec<[String; 2]> = url::form_urlencoded::parse(query.as_bytes())
+                .map(|(name, value)| [name.into_owned(), value.into_owned()])
+                .collect();
+            set_json(
+                scope,
+                &mut rv,
+                &serde_json::to_string(&pairs).unwrap_or_default(),
+            );
+        }
+        "formSerialize" => {
+            let pairs_json = arg_str(scope, 1);
+            let pairs: Vec<[String; 2]> = serde_json::from_str(&pairs_json).unwrap_or_default();
+            let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+            for [name, value] in &pairs {
+                serializer.append_pair(name, value);
+            }
+            set_json(scope, &mut rv, &serializer.finish());
+        }
+        // platform_globals.js only issues the six ops above.
+        other => unreachable!("unknown urlNative op {other:?}"),
+    }
+}
+
 fn dom_exception_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
     let name = v8::String::new(scope, "turbo.native.DOMException").unwrap();
     v8::Private::for_api(scope, Some(name))
@@ -11465,6 +11610,9 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__nativeResolveDocumentURL",
         native_resolve_document_url,
     );
+    // The URL / URLSearchParams WHATWG backend (rust-url) for platform_globals.js. The module
+    // captures it off the global and deletes it, so page script never sees `__urlNative`.
+    bind_method(scope, global, "__urlNative", native_url_dispatch);
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);
@@ -11578,6 +11726,9 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
     // constructor) matches Chrome 158.
     run_js(scope, include_str!("html_install.js"));
+    // Platform globals: URL, URLSearchParams, TextEncoder, TextDecoder (present in Chrome 156+).
+    // Self-contained module; URL/URLSearchParams marshal to the rust-url backend bound above.
+    run_js(scope, include_str!("platform_globals.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -14460,3 +14611,7 @@ mod check_visibility_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "platform_globals_tests.rs"]
+mod platform_globals_tests;
