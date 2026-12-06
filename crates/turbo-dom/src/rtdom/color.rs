@@ -42,7 +42,29 @@ pub const COLOR_PROPS: &[&str] = &[
 /// Whether `name` (a CSS property name) carries a `<color>` value.
 #[must_use]
 pub fn is_color_prop(name: &str) -> bool {
-    COLOR_PROPS.contains(&name)
+    // `matches!` compiles to discriminated compares rather than a linear
+    // `PartialEq` scan over the slice. `COLOR_PROPS` is kept as the canonical
+    // list; `color_prop_table_agrees` asserts the two stay in lockstep.
+    matches!(
+        name,
+        "color"
+            | "background-color"
+            | "background"
+            | "border-color"
+            | "border-top-color"
+            | "border-right-color"
+            | "border-bottom-color"
+            | "border-left-color"
+            | "outline-color"
+            | "text-decoration-color"
+            | "column-rule-color"
+            | "caret-color"
+            | "fill"
+            | "stroke"
+            | "stop-color"
+            | "flood-color"
+            | "lighting-color"
+    )
 }
 
 /// CSS named colors → "rrggbb" (reused through `hex_to_rgb`). `transparent` is
@@ -562,6 +584,22 @@ mod tests {
 
     fn canon(v: &str) -> Option<String> {
         canonicalize_color(v, true)
+    }
+
+    #[test]
+    fn color_prop_table_agrees() {
+        for &prop in COLOR_PROPS {
+            assert!(
+                is_color_prop(prop),
+                "{prop} in COLOR_PROPS but is_color_prop() rejected it"
+            );
+        }
+        for prop in ["width", "font-size", "", "opacity", "display"] {
+            assert!(
+                !is_color_prop(prop),
+                "{prop} not in COLOR_PROPS but is_color_prop() matched it"
+            );
+        }
     }
 
     #[test]
