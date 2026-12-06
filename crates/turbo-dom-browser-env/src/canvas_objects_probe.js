@@ -26,6 +26,8 @@
       entry.protoParent = parentTag(C.prototype);
       entry.toStringTag = C.prototype[Symbol.toStringTag];
       entry.noNew = run(() => C());
+      // Native-function source (F4): Chrome's `function Name() { [native code] }`.
+      entry.ctorSource = Function.prototype.toString.call(C);
     }
     out[name] = entry;
   }
@@ -57,6 +59,15 @@
       arcNoArgs: run(() => new Path2D().arc(0, 0)),
       roundRectLen: Path2D.prototype.roundRect.length,
       arcLen: Path2D.prototype.arc.length,
+      // roundRect radii (B6): records radii, Chrome's RangeError on a negative radius or a
+      // bad radius count.
+      roundRectNoRadius: run(() => { new Path2D().roundRect(0, 0, 10, 10); return 'ok'; }),
+      roundRectNumber: run(() => { new Path2D().roundRect(0, 0, 10, 10, 3); return 'ok'; }),
+      roundRectArray: run(() => { new Path2D().roundRect(0, 0, 10, 10, [1, 2, 3, 4]); return 'ok'; }),
+      roundRectDomPoint: run(() => { new Path2D().roundRect(0, 0, 10, 10, { x: 1, y: 2 }); return 'ok'; }),
+      roundRectNegNumber: run(() => new Path2D().roundRect(0, 0, 10, 10, -1)),
+      roundRectNegInArray: run(() => new Path2D().roundRect(0, 0, 10, 10, [1, -2])),
+      roundRectTooMany: run(() => new Path2D().roundRect(0, 0, 10, 10, [1, 2, 3, 4, 5])),
     };
   }
 
