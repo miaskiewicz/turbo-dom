@@ -14269,6 +14269,9 @@ mod interface_parity_tests;
 #[path = "shadow_events_tests.rs"]
 mod shadow_events_tests;
 #[cfg(test)]
+#[path = "svg_interfaces_tests.rs"]
+mod svg_interfaces_tests;
+#[cfg(test)]
 #[path = "svg_mathml_element_tests.rs"]
 mod svg_mathml_element_tests;
 #[cfg(test)]
