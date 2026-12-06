@@ -2,7 +2,7 @@
   "browser": "Chrome/158.0.8127.108",
   "v8": "15.8.62.84",
   "fixture": "css_atrules_probe.js",
-  "probeSha256": "aba04b2f2af4504f2e0d3dbf6022ddf13808c77610780fd1f2e7075a15a76b90",
+  "probeSha256": "e7cc6a4ce332ab009fb8adec44236df1ac946e1cc9ff1459750c5ba6f4c356b4",
   "flags": [
     "--headless",
     "--remote-debugging-pipe",
@@ -1015,6 +1015,49 @@
           "0%"
         ]
       ]
+    },
+    "keyTextInvalid": {
+      "50": [
+        "ok",
+        null
+      ],
+      "-25%": [
+        "ok",
+        null
+      ],
+      "150%": [
+        "ok",
+        null
+      ],
+      "abc%": [
+        "ok",
+        null
+      ],
+      "100.5%": [
+        "ok",
+        null
+      ],
+      "50%, 150%": [
+        "ok",
+        null
+      ],
+      "__setterThrows": {
+        "50": [
+          "SyntaxError"
+        ],
+        "-25%": [
+          "SyntaxError"
+        ],
+        "150%": [
+          "SyntaxError"
+        ],
+        "abc%": [
+          "SyntaxError"
+        ],
+        "100.5%": [
+          "SyntaxError"
+        ]
+      }
     },
     "interfaces": [
       [

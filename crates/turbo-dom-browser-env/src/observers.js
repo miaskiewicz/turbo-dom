@@ -26,8 +26,19 @@
   // or a regex). The per-observer `observed` Set makes the fire-once delivery cancellable (B3).
   const arrayIsArray = Array.isArray;
   const strCharCodeAt = String.prototype.charCodeAt, strSlice = String.prototype.slice;
+  const fromCharCode = String.fromCharCode;
+  const mathFloor = Math.floor;
+  const Exception = ns.DOMException;
   const SetCtor = Set, setProto = Set.prototype;
   const setAdd = setProto.add, setHas = setProto.has, setDelete = setProto.delete, setClear = setProto.clear;
+  // root must be an Element or a Document — brand-checked through the captured Node.prototype
+  // nodeType getter (never `instanceof`, which a page could defeat by replacing Element/Document).
+  const nodeTypeOf = describe(g.Node.prototype, 'nodeType').get;
+  // The absolute CSS length units Chrome's rootMargin / scrollMargin parser accepts, each as its
+  // px factor (1in = 96px; the rest derive from it). `%` is handled separately. A relative unit
+  // (em, vw, …) or a missing unit is rejected — Chrome resolves the margin to device pixels, so
+  // only absolute lengths (and percentages) survive.
+  const LENGTH_PX = { __proto__: null, px: 1, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, pt: 96 / 72, pc: 16, q: 96 / 2.54 / 40 };
 
   // A species-proof private microtask (the turbo-dom#199 pattern animations.js uses): an own
   // undefined `constructor` keeps `then` off the page-replaceable Promise[@@species].
@@ -116,48 +127,125 @@
     return entry;
   };
 
-  // CSS margin shorthand expanded to four serialized values (top right bottom left). The value is
-  // split on ASCII-whitespace runs CHAR BY CHAR (captured String.prototype.charCodeAt / slice),
-  // never String#split or a regex, so a page that patches those cannot alter or observe it (B1).
-  const expandMargin = (value) => {
+  // A CSS number string (the part before the unit) → a finite Number, or null when it is not a
+  // valid CSS number. Validated char by char (only 0-9 + - . e E) so `Number()` can never be fed
+  // hex / Infinity / a lone sign, then converted with the captured Number. Empty → null.
+  const isNumChar = (c) => (c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46 || c === 101 || c === 69;
+  const isUnitLetter = (c) => c >= 97 && c <= 122; // on the ASCII-lowercased code
+  const numberOf = (str) => {
+    const len = str.length;
+    if (len === 0) return null;
+    for (let i = 0; i < len; i++) if (!isNumChar(apply(strCharCodeAt, str, [i]))) return null;
+    const n = NumberValue(str);
+    return isFinite(n) ? n : null;
+  };
+  // The index where a length token's trailing unit letters begin (= token.length when there are
+  // none, i.e. a unit-less token).
+  const unitStart = (token) => {
+    let u = token.length;
+    while (u > 0 && isUnitLetter(apply(strCharCodeAt, token, [u - 1]) | 32)) u--;
+    return u;
+  };
+  // One margin token → its canonical serialization, or null when it is not a valid
+  // <length>/<percentage>. A `%` token keeps its canonical number (Chrome serializes it as a CSS
+  // number: `25.0%`->`25%`, `+5%`->`5%`, `.5%`->`0.5%`). A length token's number is scaled to px by
+  // its absolute unit and floored to an integer (`10.6px`->`10px`, `1cm`->`37px`, `-10.5px`->`-11px`),
+  // matching Chrome's device-pixel margin. A missing / relative / unknown unit → null.
+  const parseMarginToken = (token) => {
+    const len = token.length;
+    if (len === 0) return null;
+    if (apply(strCharCodeAt, token, [len - 1]) === 37) {
+      const n = numberOf(apply(strSlice, token, [0, len - 1]));
+      return n === null ? null : StringValue(n) + '%';
+    }
+    const u = unitStart(token);
+    if (u === len) return null;
+    let unit = '';
+    for (let i = u; i < len; i++) unit += apply(fromCharCode, StringValue, [apply(strCharCodeAt, token, [i]) | 32]);
+    const factor = LENGTH_PX[unit];
+    if (factor === undefined) return null;
+    const n = numberOf(apply(strSlice, token, [0, u]));
+    return n === null ? null : StringValue(mathFloor(n * factor)) + 'px';
+  };
+  // rootMargin / scrollMargin: a CSS <length-percentage>{1,4} resolved to device pixels, expanded
+  // to four values (top right bottom left), exactly as Chrome serializes them. The value is split
+  // on ASCII-whitespace runs CHAR BY CHAR (captured charCodeAt / slice), never String#split or a
+  // regex, so a page that patches those cannot alter or observe the parse (B1). A token that is not
+  // a valid length/percentage is a SyntaxError, and a fifth token is the "Extra text" SyntaxError —
+  // both DOMExceptions, like Chrome. `propName` names the option in the message.
+  const isWs = (c) => c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
+  const expand4 = (p) => {
+    const top = p[0] || '0px', right = p[1] || top, bottom = p[2] || top, left = p[3] || right;
+    return top + ' ' + right + ' ' + bottom + ' ' + left;
+  };
+  const expandMargin = (value, propName) => {
     const str = StringValue(value);
-    const tokens = [];
+    const parsed = [];
     let start = -1;
     for (let i = 0; i <= str.length; i++) {
       const c = i < str.length ? apply(strCharCodeAt, str, [i]) : 32;
-      const ws = c === 9 || c === 10 || c === 12 || c === 13 || c === 32;
-      if (ws) { if (start >= 0) { apply(push, tokens, [apply(strSlice, str, [start, i])]); start = -1; } }
-      else if (start < 0) start = i;
+      if (!isWs(c)) { if (start < 0) start = i; continue; }
+      if (start < 0) continue;
+      if (parsed.length === 4)
+        throw new Exception("Failed to construct 'IntersectionObserver': Extra text found at the end of " + propName + ".", 'SyntaxError');
+      const token = parseMarginToken(apply(strSlice, str, [start, i]));
+      if (token === null)
+        throw new Exception("Failed to construct 'IntersectionObserver': " + propName + " must be specified in absolute length units or percent.", 'SyntaxError');
+      apply(push, parsed, [token]);
+      start = -1;
     }
-    const top = tokens[0] || '0px', right = tokens[1] || top, bottom = tokens[2] || top, left = tokens[3] || right;
-    return top + ' ' + right + ' ' + bottom + ' ' + left;
+    return expand4(parsed);
   };
   // threshold: a single number or a sequence, each in [0, 1]; returned sorted ascending. Uses the
   // captured Array.isArray and index iteration (never the page-replaceable array @@iterator) so a
-  // patched builtin can neither change the result nor see the parse (B1).
+  // patched builtin can neither change the result nor see the parse (B1). Two passes, matching
+  // Chrome's Web IDL order: every value is converted to a `double` FIRST, so a non-finite entry
+  // (Infinity / NaN / an unparsable string) raises the restricted-double TypeError before any
+  // in-range check; only then are the finite values range-checked (the RangeError).
   const parseThresholds = (value) => {
     const list = arrayIsArray(value) ? value : [value === undefined ? 0 : value];
     const out = [];
     for (let i = 0; i < list.length; i++) {
       const number = NumberValue(list[i]);
-      if (!isFinite(number) || number < 0 || number > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
+      if (!isFinite(number)) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.");
       apply(push, out, [number]);
+    }
+    for (let i = 0; i < out.length; i++) {
+      if (out[i] < 0 || out[i] > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
     }
     apply(sort, out, [(a, b) => a - b]);
     return freeze(out);
+  };
+
+  // root is an `(Element or Document)?`: null / undefined → null, an Element (nodeType 1) or a
+  // Document (nodeType 9) is kept, anything else is the Web IDL union TypeError. The brand is the
+  // captured Node.prototype nodeType getter, so a page that replaces Element / Document cannot slip
+  // a fake through or make a real node fail.
+  const rootOf = (value) => {
+    if (value === undefined || value === null) return null;
+    let nt = 0;
+    try { nt = apply(nodeTypeOf, value, []); } catch (_e) { nt = 0; }
+    if (nt === 1 || nt === 9) return value;
+    throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.");
   };
 
   const IntersectionObserver = make(function (callback, options) {
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.");
     const opts = options == null ? {} : options;
+    // delay is a Web IDL `long` (truncated toward zero via ToInt32); trackVisibility a boolean.
+    // Tracking visibility needs delay >= 100, else Chrome's NotSupportedError (DOMException).
+    const delay = NumberValue(opts.delay) | 0;
+    const trackVisibility = !!opts.trackVisibility;
+    if (trackVisibility && delay < 100)
+      throw new Exception("Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.", 'NotSupportedError');
     put(states, this, {
-      callback, root: opts.root == null ? null : opts.root,
-      rootMargin: expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin),
-      scrollMargin: expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin),
+      callback, root: rootOf(opts.root),
+      rootMargin: expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin, 'rootMargin'),
+      scrollMargin: expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin, 'scrollMargin'),
       thresholds: parseThresholds(opts.threshold),
-      delay: isFinite(NumberValue(opts.delay)) ? NumberValue(opts.delay) : 0,
-      trackVisibility: !!opts.trackVisibility,
+      delay,
+      trackVisibility,
       observed: new SetCtor(),
     });
   }, 'IntersectionObserver', 1, true, true);

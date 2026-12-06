@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-06",
   "errors": [],
-  "probeSha256": "6dd47a204273057c4c58edc5741c8a244240d076ccd3095949ac2052b391a988",
+  "probeSha256": "ba19afbe33cf43232a4ad49325177d23f443d7abc05f3375c40ce32fe6a0cdee",
   "result": {
     "Path2D": {
       "type": "function",
@@ -184,6 +184,22 @@
         "throw",
         "RangeError",
         "Failed to execute 'roundRect' on 'Path2D': 5 radii provided. Between one and four radii are necessary."
+      ],
+      "roundRectNaNNumber": [
+        "ok",
+        "ok"
+      ],
+      "roundRectDomPointNaN": [
+        "ok",
+        "ok"
+      ],
+      "roundRectDomPointMissingMember": [
+        "ok",
+        "ok"
+      ],
+      "roundRectArrayNaN": [
+        "ok",
+        "ok"
       ]
     },
     "gradient": {

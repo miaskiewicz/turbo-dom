@@ -607,6 +607,28 @@ fn canvas_host_probe(code: &str) -> String {
     answer
 }
 
+/// A Path2D roundRect radius is an unrestricted double: an explicit NaN (a scalar or a
+/// DOMPointInit member) is recorded as-is (JSON-serialized to `null`), while a missing DOMPointInit
+/// member defaults to 0 — the old `+r.x || 0` coercion wrongly turned an explicit NaN member into
+/// 0. Read the recorded radii back through the canvas host op-log snapshot (F8).
+#[test]
+fn path2d_round_rect_radius_keeps_nan_and_defaults_missing_member() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,cv=document.createElement('canvas');cv.width=20;cv.height=20;
+      const ctx=cv.getContext('2d');
+      const a=new Path2D();a.roundRect(0,0,10,10,{x:NaN,y:2});
+      const b=new Path2D();b.roundRect(0,0,10,10,NaN);
+      const c=new Path2D();c.roundRect(0,0,10,10,{x:5});
+      ctx.fill(a);ctx.fill(b);ctx.fill(c);
+      const ops=JSON.parse(host.snapshotJSON(ctx));
+      return ops.filter(op=>op[0]==='roundRect').map(op=>op[1][4]);
+    })()"#,
+    );
+    // NaN serializes to JSON null; the missing DOMPointInit `y` defaults to 0, not NaN.
+    assert_eq!(answer, "[[[null,2]],[null],[[5,0]]]");
+}
+
 #[test]
 fn canvas_host_restores_full_pixels_with_fresh_state_and_partial_updates() {
     let answer = canvas_host_probe(

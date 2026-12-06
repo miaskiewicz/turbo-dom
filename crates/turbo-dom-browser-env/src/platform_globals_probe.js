@@ -175,6 +175,31 @@
   usp.symbolValue = errName(() => new USP().append('x', Symbol('y')));
   usp.badSequence = errName(() => new USP([['only-one']]));
   usp.wrongReceiver = errName(() => USP.prototype.get.call({}, 'a'));
+  // Iterator prototype shape (F7): a dedicated %URLSearchParamsIteratorPrototype% carrying
+  // `[Symbol.toStringTag]` "URLSearchParams Iterator" and `next` (on the prototype, not the
+  // instance), inheriting %IteratorPrototype% so `it[Symbol.iterator]() === it`; keys/values/entries
+  // share the one prototype.
+  {
+    const it = new USP('a=1&b=2').entries();
+    const proto = Object.getPrototypeOf(it);
+    const nd = Object.getOwnPropertyDescriptor(proto, 'next');
+    const td = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag);
+    usp.iterator = {
+      tag: Object.prototype.toString.call(it),
+      protoTag: proto[Symbol.toStringTag],
+      instanceOwnNames: Object.getOwnPropertyNames(it),
+      protoOwnNames: Object.getOwnPropertyNames(proto),
+      nextKind: typeof nd.value,
+      nextLength: nd.value.length,
+      nextName: nd.value.name,
+      nextFlags: [nd.writable, nd.enumerable, nd.configurable],
+      tagValue: td.value,
+      tagFlags: [td.writable, td.enumerable, td.configurable],
+      inheritsIteratorProto: Object.getPrototypeOf(proto) === Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())),
+      selfIterator: it[Symbol.iterator]() === it,
+      sharedProto: Object.getPrototypeOf(new USP().keys()) === proto && Object.getPrototypeOf(new USP().values()) === proto,
+    };
+  }
   out.usp = usp;
 
   // ---- TextEncoder ----

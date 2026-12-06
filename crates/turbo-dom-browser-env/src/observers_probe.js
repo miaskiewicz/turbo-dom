@@ -98,6 +98,72 @@
   };
   // thresholds out of range throws (RangeError in Chrome).
   out.ioThresholdRange = err(() => new IO(() => {}, { threshold: 2 }));
+  // threshold is a restricted `double`: a non-finite value (Infinity / NaN / unparsable string)
+  // raises a TypeError in the Web IDL conversion BEFORE the [0, 1] RangeError, and in a sequence
+  // every value is converted first — so [2, Infinity] is the non-finite TypeError, not a RangeError.
+  out.ioThreshold = {
+    inf: err(() => new IO(() => {}, { threshold: Infinity })),
+    nan: err(() => new IO(() => {}, { threshold: NaN })),
+    str: err(() => new IO(() => {}, { threshold: "abc" })),
+    over: err(() => new IO(() => {}, { threshold: 2 })),
+    neg: err(() => new IO(() => {}, { threshold: -0.5 })),
+    arrNonFinite: err(() => new IO(() => {}, { threshold: [0.5, Infinity] })),
+    arrOver: err(() => new IO(() => {}, { threshold: [0.5, 2] })),
+    nonFiniteBeatsRange: err(() => new IO(() => {}, { threshold: [2, Infinity] })),
+    // A finite-but-stringy value coerces through the double conversion (no throw).
+    strNumber: JSON.stringify(new IO(() => {}, { threshold: "0.5" }).thresholds),
+  };
+  // rootMargin / scrollMargin: Chrome parses a CSS <length-percentage>{1,4}, resolves lengths to
+  // device pixels (absolute units only; floored to an integer) and keeps percentages as canonical
+  // numbers, then expands to four values. A unit-less / relative / unparsable token is a
+  // SyntaxError; a fifth token is the "Extra text" SyntaxError.
+  const margin = (v) => { const io = new IO(() => {}, { rootMargin: v }); return io.rootMargin; };
+  out.ioRootMargin = {
+    oneToken: margin("10px"),
+    twoTokens: margin("10px 20px"),
+    threeTokens: margin("1px 2px 3px"),
+    fourMixed: margin("10px 20% 30px 40%"),
+    empty: margin(""),
+    uppercase: margin("10PX"),
+    plusSign: margin("+10px"),
+    decimalFloors: margin("10.6px"),
+    subPixelFloors: margin("0.5px"),
+    negativeFloors: margin("-10.5px"),
+    scientific: margin("1e1px"),
+    inch: margin("1in"),
+    cm: margin("1cm"),
+    pt: margin("1pt"),
+    percentCanon: margin("25.0%"),
+    percentHalf: margin(".5%"),
+    percentOver: margin("150%"),
+    percentNegative: margin("-5%"),
+    scrollMarginDefault: new IO(() => {}, {}).scrollMargin,
+    scrollMarginSet: new IO(() => {}, { scrollMargin: "5% 10px" }).scrollMargin,
+    errUnitless: err(() => new IO(() => {}, { rootMargin: "10" })),
+    errZeroUnitless: err(() => new IO(() => {}, { rootMargin: "0" })),
+    errRelative: err(() => new IO(() => {}, { rootMargin: "1em" })),
+    errBad: err(() => new IO(() => {}, { rootMargin: "abc" })),
+    errCalc: err(() => new IO(() => {}, { rootMargin: "calc(10px)" })),
+    errTooMany: err(() => new IO(() => {}, { rootMargin: "1px 2px 3px 4px 5px" })),
+    errScrollMargin: err(() => new IO(() => {}, { scrollMargin: "abc" })),
+  };
+  // root is an (Element or Document) or null, type-checked in the Web IDL conversion (TypeError
+  // otherwise); delay is a `long` (truncated toward zero); trackVisibility needs delay >= 100 or
+  // Chrome's NotSupportedError.
+  out.ioOptions2 = {
+    rootObj: err(() => new IO(() => {}, { root: {} })),
+    rootNum: err(() => new IO(() => {}, { root: 42 })),
+    rootElement: (() => { const io = new IO(() => {}, { root: doc.body }); return io.root === doc.body; })(),
+    rootDocument: (() => { const io = new IO(() => {}, { root: doc }); return io.root === doc; })(),
+    rootNull: new IO(() => {}, { root: null }).root,
+    delayDefault: new IO(() => {}).delay,
+    trackVisibilityDefault: new IO(() => {}).trackVisibility,
+    delayTruncates: new IO(() => {}, { delay: 50.9 }).delay,
+    delayNegative: new IO(() => {}, { delay: -5 }).delay,
+    trackVisibilityOk: (() => { const io = new IO(() => {}, { trackVisibility: true, delay: 100 }); return [io.delay, io.trackVisibility]; })(),
+    trackVisibilityNoDelay: err(() => new IO(() => {}, { trackVisibility: true })),
+    trackVisibilityLowDelay: err(() => new IO(() => {}, { trackVisibility: true, delay: 50 })),
+  };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));
   out.roObserveWrongReceiver = err(() => RO.prototype.observe.call({}, doc.body));
