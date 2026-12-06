@@ -156,6 +156,28 @@
     return [first, child.keyText];
   });
 
+  // Invalid keyframe selectors (B5): a key that is not from/to/<percentage 0%-100%> is dropped at
+  // parse (the @keyframes block holds no CSSKeyframeRule for it, so cssRules.length is 0 and the
+  // read is null), and a multi-selector key with any invalid part drops wholesale. Setting
+  // `.keyText` to an invalid key throws a SyntaxError DOMException and leaves the key unchanged.
+  const keyTextInvalid = {};
+  for (const input of ["-25%", "150%", "50", "abc%", "100.5%", "50%, 150%"]) {
+    keyTextInvalid[input] = tryRun(() => {
+      const idx = canonSheet.insertRule("@keyframes bad { " + input + " { opacity: 1 } }", canonSheet.cssRules.length);
+      const rule = canonSheet.cssRules[idx];
+      return rule.cssRules.length ? rule.cssRules[0].keyText : null;
+    });
+  }
+  keyTextInvalid.__setterThrows = {};
+  for (const bad of ["-25%", "150%", "50", "abc%", "100.5%"]) {
+    keyTextInvalid.__setterThrows[bad] = tryRun(() => {
+      const idx = canonSheet.insertRule("@keyframes cb { 10% { opacity: 0 } }", canonSheet.cssRules.length);
+      const child = canonSheet.cssRules[idx].cssRules[0];
+      child.keyText = bad;
+      return child.keyText;
+    });
+  }
+
   const interfaces = [
     "CSSKeyframesRule",
     "CSSKeyframeRule",
@@ -196,5 +218,5 @@
     ["COUNTER_STYLE_RULE", CSSRule.COUNTER_STYLE_RULE],
   ];
 
-  return { rules, marginRules, keyframes, keyTextCanon, interfaces, constants };
+  return { rules, marginRules, keyframes, keyTextCanon, keyTextInvalid, interfaces, constants };
 })();

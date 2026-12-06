@@ -3924,18 +3924,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
   // `025%`->`25%`, `0.50%`->`0.5%`, `1e1%`->`10%`), and each comma-separated key is joined by
   // ", ". Anything that is not `from`/`to`/`<percentage>` is left verbatim (an invalid key).
-  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){
+  // A single <percentage> key -> its canonical CSS number + '%', or null when it is not a valid
+  // keyframe percentage (unit-less, non-finite, or outside the 0%-100% range Chrome requires).
+  function keyframePercent(t){
+    if(!t.length||$c.charCodeAt(t,t.length-1)!==37)return null;
+    var numText=$c.slice(t,0,t.length-1),n=cssFontNumber(numText);
+    if(numText===''||!cssFontFinite(n)||n<0||n>100)return null;
+    return cssSerializeNumber(n)+'%';
+  }
+  // One comma-separated keyframe selector -> its canonical form (`from`/`to` -> `0%`/`100%`, a
+  // percentage canonicalized), or null when the selector is invalid.
+  function keyframeKeyPart(part){
     var t=$c.trim(part),lower=$c.toLowerCase(t);
     if(lower==='from')return '0%';
     if(lower==='to')return '100%';
-    if(t.length&&$c.charCodeAt(t,t.length-1)===37){
-      var numText=$c.slice(t,0,t.length-1),n=cssFontNumber(numText);
-      if(numText!==''&&cssFontFinite(n))return cssSerializeNumber(n)+'%';
-    }
-    return t;
-  }),', ');}
+    return keyframePercent(t);
+  }
+  // The whole keyText: every comma-separated selector canonicalized and rejoined by ", ". If ANY
+  // selector is invalid the keyText is invalid -> null, which drops the keyframe at parse and makes
+  // the `keyText` setter throw (Chrome 158).
+  function keyframeKeyText(text){
+    var parts=cssParts(String(text),','),out=[];
+    for(var i=0;i<parts.length;i++){var v=keyframeKeyPart(parts[i]);if(v===null)return null;$c.push(out,v);}
+    return $c.join(out,', ');
+  }
   // Build a CSSKeyframeRule (type 8) from its key prelude and declaration body.
-  function makeKeyframeRule(sheet,parentRule,head,body){var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyframeKeyText(head)};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
+  function makeKeyframeRule(sheet,parentRule,head,body){var keyText=keyframeKeyText(head);if(keyText===null)return null;var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyText};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
   // appendRule's text is a whole keyframe rule ("25% { opacity: .2 }").
   function parseKeyframeText(record,text,parentRule){var open=$c.indexOf(text,'{');if(open<0)return null;var close=$c.lastIndexOf(text,'}');return makeKeyframeRule(record.parentStyleSheet,parentRule,$c.slice(text,0,open),close>open?$c.slice(text,open+1,close):'');}
   cssRuleMember('CSSKeyframesRule','name',function(){return atRuleRecord(this,'keyframes').keyframesName;},function(value){atRuleRecord(this,'keyframes').keyframesName=cssString(value);});
@@ -3944,7 +3958,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSKeyframesRule.prototype,'appendRule',1,function(text){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'appendRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var rule=parseKeyframeText(record,cssString(text),this);if(rule)$c.push(cssItems(record.cssRules),rule);});
   cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
   cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
-  cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){atRuleRecord(this,'keyframe').keyText=keyframeKeyText(cssString(value));});
+  cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){var raw=cssString(value),key=keyframeKeyText(raw);if(key===null)throw new __ns.DOMException("Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '"+raw+"' is invalid and cannot be parsed",'SyntaxError');atRuleRecord(this,'keyframe').keyText=key;});
   cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=cssString(value);});
   cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
   cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
@@ -4070,7 +4084,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function fillKeyframesRule(rule,head,body,sheet){
     rule.atRule='keyframes';rule.keyframesKeyword=$c.exec(/^@(?:-webkit-)?keyframes/i,head)[0];rule.keyframesName=$c.trim($c.replace(head,/^@(?:-webkit-)?keyframes\s*/i,''));
     var children=cssList(),parts=splitRuleBody(body);
-    for(var i=0;i<parts.length;i++)if(parts[i].rule)$c.push(cssItems(children),makeKeyframeRule(sheet,rule,parts[i].rule.head,parts[i].rule.body));
+    for(var i=0;i<parts.length;i++)if(parts[i].rule){var kr=makeKeyframeRule(sheet,rule,parts[i].rule.head,parts[i].rule.body);if(kr)$c.push(cssItems(children),kr);}
     rule.cssRules=children;
   }
   // @page SELECTOR { <declarations> <@margin boxes> } -> CSSPageRule (style + CSSMarginRule kids).
