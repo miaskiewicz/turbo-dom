@@ -134,14 +134,20 @@
   };
   // threshold: a single number or a sequence, each in [0, 1]; returned sorted ascending. Uses the
   // captured Array.isArray and index iteration (never the page-replaceable array @@iterator) so a
-  // patched builtin can neither change the result nor see the parse (B1).
+  // patched builtin can neither change the result nor see the parse (B1). Two passes, matching
+  // Chrome's Web IDL order: every value is converted to a `double` FIRST, so a non-finite entry
+  // (Infinity / NaN / an unparsable string) raises the restricted-double TypeError before any
+  // in-range check; only then are the finite values range-checked (the RangeError).
   const parseThresholds = (value) => {
     const list = arrayIsArray(value) ? value : [value === undefined ? 0 : value];
     const out = [];
     for (let i = 0; i < list.length; i++) {
       const number = NumberValue(list[i]);
-      if (!isFinite(number) || number < 0 || number > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
+      if (!isFinite(number)) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.");
       apply(push, out, [number]);
+    }
+    for (let i = 0; i < out.length; i++) {
+      if (out[i] < 0 || out[i] > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
     }
     apply(sort, out, [(a, b) => a - b]);
     return freeze(out);

@@ -98,6 +98,21 @@
   };
   // thresholds out of range throws (RangeError in Chrome).
   out.ioThresholdRange = err(() => new IO(() => {}, { threshold: 2 }));
+  // threshold is a restricted `double`: a non-finite value (Infinity / NaN / unparsable string)
+  // raises a TypeError in the Web IDL conversion BEFORE the [0, 1] RangeError, and in a sequence
+  // every value is converted first — so [2, Infinity] is the non-finite TypeError, not a RangeError.
+  out.ioThreshold = {
+    inf: err(() => new IO(() => {}, { threshold: Infinity })),
+    nan: err(() => new IO(() => {}, { threshold: NaN })),
+    str: err(() => new IO(() => {}, { threshold: "abc" })),
+    over: err(() => new IO(() => {}, { threshold: 2 })),
+    neg: err(() => new IO(() => {}, { threshold: -0.5 })),
+    arrNonFinite: err(() => new IO(() => {}, { threshold: [0.5, Infinity] })),
+    arrOver: err(() => new IO(() => {}, { threshold: [0.5, 2] })),
+    nonFiniteBeatsRange: err(() => new IO(() => {}, { threshold: [2, Infinity] })),
+    // A finite-but-stringy value coerces through the double conversion (no throw).
+    strNumber: JSON.stringify(new IO(() => {}, { threshold: "0.5" }).thresholds),
+  };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));
   out.roObserveWrongReceiver = err(() => RO.prototype.observe.call({}, doc.body));

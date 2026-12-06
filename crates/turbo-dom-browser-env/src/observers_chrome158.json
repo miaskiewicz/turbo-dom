@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "observers_probe.js",
-  "probeSha256": "c22c4b8b1acb83b0271979a969473d9d54566dc9bc015ca667fd35624deaa37a",
-  "collectedAt": "2026-12-06T16:20:43.120Z",
+  "probeSha256": "b3a4e14a368135139bd8b1c22003bf141453cd8f97388ce1d783d2185f64e707",
+  "collectedAt": "2026-12-06T18:36:42.012Z",
   "collector": "observers-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -571,6 +571,17 @@
       ]
     },
     "ioThresholdRange": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+    "ioThreshold": {
+      "inf": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "nan": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "str": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "over": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "neg": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "arrNonFinite": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "arrOver": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "nonFiniteBeatsRange": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "strNumber": "[0.5]"
+    },
     "ioRootWrongReceiver": "TypeError: Illegal invocation",
     "roObserveWrongReceiver": "TypeError: Illegal invocation"
   }
