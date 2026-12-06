@@ -1607,7 +1607,10 @@ impl Tree {
         out
     }
     fn collect_text(&self, h: Handle, out: &mut String) {
-        let mut pending = self.children(h);
+        // One shared stack; push children alloc-free and tail-reverse so they pop in
+        // document order (no per-element child Vec from `children()`).
+        let mut pending = Vec::new();
+        self.for_each_child(h, |c| pending.push(c));
         pending.reverse();
         while let Some(c) = pending.pop() {
             // Comment and Fragment share an empty body but are skipped for distinct,
@@ -1624,7 +1627,11 @@ impl Tree {
                 // (`template.textContent === ""`). It is the only fragment that ever
                 // appears in a child list here. Serialization still walks it directly.
                 NodeType::Fragment => {}
-                _ => pending.extend(self.children(c).into_iter().rev()),
+                _ => {
+                    let base = pending.len();
+                    self.for_each_child(c, |g| pending.push(g));
+                    pending[base..].reverse();
+                }
             }
         }
     }

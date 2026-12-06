@@ -114,9 +114,11 @@ fn emit_element<'a>(tree: &'a Tree, h: Handle, out: &mut String, pending: &mut V
     }
     pending.push(Task::Close(tag));
     let parent = if is_html { tag } else { "" };
-    for child in tree.children(h).into_iter().rev() {
-        pending.push(Task::Node(child, Some(parent)));
-    }
+    // Push children alloc-free, then reverse the just-added segment so they pop in
+    // document order (a Vec-free equivalent of children().into_iter().rev()).
+    let base = pending.len();
+    tree.for_each_child(h, |child| pending.push(Task::Node(child, Some(parent))));
+    pending[base..].reverse();
 }
 
 fn serialize_node<'a>(tree: &'a Tree, h: Handle, parent_tag: Option<&'a str>, out: &mut String) {
@@ -159,9 +161,9 @@ fn serialize_node<'a>(tree: &'a Tree, h: Handle, parent_tag: Option<&'a str>, ou
                 out.push('>');
             }
             NodeType::Fragment => {
-                for child in tree.children(h).into_iter().rev() {
-                    pending.push(Task::Node(child, Some("")));
-                }
+                let base = pending.len();
+                tree.for_each_child(h, |child| pending.push(Task::Node(child, Some(""))));
+                pending[base..].reverse();
             }
             _ => {}
         }
@@ -169,9 +171,7 @@ fn serialize_node<'a>(tree: &'a Tree, h: Handle, parent_tag: Option<&'a str>, ou
 }
 
 fn serialize_children(tree: &Tree, h: Handle, parent_tag: &str, out: &mut String) {
-    for c in tree.children(h) {
-        serialize_node(tree, c, Some(parent_tag), out);
-    }
+    tree.for_each_child(h, |c| serialize_node(tree, c, Some(parent_tag), out));
 }
 
 /// innerHTML: serialize only the children of `h`.
