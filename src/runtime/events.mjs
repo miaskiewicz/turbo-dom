@@ -161,7 +161,10 @@ export class EventTarget {
     if (!list) { list = []; this.__listeners.set(type, list); }
     // dedupe on (callback, capture) per spec
     for (let i = 0; i < list.length; i++) if (list[i].callback === callback && list[i].capture === capture) return;
-    list.push({ callback, capture, once, passive });
+    // `removed` tracks removal during an in-flight dispatch: invoke() iterates a
+    // snapshot, so a listener the current dispatch removed must be skipped (WHATWG).
+    // Initialized here to keep the listener object shape monomorphic on the hot path.
+    list.push({ callback, capture, once, passive, removed: false });
   }
 
   removeEventListener(type, callback, options) {
@@ -170,7 +173,7 @@ export class EventTarget {
     const list = this.__listeners.get(type);
     if (!list) return;
     for (let i = 0; i < list.length; i++) {
-      if (list[i].callback === callback && list[i].capture === capture) { list.splice(i, 1); return; }
+      if (list[i].callback === callback && list[i].capture === capture) { list[i].removed = true; list.splice(i, 1); return; }
     }
   }
 
@@ -302,6 +305,7 @@ function skipsPhase(l, phase) {
   return phase === PHASE_CAPTURING ? !l.capture : phase === PHASE_BUBBLING && l.capture;
 }
 function removeListener(node, type, l) {
+  l.removed = true;
   const cur = node.__listeners.get(type);
   const idx = cur ? cur.indexOf(l) : -1;
   if (idx !== -1) cur.splice(idx, 1);
@@ -331,6 +335,7 @@ function invoke(event, node, phase, shadowTarget, relatedTarget) {
   const snap = listenerSnapshot(list);
   for (let k = 0, len = snap.length; k < len; k++) {
     const l = snap[k];
+    if (l.removed) continue; // removed earlier in this same dispatch (WHATWG inner-invoke)
     if (skipsPhase(l, phase)) continue;
     if (l.once) removeListener(node, event.type, l);
     callListener(node, event, l);
