@@ -2342,22 +2342,19 @@ impl Tree {
             return rc;
         }
         let mut stack = vec![self.root()];
-        // document-order DFS
-        let mut order = Vec::new();
+        // document-order DFS, filtering inline (no separate `order` Vec): we pop
+        // in document order, so pushing matches as we go preserves that order.
         while let Some(h) = stack.pop() {
-            order.push(h);
-            // push children alloc-free, then reverse the just-added segment so they
-            // pop in document order (a `Vec`-free equivalent of `children().rev()`).
-            let base = stack.len();
-            self.for_each_light_child(h, |c| stack.push(c));
-            stack[base..].reverse();
-        }
-        for h in order {
             if self.node_type(h) == NodeType::Element
                 && query_candidate_matches(self, h, &selectors)
             {
                 out.push(h);
             }
+            // push children alloc-free, then reverse the just-added segment so they
+            // pop in document order (a `Vec`-free equivalent of `children().rev()`).
+            let base = stack.len();
+            self.for_each_light_child(h, |c| stack.push(c));
+            stack[base..].reverse();
         }
         let rc: std::rc::Rc<[Handle]> = out.into();
         {
@@ -2480,14 +2477,8 @@ impl Tree {
         let any = tag == "*";
         let mut out = Vec::new();
         let mut stack = vec![self.root()];
-        let mut order = Vec::new();
+        // Filter inline during the document-order DFS (no separate `order` Vec).
         while let Some(h) = stack.pop() {
-            order.push(h);
-            let base = stack.len();
-            self.for_each_light_child(h, |c| stack.push(c));
-            stack[base..].reverse();
-        }
-        for h in order {
             if self.node_type(h) == NodeType::Element
                 && (any
                     || self
@@ -2496,6 +2487,9 @@ impl Tree {
             {
                 out.push(h);
             }
+            let base = stack.len();
+            self.for_each_light_child(h, |c| stack.push(c));
+            stack[base..].reverse();
         }
         let rc: std::rc::Rc<[Handle]> = out.into();
         {
