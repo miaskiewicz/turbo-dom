@@ -269,8 +269,16 @@ fn deep_clone(node: &Handle) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        NodeData::Document | NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
-            unreachable!("an option holds elements, text and comments only")
+        // A `<template>` inside the option holds its parsed markup in a
+        // `template_contents` document (not in `children`); cloning the element above
+        // recurses here through it, so a Document node IS reachable and is cloned as one
+        // (its children — the template's content — come along via the loop below).
+        NodeData::Document => NodeData::Document,
+        // A template-contents document never carries a doctype (doctypes are dropped in
+        // the "in template" insertion mode) and html5ever makes no processing instruction,
+        // so neither reaches a clone of option content.
+        NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
+            unreachable!("template contents hold no doctype; {NO_PI}")
         }
     };
     let copy = markup5ever_rcdom::Node::new(data);
@@ -1530,6 +1538,41 @@ mod tests {
         let html = "<select><option>a<selectedcontent></selectedcontent></option></select>";
         let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
                     |         \"a\"\n|         <selectedcontent>";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_an_option_holding_a_template() {
+        // miaskiewicz/turbo-dom: an <option>'s content can be a <template>, whose
+        // `template_contents` is a NodeData::Document. Cloning the option into the
+        // <selectedcontent> must deep-clone that content document, not panic.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the <template> (with its
+        // empty `content` fragment) into the selectedcontent.
+        let html =
+            "<select><option><template></template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         <template>\n|           content\n|       <selectedcontent>\n\
+                    |         <template>\n|           content";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_template_content_children() {
+        // The cloned <template>'s content children come along too (Chrome 158).
+        let html =
+            "<select><option>x<template>y</template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         \"x\"\n|         <template>\n|           content\n|             \"y\"\n\
+                    |       <selectedcontent>\n|         \"x\"\n|         <template>\n\
+                    |           content\n|             \"y\"";
         assert_eq!(
             conformance_tests::dump_node(&parse_html_document(html)),
             want

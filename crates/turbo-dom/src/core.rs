@@ -267,8 +267,16 @@ fn deep_clone(node: &Handle) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        NodeData::Document | NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
-            unreachable!("an option holds elements, text and comments only")
+        // A `<template>` inside the option holds its parsed markup in a
+        // `template_contents` document (not in `children`); cloning the element above
+        // recurses here through it, so a Document node IS reachable and is cloned as one
+        // (its children — the template's content — come along via the loop below).
+        NodeData::Document => NodeData::Document,
+        // A template-contents document never carries a doctype (doctypes are dropped in
+        // the "in template" insertion mode) and html5ever's HTML tree builder makes no
+        // processing instruction, so neither reaches a clone of option content.
+        NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
+            unreachable!("template contents hold no doctype or processing instruction")
         }
     };
     let copy = markup5ever_rcdom::Node::new(data);
