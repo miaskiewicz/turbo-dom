@@ -3132,7 +3132,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // `Response`/`NodeList` cascades through webpack init and kills React hydration).
     'CharacterData','Attr','DocumentType','CDATASection','ProcessingInstruction','NodeList','HTMLCollection',
     'DOMTokenList','NamedNodeMap','CSSStyleDeclaration','CSSRule','StyleSheet','MediaList',
-    'DOMStringMap','MutationRecord','MediaQueryList','DOMRect','DOMRectReadOnly','DOMPoint'];
+    'DOMStringMap','MutationRecord','MediaQueryList','DOMRect','DOMRectReadOnly','DOMPoint',
+    // Per-element SVG interfaces (gap: svg-interfaces). The leaf element interfaces app code
+    // does `instanceof` / `constructor.name` against, the intermediate interfaces that carry
+    // the shared members (SVGGraphicsElement / SVGGeometryElement / SVGText* / SVGGradient),
+    // and the honest typed-geometry stubs. Projection (below) gives each its prototype chain.
+    'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
+    'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+    'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
+    'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
+    'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
+    'SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'];
   ctors.forEach(function(n){ if (typeof g[n] === "undefined") { var f = function(){}; f.prototype = {}; try { Object.defineProperty(f, "name", { value: n, configurable: true }); } catch(e){} Object.defineProperty(g, n, { value: f, writable: true, configurable: true, enumerable: false }); } });
   // EventTarget must be a REAL subclassable base. Apps + libraries write
   // `class Foo extends EventTarget { … this.addEventListener(…) }` (event buses, modal
@@ -6276,7 +6286,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // Reinstallation keeps read-only constructor prototypes from the previous
     // document; compatibility descriptors belong to this bootstrap's raw nodes.
     var oldBase=compatibilityElementPrototype||g.HTMLElement.prototype,oldDocument=g.Document.prototype;
-    var nodeConstructors=['Node','Element','HTMLElement','Document','HTMLDocument','CharacterData','Attr','DocumentType','NamedNodeMap','Text','Comment','CDATASection','ProcessingInstruction','DocumentFragment','ShadowRoot','SVGElement','SVGSVGElement','MathMLElement'];
+    var nodeConstructors=['Node','Element','HTMLElement','Document','HTMLDocument','CharacterData','Attr','DocumentType','NamedNodeMap','Text','Comment','CDATASection','ProcessingInstruction','DocumentFragment','ShadowRoot','SVGElement','SVGSVGElement','MathMLElement',
+      // Per-element SVG interfaces + honest typed-geometry stubs (gap: svg-interfaces). Wrapped
+      // like every other interface: illegal-constructor native functions whose prototype chain
+      // is built by the defineInterface calls below.
+      'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
+      'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+      'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
+      'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
+      'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
+      'SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'];
     Object.getOwnPropertyNames(g).forEach(function(name){if(/^HTML.*Element$/.test(name)&&typeof g[name]==='function'&&nodeConstructors.indexOf(name)<0)nodeConstructors.push(name);});
     nodeConstructors.forEach(function(name){var previous=g[name];var ctor=__ns.makeNativeFunction(function(){throw new TypeError('Illegal constructor');},name,0,true);ctor.prototype=previous.prototype;Object.defineProperty(g,name,{value:ctor,writable:true,configurable:true,enumerable:false});});
     var prototypes={};
@@ -6327,6 +6346,82 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     defineInterface('SVGElement',elementProto);
     defineInterface('SVGSVGElement',g.SVGElement.prototype);
     defineInterface('MathMLElement',elementProto);
+    // --- Per-element SVG interfaces (gap: svg-interfaces) ---
+    // Element IDENTITY is the contract here: each common svg:* local name constructs its own
+    // interface with Chrome's prototype chain, constructor.name and @@toStringTag. The shared
+    // members live on the intermediate interfaces exactly as in Chrome (getBBox / getCTM on
+    // SVGGraphicsElement, geometry on SVGGeometryElement's leaves, …). Typed geometry
+    // (getBBox -> SVGRect, getCTM -> SVGMatrix, length-attribute .baseVal.value) is an HONEST
+    // STUB: the binding has no layout, so an SVGRect / SVGMatrix / SVGLength carries zeroed /
+    // identity values and a percentage default does not resolve against a viewport. The chain is
+    // captured from real Chrome 158 (svg_interfaces_chrome158.json); SVGSVGElement is left as it
+    // was (off SVGElement) to avoid disturbing turbo-dom#87's svg/MathML mixin contract.
+    var svgInterfaceByName = Object.create(null);
+    [['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
+     ['ellipse','SVGEllipseElement'],['line','SVGLineElement'],['polygon','SVGPolygonElement'],['polyline','SVGPolylineElement'],
+     ['use','SVGUseElement'],['text','SVGTextElement'],['tspan','SVGTSpanElement'],['defs','SVGDefsElement'],
+     ['image','SVGImageElement'],['clipPath','SVGClipPathElement'],['linearGradient','SVGLinearGradientElement'],
+     ['radialGradient','SVGRadialGradientElement'],['stop','SVGStopElement'],['symbol','SVGSymbolElement'],
+     ['marker','SVGMarkerElement'],['mask','SVGMaskElement'],['pattern','SVGPatternElement'],['style','SVGStyleElement'],
+     ['title','SVGTitleElement'],['desc','SVGDescElement'],['svg','SVGSVGElement']].forEach(function(pair){svgInterfaceByName[pair[0]]=pair[1];});
+    // Build parents before children so each prototype chains onto a prototype that already exists.
+    [['SVGGraphicsElement','SVGElement'],['SVGGradientElement','SVGElement'],
+     ['SVGGeometryElement','SVGGraphicsElement'],['SVGTextContentElement','SVGGraphicsElement'],
+     ['SVGTextPositioningElement','SVGTextContentElement'],
+     ['SVGPathElement','SVGGeometryElement'],['SVGRectElement','SVGGeometryElement'],['SVGCircleElement','SVGGeometryElement'],
+     ['SVGEllipseElement','SVGGeometryElement'],['SVGLineElement','SVGGeometryElement'],['SVGPolygonElement','SVGGeometryElement'],
+     ['SVGPolylineElement','SVGGeometryElement'],['SVGGElement','SVGGraphicsElement'],['SVGUseElement','SVGGraphicsElement'],
+     ['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
+     ['SVGTextElement','SVGTextPositioningElement'],['SVGTSpanElement','SVGTextPositioningElement'],
+     ['SVGLinearGradientElement','SVGGradientElement'],['SVGRadialGradientElement','SVGGradientElement'],
+     ['SVGClipPathElement','SVGElement'],['SVGStopElement','SVGElement'],['SVGMarkerElement','SVGElement'],
+     ['SVGMaskElement','SVGElement'],['SVGPatternElement','SVGElement'],['SVGStyleElement','SVGElement'],
+     ['SVGTitleElement','SVGElement'],['SVGDescElement','SVGElement']].forEach(function(pair){defineInterface(pair[0],prototypes[pair[1]]);});
+    // Honest typed-geometry value interfaces (no layout): not DOM nodes, so they chain onto Object.
+    ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
+    (function(){
+      var makeFn=__ns.makeNativeFunction;
+      function svgValue(name,props){var value=Object.create(prototypes[name]);Object.keys(props).forEach(function(key){value[key]=props[key];});return value;}
+      function svgLength(){return svgValue('SVGLength',{unitType:1,value:0,valueInSpecifiedUnits:0,valueAsString:'0'});}
+      // Honest zeroed / identity value stubs, built NOW while the builtins are pristine. The
+      // accessors installed below just hand back these captured references and call no builtin at
+      // access time, so a page that patches Object / Array builtins can never observe the stubs
+      // touch them (turbo-dom#199 intrinsic-capture contract; the patched-builtins sweep covers
+      // every svg:* member). The binding has no layout, so the geometry is a fixed honest stub.
+      var bboxStub=svgValue('SVGRect',{x:0,y:0,width:0,height:0});
+      var ctmStub=svgValue('SVGMatrix',{a:1,b:0,c:0,d:1,e:0,f:0});
+      var lengthStub=svgValue('SVGAnimatedLength',{baseVal:svgLength(),animVal:svgLength()});
+      function captured(value){return function(){return value;};}
+      // Chrome lists an interface prototype's own members first and `constructor` / @@toStringTag
+      // last; defineInterface writes those two at creation, so re-stamp them after the members.
+      function orderedMembers(name,add){
+        var proto=prototypes[name];
+        var ctorDescriptor=Object.getOwnPropertyDescriptor(proto,'constructor');
+        var tagDescriptor=Object.getOwnPropertyDescriptor(proto,Symbol.toStringTag);
+        delete proto.constructor;delete proto[Symbol.toStringTag];
+        add(proto);
+        Object.defineProperty(proto,'constructor',ctorDescriptor);
+        Object.defineProperty(proto,Symbol.toStringTag,tagDescriptor);
+      }
+      orderedMembers('SVGGraphicsElement',function(proto){
+        [['getBBox',bboxStub],['getCTM',ctmStub],['getScreenCTM',ctmStub]].forEach(function(pair){
+          Object.defineProperty(proto,pair[0],{value:makeFn(captured(pair[1]),pair[0],0),writable:true,enumerable:true,configurable:true});
+        });
+      });
+      // Geometry length attributes, each the SVGAnimatedLength honest stub, listed in Chrome's order.
+      var lengthAttrs={SVGRectElement:['x','y','width','height','rx','ry'],SVGCircleElement:['cx','cy','r'],
+        SVGEllipseElement:['cx','cy','rx','ry'],SVGLineElement:['x1','y1','x2','y2'],SVGUseElement:['x','y','width','height'],
+        SVGImageElement:['x','y','width','height'],SVGLinearGradientElement:['x1','y1','x2','y2'],
+        SVGRadialGradientElement:['cx','cy','r','fx','fy','fr'],SVGMarkerElement:['refX','refY','markerWidth','markerHeight'],
+        SVGMaskElement:['x','y','width','height'],SVGPatternElement:['x','y','width','height']};
+      Object.keys(lengthAttrs).forEach(function(name){
+        orderedMembers(name,function(proto){
+          lengthAttrs[name].forEach(function(attr){
+            Object.defineProperty(proto,attr,{enumerable:true,configurable:true,get:makeFn(captured(lengthStub),'get '+attr,0)});
+          });
+        });
+      });
+    })();
     Object.getOwnPropertyNames(g).forEach(function(name){
       if(!/^HTML.*Element$/.test(name)||name==='HTMLElement'||typeof g[name]!=='function')return;
       var proto=g[name].prototype;
@@ -6887,7 +6982,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (namespace === 'http://www.w3.org/2000/svg') {
         var localStart = 0;
         for (var index = 0; index < tag.length; index++) if (tag[index] === ':') localStart = index + 1;
-        return projectionApply(projectionSlice, tag, [localStart]) === 'svg' ? 'SVGSVGElement' : 'SVGElement';
+        var svgLocal = projectionApply(projectionSlice, tag, [localStart]);
+        return svgInterfaceByName[svgLocal] || 'SVGElement';
       }
       return namespace === 'http://www.w3.org/1999/xhtml' ? htmlInterfaceName(tag) : namespace === 'http://www.w3.org/1998/Math/MathML' ? 'MathMLElement' : 'Element';
     }
