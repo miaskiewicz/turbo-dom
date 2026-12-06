@@ -107,6 +107,12 @@
     return ctor;
   };
 
+  // %IteratorPrototype% (the object with the shared @@iterator that returns `this`), captured at
+  // install from a pristine Array iterator. A URLSearchParams iterator's prototype inherits from it,
+  // so `it[Symbol.iterator]() === it` without defining @@iterator on the iterator itself — matching
+  // Chrome's Web IDL iterator prototype shape.
+  const IteratorProto = getPrototypeOf(getPrototypeOf(apply(Array.prototype[iteratorSym], [], [])));
+
   // ---------------- URLSearchParams ----------------
   const paramsState = new WeakMapC();
   const paramsBrand = (self) => {
@@ -227,19 +233,27 @@
     updateURL(state);
   }, 0);
   method(USP, 'toString', function () { return serializeList(paramsBrand(this).list); }, 0);
-  // Iterators: each is a fresh iterator object over the live list.
+  // Iterators: each is a fresh object over the live list whose prototype is the shared
+  // %URLSearchParamsIteratorPrototype% below. Per-iterator state lives in a WeakMap page script
+  // cannot reach, so `next` (defined once on the prototype, as Chrome does) is the iterator's only
+  // own-reachable member and `Object.prototype.toString.call(it)` is `[object URLSearchParams
+  // Iterator]`.
+  const iteratorStates = new WeakMapC();
+  const uspIteratorProto = objectCreate(IteratorProto);
+  method(uspIteratorProto, 'next', function () {
+    const st = mapGet(iteratorStates, this);
+    if (!st) throw new TypeErr('Illegal invocation');
+    const list = st.state.list;
+    if (st.index >= list.length) return { value: undefined, done: true };
+    const pair = list[st.index++];
+    const value = st.kind === 'key' ? pair[0] : st.kind === 'value' ? pair[1] : [pair[0], pair[1]];
+    return { value, done: false };
+  }, 0);
+  tag(uspIteratorProto, 'URLSearchParams Iterator');
   const makeIterator = (self, kind) => {
     const state = paramsBrand(self);
-    let index = 0;
-    const it = {
-      next: make(function () {
-        if (index >= state.list.length) return { value: undefined, done: true };
-        const pair = state.list[index++];
-        const value = kind === 'key' ? pair[0] : kind === 'value' ? pair[1] : [pair[0], pair[1]];
-        return { value, done: false };
-      }, 'next', 0),
-    };
-    it[iteratorSym] = make(function () { return this; }, '[Symbol.iterator]', 0);
+    const it = objectCreate(uspIteratorProto);
+    mapSet(iteratorStates, it, { state, index: 0, kind });
     return it;
   };
   method(USP, 'entries', function () { return makeIterator(this, 'entry'); }, 0);
