@@ -22,7 +22,7 @@
 //! Stylesheet selectors (`parse_for_cascade` / `match_for_cascade`, consolidation S3b) live
 //! in `query_cascade.rs`; matching is generic over a [`Navigator`].
 
-use super::tree::{FormProp, Handle, NodeType, Tree};
+use super::tree::{FormProp, Handle, Namespace, NodeType, Tree};
 #[path = "query_candidates.rs"]
 mod candidates;
 pub(crate) use candidates::CandidateIndex;
@@ -46,8 +46,6 @@ fn query_candidate_matches(tree: &Tree, node: Handle, selectors: &[Complex]) -> 
         .iter()
         .any(|selector| tree.matches_complex(node, selector))
 }
-
-const HTML_NS: &str = "http://www.w3.org/1999/xhtml";
 
 /// `<input type>` states the `readonly` attribute applies to (HTML); a missing or unknown
 /// type is the Text state.
@@ -1754,7 +1752,12 @@ impl Tree {
     }
 
     fn is_html(&self, h: Handle) -> bool {
-        self.namespace_uri(h) == Some(HTML_NS)
+        // SoA namespace read — equivalent to `namespace_uri(h) == Some(xhtml)`
+        // for element candidates (the only handles this is called on) but skips
+        // the attribute-data probe, node-type check and `element_namespaces`
+        // HashMap lookup that `namespace_uri` performs before it reaches the
+        // same `namespace(h)` match arm.
+        self.namespace(h) == Namespace::Html
     }
 
     fn is_html_named(&self, h: Handle, names: &[&str]) -> bool {
