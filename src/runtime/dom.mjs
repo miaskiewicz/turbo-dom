@@ -10,7 +10,7 @@ import { documentURL, documentBaseURL, reflectedURL, installHyperlinkComponents,
 import { DOMRect } from './dom-rect.mjs';
 import { checkElementVisibility } from './check-visibility.mjs';
 import { getParser, parseBufferForRuntime } from './parser.mjs';
-import { installCssTrackingArm, noteCssMutation, noteCssStateChange } from './css-invalidation.mjs';
+import { installCssTrackingArm, noteCssMutation, noteCssStateChange, ensureCssState } from './css-invalidation.mjs';
 import {
   EventTarget, Event, CustomEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
@@ -29,15 +29,43 @@ const EVENT_CTORS = { __proto__: null, CustomEvent, MouseEvent, MouseEvents: Mou
 // returns a STATIC list per spec, so caching is safe until the next mutation bumps
 // Document.__version (which invalidates every cached query). Big win for the repeated
 // identical queries RTL/findBy/waitFor run against an unchanged tree.
+//
+// Some pseudo-state (`:checked`, `:focus`) changes via the checked/selected/focus
+// setters and .click(), which advance the private CSS-state checkpoint WITHOUT
+// bumping Document.__version. So for a state-dependent selector the cache key also
+// folds that checkpoint token (exactly as getComputedStyle keys its memo), while a
+// plain selector pays nothing: selNeedsCssState() is a memoized string scan and the
+// token is null, so the key is byte-for-byte the old (selector, version) key. The
+// per-element matcher is untouched — no classList/closure/regex added to the hot path.
+const __stateSelCache = new Map();
+function selNeedsCssState(sel) {
+  let r = __stateSelCache.get(sel);
+  if (r === undefined) {
+    const s = sel.toLowerCase();
+    r = s.includes(':checked') || s.includes(':focus');
+    if (__stateSelCache.size > 2000) __stateSelCache.clear();
+    __stateSelCache.set(sel, r);
+  }
+  return r;
+}
+// The current CSS-state checkpoint token for a state-dependent selector, else null.
+// Arms document tracking (so later state writes advance the checkpoint) and returns
+// a stable token identity until the next state change — repeated state queries on an
+// unchanged tree still cache.
+function cssStateKey(doc, sel) {
+  if (!doc || !selNeedsCssState(sel)) return null;
+  return ensureCssState(doc);
+}
 function cachedQSA(node, sel) {
   const doc = node.ownerDocument || node;
   const v = doc.__version || 0;
+  const st = cssStateKey(doc, sel);
   let cache = node.__qaCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v) return c.r; }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return c.r; }
   else cache = node.__qaCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qselAll(node, sel);
-  cache.set(sel, { v, r });
+  cache.set(sel, { v, r, s: st });
   return r;
 }
 // memoize the className → class-list split (pure; the regex split showed up per
@@ -55,12 +83,13 @@ function splitClasses(cls) {
 function cachedQS(node, sel) {
   const doc = node.ownerDocument || node;
   const v = doc.__version || 0;
+  const st = cssStateKey(doc, sel);
   let cache = node.__qsCache;
-  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v) return c.r; }
+  if (cache) { const c = cache.get(sel); if (c !== undefined && c.v === v && c.s === st) return c.r; }
   else cache = node.__qsCache = new Map();
   if (cache.size > 512) cache.clear();
   const r = qsel(node, sel);
-  cache.set(sel, { v, r });
+  cache.set(sel, { v, r, s: st });
   return r;
 }
 import { Buffer, parsedCompatibilityMode } from './buffer.mjs';
