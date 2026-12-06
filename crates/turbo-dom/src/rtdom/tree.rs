@@ -1548,10 +1548,20 @@ impl Tree {
         }
     }
 
+    #[must_use]
     pub fn node_value(&self, h: Handle) -> Option<String> {
+        self.node_value_borrowed(h).map(str::to_owned)
+    }
+
+    /// Borrowing form of [`Self::node_value`]: returns the char-data / attribute value
+    /// as an `&str` into the tree instead of a freshly allocated `String`. Hot-path
+    /// text collectors (`collect_text`, serialize) push this directly, so a textContent
+    /// / serialization pass no longer allocates one `String` per text node.
+    #[must_use]
+    pub fn node_value_borrowed(&self, h: Handle) -> Option<&str> {
         let nt = self.node_type(h);
         if nt == NodeType::Attribute {
-            return self.attribute_data(h).map(|data| data.value.to_string());
+            return self.attribute_data(h).map(|data| data.value.as_str());
         }
         if !matches!(
             nt,
@@ -1563,10 +1573,10 @@ impl Tree {
             return None;
         }
         if let Some(t) = self.text_ov.get(h) {
-            return Some(t.to_string());
+            return Some(t.as_str());
         }
         if self.is_new(h) {
-            return Some(self.new_ref(h).char_data().to_string());
+            return Some(self.new_ref(h).char_data());
         }
         // buffer text/comment nodes always have text_id >= 0 (core pools every
         // string); .get + default keeps this total and coverable.
@@ -1575,8 +1585,7 @@ impl Tree {
             self.buf
                 .strings
                 .get(tid as usize)
-                .cloned()
-                .unwrap_or_default(),
+                .map_or("", String::as_str),
         )
     }
 
@@ -1606,7 +1615,7 @@ impl Tree {
             #[allow(clippy::match_same_arms)]
             match self.node_type(c) {
                 NodeType::Text | NodeType::CDataSection => {
-                    out.push_str(&self.node_value(c).unwrap_or_default());
+                    out.push_str(self.node_value_borrowed(c).unwrap_or_default());
                 }
                 NodeType::Comment => {}
                 // A <template>'s content is stored as a synthetic `content` fragment

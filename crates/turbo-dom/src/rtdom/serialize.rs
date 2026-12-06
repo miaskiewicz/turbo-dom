@@ -134,23 +134,23 @@ fn serialize_node<'a>(tree: &'a Tree, h: Handle, parent_tag: Option<&'a str>, ou
         match tree.node_type(h) {
             NodeType::Element => emit_element(tree, h, out, &mut pending),
             NodeType::Text | NodeType::CDataSection => {
-                let data = tree.node_value(h).unwrap_or_default();
+                let data = tree.node_value_borrowed(h).unwrap_or_default();
                 if parent_tag.is_some_and(is_raw_text) {
-                    out.push_str(&data);
+                    out.push_str(data);
                 } else {
-                    push_escaped_text(out, &data);
+                    push_escaped_text(out, data);
                 }
             }
             NodeType::Comment => {
                 out.push_str("<!--");
-                out.push_str(&tree.node_value(h).unwrap_or_default());
+                out.push_str(tree.node_value_borrowed(h).unwrap_or_default());
                 out.push_str("-->");
             }
             NodeType::ProcessingInstruction => {
                 out.push_str("<?");
                 out.push_str(tree.processing_instruction_target(h).unwrap_or_default());
                 out.push(' ');
-                out.push_str(&tree.node_value(h).unwrap_or_default());
+                out.push_str(tree.node_value_borrowed(h).unwrap_or_default());
                 out.push_str("?>");
             }
             NodeType::Doctype => {
