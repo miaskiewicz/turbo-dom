@@ -14460,3 +14460,7 @@ mod check_visibility_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "css_atrules_tests.rs"]
+mod css_atrules_tests;
