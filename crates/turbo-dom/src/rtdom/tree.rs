@@ -975,7 +975,12 @@ impl Tree {
             prev = c;
             c = self.buf.next_sib[c as usize];
         }
-        None
+        // Unreachable: the buffer path runs only when `parent` has no child overlay, i.e. it was
+        // never mutated, so its children are its immutable original-parse buffer children — and
+        // `self.parent(h)` returned `parent`, which for an un-overlaid parent means `h` is one of
+        // those buffer children (any insertion runs `ensure_children`, giving the parent an
+        // overlay and routing it to the overlay branch above). So the loop always returns.
+        unreachable!("h's current parent lists h: overlay branch above, or h is in its buffer chain")
     }
 
     /// Visit each child handle WITHOUT allocating a `Vec` — walks the child overlay
@@ -3863,6 +3868,17 @@ mod tests {
         assert_eq!(tree.local_name(no_namespace), Some("MixedCase"));
         let html = tree.create_element_namespace(Some("http://www.w3.org/1999/xhtml"), "MixedCase");
         assert_eq!(tree.tag_name(html).as_deref(), Some("MIXEDCASE"));
+    }
+
+    #[test]
+    fn create_element_lowercases_an_ascii_uppercase_tag() {
+        // create_element lowercases an ASCII-uppercase tag (Chrome's createElement), taking the
+        // lowercasing branch of the SSO-preserving fast path; an already-lowercase tag stays inline.
+        let mut tree = t("<body></body>");
+        let upper = tree.create_element("DIV");
+        assert_eq!(tree.local_name(upper), Some("div"));
+        let lower = tree.create_element("span");
+        assert_eq!(tree.local_name(lower), Some("span"));
     }
 
     #[test]

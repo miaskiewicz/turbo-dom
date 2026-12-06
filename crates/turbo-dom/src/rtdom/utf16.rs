@@ -523,6 +523,14 @@ mod payload_tests {
         assert_ne!(units, DomString::from("�A"));
     }
     #[test]
+    fn display_writes_the_scalar_text() {
+        // Display renders a DomString as its scalar `str` (used wherever a DomString is formatted
+        // with `{}`), including multi-byte UTF-8.
+        assert_eq!(format!("{}", DomString::from("h\u{e9}llo")), "h\u{e9}llo");
+        assert_eq!(DomString::from("plain").to_string(), "plain");
+    }
+
+    #[test]
     fn debug_shows_lone_units_as_units_and_everything_else_as_text() {
         assert_eq!(
             format!("{:?}", DomString::from_units(&[0xd800, 65])),

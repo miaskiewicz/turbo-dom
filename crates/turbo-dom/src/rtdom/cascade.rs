@@ -867,6 +867,28 @@ mod tests {
     }
 
     #[test]
+    fn light_element_cascades_while_a_shadow_root_exists() {
+        // When a shadow root exists anywhere (has_shadow_roots → the owned collect_matched path,
+        // not the no-shadow borrowed twin), a LIGHT-DOM element still resolves its light-document
+        // rules: a shadow-only rule (:host / ::slotted) in the light sheet is skipped and a normal
+        // matching rule applies. A detached element on this same path hits the parentless
+        // collect_slotted_matches early return.
+        let mut tree = Tree::parse(
+            "<style>:host{color:red} #x{color:green} ::slotted(b){color:red}</style>\
+             <my-box></my-box><div id=x>hi</div>",
+        );
+        let host = tree.query_selector("my-box").unwrap();
+        tree.attach_shadow(host); // has_shadow_roots() now true → owned collect_matched path
+        let x = tree.query_selector("#x").unwrap();
+        // :host / ::slotted rules skipped (shadow-only); #x matches and applies.
+        assert_eq!(get_property_value(&computed_style(&tree, x), "color"), "rgb(0, 128, 0)");
+        // A detached light element: collect_slotted_matches returns early (no parent); the #x /
+        // shadow-only rules do not match it, so it has no cascaded color.
+        let detached = tree.create_element("div");
+        assert_eq!(get_property_value(&computed_style(&tree, detached), "color"), "");
+    }
+
+    #[test]
     fn matched_class_rule_color() {
         // (b) <style>.card{color:blue}</style> + <div class=card> → blue canonicalized
         let got = gcs_prop(

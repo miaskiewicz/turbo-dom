@@ -1690,16 +1690,18 @@ mod tests {
         // overflowed here (a reachable host crash: any parsed document mentioning the substring
         // "selectedcontent" runs fill_selectedcontent, and parseBuffer / innerHTML reach it).
         // Exercise the SoA path (the shipping parseBuffer path): deep_clone + the SoA builder are
-        // both iterative, so 50_000 nested <div>s clone without overflowing and the
-        // <selectedcontent> receives the full-depth copy — the buffer holds 2 * 50_000 <div>s.
+        // both iterative, so deeply nested <div>s clone without overflowing and the
+        // <selectedcontent> receives the full-depth copy — the buffer holds 2 * depth <div>s. The
+        // unclosed <div>s auto-nest, so depth is the nesting depth. 20_000 is well past the old
+        // recursive deep_clone's overflow threshold (its frames are heavier than count()'s, which
+        // overflows far below its 50_000 test) while staying fast under coverage instrumentation.
         // (The owned-Node `parse` path is avoided here so a recursive Drop of the deep owned tree
         // can't mask the clone being iterative.)
-        let depth = 50_000;
+        let depth = 20_000;
         let html = format!(
-            "<select><option><template>{}{}</template></option>\
+            "<select><option><template>{}</template></option>\
              <selectedcontent></selectedcontent></select>",
             "<div>".repeat(depth),
-            "</div>".repeat(depth),
         );
         let soa = parse_html_soa(&html);
         let div_id = soa

@@ -969,16 +969,17 @@ mod tests {
         // An <option>'s <template> holds arbitrarily deep markup in its contents; deep_clone must
         // copy it with an explicit stack, like count() — the old recursive clone overflowed here
         // (reachable: any document mentioning "selectedcontent" runs fill_selectedcontent).
-        // Exercise the SoA path (deep_clone + the SoA builder are both iterative): 50_000 nested
+        // Exercise the SoA path (deep_clone + the SoA builder are both iterative): deeply nested
         // <div>s clone without overflowing and the <selectedcontent> gets a full-depth copy, so
-        // the buffer holds 2 * 50_000 of them. (The owned-Node path is avoided so a recursive Drop
-        // of the deep owned tree can't mask the clone being iterative.)
-        let depth = 50_000;
+        // the buffer holds 2 * depth of them. The unclosed <div>s auto-nest, so depth is the
+        // nesting depth. 20_000 is well past the old recursive deep_clone's overflow threshold
+        // (heavier frames than count()'s) yet fast under coverage instrumentation. (The owned-Node
+        // path is avoided so a recursive Drop of the deep owned tree can't mask the iterative clone.)
+        let depth = 20_000;
         let html = format!(
-            "<select><option><template>{}{}</template></option>\
+            "<select><option><template>{}</template></option>\
              <selectedcontent></selectedcontent></select>",
             "<div>".repeat(depth),
-            "</div>".repeat(depth),
         );
         let soa = parse_html_soa(&html);
         let div_id = soa

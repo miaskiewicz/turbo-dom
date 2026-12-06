@@ -334,13 +334,16 @@ function invoke(event, node, phase, shadowTarget, relatedTarget) {
   if (shadowTarget !== null) retargetForListener(event, shadowTarget, relatedTarget, node);
   const snap = listenerSnapshot(list);
   for (let k = 0, len = snap.length; k < len; k++) {
-    const l = snap[k];
-    if (l.removed) continue; // removed earlier in this same dispatch (WHATWG inner-invoke)
-    if (skipsPhase(l, phase)) continue;
-    if (l.once) removeListener(node, event.type, l);
-    callListener(node, event, l);
-    if (event._stopImmediate) return;
+    if (invokeListener(event, node, phase, snap[k])) return; // stopImmediatePropagation
   }
+}
+// One snapshot listener. Returns true when it called stopImmediatePropagation (invoke must stop).
+// A listener removed earlier in this same dispatch, or not in this phase, is skipped (WHATWG).
+function invokeListener(event, node, phase, l) {
+  if (l.removed || skipsPhase(l, phase)) return false;
+  if (l.once) removeListener(node, event.type, l);
+  callListener(node, event, l);
+  return event._stopImmediate;
 }
 function retargetForListener(event, shadowTarget, relatedTarget, node) {
   event.target = retarget(shadowTarget, node);
