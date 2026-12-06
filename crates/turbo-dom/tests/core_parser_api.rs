@@ -103,6 +103,10 @@ fn document_count_counts_every_node_once() {
         parse_html_document_count("<template><b>x</b></template>"),
         5
     );
+    // Deeply nested markup must not overflow the stack: count walks an explicit stack.
+    // 50_000 nested <div>s auto-nest inside <body>: document + html + head + body + divs
+    // (50_000 frames of the old recursion overflow a 2 MiB thread stack with ~10x margin).
+    assert_eq!(parse_html_document_count(&"<div>".repeat(50_000)), 50_004);
 }
 
 #[test]

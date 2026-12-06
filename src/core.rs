@@ -1045,7 +1045,16 @@ pub fn parse_html_document_count(html: &str) -> u32 {
 }
 
 fn count(handle: &Handle) -> u32 {
-    1 + handle.children.borrow().iter().map(count).sum::<u32>()
+    // Iterative (explicit stack), like walk() / the SoA builder: deeply nested markup
+    // reachable via parseRaw (e.g. "<div>" repeated hundreds of thousands of times) would
+    // overflow the call stack with the old recursion.
+    let mut total = 0u32;
+    let mut stack = vec![handle.clone()];
+    while let Some(node) = stack.pop() {
+        total += 1;
+        stack.extend(node.children.borrow().iter().cloned());
+    }
+    total
 }
 
 /// Parse an HTML fragment (e.g. an `innerHTML=` set) in `<body>` context.
@@ -1511,6 +1520,17 @@ mod tests {
         assert_eq!(soa.first_child[5], 6);
         assert_eq!(parse_html_soa_with_compat_mode("<p>").1, "BackCompat");
         assert_eq!(parse_html_document_count("<!--c--><p>x"), 7);
+    }
+
+    #[test]
+    fn count_is_iterative_on_deeply_nested_input() {
+        // Recursive node counting overflowed the stack on deeply nested markup reachable
+        // via parseRaw (parse_html_document_count); count() walks an explicit stack now,
+        // like walk() / the SoA builder. 50_000 nested <div>s auto-nest inside <body>:
+        // document + html + head + body + 50_000 divs = 50_004 nodes. (50_000 frames of
+        // the old recursion overflow a 2 MiB thread stack with ~10x margin.)
+        let html = "<div>".repeat(50_000);
+        assert_eq!(parse_html_document_count(&html), 50_004);
     }
 
     #[test]

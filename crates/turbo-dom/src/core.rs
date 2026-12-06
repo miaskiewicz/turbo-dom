@@ -551,7 +551,16 @@ pub fn parse_html_document_count(html: &str) -> u32 {
 }
 
 fn count(handle: &Handle) -> u32 {
-    1 + handle.children.borrow().iter().map(count).sum::<u32>()
+    // Iterative (explicit stack), like walk() / the SoA builder: deeply nested markup
+    // reachable via parseRaw (e.g. "<div>" repeated hundreds of thousands of times) would
+    // overflow the call stack with the old recursion.
+    let mut total = 0u32;
+    let mut stack = vec![handle.clone()];
+    while let Some(node) = stack.pop() {
+        total += 1;
+        stack.extend(node.children.borrow().iter().cloned());
+    }
+    total
 }
 
 /// Parse an HTML fragment (e.g. an `innerHTML=` set) in `<body>` context.
