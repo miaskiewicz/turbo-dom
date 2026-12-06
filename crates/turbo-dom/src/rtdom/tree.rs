@@ -569,7 +569,6 @@ mod custom_element_state;
 mod fullscreen_state;
 #[path = "hover_state.rs"]
 mod hover_state;
-#[cfg(test)]
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
 

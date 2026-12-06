@@ -410,6 +410,13 @@ export function makeCustomElements(document) {
     define(name, ctor, options) {
       name = String(name);
       if (typeof ctor !== 'function') throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': The provided value is not a constructor");
+      // Chrome: reject a name that is not a valid custom element name (reserved hyphenated
+      // name, any ASCII uppercase, a missing hyphen, a non-lowercase start) with a
+      // SyntaxError, before the already-defined check.
+      if (!isCustomName(name)) {
+        const msg = `Failed to execute 'define' on 'CustomElementRegistry': "${name}" is not a valid custom element name`;
+        throw typeof DOMException === 'function' ? new DOMException(msg, 'SyntaxError') : Object.assign(new Error(msg), { name: 'SyntaxError' });
+      }
       if (reg.defs.has(name)) throw new Error(`'${name}' already defined`);
       const localName = options && options.extends != null ? String(options.extends) : name;
       const def = buildDefinition(reg, name, localName, ctor);
