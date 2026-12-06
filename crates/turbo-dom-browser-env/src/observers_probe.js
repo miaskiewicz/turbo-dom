@@ -113,6 +113,40 @@
     // A finite-but-stringy value coerces through the double conversion (no throw).
     strNumber: JSON.stringify(new IO(() => {}, { threshold: "0.5" }).thresholds),
   };
+  // rootMargin / scrollMargin: Chrome parses a CSS <length-percentage>{1,4}, resolves lengths to
+  // device pixels (absolute units only; floored to an integer) and keeps percentages as canonical
+  // numbers, then expands to four values. A unit-less / relative / unparsable token is a
+  // SyntaxError; a fifth token is the "Extra text" SyntaxError.
+  const margin = (v) => { const io = new IO(() => {}, { rootMargin: v }); return io.rootMargin; };
+  out.ioRootMargin = {
+    oneToken: margin("10px"),
+    twoTokens: margin("10px 20px"),
+    threeTokens: margin("1px 2px 3px"),
+    fourMixed: margin("10px 20% 30px 40%"),
+    empty: margin(""),
+    uppercase: margin("10PX"),
+    plusSign: margin("+10px"),
+    decimalFloors: margin("10.6px"),
+    subPixelFloors: margin("0.5px"),
+    negativeFloors: margin("-10.5px"),
+    scientific: margin("1e1px"),
+    inch: margin("1in"),
+    cm: margin("1cm"),
+    pt: margin("1pt"),
+    percentCanon: margin("25.0%"),
+    percentHalf: margin(".5%"),
+    percentOver: margin("150%"),
+    percentNegative: margin("-5%"),
+    scrollMarginDefault: new IO(() => {}, {}).scrollMargin,
+    scrollMarginSet: new IO(() => {}, { scrollMargin: "5% 10px" }).scrollMargin,
+    errUnitless: err(() => new IO(() => {}, { rootMargin: "10" })),
+    errZeroUnitless: err(() => new IO(() => {}, { rootMargin: "0" })),
+    errRelative: err(() => new IO(() => {}, { rootMargin: "1em" })),
+    errBad: err(() => new IO(() => {}, { rootMargin: "abc" })),
+    errCalc: err(() => new IO(() => {}, { rootMargin: "calc(10px)" })),
+    errTooMany: err(() => new IO(() => {}, { rootMargin: "1px 2px 3px 4px 5px" })),
+    errScrollMargin: err(() => new IO(() => {}, { scrollMargin: "abc" })),
+  };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));
   out.roObserveWrongReceiver = err(() => RO.prototype.observe.call({}, doc.body));
