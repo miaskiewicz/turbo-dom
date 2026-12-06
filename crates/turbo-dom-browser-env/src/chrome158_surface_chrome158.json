@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-06",
   "errors": [],
-  "probeSha256": "785fc406f5a0f3949c2245a7251370f08dad86e99866f9e8a29234004c2cb140",
+  "probeSha256": "5dd47a8378a82d7c86ae7b9929cd336b6eb94c87ab537de799e55121e3cd80c4",
   "result": {
     "meta": {
       "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
@@ -1885,6 +1885,580 @@
         },
         "nonFunction": {
           "t": "null"
+        }
+      },
+      "foreign:Element.afterHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.afterHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.appendHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.appendHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.beforeHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.beforeHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.prependHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.prependHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.replaceWithHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.replaceWithHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamAfterHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamAfterHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamAppendHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamAppendHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamBeforeHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamBeforeHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamPrependHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamPrependHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamReplaceWithHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:Element.streamReplaceWithHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.appendHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.appendHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.prependHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.prependHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamAppendHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamAppendHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamPrependHTML": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:ShadowRoot.streamPrependHTMLUnsafe": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.captureElementImage": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.clearElementGeometry": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.content": {
+        "get": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        },
+        "set": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        }
+      },
+      "foreign:HTMLCanvasElement.getElementImageDefaultSize": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.getElementTransform": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.onelementgeometryupdate": {
+        "get": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        },
+        "set": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        }
+      },
+      "foreign:HTMLCanvasElement.onpaint": {
+        "get": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        },
+        "set": {
+          "ok": false,
+          "error": {
+            "name": "TypeError",
+            "message": "Illegal invocation"
+          }
+        }
+      },
+      "foreign:HTMLCanvasElement.requestPaint": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:HTMLCanvasElement.updateElementGeometry": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:cross.elementAppendOnShadow": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:cross.shadowAppendOnElement": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "foreign:cross.canvasRequestPaintOnDiv": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Illegal invocation"
+        }
+      },
+      "Element.streamAppendHTML.validOptions": {
+        "ok": true,
+        "value": {
+          "t": "object",
+          "ctor": "WritableStream",
+          "tag": "[object WritableStream]",
+          "writableStream": true
+        }
+      },
+      "Element.streamHTMLUnsafe.validOptions": {
+        "ok": true,
+        "value": {
+          "t": "object",
+          "ctor": "WritableStream",
+          "tag": "[object WritableStream]",
+          "writableStream": true
+        }
+      },
+      "context:table.appendHTMLUnsafe": "<tbody><tr><td>x</td></tr></tbody>",
+      "context:table.appendHTML": "<tbody><tr><td>x</td></tr></tbody>",
+      "context:select.appendHTMLUnsafe": "<option>o</option>",
+      "context:ul.appendHTMLUnsafe": "<li>i</li>",
+      "context:tr.beforeHTMLUnsafe": "<tbody><tr><td>y</td></tr><tr></tr></tbody>",
+      "arg:captureElementImage.number": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:captureElementImage.null": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:captureElementImage.object": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:captureElementImage.text": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:captureElementImage.drawableNumber": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'captureElementImage' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:getElementImageDefaultSize.number": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:getElementImageDefaultSize.null": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:getElementImageDefaultSize.object": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:getElementImageDefaultSize.text": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:getElementImageDefaultSize.drawableNumber": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementImageDefaultSize' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:getElementTransform.number": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:getElementTransform.null": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:getElementTransform.object": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:getElementTransform.text": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:getElementTransform.drawableNumber": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'getElementTransform' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'."
+        }
+      },
+      "arg:updateElementGeometry.number": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:updateElementGeometry.null": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:updateElementGeometry.object": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:updateElementGeometry.text": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:updateElementGeometry.drawableNumber": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'updateElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:clearElementGeometry.number": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:clearElementGeometry.null": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:clearElementGeometry.object": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:clearElementGeometry.text": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "arg:clearElementGeometry.drawableNumber": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'clearElementGeometry' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'."
+        }
+      },
+      "content:upperDrawable": {
+        "ok": true,
+        "read": "drawable",
+        "attr": "DRAWABLE"
+      },
+      "content:number": {
+        "ok": true,
+        "read": "fallback",
+        "attr": "42"
+      },
+      "content:symbol": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to set the 'content' property on 'HTMLCanvasElement': Cannot convert a Symbol value to a string"
+        }
+      },
+      "handlerObject:onpaint": {
+        "stored": true,
+        "type": "object",
+        "isNull": false
+      },
+      "handlerObject:onelementgeometryupdate": {
+        "stored": true,
+        "type": "object",
+        "isNull": false
+      },
+      "Element.appendHTML.primitiveOptions": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'appendHTML' on 'Element': The provided value is not of type 'SetHTMLOptions'."
+        }
+      },
+      "Element.appendHTMLUnsafe.primitiveOptions": {
+        "ok": false,
+        "error": {
+          "name": "TypeError",
+          "message": "Failed to execute 'appendHTMLUnsafe' on 'Element': The provided value is not of type '(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)'."
         }
       }
     }

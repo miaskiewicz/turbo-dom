@@ -89,10 +89,25 @@ fn chrome158_surface_matches_chrome158() {
         }
     }
 
-    // Every captured behavior equals Chrome's (return shape, DOM effect, thrown errors).
+    // Every captured behavior equals Chrome's (return shape, DOM effect, thrown errors). Collect all
+    // divergences so one failing run names every mismatching member, not just the first.
+    let mut mismatches = Vec::new();
     for (key, value) in want["behavior"].as_object().unwrap() {
-        assert_eq!(actual["behavior"].get(key), Some(value), "behavior {key}");
+        if actual["behavior"].get(key) != Some(value) {
+            mismatches.push(format!(
+                "  behavior {key}:\n    chrome   = {value}\n    turbo-dom= {}",
+                actual["behavior"]
+                    .get(key)
+                    .map_or_else(|| "<absent>".to_owned(), ToString::to_string)
+            ));
+        }
     }
+    assert!(
+        mismatches.is_empty(),
+        "{} behavior mismatch(es) vs Chrome 158:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
 
     // The new members land in Chrome's prototype order (the 158 key-order overlay). The absolute
     // order differs — turbo-dom's base member set is not Chrome's — so compare the relative order of

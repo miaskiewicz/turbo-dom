@@ -40,6 +40,7 @@
     setHTMLUnsafe = E.setHTMLUnsafe;
   const ownerDocument = ns.domAccessor("ownerDocument", false, "Node");
   const parentNode = ns.domAccessor("parentNode", false, "Node");
+  const localName = ns.domAccessor("localName", false, "Element");
   const defaultCreate = g.Document.prototype.createElement;
   const getAttribute = E.getAttribute,
     setAttribute = E.setAttribute;
@@ -50,11 +51,23 @@
   };
   const SR_POS = { append: SR.append, prepend: SR.prepend };
 
-  // A fresh detached <div> in the receiver's document, used to parse+sanitize a chunk before the
-  // nodes are moved to the real insertion point. Body-context parsing matches the captured cases.
-  const scratchFor = (node) => {
-    const doc = apply(ownerDocument, node, []) || g.document;
-    return apply(defaultCreate, doc, ["div"]);
+  // HTML fragment parsing is context-sensitive: `<tr>`/`<td>`/`<option>`/`<li>` are produced only
+  // when parsed with the right context element (Chrome parses append/prepend with the receiver as
+  // context, before/after/replaceWith with the receiver's PARENT). We reuse the base setHTML /
+  // setHTMLUnsafe sinks on a scratch element of the CONTEXT's tag so the sanitized bytes and the
+  // produced node tree both match Chrome. A node with no element context (a shadow root, or a
+  // parentless node whose insert is a no-op anyway) falls back to a <div> (body-context) scratch.
+  const contextTag = (node) => {
+    try {
+      const name = apply(localName, node, []);
+      return typeof name === "string" && name ? name : "div";
+    } catch (e) {
+      return "div";
+    }
+  };
+  const scratchFor = (context) => {
+    const doc = apply(ownerDocument, context, []) || g.document;
+    return apply(defaultCreate, doc, [contextTag(context)]);
   };
   const drain = (scratch) => {
     const nodes = [];
@@ -64,12 +77,25 @@
     }
     return nodes;
   };
-  // Parse `html` (sanitized or not, via the base sinks) into nodes in `owner`'s document.
-  const parseNodes = (owner, html, options, sanitized) => {
-    const scratch = scratchFor(owner);
+  // Parse `html` (sanitized or not, via the base sinks) into nodes using `context`'s fragment context.
+  const parseNodes = (context, html, options, sanitized) => {
+    const scratch = scratchFor(context);
     if (sanitized) apply(setHTML, scratch, [html, options]);
     else apply(setHTMLUnsafe, scratch, [html, options]);
     return drain(scratch);
+  };
+
+  // A stream* / mutator takes one optional SetHTML(Unsafe)Options; a non-dictionary (primitive)
+  // argument is the only argument-type error Chrome raises for the options slot. The safe forms name
+  // SetHTMLOptions; the Unsafe forms a union with the trusted parser options.
+  const optionsType = (sanitized) =>
+    (sanitized ? "SetHTMLOptions" : "(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)");
+  // `passed` is whether the options slot was supplied (arg 1 for a mutator, arg 0 for a stream*).
+  const checkOptions = (passed, options, name, owner, sanitized) => {
+    if (passed && options !== null && options !== undefined &&
+        typeof options !== "object" && typeof options !== "function")
+      throw new TypeErrorValue("Failed to execute '" + name + "' on '" + owner +
+        "': The provided value is not of type '" + optionsType(sanitized) + "'.");
   };
 
   // ---------- Element / ShadowRoot positional mutators ----------
@@ -81,12 +107,15 @@
     make(function (html, options) {
       brandElement(this);
       required(arguments.length, name, "Element");
-      apply(POS[position], this, parseNodes(this, html, options, sanitized));
+      checkOptions(arguments.length > 1, options, name, "Element", sanitized);
+      const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
+      apply(POS[position], this, parseNodes(context, html, options, sanitized));
     }, name, 1);
   const shadowMutator = (name, position, sanitized) =>
     make(function (html, options) {
       brandShadow(this);
       required(arguments.length, name, "ShadowRoot");
+      checkOptions(arguments.length > 1, options, name, "ShadowRoot", sanitized);
       apply(SR_POS[position], this, parseNodes(this, html, options, sanitized));
     }, name, 1);
   const method = (proto, name, value) =>
@@ -109,42 +138,38 @@
   method(SR, "prependHTMLUnsafe", shadowMutator("prependHTMLUnsafe", "prepend", false));
 
   // ---------- stream* ----------
-  // A stream* takes one optional SetHTML(Unsafe)Options; a non-dictionary (primitive) argument is
-  // the only argument error Chrome raises here.
-  // The safe forms take a SetHTMLOptions; the Unsafe forms a union with the trusted parser options.
-  const optionsType = (sanitized) =>
-    (sanitized ? "SetHTMLOptions" : "(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)");
-  const checkOptions = (count, options, name, owner, sanitized) => {
-    if (count > 0 && options !== null && options !== undefined &&
-        typeof options !== "object" && typeof options !== "function")
-      throw new TypeErrorValue("Failed to execute '" + name + "' on '" + owner +
-        "': The provided value is not of type '" + optionsType(sanitized) + "'.");
-  };
-  // The sink appends/parses each written chunk at the position; streaming parse here is per-write
-  // (the captured sync-observable: the stream exists, write() is async, nothing lands synchronously).
-  const streamFor = (owner, position, posTable, options, sanitized) => {
+  // The returned WritableStream buffers every written chunk and parses the concatenation once, at
+  // close, in `context`'s fragment context — so a tag split across writes (`"<di"`, `"v>…"`) yields
+  // the same final tree as Chrome's incremental parser, and the per-write sync state stays empty
+  // (writes are async, nothing lands synchronously) as the control records. A standard WritableStream
+  // calls the sink's write/close on a microtask, so the clear (for the replace forms) happens at call
+  // time and the content appears only after close.
+  const streamFor = (context, owner, position, posTable, options, sanitized) => {
     const Writable = g.WritableStream;
+    let buffer = "";
     return new Writable({
-      write: (chunk) => { apply(posTable[position], owner, parseNodes(owner, chunk, options, sanitized)); },
+      write: (chunk) => { buffer += typeof chunk === "string" ? chunk : String(chunk); },
+      close: () => { if (buffer !== "") apply(posTable[position], owner, parseNodes(context, buffer, options, sanitized)); },
     });
   };
   const elementStream = (name, position, sanitized, needsParent, clears) =>
     make(function (options) {
       brandElement(this);
-      checkOptions(arguments.length, arguments[0], name, "Element", sanitized);
+      checkOptions(arguments.length > 0, options, name, "Element", sanitized);
       if (needsParent && apply(parentNode, this, []) === null)
         throw new ns.DOMException(
           "Failed to execute '" + name + "' on 'Element': Cannot stream before/after a node with a null parent",
           "HierarchyRequestError");
       if (clears) apply(replaceChildren, this, []);
-      return streamFor(this, position, POS, options, sanitized);
+      const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
+      return streamFor(context, this, position, POS, options, sanitized);
     }, name, 0);
   const shadowStream = (name, position, sanitized, clears) =>
     make(function (options) {
       brandShadow(this);
-      checkOptions(arguments.length, arguments[0], name, "ShadowRoot", sanitized);
+      checkOptions(arguments.length > 0, options, name, "ShadowRoot", sanitized);
       if (clears) apply(srReplaceChildren, this, []);
-      return streamFor(this, position, SR_POS, options, sanitized);
+      return streamFor(this, this, position, SR_POS, options, sanitized);
     }, name, 0);
 
   method(E, "streamHTML", elementStream("streamHTML", "append", true, false, true));
@@ -194,22 +219,40 @@
       "Failed to execute '" + name + "' on 'HTMLCanvasElement': No cached paint record for element.",
       "InvalidStateError");
   const canvasMethod = (name, length, body) => method(C, name, make(body, name, length));
+  // WebIDL converts the descendant argument to its declared type BEFORE the method body runs:
+  // captureElementImage / getElementTransform take a non-nullable `Element`; the others an
+  // `(Element or ElementImage)` union. A non-matching value throws TypeError ahead of the content
+  // guard. `ElementImage` is the base build's non-constructable interface (turbo-dom#598).
+  const Elem = g.Element, ElemImage = g.ElementImage;
+  const requireElement = (value, name) => {
+    if (!(value instanceof Elem))
+      throw new TypeErrorValue("Failed to execute '" + name +
+        "' on 'HTMLCanvasElement': parameter 1 is not of type 'Element'.");
+  };
+  const requireElementOrImage = (value, name) => {
+    if (!(value instanceof Elem) && !(ElemImage && value instanceof ElemImage))
+      throw new TypeErrorValue("Failed to execute '" + name +
+        "' on 'HTMLCanvasElement': The provided value is not of type '(Element or ElementImage)'.");
+  };
 
   canvasMethod("captureElementImage", 1, function (element) {
     brandCanvas(this);
     required(arguments.length, "captureElementImage", "HTMLCanvasElement");
+    requireElement(element, "captureElementImage");
     geometryGuard(this, element, "captureElementImage");
     throw noCachedPaint("captureElementImage");
   });
   canvasMethod("getElementImageDefaultSize", 1, function (element) {
     brandCanvas(this);
     required(arguments.length, "getElementImageDefaultSize", "HTMLCanvasElement");
+    requireElementOrImage(element, "getElementImageDefaultSize");
     geometryGuard(this, element, "getElementImageDefaultSize");
     throw noCachedPaint("getElementImageDefaultSize");
   });
   canvasMethod("getElementTransform", 1, function (element) {
     brandCanvas(this);
     required(arguments.length, "getElementTransform", "HTMLCanvasElement");
+    requireElement(element, "getElementTransform");
     geometryGuard(this, element, "getElementTransform");
     // An unpainted element has no transform: the identity matrix, matching Chrome.
     return new g.DOMMatrix();
@@ -217,13 +260,15 @@
   canvasMethod("updateElementGeometry", 1, function (element) {
     brandCanvas(this);
     required(arguments.length, "updateElementGeometry", "HTMLCanvasElement");
+    requireElementOrImage(element, "updateElementGeometry");
     geometryGuard(this, element, "updateElementGeometry");
     // Void: records geometry for a drawable descendant (no observable result).
   });
   canvasMethod("clearElementGeometry", 1, function (element) {
     brandCanvas(this);
     required(arguments.length, "clearElementGeometry", "HTMLCanvasElement");
-    // Void and unguarded: clears any recorded geometry for the descendant.
+    requireElementOrImage(element, "clearElementGeometry");
+    // Void and otherwise unguarded: clears any recorded geometry for the descendant.
   });
   canvasMethod("requestPaint", 0, function () {
     brandCanvas(this);
@@ -232,7 +277,12 @@
 
   define(C, "content", {
     get: make(function () { brandCanvas(this); return contentOf(this); }, "get content", 0),
-    set: make(function (value) { brandCanvas(this); apply(setAttribute, this, ["content", String(value)]); }, "set content", 1),
+    set: make(function (value) {
+      brandCanvas(this);
+      if (typeof value === "symbol")
+        throw new TypeErrorValue("Failed to set the 'content' property on 'HTMLCanvasElement': Cannot convert a Symbol value to a string");
+      apply(setAttribute, this, ["content", String(value)]);
+    }, "set content", 1),
     enumerable: true, configurable: true,
   });
 
@@ -252,7 +302,10 @@
       }, "get " + name, 0),
       set: make(function (value) {
         brandCanvas(this);
-        value = typeof value === "function" ? value : null;
+        // EventHandler is [LegacyTreatNonObjectAsNull]: a non-null object (even non-callable) is
+        // stored and read back; only non-object primitives (and null) become null. The event is
+        // dispatched to the stored value only when it is callable.
+        value = typeof value === "function" || (value !== null && typeof value === "object") ? value : null;
         let entry = apply(mapGet, handlers, [this]);
         if (!entry) {
           entry = { value: null, callback: make(function (event) {

@@ -247,5 +247,59 @@
     })();
   }
 
+  // ===== Adversarial round-1 finding validation. Every case below runs on real Chrome here (the
+  // control) and on turbo-dom in chrome158_surface_tests.rs; the diff confirms or refutes each
+  // reviewer finding before any fix. All synchronous. =====
+
+  // G1: a foreign / cross-interface receiver must throw like a native method on every member.
+  const foreignCall = (proto, name, recv) => {
+    const d = Object.getOwnPropertyDescriptor(proto, name);
+    if (!d) return { present: false };
+    if (typeof d.value === "function") return run(() => d.value.call(recv, "<b>x</b>"));
+    return { get: run(() => d.get.call(recv)), set: d.set ? run(() => d.set.call(recv, null)) : null };
+  };
+  for (const m of elementMembers) b["foreign:Element." + m] = foreignCall(E, m, {});
+  for (const m of shadowMembers) b["foreign:ShadowRoot." + m] = foreignCall(SR, m, {});
+  for (const m of canvasMembers) b["foreign:HTMLCanvasElement." + m] = foreignCall(C, m, {});
+  b["foreign:cross.elementAppendOnShadow"] = run(() => E.appendHTML.call(makeShadow(), "<b>x</b>"));
+  b["foreign:cross.shadowAppendOnElement"] = run(() => SR.appendHTML.call(freshDiv(), "<b>x</b>"));
+  b["foreign:cross.canvasRequestPaintOnDiv"] = run(() => C.requestPaint.call(freshDiv()));
+
+  // G2: stream* with a valid options object returns the WritableStream (the accept branch).
+  b["Element.streamAppendHTML.validOptions"] = run(() => E.streamAppendHTML.call(freshDiv("<i>s</i>"), {}));
+  b["Element.streamHTMLUnsafe.validOptions"] = run(() => E.streamHTMLUnsafe.call(freshDiv("<i>s</i>"), {}));
+
+  // F1: context-sensitive parsing. append/prepend parse with the receiver as fragment context;
+  // before/after/replaceWith with the receiver's PARENT. A <div> scratch drops table/select/li tags.
+  b["context:table.appendHTMLUnsafe"] = (function () { try { const t = doc.createElement("table"); E.appendHTMLUnsafe.call(t, "<tr><td>x</td></tr>"); return t.innerHTML; } catch (e) { return "<err:" + (e && e.name) + ">"; } })();
+  b["context:table.appendHTML"] = (function () { try { const t = doc.createElement("table"); E.appendHTML.call(t, "<tr><td>x</td></tr>"); return t.innerHTML; } catch (e) { return "<err:" + (e && e.name) + ">"; } })();
+  b["context:select.appendHTMLUnsafe"] = (function () { try { const s = doc.createElement("select"); E.appendHTMLUnsafe.call(s, "<option>o</option>"); return s.innerHTML; } catch (e) { return "<err:" + (e && e.name) + ">"; } })();
+  b["context:ul.appendHTMLUnsafe"] = (function () { try { const u = doc.createElement("ul"); E.appendHTMLUnsafe.call(u, "<li>i</li>"); return u.innerHTML; } catch (e) { return "<err:" + (e && e.name) + ">"; } })();
+  b["context:tr.beforeHTMLUnsafe"] = (function () { try { const t = doc.createElement("table"); const body = doc.createElement("tbody"); t.appendChild(body); const r = doc.createElement("tr"); body.appendChild(r); E.beforeHTMLUnsafe.call(r, "<tr><td>y</td></tr>"); return t.innerHTML; } catch (e) { return "<err:" + (e && e.name) + ">"; } })();
+
+  // F3/G5: canvas geometry methods with a non-Element first argument (IDL Element conversion).
+  for (const name of ["captureElementImage", "getElementImageDefaultSize", "getElementTransform", "updateElementGeometry", "clearElementGeometry"]) {
+    b["arg:" + name + ".number"] = run(() => C[name].call(mkCanvas(true), 123));
+    b["arg:" + name + ".null"] = run(() => C[name].call(mkCanvas(true), null));
+    b["arg:" + name + ".object"] = run(() => C[name].call(mkCanvas(true), {}));
+    b["arg:" + name + ".text"] = run(() => C[name].call(mkCanvas(true), doc.createTextNode("t")));
+    b["arg:" + name + ".drawableNumber"] = run(() => { const c = mkCanvas(true); Object.getOwnPropertyDescriptor(C, "content").set.call(c, "drawable"); return C[name].call(c, 123); });
+  }
+
+  // F5: content setter edge values (enum case-insensitivity, Symbol/number DOMString conversion).
+  const contentEdge = (value) => { const c = mkCanvas(false); const d = Object.getOwnPropertyDescriptor(C, "content"); try { d.set.call(c, value); return { ok: true, read: d.get.call(c), attr: c.getAttribute("content") }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } };
+  b["content:upperDrawable"] = contentEdge("DRAWABLE");
+  b["content:number"] = contentEdge(42);
+  b["content:symbol"] = (function () { const c = mkCanvas(false); const d = Object.getOwnPropertyDescriptor(C, "content"); try { d.set.call(c, Symbol("x")); return { ok: true, attr: c.getAttribute("content") }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } })();
+
+  // F4: event-handler set to a non-callable object ([LegacyTreatNonObjectAsNull] stores it).
+  for (const h of ["onpaint", "onelementgeometryupdate"]) {
+    b["handlerObject:" + h] = (function () { try { const c = mkCanvas(true); const o = {}; c[h] = o; const read = c[h]; return { stored: read === o, type: typeof read, isNull: read === null }; } catch (e) { return { name: e && e.name, message: String(e && e.message) }; } })();
+  }
+
+  // F6: imperative mutator with a primitive (non-dictionary) options argument.
+  b["Element.appendHTML.primitiveOptions"] = (function () { try { const d = freshDiv("<i>s</i>"); E.appendHTML.call(d, "<b>x</b>", 5); return { ok: true, html: d.innerHTML }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } })();
+  b["Element.appendHTMLUnsafe.primitiveOptions"] = (function () { try { const d = freshDiv("<i>s</i>"); E.appendHTMLUnsafe.call(d, "<b>x</b>", 5); return { ok: true, html: d.innerHTML }; } catch (e) { return { ok: false, error: { name: e && e.name, message: String(e && e.message) } }; } })();
+
   return out;
 })();
