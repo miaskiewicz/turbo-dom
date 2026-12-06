@@ -164,6 +164,21 @@
     trackVisibilityNoDelay: err(() => new IO(() => {}, { trackVisibility: true })),
     trackVisibilityLowDelay: err(() => new IO(() => {}, { trackVisibility: true, delay: 50 })),
   };
+  // Constructor validation PHASE ORDER when two options are bad at once (Web IDL phase-1
+  // dictionary conversion vs phase-2 body). Captures which error wins, pinning Chrome's order:
+  // phase-1 TypeErrors (root union, threshold non-finite) first, then NotSupportedError, then the
+  // margin SyntaxError, then the threshold RangeError.
+  out.ioValidationOrder = {
+    rootTypeBeatsThreshold: err(() => new IO(() => {}, { root: 123, threshold: NaN })),
+    thresholdNonFiniteBeatsRootMargin: err(() => new IO(() => {}, { rootMargin: "bad", threshold: NaN })),
+    thresholdNonFiniteBeatsScrollMargin: err(() => new IO(() => {}, { scrollMargin: "bad", threshold: NaN })),
+    notSupportedBeatsRootMargin: err(() => new IO(() => {}, { rootMargin: "bad", trackVisibility: true, delay: 0 })),
+    notSupportedBeatsScrollMargin: err(() => new IO(() => {}, { scrollMargin: "bad", trackVisibility: true, delay: 0 })),
+    notSupportedBeatsThresholdRange: err(() => new IO(() => {}, { threshold: 2, trackVisibility: true, delay: 0 })),
+    rootMarginBeatsThresholdRange: err(() => new IO(() => {}, { rootMargin: "bad", threshold: 2 })),
+    scrollMarginBeatsThresholdRange: err(() => new IO(() => {}, { scrollMargin: "bad", threshold: 2 })),
+    rootMarginBeatsScrollMargin: err(() => new IO(() => {}, { rootMargin: "bad", scrollMargin: "bad" })),
+  };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));
   out.roObserveWrongReceiver = err(() => RO.prototype.observe.call({}, doc.body));

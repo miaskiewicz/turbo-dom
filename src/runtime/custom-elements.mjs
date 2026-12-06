@@ -47,17 +47,17 @@ function recordCssPrototype(value){
 
 const STATES = new Set([UNDEFINED, FAILED, UNCUSTOMIZED, PRECUSTOMIZED, CUSTOM]);
 
-// HTML's "valid custom element name" (the PotentialCustomElementName production): a lowercase
-// ASCII start, a '-', and every character a PCENChar — so a dot/digit/underscore/Unicode letter
-// is allowed but a space or other non-PCENChar is not (Chrome's customElements.define grammar;
-// lockstep with rtdom tree::is_custom_element_name).
+// Chrome's customElements.define accepts far more than the HTML spec's PotentialCustomElementName
+// production. Empirically (Chrome 158): a name is valid iff it starts with ASCII [a-z], contains a
+// '-', is not reserved, and contains no ASCII uppercase and none of the characters that can't
+// appear in an HTML tag name — NUL, the HTML ASCII-whitespace set (tab/LF/FF/CR/space), '/', '>'.
+// Every other character (all non-ASCII, other C0 controls, punctuation) is accepted. This matches
+// Chrome, not the stricter spec grammar (lockstep with rtdom tree::is_custom_element_name).
 const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri',
   'font-face-format', 'font-face-name', 'missing-glyph']);
-const PCEN = '[-.0-9_a-z·À-ÖØ-öø-ͽͿ-῿‌‍' +
-  '‿⁀⁰-↏Ⰰ-⿯、-퟿豈-﷏ﷰ-�\u{10000}-\u{EFFFF}]';
-const CE_NAME = new RegExp(`^[a-z]${PCEN}*-${PCEN}*$`, 'u');
+const CE_FORBIDDEN = /[\x00\t\n\f\r \/>A-Z]/;
 export function isCustomName(name) {
-  return CE_NAME.test(name) && !RESERVED.has(name);
+  return /^[a-z]/.test(name) && name.includes('-') && !CE_FORBIDDEN.test(name) && !RESERVED.has(name);
 }
 
 // The `is` value the parser saw (the immutable buffer's attribute, whatever later edits did).

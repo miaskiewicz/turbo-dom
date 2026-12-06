@@ -949,6 +949,22 @@ mod tests {
     }
 
     #[test]
+    fn selectedcontent_clones_an_option_comment() {
+        // deep_clone's Comment arm: an <option>'s comment child is cloned into <selectedcontent>.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the comment verbatim.
+        let html =
+            "<select><option><!--c--></option><selectedcontent></selectedcontent></select>";
+        let doc = parse_html_document(html);
+        let sc = first(&doc, &|n| n.name == "selectedcontent").expect("selectedcontent");
+        let comment = sc
+            .children
+            .iter()
+            .find(|c| c.node_type == COMMENT_NODE)
+            .expect("cloned comment");
+        assert_eq!(comment.value, "c");
+    }
+
+    #[test]
     fn deep_clone_is_iterative_on_deeply_nested_option_content() {
         // An <option>'s <template> holds arbitrarily deep markup in its contents; deep_clone must
         // copy it with an explicit stack, like count() — the old recursive clone overflowed here

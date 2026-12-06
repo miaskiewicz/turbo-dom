@@ -1668,6 +1668,21 @@ mod tests {
     }
 
     #[test]
+    fn selectedcontent_clones_an_option_comment() {
+        // deep_clone's Comment arm: an <option>'s comment child is cloned into <selectedcontent>.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the comment verbatim.
+        let html =
+            "<select><option><!--c--></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         <!-- c -->\n|       <selectedcontent>\n|         <!-- c -->";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
     fn deep_clone_is_iterative_on_deeply_nested_option_content() {
         // fill_selectedcontent deep-clones the selected option's content into <selectedcontent>.
         // An <option>'s <template> holds arbitrarily deep markup in its contents document, so

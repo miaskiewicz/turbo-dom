@@ -46,8 +46,10 @@ test('creation-time state without definitions (the Rust engine\'s rule)', () => 
   assert.equal(customElementState(null), 'uncustomized');
   assert.equal(customElementState(document.createElementNS('http://www.w3.org/2000/svg', 'x-a')), 'uncustomized');
   assert.ok(isCustomName('x-a') && !isCustomName('font-face') && !isCustomName('X-a') && !isCustomName('xa'));
-  // PCENChar grammar: a dot is allowed (Chrome accepts `a-b.c`), a space is not.
-  assert.ok(isCustomName('a-b.c') && !isCustomName('a-b c'));
+  // Chrome accepts a dot and any non-ASCII char (even U+00A0); it rejects ASCII uppercase and the
+  // chars HTML forbids in a tag name — space, '/', '>'.
+  assert.ok(isCustomName('a-b.c') && isCustomName('a-b c') && isCustomName('x-café'));
+  assert.ok(!isCustomName('a-b c') && !isCustomName('a-b/c') && !isCustomName('a-b>c'));
   // createElement(name, {is}) without a definition is undefined; a string option is ignored
   assert.equal(customElementState(document.createElement('button', { is: 'x-b' })), 'undefined');
   assert.equal(customElementState(document.createElement('button', 'x-b')), 'uncustomized');

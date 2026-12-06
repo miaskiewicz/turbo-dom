@@ -202,7 +202,14 @@
   // Chrome's Web IDL order: every value is converted to a `double` FIRST, so a non-finite entry
   // (Infinity / NaN / an unparsable string) raises the restricted-double TypeError before any
   // in-range check; only then are the finite values range-checked (the RangeError).
-  const parseThresholds = (value) => {
+  // Web IDL splits construction into dictionary-member conversion (phase 1, each member in
+  // alphabetical order) and the constructor body (phase 2). `threshold` is a restricted
+  // `(double or sequence<double>)`, so converting each entry to a double — and the non-finite
+  // TypeError — is phase 1; the [0,1] range check (RangeError) is a phase-2 body step. Keep the
+  // two apart so the constructor can run them in Chrome's order. (Only a real Array is treated as
+  // the sequence arm — the captured Array.isArray, never the page-replaceable array @@iterator,
+  // B1 — so a non-Array iterable like a Set is not unwrapped; see the F2 note at the call site.)
+  const thresholdDoubles = (value) => {
     const list = arrayIsArray(value) ? value : [value === undefined ? 0 : value];
     const out = [];
     for (let i = 0; i < list.length; i++) {
@@ -210,6 +217,9 @@
       if (!isFinite(number)) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.");
       apply(push, out, [number]);
     }
+    return out;
+  };
+  const finalizeThresholds = (out) => {
     for (let i = 0; i < out.length; i++) {
       if (out[i] < 0 || out[i] > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
     }
@@ -233,17 +243,24 @@
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.");
     const opts = options == null ? {} : options;
-    // delay is a Web IDL `long` (truncated toward zero via ToInt32); trackVisibility a boolean.
-    // Tracking visibility needs delay >= 100, else Chrome's NotSupportedError (DOMException).
+    // Chrome 158's throw order (captured, two-bad-option cases): phase-1 dictionary-conversion
+    // TypeErrors (root's union type, threshold's non-finite double) come first; then the
+    // trackVisibility+delay NotSupportedError; then the margin SyntaxError (rootMargin before
+    // scrollMargin); then the threshold [0,1] RangeError last. delay is a Web IDL `long`
+    // (ToInt32), trackVisibility a boolean.
     const delay = NumberValue(opts.delay) | 0;
+    // Phase 1: root union + threshold double conversion (their TypeErrors).
+    const root = rootOf(opts.root);
+    const thresholds = thresholdDoubles(opts.threshold);
     const trackVisibility = !!opts.trackVisibility;
+    // Phase 2 body: NotSupportedError, then margin SyntaxError, then threshold RangeError.
     if (trackVisibility && delay < 100)
       throw new Exception("Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.", 'NotSupportedError');
+    const rootMargin = expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin, 'rootMargin');
+    const scrollMargin = expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin, 'scrollMargin');
     put(states, this, {
-      callback, root: rootOf(opts.root),
-      rootMargin: expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin, 'rootMargin'),
-      scrollMargin: expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin, 'scrollMargin'),
-      thresholds: parseThresholds(opts.threshold),
+      callback, root, rootMargin, scrollMargin,
+      thresholds: finalizeThresholds(thresholds),
       delay,
       trackVisibility,
       observed: new SetCtor(),
