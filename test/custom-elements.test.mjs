@@ -334,3 +334,19 @@ test('edge paths: nested upgrades, registries without definitions, fragments, ra
   assert.equal(setCustomElementState(el, 'custom'), true);
   assert.ok(raw.__version > 0); // a fresh value of the process-wide version counter
 });
+
+test('define() rejects an invalid custom element name with a SyntaxError (Chrome parity)', () => {
+  const { window } = env('');
+  // Reserved hyphenated name, ASCII uppercase, and a missing hyphen all throw a SyntaxError
+  // BEFORE the already-defined check — exercising the define() name-validation gate.
+  for (const bad of ['annotation-xml', 'font-face', 'x-Foo', 'nohyphen']) {
+    assert.throws(
+      () => window.customElements.define(bad, function () {}),
+      (e) => e.name === 'SyntaxError',
+      `define('${bad}') should throw SyntaxError`,
+    );
+  }
+  // A valid name still defines without throwing.
+  window.customElements.define('x-valid-name', class extends window.HTMLElement {});
+  assert.ok(window.customElements.get('x-valid-name'));
+});
