@@ -952,6 +952,27 @@ impl Tree {
         (next >= 0).then_some(Handle(next as u32))
     }
 
+    /// [`Self::previous_sibling`] without allocating the parent's child list.
+    /// The `SoA` buffer has no back-link, so the buffer path walks the parent's
+    /// first-child/next-sib chain tracking the predecessor (still alloc-free).
+    fn previous_sibling_handle(&self, h: Handle) -> Option<Handle> {
+        let parent = self.parent(h)?;
+        if let Some(list) = self.children_ov.get(parent) {
+            let at = list.iter().position(|&child| child == h)?;
+            return (at > 0).then(|| list[at - 1]);
+        }
+        let mut prev: i32 = -1;
+        let mut c = self.buf.first_child[parent.idx()];
+        while c >= 0 {
+            if Handle(c as u32) == h {
+                return (prev >= 0).then_some(Handle(prev as u32));
+            }
+            prev = c;
+            c = self.buf.next_sib[c as usize];
+        }
+        None
+    }
+
     /// Visit each child handle WITHOUT allocating a `Vec` — walks the child overlay
     /// if the node was structurally mutated, else the buffer first-child/next-sib
     /// chain straight off the `SoA`. Hot-path alternative to `children()` (which
@@ -1000,20 +1021,10 @@ impl Tree {
     }
 
     pub fn next_sibling(&self, h: Handle) -> Option<Handle> {
-        let p = self.parent(h)?;
-        let sibs = self.children(p);
-        let i = sibs.iter().position(|&x| x == h)?;
-        sibs.get(i + 1).copied()
+        self.next_sibling_handle(h)
     }
     pub fn previous_sibling(&self, h: Handle) -> Option<Handle> {
-        let p = self.parent(h)?;
-        let sibs = self.children(p);
-        let i = sibs.iter().position(|&x| x == h)?;
-        if i == 0 {
-            None
-        } else {
-            sibs.get(i - 1).copied()
-        }
+        self.previous_sibling_handle(h)
     }
 
     // ----------------------------------------------------------------- attrs
