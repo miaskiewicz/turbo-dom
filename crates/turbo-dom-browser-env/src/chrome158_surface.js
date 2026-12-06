@@ -1,0 +1,274 @@
+// The Chrome-158-new DOM/canvas surface, exposed only in turbo-dom's opt-in Chrome-158 profile
+// (miaskiewicz/turbo-dom#618). An embedder installs it after the base binding; the default build
+// never runs it and stays byte-for-byte Chrome 156. Every member's shape and behavior is pinned to
+// real branded Chrome 158.0.8127.108 (chrome158_surface_chrome158.json), captured by
+// chrome158_surface_probe.js.
+//
+// Three families:
+//   1. Element.prototype imperative/streaming *HTML — the positional parse-and-insert mutators
+//      (append/prepend/before/after/replaceWith, each a safe sanitizing form and an *Unsafe form)
+//      and their stream* counterparts, which return a WritableStream.
+//   2. ShadowRoot.prototype — the append/prepend subset (no before/after/replaceWith).
+//   3. HTMLCanvasElement.prototype — the HTML-in-canvas element-image/paint members.
+//
+// The mutators reuse the base build's Chrome-sanitizer setHTML / unsafe-parse setHTMLUnsafe so the
+// sanitized bytes are identical to the base sanitizer; stream* and DOMMatrix use the ambient
+// WritableStream / DOMMatrix the embedder supplies (as typed_om.js already does for DOMMatrix).
+(function () {
+  "use strict";
+  const g = globalThis,
+    ns = __tsNs,
+    make = ns.makeNativeFunction,
+    define = Object.defineProperty,
+    apply = Reflect.apply;
+  const TypeErrorValue = TypeError;
+  const E = g.Element.prototype,
+    SR = g.ShadowRoot.prototype,
+    C = g.HTMLCanvasElement.prototype;
+
+  // Brand checks: reuse the base accessors so a wrong receiver throws like a native method.
+  const elementBrand = ns.domAccessor("nodeType", false, "Element");
+  const shadowBrand = ns.domAccessor("__isShadowRoot", false, "Node");
+  const brandElement = (value) => { apply(elementBrand, value, []); };
+  const brandShadow = (value) => {
+    let ok = false;
+    try { ok = apply(shadowBrand, value, []) === true; } catch (e) { ok = false; }
+    if (!ok) throw new TypeErrorValue("Illegal invocation");
+  };
+  // Base DOM methods captured so guest overrides of the prototype can't redirect us.
+  const setHTML = E.setHTML,
+    setHTMLUnsafe = E.setHTMLUnsafe;
+  const ownerDocument = ns.domAccessor("ownerDocument", false, "Node");
+  const parentNode = ns.domAccessor("parentNode", false, "Node");
+  const defaultCreate = g.Document.prototype.createElement;
+  const getAttribute = E.getAttribute,
+    setAttribute = E.setAttribute;
+  const replaceChildren = E.replaceChildren,
+    srReplaceChildren = SR.replaceChildren;
+  const POS = {
+    append: E.append, prepend: E.prepend, before: E.before, after: E.after, replaceWith: E.replaceWith,
+  };
+  const SR_POS = { append: SR.append, prepend: SR.prepend };
+
+  // A fresh detached <div> in the receiver's document, used to parse+sanitize a chunk before the
+  // nodes are moved to the real insertion point. Body-context parsing matches the captured cases.
+  const scratchFor = (node) => {
+    const doc = apply(ownerDocument, node, []) || g.document;
+    return apply(defaultCreate, doc, ["div"]);
+  };
+  const drain = (scratch) => {
+    const nodes = [];
+    for (let child = scratch.firstChild; child; child = scratch.firstChild) {
+      scratch.removeChild(child);
+      nodes[nodes.length] = child;
+    }
+    return nodes;
+  };
+  // Parse `html` (sanitized or not, via the base sinks) into nodes in `owner`'s document.
+  const parseNodes = (owner, html, options, sanitized) => {
+    const scratch = scratchFor(owner);
+    if (sanitized) apply(setHTML, scratch, [html, options]);
+    else apply(setHTMLUnsafe, scratch, [html, options]);
+    return drain(scratch);
+  };
+
+  // ---------- Element / ShadowRoot positional mutators ----------
+  const required = (count, name, owner) => {
+    if (count < 1) throw new TypeErrorValue(
+      "Failed to execute '" + name + "' on '" + owner + "': 1 argument required, but only 0 present.");
+  };
+  const elementMutator = (name, position, sanitized) =>
+    make(function (html, options) {
+      brandElement(this);
+      required(arguments.length, name, "Element");
+      apply(POS[position], this, parseNodes(this, html, options, sanitized));
+    }, name, 1);
+  const shadowMutator = (name, position, sanitized) =>
+    make(function (html, options) {
+      brandShadow(this);
+      required(arguments.length, name, "ShadowRoot");
+      apply(SR_POS[position], this, parseNodes(this, html, options, sanitized));
+    }, name, 1);
+  const method = (proto, name, value) =>
+    define(proto, name, { value: value, writable: true, enumerable: true, configurable: true });
+
+  method(E, "appendHTML", elementMutator("appendHTML", "append", true));
+  method(E, "appendHTMLUnsafe", elementMutator("appendHTMLUnsafe", "append", false));
+  method(E, "prependHTML", elementMutator("prependHTML", "prepend", true));
+  method(E, "prependHTMLUnsafe", elementMutator("prependHTMLUnsafe", "prepend", false));
+  method(E, "beforeHTML", elementMutator("beforeHTML", "before", true));
+  method(E, "beforeHTMLUnsafe", elementMutator("beforeHTMLUnsafe", "before", false));
+  method(E, "afterHTML", elementMutator("afterHTML", "after", true));
+  method(E, "afterHTMLUnsafe", elementMutator("afterHTMLUnsafe", "after", false));
+  method(E, "replaceWithHTML", elementMutator("replaceWithHTML", "replaceWith", true));
+  method(E, "replaceWithHTMLUnsafe", elementMutator("replaceWithHTMLUnsafe", "replaceWith", false));
+
+  method(SR, "appendHTML", shadowMutator("appendHTML", "append", true));
+  method(SR, "appendHTMLUnsafe", shadowMutator("appendHTMLUnsafe", "append", false));
+  method(SR, "prependHTML", shadowMutator("prependHTML", "prepend", true));
+  method(SR, "prependHTMLUnsafe", shadowMutator("prependHTMLUnsafe", "prepend", false));
+
+  // ---------- stream* ----------
+  // A stream* takes one optional SetHTML(Unsafe)Options; a non-dictionary (primitive) argument is
+  // the only argument error Chrome raises here.
+  // The safe forms take a SetHTMLOptions; the Unsafe forms a union with the trusted parser options.
+  const optionsType = (sanitized) =>
+    (sanitized ? "SetHTMLOptions" : "(SetHTMLUnsafeOptions or TrustedHTMLParserOptions)");
+  const checkOptions = (count, options, name, owner, sanitized) => {
+    if (count > 0 && options !== null && options !== undefined &&
+        typeof options !== "object" && typeof options !== "function")
+      throw new TypeErrorValue("Failed to execute '" + name + "' on '" + owner +
+        "': The provided value is not of type '" + optionsType(sanitized) + "'.");
+  };
+  // The sink appends/parses each written chunk at the position; streaming parse here is per-write
+  // (the captured sync-observable: the stream exists, write() is async, nothing lands synchronously).
+  const streamFor = (owner, position, posTable, options, sanitized) => {
+    const Writable = g.WritableStream;
+    return new Writable({
+      write: (chunk) => { apply(posTable[position], owner, parseNodes(owner, chunk, options, sanitized)); },
+    });
+  };
+  const elementStream = (name, position, sanitized, needsParent, clears) =>
+    make(function (options) {
+      brandElement(this);
+      checkOptions(arguments.length, arguments[0], name, "Element", sanitized);
+      if (needsParent && apply(parentNode, this, []) === null)
+        throw new ns.DOMException(
+          "Failed to execute '" + name + "' on 'Element': Cannot stream before/after a node with a null parent",
+          "HierarchyRequestError");
+      if (clears) apply(replaceChildren, this, []);
+      return streamFor(this, position, POS, options, sanitized);
+    }, name, 0);
+  const shadowStream = (name, position, sanitized, clears) =>
+    make(function (options) {
+      brandShadow(this);
+      checkOptions(arguments.length, arguments[0], name, "ShadowRoot", sanitized);
+      if (clears) apply(srReplaceChildren, this, []);
+      return streamFor(this, position, SR_POS, options, sanitized);
+    }, name, 0);
+
+  method(E, "streamHTML", elementStream("streamHTML", "append", true, false, true));
+  method(E, "streamHTMLUnsafe", elementStream("streamHTMLUnsafe", "append", false, false, true));
+  method(E, "streamAppendHTML", elementStream("streamAppendHTML", "append", true, false, false));
+  method(E, "streamAppendHTMLUnsafe", elementStream("streamAppendHTMLUnsafe", "append", false, false, false));
+  method(E, "streamPrependHTML", elementStream("streamPrependHTML", "prepend", true, false, false));
+  method(E, "streamPrependHTMLUnsafe", elementStream("streamPrependHTMLUnsafe", "prepend", false, false, false));
+  method(E, "streamBeforeHTML", elementStream("streamBeforeHTML", "before", true, true, false));
+  method(E, "streamBeforeHTMLUnsafe", elementStream("streamBeforeHTMLUnsafe", "before", false, true, false));
+  method(E, "streamAfterHTML", elementStream("streamAfterHTML", "after", true, true, false));
+  method(E, "streamAfterHTMLUnsafe", elementStream("streamAfterHTMLUnsafe", "after", false, true, false));
+  method(E, "streamReplaceWithHTML", elementStream("streamReplaceWithHTML", "replaceWith", true, true, false));
+  method(E, "streamReplaceWithHTMLUnsafe", elementStream("streamReplaceWithHTMLUnsafe", "replaceWith", false, true, false));
+
+  method(SR, "streamHTML", shadowStream("streamHTML", "append", true, true));
+  method(SR, "streamHTMLUnsafe", shadowStream("streamHTMLUnsafe", "append", false, true));
+  method(SR, "streamAppendHTML", shadowStream("streamAppendHTML", "append", true, false));
+  method(SR, "streamAppendHTMLUnsafe", shadowStream("streamAppendHTMLUnsafe", "append", false, false));
+  method(SR, "streamPrependHTML", shadowStream("streamPrependHTML", "prepend", true, false));
+  method(SR, "streamPrependHTMLUnsafe", shadowStream("streamPrependHTMLUnsafe", "prepend", false, false));
+
+  // ---------- HTMLCanvasElement HTML-in-canvas members ----------
+  const canvasBrand = ns.domAccessor("nodeType", false, "HTML:canvas");
+  const brandCanvas = (value) => { apply(canvasBrand, value, []); };
+  // `content` is an enumerated reflected attribute: only "drawable" is a non-default keyword; any
+  // other value (missing, invalid, "replaced", ...) reads back as the default "fallback".
+  const contentOf = (canvas) => {
+    const raw = apply(getAttribute, canvas, ["content"]);
+    return raw !== null && String(raw).toLowerCase() === "drawable" ? "drawable" : "fallback";
+  };
+  // The element-image / geometry members gate on content=drawable, then on the descendant carrying
+  // the `drawable` attribute; with no paint pipeline the last stage is always "no cached paint
+  // record" (getElementTransform's identity matrix and the void setters are the only non-throws).
+  const geometryGuard = (canvas, descendant, name) => {
+    if (contentOf(canvas) !== "drawable")
+      throw new ns.DOMException(
+        "Failed to execute '" + name + "' on 'HTMLCanvasElement': " + name +
+        " requires the canvas to have the content=drawable attribute.", "InvalidStateError");
+    if (!descendant || apply(getAttribute, descendant, ["drawable"]) === null)
+      throw new ns.DOMException(
+        "Failed to execute '" + name + "' on 'HTMLCanvasElement': Descendants passed to " + name +
+        " must have the 'drawable' attribute.", "InvalidStateError");
+  };
+  const noCachedPaint = (name) =>
+    new ns.DOMException(
+      "Failed to execute '" + name + "' on 'HTMLCanvasElement': No cached paint record for element.",
+      "InvalidStateError");
+  const canvasMethod = (name, length, body) => method(C, name, make(body, name, length));
+
+  canvasMethod("captureElementImage", 1, function (element) {
+    brandCanvas(this);
+    required(arguments.length, "captureElementImage", "HTMLCanvasElement");
+    geometryGuard(this, element, "captureElementImage");
+    throw noCachedPaint("captureElementImage");
+  });
+  canvasMethod("getElementImageDefaultSize", 1, function (element) {
+    brandCanvas(this);
+    required(arguments.length, "getElementImageDefaultSize", "HTMLCanvasElement");
+    geometryGuard(this, element, "getElementImageDefaultSize");
+    throw noCachedPaint("getElementImageDefaultSize");
+  });
+  canvasMethod("getElementTransform", 1, function (element) {
+    brandCanvas(this);
+    required(arguments.length, "getElementTransform", "HTMLCanvasElement");
+    geometryGuard(this, element, "getElementTransform");
+    // An unpainted element has no transform: the identity matrix, matching Chrome.
+    return new g.DOMMatrix();
+  });
+  canvasMethod("updateElementGeometry", 1, function (element) {
+    brandCanvas(this);
+    required(arguments.length, "updateElementGeometry", "HTMLCanvasElement");
+    geometryGuard(this, element, "updateElementGeometry");
+    // Void: records geometry for a drawable descendant (no observable result).
+  });
+  canvasMethod("clearElementGeometry", 1, function (element) {
+    brandCanvas(this);
+    required(arguments.length, "clearElementGeometry", "HTMLCanvasElement");
+    // Void and unguarded: clears any recorded geometry for the descendant.
+  });
+  canvasMethod("requestPaint", 0, function () {
+    brandCanvas(this);
+    // Void: requests an element-image repaint (no paint pipeline, so nothing is scheduled).
+  });
+
+  define(C, "content", {
+    get: make(function () { brandCanvas(this); return contentOf(this); }, "get content", 0),
+    set: make(function (value) { brandCanvas(this); apply(setAttribute, this, ["content", String(value)]); }, "set content", 1),
+    enumerable: true, configurable: true,
+  });
+
+  // onpaint / onelementgeometryupdate: event-handler IDL attributes over the CanvasPaintEvent /
+  // ElementGeometryUpdateEvent types, following the base onslotchange pattern.
+  const add = g.EventTarget.prototype.addEventListener,
+    remove = g.EventTarget.prototype.removeEventListener,
+    preventDefault = g.Event.prototype.preventDefault;
+  const WeakMapValue = WeakMap, mapGet = WeakMapValue.prototype.get, mapSet = WeakMapValue.prototype.set;
+  const handler = (name, type) => {
+    const handlers = new WeakMapValue();
+    define(C, name, {
+      get: make(function () {
+        brandCanvas(this);
+        const entry = apply(mapGet, handlers, [this]);
+        return entry ? entry.value : null;
+      }, "get " + name, 0),
+      set: make(function (value) {
+        brandCanvas(this);
+        value = typeof value === "function" ? value : null;
+        let entry = apply(mapGet, handlers, [this]);
+        if (!entry) {
+          entry = { value: null, callback: make(function (event) {
+            const current = apply(mapGet, handlers, [this]);
+            if (current && typeof current.value === "function" && apply(current.value, this, [event]) === false)
+              apply(preventDefault, event, []);
+          }, name, 1) };
+          apply(mapSet, handlers, [this, entry]);
+        }
+        if (value && !entry.value) apply(add, this, [type, entry.callback]);
+        if (!value && entry.value) apply(remove, this, [type, entry.callback]);
+        entry.value = value;
+      }, "set " + name, 1),
+      enumerable: true, configurable: true,
+    });
+  };
+  handler("onpaint", "paint");
+  handler("onelementgeometryupdate", "elementgeometryupdate");
+})();

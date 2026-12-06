@@ -46,9 +46,9 @@ pub use turbo_dom_parser::rtdom::css_values;
 /// [`browser_env::install_worker_global_scope`] for the full surface and
 /// [`browser_env::mark_worker_context`] for the per-context opt-out slot.
 pub use browser_env::{
-    dispatch_worker_message, engine_task_scope, install_worker_global_scope, mark_worker_context,
-    set_worker_close_hook, set_worker_import_scripts_hook, set_worker_post_message_hook,
-    WindowAlreadyInstalled,
+    dispatch_worker_message, engine_task_scope, install_chrome158_surface,
+    install_worker_global_scope, mark_worker_context, set_worker_close_hook,
+    set_worker_import_scripts_hook, set_worker_post_message_hook, WindowAlreadyInstalled,
 };
 
 #[cfg(feature = "host-internals")]

@@ -231,6 +231,8 @@ mod image_data;
 #[path = "image_data_tests.rs"]
 mod image_data_tests;
 pub use canvas_text::set_canvas_fonts;
+#[path = "chrome158_surface.rs"]
+mod chrome158_surface;
 #[path = "form_pseudo.rs"]
 mod form_pseudo;
 #[path = "html_text.rs"]
@@ -243,6 +245,7 @@ mod input_members;
 mod interest_invokers;
 #[path = "key_order.rs"]
 mod key_order;
+pub use chrome158_surface::install_chrome158_surface;
 #[path = "reference_target.rs"]
 mod reference_target;
 #[path = "select_element.rs"]
@@ -14457,6 +14460,9 @@ mod focus_mutation_continuation_compare;
 #[path = "check_visibility_tests.rs"]
 mod check_visibility_tests;
 
+#[cfg(test)]
+#[path = "chrome158_surface_tests.rs"]
+mod chrome158_surface_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
