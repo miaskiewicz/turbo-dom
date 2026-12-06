@@ -2,7 +2,7 @@
 
 The root [quick start](../README.md) covers Vitest, Jest and `createEnvironment`.
 Version-specific additions and publication scope are listed in
-[the v0.8.8 feature guide](FEATURES-v0.8.8.md) and [release notes](RELEASE-v0.8.8.md).
+the [changelog](../CHANGELOG.md) and the current [release notes](RELEASE-v0.8.10.md).
 
 ## Parser and environment
 

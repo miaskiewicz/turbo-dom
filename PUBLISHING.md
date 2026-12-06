@@ -1,11 +1,14 @@
 # Publishing turbo-dom
 
-## v0.8.8 release order
+## v0.8.10 release order
 
-The owner authorized merge, tag and publication on 2026-12-02. Publish the
-independently versioned **turbo-dom-v8 158.0.0 first**, then merge the green
-0.8.8 release PR with a merge commit and tag that actual merge commit.
-The DOM family and npm package are 0.8.8; tiny-skia remains 0.11.4 and rav1d 1.1.0.
+v0.8.10 is a release candidate held for validation in turbo-surf, turbo-test and
+turbo-html2pdf. **Tag and publication require the owner's explicit authorization
+and have not been given** — the steps below bring the candidate to a tag-ready
+state only. The DOM family and npm package are 0.8.10; the independently
+versioned **turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4
+and rav1d 1.1.0. When authorized, merge the green 0.8.10 release PR with a merge
+commit and tag that actual merge commit (never the branch tip).
 
 ## Permanent V8 SDKs and crate prerequisite
 
@@ -41,11 +44,11 @@ remain preparation tools; they do not themselves upload or authorize anything.
 ## Product release preparation
 
 Synchronize the parser/npm and four DOM-family versions, path requirements,
-Cargo/npm locks, README and CSS loader admission at 0.8.8. Rebuild parser and CSS
+Cargo/npm locks, README and CSS loader admission at 0.8.10. Rebuild parser and CSS
 native/WASM artifacts; all four generated package versions must agree. Run:
 
 ```sh
-python3 scripts/check-versions.py --tag v0.8.8
+python3 scripts/check-versions.py --tag v0.8.10
 npm run check:css:host
 npm run test:cov
 npm run test:vitest
@@ -58,12 +61,11 @@ complexity and artifact matrix; all unchanged floors must pass on the release
 head. Use reviewed SDK delivery, never docs-only build bypasses for execution.
 Keep the public API review and compatibility notes current. Package verification
 must execute, and every `.crate` must fit crates.io's 10 MB limit. See
-[release notes](docs/RELEASE-v0.8.8.md), [building](docs/BUILDING.md) and
-[the preparation receipt](tools/release/preparation-0.8.8.md).
+[release notes](docs/RELEASE-v0.8.10.md) and [building](docs/BUILDING.md).
 
 Create/update the release PR, await green required checks and merge with a merge
 commit. Fetch the actual main merge SHA and verify its two parents. Create an
-annotated `v0.8.8` on that merge commit, then push it. Never tag the branch tip.
+annotated `v0.8.10` on that merge commit, then push it. Never tag the branch tip.
 Pushing the tag is publication and requires the owner's explicit authorization.
 
 ## Product tag workflow

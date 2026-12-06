@@ -5,7 +5,44 @@ environment for vitest/jest. Format based on [Keep a Changelog](https://keepacha
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
-<a id="unreleased--v089"></a>
+<a id="unreleased--v0810"></a>
+<a id="v0810"></a>
+
+## [0.8.10] - 2026-12-06
+
+See the [release notes](docs/RELEASE-v0.8.10.md) and the
+[migration note](docs/MIGRATION-v0.8.10.md).
+
+- Chrome 158 surface add-on (#618): an opt-in profile that exposes the DOM and
+  canvas members new in Chrome 158 on `Element` / `ShadowRoot` /
+  `HTMLCanvasElement`, installed with `install_chrome158_surface` and arranged by
+  a per-context key-order profile overlay layered over the base Chrome-156 table.
+  The default build is unchanged (Chrome 156). Pinned member-for-member to a real
+  Chrome 158.0.8127.108 control.
+- Browser-env standard interfaces, each verified against a real Chrome 158
+  control: `NodeIterator` / `TreeWalker` / `NodeFilter`; `ResizeObserver` /
+  `IntersectionObserver`; `URL` / `URLSearchParams`; `Path2D` / `CanvasGradient`
+  / `CanvasPattern`; `TextEncoder` / `TextDecoder`; the per-element SVG interfaces
+  and typed-geometry stubs; the CSS at-rule interfaces; `VisualViewport`;
+  `HTMLModElement`; and the `<frame>` / `<frameset>` → `HTMLFrameElement` /
+  `HTMLFrameSetElement` mapping fix.
+- Parser hardening: `deep_clone` and the node `count` walk are iterative, so
+  deeply nested parsed input (a `<template>` inside a `<selectedcontent>`'d
+  option, or `parseRaw` of deep markup) no longer overflows the stack; the SoA
+  attribute count widened `u16` → `u32`, so a tag carrying more than 65535
+  attributes no longer wraps.
+- rtdom performance: `getComputedStyle` returns a shared `Rc` map on the
+  no-shadow path, `getElementById` uses a version-cached bare-id map, and the
+  sibling / `is_html` / `create_element` hot paths are allocation-free.
+- Conformance, matched to Chrome 158: `customElements.define` name grammar and
+  error types (invalid name → `SyntaxError`; duplicate name or reused constructor
+  → `NotSupportedError`; non-constructor → `TypeError`); `hsl()` saturation /
+  lightness clamping; `:required` / `:optional`; event dispatch (object-listener
+  `this`, mid-dispatch removal); SVG Web IDL static constants; the
+  IntersectionObserver constructor validation, option read order and `observe()`
+  Element check; `TextDecoder` on a detached buffer; `window.location` port
+  normalization and scheme lowercasing; and the CSSOM comment-stripper UTF-8 fix.
+
 <a id="v089"></a>
 
 ## [0.8.9] - 2026-12-05

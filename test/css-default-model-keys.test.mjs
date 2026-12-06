@@ -8,7 +8,7 @@ import {createDefaultCssProfile} from '../src/runtime/css-default-profile.mjs';
 import {createDefaultSharedCssAdapter} from '../src/runtime/css-shared-adapter.mjs';
 const native=loadNativeCss();
 const red='rgb(255, 0, 0)', blue='rgb(0, 0, 255)';
-function install(overrides){setParser({...native,...overrides,cssBackendVersion:'0.8.9'});}
+function install(overrides){setParser({...native,...overrides,cssBackendVersion:'0.8.10'});}
 function restore(){setParser(null);setParserMode('native');}
 
 test('private model keys retain live raw sources, media, CSSOM, adoption and viewport inputs',()=>{

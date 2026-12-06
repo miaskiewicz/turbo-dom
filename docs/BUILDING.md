@@ -90,7 +90,7 @@ Branch pushes without a PR do not start ordinary PR CI. Manual validation is
 available on a ref containing `workflow_dispatch`, without opening a PR:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.10
 ```
 
 The native matrix covers Linux x64/ARM64 and Windows x64, default/simdutf; release

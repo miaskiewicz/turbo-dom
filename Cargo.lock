@@ -2785,7 +2785,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "cssparser",
  "getrandom 0.3.4",
@@ -2803,7 +2803,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-browser-env"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "cssparser",
  "lightningcss",
@@ -2821,7 +2821,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-layout"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "core-foundation",
  "core-text",
@@ -2845,7 +2845,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-parser"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "html5ever",
  "markup5ever_rcdom",
@@ -2864,7 +2864,7 @@ dependencies = [
 
 [[package]]
 name = "turbo-dom-raster"
-version = "0.8.9"
+version = "0.8.10"
 dependencies = [
  "base64",
  "core-foundation",
