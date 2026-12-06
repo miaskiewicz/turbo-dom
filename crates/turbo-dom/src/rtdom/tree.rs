@@ -726,6 +726,12 @@ pub(crate) struct QueryCache {
     pub candidates: Option<std::rc::Rc<super::query::CandidateIndex>>,
     /// Shared so a cache hit is a pointer bump, not a Vec copy (repeated qSA is hot).
     pub map: FxHashMap<String, std::rc::Rc<[Handle]>>,
+    /// Dedicated `getElementById` cache keyed on the BARE id (no synthetic prefix),
+    /// so a warm hit probes with `.get(id)` and allocates nothing — the shared `map`
+    /// would need a freshly-built prefixed key String per call. `None` caches a
+    /// confirmed miss. Written/read ONLY by `get_element_by_id`, and cleared in the
+    /// same version-bump block as `map` / `candidates`, so it can never go stale.
+    pub id_map: FxHashMap<String, Option<Handle>>,
 }
 
 impl Tree {

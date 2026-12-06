@@ -2323,6 +2323,7 @@ impl Tree {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
             if let Some(hit) = cache.map.get(selector) {
                 return hit.clone();
@@ -2416,25 +2417,21 @@ impl Tree {
         Ok(self.matches(h, selector))
     }
 
-    /// getElementById, version-cached. Shares `qcache` with querySelectorAll under a
-    /// `\u{1}`-prefixed key (never a valid selector char, so no collision). Result is
-    /// stored as a 0- or 1-element Vec. Mirrors the JS `__idCache`.
+    /// getElementById, version-cached in `qcache.id_map` keyed on the bare id (a
+    /// confirmed miss stored as `None`), so a warm hit allocates no synthetic key.
+    /// Mirrors the JS `__idCache`.
     pub fn get_element_by_id(&self, id: &str) -> Option<Handle> {
-        let key = {
-            let mut k = String::with_capacity(id.len() + 1);
-            k.push('\u{1}');
-            k.push_str(id);
-            k
-        };
         {
             let mut cache = self.qcache.borrow_mut();
             if cache.version != self.version {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
-            if let Some(hit) = cache.map.get(&key) {
-                return hit.first().copied();
+            // Warm hit: probe with the bare id — no synthetic-key allocation.
+            if let Some(&hit) = cache.id_map.get(id) {
+                return hit;
             }
         }
         let mut found = None;
@@ -2453,7 +2450,7 @@ impl Tree {
         }
         {
             let mut cache = self.qcache.borrow_mut();
-            bounded_insert(&mut cache.map, key, found.into_iter().collect());
+            bounded_insert(&mut cache.id_map, id.to_string(), found);
         }
         found
     }
@@ -2475,6 +2472,7 @@ impl Tree {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
             if let Some(hit) = cache.map.get(&key) {
                 return hit.to_vec();
@@ -2647,6 +2645,33 @@ mod tests {
         tree.set_attribute(c, "id", "c");
         tree.append_child(root, c);
         assert_eq!(tree.get_element_by_id("c"), Some(c));
+    }
+
+    #[test]
+    fn get_element_by_id_invalidates_even_when_another_query_syncs_version_first() {
+        // The bare-id cache is cleared in EVERY qcache version-bump block, not only
+        // getElementById's own. Guards the cross-API staleness path: a mutation that
+        // removes/moves an id, followed by a qSA / getElementsByTagName that advances
+        // the shared cache version, must not leave a stale id_map entry.
+        let mut tree = Tree::parse("<section><div id=target class=t></div></section>");
+        let target = tree.get_element_by_id("target").unwrap();
+        assert_eq!(tree.get_element_by_id("target"), Some(target)); // warm the id cache
+
+        // Remove the id attribute, then let querySelectorAll be the first call to
+        // observe the new version (it syncs cache.version + clears the caches).
+        tree.remove_attribute(target, "id");
+        assert_eq!(tree.query_selector_all(".t").len(), 1);
+        assert_eq!(tree.get_element_by_id("target"), None);
+
+        // Same guard via getElementsByTagName as the version-syncing call, for a moved id.
+        let section = tree.get_elements_by_tag_name("section")[0];
+        tree.set_attribute(target, "id", "target");
+        assert_eq!(tree.get_element_by_id("target"), Some(target)); // re-warm
+        let moved = tree.create_element("div");
+        tree.set_attribute(moved, "id", "target2");
+        tree.append_child(section, moved);
+        assert_eq!(tree.get_elements_by_tag_name("div").len(), 2);
+        assert_eq!(tree.get_element_by_id("target2"), Some(moved));
     }
 
     #[test]
