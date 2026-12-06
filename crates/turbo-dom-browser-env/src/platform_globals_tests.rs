@@ -62,3 +62,32 @@ fn platform_globals_matches_chrome158() {
     assert_eq!(&actual, &expected["result"]);
     reset();
 }
+
+/// The URL component / query backend setters apply the change and return the result's
+/// components, and — defensively — return `None` instead of panicking when the serialized
+/// `href` does not re-parse (B7). `platform_globals.js` keeps the current components on `None`.
+#[test]
+fn url_backend_setters_apply_and_degrade_without_panicking() {
+    // A well-formed href round-trips, so the setters return components JSON.
+    let member = url_set_member("https://user@host.example:81/p?q#h", "hash", "frag")
+        .expect("a round-tripping href applies the setter");
+    let member: serde_json::Value = serde_json::from_str(&member).unwrap();
+    assert_eq!(member["hash"], serde_json::json!("#frag"));
+    assert_eq!(member["hostname"], serde_json::json!("host.example"));
+
+    let cleared = url_set_query("https://host.example/p?stale=1", None)
+        .expect("a round-tripping href applies the query setter");
+    let cleared: serde_json::Value = serde_json::from_str(&cleared).unwrap();
+    assert_eq!(cleared["search"], serde_json::json!(""));
+
+    let set = url_set_query("https://host.example/p", Some("a=1&b=2"))
+        .expect("a round-tripping href applies the query setter");
+    let set: serde_json::Value = serde_json::from_str(&set).unwrap();
+    assert_eq!(set["search"], serde_json::json!("?a=1&b=2"));
+
+    // An unparsable `href` (never produced by the backend, but we must not panic on it) yields
+    // `None` from both setters rather than aborting the isolate.
+    assert_eq!(url_set_member("not a url", "hash", "x"), None);
+    assert_eq!(url_set_query("not a url", Some("a=1")), None);
+    assert_eq!(url_set_query("not a url", None), None);
+}

@@ -122,7 +122,10 @@
     if (!state.url) return;
     const owner = mapGet(urlState, state.url);
     const serialized = serializeList(state.list);
-    owner.comp = jsonParse(urlNative('setQuery', owner.comp.href, serialized === '' ? null : serialized));
+    // `null` means the backend could not re-parse the href (defensive — see native_url_dispatch);
+    // keep the current components rather than corrupting them.
+    const next = urlNative('setQuery', owner.comp.href, serialized === '' ? null : serialized);
+    if (next !== null) owner.comp = jsonParse(next);
   };
 
   function URLSearchParamsImpl(init) {
@@ -292,7 +295,10 @@
     function () { return urlBrand(this).comp[name]; },
     function (value) {
       const state = urlBrand(this);
-      state.comp = jsonParse(urlNative('setMember', state.comp.href, name, usv(value)));
+      // `null` means the href could not re-parse (defensive — see native_url_dispatch); leave the
+      // components unchanged rather than corrupting them.
+      const next = urlNative('setMember', state.comp.href, name, usv(value));
+      if (next !== null) state.comp = jsonParse(next);
       refreshParams(state);
     });
   // Member definition order below is Chrome's own-name order: origin, protocol, username, password,
