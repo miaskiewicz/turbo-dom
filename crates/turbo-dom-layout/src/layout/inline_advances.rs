@@ -224,6 +224,7 @@ mod tests {
             text_transform: crate::text::TextTransform::default(),
             word_breaking: WordBreaking::default(),
             upright: UprightText::None,
+            space_advance: std::cell::Cell::new(f32::NAN),
         };
         let mut fonts = crate::FontRegistry::new();
         fonts.add(face.clone());
