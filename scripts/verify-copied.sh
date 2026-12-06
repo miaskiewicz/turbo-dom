@@ -548,6 +548,16 @@ OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_c
 # 0.8.10 gap/misc crate-owned additions (VisualViewport stub, HTMLModElement + HTMLFrameElement /
 # HTMLFrameSetElement mappings, and their Chrome 158 control) — authored here, never in the move.
 OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs"
+# 0.8.10 browser-env gap modules + the Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) —
+# authored in this repo, never part of the move. Each ships its module source, a committed probe,
+# a real-Chrome-158 control, and a Rust test; the 158 key-order overlay control rides alongside.
+OWNED="$OWNED dom_traversal.js dom_traversal.rs dom_traversal_probe.js dom_traversal_chrome158.json dom_traversal_tests.rs"
+OWNED="$OWNED observers.js observers_probe.js observers_chrome158.json observers_tests.rs"
+OWNED="$OWNED platform_globals.js platform_globals_probe.js platform_globals_chrome158.json platform_globals_tests.rs"
+OWNED="$OWNED svg_interfaces_probe.js svg_interfaces_chrome158.json svg_interfaces_tests.rs"
+OWNED="$OWNED canvas_objects_probe.js canvas_objects_chrome158.json canvas_objects_tests.rs"
+OWNED="$OWNED css_atrules_probe.js css_atrules_chrome158.json css_atrules_tests.rs"
+OWNED="$OWNED chrome158_surface.js chrome158_surface.rs chrome158_surface_probe.js chrome158_surface_chrome158.json chrome158_surface_tests.rs key_order_chrome158.json"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
