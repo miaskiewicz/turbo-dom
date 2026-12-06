@@ -189,6 +189,25 @@
     const skipWalk = [];
     for (let n = twSkip.nextNode(); n; n = twSkip.nextNode()) skipWalk.push(label(n));
 
+    // acceptNode returns a Web IDL `unsigned short`, so its value is truncated mod 2^16 before the
+    // ACCEPT/REJECT/SKIP decision: 65537 == 1 (ACCEPT), 65538 == 2 (REJECT, prunes the subtree),
+    // 65539 == 3 (SKIP, keeps descendants), 65536 == 0 (neither -> SKIP). A ToUint32 coercion would
+    // leave 65537 as 65537 and mis-SKIP it.
+    const shortSeq = (ret) => {
+      const it = doc.createTreeWalker(root, SHOW_ELEMENT, {
+        acceptNode: function (node) { return node.id === 'a' ? ret : NodeFilter.FILTER_ACCEPT; },
+      });
+      const out = [];
+      for (let n = it.nextNode(); n; n = it.nextNode()) out.push(label(n));
+      return out;
+    };
+    const shortReturn = {
+      accept: shortSeq(65537),
+      reject: shortSeq(65538),
+      skip: shortSeq(65539),
+      wrapZero: shortSeq(65536),
+    };
+
     // TreeWalker currentNode is writable
     const twCurrent = doc.createTreeWalker(root, SHOW_ELEMENT);
     twCurrent.currentNode = root.querySelector('#a1');
@@ -276,7 +295,7 @@
 
     return {
       defaults, coercion, forward, backward, skipSeq, rejectSeq, objectSeq,
-      activeError, walkerNav, walkerForward, walkerBackward, rejectWalk, skipWalk,
+      activeError, walkerNav, walkerForward, walkerBackward, rejectWalk, skipWalk, shortReturn,
       currentNodeWritable, parentFromSpan, removal1, removal2, removal3, removal4, removal5, removal6,
     };
   }

@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "dom_traversal_probe.js",
-  "probeSha256": "e2107617233e07054a4f4358ffa38de28470d905f373167672838718991543f4",
-  "collectedAt": "2026-12-06T17:26:11.626Z",
+  "probeSha256": "0e2219248aa10fd13f2401622e4f0394ca2f11d62ee1f92623d1022a58bd18c8",
+  "collectedAt": "2026-12-06T18:45:53.156Z",
   "collector": "dom-traversal-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile, 3 realms)",
   "errors": [],
   "result": {
@@ -337,6 +337,28 @@
         "b",
         "d"
       ],
+      "shortReturn": {
+        "accept": [
+          "a",
+          "a1",
+          "b",
+          "d"
+        ],
+        "reject": [
+          "b",
+          "d"
+        ],
+        "skip": [
+          "a1",
+          "b",
+          "d"
+        ],
+        "wrapZero": [
+          "a1",
+          "b",
+          "d"
+        ]
+      },
       "currentNodeWritable": true,
       "parentFromSpan": "a",
       "removal1": {

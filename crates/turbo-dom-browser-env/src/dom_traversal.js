@@ -60,6 +60,10 @@
     return state;
   };
   const toUint32 = (value) => value >>> 0;
+  // The filter's return is a Web IDL `unsigned short`, so it is truncated mod 2^16: a value such
+  // as 65537 wraps to 1 (= FILTER_ACCEPT), 65538 to 2 (= FILTER_REJECT). whatToShow is an
+  // `unsigned long` and keeps toUint32.
+  const toUint16 = (value) => (value >>> 0) & 0xffff;
   const coerceFilter = (value) => {
     if (value === null || value === undefined) return null;
     if (typeof value === 'function') return { fn: value, object: null };
@@ -80,7 +84,7 @@
     } finally {
       state.active = false;
     }
-    result = toUint32(result);
+    result = toUint16(result);
     return result === FILTER_ACCEPT || result === FILTER_REJECT ? result : FILTER_SKIP;
   };
 
