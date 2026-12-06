@@ -11581,6 +11581,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
     // constructor) matches Chrome 158.
     run_js(scope, include_str!("html_install.js"));
+    // ResizeObserver / IntersectionObserver (+ their entry / size interfaces; the observers gap).
+    // A self-contained honest fire-once stub — no layout engine, so geometry is zero and the
+    // embedder (turbo-surf) supplies real rects. Interface shape matches Chrome 158 exactly.
+    run_js(scope, include_str!("observers.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -14466,3 +14470,7 @@ mod chrome158_surface_tests;
 #[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "observers_tests.rs"]
+mod observers_tests;
