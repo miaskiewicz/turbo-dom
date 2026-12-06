@@ -76,7 +76,10 @@ fn shorthand_of(prop: &str) -> Option<&'static str> {
     }
 }
 
-/// Length properties whose bare `0` real browsers serialize as `0px`.
+/// Length properties whose bare `0` real browsers serialize as `0px`. The canonical
+/// list: `is_length_prop`'s `matches!` is checked against it by `length_prop_table_agrees`,
+/// and the `computed-style-grammar` feature's `length_property` reads it directly.
+#[cfg(any(test, feature = "computed-style-grammar"))]
 pub(super) const LENGTH_PROPS: &[&str] = &[
     "width",
     "height",
@@ -112,7 +115,43 @@ pub(super) const LENGTH_PROPS: &[&str] = &[
 ];
 
 fn is_length_prop(p: &str) -> bool {
-    LENGTH_PROPS.contains(&p)
+    // `matches!` compiles to discriminated compares rather than a linear
+    // `PartialEq` scan over the slice. `LENGTH_PROPS` is kept as the canonical
+    // list; `length_prop_table_agrees` asserts the two stay in lockstep.
+    matches!(
+        p,
+        "width"
+            | "height"
+            | "min-width"
+            | "max-width"
+            | "min-height"
+            | "max-height"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+            | "flex-basis"
+            | "gap"
+            | "row-gap"
+            | "column-gap"
+            | "margin-top"
+            | "margin-right"
+            | "margin-bottom"
+            | "margin-left"
+            | "padding-top"
+            | "padding-right"
+            | "padding-bottom"
+            | "padding-left"
+            | "border-width"
+            | "border-top-width"
+            | "border-right-width"
+            | "border-bottom-width"
+            | "border-left-width"
+            | "font-size"
+            | "letter-spacing"
+            | "word-spacing"
+            | "text-indent"
+    )
 }
 
 const BORDER_STYLES: &[&str] = &[
@@ -657,6 +696,22 @@ mod tests {
         let h = tree.query_selector_all(selector)[0];
         let map = computed_style(&tree, h);
         get_property_value(&map, prop)
+    }
+
+    #[test]
+    fn length_prop_table_agrees() {
+        for &prop in LENGTH_PROPS {
+            assert!(
+                is_length_prop(prop),
+                "{prop} in LENGTH_PROPS but is_length_prop() rejected it"
+            );
+        }
+        for prop in ["color", "display", "", "opacity", "z-index"] {
+            assert!(
+                !is_length_prop(prop),
+                "{prop} not in LENGTH_PROPS but is_length_prop() matched it"
+            );
+        }
     }
 
     /// turbo-surf#117: one rule with an unknown pseudo-class is dropped on its own; the

@@ -5,20 +5,24 @@
 //! same exact escape character sets for text (`& <space> < >`) and attributes
 //! (`& <space> "`).
 
-use crate::rtdom::tree::{Handle, NodeType, Tree};
+use crate::rtdom::tree::{Handle, Namespace, NodeType, Tree};
 
 #[path = "serialize_utf16.rs"]
 mod utf16;
 pub use utf16::{serialize_inner_utf16, serialize_outer_utf16};
 
 /// Elements that emit no closing tag and have no serialized children (HTML "serializes as
-/// void", Chrome 156: the legacy basefont / bgsound / frame / keygen too).
+/// void", Chrome 156: the legacy basefont / bgsound / frame / keygen too). The canonical
+/// list; `is_void`'s `matches!` is checked against it by `void_table_agrees`.
+#[cfg(test)]
 const VOID: &[&str] = &[
     "area", "base", "basefont", "bgsound", "br", "col", "embed", "frame", "hr", "img", "input",
     "keygen", "link", "meta", "param", "source", "track", "wbr",
 ];
 
-/// Elements whose text content is raw (NOT escaped) on serialization.
+/// Elements whose text content is raw (NOT escaped) on serialization. The canonical list;
+/// `is_raw_text`'s `matches!` is checked against it by `raw_text_table_agrees`.
+#[cfg(test)]
 const RAW_TEXT: &[&str] = &[
     "style",
     "script",
@@ -33,11 +37,38 @@ const RAW_TEXT: &[&str] = &[
 /// children). The one list; turbo-dom-browser-env's serializers read it too.
 #[must_use]
 pub fn is_void(tag: &str) -> bool {
-    VOID.contains(&tag)
+    // `matches!` → discriminated compares instead of a linear slice scan.
+    // `VOID` stays the canonical list; `void_table_agrees` locks them together.
+    matches!(
+        tag,
+        "area"
+            | "base"
+            | "basefont"
+            | "bgsound"
+            | "br"
+            | "col"
+            | "embed"
+            | "frame"
+            | "hr"
+            | "img"
+            | "input"
+            | "keygen"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "track"
+            | "wbr"
+    )
 }
 
 fn is_raw_text(tag: &str) -> bool {
-    RAW_TEXT.contains(&tag)
+    // `matches!` → discriminated compares instead of a linear slice scan.
+    // `RAW_TEXT` stays canonical; `raw_text_table_agrees` locks them together.
+    matches!(
+        tag,
+        "style" | "script" | "xmp" | "iframe" | "noembed" | "noframes" | "plaintext"
+    )
 }
 
 /// Append `s` text-escaped (`&`→`&amp;`, `<`→`&lt;`, `>`→`&gt;`) into `out` in a single
@@ -108,7 +139,10 @@ fn emit_element<'a>(tree: &'a Tree, h: Handle, out: &mut String, pending: &mut V
         out.push('"');
     });
     out.push('>');
-    let is_html = tree.namespace_uri(h) == Some("http://www.w3.org/1999/xhtml");
+    // SoA namespace read — `emit_element` only runs for elements, so this is
+    // equivalent to `namespace_uri(h) == Some(xhtml)` without the attribute-data
+    // probe and `element_namespaces` HashMap lookup.
+    let is_html = tree.namespace(h) == Namespace::Html;
     if is_html && is_void(tree.local_name(h).unwrap_or("")) {
         return;
     }
@@ -199,6 +233,32 @@ mod tests {
 
     fn first_div(tree: &Tree) -> Handle {
         tree.get_elements_by_tag_name("div")[0]
+    }
+
+    #[test]
+    fn void_table_agrees() {
+        for &tag in VOID {
+            assert!(is_void(tag), "{tag} in VOID but is_void() rejected it");
+        }
+        for tag in ["div", "span", "p", "", "section", "video"] {
+            assert!(!is_void(tag), "{tag} not in VOID but is_void() matched it");
+        }
+    }
+
+    #[test]
+    fn raw_text_table_agrees() {
+        for &tag in RAW_TEXT {
+            assert!(
+                is_raw_text(tag),
+                "{tag} in RAW_TEXT but is_raw_text() rejected it"
+            );
+        }
+        for tag in ["div", "pre", "textarea", "", "title"] {
+            assert!(
+                !is_raw_text(tag),
+                "{tag} not in RAW_TEXT but is_raw_text() matched it"
+            );
+        }
     }
 
     #[test]
