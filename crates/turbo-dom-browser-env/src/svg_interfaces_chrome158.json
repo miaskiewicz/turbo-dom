@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "svg_interfaces_probe.js",
-  "probeSha256": "c9b463d3f7e25bef480f536b5a99660b383a8bec9ce74fc57dd29c2763611f6d",
-  "collectedAt": "2026-12-06T16:22:34.187Z",
+  "probeSha256": "cb98daa849288f5aef69eef5c09d35f7beea660d6ae5aa833347cf60348724d4",
+  "collectedAt": "2026-12-06T17:44:05.571Z",
   "collector": "svg-interfaces-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -1610,6 +1610,76 @@
         },
         "styleWorks": "fill: red;"
       }
+    },
+    "intermediateProtoNames": {
+      "SVGGraphicsElement": [
+        "transform",
+        "nearestViewportElement",
+        "farthestViewportElement",
+        "requiredExtensions",
+        "systemLanguage",
+        "getBBox",
+        "getCTM",
+        "getScreenCTM",
+        "constructor"
+      ],
+      "SVGGeometryElement": [
+        "pathLength",
+        "getPointAtLength",
+        "getTotalLength",
+        "isPointInFill",
+        "isPointInStroke",
+        "constructor"
+      ],
+      "SVGTextContentElement": [
+        "textLength",
+        "lengthAdjust",
+        "LENGTHADJUST_UNKNOWN",
+        "LENGTHADJUST_SPACING",
+        "LENGTHADJUST_SPACINGANDGLYPHS",
+        "getCharNumAtPosition",
+        "getComputedTextLength",
+        "getEndPositionOfChar",
+        "getExtentOfChar",
+        "getNumberOfChars",
+        "getRotationOfChar",
+        "getStartPositionOfChar",
+        "getSubStringLength",
+        "selectSubString",
+        "constructor"
+      ],
+      "SVGTextPositioningElement": [
+        "x",
+        "y",
+        "dx",
+        "dy",
+        "rotate",
+        "constructor"
+      ],
+      "SVGGradientElement": [
+        "gradientUnits",
+        "gradientTransform",
+        "spreadMethod",
+        "href",
+        "SVG_SPREADMETHOD_UNKNOWN",
+        "SVG_SPREADMETHOD_PAD",
+        "SVG_SPREADMETHOD_REFLECT",
+        "SVG_SPREADMETHOD_REPEAT",
+        "constructor"
+      ]
+    },
+    "svgElementMembers": {
+      "ownerSVGElement": "object",
+      "viewportElement": "object",
+      "ownerSVGElementIsAccessor": true
+    },
+    "valueIdentity": {
+      "getBBoxFresh": true,
+      "getCTMFresh": true,
+      "widthSameElement": true,
+      "widthCrossElement": false,
+      "widthWritePersist": 5,
+      "otherElementUnaffected": 0
     },
     "summary": {
       "pathIsGeometry": true,

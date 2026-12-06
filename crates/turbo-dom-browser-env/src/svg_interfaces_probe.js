@@ -109,6 +109,39 @@
     }
     out.elements[tag] = record;
   }
+  // F3: the FULL own-name set (in Chrome's order) of each intermediate interface prototype. The
+  // bug that hid was that the intermediates carried only getBBox/getCTM — enumerating the whole
+  // set pins every real member.
+  out.intermediateProtoNames = {};
+  for (const name of [
+    "SVGGraphicsElement", "SVGGeometryElement", "SVGTextContentElement",
+    "SVGTextPositioningElement", "SVGGradientElement",
+  ]) {
+    const ctor = win[name];
+    out.intermediateProtoNames[name] =
+      typeof ctor === "function" ? Object.getOwnPropertyNames(ctor.prototype) : null;
+  }
+  // ownerSVGElement / viewportElement live on SVGElement in Chrome (presence only — the binding
+  // does not pin SVGElement's full 100+ member set).
+  out.svgElementMembers = {
+    ownerSVGElement: typeof Object.getOwnPropertyDescriptor(win.SVGElement.prototype, "ownerSVGElement"),
+    viewportElement: typeof Object.getOwnPropertyDescriptor(win.SVGElement.prototype, "viewportElement"),
+    ownerSVGElementIsAccessor: !!(Object.getOwnPropertyDescriptor(win.SVGElement.prototype, "ownerSVGElement") || {}).get,
+  };
+  // B2: honest value stubs are FRESH per access for methods, cached per element for length
+  // attributes (so a write persists on its own element but never leaks to another).
+  {
+    const r1 = doc.createElementNS(SVGNS, "rect"), r2 = doc.createElementNS(SVGNS, "rect");
+    const write = (() => { try { r1.width.baseVal.value = 5; return r1.width.baseVal.value; } catch (e) { return e.name; } })();
+    out.valueIdentity = {
+      getBBoxFresh: r1.getBBox() !== r1.getBBox(),
+      getCTMFresh: r1.getCTM() !== r1.getCTM(),
+      widthSameElement: r1.width === r1.width,
+      widthCrossElement: r1.width === r2.width,
+      widthWritePersist: write,
+      otherElementUnaffected: (() => { try { return r2.width.baseVal.value; } catch (e) { return e.name; } })(),
+    };
+  }
   // A couple of cross-cutting identity facts the test asserts directly.
   out.summary = {
     pathIsGeometry: doc.createElementNS(SVGNS, "path") instanceof win.SVGGeometryElement,

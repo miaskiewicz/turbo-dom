@@ -6751,17 +6751,36 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
     (function(){
       var makeFn=__ns.makeNativeFunction;
-      function svgValue(name,props){var value=Object.create(prototypes[name]);Object.keys(props).forEach(function(key){value[key]=props[key];});return value;}
-      function svgLength(){return svgValue('SVGLength',{unitType:1,value:0,valueInSpecifiedUnits:0,valueAsString:'0'});}
-      // Honest zeroed / identity value stubs, built NOW while the builtins are pristine. The
-      // accessors installed below just hand back these captured references and call no builtin at
-      // access time, so a page that patches Object / Array builtins can never observe the stubs
-      // touch them (turbo-dom#199 intrinsic-capture contract; the patched-builtins sweep covers
-      // every svg:* member). The binding has no layout, so the geometry is a fixed honest stub.
-      var bboxStub=svgValue('SVGRect',{x:0,y:0,width:0,height:0});
-      var ctmStub=svgValue('SVGMatrix',{a:1,b:0,c:0,d:1,e:0,f:0});
-      var lengthStub=svgValue('SVGAnimatedLength',{baseVal:svgLength(),animVal:svgLength()});
-      function captured(value){return function(){return value;};}
+      // Captured at install while the builtins are pristine (turbo-dom#199): every honest value
+      // stub is BUILT FRESH per access with these, never shared, so `getBBox() !== getBBox()` and
+      // a write to one element's value can never leak into another's (B2). The patched-builtins
+      // sweep covers every svg:* member, so no accessor / method touches a live builtin.
+      var objCreate=Object.create,objDefine=Object.defineProperty;
+      var wmGet=WeakMap.prototype.get,wmSet=WeakMap.prototype.set,svgApply=Reflect.apply;
+      // Per-element cache of the animated-length values. Chrome returns the SAME SVGAnimatedLength
+      // for repeated reads of an element's attribute (so `rect.width === rect.width` and a write to
+      // it persists), while a different element has its own (cross-element writes stay isolated).
+      var svgValueCache=new WeakMap();
+      // A fresh value object of interface `name` with own data properties from the [k,v,…] pairs.
+      function freshValue(name,pairs){
+        var value=objCreate(prototypes[name]);
+        for(var i=0;i<pairs.length;i+=2)objDefine(value,pairs[i],{value:pairs[i+1],writable:true,enumerable:true,configurable:true});
+        return value;
+      }
+      // The element's cached value for `key`, built once by `builder` (identity stable per element,
+      // writes persist, cross-element isolated — matching Chrome; turbo-dom#199 captured builtins).
+      function cachedValue(element,key,builder){
+        var cache=svgApply(wmGet,svgValueCache,[element]);
+        if(!cache){cache=objCreate(null);svgApply(wmSet,svgValueCache,[element,cache]);}
+        return cache[key]||(cache[key]=builder());
+      }
+      function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
+      function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
+      function makeRect(){return freshValue('SVGRect',['x',0,'y',0,'width',0,'height',0]);}
+      function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
+      function makePoint(){return freshValue('SVGPoint',['x',0,'y',0]);}
+      // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
+      function fresh(builder){return function(){return builder();};}
       // Chrome lists an interface prototype's own members first and `constructor` / @@toStringTag
       // last; defineInterface writes those two at creation, so re-stamp them after the members.
       function orderedMembers(name,add){
@@ -6773,12 +6792,73 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         Object.defineProperty(proto,'constructor',ctorDescriptor);
         Object.defineProperty(proto,Symbol.toStringTag,tagDescriptor);
       }
+      function getter(proto,name,builder){objDefine(proto,name,{enumerable:true,configurable:true,get:makeFn(builder,'get '+name,0)});}
+      // An animated-length attribute getter: returns the element's cached SVGAnimatedLength.
+      function lengthGetter(proto,name){getter(proto,name,function(){return cachedValue(this,name,makeAnimatedLength);});}
+      function method(proto,name,len,fn){objDefine(proto,name,{value:makeFn(fn,name,len),writable:true,enumerable:true,configurable:true});}
+      function constant(proto,name,value){objDefine(proto,name,{value:value,writable:false,enumerable:true,configurable:false});}
+      // SVGGraphicsElement — transform / viewport relations (honest null; no layout) and the
+      // typed-geometry methods. Member order is Chrome 158's own-name order (F3).
       orderedMembers('SVGGraphicsElement',function(proto){
-        [['getBBox',bboxStub],['getCTM',ctmStub],['getScreenCTM',ctmStub]].forEach(function(pair){
-          Object.defineProperty(proto,pair[0],{value:makeFn(captured(pair[1]),pair[0],0),writable:true,enumerable:true,configurable:true});
-        });
+        getter(proto,'transform',function(){return null;});
+        getter(proto,'nearestViewportElement',function(){return null;});
+        getter(proto,'farthestViewportElement',function(){return null;});
+        getter(proto,'requiredExtensions',function(){return null;});
+        getter(proto,'systemLanguage',function(){return null;});
+        method(proto,'getBBox',0,function(){return makeRect();});
+        method(proto,'getCTM',0,function(){return makeMatrix();});
+        method(proto,'getScreenCTM',0,function(){return makeMatrix();});
       });
-      // Geometry length attributes, each the SVGAnimatedLength honest stub, listed in Chrome's order.
+      // SVGGeometryElement — path geometry (honest zeros / fresh points; no path model).
+      orderedMembers('SVGGeometryElement',function(proto){
+        getter(proto,'pathLength',function(){return null;});
+        method(proto,'getPointAtLength',1,function(){return makePoint();});
+        method(proto,'getTotalLength',0,function(){return 0;});
+        method(proto,'isPointInFill',1,function(){return false;});
+        method(proto,'isPointInStroke',1,function(){return false;});
+      });
+      // SVGTextContentElement — text metrics (honest zeros; no text layout) + the lengthAdjust
+      // enumeration constants.
+      orderedMembers('SVGTextContentElement',function(proto){
+        lengthGetter(proto,'textLength');
+        getter(proto,'lengthAdjust',function(){return null;});
+        constant(proto,'LENGTHADJUST_UNKNOWN',0);
+        constant(proto,'LENGTHADJUST_SPACING',1);
+        constant(proto,'LENGTHADJUST_SPACINGANDGLYPHS',2);
+        method(proto,'getCharNumAtPosition',1,function(){return -1;});
+        method(proto,'getComputedTextLength',0,function(){return 0;});
+        method(proto,'getEndPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getExtentOfChar',1,function(){return makeRect();});
+        method(proto,'getNumberOfChars',0,function(){return 0;});
+        method(proto,'getRotationOfChar',1,function(){return 0;});
+        method(proto,'getStartPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getSubStringLength',2,function(){return 0;});
+        method(proto,'selectSubString',2,function(){});
+      });
+      // SVGTextPositioningElement — the x/y/dx/dy/rotate animated-length-list attributes
+      // (honest null; no attribute-list model).
+      orderedMembers('SVGTextPositioningElement',function(proto){
+        getter(proto,'x',function(){return null;});
+        getter(proto,'y',function(){return null;});
+        getter(proto,'dx',function(){return null;});
+        getter(proto,'dy',function(){return null;});
+        getter(proto,'rotate',function(){return null;});
+      });
+      // SVGGradientElement — gradient reflection + the spreadMethod enumeration constants.
+      orderedMembers('SVGGradientElement',function(proto){
+        getter(proto,'gradientUnits',function(){return null;});
+        getter(proto,'gradientTransform',function(){return null;});
+        getter(proto,'spreadMethod',function(){return null;});
+        getter(proto,'href',function(){return null;});
+        constant(proto,'SVG_SPREADMETHOD_UNKNOWN',0);
+        constant(proto,'SVG_SPREADMETHOD_PAD',1);
+        constant(proto,'SVG_SPREADMETHOD_REFLECT',2);
+        constant(proto,'SVG_SPREADMETHOD_REPEAT',3);
+      });
+      // SVGElement carries ownerSVGElement / viewportElement in Chrome (honest null — no viewport).
+      getter(prototypes.SVGElement,'ownerSVGElement',function(){return null;});
+      getter(prototypes.SVGElement,'viewportElement',function(){return null;});
+      // Geometry length attributes, each a FRESH SVGAnimatedLength honest stub, in Chrome's order.
       var lengthAttrs={SVGRectElement:['x','y','width','height','rx','ry'],SVGCircleElement:['cx','cy','r'],
         SVGEllipseElement:['cx','cy','rx','ry'],SVGLineElement:['x1','y1','x2','y2'],SVGUseElement:['x','y','width','height'],
         SVGImageElement:['x','y','width','height'],SVGLinearGradientElement:['x1','y1','x2','y2'],
@@ -6787,7 +6867,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       Object.keys(lengthAttrs).forEach(function(name){
         orderedMembers(name,function(proto){
           lengthAttrs[name].forEach(function(attr){
-            Object.defineProperty(proto,attr,{enumerable:true,configurable:true,get:makeFn(captured(lengthStub),'get '+attr,0)});
+            lengthGetter(proto,attr);
           });
         });
       });
