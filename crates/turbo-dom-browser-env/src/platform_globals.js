@@ -380,6 +380,13 @@
   // token is engine-chosen), and anything else throws Chrome's `TypeError`. `revokeObjectURL` is a
   // no-op. The constructors are captured at install (pristine), so a page that later replaces
   // `Blob` cannot defeat the brand check (turbo-dom#199 contract).
+  //
+  // NOTE (F5): the binding installs no `Blob` or `MediaSource` global, so BlobCtor / MediaSourceCtor
+  // are null, `isBlobLike` is always false, and the mint path is UNREACHABLE — createObjectURL
+  // always throws the TypeError below. This is deliberate: minting a real `blob:` URL needs an
+  // embedder-supplied Blob (none exists here, and installing one is out of scope). The functions
+  // stay present for Chrome parity / feature detection; when an embedder adds Blob the brand check
+  // and mint path light up without further change.
   const BlobCtor = typeof g.Blob === 'function' ? g.Blob : null;
   const MediaSourceCtor = typeof g.MediaSource === 'function' ? g.MediaSource : null;
   let objectUrlSeq = 0;
