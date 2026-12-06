@@ -91,6 +91,37 @@ fn soa_columns_link_every_parsed_node() {
 }
 
 #[test]
+fn soa_attr_count_does_not_wrap_past_u16() {
+    // A start tag can carry more than u16::MAX distinct attributes (reachable via
+    // parseRaw). attr_count is a u32, so it holds the real count instead of a silently
+    // wrapped one that would desync attr_start/attr_count from the attr_* tables.
+    use std::fmt::Write as _;
+    let n = u16::MAX as usize + 1000; // 66_535
+    let mut html = String::from("<div");
+    for i in 0..n {
+        write!(html, " a{i}").unwrap();
+    }
+    html.push('>');
+    let soa = parse_html_soa(&html);
+    let idx = soa
+        .tag_id
+        .iter()
+        .position(|&t| soa.tag_names[t as usize] == "div")
+        .unwrap();
+    assert_eq!(soa.attr_count[idx] as usize, n);
+    let start = soa.attr_start[idx];
+    assert!(start >= 0 && start as usize + n <= soa.attr_name_id.len());
+    assert_eq!(
+        soa.attr_names[soa.attr_name_id[start as usize] as usize],
+        "a0"
+    );
+    assert_eq!(
+        soa.attr_names[soa.attr_name_id[start as usize + n - 1] as usize],
+        format!("a{}", n - 1)
+    );
+}
+
+#[test]
 fn document_count_counts_every_node_once() {
     // document, html, head, body
     assert_eq!(parse_html_document_count(""), 4);
@@ -103,6 +134,10 @@ fn document_count_counts_every_node_once() {
         parse_html_document_count("<template><b>x</b></template>"),
         5
     );
+    // Deeply nested markup must not overflow the stack: count walks an explicit stack.
+    // 50_000 nested <div>s auto-nest inside <body>: document + html + head + body + divs
+    // (50_000 frames of the old recursion overflow a 2 MiB thread stack with ~10x margin).
+    assert_eq!(parse_html_document_count(&"<div>".repeat(50_000)), 50_004);
 }
 
 #[test]

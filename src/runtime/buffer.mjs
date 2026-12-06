@@ -53,7 +53,7 @@ export function unpack(soa) {
   const tagId = u32n(), parent = i32(), firstChild = i32(), nextSib = i32(),
     textId = i32(), pubId = i32(), sysId = i32(), attrStart = i32();
   const attrNameId = u32m(), attrValueId = u32m(), attrPrefixId = u32m();
-  const attrCount = new Uint16Array(ab, off, n); off += n * 2;
+  const attrCount = new Uint32Array(ab, off, n); off += n * 4;
   const nodeType = new Uint8Array(ab, off, n); off += n;
   const ns = new Uint8Array(ab, off, n); off += n;
   // Decode the five string tables from the raw byte blob (one pass per string),

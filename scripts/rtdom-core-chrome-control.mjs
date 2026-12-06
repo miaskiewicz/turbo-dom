@@ -170,6 +170,8 @@ const DOCUMENTS = [
   { id: "selectedcontent_disabled_selected", html: "<select><button><selectedcontent></selectedcontent></button><option disabled selected>A</option><option>B</option></select>" },
   { id: "selectedcontent_datalist", html: "<select><button><selectedcontent></selectedcontent></button><datalist><option>D</option></datalist><option>B</option></select>" },
   { id: "selectedcontent_template_option", html: "<select><button><selectedcontent></selectedcontent></button><template><option selected>T</option></template><option>B</option></select>" },
+  { id: "selectedcontent_template_in_option", html: "<select><option><template></template></option><selectedcontent></selectedcontent></select>" },
+  { id: "selectedcontent_template_in_option_text", html: "<select><option>x<template>y</template></option><selectedcontent></selectedcontent></select>" },
   { id: "selectedcontent_wrapped_option", html: "<select><button><selectedcontent></selectedcontent></button><div><option selected>X</option></div></select>" },
   { id: "selectedcontent_uppercase", html: "<SELECT><BUTTON><SELECTEDCONTENT></SELECTEDCONTENT></BUTTON><OPTION SELECTED>A</OPTION></SELECT>" },
   { id: "script_end_tags", html: "<script>a</script><script>b</script>c" },

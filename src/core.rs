@@ -269,8 +269,16 @@ fn deep_clone(node: &Handle) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        NodeData::Document | NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
-            unreachable!("an option holds elements, text and comments only")
+        // A `<template>` inside the option holds its parsed markup in a
+        // `template_contents` document (not in `children`); cloning the element above
+        // recurses here through it, so a Document node IS reachable and is cloned as one
+        // (its children — the template's content — come along via the loop below).
+        NodeData::Document => NodeData::Document,
+        // A template-contents document never carries a doctype (doctypes are dropped in
+        // the "in template" insertion mode) and html5ever makes no processing instruction,
+        // so neither reaches a clone of option content.
+        NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
+            unreachable!("template contents hold no doctype; {NO_PI}")
         }
     };
     let copy = markup5ever_rcdom::Node::new(data);
@@ -312,7 +320,7 @@ pub struct Soa {
     pub pub_id: Vec<i32>,      // doctype PUBLIC id index into strings; -1
     pub sys_id: Vec<i32>,      // doctype SYSTEM id index into strings; -1
     pub attr_start: Vec<i32>,  // offset into attr_* tables; -1 if none
-    pub attr_count: Vec<u16>,  // attrs for this node
+    pub attr_count: Vec<u32>,  // attrs for this node (u32: a tag may carry > u16::MAX)
     // flat attr tables — names/prefixes interned (highly repetitive), values pooled
     pub attr_name_id: Vec<u32>,   // index into attr_names
     pub attr_value_id: Vec<u32>,  // index into attr_values (interned, deduped)
@@ -417,7 +425,7 @@ impl SoaBuilder {
         // normalises a missing prefix to the empty string too (same cache key).
         let empty_prefix = self.empty_prefix_id();
         self.soa.attr_start[idx] = self.soa.attr_name_id.len() as i32;
-        self.soa.attr_count[idx] = attrs.len() as u16;
+        self.soa.attr_count[idx] = attrs.len() as u32;
         // Reserve for this element's attrs in one check instead of per-push.
         let n = attrs.len();
         self.soa.attr_name_id.reserve(n);
@@ -1037,7 +1045,16 @@ pub fn parse_html_document_count(html: &str) -> u32 {
 }
 
 fn count(handle: &Handle) -> u32 {
-    1 + handle.children.borrow().iter().map(count).sum::<u32>()
+    // Iterative (explicit stack), like walk() / the SoA builder: deeply nested markup
+    // reachable via parseRaw (e.g. "<div>" repeated hundreds of thousands of times) would
+    // overflow the call stack with the old recursion.
+    let mut total = 0u32;
+    let mut stack = vec![handle.clone()];
+    while let Some(node) = stack.pop() {
+        total += 1;
+        stack.extend(node.children.borrow().iter().cloned());
+    }
+    total
 }
 
 /// Parse an HTML fragment (e.g. an `innerHTML=` set) in `<body>` context.
@@ -1481,6 +1498,45 @@ mod tests {
     }
 
     #[test]
+    fn soa_attr_count_does_not_wrap_past_u16() {
+        // A start tag can carry more than u16::MAX distinct attributes (reachable via
+        // parseRaw). attr_count must hold the real count, not a silently wrapped one that
+        // would desync attr_start/attr_count from the pushed attr_* tables.
+        use std::fmt::Write as _;
+        let n = u16::MAX as usize + 1000; // 66_535
+        let mut html = String::from("<div");
+        for i in 0..n {
+            write!(html, " a{i}").unwrap();
+        }
+        html.push('>');
+
+        // The owned-Node path keeps every attribute regardless of the SoA count type.
+        let doc = parse_html_document(&html);
+        let div = first(&doc, &|node| node.name == "div").unwrap();
+        assert_eq!(div.attrs.len(), n);
+
+        // The SoA count must equal that, and the attr tables stay consistent.
+        let soa = parse_html_soa(&html);
+        let idx = soa
+            .tag_id
+            .iter()
+            .position(|&t| soa.tag_names[t as usize] == "div")
+            .unwrap();
+        assert_eq!(soa.attr_count[idx] as usize, n);
+        let start = soa.attr_start[idx];
+        assert!(start >= 0 && start as usize + n <= soa.attr_name_id.len());
+        // first and last attribute read back correctly through start + count
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize] as usize],
+            "a0"
+        );
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize + n - 1] as usize],
+            format!("a{}", n - 1)
+        );
+    }
+
+    #[test]
     fn soa_strings_doctype_text_comment_and_template_content() {
         let (soa, mode) = parse_html_soa_with_compat_mode(
             "<!DOCTYPE html PUBLIC \"p\" \"s\"><!--c--><template>t</template>",
@@ -1503,6 +1559,17 @@ mod tests {
         assert_eq!(soa.first_child[5], 6);
         assert_eq!(parse_html_soa_with_compat_mode("<p>").1, "BackCompat");
         assert_eq!(parse_html_document_count("<!--c--><p>x"), 7);
+    }
+
+    #[test]
+    fn count_is_iterative_on_deeply_nested_input() {
+        // Recursive node counting overflowed the stack on deeply nested markup reachable
+        // via parseRaw (parse_html_document_count); count() walks an explicit stack now,
+        // like walk() / the SoA builder. 50_000 nested <div>s auto-nest inside <body>:
+        // document + html + head + body + 50_000 divs = 50_004 nodes. (50_000 frames of
+        // the old recursion overflow a 2 MiB thread stack with ~10x margin.)
+        let html = "<div>".repeat(50_000);
+        assert_eq!(parse_html_document_count(&html), 50_004);
     }
 
     #[test]
@@ -1530,6 +1597,41 @@ mod tests {
         let html = "<select><option>a<selectedcontent></selectedcontent></option></select>";
         let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
                     |         \"a\"\n|         <selectedcontent>";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_an_option_holding_a_template() {
+        // miaskiewicz/turbo-dom: an <option>'s content can be a <template>, whose
+        // `template_contents` is a NodeData::Document. Cloning the option into the
+        // <selectedcontent> must deep-clone that content document, not panic.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the <template> (with its
+        // empty `content` fragment) into the selectedcontent.
+        let html =
+            "<select><option><template></template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         <template>\n|           content\n|       <selectedcontent>\n\
+                    |         <template>\n|           content";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_template_content_children() {
+        // The cloned <template>'s content children come along too (Chrome 158).
+        let html =
+            "<select><option>x<template>y</template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         \"x\"\n|         <template>\n|           content\n|             \"y\"\n\
+                    |       <selectedcontent>\n|         \"x\"\n|         <template>\n\
+                    |           content\n|             \"y\"";
         assert_eq!(
             conformance_tests::dump_node(&parse_html_document(html)),
             want

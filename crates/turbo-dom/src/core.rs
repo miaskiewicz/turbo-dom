@@ -267,8 +267,16 @@ fn deep_clone(node: &Handle) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        NodeData::Document | NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
-            unreachable!("an option holds elements, text and comments only")
+        // A `<template>` inside the option holds its parsed markup in a
+        // `template_contents` document (not in `children`); cloning the element above
+        // recurses here through it, so a Document node IS reachable and is cloned as one
+        // (its children — the template's content — come along via the loop below).
+        NodeData::Document => NodeData::Document,
+        // A template-contents document never carries a doctype (doctypes are dropped in
+        // the "in template" insertion mode) and html5ever's HTML tree builder makes no
+        // processing instruction, so neither reaches a clone of option content.
+        NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
+            unreachable!("template contents hold no doctype or processing instruction")
         }
     };
     let copy = markup5ever_rcdom::Node::new(data);
@@ -308,7 +316,7 @@ pub struct Soa {
     pub pub_id: Vec<i32>,      // doctype PUBLIC id index into strings; -1
     pub sys_id: Vec<i32>,      // doctype SYSTEM id index into strings; -1
     pub attr_start: Vec<i32>,  // offset into attr_* tables; -1 if none
-    pub attr_count: Vec<u16>,  // attrs for this node
+    pub attr_count: Vec<u32>,  // attrs for this node (u32: a tag may carry > u16::MAX)
     // flat attr tables — names/prefixes interned (highly repetitive), values pooled
     pub attr_name_id: Vec<u32>,   // index into attr_names
     pub attr_value_id: Vec<u32>,  // index into attr_values (interned, deduped)
@@ -431,7 +439,7 @@ impl SoaBuilder {
                 let borrowed = attrs.borrow();
                 if !borrowed.is_empty() {
                     self.soa.attr_start[idx] = self.soa.attr_name_id.len() as i32;
-                    self.soa.attr_count[idx] = borrowed.len() as u16;
+                    self.soa.attr_count[idx] = borrowed.len() as u32;
                     for attr in borrowed.iter() {
                         let nid = self.intern_attr_name(&attr.name.local);
                         self.soa.attr_name_id.push(nid);
@@ -543,7 +551,16 @@ pub fn parse_html_document_count(html: &str) -> u32 {
 }
 
 fn count(handle: &Handle) -> u32 {
-    1 + handle.children.borrow().iter().map(count).sum::<u32>()
+    // Iterative (explicit stack), like walk() / the SoA builder: deeply nested markup
+    // reachable via parseRaw (e.g. "<div>" repeated hundreds of thousands of times) would
+    // overflow the call stack with the old recursion.
+    let mut total = 0u32;
+    let mut stack = vec![handle.clone()];
+    while let Some(node) = stack.pop() {
+        total += 1;
+        stack.extend(node.children.borrow().iter().cloned());
+    }
+    total
 }
 
 /// Parse an HTML fragment (e.g. an `innerHTML=` set) in `<body>` context.
