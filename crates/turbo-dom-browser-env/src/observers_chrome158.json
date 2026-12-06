@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "observers_probe.js",
-  "probeSha256": "cc15313205e2364da7f1ad6fd69f96acd583a81f54292a5bacb6a02cb7c30e44",
-  "collectedAt": "2026-12-06T21:34:55.781Z",
+  "probeSha256": "b91ab0e144263d93db5f200c486316a73881c15c8d50116190c1c504133e3ee8",
+  "collectedAt": "2026-12-06T22:40:14.963Z",
   "collector": "observers-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -652,7 +652,11 @@
       "ioDoc": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
       "ioText": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
       "roElementOk": "OK",
-      "ioElementOk": "OK"
+      "ioElementOk": "OK",
+      "roWrongReceiver0": "TypeError: Illegal invocation",
+      "roWrongReceiverBad": "TypeError: Illegal invocation",
+      "ioWrongReceiver0": "TypeError: Illegal invocation",
+      "ioWrongReceiverBad": "TypeError: Illegal invocation"
     },
     "ioRootWrongReceiver": "TypeError: Illegal invocation",
     "roObserveWrongReceiver": "TypeError: Illegal invocation"

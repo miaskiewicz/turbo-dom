@@ -361,6 +361,27 @@ test('define() rejects an invalid custom element name with a SyntaxError (Chrome
   assert.ok(window.customElements.get('x-valid-name') && window.customElements.get('a-b.c'));
 });
 
+test('define() rejects a non-constructor callable with Chrome\'s messages', () => {
+  const { window } = env('');
+  // Arrow / async / generator functions are `typeof 'function'` but not constructors — Chrome
+  // throws TypeError "constructor argument is not a constructor" (as does a non-function).
+  for (const bad of [() => {}, async function () {}, function* () {}, 5, {}]) {
+    assert.throws(
+      () => window.customElements.define('q-nc', bad),
+      (e) => e.name === 'TypeError' && /constructor argument is not a constructor/.test(e.message),
+      `define(…, ${typeof bad}) should throw "not a constructor"`,
+    );
+  }
+  // A bound function IS a constructor but has no own prototype — Chrome's separate message.
+  assert.throws(
+    () => window.customElements.define('q-bound', (function () {}).bind(null)),
+    (e) => e.name === 'TypeError' && /constructor prototype is not an object/.test(e.message),
+  );
+  // A real class still defines.
+  window.customElements.define('q-ok', class extends window.HTMLElement {});
+  assert.ok(window.customElements.get('q-ok'));
+});
+
 test('define() rejects reusing the same constructor under a second name (Chrome parity)', () => {
   const { window } = env('');
   const C = class extends window.HTMLElement {};

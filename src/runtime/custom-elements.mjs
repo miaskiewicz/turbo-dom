@@ -65,17 +65,28 @@ function ceError(msg, errName) {
   return typeof DOMException === 'function' ? new DOMException(msg, errName) : Object.assign(new Error(msg), { name: errName });
 }
 
+// Web IDL IsConstructor: a function with a [[Construct]] slot. An arrow / async / generator
+// function (and any non-function) is NOT a constructor, though `typeof` is 'function'.
+function isConstructor(v) {
+  if (typeof v !== 'function') return false;
+  try { Reflect.construct(function () {}, [], v); return true; } catch { return false; }
+}
+
 // customElements.define()'s validation steps, in Chrome's order: a non-constructor (TypeError), an
 // invalid custom element name (SyntaxError), a name already registered (NotSupportedError), then
 // the SAME constructor reused under a second name (NotSupportedError, scanned per registry — the
 // global `definitions` WeakMap spans every registry, so a ctor defined in another document must
 // not trip this).
 function validateDefine(reg, name, ctor) {
-  if (typeof ctor !== 'function') throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': The provided value is not a constructor");
+  if (!isConstructor(ctor)) throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': constructor argument is not a constructor");
   if (!isCustomName(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': "${name}" is not a valid custom element name`, 'SyntaxError');
   if (reg.defs.has(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': the name "${name}" has already been used with this registry`, 'NotSupportedError');
   for (const existing of reg.defs.values())
     if (existing.ctor === ctor) throw ceError("Failed to execute 'define' on 'CustomElementRegistry': this constructor has already been used with this registry", 'NotSupportedError');
+  // Later in Chrome's algorithm: the constructor's prototype must be an object (a bound function,
+  // which is a constructor but has no own prototype, fails here).
+  const proto = ctor.prototype;
+  if (typeof proto !== 'object' || proto === null) throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': constructor prototype is not an object");
 }
 
 // The `is` value the parser saw (the immutable buffer's attribute, whatever later edits did).

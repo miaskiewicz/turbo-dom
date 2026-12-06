@@ -548,12 +548,17 @@
       catch (_e) { return empty(); }
     }
     if (isView(input)) {
-      const dv = input instanceof DataViewC;
-      const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
-      const offset = apply(dv ? dvByteOff : taByteOff, input, []);
-      const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
-      try { return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen }; }
-      catch (_e) { return empty(); }
+      // All slot reads inside the try: a detached buffer — or a guest that forces a wrong
+      // DataView/TypedArray brand via Symbol.hasInstance (self-DoS only) — throws here and yields
+      // "" rather than an uncaught error out of decode(). (instanceof is kept over a captured-slot
+      // brand check to avoid a thrown-exception probe per decode on this hot path.)
+      try {
+        const dv = input instanceof DataViewC;
+        const buffer = apply(dv ? dvBuffer : taBuffer, input, []);
+        const offset = apply(dv ? dvByteOff : taByteOff, input, []);
+        const bytelen = apply(dv ? dvByteLen : taByteLen, input, []);
+        return { bytes: new Uint8(buffer, offset, bytelen), length: bytelen };
+      } catch (_e) { return empty(); }
     }
     throw new TypeErr("Failed to execute 'decode' on 'TextDecoder': The provided value is not of type '(ArrayBuffer or ArrayBufferView)'.");
   };

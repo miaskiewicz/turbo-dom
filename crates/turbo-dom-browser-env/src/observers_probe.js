@@ -180,14 +180,14 @@
     rootMarginBeatsScrollMargin: err(() => new IO(() => {}, { rootMargin: "bad", scrollMargin: "bad" })),
   };
   // IntersectionObserver reads its init dictionary members in Web IDL (alphabetical) order, each
-  // option property exactly once — observable via side-effecting getters.
+  // option property EXACTLY ONCE — observable via LIVE getters installed with defineProperty (an
+  // Object.assign of getter-objects would flatten them to data values and hide a double-read).
   out.ioInitReadOrder = (() => {
     const log = [];
-    const spy = (k, v) => ({ get [k]() { log.push(k); return v; } });
-    try {
-      new IO(() => {}, Object.assign({}, spy("delay", 0), spy("root", null), spy("rootMargin", "0px"),
-        spy("scrollMargin", "0px"), spy("threshold", 0), spy("trackVisibility", false)));
-    } catch (e) { log.push("THREW:" + e.name); }
+    const o = {};
+    for (const [k, v] of [["delay", 0], ["root", null], ["rootMargin", "0px"], ["scrollMargin", "0px"], ["threshold", 0], ["trackVisibility", false]])
+      Object.defineProperty(o, k, { enumerable: true, get() { log.push(k); return v; } });
+    try { new IO(() => {}, o); } catch (e) { log.push("THREW:" + e.name); }
     return log.join(",");
   })();
   // observe(target) requires an Element argument: 0 args and a non-Element (null / plain object /
@@ -205,6 +205,12 @@
     ioText: err(() => new IO(() => {}).observe(doc.createTextNode("x"))),
     roElementOk: (() => { try { new RO(() => {}).observe(doc.body); return "OK"; } catch (e) { return e.name; } })(),
     ioElementOk: (() => { try { new IO(() => {}).observe(doc.body); return "OK"; } catch (e) { return e.name; } })(),
+    // A wrong receiver throws the receiver brand error ("Illegal invocation") BEFORE the arg/Element
+    // check — even with no / a non-Element target.
+    roWrongReceiver0: err(() => RO.prototype.observe.call({})),
+    roWrongReceiverBad: err(() => RO.prototype.observe.call({}, {})),
+    ioWrongReceiver0: err(() => IO.prototype.observe.call({})),
+    ioWrongReceiverBad: err(() => IO.prototype.observe.call({}, {})),
   };
   // Brand checks: an accessor on the wrong receiver throws.
   out.ioRootWrongReceiver = err(() => Object.getOwnPropertyDescriptor(IO.prototype, "root").get.call({}));

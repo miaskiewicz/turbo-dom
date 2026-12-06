@@ -47,11 +47,12 @@ impl Location {
             None => (before_hash, String::new()),
         };
 
-        // Scheme: leading run up to the first ':'.
+        // Scheme: leading run up to the first ':'. WHATWG lowercases the (ASCII) scheme, so
+        // `HTTP://h/`.protocol is "http:" and the default-port drop recognizes it.
         let (protocol, after_scheme) = match before_query.find(':') {
             Some(i) => {
-                let scheme = &before_query[..=i]; // include the ':'
-                (scheme.to_string(), &before_query[i + 1..])
+                let scheme = before_query[..=i].to_ascii_lowercase(); // include the ':'
+                (scheme, &before_query[i + 1..])
             }
             None => (String::new(), before_query),
         };
@@ -402,6 +403,13 @@ mod tests {
         let l = Location::parse("custom://h:080/");
         assert_eq!(l.port, "80");
         assert_eq!(l.host, "h:80");
+        // Chrome lowercases the (ASCII) scheme, so an uppercase scheme's protocol is lowercased and
+        // its default port is still recognized + dropped (Chrome `new URL('HTTP://h:80/')`).
+        let l = Location::parse("HTTP://h:80/");
+        assert_eq!(l.protocol, "http:");
+        assert_eq!(l.port, "");
+        assert_eq!(l.host, "h");
+        assert_eq!(l.origin, "http://h");
     }
 
     #[test]

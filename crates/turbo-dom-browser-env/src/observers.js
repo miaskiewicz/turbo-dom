@@ -103,8 +103,10 @@
   // a component that observes then immediately disconnects gets no callback (B3, like Chrome).
   method(ResizeObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(ResizeObserver.prototype, 'observe', 1, function (target) {
-    requireElementTarget('ResizeObserver', arguments.length, target);
+    // Receiver brand check first (Chrome throws "Illegal invocation" for a wrong receiver before
+    // the argument/Element check), then the Element-target validation.
     const data = state(states, this), observer = this;
+    requireElementTarget('ResizeObserver', arguments.length, target);
     apply(setAdd, data.observed, [target]);
     microtask(function () {
       if (!apply(setHas, data.observed, [target])) return;
@@ -269,8 +271,12 @@
     // threshold's non-finite TypeError are raised here.
     const delay = NumberValue(opts.delay) | 0;
     const root = rootOf(opts.root);
-    const rootMarginRaw = opts.rootMargin === undefined ? '0px' : StringValue(opts.rootMargin);
-    const scrollMarginRaw = opts.scrollMargin === undefined ? '0px' : StringValue(opts.scrollMargin);
+    // Read each option property EXACTLY ONCE (a side-effecting getter must fire once, like Chrome);
+    // the `=== undefined` default-check reads a local, not the property a second time.
+    const rmv = opts.rootMargin;
+    const rootMarginRaw = rmv === undefined ? '0px' : StringValue(rmv);
+    const smv = opts.scrollMargin;
+    const scrollMarginRaw = smv === undefined ? '0px' : StringValue(smv);
     const thresholds = thresholdDoubles(opts.threshold);
     const trackVisibility = !!opts.trackVisibility;
     // Phase 2 body (Chrome's captured throw order): NotSupportedError, then margin SyntaxError
@@ -291,8 +297,9 @@
   // Cancellable fire-once delivery, as for ResizeObserver above (B3).
   method(IntersectionObserver.prototype, 'disconnect', 0, function () { apply(setClear, state(states, this).observed, []); });
   method(IntersectionObserver.prototype, 'observe', 1, function (target) {
-    requireElementTarget('IntersectionObserver', arguments.length, target);
+    // Receiver brand check first (Illegal invocation), then the Element-target validation.
     const data = state(states, this), observer = this;
+    requireElementTarget('IntersectionObserver', arguments.length, target);
     apply(setAdd, data.observed, [target]);
     microtask(function () {
       if (!apply(setHas, data.observed, [target])) return;
