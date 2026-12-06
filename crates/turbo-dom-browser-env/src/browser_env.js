@@ -5388,9 +5388,191 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       } });
       return function(){ var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; };
     };
+    // Path2D, CanvasGradient and CanvasPattern (canvas_objects_chrome158.json): real typed
+    // objects feeding the same op log turbo-dom-raster replays, not opaque stubs. Path2D holds
+    // its own primitive op list; ctx.fill/stroke/clip flush it into the context log (a
+    // beginPath + the path's ops + the terminal op with the current paint state), so the raster
+    // replay paints the Path2D through its existing moveTo/lineTo/rect/arc handling. Gradients
+    // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
+    // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
+    var __p2dOps = new WeakMap(), __gradStops = new WeakMap(), __patState = new WeakMap();
+    var __wmHas = WeakMap.prototype.has;
+    var __cvDoc = function(iface, method, message){
+      return "Failed to execute '" + method + "' on '" + iface + "': " + message;
+    };
+    var __cvNeed = function(iface, method, need, got){
+      if (got < need) throw new __cvTypeError(__cvDoc(iface, method,
+        need + (need === 1 ? ' argument' : ' arguments') + ' required, but only ' + got + ' present.'));
+    };
+    var __cvFinite = function(iface, method, value){
+      var n = +value;
+      if (!__idFinite(n)) throw new __cvTypeError(__cvDoc(iface, method, 'The provided double value is non-finite.'));
+      return n;
+    };
+    // Path2D — a sourceless path builder. The string form parses SVG path data (tolerant:
+    // an unparsable command stops the parse, as in Chrome); a Path2D copies the other's ops.
+    var Path2D = function Path2D(){
+      if (!new.target) throw new __cvTypeError("Failed to construct 'Path2D': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+      var ops = [];
+      $apply($wmSet, __p2dOps, [this, ops]);
+      var arg = arguments[0];
+      if (arg == null) return;
+      if (arg instanceof Path2D) { var src = $apply($wmGet, __p2dOps, [arg]); for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
+      __p2dParse(String(arg), ops);
+    };
+    var __p2dProto = Path2D.prototype;
+    var __p2dBag = function(path){ var ops = $apply($wmGet, __p2dOps, [path]); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
+    var __p2dPush = function(path, name, args){ $c.push(__p2dBag(path), [name, args]); };
+    // Path2D geometry. Coordinates are unrestricted doubles (NaN/Infinity are kept, as Chrome
+    // keeps them), so only the argument count and a negative radius are validated.
+    var __p2dDefs = {
+      moveTo: function(x, y){ __cvNeed('Path2D', 'moveTo', 2, arguments.length); __p2dPush(this, 'moveTo', [+x, +y]); },
+      lineTo: function(x, y){ __cvNeed('Path2D', 'lineTo', 2, arguments.length); __p2dPush(this, 'lineTo', [+x, +y]); },
+      bezierCurveTo: function(a, b, c, d, e, f){ __cvNeed('Path2D', 'bezierCurveTo', 6, arguments.length); __p2dPush(this, 'bezierCurveTo', [+a, +b, +c, +d, +e, +f]); },
+      quadraticCurveTo: function(a, b, c, d){ __cvNeed('Path2D', 'quadraticCurveTo', 4, arguments.length); __p2dPush(this, 'quadraticCurveTo', [+a, +b, +c, +d]); },
+      arc: function(x, y, r, s, e, ccw){ __cvNeed('Path2D', 'arc', 5, arguments.length); __p2dRadius('arc', r); __p2dPush(this, 'arc', [+x, +y, +r, +s, +e, !!ccw]); },
+      arcTo: function(x1, y1, x2, y2, r){ __cvNeed('Path2D', 'arcTo', 5, arguments.length); __p2dRadius('arcTo', r); __p2dPush(this, 'arcTo', [+x1, +y1, +x2, +y2, +r]); },
+      ellipse: function(x, y, rx, ry, rot, s, e, ccw){ __cvNeed('Path2D', 'ellipse', 7, arguments.length); __p2dRadius('ellipse', rx); __p2dRadius('ellipse', ry); __p2dPush(this, 'ellipse', [+x, +y, +rx, +ry, +rot, +s, +e, !!ccw]); },
+      rect: function(x, y, w, h){ __cvNeed('Path2D', 'rect', 4, arguments.length); __p2dPush(this, 'rect', [+x, +y, +w, +h]); },
+      roundRect: function(x, y, w, h){ __cvNeed('Path2D', 'roundRect', 4, arguments.length); __p2dPush(this, 'roundRect', [+x, +y, +w, +h]); },
+      closePath: function(){ __p2dPush(this, 'closePath', []); },
+      addPath: function(path){
+        __cvNeed('Path2D', 'addPath', 1, arguments.length);
+        if (!(path instanceof Path2D)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
+        var mine = __p2dBag(this), src = __p2dBag(path);
+        for (var i = 0; i < src.length; i++) $c.push(mine, [src[i][0], $c.slice(src[i][1])]);
+      }
+    };
+    var __p2dRadius = function(method, r){
+      if (+r < 0) throw new __ns.DOMException(__cvDoc('Path2D', method, 'The radius provided (' + (+r) + ') is negative.'), 'IndexSizeError');
+    };
+    // Required-argument counts = Chrome's Function.length for each method (the trailing
+    // anticlockwise / radii args are optional, so they do not count).
+    var __p2dLen = { __proto__: null, addPath: 1, roundRect: 4, arc: 5, arcTo: 5, bezierCurveTo: 6, closePath: 0, ellipse: 7, lineTo: 2, moveTo: 2, quadraticCurveTo: 4, rect: 4 };
+    $c.forEach(['addPath', 'roundRect', 'arc', 'arcTo', 'bezierCurveTo', 'closePath', 'ellipse', 'lineTo', 'moveTo', 'quadraticCurveTo', 'rect'], function(name){
+      var fn = __p2dDefs[name];
+      $def(fn, 'name', { value: name, configurable: true });
+      $def(fn, 'length', { value: __p2dLen[name], configurable: true });
+      $def(__p2dProto, name, { __proto__: null, configurable: true, enumerable: true, writable: true, value: fn });
+    });
+    $def(__p2dProto, Symbol.toStringTag, { value: 'Path2D', configurable: true });
+    $def(Path2D, 'prototype', { writable: false });
+    $def(g, 'Path2D', { value: Path2D, writable: true, configurable: true });
+    // Tolerant SVG-path-data parser for `new Path2D(d)`: enough of the grammar to feed the
+    // raster replay (M/L/H/V/C/Q lines & curves, Z close); an unknown command ends the parse.
+    // Uses the captured `RegExp.prototype.exec` and `$c.charCodeAt` (never `String#match`, whose
+    // `RegExp#@@match` lookup a page could patch — the patched-builtins sweep guards this).
+    var __reExec = RegExp.prototype.exec;
+    var __p2dNums = /[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g;
+    var __p2dArgc = { __proto__: null, M: 2, m: 2, L: 2, l: 2, H: 1, h: 1, V: 1, v: 1, C: 6, c: 6, Q: 4, q: 4, Z: 0, z: 0 };
+    var __p2dParse = function(data, ops){
+      var tokens = [], hit;
+      __p2dNums.lastIndex = 0;
+      while ((hit = $apply(__reExec, __p2dNums, [data]))) $c.push(tokens, hit[0]);
+      var cur = { x: 0, y: 0, i: 0, ops: ops }, cmd = '';
+      while (cur.i < tokens.length) {
+        var cc = $c.charCodeAt(tokens[cur.i], 0);
+        if ((cc >= 65 && cc <= 90) || (cc >= 97 && cc <= 122)) { cmd = tokens[cur.i]; cur.i++; }
+        var need = __p2dArgc[cmd];
+        if (need === undefined) return;
+        if (cur.i + need > tokens.length) return;
+        __p2dStep(cmd, tokens, cur);
+      }
+    };
+    var __p2dStep = function(cmd, tokens, cur){
+      var cc = $c.charCodeAt(cmd, 0), rel = cc >= 97, up = rel ? cc - 32 : cc, n = function(){ return +tokens[cur.i++]; };
+      if (up === 90) { $c.push(cur.ops, ['closePath', []]); return; }
+      if (up === 72) { cur.x = rel ? cur.x + n() : n(); $c.push(cur.ops, ['lineTo', [cur.x, cur.y]]); return; }
+      if (up === 86) { cur.y = rel ? cur.y + n() : n(); $c.push(cur.ops, ['lineTo', [cur.x, cur.y]]); return; }
+      if (up === 67) { __p2dCurve('bezierCurveTo', [n(), n(), n(), n(), n(), n()], cur, rel); return; }
+      if (up === 81) { __p2dCurve('quadraticCurveTo', [n(), n(), n(), n()], cur, rel); return; }
+      var x = n(), y = n();
+      if (rel) { x += cur.x; y += cur.y; }
+      cur.x = x; cur.y = y;
+      $c.push(cur.ops, [up === 77 ? 'moveTo' : 'lineTo', [x, y]]);
+    };
+    var __p2dCurve = function(name, pts, cur, rel){
+      if (rel) for (var i = 0; i < pts.length; i += 2) { pts[i] += cur.x; pts[i + 1] += cur.y; }
+      cur.x = pts[pts.length - 2]; cur.y = pts[pts.length - 1];
+      $c.push(cur.ops, [name, pts]);
+    };
+    // CanvasGradient — not constructible from script; made by createLinear/Radial/ConicGradient.
+    var CanvasGradient = function CanvasGradient(){ throw new __cvTypeError('Illegal constructor'); };
+    var __gradProto = CanvasGradient.prototype;
+    var __mkGradient = function(){ var gradient = $create(__gradProto); $apply($wmSet, __gradStops, [gradient, []]); $c.add(__cvPaints, gradient); return gradient; };
+    var __addColorStop = function addColorStop(offset, color){
+      var stops = $apply($wmGet, __gradStops, [this]);
+      if (!stops) throw new __cvTypeError('Illegal invocation');
+      __cvNeed('CanvasGradient', 'addColorStop', 2, arguments.length);
+      var at = __cvFinite('CanvasGradient', 'addColorStop', offset);
+      if (at < 0 || at > 1) throw new __ns.DOMException(__cvDoc('CanvasGradient', 'addColorStop', 'The provided value (' + at + ') is outside the range (0.0, 1.0).'), 'IndexSizeError');
+      var parsed = canvasColorNative('' + color);
+      if (parsed == null) throw new __ns.DOMException(__cvDoc('CanvasGradient', 'addColorStop', "The value provided ('" + color + "') could not be parsed as a color."), 'SyntaxError');
+      $c.push(stops, [at, parsed]);
+    };
+    $def(__addColorStop, 'length', { value: 2, configurable: true });
+    $def(__gradProto, 'addColorStop', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __addColorStop });
+    $def(__gradProto, Symbol.toStringTag, { value: 'CanvasGradient', configurable: true });
+    $def(CanvasGradient, 'prototype', { writable: false });
+    $def(g, 'CanvasGradient', { value: CanvasGradient, writable: true, configurable: true });
+    // CanvasPattern — not constructible from script; made by createPattern.
+    var CanvasPattern = function CanvasPattern(){ throw new __cvTypeError('Illegal constructor'); };
+    var __patProto = CanvasPattern.prototype;
+    var __mkPattern = function(repetition){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, transform: null }]); $c.add(__cvPaints, pat); return pat; };
+    var __setTransform = function setTransform(matrix){
+      var state = $apply($wmGet, __patState, [this]);
+      if (!state) throw new __cvTypeError('Illegal invocation');
+      state.transform = matrix == null ? null : matrix;
+    };
+    $def(__setTransform, 'length', { value: 0, configurable: true });
+    $def(__patProto, 'setTransform', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __setTransform });
+    $def(__patProto, Symbol.toStringTag, { value: 'CanvasPattern', configurable: true });
+    $def(CanvasPattern, 'prototype', { writable: false });
+    $def(g, 'CanvasPattern', { value: CanvasPattern, writable: true, configurable: true });
+    var __patRepetitions = { __proto__: null, repeat: 1, 'repeat-x': 1, 'repeat-y': 1, 'no-repeat': 1 };
     var mkCanvasCtx = function(canvas, unpublished){
-      var noop = function(){};
-      var paint = function(){ var p = { addColorStop: noop }; $c.add(__cvPaints, p); return p; };
+      var logTuple = function(ctx, name, a){
+        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, ctx.fillStyle, ctx.strokeStyle, ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
+      };
+      var isPath = function(value){ return value != null && typeof value === 'object' && $apply(__wmHas, __p2dOps, [value]); };
+      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = $apply($wmGet, __p2dOps, [path]); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
+      var fillRule = function(method, value){
+        if (value === undefined) return undefined;
+        var s = '' + value;
+        if (s !== 'nonzero' && s !== 'evenodd') throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', method, "The provided value '" + s + "' is not a valid enum value of type CanvasFillRule."));
+        return s;
+      };
+      var linearGradient = function(x0, y0, x1, y1){
+        __cvNeed('CanvasRenderingContext2D', 'createLinearGradient', 4, arguments.length);
+        __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', x0); __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', y0);
+        __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', x1); __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', y1);
+        return __mkGradient();
+      };
+      var radialGradient = function(x0, y0, r0, x1, y1, r1){
+        __cvNeed('CanvasRenderingContext2D', 'createRadialGradient', 6, arguments.length);
+        var m = 'createRadialGradient', iface = 'CanvasRenderingContext2D';
+        __cvFinite(iface, m, x0); __cvFinite(iface, m, y0);
+        var vr0 = __cvFinite(iface, m, r0); __cvFinite(iface, m, x1);
+        __cvFinite(iface, m, y1); var vr1 = __cvFinite(iface, m, r1);
+        if (vr0 < 0) throw new __ns.DOMException(__cvDoc(iface, m, 'The r0 provided is less than 0.'), 'IndexSizeError');
+        if (vr1 < 0) throw new __ns.DOMException(__cvDoc(iface, m, 'The r1 provided is less than 0.'), 'IndexSizeError');
+        return __mkGradient();
+      };
+      var conicGradient = function(startAngle, x, y){
+        __cvNeed('CanvasRenderingContext2D', 'createConicGradient', 3, arguments.length);
+        __cvFinite('CanvasRenderingContext2D', 'createConicGradient', startAngle);
+        __cvFinite('CanvasRenderingContext2D', 'createConicGradient', x); __cvFinite('CanvasRenderingContext2D', 'createConicGradient', y);
+        return __mkGradient();
+      };
+      var createPattern = function(image, repetition){
+        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) {
+          throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
+        }
+        var rep = repetition === null ? 'repeat' : '' + repetition;
+        if (rep === '') rep = 'repeat';
+        if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
+        return __mkPattern(rep);
+      };
       var lineDash = [], stack = [];
       var ctx = {
         canvas: canvas,
@@ -5402,10 +5584,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           lineDash = dash.length % 2 ? dash.concat(dash) : dash;
         },
         getLineDash: function(){ return lineDash.slice(); },
-        createLinearGradient: paint,
-        createRadialGradient: paint,
-        createConicGradient: paint,
-        createPattern: function(){ var p = {}; $c.add(__cvPaints, p); return p; },
+        createLinearGradient: linearGradient,
+        createRadialGradient: radialGradient,
+        createConicGradient: conicGradient,
+        createPattern: createPattern,
         // measureText (turbo-dom#237, canvas_measure_text_chrome156.json): turbo-dom-layout
         // measures the run in the host's fonts like Chrome 156; Chrome 156 leaves the
         // emHeight* fields undefined.
@@ -5428,8 +5610,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // Record-only paint/path methods: log the call (args + relevant paint state) so the
       // readback hash reflects what was drawn, but perform no rasterization.
       var recorded = ['fillRect','clearRect','strokeRect','beginPath','closePath','moveTo','lineTo',
-        'bezierCurveTo','quadraticCurveTo','arc','arcTo','rect','roundRect','ellipse','fill','stroke',
-        'clip','save','restore','scale','rotate','translate','transform','setTransform','resetTransform',
+        'bezierCurveTo','quadraticCurveTo','arc','arcTo','rect','roundRect','ellipse',
+        'save','restore','scale','rotate','translate','transform','setTransform','resetTransform',
         'drawImage','putImageData','fillText','strokeText','drawFocusIfNeeded'];
       $c.forEach(recorded,function(name){
         $def(ctx, name, { __proto__:null, configurable:true, enumerable:true, writable:true, value:function(){
@@ -5437,6 +5619,26 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           $c.push($apply($wmGet, __cvLogs, [this]), [name, a, this.fillStyle, this.strokeStyle, this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
         } });
       });
+      // fill / stroke / clip (canvas_objects_chrome158.json): each accepts a Path2D as the first
+      // argument. With a Path2D the recorded log gets a beginPath, the path's own ops and then the
+      // terminal op (so the raster replay paints the Path2D); without one the current path is used,
+      // logged exactly as before. fill / clip also validate their optional CanvasFillRule.
+      $def(ctx, 'fill', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function fill(a0, a1){
+        if (isPath(a0)) { fillRule('fill', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
+        var rule = fillRule('fill', a0);
+        logTuple(this, 'fill', rule === undefined ? [] : [rule]);
+      } });
+      $def(ctx, 'clip', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function clip(a0, a1){
+        if (isPath(a0)) { fillRule('clip', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'clip', a1 === undefined ? [] : ['' + a1]); return; }
+        var rule = fillRule('clip', a0);
+        logTuple(this, 'clip', rule === undefined ? [] : [rule]);
+      } });
+      $def(ctx, 'stroke', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function stroke(a0){
+        if (a0 === undefined) { logTuple(this, 'stroke', []); return; }
+        if (!isPath(a0)) throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'stroke', "parameter 1 is not of type 'Path2D'."));
+        flushPath($apply($wmGet, __cvLogs, [this]), a0);
+        logTuple(this, 'stroke', []);
+      } });
       // The drawing-state stack (turbo-dom#110): save() snapshots every state attribute and the
       // line dash, restore() brings the last snapshot back (an empty stack is a no-op). Both
       // still log their call first, so the raster replay keeps its own matching stack.
