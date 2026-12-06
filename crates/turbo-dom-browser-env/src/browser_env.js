@@ -736,14 +736,16 @@
     if (namespace === 'http://www.w3.org/1998/Math/MathML') return true;
     return !$c.test(/^(inline|ruby|ruby-text)$/, display) || namespace === 'http://www.w3.org/1999/xhtml' && usedReplacedTags[tag] === 1;
   }
-  // Blink serializes a used px value with printf's %g: six significant digits, an exact tie
-  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812).
-  function computedUsedPixels(value){
+  // Blink serializes a CSS number with printf's %g: six significant digits, an exact tie
+  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812). Shared
+  // by the used-px serializer and the keyframe keyText canonicalizer (B5).
+  function cssSerializeNumber(value){
     var text = cssApply(cssFontPrecision, value, [6]);
     var digits = $c.replace($c.replace(cssApply(cssFontPrecision, value, [21]), /[-.]|e.*$/g, ''), /^0+/, '');
     if ($c.test(/^\d{5}[02468]50*$/, digits)) text = cssApply(cssFontPrecision, 2 * value - cssFontNumber(text), [6]);
-    return cssFontString(cssFontNumber(text)) + 'px';
+    return cssFontString(cssFontNumber(text));
   }
+  function computedUsedPixels(value){ return cssSerializeNumber(value) + 'px'; }
   // CSS Position 4: a top-layer box whose position is static / relative / sticky is absolute.
   function topLayerPosition(position){ return $c.test(/^(static|relative|sticky)$/, position) ? 'absolute' : position; }
   // Chrome 156 html.css values for a modal dialog (`dialog:modal`) and for ::backdrop; the
@@ -3918,8 +3920,20 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
   cssRuleMember('CSSNestedDeclarations','style',function(){return cssRuleRecord(this).style;});
   // --- CSS at-rule interface members (gap/cssom-atrules) ---
-  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`, each comma-separated key joined by ", ".
-  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){var t=$c.toLowerCase($c.trim(part));if(t==='from')return '0%';if(t==='to')return '100%';return $c.trim(part);}),', ');}
+  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
+  // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
+  // `025%`->`25%`, `0.50%`->`0.5%`, `1e1%`->`10%`), and each comma-separated key is joined by
+  // ", ". Anything that is not `from`/`to`/`<percentage>` is left verbatim (an invalid key).
+  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){
+    var t=$c.trim(part),lower=$c.toLowerCase(t);
+    if(lower==='from')return '0%';
+    if(lower==='to')return '100%';
+    if(t.length&&$c.charCodeAt(t,t.length-1)===37){
+      var numText=$c.slice(t,0,t.length-1),n=cssFontNumber(numText);
+      if(numText!==''&&cssFontFinite(n))return cssSerializeNumber(n)+'%';
+    }
+    return t;
+  }),', ');}
   // Build a CSSKeyframeRule (type 8) from its key prelude and declaration body.
   function makeKeyframeRule(sheet,parentRule,head,body){var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyframeKeyText(head)};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
   // appendRule's text is a whole keyframe rule ("25% { opacity: .2 }").
