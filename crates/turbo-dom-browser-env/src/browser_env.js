@@ -3801,19 +3801,27 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var text = declarationText(declarationRecord(record.style));
     return (record.type === 1 ? record.selectorText : record.prelude) + ' {' + (text ? ' ' + text + ' ' : ' ') + '}';
   }
-  // Serialize a grouping rule (@media / @supports / @container / …) or @keyframes (type 7),
-  // listing one child rule per line like Chrome 156 (turbo-dom#134).
+  // Serialize a grouping rule (@media / @supports / @container / …), listing one child rule
+  // per line like Chrome 156 (turbo-dom#134). @keyframes has its own serializer (keyframesText).
   function cssRuleTextGrouping(record){
     var rules = cssItems(record.cssRules);
-    var out = (record.kind ? groupPrelude(record) : record.prelude) + (record.type === 7 ? ' { \n' : ' {\n');
+    var out = (record.kind ? groupPrelude(record) : record.prelude) + ' {\n';
     for (var index = 0; index < rules.length; index++) out += '  ' + cssRuleText(cssRuleRecord(rules[index])) + '\n';
     return out + '}';
   }
+  // @keyframes serializes one child per indented line with its live name (gap/cssom-atrules).
+  function keyframesText(record){
+    var out=record.keyframesKeyword+' '+record.keyframesName+' { \n',list=cssItems(record.cssRules);
+    for(var i=0;i<list.length;i++)out+='  '+cssRuleText(cssRuleRecord(list[i]))+'\n';
+    return out+'}';
+  }
   function cssRuleText(record){
+    if (record.atRule === 'keyframe'){var kt=declarationText(declarationRecord(record.style));return record.keyText+(kt?' { '+kt+' }':' { }');}
+    if (record.atRule === 'keyframes') return keyframesText(record);
     if (record.kind === 'nested-declarations') return declarationText(declarationRecord(record.style));
     if (record.type === 1 && record.cssRules && cssItems(record.cssRules).length) return nestedStyleRuleText(record);
     if (record.type === 1 || record.type === 5) return cssRuleTextStyle(record);
-    if ((record.grouping || record.type === 7) && record.cssRules) return cssRuleTextGrouping(record);
+    if (record.grouping && record.cssRules) return cssRuleTextGrouping(record);
     return record.cssText;
   }
   __ns.readCssRuleText=function(rule){return cssRuleText(cssRuleRecord(rule));};
@@ -3828,8 +3836,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   $c.forEach(['CSSContainerRule','CSSMediaRule','CSSSupportsRule'],function(name){cssRuleInterface(name,g.CSSConditionRule.prototype);});
   $c.forEach(['CSSLayerBlockRule','CSSScopeRule','CSSStartingStyleRule'],function(name){cssRuleInterface(name,g.CSSGroupingRule.prototype);});
   cssRuleInterface('CSSLayerStatementRule',g.CSSRule.prototype);
+  // CSS at-rule interfaces (gap/cssom-atrules): @keyframes (+ its @keyframe blocks), @font-face,
+  // @page, @counter-style, @property, @namespace and the @page margin boxes. `atRule` is the
+  // at-keyword; attributes read the parsed record. CSSPageRule extends CSSGroupingRule (its
+  // margin boxes are its cssRules); the rest extend CSSRule directly (Chrome 158 shapes).
+  $c.forEach(['CSSKeyframesRule','CSSKeyframeRule','CSSFontFaceRule','CSSCounterStyleRule','CSSPropertyRule','CSSNamespaceRule','CSSMarginRule'],function(name){cssRuleInterface(name,g.CSSRule.prototype);});
+  cssRuleInterface('CSSPageRule',g.CSSGroupingRule.prototype);
+  var atRuleInterfaces={'font-face':'CSSFontFaceRule',keyframes:'CSSKeyframesRule',keyframe:'CSSKeyframeRule',page:'CSSPageRule','counter-style':'CSSCounterStyleRule',property:'CSSPropertyRule',namespace:'CSSNamespaceRule',margin:'CSSMarginRule'};
+  function atRuleRecord(rule,atRule){var record=$c.get(cssRuleStates,rule);if(!record||atRule&&record.atRule!==atRule)throw new TypeError('Illegal invocation');return record;}
   var conditionKinds={media:1,supports:1,container:1};
-  function groupRecord(rule,kinds){var record=$c.get(cssRuleStates,rule);if(!record||!record.kind||(kinds?!kinds[record.kind]:record.kind==='layer-statement'))throw new TypeError('Illegal invocation');return record;}
+  function groupRecord(rule,kinds){var record=$c.get(cssRuleStates,rule);if(!record||(!record.kind&&record.atRule!=='page')||(kinds?!kinds[record.kind]:record.kind==='layer-statement'))throw new TypeError('Illegal invocation');return record;}
   function preludeRest(record){return $c.trim($c.replace(record.prelude,/^@[a-z-]+/i,''));}
   function mediaList(record){if(!record.mediaList)record.mediaList=makeMedia(preludeRest(record));return record.mediaList;}
   function containerParts(record){var rest=preludeRest(record),match=$c.exec(/^([^\s(]+)\s*([\s\S]*)$/,rest),parts=match&&$c.toLowerCase(match[1])!=='not'?[match[1],match[2]]:['',rest];parts[1]=containerQueryText(parts[1]);return parts;}
@@ -3901,6 +3917,37 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   });
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
   cssRuleMember('CSSNestedDeclarations','style',function(){return cssRuleRecord(this).style;});
+  // --- CSS at-rule interface members (gap/cssom-atrules) ---
+  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`, each comma-separated key joined by ", ".
+  function keyframeKeyText(text){return $c.join($c.map(cssParts(String(text),','),function(part){var t=$c.toLowerCase($c.trim(part));if(t==='from')return '0%';if(t==='to')return '100%';return $c.trim(part);}),', ');}
+  // Build a CSSKeyframeRule (type 8) from its key prelude and declaration body.
+  function makeKeyframeRule(sheet,parentRule,head,body){var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyframeKeyText(head)};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
+  // appendRule's text is a whole keyframe rule ("25% { opacity: .2 }").
+  function parseKeyframeText(record,text,parentRule){var open=$c.indexOf(text,'{');if(open<0)return null;var close=$c.lastIndexOf(text,'}');return makeKeyframeRule(record.parentStyleSheet,parentRule,$c.slice(text,0,open),close>open?$c.slice(text,open+1,close):'');}
+  cssRuleMember('CSSKeyframesRule','name',function(){return atRuleRecord(this,'keyframes').keyframesName;},function(value){atRuleRecord(this,'keyframes').keyframesName=cssString(value);});
+  cssRuleMember('CSSKeyframesRule','cssRules',function(){return atRuleRecord(this,'keyframes').cssRules;});
+  cssRuleMember('CSSKeyframesRule','length',function(){return cssItems(atRuleRecord(this,'keyframes').cssRules).length;});
+  cssMethod(g.CSSKeyframesRule.prototype,'appendRule',1,function(text){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'appendRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var rule=parseKeyframeText(record,cssString(text),this);if(rule)$c.push(cssItems(record.cssRules),rule);});
+  cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
+  cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
+  cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){atRuleRecord(this,'keyframe').keyText=keyframeKeyText(cssString(value));});
+  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=cssString(value);});
+  cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
+  cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
+  cssRuleMember('CSSNamespaceRule','prefix',function(){return atRuleRecord(this,'namespace').prefix;});
+  cssRuleMember('CSSPropertyRule','name',function(){return atRuleRecord(this,'property').propertyName;});
+  cssRuleMember('CSSPropertyRule','syntax',function(){return atRuleRecord(this,'property').syntax;});
+  cssRuleMember('CSSPropertyRule','inherits',function(){return atRuleRecord(this,'property').inherits;});
+  cssRuleMember('CSSPropertyRule','initialValue',function(){return atRuleRecord(this,'property').initialValue;});
+  cssRuleMember('CSSMarginRule','name',function(){return atRuleRecord(this,'margin').marginName;});
+  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=cssString(value);});
+  cssRuleMember('CSSPageRule','selectorText',function(){return atRuleRecord(this,'page').selectorText;},function(value){atRuleRecord(this,'page').selectorText=cssString(value);});
+  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=cssString(value);});
+  // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
+  var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
+  function counterStyleSet(record,name,value){var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);if(!value){if(index>=0){$c.splice(d.order,index,1);delete d.map[name];}return;}if(index<0)$c.push(d.order,name);d.map[name]=value;}
+  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){atRuleRecord(this,'counter-style').counterName=cssString(value);});
+  $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};
   $c.forEach($O.keys(cssRuleConstants),function(name){$c.forEach([g.CSSRule,g.CSSRule.prototype],function(owner){$O.defineProperty(owner,name,{value:cssRuleConstants[name],enumerable:true,configurable:true});});});
   // turbo-dom#358 CSS Nesting. A style rule's body may hold both declarations and nested
@@ -3976,7 +4023,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;if(record.type===1)delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;if(record.kind)delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var proto=kind?g[kind].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;if(record.type===1||record.atRule)delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;if(record.kind||record.atRule)delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -3987,17 +4034,62 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(!hasNested){rule.style=cssDeclaration(body,null,rule);rule.cssText=head+' { '+$c.trim(body)+' }';}
     else fillNestedStyleRule(rule,head,sheet,nestedParts);
   }
-  // Build an at-rule from its head and body (@media / @supports / @font-face / ...).
+  // Build an at-rule from its head and body (@media / @supports / @font-face / @keyframes /
+  // @page / @counter-style / @property / ...). gap/cssom-atrules wires each at-rule that has a
+  // dedicated Chrome 158 interface (CSSFontFaceRule, CSSKeyframesRule, CSSPageRule, …) to its
+  // own record shape via the `atRule` marker; the rest keep the grouping-rule path.
   function fillAtRule(rule,head,body,sheet,parent){
     rule.prelude=head;
-    rule.type=$c.test(/^@media\b/i,head)?4:$c.test(/^@supports\b/i,head)?12:$c.test(/^@font-face\b/i,head)?5:$c.test(/^@(-webkit-)?keyframes\b/i,head)?7:0;
+    rule.type=$c.test(/^@media\b/i,head)?4:$c.test(/^@supports\b/i,head)?12:$c.test(/^@font-face\b/i,head)?5:$c.test(/^@(-webkit-)?keyframes\b/i,head)?7:$c.test(/^@page\b/i,head)?6:$c.test(/^@counter-style\b/i,head)?11:0;
     rule.grouping=$c.test(/^@(media|supports|container|scope|starting-style|layer)\b/i,head);
     if(rule.grouping)rule.kind=$c.toLowerCase($c.exec(/^@([a-z-]+)/i,head)[1]);
     rule.cssText=head+($c.trim(body)?' { '+$c.trim(body)+' }':' { }');
-    if(rule.type===5)rule.style=cssDeclaration(body,null,rule,false,true);
-    else if(!$c.test(/^@(property|view-transition)\b/i,head))
-      rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
+    if(rule.type===5){rule.atRule='font-face';rule.style=cssDeclaration(body,null,rule,false,true);return;}
+    if(rule.type===7)return fillKeyframesRule(rule,head,body,sheet);
+    if(rule.type===6)return fillPageRule(rule,head,body,sheet);
+    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseAtRuleDescriptors(body);return;}
+    if($c.test(/^@property\b/i,head))return fillPropertyRule(rule,head,body);
+    if($c.test(/^@view-transition\b/i,head))return;
+    rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
   }
+  // @keyframes NAME { <@keyframe blocks> } -> CSSKeyframesRule with CSSKeyframeRule children.
+  function fillKeyframesRule(rule,head,body,sheet){
+    rule.atRule='keyframes';rule.keyframesKeyword=$c.exec(/^@(?:-webkit-)?keyframes/i,head)[0];rule.keyframesName=$c.trim($c.replace(head,/^@(?:-webkit-)?keyframes\s*/i,''));
+    var children=cssList(),parts=splitRuleBody(body);
+    for(var i=0;i<parts.length;i++)if(parts[i].rule)$c.push(cssItems(children),makeKeyframeRule(sheet,rule,parts[i].rule.head,parts[i].rule.body));
+    rule.cssRules=children;
+  }
+  // @page SELECTOR { <declarations> <@margin boxes> } -> CSSPageRule (style + CSSMarginRule kids).
+  function fillPageRule(rule,head,body,sheet){
+    rule.atRule='page';rule.selectorText=$c.trim($c.replace(head,/^@page\s*/i,''));
+    var parts=splitRuleBody(body),decls='',children=cssList();
+    for(var i=0;i<parts.length;i++){var p=parts[i];if(p.decl){if(decls)decls+=' ';decls+=p.decl;}else $c.push(cssItems(children),makeMarginRule(sheet,rule,p.rule.head,p.rule.body));}
+    rule.style=cssDeclaration(decls,null,rule);rule.cssRules=children;
+  }
+  // A page-margin box (@top-center { ... }) -> CSSMarginRule (name without '@', declaration style).
+  function makeMarginRule(sheet,parentRule,head,body){
+    var name=$c.toLowerCase($c.trim($c.slice($c.trim(head),1)));
+    var m={type:9,atRule:'margin',parentStyleSheet:sheet,parentRule:parentRule||null,marginName:name};
+    m.style=cssDeclaration($c.trim(body),null,m);
+    m.cssText='@'+name+' { '+declarationText(declarationRecord(m.style))+' }';
+    return finishCssRule(m);
+  }
+  // @property --x { syntax; inherits; initial-value } -> CSSPropertyRule.
+  function fillPropertyRule(rule,head,body){
+    rule.atRule='property';rule.propertyName=$c.trim($c.replace(head,/^@property\s*/i,''));
+    var map=parseAtRuleDescriptors(body).map;
+    rule.syntax=$O.hasOwn(map,'syntax')?cssUnquote(map.syntax):'';
+    rule.inherits=$O.hasOwn(map,'inherits')&&$c.toLowerCase(map.inherits)==='true';
+    rule.initialValue=$O.hasOwn(map,'initial-value')?map['initial-value']:'';
+  }
+  // Split an at-rule descriptor body ("name: value; name: value;") into an ordered name->text map.
+  function parseAtRuleDescriptors(body){
+    var map={__proto__:null},order=[];
+    $c.forEach(cssParts($c.trim(body),';'),function(part){part=$c.trim(part);if(!part)return;var idx=$c.indexOf(part,':');if(idx<1)return;var name=$c.toLowerCase($c.trim($c.slice(part,0,idx))),value=$c.trim($c.slice(part,idx+1));if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=value;});
+    return {map:map,order:order};
+  }
+  // Strip one pair of surrounding quotes (CSSPropertyRule.syntax is the unquoted descriptor).
+  function cssUnquote(text){var m=$c.exec(/^(['"])([\s\S]*)\1$/,$c.trim(text));return m?m[2]:$c.trim(text);}
   // turbo-dom#358 CSS Nesting. Build a style rule whose body holds both declarations and
   // nested rules. Merges the parent-level declarations into rule.style, builds its cssRules
   // (CSSNestedDeclarations for a decl run that follows a nested rule), computes the cascade
@@ -4103,6 +4195,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var imported=$c.exec(/^@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*(.*)$/i,statement);
     if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(imported[2]||'');rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
     else if($c.test(/^@layer\s/i,statement)){var layer={};layer.type=0;layer.kind='layer-statement';layer.prelude=statement;layer.parentStyleSheet=sheet;layer.parentRule=parent||null;layer.cssText=statement+';';$c.push(cssItems(out),finishCssRule(layer));}
+    else if($c.test(/^@namespace\b/i,statement)){var ns=cssNamespaceRule(statement,sheet,parent);if(ns)$c.push(cssItems(out),ns);}
+  }
+  // @namespace [prefix] <url> ; -> CSSNamespaceRule (gap/cssom-atrules). The native parser
+  // serializes the URI as url(...) (optionally quoted); Chrome 158 cssText re-quotes it.
+  function cssNamespaceRule(statement,sheet,parent){
+    var m=$c.exec(/^@namespace\s+(?:([^\s(]+)\s+)?url\(\s*(["']?)([\s\S]*?)\2\s*\)\s*$/i,statement);
+    if(!m)return null;
+    var prefix=m[1]?cssUnquote(m[1]):'',uri=m[3];
+    var rule={type:10,atRule:'namespace',parentStyleSheet:sheet,parentRule:parent||null,namespaceURI:uri,prefix:prefix};
+    rule.cssText='@namespace '+(prefix?prefix+' ':'')+'url("'+uri+'");';
+    return finishCssRule(rule);
   }
   // One brace/semicolon dispatch step for parseCssRules. `state` holds the running
   // depth / open-brace position / block start (all three change per rule boundary).
@@ -5956,7 +6059,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // Private @keyframes export for CSS animations (turbo-dom#187): name -> [{selector, values:[[longhand, text]]}],
     // read from the rule records (never page-visible properties); a later rule of a name wins.
     __ns.cssKeyframes=function(element){var out={__proto__:null};
-      function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==1)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.selectorText,values:values});}return list;}
+      function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==8)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.keyText,values:values});}return list;}
       function groupActive(record){
         if(record.kind==='media')return cssMediaState(record,0)!==2;
         if(record.kind==='supports')return cssSupportsMatches(preludeRest(record),element);

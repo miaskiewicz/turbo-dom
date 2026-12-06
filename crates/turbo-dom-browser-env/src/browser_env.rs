@@ -14493,3 +14493,6 @@ mod dom_traversal_tests;
 #[cfg(test)]
 #[path = "misc_surface_tests.rs"]
 mod misc_surface_tests;
+#[cfg(test)]
+#[path = "css_atrules_tests.rs"]
+mod css_atrules_tests;
