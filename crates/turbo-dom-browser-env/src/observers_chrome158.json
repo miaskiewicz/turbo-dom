@@ -13,8 +13,8 @@
   ],
   "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
   "probe": "observers_probe.js",
-  "probeSha256": "3877a8163ca92dd339706ede168a0c38dc108e45604d8eeae9c1d457c38f5ed3",
-  "collectedAt": "2026-12-06T18:38:36.201Z",
+  "probeSha256": "b9d5a3e1d7bd0fdfd11cbe67d97fe92630eebdff95d7900933583851965956a5",
+  "collectedAt": "2026-12-06T18:41:34.284Z",
   "collector": "observers-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
   "errors": [],
   "result": {
@@ -610,6 +610,23 @@
       "errCalc": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
       "errTooMany": "SyntaxError: Failed to construct 'IntersectionObserver': Extra text found at the end of rootMargin.",
       "errScrollMargin": "SyntaxError: Failed to construct 'IntersectionObserver': scrollMargin must be specified in absolute length units or percent."
+    },
+    "ioOptions2": {
+      "rootObj": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.",
+      "rootNum": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.",
+      "rootElement": true,
+      "rootDocument": true,
+      "rootNull": null,
+      "delayDefault": 0,
+      "trackVisibilityDefault": false,
+      "delayTruncates": 50,
+      "delayNegative": -5,
+      "trackVisibilityOk": [
+        100,
+        true
+      ],
+      "trackVisibilityNoDelay": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.",
+      "trackVisibilityLowDelay": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option."
     },
     "ioRootWrongReceiver": "TypeError: Illegal invocation",
     "roObserveWrongReceiver": "TypeError: Illegal invocation"

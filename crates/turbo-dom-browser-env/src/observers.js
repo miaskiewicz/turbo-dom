@@ -217,17 +217,35 @@
     return freeze(out);
   };
 
+  // root is an `(Element or Document)?`: null / undefined → null, an Element (nodeType 1) or a
+  // Document (nodeType 9) is kept, anything else is the Web IDL union TypeError. The brand is the
+  // captured Node.prototype nodeType getter, so a page that replaces Element / Document cannot slip
+  // a fake through or make a real node fail.
+  const rootOf = (value) => {
+    if (value === undefined || value === null) return null;
+    let nt = 0;
+    try { nt = apply(nodeTypeOf, value, []); } catch (_e) { nt = 0; }
+    if (nt === 1 || nt === 9) return value;
+    throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.");
+  };
+
   const IntersectionObserver = make(function (callback, options) {
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.");
     const opts = options == null ? {} : options;
+    // delay is a Web IDL `long` (truncated toward zero via ToInt32); trackVisibility a boolean.
+    // Tracking visibility needs delay >= 100, else Chrome's NotSupportedError (DOMException).
+    const delay = NumberValue(opts.delay) | 0;
+    const trackVisibility = !!opts.trackVisibility;
+    if (trackVisibility && delay < 100)
+      throw new Exception("Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.", 'NotSupportedError');
     put(states, this, {
-      callback, root: opts.root == null ? null : opts.root,
+      callback, root: rootOf(opts.root),
       rootMargin: expandMargin(opts.rootMargin === undefined ? '0px' : opts.rootMargin, 'rootMargin'),
       scrollMargin: expandMargin(opts.scrollMargin === undefined ? '0px' : opts.scrollMargin, 'scrollMargin'),
       thresholds: parseThresholds(opts.threshold),
-      delay: isFinite(NumberValue(opts.delay)) ? NumberValue(opts.delay) : 0,
-      trackVisibility: !!opts.trackVisibility,
+      delay,
+      trackVisibility,
       observed: new SetCtor(),
     });
   }, 'IntersectionObserver', 1, true, true);
