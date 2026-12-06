@@ -193,6 +193,9 @@ fn update(
 
 pub(super) fn removing(scope: &mut v8::PinScope, node: Handle) {
     parser::removing_anchor(scope, node);
+    // Adjust any live NodeIterator's reference before the node leaves the tree (the single
+    // pre-remove chokepoint; see dom_traversal.rs).
+    dom_traversal::removing(scope, node);
     let Some((parent, index)) = with_tree(|tree| {
         let parent = tree.parent(node)?;
         let index = tree

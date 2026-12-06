@@ -1,0 +1,380 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.108",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.108",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (three realms agree)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "probe": "dom_traversal_probe.js",
+  "probeSha256": "4ad7a366ecbb30e2606fcbf07513880ebecf2d38bc472f476226a6746752babe",
+  "collectedAt": "2026-12-06T16:41:58.031Z",
+  "collector": "dom-traversal-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile, 3 realms)",
+  "errors": [],
+  "result": {
+    "globals": {
+      "NodeFilter": "function",
+      "NodeIterator": "function",
+      "TreeWalker": "function",
+      "createNodeIterator": {
+        "enumerable": true,
+        "configurable": true,
+        "kind": "value",
+        "type": "function",
+        "writable": true,
+        "name": "createNodeIterator",
+        "length": 1
+      },
+      "createTreeWalker": {
+        "enumerable": true,
+        "configurable": true,
+        "kind": "value",
+        "type": "function",
+        "writable": true,
+        "name": "createTreeWalker",
+        "length": 1
+      },
+      "nodeFilterIsConstructorThrows": "TypeError",
+      "nodeIteratorIsConstructorThrows": "TypeError",
+      "treeWalkerIsConstructorThrows": "TypeError"
+    },
+    "nodeFilter": {
+      "onInterface": {
+        "SHOW_ALL": 4294967295,
+        "SHOW_ELEMENT": 1,
+        "SHOW_ATTRIBUTE": 2,
+        "SHOW_TEXT": 4,
+        "SHOW_CDATA_SECTION": 8,
+        "SHOW_ENTITY_REFERENCE": 16,
+        "SHOW_ENTITY": 32,
+        "SHOW_PROCESSING_INSTRUCTION": 64,
+        "SHOW_COMMENT": 128,
+        "SHOW_DOCUMENT": 256,
+        "SHOW_DOCUMENT_TYPE": 512,
+        "SHOW_DOCUMENT_FRAGMENT": 1024,
+        "SHOW_NOTATION": 2048,
+        "FILTER_ACCEPT": 1,
+        "FILTER_REJECT": 2,
+        "FILTER_SKIP": 3
+      },
+      "hasPrototype": "undefined",
+      "onPrototype": null,
+      "prototypeProto": null,
+      "toStringTag": null,
+      "interfaceProto": "other",
+      "constantDescriptor": {
+        "enumerable": true,
+        "configurable": false,
+        "kind": "value",
+        "type": "number",
+        "writable": false,
+        "value": 1
+      }
+    },
+    "shapes": {
+      "NodeIterator": {
+        "proto": "Object.prototype",
+        "toStringTag": "NodeIterator",
+        "members": {
+          "root": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "referenceNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "pointerBeforeReferenceNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "whatToShow": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "filter": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "nextNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "nextNode",
+            "length": 0
+          },
+          "previousNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "previousNode",
+            "length": 0
+          },
+          "detach": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "detach",
+            "length": 0
+          }
+        }
+      },
+      "TreeWalker": {
+        "proto": "Object.prototype",
+        "toStringTag": "TreeWalker",
+        "members": {
+          "root": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "whatToShow": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "filter": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "undefined"
+          },
+          "currentNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "accessor",
+            "get": "function",
+            "set": "function"
+          },
+          "parentNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "parentNode",
+            "length": 0
+          },
+          "firstChild": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "firstChild",
+            "length": 0
+          },
+          "lastChild": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "lastChild",
+            "length": 0
+          },
+          "previousSibling": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "previousSibling",
+            "length": 0
+          },
+          "nextSibling": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "nextSibling",
+            "length": 0
+          },
+          "previousNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "previousNode",
+            "length": 0
+          },
+          "nextNode": {
+            "enumerable": true,
+            "configurable": true,
+            "kind": "value",
+            "type": "function",
+            "writable": true,
+            "name": "nextNode",
+            "length": 0
+          }
+        }
+      }
+    },
+    "behavior": {
+      "defaults": {
+        "root": true,
+        "referenceNode": true,
+        "pointerBeforeReferenceNode": true,
+        "whatToShow": 4294967295,
+        "filter": null
+      },
+      "coercion": {
+        "omitted": 4294967295,
+        "negativeOne": 4294967295,
+        "zero": 0,
+        "elementOnly": 1
+      },
+      "forward": [
+        "r",
+        "a",
+        "a1",
+        "b",
+        "d"
+      ],
+      "backward": [
+        "d",
+        "b",
+        "a1",
+        "a",
+        "r"
+      ],
+      "skipSeq": [
+        "r",
+        "a1",
+        "#text",
+        "b",
+        "#text",
+        "#comment",
+        "d"
+      ],
+      "rejectSeq": [
+        "r",
+        "a1",
+        "b",
+        "d"
+      ],
+      "objectSeq": [
+        "r",
+        "a",
+        "a1",
+        "d"
+      ],
+      "activeError": "InvalidStateError",
+      "walkerNav": {
+        "current": "r",
+        "firstChild": "a",
+        "nextSibling": "b",
+        "parentNode": "r",
+        "lastChild": "d",
+        "previousSibling": "b"
+      },
+      "walkerForward": [
+        "a",
+        "a1",
+        "b",
+        "d"
+      ],
+      "walkerBackward": [
+        "b",
+        "a1",
+        "a",
+        "r"
+      ],
+      "rejectWalk": [
+        "b",
+        "d"
+      ],
+      "skipWalk": [
+        "a1",
+        "b",
+        "d"
+      ],
+      "currentNodeWritable": true,
+      "parentFromSpan": "a",
+      "removal1": {
+        "before": {
+          "ref": "a1",
+          "pointer": false
+        },
+        "ref": "r",
+        "pointer": false,
+        "next": "b"
+      },
+      "removal2": {
+        "before": {
+          "ref": "a",
+          "pointer": true
+        },
+        "ref": "b",
+        "pointer": true,
+        "next": "b"
+      },
+      "removal3": {
+        "ref": "a1",
+        "pointer": false
+      },
+      "removal4": {
+        "before": {
+          "ref": "b",
+          "pointer": false
+        },
+        "ref": "#text",
+        "pointer": false,
+        "next": "d"
+      },
+      "removal5": {
+        "before": {
+          "ref": "d",
+          "pointer": true
+        },
+        "ref": "#comment",
+        "pointer": false,
+        "next": null
+      },
+      "removal6": {
+        "before": {
+          "ref": "a1",
+          "pointer": true
+        },
+        "ref": "b",
+        "pointer": true,
+        "next": "b"
+      }
+    },
+    "realmsAgree": true
+  }
+}
