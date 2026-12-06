@@ -98,11 +98,16 @@ fn observers_fire_once_contract() {
         });
         io.observe(el);
         globalThis.__obs.takeRecords = io.takeRecords();
-        // no-ops must not throw
-        ro.unobserve(el); ro.disconnect(); io.unobserve(el); io.disconnect();
+        globalThis.__ro = ro; globalThis.__io = io; globalThis.__el = el;
         "#,
     );
     scope.perform_microtask_checkpoint();
+    // Post-delivery disconnect / unobserve are honest no-ops that must not throw.
+    run_js(
+        scope,
+        r#"globalThis.__ro.unobserve(globalThis.__el); globalThis.__ro.disconnect();
+           globalThis.__io.unobserve(globalThis.__el); globalThis.__io.disconnect();"#,
+    );
     let read = v8::String::new(scope, "JSON.stringify(globalThis.__obs)").unwrap();
     let value = v8::Script::compile(scope, read, None)
         .and_then(|script| script.run(scope))
@@ -147,5 +152,126 @@ fn observers_fire_once_contract() {
     assert_eq!(obs["ioTag"], serde_json::json!("IntersectionObserverEntry"));
     // takeRecords is an honest empty list (records arrive through the callback).
     assert_eq!(obs["takeRecords"], serde_json::json!([]));
+    reset();
+}
+
+/// B3: the pending fire-once delivery is cancellable. disconnect() before the microtask runs
+/// drops every pending callback, and unobserve(target) drops that target's — so a component that
+/// observes then synchronously disconnects (or unobserves) gets NO callback, like Chrome.
+#[test]
+fn observers_disconnect_cancels_pending_callback() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(
+        scope,
+        "<!doctype html><body><div id=a></div><div id=b></div></body>",
+    );
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+        globalThis.__c = { roDisc: 0, ioDisc: 0, roUnobs: 0, ioReobserved: 0 };
+        const a = document.getElementById('a'), b = document.getElementById('b');
+        // observe then disconnect synchronously → no delivery.
+        const ro = new ResizeObserver(() => { globalThis.__c.roDisc++; });
+        ro.observe(a); ro.disconnect();
+        const io = new IntersectionObserver(() => { globalThis.__c.ioDisc++; });
+        io.observe(a); io.disconnect();
+        // observe two, unobserve one synchronously → only the other fires.
+        const ro2 = new ResizeObserver((entries) => { if (entries[0].target === a) globalThis.__c.roUnobs++; });
+        ro2.observe(a); ro2.observe(b); ro2.unobserve(a);
+        // re-observing after disconnect still schedules a fresh delivery.
+        const io2 = new IntersectionObserver(() => { globalThis.__c.ioReobserved++; });
+        io2.observe(a); io2.disconnect(); io2.observe(b);
+        "#,
+    );
+    scope.perform_microtask_checkpoint();
+    let read = v8::String::new(scope, "JSON.stringify(globalThis.__c)").unwrap();
+    let value = v8::Script::compile(scope, read, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let c: serde_json::Value = serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+    assert_eq!(
+        c["roDisc"],
+        serde_json::json!(0),
+        "disconnect cancels the RO callback"
+    );
+    assert_eq!(
+        c["ioDisc"],
+        serde_json::json!(0),
+        "disconnect cancels the IO callback"
+    );
+    assert_eq!(
+        c["roUnobs"],
+        serde_json::json!(0),
+        "unobserve(a) drops a's pending callback"
+    );
+    assert_eq!(
+        c["ioReobserved"],
+        serde_json::json!(1),
+        "re-observe after disconnect schedules a fresh delivery"
+    );
+    reset();
+}
+
+/// B1: option parsing captures its intrinsics at install, so a page that replaces
+/// String.prototype.split, Array.prototype.slice or Array.isArray BEFORE constructing an
+/// IntersectionObserver with options cannot corrupt rootMargin / thresholds, nor observe the
+/// parse (the margin is hand-parsed, the thresholds iterate by index).
+#[test]
+fn intersection_observer_options_survive_patched_builtins() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+        globalThis.__hits = [];
+        const record = (n) => () => { globalThis.__hits.push(n); throw new Error('patched ' + n); };
+        String.prototype.split = record('String.split');
+        String.prototype.trim = record('String.trim');
+        Array.prototype.slice = record('Array.slice');
+        Array.isArray = record('Array.isArray');
+        // RegExp @@split (reached by a `str.split(/\s+/)`) would also be a patchable path.
+        RegExp.prototype[Symbol.split] = record('RegExp.@@split');
+        const io = new IntersectionObserver(() => {}, { rootMargin: '10px 5px', threshold: [1, 0, 0.5] });
+        // Read thresholds without the patched slice (a plain index loop).
+        const t = io.thresholds, arr = [];
+        for (let i = 0; i < t.length; i++) arr[i] = t[i];
+        globalThis.__opts = { rootMargin: io.rootMargin, thresholds: arr };
+        "#,
+    );
+    let read = v8::String::new(
+        scope,
+        "JSON.stringify({ opts: globalThis.__opts, hits: globalThis.__hits })",
+    )
+    .unwrap();
+    let value = v8::Script::compile(scope, read, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let out: serde_json::Value = serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+    // The option parse neither used nor was corrupted by any patched builtin.
+    assert_eq!(
+        out["hits"],
+        serde_json::json!([]),
+        "no patched builtin was reached"
+    );
+    assert_eq!(
+        out["opts"]["rootMargin"],
+        serde_json::json!("10px 5px 10px 5px"),
+        "rootMargin expanded correctly under patched builtins"
+    );
+    assert_eq!(
+        out["opts"]["thresholds"],
+        serde_json::json!([0, 0.5, 1]),
+        "thresholds parsed and sorted under patched builtins"
+    );
     reset();
 }
