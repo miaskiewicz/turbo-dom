@@ -308,9 +308,12 @@ function removeListener(node, type, l) {
 }
 function callListener(node, event, l) {
   event._passiveListener = l.passive;
-  const handler = typeof l.callback === 'function' ? l.callback : l.callback.handleEvent;
+  const cb = l.callback;
   try {
-    handler.call(node, event);
+    // WHATWG inner-invoke: a function callback runs with `this` = the node; an
+    // object callback's handleEvent runs with `this` = the listener object.
+    if (typeof cb === 'function') cb.call(node, event);
+    else cb.handleEvent(event);
   } finally {
     event._passiveListener = false;
   }
