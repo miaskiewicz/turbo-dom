@@ -65,8 +65,9 @@ turbo-dom-browser-env = "0.8"                       # embedders: features = ["ho
 turbo-dom-browser-env = { version = "0.8", features = ["test-support"] }
 ```
 
-MSRV 1.91. The v0.8.7 candidate requires `turbo-dom-v8` `~150.4.2`, which downloads the prebuilt rusty_v8
-150.4.0 static library unless `RUSTY_V8_ARCHIVE` points at one. A dependency graph holds
+MSRV 1.91. v0.8.9 requires `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
+158.0.0 / V8 15.8.62.31 archive supplied through `RUSTY_V8_ARCHIVE` (there is no upstream
+download fallback; see the turbo-dom-v8 README). A dependency graph holds
 exactly one turbo-dom-v8 (`links = "rusty_v8"`).
 
 The host-only auxiliary browsing-context candidate (#504) uses genuine native
@@ -328,7 +329,9 @@ every item that turbo-test and turbo-surf call, from outside the crate.
 ## Testing
 
 ```sh
-export RUSTY_V8_ARCHIVE=/path/to/librusty_v8_release_<target>.a   # v150.4.0
+# turbo-dom-v8 158 needs four SDK variables (RUSTY_V8_ARCHIVE + _SHA256,
+# RUSTY_V8_SRC_BINDING_PATH + _SHA256); restore and print them with
+# ../turbo-dom-v8/scripts/release_sdk_158.py (see the turbo-dom-v8 README), then export them.
 cargo test -p turbo-dom-browser-env
 cargo test -p turbo-dom-browser-env --features host-internals,test-support
 TURBO_DOM_ATTACH_PATH=1 cargo test -p turbo-dom-browser-env --features host-internals,test-support   # split install path
