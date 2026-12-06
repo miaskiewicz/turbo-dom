@@ -2339,8 +2339,16 @@ impl Tree {
     }
 
     pub fn create_element(&mut self, tag: &str) -> Handle {
+        // `to_ascii_lowercase()` always heap-allocs a `String`; most tags are
+        // already lowercase, where `DomString::from(&str)` stays inline (SSO,
+        // no heap). Only pay the lowercasing allocation when a byte needs it.
+        let name = if tag.bytes().any(|b| b.is_ascii_uppercase()) {
+            tag.to_ascii_lowercase().into()
+        } else {
+            tag.into()
+        };
         let h = self.push_node(NewNode::Element {
-            name: tag.to_ascii_lowercase().into(),
+            name,
             ns: Namespace::Html,
         });
         self.children_ov.insert(h, ChildList::new());
