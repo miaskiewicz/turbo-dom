@@ -206,6 +206,10 @@ fn arrange_in(scope: &mut v8::PinScope) {
         .get(scope, key.into())
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
     global.delete(scope, key.into());
+    // Defensive: the committed `key_order.js` always defines `__captureKeyOrder` as a function (it
+    // just ran above), so `mover` is always `Some` in a correct build and this early return is never
+    // taken — it only guards a corrupted/overridden embedded script. Hence it is intentionally
+    // uncovered (there is no honest way to reach it without breaking the compiled-in script).
     let Some(mover) = mover else {
         return;
     };
