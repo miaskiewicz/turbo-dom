@@ -46,6 +46,7 @@
     fromCodePoint = String.fromCodePoint,
     strCharCodeAt = String.prototype.charCodeAt,
     strSlice = String.prototype.slice,
+    strWellFormed = String.prototype.toWellFormed,
     arraySort = Array.prototype.sort,
     Uint8 = Uint8Array,
     ArrBuf = ArrayBuffer,
@@ -80,7 +81,7 @@
   // JS encoder for the text codecs — matching the USVString conversion.)
   const usv = (value) => {
     if (typeof value === 'symbol') throw new TypeErr('Cannot convert a Symbol value to a string');
-    return StringCtor(value);
+    return apply(strWellFormed, StringCtor(value), []);
   };
   const method = (proto, name, fn, len) =>
     defineProperty(proto, name, { value: make(fn, name, len), writable: true, enumerable: true, configurable: true });
@@ -179,7 +180,7 @@
   method(USP, 'delete', function (name, value) {
     const state = paramsBrand(this);
     requireArgs(arguments.length, 1, 'delete');
-    const n = usv(name), hasValue = arguments.length > 1, v = hasValue ? usv(value) : null;
+    const n = usv(name), hasValue = value !== undefined, v = hasValue ? usv(value) : null;
     const kept = [];
     for (let i = 0; i < state.list.length; i++) {
       const pair = state.list[i];
@@ -206,7 +207,7 @@
   method(USP, 'has', function (name, value) {
     const state = paramsBrand(this);
     requireArgs(arguments.length, 1, 'has');
-    const n = usv(name), hasValue = arguments.length > 1, v = hasValue ? usv(value) : null;
+    const n = usv(name), hasValue = value !== undefined, v = hasValue ? usv(value) : null;
     for (let i = 0; i < state.list.length; i++)
       if (state.list[i][0] === n && (!hasValue || state.list[i][1] === v)) return true;
     return false;
@@ -356,8 +357,8 @@
     value: make(function (url, base) {
       if (arguments.length < 1)
         throw new TypeErr("Failed to execute 'canParse' on 'URL': 1 argument required, but only 0 present.");
-      const baseArg = base === undefined ? undefined : usv(base);
-      return urlNative('parse', usv(url), baseArg) !== null;
+      const input = usv(url), baseArg = base === undefined ? undefined : usv(base);
+      return urlNative('parse', input, baseArg) !== null;
     }, 'canParse', 1),
     writable: true, enumerable: true, configurable: true,
   });
@@ -365,8 +366,8 @@
     value: make(function (url, base) {
       if (arguments.length < 1)
         throw new TypeErr("Failed to execute 'parse' on 'URL': 1 argument required, but only 0 present.");
-      const baseArg = base === undefined ? undefined : usv(base);
-      const comp = urlNative('parse', usv(url), baseArg);
+      const input = usv(url), baseArg = base === undefined ? undefined : usv(base);
+      const comp = urlNative('parse', input, baseArg);
       if (comp === null) return null;
       const instance = objectCreate(URLCtor.prototype);
       mapSet(urlState, instance, { comp: jsonParse(comp), params: null });
@@ -459,9 +460,10 @@
     brandEncoder(this);
     if (arguments.length < 2)
       throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': 2 arguments required, but only " + arguments.length + " present.");
+    const str = usv(source);
     if (!(destination instanceof Uint8))
       throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
-    const str = usv(source), cap = apply(taLength, destination, []);
+    const cap = apply(taLength, destination, []);
     let written = 0;
     const read = emitUtf8(str, (b) => {
       if (written + b.length > cap) return false;

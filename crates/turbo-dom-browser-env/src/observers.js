@@ -114,7 +114,11 @@
       try { apply(data.callback, observer, [[resizeEntry(target)], observer]); } catch (error) { /* a callback throw must not crash the render tier */ }
     });
   });
-  method(ResizeObserver.prototype, 'unobserve', 1, function (target) { apply(setDelete, state(states, this).observed, [target]); });
+  method(ResizeObserver.prototype, 'unobserve', 1, function (target) {
+    const data = state(states, this);
+    requireElementTarget('ResizeObserver', arguments.length, target, 'unobserve');
+    apply(setDelete, data.observed, [target]);
+  });
   expose('ResizeObserver', ResizeObserver);
 
   // ---- IntersectionObserverEntry ----
@@ -246,19 +250,21 @@
   // observe(target) requires at least one argument and an Element (nodeType 1) — both observers
   // reject a Document / Text / non-node like Chrome. Uses the captured nodeType getter so a page
   // that patches Element can't slip a fake through.
-  const requireElementTarget = (ctorName, argc, target) => {
+  const requireElementTarget = (ctorName, argc, target, methodName = 'observe') => {
     if (argc < 1)
-      throw new TypeErrorValue("Failed to execute 'observe' on '" + ctorName + "': 1 argument required, but only 0 present.");
+      throw new TypeErrorValue("Failed to execute '" + methodName + "' on '" + ctorName + "': 1 argument required, but only 0 present.");
     let nt = 0;
     try { nt = apply(nodeTypeOf, target, []); } catch (_e) { nt = 0; }
     if (nt !== 1)
-      throw new TypeErrorValue("Failed to execute 'observe' on '" + ctorName + "': parameter 1 is not of type 'Element'.");
+      throw new TypeErrorValue("Failed to execute '" + methodName + "' on '" + ctorName + "': parameter 1 is not of type 'Element'.");
   };
 
   const IntersectionObserver = make(function (callback, options) {
     if (arguments.length < 1) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.");
     if (typeof callback !== 'function') throw new TypeErrorValue("Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.");
     const opts = options == null ? {} : options;
+    if (typeof opts !== 'object' && typeof opts !== 'function')
+      throw new TypeErrorValue("Failed to construct 'IntersectionObserver': The provided value is not of type 'IntersectionObserverInit'.");
     // Chrome 158's throw order (captured, two-bad-option cases): phase-1 dictionary-conversion
     // TypeErrors (root's union type, threshold's non-finite double) come first; then the
     // trackVisibility+delay NotSupportedError; then the margin SyntaxError (rootMargin before
@@ -308,6 +314,10 @@
     });
   });
   method(IntersectionObserver.prototype, 'takeRecords', 0, function () { state(states, this); return []; });
-  method(IntersectionObserver.prototype, 'unobserve', 1, function (target) { apply(setDelete, state(states, this).observed, [target]); });
+  method(IntersectionObserver.prototype, 'unobserve', 1, function (target) {
+    const data = state(states, this);
+    requireElementTarget('IntersectionObserver', arguments.length, target, 'unobserve');
+    apply(setDelete, data.observed, [target]);
+  });
   expose('IntersectionObserver', IntersectionObserver);
 })();

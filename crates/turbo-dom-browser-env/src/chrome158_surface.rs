@@ -8,6 +8,8 @@
 //! behavior is pinned to real branded Chrome 158.0.8127.108 in `chrome158_surface_chrome158.json`
 //! (captured by `chrome158_surface_probe.js`), asserted in `chrome158_surface_tests.rs`.
 use super::*;
+#[path = "fragment_stream.rs"]
+mod fragment_stream;
 
 /// Expose the Chrome-158-new DOM/canvas surface in the current realm:
 /// - `Element.prototype`: the imperative/streaming `*HTML` family — the positional
@@ -27,6 +29,13 @@ use super::*;
 /// embedder defers the key order ([`defer_key_order`]/[`finish_key_order`]), the overlay is applied
 /// by its `finish`; otherwise it takes effect immediately.
 pub fn install_chrome158_surface(scope: &mut v8::PinScope) {
+    let global = scope.get_current_context().global(scope);
+    bind_method(
+        scope,
+        global,
+        "__fragmentStreamNative",
+        fragment_stream::native,
+    );
     run_js(scope, include_str!("chrome158_surface.js"));
     key_order::set_profile_overlay(scope, include_str!("key_order_chrome158.json"));
     key_order::installed(scope);

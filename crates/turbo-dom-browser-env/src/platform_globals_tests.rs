@@ -60,6 +60,7 @@ fn platform_globals_matches_chrome158() {
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
     assert_eq!(&actual, &expected["result"]);
+    branch_coverage::save(scope);
     reset();
 }
 

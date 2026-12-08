@@ -11,6 +11,15 @@ use std::{
 };
 use unit_tokenizer::{BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
 
+/// A streaming sanitizer's decision for a newly inserted parser node.
+pub enum FragmentAction {
+    Keep,
+    Drop,
+    Unwrap,
+}
+/// A private host filter; it runs without guest callbacks while the parser owns the tree.
+pub type FragmentFilter = Rc<dyn Fn(&mut Tree, Handle) -> FragmentAction>;
+
 struct Node {
     handle: Handle,
     name: Option<QualName>,
@@ -19,6 +28,9 @@ struct Sink {
     tree: RefCell<Option<Tree>>,
     document: Rc<Node>,
     nodes: RefCell<Vec<Weak<Node>>>,
+    output: RefCell<std::collections::HashMap<Handle, (Handle, Option<Handle>)>>,
+    filter: Option<FragmentFilter>,
+    inserted: RefCell<Vec<Handle>>,
 }
 impl Sink {
     fn tree<R>(&self, f: impl FnOnce(&mut Tree) -> R) -> R {
@@ -42,15 +54,37 @@ impl Sink {
         });
     }
     fn insert_handle(&self, parent: Handle, before: Option<Handle>, node: Handle) {
+        let (parent, before) = self.destination(parent, before);
         self.remove(node);
         self.tree(|tree| {
+            if let Some(filter) = &self.filter {
+                match filter(tree, node) {
+                    FragmentAction::Drop => return,
+                    FragmentAction::Unwrap => {
+                        self.output.borrow_mut().insert(node, (parent, before));
+                        return;
+                    }
+                    FragmentAction::Keep => {}
+                }
+            }
             tree.insert_before(parent, node, before);
+            if !self.output.borrow().is_empty() {
+                self.inserted.borrow_mut().push(node);
+            }
         });
+    }
+    fn destination(&self, parent: Handle, before: Option<Handle>) -> (Handle, Option<Handle>) {
+        self.output
+            .borrow()
+            .get(&parent)
+            .copied()
+            .unwrap_or((parent, before))
     }
     fn insert(&self, parent: Handle, before: Option<Handle>, child: NodeOrText<Rc<Node>>) {
         match child {
             NodeOrText::AppendNode(node) => self.insert_handle(parent, before, node.handle),
             NodeOrText::AppendText(text) => {
+                let (parent, before) = self.destination(parent, before);
                 let created = self.tree(|tree| {
                     let previous = before.map_or_else(
                         || tree.last_child(parent),
@@ -178,8 +212,23 @@ impl TreeSink for Sink {
         });
         self.insert_handle(self.document.handle, None, node);
     }
-    fn get_template_contents(&self, _target: &Rc<Node>) -> Rc<Node> {
-        unreachable!("Builder rejects every template start tag on an initially empty document")
+    fn get_template_contents(&self, target: &Rc<Node>) -> Rc<Node> {
+        let fragment = self.tree(|tree| {
+            if let Some(fragment) = tree
+                .children(target.handle)
+                .into_iter()
+                .find(|&node| tree.node_type_id(node) == 11)
+            {
+                return fragment;
+            }
+            let fragment = tree.create_document_fragment();
+            // This is the parser's template representation, not a DOM append
+            // (which would splice the fragment's children into the template).
+            tree.ensure_children(target.handle).push(fragment);
+            tree.parent_ov.insert(fragment, Some(target.handle));
+            fragment
+        });
+        self.node(fragment, None)
     }
     fn same_node(&self, a: &Rc<Node>, b: &Rc<Node>) -> bool {
         a.handle == b.handle
@@ -212,15 +261,20 @@ impl TreeSink for Sink {
             self.insert_handle(parent.handle, None, child);
         }
     }
-    fn is_mathml_annotation_xml_integration_point(&self, _node: &Rc<Node>) -> bool {
-        // html5ever calls this only for annotation-xml, refused by Builder's
-        // explicit hyphenated-name boundary before tree construction.
-        unreachable!("annotation-xml construction is unsupported in document streams")
+    fn is_mathml_annotation_xml_integration_point(&self, node: &Rc<Node>) -> bool {
+        self.tree(|tree| {
+            tree.get_attribute(node.handle, "encoding")
+                .is_some_and(|value| {
+                    value.eq_ignore_ascii_case("text/html")
+                        || value.eq_ignore_ascii_case("application/xhtml+xml")
+                })
+        })
     }
 }
 struct Builder {
     inner: TreeBuilder<Rc<Node>, Sink>,
     scripting: bool,
+    fragment: bool,
     unsupported: RefCell<Option<&'static str>>,
 }
 impl TokenSink for Builder {
@@ -239,7 +293,7 @@ impl TokenSink for Builder {
                 } else {
                     None
                 };
-                if let Some(reason) = reason {
+                if let Some(reason) = reason.filter(|_| !self.fragment) {
                     *self.unsupported.borrow_mut() = Some(reason);
                     return TokenSinkResult::Script(self.inner.sink.document.clone());
                 }
@@ -300,6 +354,9 @@ impl DocumentStream {
             tree: RefCell::new(None),
             document,
             nodes: RefCell::new(Vec::new()),
+            output: RefCell::new(std::collections::HashMap::default()),
+            filter: None,
+            inserted: RefCell::new(Vec::new()),
         };
         let inner = TreeBuilder::new(
             sink,
@@ -313,6 +370,7 @@ impl DocumentStream {
                 Builder {
                     inner,
                     scripting,
+                    fragment: false,
                     unsupported: RefCell::new(None),
                 },
                 TokenizerOpts {
@@ -325,15 +383,91 @@ impl DocumentStream {
             incarnation,
         })
     }
+    /// Open an incremental fragment parser in the given element's context.
+    /// Top-level tokens insert into `target` before the fixed insertion anchor.
+    /// Keep [`Self::roots`] pinned until the parser is closed or discarded.
+    ///
+    /// # Errors
+    /// Returns an error if the context is not a live element.
+    pub fn new_fragment(
+        tree: &mut Tree,
+        context: Handle,
+        target: Handle,
+        before: Option<Handle>,
+        filter: Option<FragmentFilter>,
+    ) -> Result<Self, &'static str> {
+        if !tree.is_live(context) || tree.node_type_id(context) != 1 {
+            return Err("fragment stream requires an Element context");
+        }
+        let (name, _) = tree.fragment_context(context, true);
+        let incarnation = tree.document_incarnation();
+        let document = Rc::new(Node {
+            handle: tree.create_document_fragment(),
+            name: None,
+        });
+        let context = Rc::new(Node {
+            handle: context,
+            name: Some(name),
+        });
+        let sink = Sink {
+            tree: RefCell::new(Some(std::mem::replace(tree, Tree::parse("")))),
+            document,
+            nodes: RefCell::new(vec![Rc::downgrade(&context)]),
+            output: RefCell::new(std::collections::HashMap::default()),
+            filter: None,
+            inserted: RefCell::new(Vec::new()),
+        };
+        let mut inner =
+            TreeBuilder::new_for_fragment(sink, context, None, TreeBuilderOpts::default());
+        let initial_state = Some(inner.tokenizer_state_for_context_elem(false));
+        *tree = inner.sink.tree.borrow_mut().take().unwrap();
+        let root = tree.first_child(inner.sink.document.handle).unwrap();
+        inner
+            .sink
+            .output
+            .borrow_mut()
+            .insert(root, (target, before));
+        inner.sink.filter = filter;
+        inner.sink.inserted.borrow_mut().clear();
+        let parser = Self {
+            tokenizer: Tokenizer::new(
+                Builder {
+                    inner,
+                    scripting: false,
+                    fragment: true,
+                    unsupported: RefCell::new(None),
+                },
+                TokenizerOpts {
+                    initial_state,
+                    processing_instructions: tree.processing_instructions(),
+                    ..Default::default()
+                },
+            ),
+            input: BufferQueue::default(),
+            closed: false,
+            incarnation,
+        };
+        Ok(parser)
+    }
+    /// Drain the nodes inserted by the last feed for host lifecycle hooks.
+    pub fn take_inserted(&self) -> Vec<Handle> {
+        std::mem::take(&mut *self.tokenizer.sink.inner.sink.inserted.borrow_mut())
+    }
     /// Handles still referenced by parser stacks, including detached open elements.
     pub fn roots(&self) -> Vec<Handle> {
         let mut nodes = self.tokenizer.sink.inner.sink.nodes.borrow_mut();
         nodes.retain(|node| node.strong_count() != 0);
-        nodes
+        let mut roots: Vec<_> = nodes
             .iter()
             .filter_map(Weak::upgrade)
             .map(|node| node.handle)
-            .collect()
+            .collect();
+        roots.push(self.tokenizer.sink.inner.sink.document.handle);
+        for &(parent, before) in self.tokenizer.sink.inner.sink.output.borrow().values() {
+            roots.push(parent);
+            roots.extend(before);
+        }
+        roots
     }
     /// Feed another `DOMString` without reparsing or replacing earlier nodes.
     pub fn write(&mut self, tree: &mut Tree, units: &[u16]) -> Result<(), &'static str> {
@@ -380,6 +514,119 @@ impl DocumentStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fragment_stream_rejects_non_elements_and_stale_contexts() {
+        let mut tree = Tree::parse("<body></body>");
+        let body = tree.query_selector("body").unwrap();
+        let text = tree.create_text_node("context");
+        assert!(DocumentStream::new_fragment(&mut tree, text, body, None, None).is_err());
+        assert!(DocumentStream::new_fragment(
+            &mut tree,
+            Handle::from_raw(u32::MAX),
+            body,
+            None,
+            None
+        )
+        .is_err());
+    }
+    #[test]
+    fn fragment_stream_keeps_nested_template_contents() {
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let mut parser = DocumentStream::new_fragment(&mut tree, host, host, None, None).unwrap();
+        write(&mut parser, &mut tree, "<template><b>one");
+        write(
+            &mut parser,
+            &mut tree,
+            "two</b><template><i>inner</i></template></template>",
+        );
+        parser.close(&mut tree).unwrap();
+        let template = tree.first_child(host).unwrap();
+        let contents = tree.first_child(template).unwrap();
+        assert_eq!(tree.node_type_id(contents), 11);
+        let b = tree.first_child(contents).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(b),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+        let inner = tree.last_child(contents).unwrap();
+        let fragment = tree.first_child(inner).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(fragment),
+            "inner".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn fragment_stream_honors_mathml_html_integration_encodings() {
+        for encoding in ["text/html", "application/xhtml+xml", "application/xml"] {
+            let mut tree = Tree::parse(&format!(
+                "<body><math><annotation-xml id=ctx encoding='{encoding}'></annotation-xml></math>"
+            ));
+            let context = tree.query_selector("#ctx").unwrap();
+            let mut parser =
+                DocumentStream::new_fragment(&mut tree, context, context, None, None).unwrap();
+            write(&mut parser, &mut tree, "<foo>value</foo>");
+            parser.close(&mut tree).unwrap();
+            let child = tree.first_child(context).unwrap();
+            let expected = if encoding == "application/xml" {
+                super::super::Namespace::MathMl
+            } else {
+                super::super::Namespace::Html
+            };
+            assert_eq!(tree.namespace(child), expected);
+        }
+    }
+    #[test]
+    fn fragment_stream_preserves_live_nodes_and_split_tokens() {
+        let mut tree = Tree::parse("<body><main id=host><i id=tail>end</i></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let tail = tree.query_selector("#tail").unwrap();
+        let mut parser =
+            DocumentStream::new_fragment(&mut tree, host, host, Some(tail), None).unwrap();
+        write(&mut parser, &mut tree, "<b id=first>one");
+        let first = tree.query_selector("#first").unwrap();
+        let text = tree.first_child(first).unwrap();
+        tree.set_attribute(first, "data-guest", "kept");
+        write(&mut parser, &mut tree, "two</b><sp");
+        write(&mut parser, &mut tree, "an id=second>three</span>");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.first_child(host), Some(first));
+        assert_eq!(tree.first_child(first), Some(text));
+        assert_eq!(tree.get_attribute(first, "data-guest"), Some("kept"));
+        assert_eq!(
+            tree.text_content_utf16(first),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(tree.last_child(host), Some(tail));
+        assert!(parser.write(&mut tree, &[65]).is_err());
+        parser.close(&mut tree).unwrap();
+    }
+    #[test]
+    fn fragment_stream_filter_drops_and_unwraps_across_writes() {
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let filter: FragmentFilter = Rc::new(|tree, node| match tree.local_name(node) {
+            Some("script") => FragmentAction::Drop,
+            Some("div") => FragmentAction::Unwrap,
+            _ => FragmentAction::Keep,
+        });
+        let mut parser =
+            DocumentStream::new_fragment(&mut tree, host, host, None, Some(filter)).unwrap();
+        write(&mut parser, &mut tree, "<div><b id=kept>one");
+        let kept = tree.query_selector("#kept").unwrap();
+        write(
+            &mut parser,
+            &mut tree,
+            "two</b><script>bad</script></div><i>end</i>",
+        );
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.first_child(host), Some(kept));
+        assert_eq!(
+            tree.text_content_utf16(host),
+            "onetwoend".encode_utf16().collect::<Vec<_>>()
+        );
+        assert!(tree.query_selector("script").is_none());
+    }
     fn empty() -> Tree {
         let mut tree = Tree::parse("");
         for node in tree.children(tree.root()) {

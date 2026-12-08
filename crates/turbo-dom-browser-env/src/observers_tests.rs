@@ -53,6 +53,7 @@ fn observers_shape_matches_chrome158() {
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
     assert_eq!(&actual, &expected["result"]);
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -152,6 +153,7 @@ fn observers_fire_once_contract() {
     assert_eq!(obs["ioTag"], serde_json::json!("IntersectionObserverEntry"));
     // takeRecords is an honest empty list (records arrive through the callback).
     assert_eq!(obs["takeRecords"], serde_json::json!([]));
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -214,6 +216,7 @@ fn observers_disconnect_cancels_pending_callback() {
         serde_json::json!(1),
         "re-observe after disconnect schedules a fresh delivery"
     );
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -273,5 +276,6 @@ fn intersection_observer_options_survive_patched_builtins() {
         serde_json::json!([0, 0.5, 1]),
         "thresholds parsed and sorted under patched builtins"
     );
+    branch_coverage::save(scope);
     reset();
 }

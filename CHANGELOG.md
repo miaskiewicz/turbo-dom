@@ -10,6 +10,12 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.10] - 2026-12-06
 
+- Browser-env parity backfill (#619–#625): stream HTML incrementally while keeping
+  live node identity; clear template content and validate stream options at open;
+  match Chrome's positional insertion and argument conversion order. Correct
+  URLSearchParams optional values and USVString storage, and observer validation.
+  Chrome 158 controls and a changed-branch coverage gate cover the fixes.
+
 See the [release notes](docs/RELEASE-v0.8.10.md) and the
 [migration note](docs/MIGRATION-v0.8.10.md).
 

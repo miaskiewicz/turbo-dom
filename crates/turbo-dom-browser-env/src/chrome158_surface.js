@@ -22,6 +22,8 @@
     define = Object.defineProperty,
     apply = Reflect.apply;
   const TypeErrorValue = TypeError;
+  const fragmentNative = g.__fragmentStreamNative;
+  delete g.__fragmentStreamNative;
   // Captured String + String.prototype.toLowerCase, so a guest that patches either can't
   // redirect the ToString / case-fold in the canvas `content` reflection (same discipline as
   // the base DOM methods captured below).
@@ -45,7 +47,9 @@
     setHTMLUnsafe = E.setHTMLUnsafe;
   const ownerDocument = ns.domAccessor("ownerDocument", false, "Node");
   const parentNode = ns.domAccessor("parentNode", false, "Node");
+  const nodeType = ns.domAccessor("nodeType", false, "Node");
   const firstChild = ns.domAccessor("firstChild", false, "Node");
+  const nextSibling = ns.domAccessor("nextSibling", false, "Node");
   const removeChild = g.Node.prototype.removeChild;
   const localName = ns.domAccessor("localName", false, "Element");
   const namespaceURI = ns.domAccessor("namespaceURI", false, "Element");
@@ -55,7 +59,8 @@
   const getAttribute = E.getAttribute,
     setAttribute = E.setAttribute;
   const replaceChildren = E.replaceChildren,
-    srReplaceChildren = SR.replaceChildren;
+    srReplaceChildren = SR.replaceChildren,
+    fragReplaceChildren = g.DocumentFragment.prototype.replaceChildren;
   const POS = {
     append: E.append, prepend: E.prepend, before: E.before, after: E.after, replaceWith: E.replaceWith,
   };
@@ -88,8 +93,8 @@
       return "div";
     }
   };
-  const scratchFor = (context) => {
-    const doc = apply(ownerDocument, context, []) || g.document;
+  const scratchFor = (context, target = context) => {
+    const doc = apply(ownerDocument, target, []);
     const tag = contextTag(context);
     let nsUri = null;
     try { nsUri = apply(namespaceURI, context, []); } catch (e) { nsUri = null; }
@@ -111,10 +116,9 @@
     return nodes;
   };
   // Parse `html` (sanitized or not, via the base sinks) into nodes using `context`'s fragment context.
-  const parseNodes = (context, html, options, sanitized) => {
+  const parseNodes = (context, converted, sanitized) => {
     const scratch = scratchFor(context);
-    if (sanitized) apply(setHTML, scratch, [html, options]);
-    else apply(setHTMLUnsafe, scratch, [html, options]);
+    ns.sanitizerApplyHTML(scratch, converted, sanitized);
     return drain(contentHost(scratch));
   };
   // Insert parsed `nodes` at `position` relative to `owner`: append/prepend target the owner's
@@ -151,16 +155,23 @@
     make(function (html, options) {
       brandElement(this);
       required(arguments.length, name, "Element");
+      html = ns.sanitizerHTMLInput(html, "Element", name, sanitized);
       checkOptions(arguments.length > 1, options, name, "Element", sanitized);
+      const converted = ns.sanitizerHTMLArguments(this, html, options, "Element", name, sanitized);
+      const parent = apply(parentNode, this, []);
+      if (position !== "append" && position !== "prepend" && parent !== null && apply(nodeType, parent, []) === 9)
+        throw new ns.DOMException("Failed to execute '" + name + "' on 'Element': Invalid parent for HTML insertion", "HierarchyRequestError");
       const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
-      insertAt(position, this, parseNodes(context, html, options, sanitized), POS);
+      insertAt(position, this, parseNodes(context, converted, sanitized), POS);
     }, name, 1);
   const shadowMutator = (name, position, sanitized) =>
     make(function (html, options) {
       brandShadow(this);
       required(arguments.length, name, "ShadowRoot");
+      html = ns.sanitizerHTMLInput(html, "ShadowRoot", name, sanitized);
       checkOptions(arguments.length > 1, options, name, "ShadowRoot", sanitized);
-      insertAt(position, this, parseNodes(this, html, options, sanitized), SR_POS);
+      const converted = ns.sanitizerHTMLArguments(this, html, options, "ShadowRoot", name, sanitized);
+      insertAt(position, this, parseNodes(this, converted, sanitized), SR_POS);
     }, name, 1);
   const method = (proto, name, value) =>
     define(proto, name, { value: value, writable: true, enumerable: true, configurable: true });
@@ -182,42 +193,52 @@
   method(SR, "prependHTMLUnsafe", shadowMutator("prependHTMLUnsafe", "prepend", false));
 
   // ---------- stream* ----------
-  // The returned WritableStream buffers every written chunk and parses the concatenation once, at
-  // close, in `context`'s fragment context — so a tag split across writes (`"<di"`, `"v>…"`) yields
-  // the same final tree as Chrome's incremental parser, and the per-write sync state stays empty
-  // (writes are async, nothing lands synchronously) as the control records. A standard WritableStream
-  // calls the sink's write/close on a microtask, so the clear (for the replace forms) happens at call
-  // time and the content appears only after close.
-  const streamFor = (context, owner, position, posTable, options, sanitized) => {
+  // The native tokenizer keeps its open-element stack across writes. Earlier
+  // nodes stay live; split tags and text never require reparsing prior chunks.
+  const streamFor = (context, owner, position, config, sanitized) => {
     const Writable = g.WritableStream;
-    let buffer = "";
+    const childPosition = position === "append" || position === "prepend";
+    const target = childPosition ? contentHost(owner) : apply(parentNode, owner, []);
+    const before = position === "prepend" ? apply(firstChild, target, []) :
+      position === "before" ? owner :
+      position === "after" || position === "replaceWith" ? apply(nextSibling, owner, []) : null;
+    const token = fragmentNative("open", scratchFor(context, target), target, before, config, sanitized);
+    if (position === "replaceWith") apply(removeChild, target, [owner]);
     return new Writable({
       write: (chunk) => {
         // Chrome rejects a Symbol chunk (it cannot become a USVString); other values coerce.
         if (typeof chunk === "symbol") throw new TypeErrorValue("Cannot stream symbols into HTML");
-        buffer += StringOf(chunk);
+        fragmentNative("write", token, StringOf(chunk));
       },
-      close: () => { if (buffer !== "") insertAt(position, owner, parseNodes(context, buffer, options, sanitized), posTable); },
+      close: () => { fragmentNative("close", token); },
+      abort: () => { fragmentNative("abort", token); },
     });
   };
   const elementStream = (name, position, sanitized, needsParent, clears) =>
     make(function (options) {
       brandElement(this);
       checkOptions(arguments.length > 0, options, name, "Element", sanitized);
+      const config = ns.sanitizerStreamOptions(options, "Element", name, sanitized);
       if (needsParent && apply(parentNode, this, []) === null)
         throw new ns.DOMException(
           "Failed to execute '" + name + "' on 'Element': Cannot stream before/after a node with a null parent",
           "HierarchyRequestError");
-      if (clears) apply(replaceChildren, this, []);
+      if (needsParent && apply(nodeType, apply(parentNode, this, []), []) === 9)
+        throw new ns.DOMException("Cannot stream into a Document parent", "HierarchyRequestError");
+      if (clears) {
+        const target = contentHost(this);
+        apply(target === this ? replaceChildren : fragReplaceChildren, target, []);
+      }
       const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
-      return streamFor(context, this, position, POS, options, sanitized);
+      return streamFor(context, this, position, config, sanitized);
     }, name, 0);
   const shadowStream = (name, position, sanitized, clears) =>
     make(function (options) {
       brandShadow(this);
       checkOptions(arguments.length > 0, options, name, "ShadowRoot", sanitized);
+      const config = ns.sanitizerStreamOptions(options, "ShadowRoot", name, sanitized);
       if (clears) apply(srReplaceChildren, this, []);
-      return streamFor(this, this, position, SR_POS, options, sanitized);
+      return streamFor(this, this, position, config, sanitized);
     }, name, 0);
 
   method(E, "streamHTML", elementStream("streamHTML", "append", true, false, true));

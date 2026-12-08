@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Changed-branch gate. Supply the verified V8 SDK variables as for normal Cargo tests.+# Usage: CARGO_TARGET_DIR=/path/to/cache scripts/parity-coverage.sh BASE [OUTPUT_PARENT]
+set -euo pipefail
+base="${1:?pass the base commit}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+run="$(mktemp -d "${2:-${TMPDIR:-/tmp}}/turbo-dom-branch-coverage.XXXXXX")"
+cd "$root"
+mkdir "$run/js"
+node scripts/parity-branch-coverage.mjs prepare "$run/js"
+cat > "$run/rustc-wrapper.sh" <<'SH'
+#!/bin/sh
+compiler="$1"
+shift
+case " $* " in
+  *' --test '*) exec "$compiler" "$@" -C instrument-coverage -Z coverage-options=branch ;;
+  *) exec "$compiler" "$@" ;;
+esac
+SH
+chmod +x "$run/rustc-wrapper.sh"
+# Branch instrumentation is still an unstable compiler switch. Scope it to tests;
+# SDK binaries, dependencies and production artifacts are not instrumented.
+RUSTC_BOOTSTRAP=1 RUSTC_WORKSPACE_WRAPPER="$run/rustc-wrapper.sh" \
+  cargo test -p turbo-dom -p turbo-dom-browser-env --lib --no-run --message-format=json \
+  > "$run/build.json" 2> "$run/build.log"
+python3 - "$run" <<'PY'
+import json, os, pathlib, subprocess, sys
+run = pathlib.Path(sys.argv[1])
+binaries = {}
+for line in (run / 'build.json').read_text().splitlines():
+    message = json.loads(line)
+    if message.get('executable'):
+        binaries[message['target']['name']] = message['executable']
+env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
+cases = [('turbo_dom', 'rtdom::tree::document_stream')]
+cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests']]
+for binary, name in cases:
+    with (run / (name + '.log')).open('w') as log:
+        subprocess.run([binaries[binary], name, '--test-threads=1'], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+sysroot = pathlib.Path(subprocess.check_output(['rustc', '--print', 'sysroot'], text=True).strip())
+host = next(line.split(': ', 1)[1] for line in subprocess.check_output(['rustc', '-vV'], text=True).splitlines() if line.startswith('host: '))
+llvm = sysroot / 'lib/rustlib' / host / 'bin'
+subprocess.run([str(llvm / 'llvm-profdata'), 'merge', '-sparse', *map(str, run.glob('*.profraw')), '-o', str(run / 'merged.profdata')], check=True)
+with (run / 'js/rust.json').open('w') as output:
+    subprocess.run([str(llvm / 'llvm-cov'), 'export', binaries['turbo_dom'], '-object', binaries['turbo_dom_browser_env'], '-instr-profile=' + str(run / 'merged.profdata')], stdout=output, check=True)
+PY
+node scripts/parity-branch-coverage.mjs check "$run/js" "$base"
+echo "Coverage artifacts: $run"

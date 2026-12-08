@@ -11861,7 +11861,15 @@ thread_local! {
     pub(crate) static ENGINE_SCRIPTS_RUN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+#[cfg(test)]
+#[path = "branch_coverage.rs"]
+mod branch_coverage;
+
 fn run_js(scope: &mut v8::PinScope, src: &str) {
+    #[cfg(test)]
+    let instrumented = branch_coverage::instrumented(src);
+    #[cfg(test)]
+    let src = instrumented.as_deref().unwrap_or(src);
     #[cfg(test)]
     TERMINATE_AT_RUN_JS.with(|at| match at.get() {
         Some(0) => {

@@ -166,7 +166,7 @@ fn parsed_with_options(
     dom
 }
 impl Tree {
-    fn fragment_context(
+    pub(super) fn fragment_context(
         &self,
         node: Handle,
         transport: bool,

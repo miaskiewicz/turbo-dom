@@ -28,6 +28,7 @@ fn run_probe(page: &str, probe: &str) -> serde_json::Value {
     }
     let value = promise.result(scope).to_rust_string_lossy(scope);
     assert_eq!(promise.state(), v8::PromiseState::Fulfilled, "{value}");
+    branch_coverage::save(scope);
     reset();
     serde_json::from_str(&value).unwrap()
 }
@@ -176,5 +177,6 @@ fn parser_scripts_follow_parse_order_through_declarative_roots() {
     assert_eq!(ids, ["a", "b", "c", "d", "e", "f", "g"]);
     let state = script_state(scope, scripts[3]).unwrap();
     assert!(state.parser_inserted && !state.already_started);
+    branch_coverage::save(scope);
     reset();
 }

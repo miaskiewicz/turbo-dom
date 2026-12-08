@@ -25,7 +25,8 @@ import http from 'node:http';
 import assert from 'node:assert';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const PROBE_PATH = join(HERE, '..', 'src', 'chrome158_surface_probe.js');
+const PROBE_PATH = arg('--probe', join(HERE, '..', 'src', 'chrome158_surface_probe.js'));
+if (arg('--probe') && !arg('--out')) throw new Error('--probe requires an explicit --out');
 
 function arg(name, fallback) {
   const i = process.argv.indexOf(name);
@@ -122,7 +123,7 @@ async function main() {
     conn.ws.close();
     // `meta.location` is the only realm-varying field (the document URL) and is pure provenance;
     // compare shape + behavior, which must be byte-identical across the three realms.
-    const comparable = ({ shape, behavior }) => JSON.stringify({ shape, behavior });
+    const comparable = (value) => value.shape ? JSON.stringify({ shape: value.shape, behavior: value.behavior }) : JSON.stringify(value);
     const same = (a, b) => comparable(a) === comparable(b);
     assert(same(aboutBlank, dataUrl) && same(aboutBlank, localhost), 'realms disagree');
     const product = version.product; // e.g. "Chrome/158.0.8127.108"
@@ -152,6 +153,7 @@ async function main() {
       probeSha256,
       result: aboutBlank,
     };
+    if (arg('--probe')) control.about = 'Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.';
     writeFileSync(OUT_PATH, JSON.stringify(control, null, 2) + '\n');
     process.stderr.write(`wrote ${OUT_PATH} (${product}, V8 ${v8})\n`);
   } finally {
