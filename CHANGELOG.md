@@ -21,6 +21,11 @@ at the time); this file reconstructs them from history.
   completed/error stream state. Fix typed-array brands, iterable thresholds,
   URLSearchParams conversion, Document.oninstallresult and Chrome-158 key order.
 
+- Deep Window follow-up (#639/#641/#642/#643): save a cycle-safe graph crawler;
+  fix nested descriptors and prototype chains; add CharacterData HTML methods
+  real live table row/cell APIs, reflection and mutation behavior, and XML-owned
+  fragment script namespaces.
+
 See the [release notes](docs/RELEASE-v0.8.10.md) and the
 [migration note](docs/MIGRATION-v0.8.10.md).
 

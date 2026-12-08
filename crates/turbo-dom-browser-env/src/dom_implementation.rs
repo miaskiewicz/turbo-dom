@@ -101,6 +101,15 @@ pub(super) fn initialize<'s>(
     if !collection_records::set(scope, doc, metadata.into()) {
         return None;
     }
+    {
+        let _owner = DomScope::for_object(scope, doc);
+        with_tree_mut(|tree| {
+            tree.set_null_fragment_scripts(
+                content_type != "text/html" && content_type != "application/xhtml+xml",
+            )
+        })
+        .expect("metadata belongs to a native document");
+    }
     let global = scope.get_current_context().global(scope);
     let private = initializer_key(scope)?;
     if let Some(function) = global

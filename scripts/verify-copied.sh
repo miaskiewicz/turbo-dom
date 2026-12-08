@@ -560,7 +560,7 @@ OWNED="$OWNED css_atrules_probe.js css_atrules_chrome158.json css_atrules_tests.
 OWNED="$OWNED chrome158_surface.js chrome158_surface.rs chrome158_surface_probe.js chrome158_surface_chrome158.json chrome158_surface_tests.rs key_order_chrome158.json"
 OWNED="$OWNED fragment_stream.rs parity_backfill_probe.js parity_backfill_chrome158.json"
 OWNED="$OWNED branch_coverage.rs"
-OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs key_order_chrome158_probe.js"
+OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs html_tables.js key_order_chrome158_probe.js"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}

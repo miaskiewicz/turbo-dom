@@ -23,7 +23,7 @@ for line in (run / 'build.json').read_text().splitlines():
         binaries[message['target']['name']] = message['executable']
 env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
 cases = [('turbo_dom', 'rtdom::tree::document_stream')]
-cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests']]
+cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics']]
 for binary, name in cases:
     with (run / (name + '.log')).open('w') as log:
         subprocess.run([binaries[binary], name, '--test-threads=1'], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)

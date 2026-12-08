@@ -11748,6 +11748,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // After custom_elements re-creates the HTML constructors, so static members stay on them.
     run_js(scope, include_str!("interface_members.js"));
     run_js(scope, include_str!("html_reflections.js"));
+    run_js(scope, include_str!("html_tables.js"));
     // HTMLInstallElement members (the <install> element; turbo-dom#600). After html_reflections.js
     // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
     // constructor) matches Chrome 158.

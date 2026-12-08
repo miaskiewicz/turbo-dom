@@ -21,7 +21,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        browser_env::install_independent_html(scope, "<!doctype html><body></body>");
+        browser_env::install_independent_html(
+            scope,
+            "<!doctype html><html><head></head><body>probe</body></html>",
+        );
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)

@@ -4,6 +4,9 @@ use super::*;
 pub(super) fn instrumented(source: &str) -> Option<String> {
     let directory = std::env::var_os("TURBO_DOM_JS_COVERAGE_DIR")?;
     for (name, original) in [
+        ("html_tables.js", include_str!("html_tables.js")),
+        ("browser_env.js", include_str!("browser_env.js")),
+        ("document_basics.js", include_str!("document_basics.js")),
         ("chrome158_surface.js", include_str!("chrome158_surface.js")),
         ("platform_globals.js", include_str!("platform_globals.js")),
         ("observers.js", include_str!("observers.js")),

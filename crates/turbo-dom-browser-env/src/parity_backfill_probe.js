@@ -588,5 +588,645 @@
 			host.firstChild.namespaceURI,
 		]);
 	}
+
+	const fnMeta = (fn) => {
+		let constructible = false;
+		try {
+			Reflect.construct(function () {}, [], fn);
+			constructible = true;
+		} catch {}
+		return [
+			fn.name,
+			fn.length,
+			Function.prototype.toString.call(fn),
+			constructible,
+		];
+	};
+	const cdataDoc = document.implementation.createDocument(null, "root");
+	const cdata = cdataDoc.createCDATASection("text");
+	const svgRoot = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	result.deepMetadata = {
+		urlIteratorEnumerable: Object.getOwnPropertyDescriptor(
+			URLSearchParams.prototype,
+			Symbol.iterator,
+		).enumerable,
+		cdata: [
+			Object.getPrototypeOf(CDATASection).name,
+			Object.getPrototypeOf(CDATASection.prototype).constructor.name,
+			cdata instanceof Text,
+			cdata.wholeText,
+		],
+		svg: [
+			Object.getPrototypeOf(SVGSVGElement).name,
+			Object.getPrototypeOf(SVGSVGElement.prototype).constructor.name,
+			svgRoot instanceof SVGGraphicsElement,
+		],
+		pathMethods: Object.fromEntries(
+			Object.getOwnPropertyNames(Path2D.prototype)
+				.filter((name) => name !== "constructor")
+				.map((name) => [name, fnMeta(Path2D.prototype[name])]),
+		),
+		canvasDataURLLength: HTMLCanvasElement.prototype.toDataURL.length,
+		unscopables: Object.fromEntries(
+			[Document, DocumentFragment, Element, CharacterData, DocumentType].map(
+				(C) => [C.name, Object.keys(C.prototype[Symbol.unscopables])],
+			),
+		),
+	};
+	result.characterHTML = {};
+	for (const kind of ["text", "comment", "cdata", "instruction"]) {
+		const record = {};
+		for (const prefix of ["", "stream"])
+			for (const position of ["Before", "After", "ReplaceWith"])
+				for (const unsafe of [false, true]) {
+					const name =
+						(prefix ? prefix + position : position.toLowerCase() + "").replace(
+							/^replacewith$/,
+							"replaceWith",
+						) +
+						"HTML" +
+						(unsafe ? "Unsafe" : "");
+					const xml = kind === "cdata" || kind === "instruction";
+					const doc = xml
+						? document.implementation.createDocument(null, "root")
+						: document;
+					const h = xml ? doc.documentElement : doc.createElement("div");
+					const node =
+						kind === "text"
+							? doc.createTextNode("seed")
+							: kind === "comment"
+								? doc.createComment("seed")
+								: kind === "cdata"
+									? doc.createCDATASection("seed")
+									: doc.createProcessingInstruction("target", "seed");
+					h.append(node);
+					if (typeof node[name] !== "function") {
+						record[name] = "missing";
+						continue;
+					}
+					if (prefix) {
+						const w = node[name]().getWriter();
+						await w.write("<b>one");
+						const first = h.innerHTML;
+						await w.write("two</b><script>1</script>");
+						await w.close();
+						record[name] = [first, h.innerHTML];
+					} else {
+						node[name]("<b>one</b><script>1</script>");
+						record[name] = h.innerHTML;
+					}
+				}
+		result.characterHTML[kind] = record;
+	}
+
+	result.characterEdges = [];
+	for (const name of [
+		"beforeHTML",
+		"afterHTMLUnsafe",
+		"replaceWithHTML",
+		"streamBeforeHTML",
+		"streamAfterHTMLUnsafe",
+		"streamReplaceWithHTML",
+	]) {
+		const detached = document.createTextNode("seed");
+		const run = (fn) => {
+			try {
+				fn();
+				return "accepted";
+			} catch (e) {
+				return [e.name, e.message];
+			}
+		};
+		result.characterEdges.push([
+			name,
+			run(() =>
+				CharacterData.prototype[name].call(document.createElement("i"), "x"),
+			),
+			run(() => detached[name]()),
+		]);
+	}
+	const d = document.implementation.createHTMLDocument(""),
+		comment = d.createComment("x");
+	d.append(comment);
+	result.characterEdges.push([
+		attempt(() => comment.beforeHTMLUnsafe("x")),
+		attempt(() => comment.streamBeforeHTMLUnsafe()),
+	]);
+	const sh = document.createElement("div").attachShadow({ mode: "open" }),
+		st = document.createTextNode("seed");
+	sh.append(st);
+	st.beforeHTML("<b>one</b>");
+	result.characterEdges.push(sh.innerHTML);
+
+	result.tableAPI = await (async () => {
+		const table = document.createElement("table");
+		if (typeof table.insertRow !== "function") return "missing";
+		const r = {},
+			names = [
+				"HTMLTableElement",
+				"HTMLTableCaptionElement",
+				"HTMLTableSectionElement",
+				"HTMLTableRowElement",
+				"HTMLTableCellElement",
+				"HTMLTableColElement",
+			];
+		r.shapes = Object.fromEntries(
+			names.map((name) => [
+				name,
+				Object.fromEntries(
+					Object.getOwnPropertyNames(globalThis[name].prototype)
+						.filter((k) => k !== "constructor")
+						.map((k) => {
+							const d = Object.getOwnPropertyDescriptor(
+								globalThis[name].prototype,
+								k,
+							);
+							return [
+								k,
+								d.value
+									? fnMeta(d.value)
+									: [
+											d.enumerable,
+											d.configurable,
+											fnMeta(d.get),
+											d.set ? fnMeta(d.set) : null,
+										],
+							];
+						}),
+				),
+			]),
+		);
+		const snapshot = (t) => [
+			t.innerHTML,
+			[...t.rows].map((row) => [
+				row.id,
+				row.rowIndex,
+				row.sectionRowIndex,
+				[...row.cells].map((cell) => [cell.localName, cell.cellIndex]),
+			]),
+		];
+		r.empty = [
+			table.rows.length,
+			table.tBodies.length,
+			table.caption,
+			table.tHead,
+			table.tFoot,
+			table.rows === table.rows,
+			table.tBodies === table.tBodies,
+			Object.prototype.toString.call(table.rows),
+		];
+		const cap = table.createCaption();
+		cap.id = "caption";
+		const head = table.createTHead(),
+			foot = table.createTFoot(),
+			body = table.createTBody();
+		head.insertRow().id = "head";
+		body.insertRow().id = "body";
+		foot.insertRow().id = "foot";
+		r.creators = [
+			table.createCaption() === cap,
+			table.createTHead() === head,
+			table.createTFoot() === foot,
+			table.createTBody() !== body,
+		];
+		const rows = table.rows,
+			bodies = table.tBodies;
+		table.insertRow(1).id = "middle";
+		table.insertRow().id = "last";
+		r.order = snapshot(table);
+		const row = rows[1],
+			cells = row.cells;
+		const c = row.insertCell();
+		c.id = "cell";
+		row.insertCell(0);
+		row.append(document.createElement("th"));
+		r.cells = [
+			cells === row.cells,
+			cells.length,
+			cells.namedItem("cell") === c,
+			c.cellIndex,
+		];
+		row.deleteCell(0);
+		row.deleteCell(-1);
+		r.cellAfter = [cells.length, c.cellIndex];
+		table.deleteRow(0);
+		table.deleteRow(-1);
+		r.live = [rows.length, bodies.length, snapshot(table)];
+		table.deleteCaption();
+		table.deleteTHead();
+		table.deleteTFoot();
+		r.deleted = [table.caption, table.tHead, table.tFoot, snapshot(table)];
+		r.errors = [];
+		for (const [object, name] of [
+			[table, "insertRow"],
+			[table, "deleteRow"],
+			[body, "insertRow"],
+			[body, "deleteRow"],
+			[row, "insertCell"],
+			[row, "deleteCell"],
+		])
+			for (const index of [-2, 999, Symbol(), 1n])
+				r.errors.push([
+					name,
+					attempt(() => {
+						object[name](index);
+						return "accepted";
+					}),
+				]);
+		r.emptyDelete = [];
+		for (const [tag, name] of [
+			["table", "deleteRow"],
+			["tbody", "deleteRow"],
+			["tr", "deleteCell"],
+		]) {
+			const e = document.createElement(tag);
+			r.emptyDelete.push([
+				attempt(() => {
+					e[name](-1);
+					return "accepted";
+				}),
+				attempt(() => {
+					e[name]();
+					return "accepted";
+				}),
+				attempt(() => {
+					e[name](0);
+					return "accepted";
+				}),
+			]);
+		}
+		r.indices = [];
+		for (const index of [
+			undefined,
+			null,
+			NaN,
+			Infinity,
+			4294967296,
+			4294967295,
+		]) {
+			const t = document.createElement("table");
+			t.createTBody();
+			r.indices.push(
+				attempt(() => {
+					t.insertRow(index);
+					return [t.rows.length, t.rows[0].rowIndex, t.rows[0].sectionRowIndex];
+				}),
+			);
+		}
+		const loose = document.createElement("tr");
+		loose.id = "loose";
+		const holder = document.createElement("div");
+		holder.append(loose);
+		r.orphans = [
+			loose.rowIndex,
+			loose.sectionRowIndex,
+			document.createElement("td").cellIndex,
+		];
+		const direct = document.createElement("table");
+		direct.append(document.createElement("tfoot"));
+		direct.firstChild.append(document.createElement("tr"));
+		direct.append(loose);
+		r.direct = snapshot(direct);
+		const nested = document.createElement("table");
+		nested.innerHTML =
+			"<thead><tr id=h></tr></thead><tbody><tr id=a><td><table><tbody><tr id=nested></tr></tbody></table></td></tr></tbody><tfoot><tr id=f></tr></tfoot>";
+		r.nested = [...nested.rows].map((x) => x.id);
+		r.setters = [];
+		for (const key of ["caption", "tHead", "tFoot"]) {
+			const t = document.createElement("table");
+			for (const tag of [
+				"div",
+				key === "caption" ? "caption" : key === "tHead" ? "thead" : "tfoot",
+			])
+				r.setters.push([
+					key,
+					tag,
+					attempt(() => {
+						t[key] = document.createElement(tag);
+						return t[key]?.localName;
+					}),
+				]);
+			t[key] = null;
+			r.setters.push([
+				key,
+				t[key],
+				attempt(() => {
+					t[key] = {};
+					return "accepted";
+				}),
+			]);
+		}
+		r.reflections = [];
+		for (const [tag, props] of [
+			[
+				"table",
+				[
+					"align",
+					"border",
+					"frame",
+					"rules",
+					"summary",
+					"width",
+					"bgColor",
+					"cellPadding",
+					"cellSpacing",
+				],
+			],
+			["tbody", ["align", "ch", "chOff", "vAlign"]],
+			["tr", ["align", "ch", "chOff", "vAlign", "bgColor"]],
+			[
+				"td",
+				[
+					"align",
+					"axis",
+					"height",
+					"width",
+					"ch",
+					"chOff",
+					"vAlign",
+					"abbr",
+					"scope",
+					"headers",
+				],
+			],
+			["col", ["align", "ch", "chOff", "vAlign", "width"]],
+		])
+			for (const prop of props) {
+				const e = document.createElement(tag);
+				const initial = e[prop];
+				e[prop] = null;
+				r.reflections.push([
+					tag,
+					prop,
+					initial,
+					e[prop],
+					e.getAttributeNames().map((k) => [k, e.getAttribute(k)]),
+				]);
+			}
+		r.spans = [];
+		for (const [tag, prop] of [
+			["td", "colSpan"],
+			["td", "rowSpan"],
+			["col", "span"],
+		])
+			for (const value of [
+				null,
+				0,
+				1,
+				-1,
+				1001,
+				70000,
+				NaN,
+				Infinity,
+				"2.9",
+				4294967296,
+			]) {
+				const e = document.createElement(tag);
+				e[prop] = value;
+				r.spans.push([
+					tag,
+					prop,
+					String(value),
+					e[prop],
+					e.getAttribute(prop.toLowerCase()),
+				]);
+			}
+		const nowrap = document.createElement("td");
+		nowrap.noWrap = true;
+		r.noWrap = [nowrap.noWrap, nowrap.getAttribute("nowrap")];
+		nowrap.noWrap = false;
+		r.noWrap.push(nowrap.noWrap, nowrap.hasAttribute("nowrap"));
+		r.brands = [];
+		for (const [C, prop] of [
+			[HTMLTableElement, "rows"],
+			[HTMLTableSectionElement, "rows"],
+			[HTMLTableRowElement, "cells"],
+			[HTMLTableCellElement, "cellIndex"],
+			[HTMLTableColElement, "span"],
+		])
+			r.brands.push(
+				attempt(() =>
+					Object.getOwnPropertyDescriptor(C.prototype, prop).get.call(
+						document.createElement("div"),
+					),
+				),
+			);
+
+		r.rawSpans = [];
+		for (const prop of ["colSpan", "rowSpan"])
+			for (const value of [
+				null,
+				"",
+				"bad",
+				" -1",
+				" +2tail",
+				"0",
+				"2147483648",
+				"4294967296",
+				"999999999999999999999999999999",
+			]) {
+				const e = document.createElement("td");
+				if (value !== null) e.setAttribute(prop.toLowerCase(), value);
+				r.rawSpans.push([prop, value, e[prop]]);
+			}
+		r.more = [];
+		for (const html of [
+			"",
+			"<!--x-->text<caption></caption><colgroup></colgroup><tbody></tbody>",
+			"<tbody id=one></tbody><tfoot></tfoot><tbody id=two></tbody>",
+		]) {
+			const t = document.createElement("table");
+			t.innerHTML = html;
+			const b = t.createTBody();
+			t.createTHead();
+			t.createCaption();
+			t.createTFoot();
+			r.more.push(t.innerHTML);
+			t.tHead = t.tHead;
+			t.caption = t.caption;
+			t.tFoot = t.tFoot;
+			r.more.push(t.innerHTML);
+			t.deleteCaption();
+			t.deleteCaption();
+			t.deleteTHead();
+			t.deleteTHead();
+			t.deleteTFoot();
+			t.deleteTFoot();
+			r.more.push(t.innerHTML);
+		}
+		const bare = document.createElement("table");
+		bare.insertRow();
+		bare.insertRow(1);
+		bare.insertRow(0);
+		bare.rows[0].insertCell(0);
+		bare.rows[0].insertCell(0);
+		bare.rows[0].deleteCell(0);
+		bare.deleteRow(0);
+		r.more.push(snapshot(bare));
+		const section = document.createElement("tbody");
+		section.insertRow();
+		section.insertRow(0);
+		section.deleteRow(0);
+		r.more.push(section.innerHTML);
+		const foreign = document.createElementNS(
+			"http://www.w3.org/2000/svg",
+			"tr",
+		);
+		bare.append(
+			"text",
+			document.createComment("x"),
+			foreign,
+			document.createElement("colgroup"),
+		);
+		r.more.push(bare.rows.length);
+		const freeRow = document.createElement("tr");
+		r.more.push([freeRow.rowIndex, freeRow.sectionRowIndex]);
+		const headerCell = document.createElement("th");
+		freeRow.append(headerCell);
+		r.more.push(headerCell.cellIndex);
+		const frame = document.createElement("iframe");
+		document.body.append(frame);
+		const beforeAdopt = bare.rows;
+		frame.contentDocument.body.append(bare);
+		bare.insertRow();
+		r.more.push([
+			beforeAdopt === bare.rows,
+			beforeAdopt.length,
+			bare.rows[0].ownerDocument === frame.contentDocument,
+		]);
+		r.setterErrors = [];
+		for (const [C, tag, prop] of [
+			[HTMLTableElement, "table", "caption"],
+			[HTMLTableElement, "table", "align"],
+			[HTMLTableCellElement, "td", "colSpan"],
+			[HTMLTableCellElement, "td", "scope"],
+		]) {
+			const e = document.createElement(tag),
+				setter = Object.getOwnPropertyDescriptor(C.prototype, prop).set;
+			r.setterErrors.push([
+				attempt(() => {
+					setter.call(e);
+					return "accepted";
+				}),
+				attempt(() => {
+					setter.call(e, Symbol());
+					return "accepted";
+				}),
+			]);
+		}
+		const sc = document.createElement("th");
+		r.scopes = [];
+		for (const value of ["ROW", "col", "rowgroup", "colgroup", "bad"]) {
+			sc.scope = value;
+			r.scopes.push(sc.scope);
+		}
+		const clean = document.createElement("table");
+		clean.tHead = null;
+		clean.caption = undefined;
+		clean.tFoot = undefined;
+		r.more.push(clean.innerHTML);
+		r.deleteConversion = [];
+		for (const [tag, method, html] of [
+			["table", "deleteRow", "<tbody><tr id=a></tr><tr id=b></tr></tbody>"],
+			["tbody", "deleteRow", "<tr id=a></tr><tr id=b></tr>"],
+			["tr", "deleteCell", "<td id=a></td><td id=b></td>"],
+		]) {
+			const e = document.createElement(tag);
+			e.innerHTML = html;
+			e[method]({
+				valueOf() {
+					e[method](0);
+					return 0;
+				},
+			});
+			r.deleteConversion.push(e.innerHTML);
+		}
+		r.setterNoArgs = {};
+		for (const [C, tag] of [
+			[HTMLTableElement, "table"],
+			[HTMLTableSectionElement, "tbody"],
+			[HTMLTableRowElement, "tr"],
+			[HTMLTableCellElement, "td"],
+			[HTMLTableColElement, "col"],
+		]) {
+			r.setterNoArgs[C.name] = {};
+			for (const key of Object.getOwnPropertyNames(C.prototype)) {
+				const d = Object.getOwnPropertyDescriptor(C.prototype, key);
+				if (d.set) {
+					const e = document.createElement(tag);
+					r.setterNoArgs[C.name][key] = attempt(() => {
+						d.set.call(e);
+						return e[key];
+					});
+				}
+			}
+		}
+		const oldIterator = Array.prototype[Symbol.iterator],
+			oldCreate = Object.create;
+		try {
+			Array.prototype[Symbol.iterator] = function () {
+				throw Error("guest iterator");
+			};
+			Object.create = function () {
+				throw Error("guest create");
+			};
+			r.poison = [bare.rows.length, bare.caption, bare.tBodies.length];
+		} catch (e) {
+			r.poison = e.name;
+		} finally {
+			Array.prototype[Symbol.iterator] = oldIterator;
+			Object.create = oldCreate;
+		}
+		return r;
+	})();
+
+	result.xmlScripts = [];
+	for (const doc of [
+		document.implementation.createHTMLDocument(""),
+		document.implementation.createDocument(null, "root"),
+		new DOMParser().parseFromString(
+			'<html xmlns="http://www.w3.org/1999/xhtml"><body/></html>',
+			"application/xhtml+xml",
+		),
+	]) {
+		const host = doc.body || doc.documentElement,
+			html =
+				"<b>x</b><script>1</script><svg><script>2</script></svg><math><script>3</script></math>";
+		host.setHTMLUnsafe(html);
+		const namespaces = () => [
+			host.children[0].namespaceURI,
+			host.children[1].namespaceURI,
+			host.children[2].firstChild.namespaceURI,
+			host.children[3].firstChild.namespaceURI,
+			doc.createElementNS("http://www.w3.org/1999/xhtml", "script")
+				.namespaceURI,
+		];
+		const sync = namespaces();
+		host.replaceChildren();
+		const writer = host.streamAppendHTMLUnsafe().getWriter();
+		await writer.write(html);
+		await writer.close();
+		result.xmlScripts.push([sync, namespaces()]);
+	}
+
+	const attrDoc = document.implementation.createDocument(null, "root"),
+		attrHost = attrDoc.documentElement;
+	const attrHTML =
+		'<script xmlns="urn:decl" xml:lang="en" xlink:href="u"></script>';
+	const attrRecords = () =>
+		[...attrHost.firstChild.attributes].map((a) => [
+			a.name,
+			a.localName,
+			a.namespaceURI,
+			a.prefix,
+			a.value,
+		]);
+	attrHost.setHTMLUnsafe(attrHTML);
+	result.xmlScriptAttributes = [attrRecords()];
+	attrHost.replaceChildren();
+	const attrWriter = attrHost.streamAppendHTMLUnsafe().getWriter();
+	await attrWriter.write(attrHTML);
+	await attrWriter.close();
+	result.xmlScriptAttributes.push(attrRecords());
 	return JSON.stringify(result);
 })();

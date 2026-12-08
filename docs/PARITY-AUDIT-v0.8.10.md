@@ -59,13 +59,14 @@ in surf's long checklist are not closed by this DOM audit.
 Supply the hash-verified V8 SDK environment used for normal browser-env builds.
 
 ```sh
-CARGO_TARGET_DIR=/path/to/cache scripts/parity-coverage.sh 8b289ba3 /tmp
+mkdir -p .evidence/parity-audit
+CARGO_TARGET_DIR=/path/to/cache scripts/parity-coverage.sh 8b289ba3 .evidence/parity-audit
 cargo test -p turbo-dom -p turbo-dom-browser-env --lib
 cargo clippy -p turbo-dom -p turbo-dom-browser-env --lib --example parity_probe -- -D warnings
 node crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs \
   --chrome /path/to/frozen/Chrome \
   --probe "$PWD/crates/turbo-dom-browser-env/src/parity_backfill_probe.js" \
-  --out /tmp/backfill-chrome158.json
+  --out .evidence/parity-audit/backfill-chrome158.json
 cargo run -p turbo-dom-browser-env --example parity_probe -- \
   crates/turbo-dom-browser-env/src/parity_backfill_probe.js
 ```
@@ -77,8 +78,38 @@ The branch gate combines Istanbul and LLVM branch data for changed production
 code since the stated base; it does not claim coverage of the entire preexisting
 release branch. Inline core tests and test-only instrumentation are excluded.
 
-Final changed-branch gate: **223/223 (100%)**, with
+First review-batch changed-branch gate: **223/223 (100%)**, with
 [source hashes and validation receipt](evidence/v0.8.10-backfill-branches.json).
 The full library run passed 396 core and 1,108 browser-env tests (14 existing
 ignores). Final parser-root and profile-order additions pass the focused gate.
 Strict library/example Clippy, version sync and copied-source checks pass.
+
+## Deep Window follow-up
+
+The [saved crawler and runbook](WINDOW-CRAWL.md) extend the named-interface audit
+through nested descriptors, symbols, prototypes and getter-returned objects, with
+explicit cycle references, budgets and inspection failures. Sixteen tool tests
+cover cycles, nested function comparisons, symbols, getter policies/errors,
+truncation, reference IDs, descriptor traps and the generated-probe/diff CLI.
+
+DOM issues #639, #641, #642 and #643 have test-first Chrome controls: non-enumerable
+URLSearchParams iteration, CDATASection/Text and SVGSVGElement/SVGGraphicsElement
+inheritance, Path2D native non-constructor methods, canvas readback arity, exact
+nested unscopables, all twelve CharacterData positional HTML methods, and live
+table row/cell collections and mutators. Table tests also cover setter relocation,
+index-conversion reentry, adoption, foreign nodes, span limits, reflection and
+page-patched intrinsics. No table geometry is fabricated. XML tests cover parsed
+HTML/SVG/MathML script namespaces and qualified attributes, HTML/XML/XHTML document
+kinds, real UTF-16 import and streaming, while explicit namespace creation stays
+intact.
+
+The final changed-production-branch gate for this follow-up is **402/402 (100%)**
+since `8b289ba3`, with a [source-hashed receipt](evidence/v0.8.10-window-backfill-branches.json).
+The final gate passes 22 core stream tests and 38 Chrome/profile tests, plus the
+platform globals, observer, sanitizer, XML/document and collection cohorts. The
+full library run before the final XML-only additions passed 397 core and 1,114
+browser-env tests (14 existing ignores); the final XML additions pass the focused
+gate. Strict library/example Clippy, crawler tests, version sync and copied-source
+checks pass. Full browser runtime integration and canvas media residuals are
+tracked in surf v0.9.0 #632/#633; bare-binding differences are not automatically
+classified as production surf defects.

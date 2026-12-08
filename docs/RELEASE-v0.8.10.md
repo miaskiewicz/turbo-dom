@@ -34,6 +34,13 @@ Incremental HTML preserves live identities, template ownership and custom-elemen
 construction timing. URLSearchParams conversion, observer thresholds and genuine
 TextEncoder destination brands match the saved Chrome 158 regressions.
 
+## Nested Window parity and tables
+
+The [reusable Window crawl](WINDOW-CRAWL.md) checks nested metadata and prototype
+graphs. Its TDD fixes add the CharacterData HTML family, correct native method
+shape and CDATA/SVG inheritance, and supply live table rows/cells, section
+creation/replacement, row/cell insertion/deletion and bounded attribute reflection.
+
 ## Browser-env standard interfaces
 
 The V8 browser environment gains the following standard interfaces (present in

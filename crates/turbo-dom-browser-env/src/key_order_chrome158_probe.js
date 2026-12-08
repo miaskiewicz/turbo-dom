@@ -14,6 +14,7 @@
 	};
 	const result = {};
 	for (const name of [
+		"CharacterData",
 		"Document",
 		"Element",
 		"HTMLElement",

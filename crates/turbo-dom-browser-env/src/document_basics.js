@@ -268,6 +268,7 @@
     }
     return collectionApply(collectionMapGet,cache,[key]);
   }
+  ns.tableCollectionFactory = cached;
   property(g.Node.prototype, 'childNodes', function () {
     check(this, [1, 2, 3, 4, 7, 8, 9, 10, 11]);
     const receiver = this;
@@ -448,11 +449,11 @@
     }, 2);
   }
   const scoped = {
-    Document: ['prepend', 'append', 'replaceChildren', 'moveBefore'],
-    DocumentFragment: ['prepend', 'append', 'replaceChildren', 'moveBefore'],
-    Element: ['prepend', 'append', 'replaceChildren', 'moveBefore', 'before', 'after', 'replaceWith', 'remove'],
-    CharacterData: ['before', 'after', 'replaceWith', 'remove'],
-    DocumentType: ['before', 'after', 'replaceWith', 'remove'],
+    Document: ['append', 'fullscreen', 'prepend', 'replaceChildren'],
+    DocumentFragment: ['append', 'prepend', 'replaceChildren'],
+    Element: ['after', 'append', 'before', 'prepend', 'remove', 'replaceChildren', 'replaceWith', 'slot'],
+    CharacterData: ['after', 'before', 'remove', 'replaceWith'],
+    DocumentType: ['after', 'before', 'remove', 'replaceWith'],
   };
   for (const [owner, names] of Object.entries(scoped)) {
     const blocked = Object.create(null);

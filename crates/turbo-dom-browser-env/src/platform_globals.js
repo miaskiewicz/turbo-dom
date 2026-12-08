@@ -272,7 +272,9 @@
   method(USP, 'keys', function () { return makeIterator(this, 'key'); }, 0);
   method(USP, 'values', function () { return makeIterator(this, 'value'); }, 0);
   // @@iterator is the very same function object as entries (Chrome contract).
-  defineProperty(USP, iteratorSym, getOwnPropertyDescriptor(USP, 'entries'));
+  const paramsIterator = getOwnPropertyDescriptor(USP, 'entries');
+  paramsIterator.enumerable = false;
+  defineProperty(USP, iteratorSym, paramsIterator);
   tag(USP, 'URLSearchParams');
   const URLSearchParamsCtor = iface(URLSearchParamsImpl, 'URLSearchParams', 0);
 

@@ -22,8 +22,51 @@
   ],
   "capturedAt": "2026-12-08",
   "errors": [],
-  "probeSha256": "4908026ffffe30727df4c5980d4f8d21525cc6203d09856128717a8c833e0834",
+  "probeSha256": "ba85bcf4d64e3493e26fbae8353369bff75c6ff1caae3ddd571c0665d38ad3ec",
   "result": {
+    "CharacterData": {
+      "interface": {
+        "keys": [
+          "length",
+          "name",
+          "prototype"
+        ],
+        "fixed": []
+      },
+      "prototype": {
+        "keys": [
+          "data",
+          "length",
+          "previousElementSibling",
+          "nextElementSibling",
+          "after",
+          "appendData",
+          "before",
+          "deleteData",
+          "insertData",
+          "remove",
+          "replaceData",
+          "replaceWith",
+          "substringData",
+          "afterHTML",
+          "afterHTMLUnsafe",
+          "beforeHTML",
+          "beforeHTMLUnsafe",
+          "replaceWithHTML",
+          "replaceWithHTMLUnsafe",
+          "streamAfterHTML",
+          "streamAfterHTMLUnsafe",
+          "streamBeforeHTML",
+          "streamBeforeHTMLUnsafe",
+          "streamReplaceWithHTML",
+          "streamReplaceWithHTMLUnsafe",
+          "constructor",
+          "Symbol(Symbol.toStringTag)",
+          "Symbol(Symbol.unscopables)"
+        ],
+        "fixed": []
+      }
+    },
     "Document": {
       "interface": {
         "keys": [
@@ -864,6 +907,49 @@
   "realmsAgree": false,
   "realmResults": {
     "aboutBlank": {
+      "CharacterData": {
+        "interface": {
+          "keys": [
+            "length",
+            "name",
+            "prototype"
+          ],
+          "fixed": []
+        },
+        "prototype": {
+          "keys": [
+            "data",
+            "length",
+            "previousElementSibling",
+            "nextElementSibling",
+            "after",
+            "appendData",
+            "before",
+            "deleteData",
+            "insertData",
+            "remove",
+            "replaceData",
+            "replaceWith",
+            "substringData",
+            "afterHTML",
+            "afterHTMLUnsafe",
+            "beforeHTML",
+            "beforeHTMLUnsafe",
+            "replaceWithHTML",
+            "replaceWithHTMLUnsafe",
+            "streamAfterHTML",
+            "streamAfterHTMLUnsafe",
+            "streamBeforeHTML",
+            "streamBeforeHTMLUnsafe",
+            "streamReplaceWithHTML",
+            "streamReplaceWithHTMLUnsafe",
+            "constructor",
+            "Symbol(Symbol.toStringTag)",
+            "Symbol(Symbol.unscopables)"
+          ],
+          "fixed": []
+        }
+      },
       "Document": {
         "interface": {
           "keys": [
@@ -1661,6 +1747,49 @@
       }
     },
     "dataUrl": {
+      "CharacterData": {
+        "interface": {
+          "keys": [
+            "length",
+            "name",
+            "prototype"
+          ],
+          "fixed": []
+        },
+        "prototype": {
+          "keys": [
+            "data",
+            "length",
+            "previousElementSibling",
+            "nextElementSibling",
+            "after",
+            "appendData",
+            "before",
+            "deleteData",
+            "insertData",
+            "remove",
+            "replaceData",
+            "replaceWith",
+            "substringData",
+            "afterHTML",
+            "afterHTMLUnsafe",
+            "beforeHTML",
+            "beforeHTMLUnsafe",
+            "replaceWithHTML",
+            "replaceWithHTMLUnsafe",
+            "streamAfterHTML",
+            "streamAfterHTMLUnsafe",
+            "streamBeforeHTML",
+            "streamBeforeHTMLUnsafe",
+            "streamReplaceWithHTML",
+            "streamReplaceWithHTMLUnsafe",
+            "constructor",
+            "Symbol(Symbol.toStringTag)",
+            "Symbol(Symbol.unscopables)"
+          ],
+          "fixed": []
+        }
+      },
       "Document": {
         "interface": {
           "keys": [
@@ -2458,6 +2587,49 @@
       }
     },
     "localhost": {
+      "CharacterData": {
+        "interface": {
+          "keys": [
+            "length",
+            "name",
+            "prototype"
+          ],
+          "fixed": []
+        },
+        "prototype": {
+          "keys": [
+            "data",
+            "length",
+            "previousElementSibling",
+            "nextElementSibling",
+            "after",
+            "appendData",
+            "before",
+            "deleteData",
+            "insertData",
+            "remove",
+            "replaceData",
+            "replaceWith",
+            "substringData",
+            "afterHTML",
+            "afterHTMLUnsafe",
+            "beforeHTML",
+            "beforeHTMLUnsafe",
+            "replaceWithHTML",
+            "replaceWithHTMLUnsafe",
+            "streamAfterHTML",
+            "streamAfterHTMLUnsafe",
+            "streamBeforeHTML",
+            "streamBeforeHTMLUnsafe",
+            "streamReplaceWithHTML",
+            "streamReplaceWithHTMLUnsafe",
+            "constructor",
+            "Symbol(Symbol.toStringTag)",
+            "Symbol(Symbol.unscopables)"
+          ],
+          "fixed": []
+        }
+      },
       "Document": {
         "interface": {
           "keys": [

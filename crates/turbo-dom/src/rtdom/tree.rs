@@ -384,6 +384,11 @@ impl AttrList {
     }
 }
 
+fn parsed_xml_script_attribute_namespace(prefix: &str, local: &str) -> Option<&'static str> {
+    let (prefix, local) = local.split_once(':').unwrap_or((prefix, local));
+    parsed_attribute_namespace(prefix, local)
+}
+
 fn parsed_attribute_namespace(prefix: &str, local: &str) -> Option<&'static str> {
     match prefix {
         "xlink" => Some("http://www.w3.org/1999/xlink"),
@@ -589,6 +594,7 @@ pub struct Tree {
     compat_mode: &'static str,
     /// Chrome-mode processing instructions in fragment parsing (`parser_units.rs`).
     processing_instructions: bool,
+    null_fragment_scripts: bool,
     buf_len: u32,
     new_nodes: NodeArena,
     next_handle: u32,
@@ -750,6 +756,7 @@ impl Tree {
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
             processing_instructions: false,
+            null_fragment_scripts: false,
             buf_len,
             new_nodes: NodeArena::Dense(Vec::new()),
             next_handle: buf_len,
@@ -2779,11 +2786,17 @@ impl Tree {
     fn import_scalar_shallow(&mut self, n: &core::Node) -> Handle {
         match NodeType::from_u8(n.node_type) {
             NodeType::Element => {
-                let ns = ns_id(&n.namespace);
+                let ns = if self.null_fragment_script(&n.name) {
+                    Namespace::Other
+                } else {
+                    ns_id(&n.namespace)
+                };
                 let h = self.create_element_ns(&n.name, ns);
                 for a in &n.attrs {
                     let namespace = if ns == Namespace::Html {
                         None
+                    } else if self.null_fragment_script(&n.name) {
+                        parsed_xml_script_attribute_namespace(&a.prefix, &a.name)
                     } else {
                         parsed_attribute_namespace(&a.prefix, &a.name)
                     };

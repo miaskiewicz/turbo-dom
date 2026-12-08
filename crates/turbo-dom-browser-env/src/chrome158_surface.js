@@ -36,6 +36,9 @@
 
   // Brand checks: reuse the base accessors so a wrong receiver throws like a native method.
   const elementBrand = ns.domAccessor("nodeType", false, "Element");
+  const CD = g.CharacterData.prototype;
+  const characterBrand = ns.domAccessor("nodeType", false, "CharacterData");
+  const brandCharacter = value => { apply(characterBrand, value, []); };
   const shadowBrand = ns.domAccessor("__isShadowRoot", false, "Node");
   const brandElement = (value) => { apply(elementBrand, value, []); };
   const brandShadow = (value) => {
@@ -65,6 +68,7 @@
   const POS = {
     append: E.append, prepend: E.prepend, before: E.before, after: E.after, replaceWith: E.replaceWith,
   };
+  const CD_POS = { before: CD.before, after: CD.after, replaceWith: CD.replaceWith };
   const FRAG_POS = { append: g.DocumentFragment.prototype.append, prepend: g.DocumentFragment.prototype.prepend };
   // A <template>'s parsed children live in its `.content` DocumentFragment, not as direct children;
   // `contentHost` resolves to that fragment so append/prepend (and the scratch drain) target it, as
@@ -152,18 +156,18 @@
     if (count < 1) throw new TypeErrorValue(
       "Failed to execute '" + name + "' on '" + owner + "': 1 argument required, but only 0 present.");
   };
-  const elementMutator = (name, position, sanitized) =>
+  const elementMutator = (name, position, sanitized, brand = brandElement, owner = "Element", positions = POS) =>
     make(function (html, options) {
-      brandElement(this);
-      required(arguments.length, name, "Element");
-      html = ns.sanitizerHTMLInput(html, "Element", name, sanitized);
-      checkOptions(arguments.length > 1, options, name, "Element", sanitized);
-      const converted = ns.sanitizerHTMLArguments(this, html, options, "Element", name, sanitized);
+      brand(this);
+      required(arguments.length, name, owner);
+      html = ns.sanitizerHTMLInput(html, owner, name, sanitized);
+      checkOptions(arguments.length > 1, options, name, owner, sanitized);
+      const converted = ns.sanitizerHTMLArguments(this, html, options, owner, name, sanitized);
       const parent = apply(parentNode, this, []);
       if (position !== "append" && position !== "prepend" && parent !== null && apply(nodeType, parent, []) === 9)
-        throw new ns.DOMException("Failed to execute '" + name + "' on 'Element': Invalid parent for HTML insertion", "HierarchyRequestError");
+        throw new ns.DOMException("Failed to execute '" + name + "' on '" + owner + "': Invalid parent for HTML insertion", "HierarchyRequestError");
       const context = position === "append" || position === "prepend" ? this : apply(parentNode, this, []) || this;
-      insertAt(position, this, parseNodes(context, converted, sanitized), POS);
+      insertAt(position, this, parseNodes(context, converted, sanitized), positions);
     }, name, 1);
   const shadowMutator = (name, position, sanitized) =>
     make(function (html, options) {
@@ -223,16 +227,16 @@
       abort: () => { fragmentNative("abort", token); },
     });
   };
-  const elementStream = (name, position, sanitized, needsParent, clears) =>
+  const elementStream = (name, position, sanitized, needsParent, clears, brand = brandElement, owner = "Element") =>
     make(function (options) {
-      brandElement(this);
-      checkOptions(arguments.length > 0, options, name, "Element", sanitized);
-      const config = ns.sanitizerStreamOptions(options, "Element", name, sanitized);
+      brand(this);
+      checkOptions(arguments.length > 0, options, name, owner, sanitized);
+      const config = ns.sanitizerStreamOptions(options, owner, name, sanitized);
       if (!needsParent && apply(namespaceURI, this, []) === HTML_NS && apply(localName, this, []) === "script")
         throw new ns.DOMException("Failed to execute '" + name + "' on 'Element': Cannot stream into a script element", "NotSupportedError");
       if (needsParent && apply(parentNode, this, []) === null)
         throw new ns.DOMException(
-          "Failed to execute '" + name + "' on 'Element': Cannot stream before/after a node with a null parent",
+          "Failed to execute '" + name + "' on '" + owner + "': Cannot stream before/after a node with a null parent",
           "HierarchyRequestError");
       if (needsParent && apply(nodeType, apply(parentNode, this, []), []) === 9)
         throw new ns.DOMException("Cannot stream into a Document parent", "HierarchyRequestError");
@@ -264,6 +268,15 @@
   method(E, "streamAfterHTMLUnsafe", elementStream("streamAfterHTMLUnsafe", "after", false, true, false));
   method(E, "streamReplaceWithHTML", elementStream("streamReplaceWithHTML", "replaceWith", true, true, false));
   method(E, "streamReplaceWithHTMLUnsafe", elementStream("streamReplaceWithHTMLUnsafe", "replaceWith", false, true, false));
+
+  for (const [position, title] of [["before", "Before"], ["after", "After"], ["replaceWith", "ReplaceWith"]]) {
+    for (const [safe, suffix] of [[true, ""], [false, "Unsafe"]]) {
+      const name = position + "HTML" + suffix;
+      method(CD, name, elementMutator(name, position, safe, brandCharacter, "CharacterData", CD_POS));
+      const streamName = "stream" + title + "HTML" + suffix;
+      method(CD, streamName, elementStream(streamName, position, safe, true, false, brandCharacter, "CharacterData"));
+    }
+  }
 
   method(SR, "streamHTML", shadowStream("streamHTML", "append", true, true));
   method(SR, "streamHTMLUnsafe", shadowStream("streamHTMLUnsafe", "append", false, true));

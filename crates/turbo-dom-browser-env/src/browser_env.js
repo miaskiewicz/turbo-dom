@@ -5634,7 +5634,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // anticlockwise / radii args are optional, so they do not count).
     var __p2dLen = { __proto__: null, addPath: 1, roundRect: 4, arc: 5, arcTo: 5, bezierCurveTo: 6, closePath: 0, ellipse: 7, lineTo: 2, moveTo: 2, quadraticCurveTo: 4, rect: 4 };
     $c.forEach(['addPath', 'roundRect', 'arc', 'arcTo', 'bezierCurveTo', 'closePath', 'ellipse', 'lineTo', 'moveTo', 'quadraticCurveTo', 'rect'], function(name){
-      var fn = __p2dDefs[name];
+      var fn = __ns.makeNativeFunction(__p2dDefs[name], name, __p2dLen[name]);
       $def(fn, 'name', { value: name, configurable: true });
       $def(fn, 'length', { value: __p2dLen[name], configurable: true });
       $def(__p2dProto, name, { __proto__: null, configurable: true, enumerable: true, writable: true, value: fn });
@@ -6031,7 +6031,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         return record[name];
       };
-      cp.toDataURL = function(type){
+      cp.toDataURL = function(){
+        var type=arguments[0];
         var mime = (typeof type === 'string' && type) ? type : 'image/png';
         var seed = __cvSeed(this, activeCtx(this), 'toDataURL:'+mime);
         return 'data:' + mime + ';base64,' + __cvB64(__cvBytes(seed, 54));
@@ -6725,7 +6726,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     defineInterface('DocumentType',nodeProto);
     defineInterface('Text',characterProto);
     defineInterface('Comment',characterProto);
-    defineInterface('CDATASection',characterProto);
+    defineInterface('CDATASection',g.Text.prototype);
     defineInterface('ProcessingInstruction',characterProto);
     defineInterface('DocumentFragment',nodeProto);
     defineInterface('ShadowRoot',g.DocumentFragment.prototype);
@@ -6740,8 +6741,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // (getBBox -> SVGRect, getCTM -> SVGMatrix, length-attribute .baseVal.value) is an HONEST
     // STUB: the binding has no layout, so an SVGRect / SVGMatrix / SVGLength carries zeroed /
     // identity values and a percentage default does not resolve against a viewport. The chain is
-    // captured from real Chrome 158 (svg_interfaces_chrome158.json); SVGSVGElement is left as it
-    // was (off SVGElement) to avoid disturbing turbo-dom#87's svg/MathML mixin contract.
+    // captured from real Chrome 158 (svg_interfaces_chrome158.json). SVGSVGElement also
+    // inherits SVGGraphicsElement while keeping its SVGElement mixins.
     var svgInterfaceByName = Object.create(null);
     [['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
      ['ellipse','SVGEllipseElement'],['line','SVGLineElement'],['polygon','SVGPolygonElement'],['polyline','SVGPolylineElement'],
@@ -6763,6 +6764,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
      ['SVGClipPathElement','SVGElement'],['SVGStopElement','SVGElement'],['SVGMarkerElement','SVGElement'],
      ['SVGMaskElement','SVGElement'],['SVGPatternElement','SVGElement'],['SVGStyleElement','SVGElement'],
      ['SVGTitleElement','SVGElement'],['SVGDescElement','SVGElement']].forEach(function(pair){defineInterface(pair[0],prototypes[pair[1]]);});
+    Object.setPrototypeOf(prototypes.SVGSVGElement,prototypes.SVGGraphicsElement);
+    Object.setPrototypeOf(g.SVGSVGElement,g.SVGGraphicsElement);
     // Honest typed-geometry value interfaces (no layout): not DOM nodes, so they chain onto Object.
     ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
     (function(){

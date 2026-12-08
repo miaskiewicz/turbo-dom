@@ -190,6 +190,20 @@ fn qualified(name: &QualName) -> Vec<u16> {
 fn attributes(tree: &mut Tree, owner: Handle, attrs: Vec<Attribute>, missing_only: bool) {
     for attr in attrs {
         let namespace = parser_units::decode(&attr.name.ns);
+        let namespace = if tree.null_fragment_script(tree.local_name(owner).unwrap_or_default()) {
+            super::parsed_xml_script_attribute_namespace(
+                attr.name
+                    .prefix
+                    .as_ref()
+                    .map_or("", |prefix| prefix.as_ref()),
+                attr.name.local.as_ref(),
+            )
+            .map_or(namespace, |namespace| {
+                namespace.encode_utf16().collect::<Vec<_>>()
+            })
+        } else {
+            namespace
+        };
         let namespace = (!namespace.is_empty()).then_some(namespace.as_slice());
         let local = parser_units::decode(&attr.name.local);
         if !missing_only
@@ -229,10 +243,13 @@ impl TreeSink for Sink {
         self.note_custom_element(&name, &attrs);
         // Builder rejects template start tags before the tree builder sees them.
         let handle = self.tree(|tree| {
-            let handle = tree.create_element_namespace_units(
-                Some(&parser_units::decode(&name.ns)),
-                &qualified(&name),
-            );
+            let namespace = parser_units::decode(&name.ns);
+            let namespace = if tree.null_fragment_script(name.local.as_ref()) {
+                None
+            } else {
+                Some(namespace.as_slice())
+            };
+            let handle = tree.create_element_namespace_units(namespace, &qualified(&name));
             attributes(tree, handle, attrs, false);
             handle
         });
@@ -735,6 +752,50 @@ mod tests {
         parser.close(&mut tree).unwrap();
         assert_eq!(tree.children(host).len(), 128);
         assert_eq!(tree.text_content_utf16(host), vec![120; 128]);
+    }
+    #[test]
+    fn xml_fragment_scripts_use_null_namespace_without_changing_explicit_creation() {
+        let mut tree = Tree::parse("<main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let html = "<script xmlns='urn:decl' xml:lang='en' xlink:href='u' data-x='v'>one</script><b id=two>two</b><svg xml:lang='en'><script xml:lang='en'>three</script></svg>";
+        tree.set_inner_html(host, html);
+        assert_eq!(
+            tree.namespace_uri(tree.first_child(host).unwrap()),
+            Some("http://www.w3.org/1999/xhtml")
+        );
+        tree.set_null_fragment_scripts(true);
+        tree.set_inner_html(host, html);
+        assert_eq!(tree.namespace_uri(tree.first_child(host).unwrap()), None);
+        assert_eq!(
+            tree.namespace_uri(tree.children(host)[1]),
+            Some("http://www.w3.org/1999/xhtml")
+        );
+        let mut units = html.encode_utf16().collect::<Vec<_>>();
+        units.push(0xd800);
+        tree.set_inner_html_utf16(host, &units);
+        assert_eq!(tree.namespace_uri(tree.first_child(host).unwrap()), None);
+        assert_eq!(
+            tree.node_value_utf16(tree.last_child(host).unwrap()),
+            Some(vec![0xd800])
+        );
+        let svg = tree.children(host)[2];
+        assert_eq!(tree.namespace_uri(tree.first_child(svg).unwrap()), None);
+        tree.set_inner_html(host, "");
+        let mut stream = DocumentStream::new_fragment(&mut tree, host, host, None, None).unwrap();
+        write(&mut stream, &mut tree, html);
+        stream.close(&mut tree).unwrap();
+        assert_eq!(tree.namespace_uri(tree.first_child(host).unwrap()), None);
+        let script = tree.first_child(host).unwrap();
+        assert_eq!(
+            tree.get_attribute_ns(script, Some("http://www.w3.org/XML/1998/namespace"), "lang"),
+            Some("en".to_owned())
+        );
+        let explicit =
+            tree.create_element_namespace(Some("http://www.w3.org/1999/xhtml"), "script");
+        assert_eq!(
+            tree.namespace_uri(explicit),
+            Some("http://www.w3.org/1999/xhtml")
+        );
     }
     #[test]
     fn fragment_stream_yields_before_custom_element_children() {

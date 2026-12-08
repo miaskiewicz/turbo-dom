@@ -12,6 +12,9 @@ if (!mode || !directoryArg)
 	);
 const directory = resolve(directoryArg);
 const js = [
+	"html_tables.js",
+	"browser_env.js",
+	"document_basics.js",
 	"chrome158_surface.js",
 	"platform_globals.js",
 	"observers.js",

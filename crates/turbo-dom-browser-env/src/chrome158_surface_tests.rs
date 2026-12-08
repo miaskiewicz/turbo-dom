@@ -181,11 +181,13 @@ macro_rules! backfill_case {
                 ),
                 expected["probeSha256"]
             );
-            assert_eq!(
-                backfill_result()[$field],
-                expected["result"][$field],
-                $field
+            let actual = backfill_result();
+            let differences = super::interface_parity_tests::mismatches(
+                $field,
+                &actual[$field],
+                &expected["result"][$field],
             );
+            assert!(differences.is_empty(), "{}", differences.join("\n"));
         }
     };
 }
@@ -468,7 +470,7 @@ fn parity_docs_inventory_prototype_order_uses_chrome158() {
         ),
         control["probeSha256"]
     );
-    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,Reflect.ownKeys(globalThis[name].prototype).map(String)])))").unwrap();
+    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot','CharacterData'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,Reflect.ownKeys(globalThis[name].prototype).map(String)])))").unwrap();
     let value = v8::Script::compile(scope, source, None)
         .unwrap()
         .run(scope)
@@ -490,3 +492,14 @@ fn parity_docs_inventory_prototype_order_uses_chrome158() {
     branch_coverage::save(scope);
     reset();
 }
+
+backfill_case!(parity_deep_window_metadata, "deepMetadata");
+backfill_case!(parity_deep_window_character_html, "characterHTML");
+
+backfill_case!(parity_deep_window_character_edges, "characterEdges");
+
+backfill_case!(parity_deep_window_table_api, "tableAPI");
+
+backfill_case!(parity_deep_window_xml_script_namespaces, "xmlScripts");
+
+backfill_case!(parity_deep_window_xml_script_attributes, "xmlScriptAttributes");
