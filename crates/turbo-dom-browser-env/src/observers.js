@@ -204,26 +204,25 @@
     }
     return expand4(parsed);
   };
-  // threshold: a single number or a sequence, each in [0, 1]; returned sorted ascending. Uses the
-  // captured Array.isArray and index iteration (never the page-replaceable array @@iterator) so a
-  // patched builtin can neither change the result nor see the parse (B1). Two passes, matching
-  // Chrome's Web IDL order: every value is converted to a `double` FIRST, so a non-finite entry
-  // (Infinity / NaN / an unparsable string) raises the restricted-double TypeError before any
-  // in-range check; only then are the finite values range-checked (the RangeError).
-  // Web IDL splits construction into dictionary-member conversion (phase 1, each member in
-  // alphabetical order) and the constructor body (phase 2). `threshold` is a restricted
-  // `(double or sequence<double>)`, so converting each entry to a double — and the non-finite
-  // TypeError — is phase 1; the [0,1] range check (RangeError) is a phase-2 body step. Keep the
-  // two apart so the constructor can run them in Chrome's order. (Only a real Array is treated as
-  // the sequence arm — the captured Array.isArray, never the page-replaceable array @@iterator,
-  // B1 — so a non-Array iterable like a Set is not unwrapped; see the F2 note at the call site.)
+  // Chrome uses an array fast path, otherwise the Web IDL iterable union.
+  // Convert all restricted doubles before checking their range.
+  const iteratorSymbol = Symbol.iterator, float32 = Math.fround;
   const thresholdDoubles = (value) => {
-    const list = arrayIsArray(value) ? value : [value === undefined ? 0 : value];
     const out = [];
-    for (let i = 0; i < list.length; i++) {
-      const number = NumberValue(list[i]);
+    const add = (entry) => {
+      const number = +entry;
       if (!isFinite(number)) throw new TypeErrorValue("Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.");
-      apply(push, out, [number]);
+      apply(push, out, [float32(number)]);
+    };
+    if (arrayIsArray(value)) {
+      for (let i = 0; i < value.length; i++) add(value[i]);
+    } else {
+      const object = value !== null && (typeof value === 'object' || typeof value === 'function');
+      const iterator = object ? value[iteratorSymbol] : undefined;
+      if (iterator !== undefined && iterator !== null) {
+        const iterable = { [iteratorSymbol]() { return apply(iterator, value, []); } };
+        for (const entry of iterable) add(entry);
+      } else add(value === undefined ? 0 : value);
     }
     return out;
   };
@@ -231,6 +230,7 @@
     for (let i = 0; i < out.length; i++) {
       if (out[i] < 0 || out[i] > 1) throw new RangeErrorValue("Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1");
     }
+    if (out.length === 0) apply(push, out, [0]);
     apply(sort, out, [(a, b) => a - b]);
     return freeze(out);
   };

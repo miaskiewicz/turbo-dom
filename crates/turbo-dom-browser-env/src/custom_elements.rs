@@ -3,6 +3,9 @@ use super::*;
 use std::rc::Rc;
 
 struct DefinitionsActive;
+pub(super) fn definitions_active(scope: &v8::PinScope) -> bool {
+    scope.get_slot::<DefinitionsActive>().is_some()
+}
 struct RetiredContext;
 
 pub(super) fn retire_context(context: v8::Local<v8::Context>) {

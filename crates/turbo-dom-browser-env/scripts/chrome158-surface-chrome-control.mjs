@@ -125,7 +125,8 @@ async function main() {
     // compare shape + behavior, which must be byte-identical across the three realms.
     const comparable = (value) => value.shape ? JSON.stringify({ shape: value.shape, behavior: value.behavior }) : JSON.stringify(value);
     const same = (a, b) => comparable(a) === comparable(b);
-    assert(same(aboutBlank, dataUrl) && same(aboutBlank, localhost), 'realms disagree');
+    const realmsAgree = same(aboutBlank, dataUrl) && same(aboutBlank, localhost);
+    if (!process.argv.includes('--allow-realm-differences')) assert(realmsAgree, 'realms disagree');
     const product = version.product; // e.g. "Chrome/158.0.8127.108"
     const v8 = version.jsVersion;    // e.g. "15.8.62.84"
     const revision = (version.revision || '').replace(/^@/, '');
@@ -154,6 +155,12 @@ async function main() {
       result: aboutBlank,
     };
     if (arg('--probe')) control.about = 'Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.';
+    if (!realmsAgree) {
+      control.about = 'Realm-sensitive control. result is localhost; realmResults preserves all three captures without treating their differences as parity.';
+      control.result = localhost;
+      control.realmsAgree = false;
+      control.realmResults = { aboutBlank, dataUrl, localhost };
+    }
     writeFileSync(OUT_PATH, JSON.stringify(control, null, 2) + '\n');
     process.stderr.write(`wrote ${OUT_PATH} (${product}, V8 ${v8})\n`);
   } finally {

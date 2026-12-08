@@ -6,7 +6,7 @@ use html5ever::tree_builder::{
 use html5ever::{tendril::StrTendril, Attribute, QualName, TokenizerResult};
 use std::{
     borrow::Cow,
-    cell::RefCell,
+    cell::{Cell, RefCell},
     rc::{Rc, Weak},
 };
 use unit_tokenizer::{BufferQueue, Token, TokenSink, TokenSinkResult, Tokenizer, TokenizerOpts};
@@ -19,11 +19,33 @@ pub enum FragmentAction {
 }
 /// A private host filter; it runs without guest callbacks while the parser owns the tree.
 pub type FragmentFilter = Rc<dyn Fn(&mut Tree, Handle) -> FragmentAction>;
+/// Parser effects a host must replay when live wrappers migrate to another tree.
+pub enum FragmentMutation {
+    Insert {
+        parent: Handle,
+        before: Option<Handle>,
+        node: Handle,
+    },
+    Text {
+        parent: Handle,
+        before: Option<Handle>,
+        node: Handle,
+        units: Vec<u16>,
+    },
+    Remove {
+        node: Handle,
+    },
+    Template {
+        template: Handle,
+        content: Handle,
+    },
+}
 
 struct Node {
     handle: Handle,
     name: Option<QualName>,
 }
+type TemplateRoots = std::collections::HashMap<Handle, (Weak<Node>, Rc<Node>)>;
 struct Sink {
     tree: RefCell<Option<Tree>>,
     document: Rc<Node>,
@@ -31,8 +53,21 @@ struct Sink {
     output: RefCell<std::collections::HashMap<Handle, (Handle, Option<Handle>)>>,
     filter: Option<FragmentFilter>,
     inserted: RefCell<Vec<Handle>>,
+    custom_created: Cell<bool>,
+    created: RefCell<Vec<Handle>>,
+    mutations: RefCell<Vec<FragmentMutation>>,
+    templates: RefCell<TemplateRoots>,
+    discarded: RefCell<std::collections::HashSet<Handle>>,
 }
 impl Sink {
+    fn note_custom_element(&self, name: &QualName, attrs: &[Attribute]) {
+        self.custom_created.set(
+            self.custom_created.get()
+                || (name.ns.as_ref() == "http://www.w3.org/1999/xhtml"
+                    && (name.local.contains('-')
+                        || attrs.iter().any(|a| a.name.local.as_ref() == "is"))),
+        );
+    }
     fn tree<R>(&self, f: impl FnOnce(&mut Tree) -> R) -> R {
         f(self
             .tree
@@ -43,6 +78,9 @@ impl Sink {
     fn node(&self, handle: Handle, name: Option<QualName>) -> Rc<Node> {
         let node = Rc::new(Node { handle, name });
         self.nodes.borrow_mut().push(Rc::downgrade(&node));
+        if !self.output.borrow().is_empty() {
+            self.created.borrow_mut().push(handle);
+        }
         node
     }
     fn remove(&self, node: Handle) {
@@ -51,15 +89,24 @@ impl Sink {
                 return;
             };
             tree.remove_child(parent, node);
+            if !self.output.borrow().is_empty() {
+                self.mutations
+                    .borrow_mut()
+                    .push(FragmentMutation::Remove { node });
+            }
         });
     }
-    fn insert_handle(&self, parent: Handle, before: Option<Handle>, node: Handle) {
+    fn insert_handle(&self, parent: Handle, before: Option<Handle>, node: Handle, record: bool) {
         let (parent, before) = self.destination(parent, before);
         self.remove(node);
         self.tree(|tree| {
+            let discarded = self.discarded.borrow().contains(&parent);
             if let Some(filter) = &self.filter {
                 match filter(tree, node) {
-                    FragmentAction::Drop => return,
+                    FragmentAction::Drop => {
+                        self.discarded.borrow_mut().insert(node);
+                        return;
+                    }
                     FragmentAction::Unwrap => {
                         self.output.borrow_mut().insert(node, (parent, before));
                         return;
@@ -68,8 +115,19 @@ impl Sink {
                 }
             }
             tree.insert_before(parent, node, before);
+            if discarded {
+                self.discarded.borrow_mut().insert(node);
+                return;
+            }
             if !self.output.borrow().is_empty() {
                 self.inserted.borrow_mut().push(node);
+                if record {
+                    self.mutations.borrow_mut().push(FragmentMutation::Insert {
+                        parent,
+                        before,
+                        node,
+                    });
+                }
             }
         });
     }
@@ -82,28 +140,39 @@ impl Sink {
     }
     fn insert(&self, parent: Handle, before: Option<Handle>, child: NodeOrText<Rc<Node>>) {
         match child {
-            NodeOrText::AppendNode(node) => self.insert_handle(parent, before, node.handle),
+            NodeOrText::AppendNode(node) => self.insert_handle(parent, before, node.handle, true),
             NodeOrText::AppendText(text) => {
                 let (parent, before) = self.destination(parent, before);
-                let created = self.tree(|tree| {
+                let units = parser_units::decode(&text);
+                let (node, created) = self.tree(|tree| {
                     let previous = before.map_or_else(
                         || tree.last_child(parent),
                         |node| tree.previous_sibling(node),
                     );
-                    let units = parser_units::decode(&text);
                     if let Some(previous) =
                         previous.filter(|&node| tree.node_type(node) == NodeType::Text)
                     {
                         let mut joined = tree.node_value_utf16(previous).unwrap_or_default();
-                        joined.extend(units);
+                        joined.extend_from_slice(&units);
                         tree.set_text_content_utf16(previous, &joined);
-                        None
+                        (previous, false)
                     } else {
-                        Some(tree.create_text_node_utf16(&units))
+                        (tree.create_text_node_utf16(&units), true)
                     }
                 });
-                if let Some(node) = created {
-                    self.insert_handle(parent, before, node);
+                if created {
+                    self.insert_handle(parent, before, node, false);
+                    if !self.output.borrow().is_empty() {
+                        self.created.borrow_mut().push(node);
+                    }
+                }
+                if !self.output.borrow().is_empty() && !self.discarded.borrow().contains(&parent) {
+                    self.mutations.borrow_mut().push(FragmentMutation::Text {
+                        parent,
+                        before,
+                        node,
+                        units,
+                    });
                 }
             }
         }
@@ -157,6 +226,7 @@ impl TreeSink for Sink {
         attrs: Vec<Attribute>,
         _flags: ElementFlags,
     ) -> Rc<Node> {
+        self.note_custom_element(&name, &attrs);
         // Builder rejects template start tags before the tree builder sees them.
         let handle = self.tree(|tree| {
             let handle = tree.create_element_namespace_units(
@@ -210,17 +280,13 @@ impl TreeSink for Sink {
                 &parser_units::decode(&system),
             )
         });
-        self.insert_handle(self.document.handle, None, node);
+        self.insert_handle(self.document.handle, None, node, true);
     }
     fn get_template_contents(&self, target: &Rc<Node>) -> Rc<Node> {
+        if let Some((_, content)) = self.templates.borrow().get(&target.handle) {
+            return content.clone();
+        }
         let fragment = self.tree(|tree| {
-            if let Some(fragment) = tree
-                .children(target.handle)
-                .into_iter()
-                .find(|&node| tree.node_type_id(node) == 11)
-            {
-                return fragment;
-            }
             let fragment = tree.create_document_fragment();
             // This is the parser's template representation, not a DOM append
             // (which would splice the fragment's children into the template).
@@ -228,7 +294,19 @@ impl TreeSink for Sink {
             tree.parent_ov.insert(fragment, Some(target.handle));
             fragment
         });
-        self.node(fragment, None)
+        let content = self.node(fragment, None);
+        self.templates
+            .borrow_mut()
+            .insert(target.handle, (Rc::downgrade(target), content.clone()));
+        if !self.discarded.borrow().contains(&target.handle) {
+            self.mutations
+                .borrow_mut()
+                .push(FragmentMutation::Template {
+                    template: target.handle,
+                    content: fragment,
+                });
+        }
+        content
     }
     fn same_node(&self, a: &Rc<Node>, b: &Rc<Node>) -> bool {
         a.handle == b.handle
@@ -258,7 +336,7 @@ impl TreeSink for Sink {
     }
     fn reparent_children(&self, node: &Rc<Node>, parent: &Rc<Node>) {
         for child in self.tree(|tree| tree.children(node.handle)) {
-            self.insert_handle(parent.handle, None, child);
+            self.insert_handle(parent.handle, None, child, true);
         }
     }
     fn is_mathml_annotation_xml_integration_point(&self, node: &Rc<Node>) -> bool {
@@ -275,6 +353,8 @@ struct Builder {
     inner: TreeBuilder<Rc<Node>, Sink>,
     scripting: bool,
     fragment: bool,
+    yield_custom: Cell<bool>,
+    paused: Cell<bool>,
     unsupported: RefCell<Option<&'static str>>,
 }
 impl TokenSink for Builder {
@@ -299,7 +379,13 @@ impl TokenSink for Builder {
                 }
             }
         }
-        self.inner.process_token(core::chrome_doctype(token), line)
+        self.inner.sink.custom_created.set(false);
+        let result = self.inner.process_token(core::chrome_doctype(token), line);
+        if self.yield_custom.get() && self.inner.sink.custom_created.get() {
+            self.paused.set(true);
+            return TokenSinkResult::Script(self.inner.sink.document.clone());
+        }
+        result
     }
     fn end(&self) {
         self.inner.end();
@@ -357,6 +443,11 @@ impl DocumentStream {
             output: RefCell::new(std::collections::HashMap::default()),
             filter: None,
             inserted: RefCell::new(Vec::new()),
+            custom_created: Cell::new(false),
+            created: RefCell::new(Vec::new()),
+            mutations: RefCell::new(Vec::new()),
+            templates: RefCell::new(std::collections::HashMap::default()),
+            discarded: RefCell::new(std::collections::HashSet::default()),
         };
         let inner = TreeBuilder::new(
             sink,
@@ -371,6 +462,8 @@ impl DocumentStream {
                     inner,
                     scripting,
                     fragment: false,
+                    yield_custom: Cell::new(false),
+                    paused: Cell::new(false),
                     unsupported: RefCell::new(None),
                 },
                 TokenizerOpts {
@@ -416,6 +509,11 @@ impl DocumentStream {
             output: RefCell::new(std::collections::HashMap::default()),
             filter: None,
             inserted: RefCell::new(Vec::new()),
+            custom_created: Cell::new(false),
+            created: RefCell::new(Vec::new()),
+            mutations: RefCell::new(Vec::new()),
+            templates: RefCell::new(std::collections::HashMap::default()),
+            discarded: RefCell::new(std::collections::HashSet::default()),
         };
         let mut inner =
             TreeBuilder::new_for_fragment(sink, context, None, TreeBuilderOpts::default());
@@ -435,6 +533,8 @@ impl DocumentStream {
                     inner,
                     scripting: false,
                     fragment: true,
+                    yield_custom: Cell::new(false),
+                    paused: Cell::new(false),
                     unsupported: RefCell::new(None),
                 },
                 TokenizerOpts {
@@ -453,8 +553,33 @@ impl DocumentStream {
     pub fn take_inserted(&self) -> Vec<Handle> {
         std::mem::take(&mut *self.tokenizer.sink.inner.sink.inserted.borrow_mut())
     }
+    /// Drain newly allocated parser nodes, including template fragments and text.
+    pub fn take_created(&self) -> Vec<Handle> {
+        std::mem::take(&mut *self.tokenizer.sink.inner.sink.created.borrow_mut())
+    }
+    /// Drain parser effects for wrappers moved to a different native document.
+    pub fn take_mutations(&self) -> Vec<FragmentMutation> {
+        std::mem::take(&mut *self.tokenizer.sink.inner.sink.mutations.borrow_mut())
+    }
+    /// Ask the host to construct custom elements before their child tokens.
+    /// A yielded parser resumes by writing an empty slice (or closing again).
+    pub fn yield_custom_elements(&self, enabled: bool) {
+        self.tokenizer.sink.yield_custom.set(enabled);
+    }
+    /// Whether this feed yielded at a parser-created custom element.
+    #[must_use]
+    pub fn is_paused(&self) -> bool {
+        self.tokenizer.sink.paused.get()
+    }
     /// Handles still referenced by parser stacks, including detached open elements.
     pub fn roots(&self) -> Vec<Handle> {
+        self.tokenizer
+            .sink
+            .inner
+            .sink
+            .templates
+            .borrow_mut()
+            .retain(|_, (host, _)| host.strong_count() != 0);
         let mut nodes = self.tokenizer.sink.inner.sink.nodes.borrow_mut();
         nodes.retain(|node| node.strong_count() != 0);
         let mut roots: Vec<_> = nodes
@@ -462,8 +587,16 @@ impl DocumentStream {
             .filter_map(Weak::upgrade)
             .map(|node| node.handle)
             .collect();
-        roots.push(self.tokenizer.sink.inner.sink.document.handle);
-        for &(parent, before) in self.tokenizer.sink.inner.sink.output.borrow().values() {
+        let live: std::collections::HashSet<_> = roots.iter().copied().collect();
+        let sink = &self.tokenizer.sink.inner.sink;
+        sink.output
+            .borrow_mut()
+            .retain(|node, _| live.contains(node));
+        sink.discarded
+            .borrow_mut()
+            .retain(|node| live.contains(node));
+        roots.push(sink.document.handle);
+        for &(parent, before) in sink.output.borrow().values() {
             roots.push(parent);
             roots.extend(before);
         }
@@ -486,11 +619,13 @@ impl DocumentStream {
             return Err("document stream owner changed");
         }
         if self.closed {
+            self.tokenizer.sink.paused.set(false);
             return Ok(());
         }
         self.drive(tree, true)
     }
     fn drive(&mut self, tree: &mut Tree, close: bool) -> Result<(), &'static str> {
+        self.tokenizer.sink.paused.set(false);
         let sink = &self.tokenizer.sink.inner.sink;
         *sink.tree.borrow_mut() = Some(std::mem::replace(tree, Tree::parse("")));
         let _loan = Loan {
@@ -501,6 +636,9 @@ impl DocumentStream {
             if let Some(error) = *self.tokenizer.sink.unsupported.borrow() {
                 self.closed = true;
                 return Err(error);
+            }
+            if self.tokenizer.sink.paused.get() {
+                return Ok(());
             }
         }
         if close {
@@ -514,6 +652,121 @@ impl DocumentStream {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn document_stream_reparents_formatting_and_fragment_drops_templates() {
+        let mut tree = Tree::parse("");
+        for child in tree.children(tree.root()) {
+            tree.remove_child(tree.root(), child);
+        }
+        let mut parser = DocumentStream::new(&mut tree, false).unwrap();
+        write(&mut parser, &mut tree, "<b><p>one</b>two</p>");
+        parser.close(&mut tree).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(tree.root()),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let filter: FragmentFilter = Rc::new(|tree, node| {
+            if tree.local_name(node) == Some("template") {
+                FragmentAction::Drop
+            } else {
+                FragmentAction::Keep
+            }
+        });
+        let mut parser =
+            DocumentStream::new_fragment(&mut tree, host, host, None, Some(filter)).unwrap();
+        write(
+            &mut parser,
+            &mut tree,
+            "<template><b>hidden</b></template><i>shown</i>",
+        );
+        parser.close(&mut tree).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(host),
+            "shown".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn fragment_stream_reconstructs_customized_formatting() {
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let mut parser = DocumentStream::new_fragment(&mut tree, host, host, None, None).unwrap();
+        parser.yield_custom_elements(true);
+        let sink = &parser.tokenizer.sink.inner.sink;
+        let custom = QualName::new(None, html5ever::ns!(html), "x-first".into());
+        let ordinary = QualName::new(None, html5ever::ns!(html), "span".into());
+        sink.note_custom_element(&custom, &[]);
+        sink.note_custom_element(&ordinary, &[]);
+        assert!(
+            sink.custom_created.get(),
+            "custom discovery stays set until the token ends"
+        );
+        write(&mut parser, &mut tree, "<b is=x><p>one</b>two</p>");
+        while parser.is_paused() {
+            parser.write(&mut tree, &[]).unwrap();
+        }
+        parser.close(&mut tree).unwrap();
+        assert_eq!(
+            tree.text_content_utf16(host),
+            "onetwo".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+    #[test]
+    fn fragment_stream_sanitizer_roots_stay_bounded_across_closed_chunks() {
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let filter: FragmentFilter = Rc::new(|tree, node| match tree.local_name(node) {
+            Some("div") => FragmentAction::Unwrap,
+            Some("script") => FragmentAction::Drop,
+            _ => FragmentAction::Keep,
+        });
+        let mut parser =
+            DocumentStream::new_fragment(&mut tree, host, host, None, Some(filter)).unwrap();
+        for _ in 0..128 {
+            write(&mut parser, &mut tree, "<div><script>hidden");
+            parser.roots();
+            write(&mut parser, &mut tree, "</script><b>x</b></div>");
+            assert!(
+                parser.roots().len() < 16,
+                "closed sanitizer entries must not accumulate parser pins"
+            );
+        }
+        parser.close(&mut tree).unwrap();
+        assert_eq!(tree.children(host).len(), 128);
+        assert_eq!(tree.text_content_utf16(host), vec![120; 128]);
+    }
+    #[test]
+    fn fragment_stream_yields_before_custom_element_children() {
+        let mut tree = Tree::parse("<body><main id=host></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let mut parser = DocumentStream::new_fragment(&mut tree, host, host, None, None).unwrap();
+        parser.yield_custom_elements(true);
+        write(
+            &mut parser,
+            &mut tree,
+            "<x-review>child</x-review><button is=custom-button>inside</button>",
+        );
+        assert!(parser.is_paused());
+        let first = tree.first_child(host).unwrap();
+        assert!(tree.children(first).is_empty());
+        assert!(parser.take_created().contains(&first));
+        assert!(
+            matches!(parser.take_mutations().as_slice(), [FragmentMutation::Insert { node, .. }] if *node == first)
+        );
+        tree.set_attribute(first, "constructed", "yes");
+        parser.write(&mut tree, &[]).unwrap();
+        assert!(parser.is_paused());
+        let button = tree.last_child(host).unwrap();
+        assert!(tree.children(button).is_empty());
+        parser.close(&mut tree).unwrap();
+        assert!(!parser.is_paused());
+        assert_eq!(tree.get_attribute(first, "constructed"), Some("yes"));
+        assert_eq!(
+            tree.text_content_utf16(host),
+            "childinside".encode_utf16().collect::<Vec<_>>()
+        );
+    }
     #[test]
     fn fragment_stream_rejects_non_elements_and_stale_contexts() {
         let mut tree = Tree::parse("<body></body>");

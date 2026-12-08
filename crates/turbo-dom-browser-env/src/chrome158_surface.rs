@@ -9,7 +9,7 @@
 //! (captured by `chrome158_surface_probe.js`), asserted in `chrome158_surface_tests.rs`.
 use super::*;
 #[path = "fragment_stream.rs"]
-mod fragment_stream;
+pub(super) mod fragment_stream;
 
 /// Expose the Chrome-158-new DOM/canvas surface in the current realm:
 /// - `Element.prototype`: the imperative/streaming `*HTML` family — the positional

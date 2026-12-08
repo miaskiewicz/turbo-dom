@@ -65,6 +65,7 @@
     taByteOff = getOwnPropertyDescriptor(TAproto, 'byteOffset').get,
     taBuffer = getOwnPropertyDescriptor(TAproto, 'buffer').get,
     taLength = getOwnPropertyDescriptor(TAproto, 'length').get,
+    taTag = getOwnPropertyDescriptor(TAproto, toStringTag).get,
     dvByteLen = getOwnPropertyDescriptor(DataViewC.prototype, 'byteLength').get,
     dvByteOff = getOwnPropertyDescriptor(DataViewC.prototype, 'byteOffset').get,
     dvBuffer = getOwnPropertyDescriptor(DataViewC.prototype, 'buffer').get;
@@ -139,18 +140,21 @@
     const list = [];
     mapSet(paramsState, this, { list, url: null });
     if (init === undefined || init === null) return;
-    if (typeof init === 'object' && init[iteratorSym] !== undefined) {
+    const objectInit = typeof init === 'object' || typeof init === 'function';
+    const iterator = objectInit ? init[iteratorSym] : undefined;
+    const iterable = (value, method) => ({ [iteratorSym]() { return apply(method, value, []); } });
+    if (iterator !== undefined && iterator !== null) {
       // sequence<sequence<USVString>>
-      for (const pair of init) {
-        if (pair === null || typeof pair !== 'object' || pair[iteratorSym] === undefined)
+      for (const pair of iterable(init, iterator)) {
+        if (pair === null || (typeof pair !== 'object' && typeof pair !== 'function'))
           throw new TypeErr("Failed to construct 'URLSearchParams': The provided value cannot be converted to a sequence.");
         const tuple = [];
-        for (const item of pair) tuple[tuple.length] = item;
+        for (const item of pair) tuple[tuple.length] = usv(item);
         if (tuple.length !== 2)
           throw new TypeErr("Failed to construct 'URLSearchParams': Sequence initializer must only contain pair elements.");
-        list[list.length] = [usv(tuple[0]), usv(tuple[1])];
+        list[list.length] = [tuple[0], tuple[1]];
       }
-    } else if (typeof init === 'object') {
+    } else if (objectInit) {
       // record<USVString, USVString>
       const keys = objectKeys(init);
       for (let i = 0; i < keys.length; i++) list[list.length] = [usv(keys[i]), usv(init[keys[i]])];
@@ -461,7 +465,7 @@
     if (arguments.length < 2)
       throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': 2 arguments required, but only " + arguments.length + " present.");
     const str = usv(source);
-    if (!(destination instanceof Uint8))
+    if (apply(taTag, destination, []) !== 'Uint8Array')
       throw new TypeErr("Failed to execute 'encodeInto' on 'TextEncoder': parameter 2 is not of type 'Uint8Array'.");
     const cap = apply(taLength, destination, []);
     let written = 0;

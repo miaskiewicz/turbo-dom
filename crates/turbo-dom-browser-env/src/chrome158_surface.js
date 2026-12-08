@@ -22,6 +22,7 @@
     define = Object.defineProperty,
     apply = Reflect.apply;
   const TypeErrorValue = TypeError;
+  const Writable = g.WritableStream;
   const fragmentNative = g.__fragmentStreamNative;
   delete g.__fragmentStreamNative;
   // Captured String + String.prototype.toLowerCase, so a guest that patches either can't
@@ -196,7 +197,6 @@
   // The native tokenizer keeps its open-element stack across writes. Earlier
   // nodes stay live; split tags and text never require reparsing prior chunks.
   const streamFor = (context, owner, position, config, sanitized) => {
-    const Writable = g.WritableStream;
     const childPosition = position === "append" || position === "prepend";
     const target = childPosition ? contentHost(owner) : apply(parentNode, owner, []);
     const before = position === "prepend" ? apply(firstChild, target, []) :
@@ -207,8 +207,17 @@
     return new Writable({
       write: (chunk) => {
         // Chrome rejects a Symbol chunk (it cannot become a USVString); other values coerce.
-        if (typeof chunk === "symbol") throw new TypeErrorValue("Cannot stream symbols into HTML");
-        fragmentNative("write", token, StringOf(chunk));
+        let value;
+        try {
+          if (typeof chunk === "symbol") throw new TypeErrorValue("Cannot stream symbols into HTML");
+          value = StringOf(chunk);
+          if (before && apply(parentNode, before, []) !== target)
+            throw new ns.DOMException("The ref_node is no longer a child of the target.", "HierarchyRequestError");
+        } catch (error) {
+          fragmentNative("abort", token);
+          throw error;
+        }
+        fragmentNative("write", token, value);
       },
       close: () => { fragmentNative("close", token); },
       abort: () => { fragmentNative("abort", token); },
@@ -219,6 +228,8 @@
       brandElement(this);
       checkOptions(arguments.length > 0, options, name, "Element", sanitized);
       const config = ns.sanitizerStreamOptions(options, "Element", name, sanitized);
+      if (!needsParent && apply(namespaceURI, this, []) === HTML_NS && apply(localName, this, []) === "script")
+        throw new ns.DOMException("Failed to execute '" + name + "' on 'Element': Cannot stream into a script element", "NotSupportedError");
       if (needsParent && apply(parentNode, this, []) === null)
         throw new ns.DOMException(
           "Failed to execute '" + name + "' on 'Element': Cannot stream before/after a node with a null parent",
@@ -361,16 +372,16 @@
     remove = g.EventTarget.prototype.removeEventListener,
     preventDefault = g.Event.prototype.preventDefault;
   const WeakMapValue = WeakMap, mapGet = WeakMapValue.prototype.get, mapSet = WeakMapValue.prototype.set;
-  const handler = (name, type) => {
+  const handler = (name, type, proto = C, brand = brandCanvas) => {
     const handlers = new WeakMapValue();
-    define(C, name, {
+    define(proto, name, {
       get: make(function () {
-        brandCanvas(this);
+        brand(this);
         const entry = apply(mapGet, handlers, [this]);
         return entry ? entry.value : null;
       }, "get " + name, 0),
       set: make(function (value) {
-        brandCanvas(this);
+        brand(this);
         // EventHandler is [LegacyTreatNonObjectAsNull]: a non-null object (even non-callable) is
         // stored and read back; only non-object primitives (and null) become null. The event is
         // dispatched to the stored value only when it is callable.
@@ -393,4 +404,13 @@
   };
   handler("onpaint", "paint");
   handler("onelementgeometryupdate", "elementgeometryupdate");
+
+  const documentBrand = ns.domAccessor("nodeType", false, "Document");
+  handler("oninstallresult", "installresult", g.Document.prototype, value => { apply(documentBrand, value, []); });
+  // V8 inferred the private installation key as this native's source name.
+  const fragmentQuery = g.DocumentFragment.prototype.querySelector;
+  define(g.DocumentFragment.prototype, "querySelector", {
+    value: make(function () { return apply(fragmentQuery, this, arguments); }, "querySelector", 1),
+    writable: true, enumerable: true, configurable: true,
+  });
 })();

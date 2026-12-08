@@ -16,6 +16,11 @@ at the time); this file reconstructs them from history.
   URLSearchParams optional values and USVString storage, and observer validation.
   Chrome 158 controls and a changed-branch coverage gate cover the fixes.
 
+- Deep parity reviews (#626–#638): preserve streaming template ownership and
+  parser node moves; run custom-element hooks before child parsing; release
+  completed/error stream state. Fix typed-array brands, iterable thresholds,
+  URLSearchParams conversion, Document.oninstallresult and Chrome-158 key order.
+
 See the [release notes](docs/RELEASE-v0.8.10.md) and the
 [migration note](docs/MIGRATION-v0.8.10.md).
 

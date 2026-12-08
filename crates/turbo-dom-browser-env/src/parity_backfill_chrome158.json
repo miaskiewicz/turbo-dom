@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-08",
   "errors": [],
-  "probeSha256": "3926e3a50325a637feb078d71d74074b64f888a2b15473281d458f641eef30fc",
+  "probeSha256": "79d3274f2f7643e79fd525fc6de5ade65e801460c601787ed0aeac904465aae5",
   "result": {
     "streaming": [
       "<b id=\"first\">one</b>",
@@ -126,6 +126,296 @@
         "open",
         "HierarchyRequestError",
         "html"
+      ]
+    },
+    "reviewWritable": "<b>x</b>",
+    "reviewScript": [
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ]
+    ],
+    "reviewTemplate": [
+      "<b>onetwo</b><i>end</i>",
+      true,
+      true,
+      true
+    ],
+    "reviewCustom": [
+      [
+        "constructor",
+        ""
+      ],
+      [
+        "connected",
+        ""
+      ]
+    ],
+    "reviewOwnership": {
+      "keep": [
+        "<b>onetwo<i>end</i></b>",
+        "onetwo<i>end</i>",
+        false
+      ],
+      "replaceText": [
+        "<b>guesttwo<i>end</i></b>",
+        "guesttwo<i>end</i>",
+        false
+      ],
+      "removeText": [
+        "<b>two<i>end</i></b>",
+        "two<i>end</i>",
+        false
+      ],
+      "appendGuest": [
+        "<b>oneguesttwo<i>end</i></b>",
+        "oneguesttwo<i>end</i>",
+        false
+      ],
+      "moveOut": [
+        "",
+        "onetwo<i>end</i>",
+        true
+      ],
+      "frame": [
+        "<b>onetwo<i>end</i></b>",
+        true,
+        true
+      ]
+    },
+    "reviewRecords": [
+      "<b>one<i>two</i></b>",
+      [
+        [
+          "childList",
+          "#document-fragment",
+          [
+            "B"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "B",
+          [
+            "#text"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "B",
+          [
+            "I"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "I",
+          [
+            "#text"
+          ],
+          null
+        ],
+        [
+          "characterData",
+          "#text",
+          [],
+          "tw"
+        ]
+      ]
+    ],
+    "reviewInertCustom": [
+      [],
+      [
+        [
+          "constructor",
+          "inner"
+        ],
+        [
+          "connected",
+          "inner"
+        ]
+      ]
+    ],
+    "reviewReentry": [
+      [
+        ""
+      ],
+      "<i>guest</i>child"
+    ],
+    "reviewStress": [
+      "<b></b><p><b>onetwo</b>three</p>",
+      "<template><b></b><p><b>one</b>two</p></template>",
+      "<template><p><b>onetwo</b>three</p></template>",
+      "<template>text</template>",
+      "<template><template><b>onetwo</b>three</template></template>",
+      "<template><b>onetwo</b>three<table></table></template>",
+      "<template><b><i>onetwo</i></b><i>three</i></template>",
+      "<template><b></b><p><b>onetwo</b>three</p></template>",
+      "<template><b></b><p><b><i>one</i></b><i>two</i>three</p></template>",
+      "<template>two<table><tbody><tr><td>one</td></tr></tbody></table></template>",
+      "<template>text<table><tbody><tr><td>x</td></tr></tbody></table></template>",
+      "<template><div><template><i>x</i></template></div></template>",
+      [
+        "text<table><tbody><tr><td>x</td></tr></tbody></table><i>end</i>",
+        null
+      ],
+      [
+        "<table></table>",
+        "HierarchyRequestError"
+      ],
+      [
+        "<table></table>",
+        "HierarchyRequestError"
+      ],
+      "",
+      "<i>shown</i>"
+    ],
+    "reviewTwo": {
+      "thresholds": [
+        [
+          0.20000000298023224,
+          0.800000011920929
+        ],
+        [
+          0.10000000149011612,
+          0.6000000238418579
+        ],
+        [
+          0.30000001192092896,
+          0.30000001192092896
+        ],
+        "TypeError"
+      ],
+      "thresholdIterator": [
+        0.10000000149011612
+      ],
+      "callableRecord": "a=b",
+      "tupleOrder": "TypeError",
+      "tupleLog": [
+        "convert"
+      ],
+      "invalidPair": "TypeError",
+      "callablePair": "a=b",
+      "encoder": [
+        {
+          "read": 2,
+          "written": 2
+        },
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        {
+          "read": 0,
+          "written": 0
+        }
+      ],
+      "encoderNoProto": {
+        "read": 2,
+        "written": 2
+      },
+      "encoderFake": "TypeError",
+      "encoderOtherRealm": {
+        "read": 2,
+        "written": 2
+      }
+    },
+    "docSweep": {
+      "documentHandler": {
+        "enumerable": true,
+        "configurable": true,
+        "get": [
+          "get oninstallresult",
+          0,
+          "function get oninstallresult() { [native code] }"
+        ],
+        "set": [
+          "set oninstallresult",
+          1,
+          "function set oninstallresult() { [native code] }"
+        ]
+      },
+      "fragmentQuery": [
+        "querySelector",
+        1,
+        "function querySelector() { [native code] }"
+      ],
+      "dispatch": [
+        false,
+        true,
+        [
+          [
+            true,
+            "installresult"
+          ]
+        ]
+      ],
+      "default": null
+    },
+    "deepScan": {
+      "thresholds": [
+        [
+          0
+        ],
+        "TypeError",
+        [
+          0
+        ],
+        [
+          0
+        ],
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "RangeError",
+        "RangeError",
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "contexts": [
+        [
+          "<tbody><tr><td>onetwo</td></tr></tbody>",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "<option>onetwo</option>",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "<g><text>onetwo</text></g>",
+          "http://www.w3.org/2000/svg"
+        ],
+        [
+          "<mi>onetwo</mi>",
+          "http://www.w3.org/1998/Math/MathML"
+        ]
       ]
     }
   }

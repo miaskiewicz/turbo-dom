@@ -26,6 +26,14 @@ saved probe collector for future Chrome versions.
 
 The default build does not install the add-on; its surface is Chrome 156.
 
+## Browser parity backfill and deep review
+
+The [audit record](PARITY-AUDIT-v0.8.10.md) maps the turbo-surf v0.8.9 inventory
+to current DOM fixes, paired Chrome controls and embedder-owned residuals.
+Incremental HTML preserves live identities, template ownership and custom-element
+construction timing. URLSearchParams conversion, observer thresholds and genuine
+TextEncoder destination brands match the saved Chrome 158 regressions.
+
 ## Browser-env standard interfaces
 
 The V8 browser environment gains the following standard interfaces (present in

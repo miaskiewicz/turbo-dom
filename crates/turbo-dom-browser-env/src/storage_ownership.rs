@@ -236,6 +236,7 @@ fn collect_current<R>(
             .collect::<Vec<_>>())
     })?;
     let mut pins = wrappers.iter().map(|(node, _)| *node).collect::<Vec<_>>();
+    pins.extend(chrome158_surface::fragment_stream::roots(scope, owner));
     pins.extend(
         jobs.iter()
             .filter(|pin| pin.owner == owner && pin.document.borrow().is_some())

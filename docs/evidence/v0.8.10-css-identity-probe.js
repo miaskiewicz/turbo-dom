@@ -1,0 +1,23 @@
+(async()=>{const css = [
+    "anchor-name: --a",
+    "position-try-fallbacks: flip-block",
+    "interpolate-size: allow-keywords",
+    "field-sizing: content",
+    "text-box: trim-both cap alphabetic",
+    "reading-flow: flex-visual",
+    "corner-shape: squircle",
+    "dynamic-range-limit: standard",
+    "width: calc(sibling-index() * 1px)",
+    "color: if(style(--x: 1): red; else: blue)",
+    "clip-path: shape(from 0 0, line to 1px 1px)",
+    "scroll-marker-group: after",
+    "view-transition-class: a",
+    "text-wrap: pretty",
+    "color: contrast-color(red)",
+    "font-size: 1rcap",
+    "anchor-scope: all",
+    "overlay: auto",
+    "timeline-scope: --t",
+    "content-visibility: auto",
+];
+return JSON.stringify(Object.fromEntries(css.map(rule=>[rule,CSS.supports(rule)])));})()

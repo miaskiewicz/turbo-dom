@@ -1,0 +1,32 @@
+{
+  "base": "8b289ba3",
+  "covered": 223,
+  "total": 223,
+  "percent": 100,
+  "misses": [],
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/chrome158_surface.js": "ac3bf787b6f85a266fd263fc49499568ccdce1bf1faf476a67b907a85875ccb6",
+    "crates/turbo-dom-browser-env/src/platform_globals.js": "0d28e168af7b586851081dc91c52d12106fa3965bddf2e27be4c986b58ccd806",
+    "crates/turbo-dom-browser-env/src/observers.js": "f93832dfe1609016abfd5c495ce2e69a86a8dcafd7b3469d53a15ee3ab5ead00",
+    "crates/turbo-dom-browser-env/src/sanitizer.js": "ded81b1339af2fb8c2ae539fe9adbb4f320689b00a053ac21a24c6689b78f05b",
+    "crates/turbo-dom-browser-env/src/fragment_stream.rs": "0b9bc8839d3dfac24bddab4f8f801d191c1c481a246a0d218c2721ba73925768",
+    "crates/turbo-dom-browser-env/src/fragment_projection.rs": "dd41f2d9aa31c6a46a49f26c5897326133a9423429b04834ff0e8499538be03f",
+    "crates/turbo-dom-browser-env/src/sanitizer.rs": "ca7497b571c926a1903a8a81bb52e25489fbdab9e0f180d3b8487d72c5b1543c",
+    "crates/turbo-dom-browser-env/src/custom_elements.rs": "90a73da2ca008428218ed8bd4c53031e86dc3ab7fb5532b4082aad49867453c2",
+    "crates/turbo-dom-browser-env/src/storage_ownership.rs": "92a895cffffbc693081017cb78a63d4766fae94981e2f23d2857dbea05332b3d",
+    "crates/turbo-dom/src/rtdom/document_stream.rs": "986f742d1caaf7d2fa16fa8d951a9338388120c8bfc7214adc440dbf96987827"
+  },
+  "scope": "Changed production branches since task base 8b289ba3; not the entire preexisting release branch. Test-only code excluded.",
+  "validation": {
+    "fullLibraryTests": {
+      "corePassed": 396,
+      "coreIgnored": 8,
+      "browserEnvPassed": 1108,
+      "browserEnvIgnored": 6
+    },
+    "finalFocusedGate": "21 document-stream tests; 29 Chrome158/profile tests; platform globals, observers and sanitizer suites",
+    "clippy": "lib and parity_probe example, -D warnings",
+    "versions": "0.8.10; V8 158.0.0",
+    "provenance": "398 moved files; 133 allowlisted edits"
+  }
+}

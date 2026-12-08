@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Changed-branch gate. Supply the verified V8 SDK variables as for normal Cargo tests.+# Usage: CARGO_TARGET_DIR=/path/to/cache scripts/parity-coverage.sh BASE [OUTPUT_PARENT]
+# Changed-branch gate. Supply the verified V8 SDK variables as for normal Cargo tests.
+# Usage: CARGO_TARGET_DIR=/path/to/cache scripts/parity-coverage.sh BASE [OUTPUT_PARENT]
 set -euo pipefail
 base="${1:?pass the base commit}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -7,19 +8,9 @@ run="$(mktemp -d "${2:-${TMPDIR:-/tmp}}/turbo-dom-branch-coverage.XXXXXX")"
 cd "$root"
 mkdir "$run/js"
 node scripts/parity-branch-coverage.mjs prepare "$run/js"
-cat > "$run/rustc-wrapper.sh" <<'SH'
-#!/bin/sh
-compiler="$1"
-shift
-case " $* " in
-  *' --test '*) exec "$compiler" "$@" -C instrument-coverage -Z coverage-options=branch ;;
-  *) exec "$compiler" "$@" ;;
-esac
-SH
-chmod +x "$run/rustc-wrapper.sh"
 # Branch instrumentation is still an unstable compiler switch. Scope it to tests;
 # SDK binaries, dependencies and production artifacts are not instrumented.
-RUSTC_BOOTSTRAP=1 RUSTC_WORKSPACE_WRAPPER="$run/rustc-wrapper.sh" \
+RUSTC_BOOTSTRAP=1 RUSTC_WORKSPACE_WRAPPER="$root/scripts/parity-rustc-wrapper.sh" \
   cargo test -p turbo-dom -p turbo-dom-browser-env --lib --no-run --message-format=json \
   > "$run/build.json" 2> "$run/build.log"
 python3 - "$run" <<'PY'

@@ -36,6 +36,102 @@ const EMBEDDER_STANDINS: &str = r#"(function () {
   g.DOMMatrix = DOMMatrix;
 })();"#;
 
+fn parity_collect(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    scope.low_memory_notification();
+    collect_native_storage(
+        scope,
+        turbo_dom_parser::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        },
+        64,
+    )
+    .unwrap();
+}
+fn parity_terminate(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    PARITY_TERMINATED.with(|flag| flag.set(true));
+    scope.terminate_execution();
+}
+thread_local! { static PARITY_TERMINATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+#[test]
+fn parity_review_one_terminated_constructor_stops_parser_and_recovers() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "parityTerminate", parity_terminate);
+    PARITY_TERMINATED.with(|flag| flag.set(false));
+    run_js(scope, "customElements.define('parity-stop',class extends HTMLElement{constructor(){super();parityTerminate();}});const w=document.body.streamAppendHTMLUnsafe().getWriter();w.write('<parity-stop></parity-stop><b id=late>late</b>');");
+    scope.perform_microtask_checkpoint();
+    assert!(PARITY_TERMINATED.with(std::cell::Cell::get));
+    scope.cancel_terminate_execution();
+    let source = v8::String::new(scope, "document.getElementById('late')===null").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    run_js(scope, "globalThis.recovered='pending';(async()=>{const h=document.createElement('div'),w=h.streamAppendHTMLUnsafe().getWriter();await w.write('<i>ok</i>');await w.close();recovered=h.innerHTML;})();");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "recovered").unwrap();
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "<i>ok</i>"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+#[test]
+fn parity_review_one_retired_stream_roots_do_not_pin_new_tree_handles() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();retiredWriter.write('<b>old');");
+    scope.perform_microtask_checkpoint();
+    reset();
+    install_independent_html(scope, "<!doctype html><body><p>new</p></body>");
+    collect_native_storage(
+        scope,
+        turbo_dom_parser::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        },
+        64,
+    )
+    .unwrap();
+    run_js(scope, "globalThis.retiredError='pending';retiredWriter.write('late').catch(e=>retiredError=e.name);");
+    scope.perform_microtask_checkpoint();
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "retiredError").unwrap();
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "InvalidStateError"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
 fn backfill_result() -> serde_json::Value {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
@@ -46,6 +142,8 @@ fn backfill_result() -> serde_json::Value {
     v8::tc_scope!(let scope, scope);
     run_js(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "parityCollect", parity_collect);
     let source = v8::String::new(scope, include_str!("parity_backfill_probe.js")).unwrap();
     let returned = v8::Script::compile(scope, source, None)
         .and_then(|script| script.run(scope))
@@ -99,6 +197,14 @@ backfill_case!(parity_backfill_optional_value, "optionalValue");
 backfill_case!(parity_backfill_usv, "usv");
 backfill_case!(parity_backfill_observers, "observers");
 backfill_case!(parity_backfill_matrix, "matrix");
+backfill_case!(parity_review_one_writable, "reviewWritable");
+backfill_case!(parity_review_one_script, "reviewScript");
+backfill_case!(parity_review_one_template, "reviewTemplate");
+backfill_case!(parity_review_one_custom, "reviewCustom");
+backfill_case!(parity_review_one_ownership, "reviewOwnership");
+backfill_case!(parity_review_one_mutation_records, "reviewRecords");
+backfill_case!(parity_review_one_inert_custom_elements, "reviewInertCustom");
+backfill_case!(parity_review_one_reentrant_connection, "reviewReentry");
 
 #[test]
 fn parity_backfill_aborted_stream_keeps_written_nodes() {
@@ -265,6 +371,121 @@ fn chrome158_surface_matches_chrome158() {
                 .collect()
         };
         assert_eq!(order_of(&actual), order_of(want), "key order {iface}");
+    }
+    branch_coverage::save(scope);
+    reset();
+}
+
+backfill_case!(parity_review_one_stress, "reviewStress");
+
+backfill_case!(parity_review_two_conversions, "reviewTwo");
+
+#[test]
+fn parity_review_two_completed_streams_release_registry_records() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.keptStreams=[];(async()=>{for(let i=0;i<64;i++){const w=document.body.streamAppendHTMLUnsafe().getWriter();keptStreams.push(w);if(i%2)await w.abort();else{await w.write('<i>x</i>');await w.close();}}})();");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+backfill_case!(parity_docs_sweep, "docSweep");
+
+backfill_case!(parity_deep_chrome_scan, "deepScan");
+
+#[test]
+fn parity_review_two_abandoned_streams_release_registry_records() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(
+        scope,
+        "for(let i=0;i<32;i++)document.body.streamAppendHTMLUnsafe();",
+    );
+    scope.low_memory_notification();
+    scope.perform_microtask_checkpoint();
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn parity_review_two_rejected_chunk_conversion_releases_parser() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.badWriters=[];globalThis.chunkErrors=[];(async()=>{for(const value of [Symbol(),{toString(){throw new RangeError('guest')}}]){const w=document.body.streamAppendHTMLUnsafe().getWriter();badWriters.push(w);try{await w.write(value)}catch(e){chunkErrors.push(e.name)}}const h=document.createElement('div'),anchor=document.createElement('b');h.append(anchor);const w=anchor.streamBeforeHTMLUnsafe().getWriter();badWriters.push(w);anchor.remove();try{await w.write('late')}catch(e){chunkErrors.push(e.name)}})();");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "chunkErrors").unwrap();
+    let global = scope.get_current_context().global(scope);
+    let errors = global.get(scope, key.into()).unwrap();
+    assert_eq!(
+        v8::json::stringify(scope, errors)
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "[\"TypeError\",\"RangeError\",\"HierarchyRequestError\"]"
+    );
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn parity_docs_inventory_prototype_order_uses_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("key_order_chrome158.json")).unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("key_order_chrome158_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,Reflect.ownKeys(globalThis[name].prototype).map(String)])))").unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let actual: serde_json::Value =
+        serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+    for (name, keys) in actual.as_object().unwrap() {
+        let expected = control["result"][name]["prototype"]["keys"]
+            .as_array()
+            .unwrap();
+        let actual = keys.as_array().unwrap();
+        let common_actual: Vec<_> = actual.iter().filter(|key| expected.contains(key)).collect();
+        let common_expected: Vec<_> = expected.iter().filter(|key| actual.contains(key)).collect();
+        assert_eq!(
+            common_actual, common_expected,
+            "{name} relative own-key order"
+        );
     }
     branch_coverage::save(scope);
     reset();
