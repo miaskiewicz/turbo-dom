@@ -16,6 +16,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      darwin:
+        description: 'Include macOS release jobs without invoking publication'
+        type: boolean
+        default: false
       v8_arm64_only:
         description: 'PARTIAL validation only: ARM64 default+simdutf SDK/contracts, not full release CI'
         type: boolean

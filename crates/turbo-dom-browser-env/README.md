@@ -51,6 +51,24 @@ unproven rather than being treated as completed effects.
 Behaviour is held to Chrome by committed Chrome 155 through 158 controls asserted in the
 crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and production JSON with it.
 
+## Release and upgrade notes
+
+The current API includes host editing/drag/focus, private geometry seams,
+document/effect checkpoints, native DOMParser/History and content replacement
+from earlier releases. Version 0.8.10 adds guest document streams, nested Window
+contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
+The default key-order profile remains Chrome 156; `install_chrome158_surface`
+is opt-in. The independent V8 158 fork and matching archive/bindings must form
+one coherent graph. This crate does not supply page layout, networking or full
+canvas rasterization. The saved controls pin supported cases and known gaps;
+they do not certify every member of each exposed interface.
+
+See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+describe registry use after publication. Before publication, pin all required
+DOM-family crates to one reviewed release commit as described in
+[the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
+
 ## Where it sits
 
 ```
@@ -334,7 +352,7 @@ every item that turbo-test and turbo-surf call, from outside the crate.
   `host-internals,test-support`, plus clippy with `-D warnings` (new warnings only).
   - Pull requests: linux x64/arm64 and windows x64, each with the default and simdutf V8
     archives.
-  - The release run adds macOS arm64.
+  - Full manual pre-release CI and the release run add macOS arm64.
 - The crate is lint-exempt by design (`#![allow(unused, clippy::all)]` in `src/lib.rs`).
 - Browser-env is excluded from both complexity scans after build-breaking extractions
   were reverted (#490). The blocking cc ≤ 9 gates cover the other tracked Rust crates
@@ -486,14 +504,15 @@ one-shot admission semantics, parser-inserted flags, UTF-16 source, nonce and
 external/module metadata. Inline-handler authorization stays installed and is
 applied to the new attributes. Host script policy still belongs to the loader.
 
-This API replaces contents, not the full browser document-stream algorithm:
-ordinary guest `document.open/write/close` remains unsupported, compatibility mode
-is retained, document listeners are preserved, and parser insertion from nested
-`document.write` is not implemented. Embedders should call this host API directly
-for content replacement instead of evaluating those stub methods or reopening a
-PageSession. In particular turbo-surf must thread the returned scripts into its
-existing parser/CSP/resource scheduler and use that scheduler's completion signal;
-merely calling the replacement function cannot satisfy a load-state wait.
+This host API preserves compatibility mode and document listeners. Guest
+`document.open/write/writeln/close` is a separate incremental parser path in
+0.8.10: it resets the stream, preserves emitted node identity across writes,
+handles nested parser writes and updates readiness through the stream lifecycle.
+The three-argument window-opening `document.open` overload throws
+`NotSupportedError`. The bounded stream controls are not a full network-loader
+implementation. Hosts should call `replace_document_content` directly for their
+content-replacement operation and thread the returned scripts into their
+parser/CSP/resource scheduler. Its return alone cannot satisfy a load-state wait.
 
 With `host-internals`, embedders can register
 `set_hyperlink_activation_handler` for canonical uncanceled primary hyperlink

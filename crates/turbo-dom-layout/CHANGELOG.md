@@ -1,0 +1,41 @@
+# turbo-dom-layout changelog
+
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). The 0.8.10 entry describes release preparation, not registry publication.
+
+## 0.8.10 — release preparation
+
+- Memoize repeated space advance within a text-layout run. This does not change shaped glyphs, line breaks or font selection.
+- Align the DOM-family dependency versions at 0.8.10. No new incremental-layout claim is made.
+
+## 0.8.9
+
+- Store cached shaped glyphs as `Arc<[ShapedGlyph]>` so a cache hit shares the immutable run instead of cloning every glyph.
+
+## 0.8.8
+
+- Resolve inherited percentage font sizes consistently for raster metadata and shadow layers.
+
+## 0.8.7
+
+- Honor `@font-face unicode-range`; hidden text does not spend the glyph allowance.
+- Correct absolute flex percentage/checkbox geometry, scroll containment and hit-clip ownership; support proven zero-sized inner SVG metrics.
+- Add `CascadeOrigin::Animation` and `CascadeOrigin::Transition`. Exhaustive matches must handle both. `Fragment` struct literals must supply `establishes_stacking_context`; `Fragment::new` initializes it.
+
+## 0.8.6
+
+- Correct grid baseline probes to use natural/max-content lines and the first text baseline, fixing the 0.8.5 wrapping regression.
+
+## 0.8.5
+
+- Correct empty auto-fit track gutters and flex row automatic content minimums.
+
+## Earlier releases and consolidation
+
+The 0.6.0 consolidation established this crate's place in the shared family.
+Older API, CSS, layout and host integration work is retained in the root release
+history; this backfill does not infer a feature's first release from its current
+presence. Existing source examples below the README's upgrade notes describe
+the current API, while Chrome fixture versions describe the control actually
+recorded, not a promise that every fixture was refreshed for 0.8.10.
+
+Earlier consolidation and release history: [root changelog](../../CHANGELOG.md).

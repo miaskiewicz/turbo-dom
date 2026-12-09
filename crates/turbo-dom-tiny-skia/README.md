@@ -1,9 +1,14 @@
 # tiny-skia canonical-window derivative: experimental integration
 
-Status: V2 source audit accepted for isolated experimental integration. The exact
-reviewed patch is pinned unchanged; final full generated-tree identity includes
-this package's metadata and derivative notice. This branch activates only raster's
-normal/dev aliases for validation. It is not release or publication acceptance.
+Status: `turbo-dom-tiny-skia` **0.11.4 is published** and used by the raster
+crate's normal and dev aliases. It retains its independent version in the
+0.8.10 DOM-family release. The registry version is immutable; changes to source,
+metadata or notices require a new reviewed derivative version. Stock resvg keeps
+upstream tiny-skia, crossing this boundary through owned RGBA8 bytes.
+
+The sections below retain the source-audit, package-verification and integration
+history. Earlier experimental status describes those stages, not the current
+registry state. Current release steps are in [PUBLISHING.md](../../PUBLISHING.md).
 
 The independently versioned package is `turbo-dom-tiny-skia` **0.11.4**,
 with Rust library `tiny_skia`. Upstream tiny-skia 0.11.4 is BSD-3-Clause; the exact
@@ -33,7 +38,7 @@ python3 crates/turbo-dom-tiny-skia/scripts/generate.py --check
 and the complete generated tree. Pending-state tests only prove infrastructure,
 not the canonical-window implementation, pixels, memory bounds or compatibility.
 
-## Release activation checklist
+## Historical activation checklist (completed integration route)
 
 1. Obtain final prototype receipt: exact full backend test matrix, independent
    canonical/window crop comparisons, dimensions and compact-mask accounting;
@@ -65,15 +70,16 @@ not the canonical-window implementation, pixels, memory bounds or compatibility.
    features and all required sources. Extract packages and build/test a fresh
    packaged raster consumer through registry version dependencies, without local
    path/global patches; include stock resvg and inspect the resulting graph.
-   A source-only or `--list` dry run is not this proof. Publication needs separate
-   explicit authorization; the publisher changes are experimental and the V8
-   publication blockers remain unchanged.
+   A source-only or `--list` dry run is not this proof. Publication of a future derivative needs separate
+   explicit authorization. V8 158.0.0 is now published independently; its
+   older publication blockers do not describe the current product route.
 8. Run exact combined native/wasm/raster/complexity/coverage gates at unchanged
    floors, and consumer image/scene regressions, before claiming the fork ready.
 
-The isolated experiment changes local dependency aliases, lockfile, bootstrap,
-version and publisher tooling for review. No registry package, canonical V8 asset
-or release branch is modified; publication remains separately authorized.
+That isolated experiment changed dependency aliases, lockfile, bootstrap,
+version and publisher tooling for review. Those experimental commands did not
+publish packages. Subsequent registry publication is a separate completed step;
+future publications still require authorization.
 
 ## Executed local package route
 
@@ -116,7 +122,8 @@ The original experimental patch made `RasterPipeline::run` complexity 11.
 The separately reviewed third patch extracts compact mask row preparation: `run`
 is now 7 and its new helper 5. Original patch bytes remain unchanged; the third
 patch and regenerated tree have separate pins. No floor or limit was changed.
-This experimental infrastructure still requires combined renderer acceptance.
+Infrastructure checks alone do not prove combined renderer acceptance; retain
+the actual renderer and extracted-package controls for each new source revision.
 
 ## Fourth reviewed patch: compact source layers
 

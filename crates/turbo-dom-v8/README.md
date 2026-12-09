@@ -29,11 +29,21 @@ offline audit schema; its deliberately false publication flags are not the live
 publisher's state. The archived native/platform receipt at `5444d3eb` retains its
 original scope and is supplemented by the fresh publication matrix.
 
+## DOM-family 0.8.10 integration
+
+The DOM-family release uses the already published **158.0.0** fork; it does not
+bump V8 to 0.8.10. Compared with the historical 150 graph, direct consumers must
+adapt upstream callback contracts, including Promise-returning synthetic-module
+evaluation, and rebuild against the matching 158 SDK/bindings. Keep one fork in
+the graph. Product release notes do not grant permission to relabel an SDK or
+modify an existing registry version. The frozen `README-158.md`, source pins and
+published package inputs are unchanged by this documentation update.
+
 ## Historical 150 distribution
 
 The remaining sections describe the historical published 150 fork and its tools.
 Their dependency examples, download behavior and `release.py --publish` commands
-do **not** apply to the current 158 candidate. Never point those tools at 158.
+do **not** apply to the current published 158 fork. Never point those tools at 158.
 The historical generator embeds the byte-frozen `README-150.md`, independently
 of this active documentation, so its existing generated-tree pins stay exact.
 

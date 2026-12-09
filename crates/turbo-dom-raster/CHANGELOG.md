@@ -1,0 +1,37 @@
+# turbo-dom-raster changelog
+
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). The 0.8.10 entry describes release preparation, not registry publication.
+
+## 0.8.10 — release preparation
+
+- Align DOM/layout/raster dependencies at 0.8.10. This release's raster changes are dependency/metadata alignment, not a new painting algorithm.
+- Keep the independently published `turbo-dom-tiny-skia` at 0.11.4 and optional `turbo-dom-rav1d` at 1.1.0.
+
+## 0.8.8
+
+- Add retained-page repaint with owner/revision tokens, immutable comparisons, bounded replacement tiles and atomic full fallbacks. Preparing a scene still performs full style/layout.
+- Add prepared page-region painting, exact decoded-RGBA comparisons, masks and PNG/JSON examples. Sparse source plans avoid full-page allocations only within the documented supported contract.
+- Move decoded resources into owned scenes without an extra RGBA copy and correct inherited percentage font-size metadata.
+
+## 0.8.7
+
+- Resolve SVG custom-property fills/fallbacks and bounded embedded raster images; share stacking-context order with hit testing.
+
+## 0.8.5
+
+- Decode AVIF through `turbo-dom-rav1d` 1.1.0 on the calling thread. Its unwind-capable ABI lets decoder panics become broken images instead of process aborts; `panic = "unwind"` remains required.
+
+## 0.8.3
+
+- Add immutable `PreparedScreenshot` scenes, resource metadata capture, transparent backgrounds, independent device scale, colored masks and overflow-aware full-page bounds.
+
+## Earlier releases and consolidation
+
+The 0.6.0 consolidation established this crate's place in the shared family.
+Older API, CSS, layout and host integration work is retained in the root release
+history; this backfill does not infer a feature's first release from its current
+presence. Existing source examples below the README's upgrade notes describe
+the current API, while Chrome fixture versions describe the control actually
+recorded, not a promise that every fixture was refreshed for 0.8.10.
+
+Earlier consolidation and release history: [root changelog](../../CHANGELOG.md).

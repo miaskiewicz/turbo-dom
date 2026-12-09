@@ -62,6 +62,16 @@ class RasterSelectionTests(unittest.TestCase):
         cls.text = WORKFLOW.read_text()
         cls.jobs = job_blocks(cls.text)
 
+    def test_manual_full_release_can_include_macos_without_publication(self):
+        dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
+        self.assertRegex(dispatch, r"darwin:\n(?:        .*\n)*?        type: boolean\n        default: false")
+        self.assertEqual(selected(self.jobs, "workflow_dispatch"), FULL_JOBS)
+        for name in ("build", "layout", "raster", "v8"):
+            with self.subTest(job=name):
+                self.assertIn("inputs.darwin", self.jobs[name])
+        self.assertNotIn("cargo publish", self.text)
+        self.assertNotIn("npm publish", self.text)
+
     def test_partial_input_is_manual_boolean_default_false(self):
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
         self.assertRegex(dispatch, r"raster_only:\n(?:        .*\n)*?        type: boolean\n        default: false")

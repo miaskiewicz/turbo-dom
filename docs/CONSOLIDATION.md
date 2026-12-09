@@ -28,7 +28,8 @@ is declared in `tools/parity/expected/` and listed in [CHANGELOG.md](../CHANGELO
 | [`turbo-dom-layout`](../crates/turbo-dom-layout) | 0.8.10 | 1.89 | style cascade, box generation, block/inline/flex/grid/table layout, fonts, image sizing, layout snapshots, `layout_html`; `style::TreeView` (html2pdf mode), `live` (surf mode), `cssom_view` | turbo-html2pdf-core 0.3.9 layout half (S1), turbo-surf CSSOM-View modules (S4) |
 | [`turbo-dom-raster`](../crates/turbo-dom-raster) | 0.8.10 | 1.89 | synthetic screenshots (PNG/SVG painters), canvas op-log replay, `gpu-metal` WebGL replay | turbo-surf-raster 0.5.5 (S1) |
 | [`turbo-dom-browser-env`](../crates/turbo-dom-browser-env) | 0.8.10 | 1.91 | the rtdom <-> V8 browser binding (window, document, CSSOM, forms, events, …) + JS bootstrap + production JSON; features `host-internals`, `test-support`, `native-sdk-frame-read`; Chrome controls and their collectors | turbo-test 0.4.8 `src/` (S0), collectors from turbo-test (S5) |
-| [`turbo-dom-tiny-skia`](../crates/turbo-dom-tiny-skia) | generated 0.11.4 derivative | verified with 1.89 | canonical-window and sparse-source raster implementation; upstream resvg retains stock tiny-skia | checksum-pinned tiny-skia archive, BSD license and maintained patches |
+| [`turbo-dom-tiny-skia`](../crates/turbo-dom-tiny-skia) | 0.11.4 (published derivative) | verified with 1.89 | canonical-window and sparse-source raster implementation; upstream resvg retains stock tiny-skia | checksum-pinned tiny-skia archive, BSD license and maintained patches |
+| [`turbo-dom-rav1d`](../crates/turbo-dom-rav1d) | 1.1.0 (published derivative) | independent decoder | unwind-capable AV1 decoder for optional raster AVIF support | checksum-pinned rav1d archive and reviewed transforms |
 | npm `@miaskiewicz/turbo-dom` + `turbo-dom-parser` (npm only, `publish = false`) | 0.8.10 | — | JS DOM runtime + native/WASM parser addon | this repository |
 
 The npm DOM uses JavaScript wrappers over native/WASM parser buffers. Its Jest
@@ -63,15 +64,16 @@ source plus a matching hash-verified native SDK and bindings; the older publishe
 ## Publish order
 
 A tag is publication and is not authorized by development integration. The current
-158 tag route deliberately fails closed pending the remaining release delivery
-and publication gates; it does not call the historical 150 publisher. Follow
+product route requires full green CI, exact version checks and verification of
+the already published 158 fork and permanent SDKs; it never calls the historical
+150 publisher. Follow
 [PUBLISHING.md](../PUBLISHING.md), including exact version synchronization and
-native SDK evidence, before enabling a future release.
+native SDK evidence, before authorizing a product release.
 
 The intended dependency order is the verified generated V8 fork, `turbo-dom`,
 `turbo-dom-layout`, the independently versioned `turbo-dom-tiny-skia` derivative,
 `turbo-dom-raster`, `turbo-dom-browser-env`, and npm. Existing registry artifacts
-must match their reviewed source; future SDK delivery and registry acceptance
+must match their reviewed source; SDK delivery and registry acceptance
 remain distinct from local/CI archive proofs. Consumers release only after their
 own coherent dependency graphs and rebuilt artifacts pass acceptance.
 
@@ -96,20 +98,24 @@ The following show the dependency shape. A manifest names the registry version
 A consumer validating the 0.8.10 release candidate before it is published pins the
 turbo-dom crates by git `rev` as below.
 
-- **Before publication (PR time)**: each consumer adds a `[patch.crates-io]` section that
-  resolves the turbo-dom crates by git `rev` of this repository's consolidation branch,
-  and `turbo-dom-v8` by `rev` of the orphan branch `consolidation/turbo-dom-v8-candidate`
-  (pushed by `crates/turbo-dom-v8/scripts/push-candidate.sh`; the generated crate sits at
-  its root). Re-lock with a targeted `cargo update -p …` after each turbo-dom push. No
-  generated or copied source lives in a consumer tree. This repository's own root
-  manifest patches only `turbo-dom-v8` (its CI's v8 job builds against the freshly
-  generated crate instead, via `--config patch.crates-io.turbo-dom-v8.path=…`).
+- **Before publication (PR time)**: each consumer adds `[patch.crates-io]`
+  entries for the required DOM-family crates at one reviewed `rev` on
+  `release/0.8.10`. Use the already published `turbo-dom-v8` `~158.0.0` and
+  its matching hash-verified permanent SDK/bindings; the old orphan candidate
+  branch is not the current V8 dependency route. Re-lock only the intended
+  packages after a producer update. No generated source belongs in a consumer
+  tree. This repository's temporary root V8 path patch is removed by the
+  publisher after verifying the registry crate.
 - **After publication**: drop the `[patch.crates-io]` section and re-lock only the
   turbo-dom crates (`cargo update -p turbo-dom -p turbo-dom-layout -p turbo-dom-raster
   -p turbo-dom-browser-env -p turbo-dom-v8`, whichever apply). Guards: one turbo-dom
   and one turbo-dom-v8 in `cargo tree`; no `v8`/`v8x`/`turbo-surf-v8`.
 
 ## CI
+
+Full manual pre-release CI can include macOS with `darwin=true`; this runs no
+publisher. The release PR stays draft until the prepared head passes that full
+run. Default PR CI still omits macOS. See [PUBLISHING.md](../PUBLISHING.md).
 
 `.github/workflows/ci.yml` (toolchain 1.98.0). Pull requests, manual dispatches and release workflow calls run it on
 Linux runners plus Windows x64 (the napi build and the v8 matrix); the macOS arm64 builds
@@ -131,7 +137,7 @@ readelf failure and on a binary with no GLIBC_ symbols (self-test
 | base | napi addon matrix (linux x64 glibc/musl, linux arm64, windows x64; + macOS arm64 in release), WASM build, `cargo test -p turbo-dom-parser --lib`, `cargo test -p turbo-dom` + churn allocation gate, clippy `-p turbo-dom -p turbo-dom-parser` (+ wasm front-ends), JS / vitest / jest / html5lib conformance |
 | layout (linux; + macOS in release) | clippy (default / `svg,perf,serde,test-support` / no-default); tests default, `--no-default-features` (exact red list via `scripts/check-baseline-red.py`), `svg`, `perf`, `serde,test-support`; wasm32 check (no default features); musl check |
 | raster (linux; + macOS in release) | clippy + tests, default, `--features avif` and `--features jxl`; `coretext` / `gpu-metal` clippy and checks on macOS (release run), `gpu-metal` check on Linux |
-| v8 + browser-env | linux x64/arm64, windows x64 (+ macOS arm64 in release) × default/simdutf: generate the pinned 158 fork and build its patched SDK (or explicitly reuse reviewed finite artifacts in manual validation), verify archive/binding hashes, fork tests (no ignored interceptor tests), browser-env tests default and `host-internals,test-support`, and the latter twice more: with `TURBO_DOM_ATTACH_PATH=1` (the split bootstrap + attach install) and with `TURBO_DOM_SNAPSHOT_PATH=1` (test isolates from the startup snapshot, every install rehydrate + attach with 0 engine scripts; turbo-dom#249), separate target dirs per crate × variant |
+| v8 + browser-env | linux x64/arm64, windows x64 (+ macOS arm64 in release) × default/simdutf: generate the pinned 158 fork and restore its hash-verified patched SDK and bindings from permanent release assets, verify archive/binding hashes, fork tests (no ignored interceptor tests), browser-env tests default and `host-internals,test-support`, and the latter twice more: with `TURBO_DOM_ATTACH_PATH=1` (the split bootstrap + attach install) and with `TURBO_DOM_SNAPSHOT_PATH=1` (test isolates from the startup snapshot, every install rehydrate + attach with 0 engine scripts; turbo-dom#249), separate target dirs per crate × variant |
 | msrv | `cargo +1.89 check --all-targets` for turbo-dom, -layout, -raster |
 | guards | `check-versions.py`, `check-no-selector-dual.sh`, 158 generator/package self-tests + `generate_158.py --check`, historical 150 reproduction, generated raster dependency checks, `scripts/` and `tools/parity` self-tests, `verify-copied.sh` (verbatim + current), `verify-copied-collectors.sh`, `verify-copied-layout.sh` |
 | coverage | tarpaulin 0.37.5 (LLVM, ubuntu) per crate with `--fail-under` floors (blocking) |

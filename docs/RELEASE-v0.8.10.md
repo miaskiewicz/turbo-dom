@@ -5,11 +5,25 @@ Release candidate. All DOM-family crates and the npm package move to **0.8.10**;
 `turbo-dom-rav1d` at 1.1.0 (independently pinned). Held for validation in
 turbo-surf, turbo-test and turbo-html2pdf before tag/publish.
 
-Consumer-facing changes and the one required adaptation are in
+Consumer-facing changes and required adaptations are in
 [docs/MIGRATION-v0.8.10.md](MIGRATION-v0.8.10.md). This release is additive and
 mostly conformance work; the browser-env Chrome-158 surface add-on is opt-in and
 the default prototype-order profile remains Chrome 156. Shared conformance fixes
 apply with or without the add-on.
+
+## Crate release map
+
+| Crate | Version | Release scope and history |
+|---|---|---|
+| turbo-dom | 0.8.10 | Parser/DOM hardening, caches and widened SoA attribute counts; [crate history](../crates/turbo-dom/CHANGELOG.md) |
+| turbo-dom-layout | 0.8.10 | Per-run space-advance memoization and family alignment; [crate history](../crates/turbo-dom-layout/CHANGELOG.md) |
+| turbo-dom-raster | 0.8.10 | Family dependency alignment; retained/region APIs came in earlier releases; [crate history](../crates/turbo-dom-raster/CHANGELOG.md) |
+| turbo-dom-browser-env | 0.8.10 | Browser contracts, local geometry and lifecycle fixes; [crate history](../crates/turbo-dom-browser-env/CHANGELOG.md) |
+
+The root `turbo-dom-parser` is npm-only (`publish = false`). The separately
+published V8/tiny-skia/rav1d derivatives keep their own versions. Each crate
+README includes current capabilities, host responsibilities and older upgrade
+notes; the historical backfill does not attribute all those features to 0.8.10.
 
 ## Chrome 158 surface add-on (#618)
 
@@ -138,25 +152,29 @@ The branch is held to the usual gates: 100% rtdom and parser-`core.rs` line
 coverage, the browser-env 97.6% floor, the npm coverage floors (lines/functions
 100, branches ≥ 97.3) and conformance, the `cc ≤ 9` complexity gates, the
 `clippy::pedantic` lint on the base / layout / raster crates, the churn and
-sibling-rank allocation gates, and `check-versions.py`. Every added line is
-covered by a behavior-asserting test against a Chrome 158 control (or is a
-provably-unreachable defensive line documented in place).
+sibling-rank allocation gates, and `check-versions.py`. Changed production
+branches have behavior assertions, paired Chrome controls where applicable and
+explicit host/fault-injection controls for internal lifecycle guards.
 
 ## Validation hold and larger remaining gaps
 
 The whole-PR changed-production-branch gate passes **1,843/1,843 (100%)** against
 `39ff39345642ea84a18ca764f006aa78427f073b`; see the
 [whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json). Earlier receipts use
-the narrower backfill base. CI runs were canceled at the user's request; local
-checks use the same guard and complexity commands with their original limits.
+the narrower backfill base. Local checks use the same guard and complexity
+commands with their original limits. Full remote CI at the prepared release head
+must be green before the draft is marked ready or any merge/tag/publication.
 
-All five original turbo-test workloads pass on DOM `a2e18dde` plus its reviewed
-runner frame adapter: 92,050 passed, zero failed, six existing skips. Later DOM
-changes require a final consumer repin before timing or release claims.
+All five original turbo-test workloads pass on reviewed DOM `811f2d01` plus its
+reviewed runner frame adapter: 92,050 passed, zero failed, six existing skips.
+These are correctness results, not a performance claim. Subsequent documentation
+updates do not change that runtime; new runtime changes require a consumer repin.
 
 Numeric no-layout client/scroll metrics and paced fallback frames (#654), plus
 traversal callback contracts (#655), address the recorded payroll stall and the
 new Chrome-backed regressions. Real connected-page geometry remains host-owned.
 Larger observer saturation, counter-descriptor and image-source brand gaps are
 tracked under v0.9.0 [#656](https://github.com/miaskiewicz/turbo-dom/issues/656).
-Exact known-gap assertions do not count as parity with Chrome.
+Path2D constructor branding/coercion remains tracked under v0.9.0
+[#658](https://github.com/miaskiewicz/turbo-dom/issues/658). Exact known-gap
+assertions do not count as parity with Chrome.

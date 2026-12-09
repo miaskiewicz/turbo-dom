@@ -1,7 +1,7 @@
 # Changelog
 
-All notable changes to `@miaskiewicz/turbo-dom` — a native (html5ever + Rust) DOM/window
-environment for vitest/jest. Format based on [Keep a Changelog](https://keepachangelog.com/).
+Notable changes to the turbo-dom Rust crate family and `@miaskiewicz/turbo-dom`,
+the native-parser-backed JavaScript DOM/window environment for Vitest/Jest. Format based on [Keep a Changelog](https://keepachangelog.com/).
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
@@ -9,6 +9,15 @@ at the time); this file reconstructs them from history.
 <a id="v0810"></a>
 
 ## [0.8.10] - Unreleased
+
+
+Crate-level changes and upgrade history: [DOM](crates/turbo-dom/CHANGELOG.md),
+[layout](crates/turbo-dom-layout/CHANGELOG.md),
+[raster](crates/turbo-dom-raster/CHANGELOG.md), and
+[browser environment](crates/turbo-dom-browser-env/CHANGELOG.md).
+Layout memoizes repeated space advances within a run; raster aligns family
+versions without a new painting algorithm. V8 158.0.0, tiny-skia 0.11.4 and
+rav1d 1.1.0 retain their independent published versions.
 
 - Add numeric no-layout CSSOM View metrics and pace fallback animation frames at 16 ms; preserve host providers (#654).
 - Fix TreeWalker/NodeIterator strict callback receivers, return-conversion reentry and callable HTMLDDA filters (#655).

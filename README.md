@@ -136,7 +136,7 @@ now preserve Chrome's receiver and conversion-reentry rules (#655).
 
 The [changelog](CHANGELOG.md) records the detailed fixes; the
 [release notes](docs/RELEASE-v0.8.10.md) separate merged work from final gates,
-and the [migration note](docs/MIGRATION-v0.8.10.md) covers the one ABI caveat and
+and the [migration note](docs/MIGRATION-v0.8.10.md) covers packed-parser and Rust field-type changes and
 the behaviors now matched to Chrome.
 
 ## Limits

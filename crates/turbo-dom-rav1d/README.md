@@ -4,6 +4,15 @@ turbo-dom's fork of [rav1d](https://github.com/memorysafety/rav1d) 1.1.0, the BS
 Rust port of the dav1d AV1 decoder, published to crates.io as `turbo-dom-rav1d`. It is the
 AVIF decoder behind turbo-dom-raster's `avif` feature.
 
+## DOM-family 0.8.10 integration
+
+This dependency remains at the already published **1.1.0**; it does not follow
+DOM-family version bumps. The AVIF decoder change first shipped with the
+0.8.5 raster release. No decoder source/ABI change is introduced by 0.8.10.
+Its panic-containment contract requires unwinding and the raster caller's
+single-threaded `catch_unwind` boundary. See the [raster history](../turbo-dom-raster/CHANGELOG.md)
+and [release notes](../../docs/RELEASE-v0.8.10.md).
+
 **Generated, not vendored.** No rav1d source is committed here. `scripts/generate.py`
 takes the checksum-pinned upstream `rav1d-1.1.0.crate` (`pins.json`) and applies:
 

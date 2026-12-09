@@ -64,6 +64,17 @@ Keep the public API review and compatibility notes current. Package verification
 must execute, and every `.crate` must fit crates.io's 10 MB limit. See
 [release notes](docs/RELEASE-v0.8.10.md) and [building](docs/BUILDING.md).
 
+Before starting fresh remote CI, sweep the root and every crate README, local
+changelog, release/migration notes and package metadata. Backfill earlier changes
+from recorded history; preserve historical controls and independently versioned
+fork inputs. Commit all release preparation first. Keep the release PR draft
+until this preparation and the full remote check are green. Cancel obsolete runs;
+use one complete CI run rather than several overlapping partial runs. Never
+invoke the publishing workflow merely to obtain a CI result. Dispatch `ci.yml`
+on the prepared release ref with `darwin=true`, `raster_only=false` and
+`v8_arm64_only=false` to include macOS in that nonpublishing full run. Its manual
+run must finish green at the exact reviewed head; a partial run is insufficient.
+
 Create/update the release PR, await green required checks and merge with a merge
 commit. Fetch the actual main merge SHA and verify its two parents. Create an
 annotated `v0.8.10` on that merge commit, then push it. Never tag the branch tip.

@@ -12,7 +12,7 @@ additive and conformance-focused; most consumers need no action.
   `URLSearchParams`, `TextEncoder` / `TextDecoder`, canvas objects, per-element
   SVG and CSS at-rule interfaces, `VisualViewport`, `HTMLModElement`) are
   additive — they appear where they were previously absent.
-- The parser and rtdom performance changes are internal.
+- Most parser and rtdom performance changes are internal; the explicit SoA field-type change below needs attention for direct Rust users.
 
 ## One ABI note (npm): keep native, WASM and JS at one version
 
@@ -22,6 +22,13 @@ reader all move to 0.8.10 together, so a normal `@miaskiewicz/turbo-dom` install
 is consistent. Only a setup that pairs a 0.8.10 JS runtime with a pre-0.8.10
 parser addon (or vice versa) would mis-read the buffer — pin a single version.
 The Rust CSS artifact loader likewise requires an exact 0.8.10 artifact.
+
+## Rust SoA field type
+
+`turbo_dom::core::Soa.attr_count` is now `Vec<u32>` rather than `Vec<u16>`.
+Code constructing, destructuring or assigning that field must use `u32` counts.
+Conversions to indexes must retain their normal bounds checks. No public item
+was removed, but this field-type widening is a Rust source compatibility change.
 
 ## Behavior now matching Chrome (previously lenient)
 
