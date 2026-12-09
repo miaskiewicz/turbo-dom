@@ -3,7 +3,7 @@
 //! key_order_probe.js collector run (key_order_chrome156.json); key_order.js moves keys
 //! without changing their descriptors. An embedder that defines further interfaces after the
 //! binding (turbo-surf) defers the step and finishes it after its own installs.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 #[derive(Clone)]
@@ -18,8 +18,8 @@ struct Deferred;
 
 /// A per-context key-order profile layered over the base Chrome-156 [`table`]: an interface here
 /// supplies the own-key order for that interface's object and prototype in place of the base, so an
-/// opt-in profile (the Chrome-158 surface add-on, `chrome158_surface.rs`) can re-order the three
-/// core prototypes it extends without touching the default build's Chrome-156 order. Keyed by
+/// opt-in profile (the Chrome-158 surface add-on, `chrome158_surface.rs`) can re-order the
+/// interfaces it adds or extends without touching the default build's Chrome-156 order. Keyed by
 /// interface name; only the named interfaces are overridden, every other interface stays on the
 /// base order.
 struct Overlay(HashMap<String, Interface>);
@@ -37,7 +37,7 @@ fn strings(value: &serde_json::Value) -> Vec<String> {
 }
 
 /// Parse a `{ "result": { Name: { interface, prototype } } }` key-order fixture (the shape shared by
-/// `key_order_chrome156.json` and a profile overlay like `key_order_chrome158.json`).
+/// `key_order_chrome156.json` and a profile overlay like `key_order_deep_chrome158.json`).
 fn parse_interfaces(fixture: &serde_json::Value) -> Vec<Interface> {
     let shape = |entry: &serde_json::Value| (strings(&entry["keys"]), strings(&entry["fixed"]));
     fixture["result"]
@@ -223,13 +223,17 @@ fn arrange_in(scope: &mut v8::PinScope) {
     let prototype_key = v8::String::new(scope, "prototype").unwrap();
     let constructor_key = v8::String::new(scope, "constructor").unwrap();
     let mut jobs = Vec::new();
-    for interface in table() {
-        let shapes = overlay
-            .as_ref()
-            .and_then(|map| map.get(&interface.name))
-            .unwrap_or(interface);
+    let mut interfaces: BTreeMap<_, _> = table()
+        .iter()
+        .map(|interface| (&interface.name, interface))
+        .collect();
+    if let Some(overlay) = &overlay {
+        interfaces.extend(overlay.iter());
+    }
+    for (name, shapes) in interfaces {
+        // Include interfaces introduced after the base profile, in stable order.
         // invariant: engine-built name, far below V8's string length limit
-        let name = v8::String::new(scope, &interface.name).unwrap();
+        let name = v8::String::new(scope, name).unwrap();
         if !global.has_own_property(scope, name.into()).unwrap_or(false) {
             continue;
         }

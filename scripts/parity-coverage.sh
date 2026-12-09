@@ -23,10 +23,15 @@ for line in (run / 'build.json').read_text().splitlines():
         binaries[message['target']['name']] = message['executable']
 env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
 cases = [('turbo_dom', 'rtdom::tree::document_stream')]
-cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics']]
+cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests']]
 for binary, name in cases:
+    case_env = dict(env)
+    # The hidden-shim guard must inspect production globals, without __coverage__.
+    # Chrome cohorts retain Istanbul; every cohort retains LLVM instrumentation.
+    if name == 'key_order_tests':
+        case_env.pop('TURBO_DOM_JS_COVERAGE_DIR')
     with (run / (name + '.log')).open('w') as log:
-        subprocess.run([binaries[binary], name, '--test-threads=1'], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
+        subprocess.run([binaries[binary], name, '--test-threads=1'], env=case_env, stdout=log, stderr=subprocess.STDOUT, check=True)
 sysroot = pathlib.Path(subprocess.check_output(['rustc', '--print', 'sysroot'], text=True).strip())
 host = next(line.split(': ', 1)[1] for line in subprocess.check_output(['rustc', '-vV'], text=True).splitlines() if line.startswith('host: '))
 llvm = sysroot / 'lib/rustlib' / host / 'bin'

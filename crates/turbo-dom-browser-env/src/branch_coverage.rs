@@ -4,6 +4,7 @@ use super::*;
 pub(super) fn instrumented(source: &str) -> Option<String> {
     let directory = std::env::var_os("TURBO_DOM_JS_COVERAGE_DIR")?;
     for (name, original) in [
+        ("dom_traversal.js", include_str!("dom_traversal.js")),
         ("html_reflections.js", include_str!("html_reflections.js")),
         ("html_tables.js", include_str!("html_tables.js")),
         ("browser_env.js", include_str!("browser_env.js")),

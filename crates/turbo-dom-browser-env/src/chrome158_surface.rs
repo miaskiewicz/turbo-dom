@@ -37,6 +37,6 @@ pub fn install_chrome158_surface(scope: &mut v8::PinScope) {
         fragment_stream::native,
     );
     run_js(scope, include_str!("chrome158_surface.js"));
-    key_order::set_profile_overlay(scope, include_str!("key_order_chrome158.json"));
+    key_order::set_profile_overlay(scope, include_str!("key_order_deep_chrome158.json"));
     key_order::installed(scope);
 }

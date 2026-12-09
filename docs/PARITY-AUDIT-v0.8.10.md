@@ -145,3 +145,26 @@ since `8b289ba3`, with [source hashes and cohort results](evidence/v0.8.10-html-
 All 39 Chrome/profile tests pass, including the BigInt and signed-zero controls.
 This retains the stated task-base scope and does not certify the whole preexisting
 release branch.
+
+## Repeat crawl and profile order
+
+The repeat after push `014abb7c` confirms all 24 HTML absences are gone and no
+new difference paths appeared. The [repeat receipt](evidence/v0.8.10-window-repeat-scan.json)
+records 4,413 remaining diagnostic paths and unchanged measurement limits.
+
+Issue #645 covers eight preexisting DOM prototype-order paths and NodeFilter's
+frozen constant insertion order. Its expanded, source-hashed
+`key_order_deep_chrome158` control retains all three Chrome realms and covers 18
+interfaces. The profile now merges base and overlay entries, so interfaces added
+after Chrome 156 also get ordered. Tests first reproduced all nine order failures;
+the expanded order check, nine default/deferred order tests and traversal
+regression pass. Frozen NodeFilter values and descriptors stay intact.
+Global Window order, Location and Worker remain full-host measurement under surf
+#633; relative key-order checks do not certify every member's behavior.
+
+Final profile-order gate: **443/443 changed production branches (100%)** since
+`8b289ba3`, with [source hashes and cohort results](evidence/v0.8.10-key-order-branches.json).
+All 39 Chrome/profile tests, nine default/deferred key-order tests and traversal
+regressions pass. The hidden-shim test uses raw JS because Istanbul itself adds
+`__coverage__`; LLVM Rust instrumentation stays enabled and Chrome cohorts still
+supply JS coverage. Strict library/example Clippy also passes.

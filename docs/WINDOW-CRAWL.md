@@ -97,3 +97,8 @@ The first post-push repeat is recorded in
 HTML content reflections, direct title text and live map areas. Chrome's 27
 listed-but-undescribed deprecated CSS keys remain inspection failures; they are
 not normalized away or counted as proven missing native properties.
+
+A second post-push repeat confirms those 24 missing members are gone, with zero
+new diff paths. It exposed #645's eight DOM prototype-order paths and NodeFilter
+constant order; these use the new `key_order_deep_chrome158` control rather than
+rewriting the earlier nine-interface capture.

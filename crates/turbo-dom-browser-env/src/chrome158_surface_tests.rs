@@ -461,34 +461,37 @@ fn parity_docs_inventory_prototype_order_uses_chrome158() {
     run_js(scope, EMBEDDER_STANDINS);
     install_chrome158_surface(scope);
     let control: serde_json::Value =
-        serde_json::from_str(include_str!("key_order_chrome158.json")).unwrap();
+        serde_json::from_str(include_str!("key_order_deep_chrome158.json")).unwrap();
     use sha2::Digest;
     assert_eq!(
         format!(
             "{:x}",
-            sha2::Sha256::digest(include_bytes!("key_order_chrome158_probe.js"))
+            sha2::Sha256::digest(include_bytes!("key_order_deep_chrome158_probe.js"))
         ),
         control["probeSha256"]
     );
-    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot','CharacterData'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,Reflect.ownKeys(globalThis[name].prototype).map(String)])))").unwrap();
+    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot','CharacterData','UIEvent','TransitionEvent','AnimationEvent','SVGElement','MathMLElement','CanvasPaintEvent','ElementGeometryUpdateEvent','ElementImage','NodeFilter'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,{interface:Reflect.ownKeys(globalThis[name]).map(String),prototype:globalThis[name].prototype?Reflect.ownKeys(globalThis[name].prototype).map(String):[]}])))").unwrap();
     let value = v8::Script::compile(scope, source, None)
         .unwrap()
         .run(scope)
         .unwrap();
     let actual: serde_json::Value =
         serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
-    for (name, keys) in actual.as_object().unwrap() {
-        let expected = control["result"][name]["prototype"]["keys"]
-            .as_array()
-            .unwrap();
-        let actual = keys.as_array().unwrap();
-        let common_actual: Vec<_> = actual.iter().filter(|key| expected.contains(key)).collect();
-        let common_expected: Vec<_> = expected.iter().filter(|key| actual.contains(key)).collect();
-        assert_eq!(
-            common_actual, common_expected,
-            "{name} relative own-key order"
-        );
+    let mut differences = Vec::new();
+    for (name, shapes) in actual.as_object().unwrap() {
+        for part in ["interface", "prototype"] {
+            let expected = control["result"][name][part]["keys"].as_array().unwrap();
+            let actual = shapes[part].as_array().unwrap();
+            let common_actual: Vec<_> =
+                actual.iter().filter(|key| expected.contains(key)).collect();
+            let common_expected: Vec<_> =
+                expected.iter().filter(|key| actual.contains(key)).collect();
+            if common_actual != common_expected {
+                differences.push(format!("{name} {part} relative own-key order: {common_actual:?} != {common_expected:?}"));
+            }
+        }
     }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
     branch_coverage::save(scope);
     reset();
 }

@@ -10,6 +10,10 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.10] - 2026-12-06
 
+- Chrome 158 order follow-up (#645): include new interfaces in the profile's
+  key-order overlay; fix eight DOM prototype orders and frozen NodeFilter
+  constant order with fresh Chrome controls.
+
 - HTML content parity (#644): fill legacy element reflections, signed integer
   conversion, direct title text and live map areas. Reject BigInt in unsigned
   numeric reflections. Fresh Chrome 158 controls cover these paths.
