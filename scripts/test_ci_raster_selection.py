@@ -137,6 +137,11 @@ class RasterSelectionTests(unittest.TestCase):
         for feature in ("", "--features avif", "--features jxl"):
             self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 100, features: '" + re.escape(feature) + "'")
 
+    def test_parser_coverage_keeps_floor_and_allows_whole_binary(self):
+        coverage = self.jobs["coverage"]
+        self.assertRegex(coverage, r"crate: turbo-dom-parser,\s+floor: 100, features: '', files: 'src/core.rs', timeout: 1800")
+        self.assertIn("--timeout ${{ matrix.timeout || 600 }}", coverage)
+
 
 if __name__ == "__main__":
     unittest.main()
