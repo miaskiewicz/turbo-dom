@@ -39,7 +39,7 @@
     "scripts/parity-coverage.sh": "6a9a0aab9b828bfc153537057339e9eec91b28f6e7ddc6441ecb6d74dbb0634a",
     "scripts/verify-copied.sh": "00cf58044b5766f0760135d931cdcdc2eabad9130864cdd54a8117bfd7bf1b3f"
   },
-  "scope": "Changed runtime production Rust and binding JS branches since task base 8b289ba3, not the whole preexisting release branch. Test-only code excluded. Node tooling is validated separately by 17 tests.",
+  "scope": "Changed runtime production Rust and binding JS branches since task base 8b289ba3, not the whole preexisting release branch. Test-only code excluded. Node tooling is validated separately by 19 tests.",
   "validation": {
     "combinedFullBrowserLibrary": {
       "passed": 1192,
@@ -66,12 +66,12 @@
       "chrome158_surface": 39,
       "observers": 13
     },
-    "crawlerTestsPassed": 17,
+    "crawlerTestsPassed": 19,
     "clippy": "Library and parity_probe/fast_read_bench examples; host-internals; -D warnings",
     "performance": "Matched old-fast/new-fast, same source/profile/SDK:17.249% (1 document),11.184% (32 documents);14/14 positive pairs. Local microbenchmark, not app-wide speed. See tools/parity/evidence/fast-api-clean-616.json."
   },
   "toolSourceSha256": {
-    "scripts/window-crawl.mjs": "c5e04fe2df2c1a7b76514a7a5524e8eeeeb8c3b8f93fb5e6a2004462ab77d6cd",
-    "scripts/window-crawl.test.mjs": "023b523c6db1a5521a9914928814ac43131f7ae0a57a19ec87bbb9055c86e10e"
+    "scripts/window-crawl.mjs": "0ce9be2d118b2d2b10bde74885fe64764c75b1aac9c868ec889b1c7eb6a5f51b",
+    "scripts/window-crawl.test.mjs": "2f80bf045174332fe85c6e1ad02e67c80f0aa5537c9861da9fea2b022f83fd20"
   }
 }

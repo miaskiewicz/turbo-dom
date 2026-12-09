@@ -20,6 +20,9 @@ export function crawlWindow(root, options = {}) {
 	const prototype = Object.getPrototypeOf,
 		apply = Reflect.apply;
 	const functionSource = Function.prototype.toString;
+	const construct = Reflect.construct;
+	// Ignore newTarget.prototype; only the internal constructor check is needed.
+	const constructTarget = new Proxy(function () {}, { construct: () => ({}) });
 	const seen = new WeakMap(),
 		pending = [],
 		nodes = [],
@@ -107,15 +110,13 @@ export function crawlWindow(root, options = {}) {
 		if (node.kind === "function") {
 			node.function = {};
 			try {
-				node.function.name = object.name;
-				node.function.length = object.length;
 				node.function.source = apply(functionSource, object, []);
 			} catch (error) {
 				node.function.error = errorName(error);
 				counts.inspectionErrors++;
 			}
 			try {
-				Reflect.construct(function () {}, [], object);
+				construct(constructTarget, [], object);
 				node.function.constructible = true;
 			} catch {
 				node.function.constructible = false;
@@ -173,6 +174,20 @@ export function crawlWindow(root, options = {}) {
 			} catch (error) {
 				node.properties.push({ key: label, error: errorName(error) });
 				counts.inspectionErrors++;
+			}
+		}
+		if (node.kind === "function") {
+			for (const [field, type] of [
+				["name", "string"],
+				["length", "number"],
+			]) {
+				const property = node.properties.find((p) => p.key === field);
+				if (
+					property?.kind === "data" &&
+					property.value.kind === "primitive" &&
+					property.value.type === type
+				)
+					node.function[field] = property.value.value;
 			}
 		}
 		// Read inherited singleton getters on the instance, never on a prototype as a fake instance.

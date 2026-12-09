@@ -336,3 +336,63 @@ test("undetectable HTMLDDA-like objects keep properties, aliases and type distin
 	);
 	assert.equal(result.status, 0, result.stderr);
 });
+
+test("none policy does not invoke metadata or constructor getters", () => {
+	let calls = 0;
+	function Example() {
+		calls++;
+	}
+	Object.defineProperty(Example, "name", {
+		configurable: true,
+		get() {
+			calls++;
+			return "Example";
+		},
+	});
+	Object.defineProperty(Example, "length", {
+		configurable: true,
+		get() {
+			calls++;
+			return 0;
+		},
+	});
+	const wrapped = new Proxy(Example, {
+		get(target, key, receiver) {
+			calls++;
+			if (key === "prototype") throw Error("prototype getter must not run");
+			return Reflect.get(target, key, receiver);
+		},
+	});
+	const root = {
+		wrapped,
+		get constructor() {
+			calls++;
+			return Object;
+		},
+	};
+	const graph = snapshot(root);
+	assert.equal(calls, 0);
+	const fn = graph.nodes.find((node) => node.path === 'Window["wrapped"]');
+	assert.equal(fn.function.constructible, true);
+	assert.equal(fn.function.name, undefined);
+	assert.equal(fn.function.length, undefined);
+	assert.equal(fn.properties.find((p) => p.key === "name").kind, "accessor");
+});
+
+test("nonstandard function metadata stays in the reference graph", () => {
+	const make = () => {
+		function example() {}
+		const name = Object.create(null);
+		name.self = name;
+		Object.defineProperty(example, "name", { value: name, configurable: true });
+		return example;
+	};
+	const a = snapshot(make()),
+		b = snapshot(make());
+	assert.doesNotThrow(() => JSON.stringify(a));
+	assert.equal(
+		a.nodes[a.root].properties.find((p) => p.key === "name").value.kind,
+		"reference",
+	);
+	assert.equal(diffCrawls(a, b).differenceCount, 0);
+});

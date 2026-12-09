@@ -204,6 +204,14 @@ it does not certify the entire preexisting release branch.
 Issue #646 fixes a crawler blind spot: undetectable HTMLDDA values such as
 `document.all` are real objects even though typeof reports undefined. The graph
 now retains their object references, properties, cycles and an undetectable flag.
-Seventeen Node tool tests pass, including the native V8 undetectable-object
+Nineteen Node tool tests pass, including the native V8 undetectable-object
 fixture and selected-root capture. Earlier graph receipts retain the older probe
 hash; fresh comparisons must use the same updated probe in both runtimes.
+
+The #646 metadata regressions also keep function name/length inspection in own
+data descriptors; getter-backed or nonstandard values stay in the property graph.
+This avoids invoking metadata getters and keeps circular nonstandard names
+serializable. The constructibility check uses a controlled proxy construct target,
+which returns an object without reading the candidate's prototype or running its
+body. Tests reproduce seven unintended getter calls and circular-JSON failure
+before the fixes, then assert zero calls and a valid reference graph.

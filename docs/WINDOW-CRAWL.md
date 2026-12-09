@@ -7,9 +7,12 @@ instances. A WeakMap assigns each object one numeric ID; aliases and cycles use
 references, so JSON serialization cannot recurse forever.
 
 Each record retains own-key order, descriptor flags and primitive values. Function
-records include name, length, Function.toString source and constructor status.
-API functions and setters are not executed. The constructor check invokes a
-no-op with the inspected function as newTarget, not the inspected function body.
+records derive name and length from own data descriptors and retain
+Function.toString source plus constructor status. Getter-backed or nonstandard
+metadata stays in the property graph, including circular object values.
+API functions and setters are not executed. The constructor check uses a controlled
+proxy target that returns an object without reading the inspected newTarget's
+prototype or running its body. The flag means V8 accepts the value as newTarget.
 Native source strings describe function shape, not native implementation behavior;
 confirmed gaps still need separate Chrome-based behavior regressions.
 
@@ -112,7 +115,7 @@ Undetectable HTMLDDA objects (notably `document.all`) are tracked as objects eve
 though typeof reports undefined. Nodes retain an `undetectable` flag, distinct
 from a real undefined primitive; the diff compares it. Old records without the
 flag are treated as false. The native V8 undetectable-object regression covers
-aliases, cycles, nested properties and a direct selected root. There are now 17
+aliases, cycles, nested properties and a direct selected root. There are now 19
 tool tests. Regenerate one probe and run it in both runtimes when comparing this
 expanded graph; do not treat visibility changes against an old probe as runtime
 regressions.
