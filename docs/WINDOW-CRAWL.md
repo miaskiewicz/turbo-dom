@@ -102,3 +102,8 @@ A second post-push repeat confirms those 24 missing members are gone, with zero
 new diff paths. It exposed #645's eight DOM prototype-order paths and NodeFilter
 constant order; these use the new `key_order_deep_chrome158` control rather than
 rewriting the earlier nine-interface capture.
+
+The [final post-push receipt](evidence/v0.8.10-window-final-scan.json) confirms all
+nine #645 order paths are resolved, with zero new paths. Remaining raw differences
+still need owner-aware full-runtime measurement; the tool does not equate every
+path with an independent defect or a production surf failure.

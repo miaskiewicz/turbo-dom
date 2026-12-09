@@ -168,3 +168,10 @@ All 39 Chrome/profile tests, nine default/deferred key-order tests and traversal
 regressions pass. The hidden-shim test uses raw JS because Istanbul itself adds
 `__coverage__`; LLVM Rust instrumentation stays enabled and Chrome cohorts still
 supply JS coverage. Strict library/example Clippy also passes.
+
+Post-push verification at `5bab74a4` resolves all nine DOM key-order paths with
+zero newly introduced paths. Across the two follow-ups, 33 diagnostic paths are
+resolved. The [final scan receipt](evidence/v0.8.10-window-final-scan.json) retains
+raw hashes and limits: 4,404 remaining diagnostic paths / 248 unmeasured paths,
+not a full-browser parity claim. Remaining own-key order differences are the
+host Window, Location and Worker paths tracked by surf #633.

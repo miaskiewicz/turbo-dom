@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11901,
+    "properties": 37909,
+    "reads": 1779,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5564,
+    "properties": 15586,
+    "reads": 1137,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5479,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5552,
+  "differenceCount": 4404,
+  "unmeasuredCount": 248,
+  "commit": "5bab74a480e5c03397ef444c1783dfc4ac7824ce",
+  "comparison": {
+    "since014abb7c": {
+      "resolvedPaths": 9,
+      "newPaths": 0
+    },
+    "sinceA186b5a7": {
+      "resolvedPaths": 33,
+      "newPaths": 0
+    },
+    "scope": "Raw diagnostic paths, not independent feature counts. All24 HTML content and9 DOM key-order absences from #644/#645 are resolved."
+  },
+  "remainingKeyOrderPaths": [
+    "Window.[[OwnKeyOrder]]",
+    "Window[\"location\"].[[Value]].[[OwnKeyOrder]]",
+    "Window[\"Worker\"][\"prototype\"].[[OwnKeyOrder]]"
+  ],
+  "sha256": {
+    "third-postpush-window-probe.js": "0fda7fc02d1a82b105535a0e3ac9b251f852b28c18b596b1349b07395e3dccc5",
+    "third-postpush-window-chrome.json": "a2c868e655e69c896bbed906d92a41274e639b5249c255a23499bcd825e45379",
+    "third-postpush-window-native.json": "e654e37e871a660ea372b8a9fc9e8f88dde1cb80785732988f165894ef4ecde4",
+    "third-postpush-window-diff.json": "c92748c7ad8d8fa422db7b54bc0da72bdeebcfaae47d65a76f343e5e059ab93a"
+  },
+  "limits": "Bare binding diagnostic, not full turbo-surf. No graph budget cuts. Chrome retains27 listed-but-undescribed epub CSS keys as inspection failures, so complete=false; native complete=true.248 unmeasured paths remain. Raw4404 differences include host APIs, unsupported capabilities, stand-ins and prototype cascades. No full-browser parity claim."
+}
