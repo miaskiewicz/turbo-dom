@@ -1,9 +1,9 @@
 # v0.8.10 release notes
 
-Release candidate. All DOM-family crates and the npm package move to **0.8.10**;
+Release date: **2026-12-09**. All DOM-family crates and the npm package move to **0.8.10**;
 `turbo-dom-v8` stays at 158.0.0, `turbo-dom-tiny-skia` at 0.11.4 and
-`turbo-dom-rav1d` at 1.1.0 (independently pinned). Held for validation in
-turbo-surf, turbo-test and turbo-html2pdf before tag/publish.
+`turbo-dom-rav1d` at 1.1.0 (independently pinned). Package and registry availability
+are established by the gated tag-publishing workflow.
 
 Consumer-facing changes and required adaptations are in
 [docs/MIGRATION-v0.8.10.md](MIGRATION-v0.8.10.md). This release is additive and
@@ -156,7 +156,7 @@ sibling-rank allocation gates, and `check-versions.py`. Changed production
 branches have behavior assertions, paired Chrome controls where applicable and
 explicit host/fault-injection controls for internal lifecycle guards.
 
-## Validation hold and larger remaining gaps
+## Validation and larger remaining gaps
 
 At `af5fa7bd`, the whole-PR changed-production-branch gate passed **1,843/1,843 (100%)** against
 `39ff39345642ea84a18ca764f006aa78427f073b`; see the
@@ -168,7 +168,12 @@ documentation push starts fresh PR checks and does not inherit an older head's
 green status. Full manual CI on `a14770fc16a77b8bdc9931639e66379479e4fd39`
 passed in [run 48381395760](https://github.com/miaskiewicz/turbo-dom/actions/runs/48381395760),
 including macOS after capacity-only retries. This result excludes the separate
-mutation-sweep workflow. Release remains held for performance review.
+mutation-sweep workflow. The later exact-head PR CI and separate full mutation
+sweep on `a6f26407` both passed:
+[CI 48410014401](https://github.com/miaskiewicz/turbo-dom/actions/runs/48410014401),
+[mutation sweep 48410014565](https://github.com/miaskiewicz/turbo-dom/actions/runs/48410014565).
+The owner lifted the performance hold and authorized merge/tag/publication;
+subsequent commits still require their own passing PR checks.
 
 All five original turbo-test workloads pass after repinning to runtime
 `62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3` with the reviewed runner adapter:

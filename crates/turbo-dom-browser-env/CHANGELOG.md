@@ -1,8 +1,8 @@
 # turbo-dom-browser-env changelog
 
-Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). The 0.8.10 entry describes release preparation, not registry publication.
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
-## 0.8.10 — release preparation
+## 0.8.10 — 2026-12-09
 
 - Avoid the default key-order merge map and overlay deep copies. Reuse the native element namespace within each computed-style cascade; retain adoption and hostile-property checks. Work-count tests show 87 fewer map allocations and 32 fewer namespace calls per 16 controlled style rebuilds; these are not whole-suite speed claims.
 - Add traversal, observer, URL/codec, canvas and SVG interface families with recorded Chrome controls. Local SVG geometry is real bounded shape math; connected-page layout remains the host's job.

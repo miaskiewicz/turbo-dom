@@ -7,9 +7,9 @@ rtdom <-> V8 binding (vendored into turbo-surf by a copy script), html2pdf's lay
 engines. Since 0.6.0 they live once, here, as five published crates with library APIs;
 the published consumers depend on them through crates.io. The v0.8.10 development
 graph additionally uses a generated, independently versioned raster implementation
-dependency. Product manifests are at 0.8.10, a release candidate held for validation
-in the consumers before tag/publish; `turbo-dom-v8` 158.0.0 and its SDK graph are
-published on crates.io.
+dependency. Product manifests are at 0.8.10; their publication follows the gated tag workflow
+and registry verification described below. `turbo-dom-v8` 158.0.0 and its SDK
+graph are already published.
 
 Governing rule: every step was behaviour-preserving (consumer corpora byte-identical,
 proven by the parity harness below) with exactly two approved exceptions, both "match

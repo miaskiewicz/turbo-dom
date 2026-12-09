@@ -1,8 +1,8 @@
 # turbo-dom-raster changelog
 
-Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). The 0.8.10 entry describes release preparation, not registry publication.
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
-## 0.8.10 — release preparation
+## 0.8.10 — 2026-12-09
 
 - Align DOM/layout/raster dependencies at 0.8.10. This release's raster changes are dependency/metadata alignment, not a new painting algorithm.
 - Keep the independently published `turbo-dom-tiny-skia` at 0.11.4 and optional `turbo-dom-rav1d` at 1.1.0.

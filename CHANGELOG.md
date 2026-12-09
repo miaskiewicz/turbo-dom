@@ -8,7 +8,7 @@ at the time); this file reconstructs them from history.
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
 
-## [0.8.10] - Unreleased
+## [0.8.10] - 2026-12-09
 
 
 Crate-level changes and upgrade history: [DOM](crates/turbo-dom/CHANGELOG.md),

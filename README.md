@@ -5,7 +5,7 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.10** is a candidate. Package availability and platform validation are tracked by
+Release **0.8.10**. Package availability and platform validation are tracked by
 the release workflow.
 See [what's new in 0.8.10](docs/RELEASE-v0.8.10.md) and the [changelog](CHANGELOG.md).
 

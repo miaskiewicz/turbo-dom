@@ -2,13 +2,13 @@
 
 ## v0.8.10 release order
 
-v0.8.10 is a release candidate held for validation in turbo-surf, turbo-test and
-turbo-html2pdf. **Tag and publication require the owner's explicit authorization
-and have not been given** — the steps below bring the candidate to a tag-ready
-state only. The DOM family and npm package are 0.8.10; the independently
-versioned **turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4
-and rav1d 1.1.0. When authorized, merge the green 0.8.10 release PR with a merge
-commit and tag that actual merge commit (never the branch tip).
+The DOM family and npm package are 0.8.10. The independently versioned
+**turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4 and rav1d
+1.1.0. Tagging and publication require the owner's explicit authorization.
+After that authorization, merge the green 0.8.10 release PR with a merge commit
+and tag that actual merge commit (never the branch tip). A successful tag push
+starts the gated product publisher; it is not itself proof that registries and
+release assets are complete. Verify those results before announcing publication.
 
 ## Permanent V8 SDKs and crate prerequisite
 

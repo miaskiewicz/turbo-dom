@@ -1,8 +1,8 @@
 # turbo-dom changelog
 
-Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). The 0.8.10 entry describes release preparation, not registry publication.
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
-## 0.8.10 — release preparation
+## 0.8.10 — 2026-12-09
 
 - Make deep parser cloning/counting iterative; widen `core::Soa.attr_count` from `Vec<u16>` to `Vec<u32>` so large attribute lists do not wrap. Rust code naming that field's type must adapt; packed parser consumers must update together.
 - Return shared computed-style maps on the no-shadow path, cache bare ID lookup by tree version, and remove allocations from common sibling/element paths.

@@ -4,7 +4,7 @@ Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the curr
 
 ## What this is
 
-The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.10 release candidate):
+The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.10):
 
 - the npm package `@miaskiewicz/turbo-dom` — a lazy JS DOM runtime (`src/runtime/`) over a
   native html5ever parser (`turbo-dom-parser`: napi-rs addon + wasm-bindgen fallback over one
