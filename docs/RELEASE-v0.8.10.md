@@ -8,7 +8,8 @@ turbo-surf, turbo-test and turbo-html2pdf before tag/publish.
 Consumer-facing changes and the one required adaptation are in
 [docs/MIGRATION-v0.8.10.md](MIGRATION-v0.8.10.md). This release is additive and
 mostly conformance work; the browser-env Chrome-158 surface add-on is opt-in and
-the default build is unchanged (Chrome 156).
+the default prototype-order profile remains Chrome 156. Shared conformance fixes
+apply with or without the add-on.
 
 ## Chrome 158 surface add-on (#618)
 
@@ -24,7 +25,8 @@ member-for-member to a committed real-Chrome control
 (`chrome158_surface_chrome158.json`, Chrome 158.0.8127.108), reproducible by the
 saved probe collector for future Chrome versions.
 
-The default build does not install the add-on; its surface is Chrome 156.
+The default build does not install the add-on and retains the Chrome 156 key-order
+profile. It still receives the standard-interface and behavior fixes below.
 
 ## Browser parity backfill and deep review
 
@@ -40,6 +42,18 @@ The [reusable Window crawl](WINDOW-CRAWL.md) checks nested metadata and prototyp
 graphs. Its TDD fixes add the CharacterData HTML family, correct native method
 shape and CDATA/SVG inheritance, and supply live table rows/cells, section
 creation/replacement, row/cell insertion/deletion and bounded attribute reflection.
+
+## Local SVG geometry and nested contracts
+
+SVG path, rect, circle, ellipse, line, polyline and polygon now supply real length,
+point, bounds and fill/stroke queries (#647). SVGPoint/SVGRect values keep private
+state and enforce receiver brands. The [geometry contract](SVG-GEOMETRY.md) lists
+input budgets, coordinate scope and residual text/group/transform work (#650).
+This is native browser-env work; the npm JS runtime retains its own geometry path.
+
+CSS rule setters forward assignments without premature conversion, nested styles
+keep private state, and CSSStyleRule.cssRules is readonly. UIEvent and
+InstallResultEvent inherit Event constants; `new reportError()` throws (#649).
 
 ## Browser-env standard interfaces
 
@@ -62,7 +76,7 @@ real browsers since Chrome 156), each verified against a committed real-Chrome
 - Per-element SVG interfaces (`SVGPathElement`, `SVGGElement`, the gradient and
   text intermediates, …) with Chrome's identity — `constructor.name`,
   `@@toStringTag`, the prototype chain, the `instanceof` matrix and the Web IDL
-  static constants — plus honest typed-geometry stubs.
+  static constants — plus local geometry for the seven basic SVG shape types.
 - CSS at-rule interfaces (`CSSMediaRule`, `CSSSupportsRule`, `CSSPageRule`,
   `CSSKeyframesRule`, `CSSKeyframeRule`, …).
 - `VisualViewport`, `HTMLModElement` (`<ins>` / `<del>`), and the `<frame>` /

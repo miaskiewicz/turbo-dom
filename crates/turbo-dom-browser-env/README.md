@@ -26,11 +26,11 @@ surface with **no JavaScript DOM implementation**:
 - standard interfaces added in v0.8.10, each verified against a real Chrome 158 control:
   `NodeIterator` / `TreeWalker` / `NodeFilter`; `ResizeObserver` / `IntersectionObserver`;
   `URL` / `URLSearchParams`; `Path2D` / `CanvasGradient` / `CanvasPattern`; `TextEncoder` /
-  `TextDecoder`; the per-element SVG interfaces and typed-geometry stubs; the CSS at-rule
+  `TextDecoder`; the per-element SVG interfaces and local shape geometry; the CSS at-rule
   interfaces; `VisualViewport`; `HTMLModElement`; and the `<frame>` / `<frameset>` →
   `HTMLFrameElement` / `HTMLFrameSetElement` mapping. The opt-in Chrome 158 surface add-on
   (`install_chrome158_surface`, #618) additionally exposes the DOM/canvas members new in
-  Chrome 158 under a per-context key-order profile overlay; the default build is Chrome 156;
+  Chrome 158 under a per-context key-order profile overlay; the default prototype-order profile remains Chrome 156; shared fixes apply to both profiles;
 - `DOMParser.parseFromString` for HTML and all four XML MIME types, with inert
   native documents, UTF-16 preservation and Trusted Types enforcement;
 - same-document `history.pushState` / `replaceState` on the standalone default
@@ -383,7 +383,12 @@ The `--runner` collectors drive turbo-surf's `harness/detection/chrome-cdp-trace
 Pass its absolute path. A refreshed control changes the oracle, so commit it together
 with the probe change that needed it.
 
-Layout-dependent reads (geometry) belong to the embedder: this crate lays nothing out.
+Local SVG path/rect/circle/ellipse/line/polyline/polygon math is built in: length,
+point, bounds and fill/stroke queries use native bounded geometry. See the
+[geometry contract](../../docs/SVG-GEOMETRY.md) for coordinate scope, approximation
+and remaining text/group/transform gaps.
+
+Layout-dependent reads belong to the embedder: this crate lays nothing out.
 turbo-surf answers them with turbo-dom-layout, whose tests use fixture fonts. The one
 exception is canvas `measureText`, which measures with turbo-dom-layout's text stack
 (a dependency since 0.7.0) against the fonts the host passes to `set_canvas_fonts`.

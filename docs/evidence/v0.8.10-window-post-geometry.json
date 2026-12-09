@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11902,
+    "properties": 37912,
+    "reads": 1781,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5578,
+    "properties": 15621,
+    "reads": 1139,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5492,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5567,
+  "differenceCount": 4390,
+  "unmeasuredCount": 248,
+  "commit": "20ae31182f524b1448a723d42c3fa0f2b4ed08cf",
+  "comparison": {
+    "beforePaths": 4404,
+    "afterPaths": 4390,
+    "removedPaths": 83,
+    "newPaths": 69,
+    "note": "All 69 newly named paths descend from StorageEvent constructor prototype ancestry. Shared-object pair deduplication moved the existing legacy event ancestry gap from the corrected UIEvent path. Raw path totals are diagnostic, not independent defect counts.",
+    "aliasNormalizedMatches": 69
+  },
+  "captures": {
+    "window-chrome.json": "30dd65afd3ee84da2cf65fdb0e25cf4d2d2c05c33edc7f31ff4f0c8cbf56f279",
+    "window-native.json": "ccbb1625db36bd6e2624be99e310dfa337889482e7979f3dd1795b90fba1408d",
+    "window-diff.json": "b9206cecf928c5da54d9c4c52ccc6307c0a4daf5254bccf41fd84064468a6e98"
+  },
+  "budgetCuts": 0,
+  "scope": "Bare browser-env with documented ambient stand-ins, not production turbo-surf; Chrome CSS descriptor inspection failures remain explicit."
+}

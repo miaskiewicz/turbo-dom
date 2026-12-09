@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Field guide for AI agents (and humans) working on turbo-dom. Read this first.
-The full design is in [turbo-dom-spec.md](../turbo-dom-spec.md); the dev notes
+The current architecture is in [CONSOLIDATION.md](CONSOLIDATION.md); the original
+npm JS design is in [turbo-dom-spec.md](../turbo-dom-spec.md). The dev notes
 are in [CLAUDE.md](../CLAUDE.md); publishing is in [PUBLISHING.md](../PUBLISHING.md).
 
 ## One-command workflows

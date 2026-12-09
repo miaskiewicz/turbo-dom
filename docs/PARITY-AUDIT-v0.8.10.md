@@ -223,3 +223,75 @@ and its three indexed entries. There are no HTMLDDA mismatches and no newly
 introduced diagnostic difference paths. Counts are 11,902 Chrome objects /
 5,565 native objects, 4,404 raw paths and 248 unmeasured paths. No graph budget
 was exhausted; Chrome's 27 CSS descriptor inspection failures remain explicit.
+
+
+## Bounded release follow-up: December 9
+
+The fresh depth-12 Window scan repeats the prior 4,404 raw path differences and
+248 unmeasured paths, without budget cuts. Increasing depth alone finds no new
+reachable graph; constructed-instance behavior still needs explicit probes.
+The reusable [crawler](../scripts/window-crawl.mjs), its 19 regression tests and
+[runbook](WINDOW-CRAWL.md) were already committed to release/0.8.10.
+
+Issue [#649](https://github.com/miaskiewicz/turbo-dom/issues/649) fixes three
+bounded contracts, using a new paired [probe](../crates/turbo-dom-browser-env/src/window_release_probe.js)
+and [Chrome 158 control](../crates/turbo-dom-browser-env/src/window_release_chrome158.json).
+The control agrees in three fresh Chrome realms and pins both executable and
+probe hashes. The native regression fails before the fixes and passes afterward.
+CSSNestedDeclarations.style and CSSImportRule.media now forward assignments;
+CSSStyleRule.style forwards the original value without early conversion. Nested
+declarations keep their style in private state, so the prototype setter is no
+longer bypassed by an own field, and reject other CSSRule brands. Tests include
+raw object/Symbol forwarding, overridden and readonly target properties, missing
+values, native conversion errors and borrowed getters/setters.
+
+UIEvent and InstallResultEvent constructors now inherit Event's static constants.
+reportError rejects construction in V8 before reporting any value, while normal
+calls still dispatch the error. CSSStyleRule.cssRules is now a readonly SameObject
+prototype property rather than an own field.
+
+Issue [#647](https://github.com/miaskiewicz/turbo-dom/issues/647) now supplies real
+local length, point, bounds and fill/stroke geometry for seven SVG shapes.
+Private SVGPoint/SVGRect values enforce brands and finite conversions. The
+[geometry contract](SVG-GEOMETRY.md) records limits; text/group boxes, CTM and
+remaining matrix/animated-length work moved to #650, v0.9.0.
+Legacy event constructors, remaining CSS forwarding leads and ImageData instance
+shape measurement are tracked in [#648](https://github.com/miaskiewicz/turbo-dom/issues/648),
+also v0.9.0. Stand-ins in the bare-binding diagnostic remain separate from full
+production turbo-surf measurements; existing turbo-surf #632/#633 cover that host
+work. Raw path totals are not independent defect counts or a parity guarantee.
+
+The geometry/window patch is pushed as `20ae3118`. Its production browser-env
+library run passed 1,198 tests, with seven preexisting ignored tests. The changed
+branch gate reached 236/236 for that wave and 723/723 for this task since
+`8b289ba3`; these are local changed-branch certificates, not a claim about all
+earlier release changes or the full CI platform matrix. Strict Clippy passed.
+
+The [post-push depth-12 receipt](evidence/v0.8.10-window-post-geometry.json) records
+11,902 Chrome objects / 5,578 native objects, 4,390 raw difference paths and
+248 unmeasured paths. Neither runtime hit a graph budget. Chrome retains 27
+explicit CSS descriptor inspection failures. All 69 newly named difference
+paths belong to shared StorageEvent constructor ancestry: pair deduplication
+shifted the existing legacy event gap after UIEvent was corrected. This remains
+within #648. Constructed geometry behavior is measured by its separate probe.
+
+## Post-push ownership review (#651)
+
+The payroll consumer isolated a new release stall to a final dialog-removal wait.
+The same focused test passes on v0.8.9; native samples on `20ae3118` spend most
+time in ownership reconciliation. Live inspection found advancing iteration over
+millions of historical wrapper IDs, not evidence of a persistent parent cycle.
+
+Commit `71a398a9` prunes proven-collected weak wrapper cache entries once per new
+GC, marks their owner dirty and compacts sparse cache/graph tables. Root walks
+use live ownership-graph membership, preserving independently pruned cache
+entries whose graph wrappers are still held. V8 component-leave operations still
+run for retired placements. No arbitrary walk budget bypasses reconciliation.
+
+The new regression failed with 16,488 visits for eight live wrappers before the
+fix. The fix passes 50 ownership/GC/storage tests, including descendant-held
+ancestor/sibling identity and large collected graph storage. Strict Clippy and
+the copied-source guard pass. The [updated branch receipt](evidence/v0.8.10-ownership-branches.json)
+records 739/739 changed runtime branches since `8b289ba3`. Full browser-library
+and rebuilt consumer validation follow; this receipt alone does not establish
+that the payroll wait or the older unrecorded animation crash is fixed.

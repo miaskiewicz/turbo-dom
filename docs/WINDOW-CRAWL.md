@@ -119,3 +119,12 @@ aliases, cycles, nested properties and a direct selected root. There are now 19
 tool tests. Regenerate one probe and run it in both runtimes when comparing this
 expanded graph; do not treat visibility changes against an old probe as runtime
 regressions.
+
+## Post-geometry release scan
+
+The [20ae3118 receipt](evidence/v0.8.10-window-post-geometry.json) repeats the scan
+at depth 12 with 30,000 object / 300,000 property budgets. No budget was exhausted.
+The diagnostic has 4,390 raw differences and 248 unmeasured paths; these are not
+independent bug counts. Constructor and instance behavior still require explicit
+probes, such as [SVG geometry](SVG-GEOMETRY.md). Alias traversal can move a shared
+defect to a different path after one interface is fixed.

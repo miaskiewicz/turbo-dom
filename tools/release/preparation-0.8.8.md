@@ -1,5 +1,8 @@
 # v0.8.8 private release preparation — 2026-12-02
 
+Historical checkpoint, not the current release gate. Use [PUBLISHING.md](../../PUBLISHING.md)
+for the current release process. The source hashes and results below are frozen.
+
 The initial preparation below used `6d575412dc7f2789aa6d12b3d57a8617fb7630fb`.
 The later accepted interceptor runtime is `dfce660f99b15de6c327c14154d2c872c46e1eba`.
 Private branch `codex/088-release-prep` starts with metadata/guard commit
@@ -41,7 +44,8 @@ Browser-env was file-list inspected only; this is not extracted-consumer proof.
 
 Npm dry-run inspection found 136 files, 17,373,499 compressed bytes and 41,655,085
 unpacked bytes for the local Mac/WASM subset. This is not the final multi-platform
-npm archive. Hashes and structured results are in [the receipt](preparation-0.8.8.json).
+npm archive. The original local `preparation-0.8.8.json` receipt was not retained
+in the repository; this historical note does not replace current release checks.
 Raw local logs/artifacts remain in `/private/tmp/dom-088-release-evidence` and
 `/private/tmp/dom-088-release-packages`; they are not checked-in binary payloads.
 

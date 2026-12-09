@@ -8,7 +8,17 @@ at the time); this file reconstructs them from history.
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
 
-## [0.8.10] - 2026-12-06
+## [0.8.10] - Unreleased
+
+- Ownership bookkeeping (#651): prune collected weak wrapper entries after GC
+  and shrink sparse graph maps. Root walks use live graph membership so native
+  cache pruning preserves held wrappers.
+- Native SVG geometry (#647): real per-shape length, point, bounds and fill/stroke
+  queries for seven shape types. Private SVGPoint/SVGRect values, finite input
+  conversion and bounded parsing replace the old shape stubs. See the
+  [geometry contract](docs/SVG-GEOMETRY.md) for limits and remaining work.
+- Nested Window contracts (#649): CSS style/media assignment forwarding, readonly
+  rule lists, Event static inheritance and non-constructible `reportError`.
 
 - Fast read lifecycle (#616): skip proven-empty work on the five existing
   Fast API reads, retaining document pins, exception/termination handling and
@@ -49,13 +59,13 @@ See the [release notes](docs/RELEASE-v0.8.10.md) and the
   canvas members new in Chrome 158 on `Element` / `ShadowRoot` /
   `HTMLCanvasElement`, installed with `install_chrome158_surface` and arranged by
   a per-context key-order profile overlay layered over the base Chrome-156 table.
-  The default build is unchanged (Chrome 156). Pinned member-for-member to a real
+  The default prototype-order profile remains Chrome 156; shared conformance fixes apply to both profiles. Pinned member-for-member to a real
   Chrome 158.0.8127.108 control.
 - Browser-env standard interfaces, each verified against a real Chrome 158
   control: `NodeIterator` / `TreeWalker` / `NodeFilter`; `ResizeObserver` /
   `IntersectionObserver`; `URL` / `URLSearchParams`; `Path2D` / `CanvasGradient`
   / `CanvasPattern`; `TextEncoder` / `TextDecoder`; the per-element SVG interfaces
-  and typed-geometry stubs; the CSS at-rule interfaces; `VisualViewport`;
+  and local shape geometry; the CSS at-rule interfaces; `VisualViewport`;
   `HTMLModElement`; and the `<frame>` / `<frameset>` → `HTMLFrameElement` /
   `HTMLFrameSetElement` mapping fix.
 - Parser hardening: `deep_clone` and the node `count` walk are iterative, so

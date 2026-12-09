@@ -6,8 +6,8 @@ additive and conformance-focused; most consumers need no action.
 ## No action for most consumers
 
 - The Chrome 158 surface add-on is opt-in (`install_chrome158_surface`) and the
-  default browser-env build is unchanged (Chrome 156). Not installing it changes
-  nothing.
+  default prototype-order profile remains Chrome 156. Shared conformance fixes
+  apply in both profiles.
 - The new browser-env standard interfaces (traversal, observers, `URL` /
   `URLSearchParams`, `TextEncoder` / `TextDecoder`, canvas objects, per-element
   SVG and CSS at-rule interfaces, `VisualViewport`, `HTMLModElement`) are
@@ -41,3 +41,16 @@ may observe a change:
 - `hsl()` saturation and lightness are clamped to `[0%, 100%]`.
 
 No Rust crate public API was removed or renamed.
+
+## Native SVG geometry and CSS rule behavior
+
+Shape geometry now computes real local values rather than placeholders.
+`getPointAtLength()` requires an argument; non-finite numeric inputs throw.
+Detached non-path shapes reject length queries, while detached paths can compute
+length. SVGPoint/SVGRect expose prototype accessors rather than own data fields.
+Use their named fields rather than object spread or JSON serialization. See
+[the geometry contract](SVG-GEOMETRY.md) for supported shapes and limits.
+
+CSSStyleRule.cssRules is readonly. CSS style/media assignments now use the
+forwarded target property, including its conversion and setter behavior.
+`reportError` can be called but cannot be constructed.

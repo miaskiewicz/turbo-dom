@@ -5,7 +5,7 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.10**. Package availability and platform validation are tracked by
+Release **0.8.10** is a candidate. Package availability and platform validation are tracked by
 the release workflow.
 See [what's new in 0.8.10](docs/RELEASE-v0.8.10.md) and the [changelog](CHANGELOG.md).
 
@@ -112,7 +112,8 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 
 - **Chrome 158 surface add-on (#618):** an opt-in browser-env profile exposing
   the DOM/canvas members new in Chrome 158, ordered by a key-order profile
-  overlay; the default build stays Chrome 156.
+  overlay; the default prototype-order profile remains Chrome 156. Shared fixes
+  apply in both profiles.
 - **Browser-env standard interfaces:** `NodeIterator`/`TreeWalker`/`NodeFilter`,
   `ResizeObserver`/`IntersectionObserver`, `URL`/`URLSearchParams`,
   `Path2D`/`CanvasGradient`/`CanvasPattern`, `TextEncoder`/`TextDecoder`, the
@@ -125,6 +126,10 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 - **Conformance, matched to Chrome 158:** `customElements.define` grammar and
   error types, `hsl()` clamping, `:required`/`:optional`, event dispatch, and the
   observer/location/TextDecoder/SVG-constant fixes.
+
+Native browser-env also gains real local SVG shape geometry (#647), corrected
+CSS rule assignment forwarding and Event constructor contracts (#649). See the
+[geometry contract](docs/SVG-GEOMETRY.md) for supported queries and remaining work.
 
 The [changelog](CHANGELOG.md) records the detailed fixes; the
 [release notes](docs/RELEASE-v0.8.10.md) separate merged work from final gates,

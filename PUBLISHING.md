@@ -30,8 +30,9 @@ The published crate retains explicit matching-SDK enforcement; it never falls
 back to stock upstream archives. Consumers may use permanent assets with this
 helper rather than finite Actions artifacts or local Mac-only paths.
 
-Before the product tag, explicitly dispatch the existing Publish workflow on the
-release ref with `publish_v8_158=true`. Its eight native target/variant jobs run
+The V8 158 prerequisite above has already been published. To verify or repeat
+that prerequisite on a reviewed release ref, dispatch the existing Publish
+workflow with `publish_v8_158=true`; this is separate from product publication. Its eight native target/variant jobs run
 actual Cargo package verification and execute extracted identity, marker,
 callback and timezone contracts using those permanent SDK bytes. The dependent
 registry job requires all eight successes, checks exact SDK/log/package hashes,
