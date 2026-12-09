@@ -1,0 +1,208 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-09",
+  "errors": [],
+  "probeSha256": "6cc0af15dcc7e040ecb693e4dca87f5febb1f5c869740fdf615f87c91ab93c5b",
+  "result": {
+    "rows": [
+      [
+        "invalid absent height",
+        null,
+        []
+      ],
+      [
+        "remove absent overflow",
+        null,
+        []
+      ],
+      [
+        "first width",
+        "width: 100%;",
+        [
+          null
+        ]
+      ],
+      [
+        "same width",
+        "width: 100%;",
+        []
+      ],
+      [
+        "canonical width",
+        "width: 10px;",
+        [
+          "width: 100%;"
+        ]
+      ],
+      [
+        "same canonical width",
+        "width: 10px;",
+        []
+      ],
+      [
+        "priority change",
+        "width: 10px !important;",
+        [
+          "width: 10px;"
+        ]
+      ],
+      [
+        "same priority",
+        "width: 10px !important;",
+        []
+      ],
+      [
+        "clear priority",
+        "width: 10px;",
+        [
+          "width: 10px !important;"
+        ]
+      ],
+      [
+        "margin",
+        "width: 10px; margin: 1px;",
+        [
+          "width: 10px;"
+        ]
+      ],
+      [
+        "same longhand after shorthand",
+        "width: 10px; margin: 1px;",
+        []
+      ],
+      [
+        "same margin expansion",
+        "width: 10px; margin: 1px;",
+        []
+      ],
+      [
+        "partial margin change",
+        "width: 10px; margin: 1px 1px 1px 2px;",
+        [
+          "width: 10px; margin: 1px;"
+        ]
+      ],
+      [
+        "same shorthand after longhand",
+        "width: 10px; margin: 1px 1px 1px 2px;",
+        []
+      ],
+      [
+        "restore margin",
+        "width: 10px; margin: 1px;",
+        [
+          "width: 10px; margin: 1px 1px 1px 2px;"
+        ]
+      ],
+      [
+        "custom",
+        "width: 10px; margin: 1px; --x: one;",
+        [
+          "width: 10px; margin: 1px;"
+        ]
+      ],
+      [
+        "same custom",
+        "width: 10px; margin: 1px; --x: one;",
+        []
+      ],
+      [
+        "pending shorthand",
+        "width: 10px; margin: var(--x); --x: one;",
+        [
+          "width: 10px; margin: 1px; --x: one;"
+        ]
+      ],
+      [
+        "same pending shorthand",
+        "width: 10px; margin: var(--x); --x: one;",
+        []
+      ],
+      [
+        "changed pending shorthand",
+        "width: 10px; margin: var(--y); --x: one;",
+        [
+          "width: 10px; margin: var(--x); --x: one;"
+        ]
+      ],
+      [
+        "pending to concrete",
+        "width: 10px; margin: 2px; --x: one;",
+        [
+          "width: 10px; margin: var(--y); --x: one;"
+        ]
+      ],
+      [
+        "pending border",
+        "width: 10px; margin: 2px; --x: one; border: var(--x);",
+        [
+          "width: 10px; margin: 2px; --x: one;"
+        ]
+      ],
+      [
+        "pending border subset",
+        "width: 10px; margin: 2px; --x: one; border: var(--x);",
+        []
+      ],
+      [
+        "same cssText",
+        "width: 10px; margin: 2px; --x: one; border: var(--x);",
+        [
+          "width: 10px; margin: 2px; --x: one; border: var(--x);"
+        ]
+      ],
+      [
+        "same setAttribute",
+        "width: 10px; margin: 2px; --x: one; border: var(--x);",
+        [
+          "width: 10px; margin: 2px; --x: one; border: var(--x);"
+        ]
+      ],
+      [
+        "precise width",
+        "width: 1px; margin: 2px; --x: one; border: var(--x);",
+        [
+          "width: 10px; margin: 2px; --x: one; border: var(--x);"
+        ]
+      ],
+      [
+        "different float same text",
+        "width: 1px; margin: 2px; --x: one; border: var(--x);",
+        [
+          "width: 1px; margin: 2px; --x: one; border: var(--x);"
+        ]
+      ],
+      [
+        "same rounded float",
+        "width: 1px; margin: 2px; --x: one; border: var(--x);",
+        []
+      ],
+      [
+        "same rounded float again",
+        "width: 1px; margin: 2px; --x: one; border: var(--x);",
+        []
+      ]
+    ],
+    "deliveries": 1
+  }
+}

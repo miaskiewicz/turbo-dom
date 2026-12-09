@@ -517,6 +517,24 @@ backfill_case!(
 backfill_case!(parity_deep_window_legacy_elements, "legacyElements");
 
 #[test]
+fn css_noop_mutations_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("css_noop_mutations_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("css_noop_mutations_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("css_noop_mutations_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("cssNoop", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
 fn window_release_small_contracts() {
     use sha2::Digest;
     let expected: serde_json::Value =

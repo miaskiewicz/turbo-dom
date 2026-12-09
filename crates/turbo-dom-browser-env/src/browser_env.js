@@ -3742,14 +3742,22 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function commitDeclaration(record){if(record.owner){record.source=declarationText(record);$c.call(appliedInlineWrite,record.owner,record.source);}}
   // removeProperty: a shorthand removes its longhands and returns '' (Chrome).
   function removeDeclaration(record,name){if(!record.fontFace){name=propertyAlias(name);if(name==='text-decoration')record.jsdomTextDecoration=null;var longhands=shorthandName(name)&&cssShorthand('longhands',name);if(longhands){var removed=false;$c.forEach(longhands,function(longhand){if($c.delete(record.values,longhand)){$c.splice(record.names,$c.indexOf(record.names,longhand),1);removed=true;}});if(removed)commitDeclaration(record);return '';}}var previous=$c.get(record.values,name);if(!previous)return '';$c.delete(record.values,name);$c.splice(record.names,$c.indexOf(record.names,name),1);commitDeclaration(record);return previous.text;}
+  // Chrome compares pending substitution text, including across nested shorthands.
+  function samePendingValue(left,right){return left===right||!!left&&!!right&&left[1]===right[1];}
+  function sameDeclarationEntry(record,entry,priority){
+    var previous=$c.get(record.values,entry[0]);
+    // Equal serialization can hide distinct floats; compare parsed values when raw text differs.
+    return !!previous&&samePendingValue(previous.pending,entry[2])&&previous.text===(entry[2]?'':colorText(entry[0],entry[1]))&&previous.priority===(priority||'')&&(previous.raw===(entry[3]||null)||cssShorthand('same-value',entry[0],previous.raw||previous.text,entry[3]||entry[1]));
+  }
   function setDeclarationShorthand(record,name,value,priority){
     if(priority&&priority!=='important')return;
     if($c.slice(name,0,2)!=='--')name=$c.toLowerCase(name);
     var entries=declarationEntries(name,value);
     if(!entries)return;
-    $c.forEach(entries,function(entry){storeDeclaration(record,entry[0],entry[1],priority,entry[2],entry[3]);});
+    var changed=false;
+    $c.forEach(entries,function(entry){if(!sameDeclarationEntry(record,entry,priority)){storeDeclaration(record,entry[0],entry[1],priority,entry[2],entry[3]);changed=true;}});
     if(name==='text-decoration')record.jsdomTextDecoration={text:shorthandValue(record,name),important:priority==='important'};
-    commitDeclaration(record);
+    if(changed)commitDeclaration(record);
   }
   function setDeclarationLegacyParse(record,name,value,priority){
     var parsed={__proto__:null,names:[],values:new Map(),fontFace:record.fontFace};
