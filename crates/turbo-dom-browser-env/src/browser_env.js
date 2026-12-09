@@ -2632,7 +2632,12 @@
   }
   var ownMatchMedia = null;
   function installWindowOperations(){
-    if (typeof g.requestAnimationFrame === 'undefined') g.requestAnimationFrame = function(cb){ return setTimeout(function(){ cb(Date.now()); }, 0); };
+    if (typeof g.requestAnimationFrame === 'undefined') {
+      var frameDateNow=Date.now,frameOrigin=frameDateNow(),framePerformance=g.performance;
+      var framePerformanceNow=framePerformance&&framePerformance.now,frameTypeError=TypeError;
+      var frameClock=typeof framePerformanceNow==='function'?function(){return $apply(framePerformanceNow,framePerformance,[]);}:function(){return frameDateNow()-frameOrigin;};
+      g.requestAnimationFrame=function(cb){if(typeof cb!=='function')throw new frameTypeError('The callback must be a function');return setTimeout(function(){$apply(cb,g,[frameClock()]);},16);};
+    }
     if (typeof g.cancelAnimationFrame === 'undefined') g.cancelAnimationFrame = function(id){ clearTimeout(id); };
     if (typeof g.matchMedia === 'undefined') ownMatchMedia = g.matchMedia = function(q){ return __ns.matchMedia(q); };
     if (typeof g.scrollTo === 'undefined') g.scrollTo = function(){};

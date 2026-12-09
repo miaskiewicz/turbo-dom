@@ -11770,6 +11770,8 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // window.visualViewport + the VisualViewport interface (honest stub; no layout engine).
     // After the EventTarget subclass constructor is captured (eventTargetConstructor).
     run_js(scope, include_str!("visual_viewport.js"));
+    // Numeric CSSOM-View fallbacks until the host supplies layout-backed accessors.
+    run_js(scope, include_str!("cssom_view_fallback.js"));
     // Platform globals: URL, URLSearchParams, TextEncoder, TextDecoder (present in Chrome 156+).
     // Self-contained module; URL/URLSearchParams marshal to the rust-url backend bound above.
     run_js(scope, include_str!("platform_globals.js"));

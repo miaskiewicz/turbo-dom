@@ -517,6 +517,93 @@ backfill_case!(
 backfill_case!(parity_deep_window_legacy_elements, "legacyElements");
 
 #[test]
+fn layout_fallback_metrics_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("layout_fallback_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("layout_fallback_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("layout_fallback_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("layoutFallback", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+fn layout_eval(scope: &mut v8::PinScope, source: &str) -> String {
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, source).unwrap();
+    v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)))
+        .to_rust_string_lossy(scope)
+}
+
+#[test]
+fn layout_fallback_frame_clock_and_cancellation() {
+    tests::init_v8();
+    for performance in ["undefined", "{}", "{now(){return clock-1000;}}"] {
+        let isolate = &mut tests::new_isolate();
+        {
+            v8::scope!(let scope, isolate);
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            layout_eval(scope, &format!("globalThis.clock=1000;Date.now=()=>clock;globalThis.performance={performance};globalThis.tasks=[];globalThis.cleared=[];globalThis.setTimeout=(cb,delay)=>{{tasks.push({{cb,delay,id:tasks.length+1}});return tasks.length;}};globalThis.clearTimeout=id=>{{cleared.push(id);tasks[id-1].cancelled=true;}}; 'ready'"));
+            install_independent_html(scope, "<!doctype html><body></body>");
+            let actual = layout_eval(
+                scope,
+                r#"(()=>{
+              tasks=[];cleared=[];const seen=[];
+              requestAnimationFrame(function(time){'use strict';seen.push([this===globalThis,time]);});
+              const cancelled=requestAnimationFrame(()=>seen.push('cancelled'));
+              cancelAnimationFrame(cancelled);
+              Date.now=()=>{throw Error('page Date.now');};clock=1016;
+              for(const task of tasks)if(!task.cancelled)task.cb();
+              return JSON.stringify([tasks.map(task=>task.delay),seen,cleared]);
+            })()"#,
+            );
+            assert_eq!(
+                actual, "[[16,16],[[true,16]],[2]]",
+                "performance={performance}"
+            );
+            branch_coverage::save(scope);
+            reset();
+        }
+        clear_interface_records(isolate);
+    }
+}
+
+#[test]
+fn layout_fallback_host_frames_and_metric_overrides_are_preserved() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        layout_eval(scope, "globalThis.requestAnimationFrame=globalThis.hostFrame=()=>71;globalThis.cancelAnimationFrame=globalThis.hostCancel=()=>73;'ready'");
+        install_independent_html(scope, "<!doctype html><body><textarea></textarea>");
+        let actual = layout_eval(
+            scope,
+            r#"(()=>{
+          const element=document.querySelector('textarea');
+          const before=[element.scrollHeight,element.clientHeight];
+          Object.defineProperty(Element.prototype,'scrollHeight',{configurable:true,get(){return 123;}});
+          return JSON.stringify([requestAnimationFrame===hostFrame,cancelAnimationFrame===hostCancel,requestAnimationFrame(()=>{}),cancelAnimationFrame(1),before,element.scrollHeight]);
+        })()"#,
+        );
+        assert_eq!(actual, "[true,true,71,73,[0,0],123]");
+        branch_coverage::save(scope);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
 fn css_noop_mutations_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =

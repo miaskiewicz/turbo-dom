@@ -1,0 +1,158 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-09",
+  "errors": [],
+  "probeSha256": "0c59a82fb085d2a4698078b0e0b98ee774c8421bcb31d93174a26c36348a24cf",
+  "result": {
+    "metrics": {
+      "scrollWidth": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get scrollWidth",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "scrollHeight": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get scrollHeight",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "clientWidth": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get clientWidth",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "clientHeight": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get clientHeight",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "clientLeft": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get clientLeft",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "clientTop": {
+        "enumerable": true,
+        "configurable": true,
+        "setter": "undefined",
+        "name": "get clientTop",
+        "length": 0,
+        "prototype": false,
+        "values": [
+          0,
+          0
+        ],
+        "errors": [
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      }
+    },
+    "rafErrors": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ]
+  }
+}

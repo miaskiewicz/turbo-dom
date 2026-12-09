@@ -12,6 +12,8 @@ if (!mode || !directoryArg)
 	);
 const directory = resolve(directoryArg);
 const js = [
+	"cssom_view_fallback.js",
+	"visual_viewport.js",
 	"svg_geometry.js",
 	"dom_traversal.js",
 	"html_reflections.js",
