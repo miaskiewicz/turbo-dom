@@ -24,7 +24,7 @@
     "crates/turbo-dom-browser-env/src/key_order.rs": "ce2009e2ee2554b673aa24614eb68fd8e7244f172d1e2a5c8bda61f1293e4282",
     "crates/turbo-dom-browser-env/src/dom_ownership_alloc_tests.rs": "2c45c67d06eeda30db25c937ec861900c4a9badc8d18250ece546101f6aca200",
     "crates/turbo-dom-browser-env/src/perf_gates_tests.rs": "8fb3ce497ad5254f702c4e6f0f8000c14d3cbc115056ea8acbcbebdf3106a2e7",
-    "crates/turbo-dom-browser-env/examples/style_setup_bench.rs": "60f6997a167a9cb6685358981a0c8f6ba49ade89e4dcb2693ba70fbfadd6c143"
+    "crates/turbo-dom-browser-env/examples/style_setup_bench.rs": "c36ada0841c0cb41409c716e36d92e0a98f06dc3cd3bbdb64871083f5c8abd70"
   },
   "focusedTests": [
     {
@@ -94,7 +94,8 @@
     },
     "styleMedianTimedPercent": -0.311,
     "installMedianTimedPercent": 1.31,
-    "conclusion": "Near-flat micro results; less measured work, no proven whole-suite speedup."
+    "conclusion": "Near-flat micro results; less measured work, no proven whole-suite speedup.",
+    "note": "Recorded benchmark source hash identifies the actual measured pre-format bytes; later Rust 2021 formatting changes only layout."
   },
   "rawArtifacts": "/Users/grzegorz/github-flux/turbo-dom/.evidence/perf-followup-2026-12-09",
   "release": "Held for consumer performance diagnosis; fresh consumer pin required."

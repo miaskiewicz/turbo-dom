@@ -48,13 +48,11 @@ fn install(iterations: usize) -> u128 {
             let context = v8::Context::new(scope, Default::default());
             let scope = &mut v8::ContextScope::new(scope, context);
             browser_env::install_with_html(scope, PAGE);
-            assert!(
-                run(
-                    scope,
-                    "document.getElementById('target').textContent==='value'"
-                )
-                .is_true()
-            );
+            assert!(run(
+                scope,
+                "document.getElementById('target').textContent==='value'"
+            )
+            .is_true());
             browser_env::reset();
         }
         browser_env::clear_interface_records(isolate);
