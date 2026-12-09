@@ -257,8 +257,30 @@ pub(super) fn pin_callback_owners<'s>(
     receiver: v8::Local<'s, v8::Object>,
     arguments: impl IntoIterator<Item = v8::Local<'s, v8::Value>>,
 ) -> CallOwners {
+    pin_callback_owners_with_defer(scope, receiver, arguments, large_tree())
+}
+
+/// A read cannot move a wrapper between components, so it needs document pins
+/// but no deferred wrapper Global. A GC during the read still triggers reconcile.
+pub(super) fn pin_fast_read_owners<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    receiver: v8::Local<'s, v8::Object>,
+    clean: bool,
+) -> CallOwners {
+    if clean {
+        pin_callback_owners_with_defer(scope, receiver, std::iter::empty(), false)
+    } else {
+        pin_callback_owners(scope, receiver, std::iter::empty())
+    }
+}
+
+fn pin_callback_owners_with_defer<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    receiver: v8::Local<'s, v8::Object>,
+    arguments: impl IntoIterator<Item = v8::Local<'s, v8::Value>>,
+    deferrable: bool,
+) -> CallOwners {
     let current = DOM_ID.with(|id| id.get());
-    let deferrable = large_tree();
     let mut seen = [current; OWNER_SLOTS];
     let mut distinct = 1;
     let mut documents = usize::from(pin_document(scope, current, current));
@@ -412,6 +434,12 @@ pub(super) fn track_gc(isolate: &mut v8::Isolate) {
         isolate.set_slot(GcTracked);
     }
     SWEPT_EPOCH.with(|swept| swept.set(GC_EPOCH.with(|epoch| epoch.get()).wrapping_sub(1)));
+}
+
+pub(super) fn read_sweep_clean() -> bool {
+    GC_EPOCH.with(|epoch| SWEPT_EPOCH.with(|swept| epoch.get() == swept.get()))
+        && DEFERRED_CALLS.with(|calls| calls.get() == 0)
+        && DEFERRED_PINS.with(|pins| pins.borrow().is_empty())
 }
 
 pub(super) fn reconcile_all(scope: &mut v8::PinScope) {

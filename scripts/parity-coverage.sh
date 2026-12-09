@@ -11,7 +11,7 @@ node scripts/parity-branch-coverage.mjs prepare "$run/js"
 # Branch instrumentation is still an unstable compiler switch. Scope it to tests;
 # SDK binaries, dependencies and production artifacts are not instrumented.
 RUSTC_BOOTSTRAP=1 RUSTC_WORKSPACE_WRAPPER="$root/scripts/parity-rustc-wrapper.sh" \
-  cargo test -p turbo-dom -p turbo-dom-browser-env --lib --no-run --message-format=json \
+  cargo test -p turbo-dom -p turbo-dom-browser-env --features turbo-dom-browser-env/host-internals --lib --no-run --message-format=json \
   > "$run/build.json" 2> "$run/build.log"
 python3 - "$run" <<'PY'
 import json, os, pathlib, subprocess, sys
@@ -22,14 +22,14 @@ for line in (run / 'build.json').read_text().splitlines():
     if message.get('executable'):
         binaries[message['target']['name']] = message['executable']
 env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
-cases = [('turbo_dom', 'rtdom::tree::document_stream')]
-cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests']]
+cases = [('turbo_dom', 'rtdom::tree::document_stream'), ('turbo_dom', 'rtdom::mutations')]
+cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests', 'perf_gates_tests']]
 for binary, name in cases:
     case_env = dict(env)
-    # The hidden-shim guard must inspect production globals, without __coverage__.
+    # These cohorts check production globals or actual V8 Fast API reachability.
     # Chrome cohorts retain Istanbul; every cohort retains LLVM instrumentation.
-    if name == 'key_order_tests':
-        case_env.pop('TURBO_DOM_JS_COVERAGE_DIR')
+    if name in ('key_order_tests', 'perf_gates_tests'):
+        case_env.pop('TURBO_DOM_JS_COVERAGE_DIR', None)
     with (run / (name + '.log')).open('w') as log:
         subprocess.run([binaries[binary], name, '--test-threads=1'], env=case_env, stdout=log, stderr=subprocess.STDOUT, check=True)
 sysroot = pathlib.Path(subprocess.check_output(['rustc', '--print', 'sysroot'], text=True).strip())

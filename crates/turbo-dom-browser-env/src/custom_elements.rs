@@ -382,6 +382,13 @@ fn append(scope: &mut v8::PinScope, array: v8::Local<v8::Array>, value: v8::Loca
     let key = v8::String::new(scope, &array.length().to_string()).unwrap();
     array.create_data_property(scope, key.into(), value);
 }
+/// Nested read calls keep the enclosing reaction-frame boundary.
+pub(super) fn has_reaction_frame(scope: &v8::Isolate) -> bool {
+    scope
+        .get_slot::<Rc<ReactionFrames>>()
+        .is_some_and(|frames| !frames.0.borrow().is_empty())
+}
+
 pub(super) fn reactions<'s>(scope: &mut v8::PinScope<'s, '_>) -> ReactionScope<'s> {
     let frames = scope
         .get_slot::<Rc<ReactionFrames>>()

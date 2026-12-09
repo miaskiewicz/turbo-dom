@@ -748,6 +748,544 @@ fn optimized_has_attribute_preserves_name_and_conversion_semantics() {
     clear_interface_records(isolate);
 }
 
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_skip_empty_lifecycle_work() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1><p>x</p></main>");
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.root = document.getElementById('root');
+            globalThis.cleanRead = node => node.hasAttribute('data-x');
+            %PrepareFunctionForOptimization(cleanRead);
+            cleanRead(root); cleanRead(root);
+            %OptimizeFunctionOnNextCall(cleanRead);
+            String(cleanRead(root))"
+            ),
+            "true"
+        );
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "let cleanHits=0; for(let i=0;i<100;i++) cleanHits+=cleanRead(root); String(cleanHits)"), "100");
+        let report = sampler_diagnostics::finish(scope);
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) >= before + 100
+        );
+        assert_eq!(
+            report.flushes, 0,
+            "clean fast reads still flush the lifecycle"
+        );
+        assert_eq!(run(scope, "globalThis.readRecords=[]; new MutationObserver(rows=>readRecords.push(...rows)).observe(root,{attributes:true}); String(cleanRead(root))"), "true");
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 0);
+        let root = clean_read_object(scope, "root");
+        let handle = handle_of(scope, root).unwrap();
+        with_tree_mut(|tree| tree.set_attribute(handle, "data-pending", "current"));
+        form_checked_state::owner_changes();
+        assert!(!fast_read_lifecycle::clean(scope));
+        dom_ownership::reconcile_all(scope);
+        form_checked_state::owner_changes();
+        assert!(!fast_read_lifecycle::clean(scope));
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        scope.perform_microtask_checkpoint();
+        assert_eq!(
+            run(scope, "readRecords.map(row=>row.attributeName).join(',')"),
+            "data-pending"
+        );
+        assert!(fast_read_lifecycle::clean(scope));
+        dom_ownership::pin_until_reconciled(scope, root);
+        assert!(!dom_ownership::read_sweep_clean());
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert!(dom_ownership::read_sweep_clean());
+        // A watchdog interrupt becomes active when V8 observes a safepoint.
+        {
+            v8::tc_scope!(let interrupted, scope);
+            interrupted.terminate_execution();
+            let code = v8::String::new(interrupted, "0").unwrap();
+            assert!(v8::Script::compile(interrupted, code, None)
+                .and_then(|code| code.run(interrupted))
+                .is_none());
+            assert!(interrupted.is_execution_terminating());
+            assert!(!fast_read_lifecycle::clean(interrupted));
+            interrupted.cancel_terminate_execution();
+            interrupted.reset();
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+fn clean_read_object<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    code: &str,
+) -> v8::Local<'s, v8::Object> {
+    let source = v8::String::new(scope, code).unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    v8::Local::<v8::Object>::try_from(value).unwrap()
+}
+
+#[cfg(feature = "host-internals")]
+fn prepare_clean_read(scope: &mut v8::PinScope) {
+    assert_eq!(
+        run(
+            scope,
+            r"globalThis.root = document.getElementById('root');
+        globalThis.cleanRead = node => node.hasAttribute('data-x');
+        %PrepareFunctionForOptimization(cleanRead); cleanRead(root); cleanRead(root);
+        %OptimizeFunctionOnNextCall(cleanRead); String(cleanRead(root))"
+        ),
+        "true"
+    );
+    assert!(fast_read_lifecycle::clean(scope));
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_keep_foreign_batches_and_adopted_receivers() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        prepare_clean_read(scope);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.foreign = document.implementation.createHTMLDocument('foreign');
+            globalThis.foreignNode = foreign.body; foreignNode.setAttribute('data-x','foreign');
+            globalThis.foreignRecords = [];
+            new MutationObserver(rows=>foreignRecords.push(...rows)).observe(foreignNode,{attributes:true});
+            String(cleanRead(root))"
+            ),
+            "true"
+        );
+        let (owner, handle) = {
+            let object = clean_read_object(scope, "foreignNode");
+            (
+                tagged_owner(scope, object).flatten().unwrap(),
+                handle_of(scope, object).unwrap(),
+            )
+        };
+        {
+            let _owner = DomScope::enter(owner);
+            with_tree_mut(|tree| tree.set_attribute(handle, "data-pending", "foreign"));
+        }
+        // A host can reconcile ownership before it dispatches mutation batches.
+        dom_ownership::reconcile_all(scope);
+        form_checked_state::owner_changes();
+        assert!(!fast_read_lifecycle::clean(scope));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        let report = sampler_diagnostics::finish(scope);
+        assert!(report.flushes >= 1);
+        scope.perform_microtask_checkpoint();
+        assert_eq!(
+            run(
+                scope,
+                "foreignRecords.map(row=>row.attributeName).join(',')"
+            ),
+            "data-pending"
+        );
+        assert_eq!(
+            run(
+                scope,
+                "document.adoptNode(foreignNode); String(cleanRead(foreignNode))"
+            ),
+            "true"
+        );
+        assert_eq!(
+            run(scope, "String(foreignNode.ownerDocument===document)"),
+            "true"
+        );
+        assert!(fast_read_lifecycle::clean(scope));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 0);
+        reset();
+        assert!(!fast_read_lifecycle::clean(scope));
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_do_not_skip_pending_media_or_nested_frames() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        prepare_clean_read(scope);
+        assert_eq!(run(scope, "globalThis.video=document.createElement('video'); globalThis.source=document.createElement('source'); source.src='clip.mp4'; String(video.networkState)"), "0");
+        let video = clean_read_object(scope, "video");
+        let source = clean_read_object(scope, "source");
+        let video = handle_of(scope, video).unwrap();
+        let source = handle_of(scope, source).unwrap();
+        with_tree_mut(|tree| tree.append_child(video, source));
+        mutation_observers::flush(scope);
+        dom_ownership::reconcile_all(scope);
+        assert!(html_media::has_pending_steps());
+        assert!(!fast_read_lifecycle::clean(scope));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert!(sampler_diagnostics::finish(scope).flushes >= 1);
+        assert!(!html_media::has_pending_steps());
+        assert_eq!(run(scope, "String(video.networkState)"), "3");
+        assert!(fast_read_lifecycle::clean(scope));
+        {
+            let reactions = custom_elements::reactions(scope);
+            assert!(!fast_read_lifecycle::clean(scope));
+            sampler_diagnostics::begin(scope);
+            assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+            assert_eq!(sampler_diagnostics::finish(scope).flushes, 1);
+            reactions.flush(scope);
+        }
+        assert!(fast_read_lifecycle::clean(scope));
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_regroup_radios_before_the_first_result() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main><form id=f><input id=a type=radio name=r checked></form><form id=g><input id=b type=radio name=r checked></form>");
+        prepare_clean_read(scope);
+        assert_eq!(run(scope, "globalThis.a=document.getElementById('a'); globalThis.b=document.getElementById('b'); globalThis.g=document.getElementById('g'); String(a.checked && b.checked)"), "true");
+        let a = clean_read_object(scope, "a");
+        let b = clean_read_object(scope, "b");
+        let g = clean_read_object(scope, "g");
+        let a = handle_of(scope, a).unwrap();
+        let b = handle_of(scope, b).unwrap();
+        let g = handle_of(scope, g).unwrap();
+        with_tree_mut(|tree| tree.append_child(g, a));
+        dom_ownership::reconcile_all(scope);
+        assert!(!form_checked_state::owners_scanned());
+        assert!(form_checked_state::checked(a));
+        assert!(form_checked_state::checked(b));
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert!(form_checked_state::checked(a));
+        assert!(!form_checked_state::checked(b));
+        // Regrouping writes checkedness, so its new version needs one final scan.
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert!(form_checked_state::owners_scanned());
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+thread_local! {
+    static CLEAN_READ_PROBE_MODE: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    static CLEAN_READ_PROBE_CALLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(feature = "host-internals")]
+fn clean_read_body_probe(
+    receiver: v8::Local<v8::Object>,
+    options: &v8::fast_api::FastApiCallbackOptions,
+) -> bool {
+    CLEAN_READ_PROBE_CALLS.with(|calls| calls.set(calls.get() + 1));
+    fast_dom_value(
+        receiver,
+        options,
+        "clean_read_body_probe",
+        false,
+        |scope, _| {
+            match CLEAN_READ_PROBE_MODE.with(std::cell::Cell::get) {
+                1 => scope.low_memory_notification(),
+                2 => attr_type_error(scope, "read probe error"),
+                3 => {
+                    scope.terminate_execution();
+                    let code = v8::String::new(scope, "0").unwrap();
+                    assert!(v8::Script::compile(scope, code, None)
+                        .and_then(|code| code.run(scope))
+                        .is_none());
+                    // Cancel through a newer handler, retaining the fast caller's catch.
+                    {
+                        v8::tc_scope!(let nested, scope);
+                        nested.cancel_terminate_execution();
+                    }
+                }
+                _ => {}
+            }
+            true
+        },
+    )
+}
+
+#[cfg(feature = "host-internals")]
+fn clean_read_body_slow(
+    _: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    rv.set_bool(true);
+}
+
+#[cfg(feature = "host-internals")]
+static CLEAN_READ_BODY_OVERLOADS: StaticFastOverloads =
+    StaticFastOverloads([v8::fast_api::CFunction::new(
+        clean_read_body_probe as _,
+        &FAST_HAS_CHILD_NODES_INFO.0,
+    )]);
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_recheck_gc_and_exceptions_from_the_body() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        prepare_clean_read(scope);
+        let template = fast_method_template(
+            scope,
+            "__cleanBodyProbe",
+            clean_read_body_slow,
+            &CLEAN_READ_BODY_OVERLOADS,
+            FAST_HAS_CHILD_NODES_ARGS.as_ptr(),
+        );
+        let function = template.get_function(scope).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "__cleanBodyProbe").unwrap();
+        global.set(scope, key.into(), function.into());
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(0));
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.bodyProbe = () => __cleanBodyProbe.call(root);
+            %PrepareFunctionForOptimization(bodyProbe); bodyProbe(); bodyProbe();
+            %OptimizeFunctionOnNextCall(bodyProbe); String(bodyProbe())"
+            ),
+            "true"
+        );
+        assert!(fast_read_lifecycle::clean(scope));
+        let before = CLEAN_READ_PROBE_CALLS.with(std::cell::Cell::get);
+        let sweeps = dom_ownership::WORK.with(|work| work.sweeps.get());
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(1));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(bodyProbe())"), "true");
+        assert_eq!(
+            CLEAN_READ_PROBE_CALLS.with(std::cell::Cell::get),
+            before + 1
+        );
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 1);
+        assert!(dom_ownership::WORK.with(|work| work.sweeps.get()) > sweeps);
+        assert!(fast_read_lifecycle::clean(scope));
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(2));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(
+            run(
+                scope,
+                "try {bodyProbe(); 'missed'} catch(e) {e.name+': '+e.message}"
+            ),
+            "TypeError: read probe error"
+        );
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 1);
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(0));
+        assert_eq!(run(scope, "String(bodyProbe())"), "true");
+        assert_eq!(run(scope, "%PrepareFunctionForOptimization(bodyProbe); bodyProbe(); %OptimizeFunctionOnNextCall(bodyProbe); String(bodyProbe())"), "true");
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(3));
+        let before = CLEAN_READ_PROBE_CALLS.with(std::cell::Cell::get);
+        {
+            v8::tc_scope!(let caught, scope);
+            let code = v8::String::new(caught, "bodyProbe()").unwrap();
+            let result = v8::Script::compile(caught, code, None).and_then(|code| code.run(caught));
+            assert!(result.is_none());
+            assert!(caught.has_terminated());
+            assert_eq!(
+                CLEAN_READ_PROBE_CALLS.with(std::cell::Cell::get),
+                before + 1
+            );
+            caught.cancel_terminate_execution();
+            caught.reset();
+        }
+        CLEAN_READ_PROBE_MODE.with(|mode| mode.set(0));
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_keep_foreign_radio_owners_on_the_full_boundary() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        prepare_clean_read(scope);
+        assert_eq!(
+            run(
+                scope,
+                r"globalThis.foreign=document.implementation.createHTMLDocument('radios');
+            foreign.body.innerHTML='<form id=f><input id=a type=radio name=r data-x=1 checked></form><form id=g><input id=b type=radio name=r checked></form>';
+            globalThis.foreignA=foreign.getElementById('a'); globalThis.foreignB=foreign.getElementById('b');
+            globalThis.foreignG=foreign.getElementById('g'); String(foreignA.checked && foreignB.checked)"
+            ),
+            "true"
+        );
+        let a = clean_read_object(scope, "foreignA");
+        let b = clean_read_object(scope, "foreignB");
+        let g = clean_read_object(scope, "foreignG");
+        let owner = tagged_owner(scope, a).flatten().unwrap();
+        let a = handle_of(scope, a).unwrap();
+        let b = handle_of(scope, b).unwrap();
+        let g = handle_of(scope, g).unwrap();
+        {
+            let _owner = DomScope::enter(owner);
+            form_checked_state::owner_changes();
+            with_tree_mut(|tree| tree.append_child(g, a));
+            assert!(!form_checked_state::owners_scanned());
+        }
+        dom_ownership::reconcile_all(scope);
+        form_checked_state::owner_changes();
+        assert!(form_checked_state::owners_scanned());
+        assert!(!fast_read_lifecycle::clean(scope));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(foreignA))"), "true");
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 1);
+        // Both existing fast and slow boundaries flush the caller document.
+        // Selecting the foreign owner makes its stale radio scan actionable.
+        {
+            let _owner = DomScope::enter(owner);
+            assert_eq!(run(scope, "String(cleanRead(foreignA))"), "true");
+            assert!(form_checked_state::checked(a));
+            assert!(!form_checked_state::checked(b));
+            assert_eq!(run(scope, "String(cleanRead(foreignA))"), "true");
+            assert!(form_checked_state::owners_scanned());
+        }
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn clean_fast_reads_keep_deferred_large_tree_owners_pending() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=root data-x=1></main>");
+        prepare_clean_read(scope);
+        assert_eq!(run(scope, "globalThis.heldNodes=[]; for(let i=0;i<300;i++) heldNodes.push(document.createElement('i')); String(cleanRead(root))"), "true");
+        flush_ownership(scope);
+        assert!(fast_read_lifecycle::clean(scope));
+        let root = clean_read_object(scope, "root");
+        let handle = handle_of(scope, root).unwrap();
+        let owners = dom_ownership::pin_callback_owners(scope, root, std::iter::empty());
+        with_tree_mut(|tree| tree.set_attribute(handle, "data-pending", "deferred"));
+        dom_ownership::reconcile_after_call(scope, &owners);
+        assert!(!dom_ownership::read_sweep_clean());
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 1);
+        flush_ownership(scope);
+        assert!(fast_read_lifecycle::clean(scope));
+        sampler_diagnostics::begin(scope);
+        assert_eq!(run(scope, "String(cleanRead(root))"), "true");
+        assert_eq!(sampler_diagnostics::finish(scope).flushes, 0);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+/// Opt-in ABBA measurement. Counts include the current document.
+#[test]
+#[ignore = "manual clean-read scaling measurement"]
+fn fast_api_clean_many_document_benchmark() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    for documents in [1, 8, 32] {
+        {
+            v8::scope!(let scope, isolate);
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            install_with_html(scope, "<body><main id=root data-x=1></main>");
+            let prototype = {
+                let code = v8::String::new(scope, "Element.prototype").unwrap();
+                let value = v8::Script::compile(scope, code, None)
+                    .unwrap()
+                    .run(scope)
+                    .unwrap();
+                v8::Local::<v8::Object>::try_from(value).unwrap()
+            };
+            bind_method(scope, prototype, "slowHasAttribute", el_has_attribute);
+            assert_eq!(
+                run(
+                    scope,
+                    &format!(
+                        r"globalThis.foreignDocs=[];
+                for(let i=1;i<{documents};i++) foreignDocs.push(document.implementation.createHTMLDocument('bench'));
+                globalThis.root=document.getElementById('root');
+                globalThis.fastAttr = node=>node.hasAttribute('data-x');
+                globalThis.slowAttr = node=>node.slowHasAttribute('data-x');
+                %PrepareFunctionForOptimization(fastAttr); %PrepareFunctionForOptimization(slowAttr);
+                fastAttr(root); slowAttr(root);
+                %OptimizeFunctionOnNextCall(fastAttr); %OptimizeFunctionOnNextCall(slowAttr);
+                for(let i=0;i<1000;i++) {{ fastAttr(root); slowAttr(root); }}
+                String(fastAttr(root)&&slowAttr(root))"
+                    )
+                ),
+                "true"
+            );
+            assert!(fast_read_lifecycle::clean(scope));
+            let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+            for pair in 0..7 {
+                for (round, (label, function)) in [
+                    ("fast", "fastAttr"),
+                    ("slow", "slowAttr"),
+                    ("slow", "slowAttr"),
+                    ("fast", "fastAttr"),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let code = format!("(()=>{{let n=0;for(let i=0;i<100000;i++) n+={function}(root);return String(n)}})()");
+                    let start = std::time::Instant::now();
+                    assert_eq!(run(scope, &code), "100000");
+                    println!(
+                        "clean-read\t{documents}\t{pair}\t{round}\t{label}\t{}",
+                        start.elapsed().as_nanos()
+                    );
+                }
+            }
+            assert!(FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before);
+            reset();
+        }
+        clear_interface_records(isolate);
+    }
+}
+
 /// Paired same-isolate diagnostic. The slow control uses the same ownership
 /// callback and prototype lookup as the public method, without a fast overload.
 #[test]

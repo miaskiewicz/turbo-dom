@@ -5844,8 +5844,13 @@ fn el_has_child_nodes(
     rv.set(v8::Boolean::new(scope, has).into());
 }
 
+#[path = "fast_read_lifecycle.rs"]
+mod fast_read_lifecycle;
+
 // V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
 // boundary as ownership_callback: DOM reads can deliver queued reactions.
+// Only the five non-reentrant read bodies below may use this helper: no guest
+// callbacks or native mutations. Pending work still uses the full boundary.
 fn fast_dom_value<T: Copy>(
     receiver: v8::Local<v8::Object>,
     options: &v8::fast_api::FastApiCallbackOptions,
@@ -5863,11 +5868,8 @@ fn fast_dom_value<T: Copy>(
     let _diagnostic = sampler_diagnostics::callback(scope, diagnostic);
     #[cfg(not(all(test, feature = "host-internals")))]
     let _ = diagnostic;
-    let owners = dom_ownership::pin_callback_owners(
-        scope,
-        receiver,
-        std::iter::empty::<v8::Local<v8::Value>>(),
-    );
+    let clean = fast_read_lifecycle::clean(scope);
+    let owners = dom_ownership::pin_fast_read_owners(scope, receiver, clean);
     termination_checkpoint(scope, "method:pinned");
     if scope.has_terminated() {
         scope.rethrow();
@@ -5876,8 +5878,14 @@ fn fast_dom_value<T: Copy>(
     if scope.is_execution_terminating() {
         return fallback;
     }
-    let reactions = custom_elements::reactions(scope);
+    let reactions = (!clean).then(|| custom_elements::reactions(scope));
     let value = body(scope, receiver);
+    // Pinning and the body may trigger GC or throw. Recheck before skipping the
+    // epilogue; the document pins remain live through either path.
+    if fast_read_lifecycle::can_skip_epilogue(scope, clean, scope.has_terminated(), scope.has_caught()) {
+        return value;
+    }
+    let reactions = reactions.unwrap_or_else(|| custom_elements::reactions(scope));
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();

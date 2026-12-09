@@ -2017,6 +2017,11 @@ impl Tree {
     pub fn is_recording(&self) -> bool {
         self.mutation_log.is_some()
     }
+    /// Whether a native mutation batch still needs delivery.
+    #[must_use]
+    pub fn has_pending_mutation_events(&self) -> bool {
+        self.mutation_log.as_ref().is_some_and(|events| !events.is_empty())
+    }
     /// Drain the buffered records (keeps recording on). Empty if not recording.
     pub fn take_mutation_records(&mut self) -> Vec<crate::rtdom::mutations::MutationRecord> {
         self.take_mutation_events()

@@ -127,11 +127,12 @@ if (mode === "prepare") {
 		)
 			continue;
 		const touches = changed(file.filename);
-		// document_stream keeps its test module at EOF, rather than in a *_tests.rs file.
+		// These core files keep their test module at EOF, rather than in *_tests.rs.
 		const source = readFileSync(file.filename, "utf8");
-		const inlineTests = name.endsWith("/document_stream.rs")
-			? source.indexOf("\n#[cfg(test)]\nmod tests {")
-			: -1;
+		const inlineTests =
+			name.endsWith("/document_stream.rs") || name.endsWith("/mutations.rs")
+				? source.indexOf("\n#[cfg(test)]\nmod tests {")
+				: -1;
 		const testLine =
 			inlineTests < 0
 				? Infinity
