@@ -28,7 +28,7 @@ gitignored `.cache/`.
 tools/parity/fetch-inputs.sh                       # or: --from-local ~/github-flux
 # build the addons under test (release), copy each dylib to a .node file, then:
 python3 tools/parity/parity.py run OUT --html2pdf h2p.node --html2pdf-svg h2p-svg.node --surf surf.node
-python3 tools/parity/parity.py compare OUT b-main  # exit 0 = byte-identical
+python3 tools/parity/parity.py compare OUT b-0.7.0  # exit 0 = byte-identical
 ```
 
 Self-test (no addons; run by CI): `python3 -m unittest discover -s tools/parity -p 'test_*.py'`
@@ -54,19 +54,24 @@ and `record` keeps them in the next checkpoint. After a reviewed set of intended
 checkpoint with `parity.py record OUT <name>`; later work (e.g. code-review fixes)
 must then be zero-diff against it.
 
-Checkpoints (`manifests/<name>/`): `b-main` (the released mains: turbo-dom 0.5.8,
-turbo-html2pdf 0.3.9, turbo-surf 0.5.5), `b2-surf` (surf's binding re-vendored at
-turbo-test@cb5c64e — equal to `b-main` for every corpus), `b-fixed` (every corpus after the
-consolidation's bug-fix round: turbo-dom f860fea, turbo-html2pdf 55f623a, turbo-surf 27ed802;
-equal to `b-main` plus the 883 declared changes of `expected/*.json`, so later work compares
-against it with no expect files), and `b-0.6.0` (the surf corpora at the 0.6.0 release heads: turbo-dom 0189e4d,
-turbo-surf 166d2d6; equal to `b-fixed` plus the 52 surf outputs declared by
-`expected/r3-turbo-dom-142.json` and `expected/r3-turbo-dom-176.json`, 0 undeclared; re-recorded on the
-published crates — turbo-dom 0.6.0, turbo-surf f790383 — after 219 static screenshots moved (≤0.5px glyph
-shifts from baseline pixel snapping, plus the visibility:hidden space fix in conformance 65 and empty opacity
-groups in css-security.svg), each checked against Chrome 156; it holds only the surf corpora, so html2pdf runs keep comparing against `b-fixed`). `b-0.7.0` holds the html2pdf corpora at turbo-html2pdf release/0.7.0 (turbo-dom e425311): equal to the released 0.6.0 outputs plus the changes declared by `expected/turbo-dom-241-242-243.json`, `-245`, `-246`, `-248` and `expected/turbo-html2pdf-0.7.0-release.json`, measured on this host (the html2pdf corpora of `b-fixed` predate 0.6.0's own image and selector changes, so 0.7.0 html2pdf work compares against `b-0.7.0`). Its surf corpora are turbo-surf release/0.7.0 (turbo-dom f201429): `b-0.6.0` plus `expected/turbo-dom-24*.json`, `expected/turbo-surf-0.7.0-release.json` `expected/turbo-surf-0.7.0-repin-f201429.json`, `expected/turbo-surf-0.7.0-repin-a539d7c.json` (surf repinned to turbo-dom a539d7c) and the known gap `expected/turbo-surf-0.7.0-embedded-font-range.json` (Chrome 156 numbers: `evidence/turbo-surf-0.7.0.md`), measured with real surf addons (0.6.0 main reproduces `b-0.6.0` exactly on this host). Per-test cargo results for
-`b-main` and `b2-surf` are in `manifests/<name>/tests/*.tsv`, produced by
-`bin/baseline-cargo.sh` + `bin/cargo-results.py` (binary, test, result).
+## Retained checkpoints
+
+Only release checkpoints from v0.6.0 onward are retained. The pre-release
+`b-main`, `b2-surf`, `b2-test` and `b-fixed` build dumps and their obsolete
+consolidation delta files have been removed. Do not compare current output with
+those retired names or reconstruct a release claim from them.
+
+- `b-0.6.0`: published 0.6.0 surf and surf-extra outputs, recorded with
+  turbo-dom 0.6.0 and turbo-surf f790383. This checkpoint has no html2pdf corpus.
+- `b-0.7.0`: all five corpora from the recorded 0.7.0 consumer runs. Use this
+  checkpoint for html2pdf comparisons as well as surf.
+
+These retained hashes describe their exact recorded source and host, not current
+0.8.10 correctness. Refresh a checkpoint only from real reviewed outputs and
+record its source identity. The pinned upstream HTML/image inputs remain usable
+test inputs even when the build that first consumed them is no longer retained.
+Benchmark history and current Chrome regression fixtures are separate from
+retired product-build evidence.
 
 Environment for every run: rustc 1.98.0, `TZ=UTC LANG=C`, `RUSTY_V8_ARCHIVE` set to the
 matching prebuilt V8 (simdutf for turbo-surf). Outputs depend on the host's fonts for

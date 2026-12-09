@@ -107,14 +107,10 @@ through the HTML path by `crates/turbo-dom-layout/tests/cascade_selectors_chrome
 | pseudo-element | unknown pseudo-elements (`::-webkit-scrollbar`) dropped, so they styled the element | never match an element | `cascade_cases/specificity-pseudo-element` |
 | specificity | every pseudo-class one class-weight, `:where()`/`:is()`/`:not()` included; pseudo-elements as classes | `:where()` 0; `:is()`/`:not()`/`:has()` their most specific argument; `of S` adds S; pseudo-elements are types | `cascade_cases/specificity-where`, `cascade_cases/specificity-is-not-has` |
 
-No rendered output of the parity corpora changed (`tools/parity/expected/s3b-*.json`: one
-file per class, each listing no change): html2pdf, html2pdf-svg and html2pdf-extra are
-byte-identical to `b-main`, and turbo-dom-raster's static screenshots of the surf static
-inputs are byte-identical to S2. The scoping contexts with no Chrome equivalent —
-`Roots::Detached` (template body, notes, regions), the `Roots::Shell` html/body shells
-(since replaced by the browser-like `Roots::Document`, P5b turbo-html2pdf#29),
-markers, and `:root` there — keep the old engine's answers by construction (the navigator
-reproduces the old match contexts), and the dual gate saw no divergence there.
+Current selector/cascade controls below retain the behavioral regressions.
+Pre-v0.6.0 build comparisons and their consolidation delta files are retired;
+they are not evidence for the current engine. Navigator scoping remains part of
+the live API contract.
 
 Known cascade gaps after S3b (each matched what the old engine did): `:dir()` and the other
 valid-but-unevaluated pseudo-classes never matched; simple selectors after a pseudo-element
@@ -141,11 +137,9 @@ new `selector()` cases incl. escapes), asserted by turbo-surf's
 
 ## What P5b changed (turbo-dom#18 remainder, turbo-dom#21)
 
-Each item has its own commit, Chrome-156 control rows in `cascade_selectors_chrome156.json`
-(new `cases`, `cascade_cases` and the scripted `probes`) and a parity expected-diff file
-`tools/parity/expected/p5b-*.json`. No parity-corpus output changed: html2pdf,
-html2pdf-svg and html2pdf-extra are byte-identical to `b-main`, and turbo-dom-raster's
-static screenshots of the surf static inputs to S5.
+The Chrome-156 control rows in `cascade_selectors_chrome156.json` (`cases`,
+`cascade_cases` and scripted `probes`) retain these regression contracts. Old
+product-build parity deltas are no longer retained.
 
 | item | before | now (Chrome 156) | control |
 |---|---|---|---|
@@ -168,7 +162,7 @@ per-item specificity count.
 ## What P5b-X2 changed (turbo-dom#24)
 
 Follow-ups of P5b found while fixing turbo-dom#18 / #21. Each item has its own commit, a
-Chrome 156 control and a parity expected-diff file `tools/parity/expected/p5b-x2-24-*.json`.
+Chrome 156 control. The obsolete pre-release expected-diff files are retired.
 
 | item | before | now (Chrome 156) | control |
 |---|---|---|---|
@@ -224,54 +218,10 @@ origins are the layout cascade's) through `rtdom::cascade::computed_style`;
 and every cascade case through `style_html_tree` (the styling step of `layout_html`) and
 compares each styled element's `order` with Chrome.
 
-## The `selector-dual` gate (retired at the end of S3b)
+## Retired selector-dual gate
 
-The gate existed only while S3a and S3b ran. Its code — the `selector-dual` cargo features
-(turbo-dom, turbo-dom-browser-env, turbo-dom-layout, turbo-dom-raster and turbo-html2pdf's
-crates), the frozen engine copies `rtdom/query_frozen.rs` + `query_frozen_utf16.rs`, the
-dual layers `rtdom/selector_dual.rs` and turbo-dom-layout's `style/selector_dual.rs`, the
-`CssCache.dual` slot, html2pdf's old `style/selector.rs` parser and matcher, and the
-scripts `selector-dual-gate.sh`, `selector-dual-check.py` (+ its tests) and
-`verify-query-frozen.sh` (+ rules) — was deleted in the last S3b commit.
-`scripts/check-no-selector-dual.sh [DIR]` fails if any of it comes back (a `selector-dual`
-feature, a frozen copy or dual layer, or a code/build/script/workflow file naming them);
-publish workflows run it.
-
-How it worked: a dual build compiled the previous engine next to the current one and
-answered every engine output with both. `TURBO_DOM_SELECTOR_ENGINE=legacy|new` picked the
-answer callers got; each process appended a header (mode, frozen-engine SHA, a build id
-compiled in from `TURBO_DOM_DUAL_BUILD_ID`), periodic compared-call counts and one record
-per disagreement (API, selector, both answers, element shape) to
-`$TURBO_DOM_SELECTOR_DUAL_LOG_DIR/<pid>-<nonce>.jsonl`. A driver built every in-scope
-artifact with the feature (recording each artifact's sha256 against its build id),
-installed the artifacts where the suites load them, ran the suites in one mode and checked
-the logs: every header's build id in the manifest, a per-suite vacuity guard (at least one
-header and one compared call), and in new mode every divergence matched by a classifier
-that tested both the selector feature and the element-side condition.
-
-- **S3a** (live Tree): the frozen engine was B-main's (v0.5.8) `query.rs` +
-  `query_utf16.rs`, regenerated by a scripted rewrite. Gate A (legacy): every turbo-dom,
-  browser-env and turbo-test result equal to S0 except three listed tests; turbo-test
-  cargo 29 / npm 63 / compat 109-8 identical. Gate B (new): 1,180 divergences over the
-  turbo-dom suites, all in the seven bug-list classes; turbo-test npm + compat 0.
-- **S3b** (cascade): the live-Tree frozen engine was re-frozen at the S3a tip, so the live
-  Tree had to agree with it exactly, and turbo-dom-layout's cascade ran the old html2pdf
-  parser + matcher (over match contexts rebuilt from the scope navigator exactly as S2
-  built them) as the legacy engine, comparing rule validity, the selector list, every
-  item's specificity and every (selector, element) match. Suites: turbo-dom +
-  browser-env; turbo-dom-layout (+ raster) in the default, svg, no-default and
-  every-feature configurations; turbo-html2pdf workspace and core every-feature /
-  no-default / svg; the html2pdf parity corpora (default + svg napi addons); turbo-dom-raster
-  static screenshots of the surf static inputs.
-  - Gate A (legacy): every result equal to S2 except the expected-to-fail-in-legacy set
-    (`turbo-dom-layout cascade_selectors_chrome::html_path_cascade_matches_chrome156`,
-    new; `turbo-html2pdf style::unknown_pseudo_class_is_ignored`, changed@S3b); corpora
-    byte-identical to `b-main`, static screenshots to S2.
-  - Gate B (new): 0 live-Tree divergences (turbo-dom suite, >= 39,946 compared calls);
-    every cascade divergence classified — per layout configuration 325 (`:read-only` /
-    `:read-write` 136, `of S` 33, namespace 31, unknown-pseudo 27, `:nth-last-*` 26,
-    escapes 25, `:required`/`:optional` 22, pseudo-element 11, specificity 7,
-    attribute-namespace 4, `:has()` 3, nearly all from the Chrome-control documents),
-    per html2pdf configuration 14 (pseudo-element 6, unknown-pseudo 5, specificity 3),
-    html2pdf corpora 6 and static screenshots 3 (pseudo-element specificity only, inert);
-    results equal to the plain build; corpora and screenshots unchanged.
+The consolidation used a temporary dual-engine comparison before retiring the
+old selector implementation. The gate and pre-v0.6.0 build receipts are no
+longer retained. Current selector behavior is checked against the committed
+Chrome controls and native/npm regression suites; `check-no-selector-dual.sh`
+prevents the retired engine from returning.

@@ -265,12 +265,12 @@ turbo-dom-browser-env 0.7.0 adds an opt-in install from a V8 startup snapshot:
 
 `tools/parity/` renders pinned corpora through built napi addons (turbo-html2pdf PDFs and
 `layoutBoxes`, turbo-surf static screenshots and live-render dumps) and compares sha256
-manifests against recorded checkpoints (`b-main` = the released mains, `b2-surf`):
+manifests against retained release checkpoints (v0.6.0 onward):
 
 ```sh
 tools/parity/fetch-inputs.sh                                  # pinned upstream inputs (git archive)
 python3 tools/parity/parity.py run OUT --html2pdf h2p.node --html2pdf-svg h2p-svg.node --surf surf.node
-python3 tools/parity/parity.py compare OUT b-main --expect tools/parity/expected/<change>.json
+python3 tools/parity/parity.py compare OUT b-0.7.0 --expect tools/parity/expected/<change>.json
 python3 tools/parity/parity.py record OUT <checkpoint>        # after a reviewed set of intended changes
 python3 -m unittest discover -s tools/parity -p 'test_*.py'   # self-test, no addons (CI)
 ```
@@ -294,6 +294,6 @@ reviewer can skip the mechanical ones: **verbatim copy** (message records the so
 | S3a selectors (`d83ef0d`) | 0fda519 Chrome fixes; 7c52d4b Chrome 156 control; 70fa2d5 / aa07681 frozen engine + dual gate (later deleted); f83dc2d / 4d5a63d docs; 3751f34 edge tests | `crates/turbo-dom/tests/fixtures/cascade_selectors_chrome156.json`, [selector-engine.md](selector-engine.md) |
 | parity harness (`7dfc1d9`) | corpora, pinned inputs, checkpoints, expected diffs | `tools/parity/` |
 | S2 DOM swap (`4463654`) | 33df5f6 `Tree::parse_with`; ff02985 TreeView + markers + runtime options; f3b0e1d equivalence gate + adapted tests; 562bad9 legacy twins; af25a7e `Navigator`; 49b29ab / abdcb3c docs; 2676799 tarpaulin config | `tests/tree_input_equivalence.rs` |
-| S3b unify (`ba96d9e`, `6b58d7b`) | 645a520 re-freeze; 0d20a26 Navigator-generic matching + cascade API; ce77776 layout on the engine; 35da6bd … a53ccaa gate tooling; 62d721f expected-diff files; 5006123 docs; e1d0304 delete old engine + dual gate (adds `check-no-selector-dual.sh`); f8e05b4 edge tests | Gate A/B results in the S3b report; `tools/parity/expected/s3b-*.json` (all outputs unchanged) |
-| S4 surf mode (`9cac873`) | 9dceb39 verbatim CSSOM-View modules (turbo-surf); c31844e expected diff for the `t:` exception; baaa40c `live` + `cssom_view`; 6af9f78 cc split; cb2387f `parse_for_supports`; b057664 / 5f5e927 / 152415f docs | budgets/errors in `live`; `tools/parity/expected/s2-surf-static-t-elements.json` |
+| S3b unify (`ba96d9e`, `6b58d7b`) | 645a520 re-freeze; 0d20a26 Navigator-generic matching + cascade API; ce77776 layout on the engine; 35da6bd … a53ccaa gate tooling; 62d721f expected-diff files; 5006123 docs; e1d0304 delete old engine + dual gate (adds `check-no-selector-dual.sh`); f8e05b4 edge tests | Current selector/cascade Chrome fixtures and tests; pre-release build parity deltas retired |
+| S4 surf mode (`9cac873`) | 9dceb39 verbatim CSSOM-View modules (turbo-surf); c31844e expected diff for the `t:` exception; baaa40c `live` + `cssom_view`; 6af9f78 cc split; cb2387f `parse_for_supports`; b057664 / 5f5e927 / 152415f docs | budgets/errors in `live`; current CSSOM-View tests |
 | S5b release readiness | e7f24ed 18 `test_support` consts; ee611bd verbatim collectors + `live-css-host.md` (turbo-test@39b5911); cec985a repoint to `src/`; 2491647 `verify-copied-collectors.sh`; 712fca5 versions 0.6.0; 1f4b1f8 baseline-red checker; 0fcfa27 parity self-test; 9de23cc guard tolerates its own name; 1616229 `check-versions.py`; 6c69541 CI; 4470d06 publish workflow; 6cf7866 crate LICENSEs; docs | no behaviour change: cargo results identical to 9cac873 plus the new tests |

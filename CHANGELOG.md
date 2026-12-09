@@ -3147,11 +3147,6 @@ An invalid `font` value contributes nothing.
   scope graph; turbo-dom-layout's CI coverage floor rises from 90 to the measured value
   (open differences held out as miaskiewicz/turbo-dom#128, #142).
 
-### Tests — parity checkpoint `b-fixed`
-- `tools/parity/manifests/b-fixed`: every corpus (html2pdf, html2pdf-svg, html2pdf-extra, surf,
-  surf-extra) after the bug-fix round, at turbo-dom f860fea / turbo-html2pdf 55f623a /
-  turbo-surf 27ed802. It equals `b-main` plus exactly the 883 declared changes of
-  `tools/parity/expected/*.json` (compare: 0 failures), so later work compares against it directly.
 
 ### Changed — the workspace is rustfmt-clean, and CI keeps it so (miaskiewicz/turbo-dom#19)
 - `cargo fmt --all` over the workspace (formatting only; no code change), and a `cargo fmt --all
@@ -3170,9 +3165,6 @@ An invalid `font` value contributes nothing.
   natively from the element, and ancestor styles are re-checked through the same key. Repeated
   reads of an unchanged element still scan no sheets (`css_live_tests`
   `computed_style_reuse_follows_cssom_edits_in_another_realm`).
-- tools/parity: conformance `58-object-fit-cover` png/svg are no longer declared by turbo-dom#59
-  and turbo-dom#107 — #107 returns them to the `b2-surf` bytes, so `compare` reported both as
-  stale.
 
 ### Changed — getComputedStyle reuses an element's computed style until an input changes (K1, miaskiewicz/turbo-test#125)
 - turbo-dom-browser-env's `getComputedStyle` recomputed the whole cascade — every sheet's
@@ -3230,7 +3222,7 @@ An invalid `font` value contributes nothing.
 
 ### Fixed — turbo-dom-layout intrinsic widths, floats, inline-blocks, column flex, the initial containing block and the fullscreen element (P5b-W7, Chrome 156 controls)
 Each fix is backed by a Chrome for Testing 156 control and lists the corpus outputs it
-changes in `tools/parity/expected/p5b-w7-turbo-dom-*.json`.
+changes in the retired pre-v0.6.0 parity delta record.
 - Intrinsic widths count margins (miaskiewicz/turbo-dom#79): a box's min-/max-content
   width left out its children's horizontal margins, so a float, a `width: auto`
   absolutely positioned or inline-block box and an auto table cell were narrower than
@@ -3620,7 +3612,7 @@ changes in `tools/parity/expected/p5b-w7-turbo-dom-*.json`.
 
 ### Fixed — turbo-dom-layout margins, heights, zero-area clips, empty formatting roots, flex item sizes and blocks in inlines (P5b-W6, miaskiewicz/turbo-dom#75/#76/#77/#78/#88/#93/#100/#101/#102, Chrome 156 controls)
 Each fix is backed by Chrome for Testing 156 cases in `scripts/html-document-chrome-control.mjs`
-and lists the corpus outputs it changes in `tools/parity/expected/p5b-w6-turbo-dom-*.json`
+and lists the corpus outputs it changes in the retired pre-v0.6.0 parity delta record
 (new pinned corpus inputs: `tools/parity/inputs/extra/{min-height-margin,
 self-collapsing-margins,min-max-height,percent-height,flow-root,column-flex,
 flex-item-box-sizing}.html`).
@@ -3710,7 +3702,7 @@ npm `selectors.mjs` / parser crate) unless noted.
 
 ### Fixed — turbo-dom-layout tables, clipping and box sizing (P5b-W5, miaskiewicz/turbo-dom#41/#51/#52/#55/#62/#63/#64/#65/#69/#70, Chrome 156 controls)
 Each fix is backed by a Chrome for Testing 156 control and lists the corpus outputs it
-changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
+changes in the retired pre-v0.6.0 parity delta record.
 - Table captions (#51): a `<caption>` (UA `caption { display: table-caption; text-align:
   -webkit-center }`; `caption-side` is inherited) was laid out as a row group — its block content
   became grid rows, its text was dropped and it had no box. A table with captions is now
@@ -3825,7 +3817,7 @@ changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
   pool; CI raster job). The fixtures are three jxl-rs test files with their BSD-3-Clause
   license (`crates/turbo-dom-layout/tests/fixtures/images/jxl/`), and the control gains
   three cases. The PDF does not embed JPEG XL.
-  Corpus changes: `tools/parity/expected/p5b-w4-turbo-dom-27-*.json`,
+  Corpus changes: the retired pre-v0.6.0 parity delta record,
   `-turbo-dom-45-1.json`.
 ### Fixed — `createDocument` qualified names (P5b-X5, miaskiewicz/turbo-dom#57, Chrome 156 control)
 - turbo-dom-browser-env: `document.implementation.createDocument` checked the qualified
@@ -3887,7 +3879,7 @@ changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
   `::first-letter`, `::selection`, `::file-selector-button`, `::view-transition*` and
   the other UA-styled pseudo-elements.
 - Control: case `pseudo-elements` in `src/computed_defaults_chrome156.json`; no corpus
-  output changes (`tools/parity/expected/p5b-x5-47.json`).
+  output changes (the retired pre-v0.6.0 parity delta record).
 
 ### Fixed — `getComputedStyle` for modal dialogs, the top layer and `::backdrop` (P5b-X5, miaskiewicz/turbo-dom#30, Chrome 156 control)
 - turbo-dom-browser-env: a `<dialog>` opened with `showModal()` (it matches `:modal`) now
@@ -3907,7 +3899,7 @@ changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
 - Control: new case `dialog-top-layer` in `src/computed_defaults_{probe.js,cases.json,chrome156.json}`
   (show / showModal / close, open attribute removed while modal, removal, stacked modals,
   hidden ancestor, author overrides, popovers, `::backdrop`); the earlier sections are
-  unchanged. No corpus output changes (`tools/parity/expected/p5b-x5-30.json`).
+  unchanged. No corpus output changes (the retired pre-v0.6.0 parity delta record).
 
 ### Fixed — `getComputedStyle` defaults and no injected `<title>` (P5b-X3, miaskiewicz/turbo-surf#36 items 1–2, Chrome 156 control)
 - turbo-dom-browser-env: `getComputedStyle` used to return `""` for `display`, `position`
@@ -3929,7 +3921,7 @@ changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
 - Control: `src/computed_defaults_{probe.js,cases.json,chrome156.json}`, also exported as
   `test_support::COMPUTED_DEFAULTS_*` (76 files) so turbo-surf can run it through
   `PageSession`. Corpus: every surf `live-*` dump changes
-  (`tools/parity/expected/p5b-x3-surf-36.json`).
+  (the retired pre-v0.6.0 parity delta record).
 
 ### Fixed — npm runtime namespaces, adoption, template contents, reaction order (P5b-X4, miaskiewicz/turbo-dom#29, Chrome 156 control)
 - `createElementNS` creates the element in the namespace it is given: any namespace other
@@ -4031,7 +4023,7 @@ changes in `tools/parity/expected/p5b-w5-turbo-dom-*.json`.
 
 ### Fixed — turbo-dom-layout bug fixes (P5b-W1, Chrome 156 controls)
 Each fix is backed by a Chrome for Testing 156 control and lists the corpus outputs it
-changes in `tools/parity/expected/p5b-w1-*.json`.
+changes in the retired pre-v0.6.0 parity delta record.
 - `@media` / `@supports` rule order (miaskiewicz/turbo-dom#24 item 1): the rules of a
   conditional group rule whose condition holds take the block's own source position in the
   cascade (recursively for nested blocks), instead of following every top-level rule of the
@@ -4085,7 +4077,7 @@ changes in `tools/parity/expected/p5b-w1-*.json`.
 
 ### Fixed — turbo-dom-layout bug fixes (P5b-W3, miaskiewicz/turbo-dom#28, Chrome 156 controls)
 Each fix is backed by a Chrome for Testing 156 control and lists the corpus outputs it
-changes in `tools/parity/expected/p5b-w3-turbo-dom-28-*.json`.
+changes in the retired pre-v0.6.0 parity delta record.
 - `clip: rect()` in hit testing (item 1): `cssom_view::hit::elements_at_point` (surf's
   `elementFromPoint` / `elementsFromPoint`) and the caret query skip the parts of an
   absolutely positioned box — and of its descendants and text — that its
@@ -4142,7 +4134,7 @@ changes in `tools/parity/expected/p5b-w3-turbo-dom-28-*.json`.
   to a table with a definite width (a `width: auto` one uses the automatic algorithm, as
   in Chrome), and the columns of an auto table fill its box (a `min-width` or stretched
   table no longer leaves them at their natural widths). Changes many html2pdf PDFs: the
-  exact list is `tools/parity/expected/p5b-w3-turbo-dom-28-item7.json`. Control:
+  exact list is the retired pre-v0.6.0 parity delta record. Control:
   `table-auto-*` in `html-document` and `live-geometry`.
 - `inline-flex` / `inline-grid` (miaskiewicz/turbo-dom#53, found while fixing #28 item 4):
   `Display::InlineFlex` / `InlineGrid` are atomic inline-level flex / grid containers that
@@ -4228,7 +4220,7 @@ changes in `tools/parity/expected/p5b-w3-turbo-dom-28-*.json`.
 ### Fixed — selector engine and cascade order (P5b-X, Chrome 156 controls)
 Each fix is backed by `crates/turbo-dom/tests/fixtures/cascade_selectors_chrome156.json`
 (regenerated by `scripts/cascade-selectors-chrome-control.mjs`) and lists the corpus
-outputs it changes in `tools/parity/expected/p5b-*.json`.
+outputs it changes in the retired pre-v0.6.0 parity delta record.
 - `turbo-dom-layout` cascade order (miaskiewicz/turbo-dom#21): declarations are ranked by
   importance, origin, specificity, then the rule's source order and only then the
   declaration's index in its rule — a later rule of equal specificity now wins over an
@@ -4343,7 +4335,7 @@ outputs it changes in `tools/parity/expected/p5b-*.json`.
   `&quot;`-quoted SVG `data:` URL at its first `"`); inserted lazy URLs are
   attribute-escaped.
 - CI: the raster job runs clippy and the tests with `--features avif` too.
-- Corpus outputs: none change (`tools/parity/expected/p5b-w2-turbo-dom-25.json`).
+- Corpus outputs: none change (the retired pre-v0.6.0 parity delta record).
 
 ### Bug fixes (P5b — intended, Chrome 156-controlled behaviour changes)
 - turbo-dom-layout HTML drive (miaskiewicz/turbo-html2pdf#29): the whole document is
@@ -4359,7 +4351,7 @@ outputs it changes in `tools/parity/expected/p5b-*.json`.
   script/noscript/template strips are gone) and fills the canvas from the propagated
   background instead of guessing it from the first full-width box. Control:
   `scripts/html-document-chrome-control.mjs` -> `crates/turbo-dom-layout/tests/fixtures/
-  html_document_chrome156.json`; corpus diffs: `tools/parity/expected/p5b-turbo-html2pdf-29.json`.
+  html_document_chrome156.json`; corpus diffs: the retired pre-v0.6.0 parity delta record.
 - turbo-dom-layout image layer (miaskiewicz/turbo-html2pdf#30): EXIF orientation. The
   probe reads it from a JPEG `APP1` Exif segment or a PNG `eXIf` chunk (`Orientation`,
   `Intrinsic::orientation`; WebP `EXIF` is ignored, as in Chrome 156); boxes lay out at
@@ -4369,7 +4361,7 @@ outputs it changes in `tools/parity/expected/p5b-*.json`.
   rotates the image `cm`. Breaking for struct literals: `Intrinsic` and `ImagePlacement`
   gained a field (`Intrinsic::new`). Control: `scripts/image-orientation-chrome-control.mjs`
   -> `crates/turbo-dom-layout/tests/fixtures/image_orientation_chrome156.json`; corpus diffs:
-  `tools/parity/expected/p5b-turbo-html2pdf-30.json`.
+  the retired pre-v0.6.0 parity delta record.
 - Image formats (miaskiewicz/turbo-surf#30, layout half): the shared probe sizes BMP,
   ICO/CUR (the largest entry) and AVIF (`ispe`; `image::avif_payload` demux) — new
   `Format::{Bmp, Ico, Avif}` (breaking for exhaustive matches); `image::probe_natural`
@@ -4381,7 +4373,7 @@ outputs it changes in `tools/parity/expected/p5b-*.json`.
   feature, AVIF via `rav1d` (pure Rust, no assembly); TIFF stays unsupported as in
   Chrome. Control: `scripts/image-formats-chrome-control.mjs` ->
   `crates/turbo-dom-layout/tests/fixtures/image_formats_chrome156.json`; corpus diffs:
-  `tools/parity/expected/p5b-turbo-surf-30.json`.
+  the retired pre-v0.6.0 parity delta record.
 
 ### Release (consolidation S5b)
 - Versions: turbo-dom, turbo-dom-parser and npm 0.6.0; intra-workspace path
