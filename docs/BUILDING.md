@@ -80,7 +80,9 @@ npm run complexity:js
 python3 scripts/check-versions.py
 ```
 
-Use package-scoped formatting; do not reformat generated derivatives. Never
+Use the CI-pinned formatter: `cargo +1.98.0 fmt --all --check`. For an edited
+file, preserve its crate edition (browser-env uses Rust 2021); a Rust 2024
+format pass is not equivalent. Do not reformat generated derivatives. Never
 bypass the normal pre-commit hook, reduce coverage floors, raise complexity
 limits or exclude a failing behavior to make a gate pass.
 
@@ -90,11 +92,14 @@ Branch pushes without a PR do not start ordinary PR CI. Manual validation is
 available on a ref containing `workflow_dispatch`, without opening a PR:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.10 \
+  -f darwin=true -f raster_only=false -f v8_arm64_only=false
 ```
 
-The native matrix covers Linux x64/ARM64 and Windows x64, default/simdutf; release
-CI also supplies macOS arm64. See the workflow for exact scopes and the
+The command above includes the full native matrix: Linux x64/ARM64, Windows x64
+and macOS arm64, each default/simdutf. Default PR CI omits macOS. A new push to
+a ready PR starts PR CI; wait for its exact-head checks before merging. Mutation
+testing lives in `mutation-sweep.yml` and is not included in ordinary CI. See the workflow for exact scopes and the
 [recorded V8 acceptance](../tools/parity/evidence/v8-158-final-native-package-ci.md).
 Those frozen receipts do not certify every later source revision. Permanent SDK delivery is now available through the pinned release helper; final
 exact-source gates and registry verification remain release gates.

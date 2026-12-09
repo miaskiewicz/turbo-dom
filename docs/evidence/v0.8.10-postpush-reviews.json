@@ -1,0 +1,35 @@
+{
+  "reviewedHead": "e9c43259ae8a4a20f75c2e3ad6a0fb70d6de05f2",
+  "reviewer": "Two successive self-review passes after push; not independent external reviewers.",
+  "rounds": [
+    {
+      "round": 1,
+      "scope": "Callback receivers, coercion reentry, root detachment and ownership",
+      "result": "No further release fix required. Native callable classification avoids page property reads; Reflect.apply uses undefined; the active flag covers result conversion and clears in finally. Detached iterator roots preserve their cursor. Weak graph membership remains separate from the wrapper cache.",
+      "evidence": [
+        "crates/turbo-dom-browser-env/src/dom_traversal_deep_chrome158.json",
+        "crates/turbo-dom-browser-env/src/parentless_html_chrome158.json",
+        "docs/evidence/v0.8.10-whole-pr-branches.json"
+      ]
+    },
+    {
+      "round": 2,
+      "scope": "Parser clone invariants, codec normalization, failure paths, resources and constructor semantics",
+      "result": "No new regression in the changed parser/codec paths. Template Documents are queued without recursive cloning; UTF-8 input is already a captured well-formed USVString; allocation failure is fault-injected. Raw Fast API/geometry cohorts pass. Four preexisting Path2D constructor behavior gaps are paired against Chrome and deferred to v0.9.0.",
+      "followup": "https://github.com/miaskiewicz/turbo-dom/issues/658",
+      "evidence": [
+        "docs/evidence/v0.8.10-path2d-constructor-gaps.json",
+        "docs/evidence/v0.8.10-window-final-scan.json"
+      ]
+    }
+  ],
+  "wholePrBranches": {
+    "covered": 1843,
+    "total": 1843,
+    "percent": 100
+  },
+  "sourceHashCheck": {
+    "matched": 192,
+    "mismatches": 0
+  }
+}

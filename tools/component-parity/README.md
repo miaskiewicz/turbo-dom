@@ -1,9 +1,9 @@
 # Component layout/raster parity against Chromium
 
 Dev-only, test-only reproduction corpus for the Flux homepage layout regressions
-targeted at **v0.8.5**. This does not fix engine behavior, change release settings,
+recorded for **v0.8.5** on 2026-11-18. Treat the frozen results as historical evidence; rerun against the current source for current status. This does not fix engine behavior, change release settings,
 or add known-red assertions to the default CI gate. It contains **no Lottie player
-or animation assets**. See [HANDOFF.md](HANDOFF.md) for diagnosis and fix acceptance.
+or animation assets**.
 
 ## Build and reproduce
 
@@ -41,7 +41,7 @@ Default widths are **1440,768,390**, viewport height **1000**, device scale **1*
 Use `--case NAME`, `--widths 1440`, and `--out /absolute/output/directory` to focus
 the run. The output defaults to `/tmp/turbo-dom-component-parity-results`.
 
-**Current assertion runs are expected to exit 1.** Recording mode (omit
+**Assertion mode exits 1 on a parity mismatch.** Recording mode (omit
 `--assert`) exits successfully after writing results even when engines disagree.
 Setup/build errors throw and are not passing or skipped cases. No selector match,
 missing fixture, unknown case, stale reference hash, or missing native executable

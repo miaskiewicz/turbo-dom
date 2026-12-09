@@ -1,0 +1,4605 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-08",
+  "errors": [],
+  "probeSha256": "1352a015410950fd087bf47e420e3a04ec4db8adaab649039e7d55c87b1a6618",
+  "result": {
+    "streaming": [
+      "<b id=\"first\">one</b>",
+      "<b id=\"first\">onetwo</b><i>three</i>",
+      true
+    ],
+    "template": "<b>new</b>",
+    "streamOptions": [
+      [
+        "sanitizer"
+      ],
+      [
+        "sanitizer"
+      ],
+      "TypeError"
+    ],
+    "conversion": [
+      [
+        "html"
+      ],
+      [
+        "input",
+        "base"
+      ],
+      [
+        "input",
+        "base"
+      ],
+      [
+        "source"
+      ]
+    ],
+    "optionalValue": [
+      true,
+      "",
+      "a=1",
+      "?b=2"
+    ],
+    "usv": [
+      [
+        65533
+      ],
+      [
+        65533
+      ],
+      [
+        [
+          [
+            65533
+          ],
+          [
+            65533
+          ]
+        ]
+      ],
+      [
+        [
+          [
+            65533
+          ],
+          [
+            65533
+          ]
+        ]
+      ]
+    ],
+    "observers": [
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError",
+      "TypeError"
+    ],
+    "matrix": {
+      "streamBeforeHTMLUnsafe": [
+        "<i>seed</i><em>end</em>",
+        "<b>one</b><i>seed</i><em>end</em>",
+        "<b>one</b><i>seed</i><em>end</em>"
+      ],
+      "streamAfterHTMLUnsafe": [
+        "<i>seed</i><em>end</em>",
+        "<i>seed</i><b>one</b><em>end</em>",
+        "<i>seed</i><b>one</b><em>end</em>"
+      ],
+      "streamReplaceWithHTMLUnsafe": [
+        "<em>end</em>",
+        "<b>one</b><em>end</em>",
+        "<b>one</b><em>end</em>"
+      ],
+      "sanitize:true": "<!--a--><b>onetwo</b>",
+      "sanitize:false": "<b>onetwo</b>",
+      "scriptSafe": "old",
+      "urlNoBase": [
+        true,
+        "https://a.test/"
+      ],
+      "documentComment": "HierarchyRequestError",
+      "documentParent": [
+        "open",
+        "HierarchyRequestError",
+        "html"
+      ]
+    },
+    "reviewWritable": "<b>x</b>",
+    "reviewScript": [
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ],
+      [
+        "NotSupportedError",
+        "old"
+      ]
+    ],
+    "reviewTemplate": [
+      "<b>onetwo</b><i>end</i>",
+      true,
+      true,
+      true
+    ],
+    "reviewCustom": [
+      [
+        "constructor",
+        ""
+      ],
+      [
+        "connected",
+        ""
+      ]
+    ],
+    "reviewOwnership": {
+      "keep": [
+        "<b>onetwo<i>end</i></b>",
+        "onetwo<i>end</i>",
+        false
+      ],
+      "replaceText": [
+        "<b>guesttwo<i>end</i></b>",
+        "guesttwo<i>end</i>",
+        false
+      ],
+      "removeText": [
+        "<b>two<i>end</i></b>",
+        "two<i>end</i>",
+        false
+      ],
+      "appendGuest": [
+        "<b>oneguesttwo<i>end</i></b>",
+        "oneguesttwo<i>end</i>",
+        false
+      ],
+      "moveOut": [
+        "",
+        "onetwo<i>end</i>",
+        true
+      ],
+      "frame": [
+        "<b>onetwo<i>end</i></b>",
+        true,
+        true
+      ]
+    },
+    "reviewRecords": [
+      "<b>one<i>two</i></b>",
+      [
+        [
+          "childList",
+          "#document-fragment",
+          [
+            "B"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "B",
+          [
+            "#text"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "B",
+          [
+            "I"
+          ],
+          null
+        ],
+        [
+          "childList",
+          "I",
+          [
+            "#text"
+          ],
+          null
+        ],
+        [
+          "characterData",
+          "#text",
+          [],
+          "tw"
+        ]
+      ]
+    ],
+    "reviewInertCustom": [
+      [],
+      [
+        [
+          "constructor",
+          "inner"
+        ],
+        [
+          "connected",
+          "inner"
+        ]
+      ]
+    ],
+    "reviewReentry": [
+      [
+        ""
+      ],
+      "<i>guest</i>child"
+    ],
+    "reviewStress": [
+      "<b></b><p><b>onetwo</b>three</p>",
+      "<template><b></b><p><b>one</b>two</p></template>",
+      "<template><p><b>onetwo</b>three</p></template>",
+      "<template>text</template>",
+      "<template><template><b>onetwo</b>three</template></template>",
+      "<template><b>onetwo</b>three<table></table></template>",
+      "<template><b><i>onetwo</i></b><i>three</i></template>",
+      "<template><b></b><p><b>onetwo</b>three</p></template>",
+      "<template><b></b><p><b><i>one</i></b><i>two</i>three</p></template>",
+      "<template>two<table><tbody><tr><td>one</td></tr></tbody></table></template>",
+      "<template>text<table><tbody><tr><td>x</td></tr></tbody></table></template>",
+      "<template><div><template><i>x</i></template></div></template>",
+      [
+        "text<table><tbody><tr><td>x</td></tr></tbody></table><i>end</i>",
+        null
+      ],
+      [
+        "<table></table>",
+        "HierarchyRequestError"
+      ],
+      [
+        "<table></table>",
+        "HierarchyRequestError"
+      ],
+      "",
+      "<i>shown</i>"
+    ],
+    "reviewTwo": {
+      "thresholds": [
+        [
+          0.20000000298023224,
+          0.800000011920929
+        ],
+        [
+          0.10000000149011612,
+          0.6000000238418579
+        ],
+        [
+          0.30000001192092896,
+          0.30000001192092896
+        ],
+        "TypeError"
+      ],
+      "thresholdIterator": [
+        0.10000000149011612
+      ],
+      "callableRecord": "a=b",
+      "tupleOrder": "TypeError",
+      "tupleLog": [
+        "convert"
+      ],
+      "invalidPair": "TypeError",
+      "callablePair": "a=b",
+      "encoder": [
+        {
+          "read": 2,
+          "written": 2
+        },
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        {
+          "read": 0,
+          "written": 0
+        }
+      ],
+      "encoderNoProto": {
+        "read": 2,
+        "written": 2
+      },
+      "encoderFake": "TypeError",
+      "encoderOtherRealm": {
+        "read": 2,
+        "written": 2
+      }
+    },
+    "docSweep": {
+      "documentHandler": {
+        "enumerable": true,
+        "configurable": true,
+        "get": [
+          "get oninstallresult",
+          0,
+          "function get oninstallresult() { [native code] }"
+        ],
+        "set": [
+          "set oninstallresult",
+          1,
+          "function set oninstallresult() { [native code] }"
+        ]
+      },
+      "fragmentQuery": [
+        "querySelector",
+        1,
+        "function querySelector() { [native code] }"
+      ],
+      "dispatch": [
+        false,
+        true,
+        [
+          [
+            true,
+            "installresult"
+          ]
+        ]
+      ],
+      "default": null
+    },
+    "deepScan": {
+      "thresholds": [
+        [
+          0
+        ],
+        "TypeError",
+        [
+          0
+        ],
+        [
+          0
+        ],
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "RangeError",
+        "RangeError",
+        [
+          1
+        ],
+        [
+          0
+        ]
+      ],
+      "contexts": [
+        [
+          "<tbody><tr><td>onetwo</td></tr></tbody>",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "<option>onetwo</option>",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "<g><text>onetwo</text></g>",
+          "http://www.w3.org/2000/svg"
+        ],
+        [
+          "<mi>onetwo</mi>",
+          "http://www.w3.org/1998/Math/MathML"
+        ]
+      ]
+    },
+    "deepMetadata": {
+      "urlIteratorEnumerable": false,
+      "cdata": [
+        "Text",
+        "Text",
+        true,
+        "text"
+      ],
+      "svg": [
+        "SVGGraphicsElement",
+        "SVGGraphicsElement",
+        true
+      ],
+      "pathMethods": {
+        "addPath": [
+          "addPath",
+          1,
+          "function addPath() { [native code] }",
+          false
+        ],
+        "roundRect": [
+          "roundRect",
+          4,
+          "function roundRect() { [native code] }",
+          false
+        ],
+        "arc": [
+          "arc",
+          5,
+          "function arc() { [native code] }",
+          false
+        ],
+        "arcTo": [
+          "arcTo",
+          5,
+          "function arcTo() { [native code] }",
+          false
+        ],
+        "bezierCurveTo": [
+          "bezierCurveTo",
+          6,
+          "function bezierCurveTo() { [native code] }",
+          false
+        ],
+        "closePath": [
+          "closePath",
+          0,
+          "function closePath() { [native code] }",
+          false
+        ],
+        "ellipse": [
+          "ellipse",
+          7,
+          "function ellipse() { [native code] }",
+          false
+        ],
+        "lineTo": [
+          "lineTo",
+          2,
+          "function lineTo() { [native code] }",
+          false
+        ],
+        "moveTo": [
+          "moveTo",
+          2,
+          "function moveTo() { [native code] }",
+          false
+        ],
+        "quadraticCurveTo": [
+          "quadraticCurveTo",
+          4,
+          "function quadraticCurveTo() { [native code] }",
+          false
+        ],
+        "rect": [
+          "rect",
+          4,
+          "function rect() { [native code] }",
+          false
+        ]
+      },
+      "canvasDataURLLength": 0,
+      "unscopables": {
+        "Document": [
+          "append",
+          "fullscreen",
+          "prepend",
+          "replaceChildren"
+        ],
+        "DocumentFragment": [
+          "append",
+          "prepend",
+          "replaceChildren"
+        ],
+        "Element": [
+          "after",
+          "append",
+          "before",
+          "prepend",
+          "remove",
+          "replaceChildren",
+          "replaceWith",
+          "slot"
+        ],
+        "CharacterData": [
+          "after",
+          "before",
+          "remove",
+          "replaceWith"
+        ],
+        "DocumentType": [
+          "after",
+          "before",
+          "remove",
+          "replaceWith"
+        ]
+      }
+    },
+    "characterHTML": {
+      "text": {
+        "beforeHTML": "<b>one</b>seed",
+        "beforeHTMLUnsafe": "<b>one</b><script>1</script>seed",
+        "afterHTML": "seed<b>one</b>",
+        "afterHTMLUnsafe": "seed<b>one</b><script>1</script>",
+        "replaceWithHTML": "<b>one</b>",
+        "replaceWithHTMLUnsafe": "<b>one</b><script>1</script>",
+        "streamBeforeHTML": [
+          "<b>one</b>seed",
+          "<b>onetwo</b>seed"
+        ],
+        "streamBeforeHTMLUnsafe": [
+          "<b>one</b>seed",
+          "<b>onetwo</b><script>1</script>seed"
+        ],
+        "streamAfterHTML": [
+          "seed<b>one</b>",
+          "seed<b>onetwo</b>"
+        ],
+        "streamAfterHTMLUnsafe": [
+          "seed<b>one</b>",
+          "seed<b>onetwo</b><script>1</script>"
+        ],
+        "streamReplaceWithHTML": [
+          "<b>one</b>",
+          "<b>onetwo</b>"
+        ],
+        "streamReplaceWithHTMLUnsafe": [
+          "<b>one</b>",
+          "<b>onetwo</b><script>1</script>"
+        ]
+      },
+      "comment": {
+        "beforeHTML": "<b>one</b><!--seed-->",
+        "beforeHTMLUnsafe": "<b>one</b><script>1</script><!--seed-->",
+        "afterHTML": "<!--seed--><b>one</b>",
+        "afterHTMLUnsafe": "<!--seed--><b>one</b><script>1</script>",
+        "replaceWithHTML": "<b>one</b>",
+        "replaceWithHTMLUnsafe": "<b>one</b><script>1</script>",
+        "streamBeforeHTML": [
+          "<b>one</b><!--seed-->",
+          "<b>onetwo</b><!--seed-->"
+        ],
+        "streamBeforeHTMLUnsafe": [
+          "<b>one</b><!--seed-->",
+          "<b>onetwo</b><script>1</script><!--seed-->"
+        ],
+        "streamAfterHTML": [
+          "<!--seed--><b>one</b>",
+          "<!--seed--><b>onetwo</b>"
+        ],
+        "streamAfterHTMLUnsafe": [
+          "<!--seed--><b>one</b>",
+          "<!--seed--><b>onetwo</b><script>1</script>"
+        ],
+        "streamReplaceWithHTML": [
+          "<b>one</b>",
+          "<b>onetwo</b>"
+        ],
+        "streamReplaceWithHTMLUnsafe": [
+          "<b>one</b>",
+          "<b>onetwo</b><script>1</script>"
+        ]
+      },
+      "cdata": {
+        "beforeHTML": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><![CDATA[seed]]>",
+        "beforeHTMLUnsafe": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script><![CDATA[seed]]>",
+        "afterHTML": "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+        "afterHTMLUnsafe": "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script>",
+        "replaceWithHTML": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+        "replaceWithHTMLUnsafe": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script>",
+        "streamBeforeHTML": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><![CDATA[seed]]>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><![CDATA[seed]]>"
+        ],
+        "streamBeforeHTMLUnsafe": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><![CDATA[seed]]>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script><![CDATA[seed]]>"
+        ],
+        "streamAfterHTML": [
+          "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b>"
+        ],
+        "streamAfterHTMLUnsafe": [
+          "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<![CDATA[seed]]><b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script>"
+        ],
+        "streamReplaceWithHTML": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b>"
+        ],
+        "streamReplaceWithHTMLUnsafe": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script>"
+        ]
+      },
+      "instruction": {
+        "beforeHTML": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><?target seed?>",
+        "beforeHTMLUnsafe": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script><?target seed?>",
+        "afterHTML": "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+        "afterHTMLUnsafe": "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script>",
+        "replaceWithHTML": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+        "replaceWithHTMLUnsafe": "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><script>1</script>",
+        "streamBeforeHTML": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><?target seed?>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><?target seed?>"
+        ],
+        "streamBeforeHTMLUnsafe": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b><?target seed?>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script><?target seed?>"
+        ],
+        "streamAfterHTML": [
+          "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b>"
+        ],
+        "streamAfterHTMLUnsafe": [
+          "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<?target seed?><b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script>"
+        ],
+        "streamReplaceWithHTML": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b>"
+        ],
+        "streamReplaceWithHTMLUnsafe": [
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">one</b>",
+          "<b xmlns=\"http://www.w3.org/1999/xhtml\">onetwo</b><script>1</script>"
+        ]
+      }
+    },
+    "characterEdges": [
+      [
+        "beforeHTML",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "TypeError",
+          "Failed to execute 'beforeHTML' on 'CharacterData': 1 argument required, but only 0 present."
+        ]
+      ],
+      [
+        "afterHTMLUnsafe",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "TypeError",
+          "Failed to execute 'afterHTMLUnsafe' on 'CharacterData': 1 argument required, but only 0 present."
+        ]
+      ],
+      [
+        "replaceWithHTML",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "TypeError",
+          "Failed to execute 'replaceWithHTML' on 'CharacterData': 1 argument required, but only 0 present."
+        ]
+      ],
+      [
+        "streamBeforeHTML",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "HierarchyRequestError",
+          "Failed to execute 'streamBeforeHTML' on 'CharacterData': Cannot stream before/after a node with a null parent"
+        ]
+      ],
+      [
+        "streamAfterHTMLUnsafe",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "HierarchyRequestError",
+          "Failed to execute 'streamAfterHTMLUnsafe' on 'CharacterData': Cannot stream before/after a node with a null parent"
+        ]
+      ],
+      [
+        "streamReplaceWithHTML",
+        [
+          "TypeError",
+          "Illegal invocation"
+        ],
+        [
+          "HierarchyRequestError",
+          "Failed to execute 'streamReplaceWithHTML' on 'CharacterData': Cannot stream before/after a node with a null parent"
+        ]
+      ],
+      [
+        "HierarchyRequestError",
+        "HierarchyRequestError"
+      ],
+      "<b>one</b>seed"
+    ],
+    "tableAPI": {
+      "shapes": {
+        "HTMLTableElement": {
+          "caption": [
+            true,
+            true,
+            [
+              "get caption",
+              0,
+              "function get caption() { [native code] }",
+              false
+            ],
+            [
+              "set caption",
+              1,
+              "function set caption() { [native code] }",
+              false
+            ]
+          ],
+          "tHead": [
+            true,
+            true,
+            [
+              "get tHead",
+              0,
+              "function get tHead() { [native code] }",
+              false
+            ],
+            [
+              "set tHead",
+              1,
+              "function set tHead() { [native code] }",
+              false
+            ]
+          ],
+          "tFoot": [
+            true,
+            true,
+            [
+              "get tFoot",
+              0,
+              "function get tFoot() { [native code] }",
+              false
+            ],
+            [
+              "set tFoot",
+              1,
+              "function set tFoot() { [native code] }",
+              false
+            ]
+          ],
+          "tBodies": [
+            true,
+            true,
+            [
+              "get tBodies",
+              0,
+              "function get tBodies() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "rows": [
+            true,
+            true,
+            [
+              "get rows",
+              0,
+              "function get rows() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ],
+          "border": [
+            true,
+            true,
+            [
+              "get border",
+              0,
+              "function get border() { [native code] }",
+              false
+            ],
+            [
+              "set border",
+              1,
+              "function set border() { [native code] }",
+              false
+            ]
+          ],
+          "frame": [
+            true,
+            true,
+            [
+              "get frame",
+              0,
+              "function get frame() { [native code] }",
+              false
+            ],
+            [
+              "set frame",
+              1,
+              "function set frame() { [native code] }",
+              false
+            ]
+          ],
+          "rules": [
+            true,
+            true,
+            [
+              "get rules",
+              0,
+              "function get rules() { [native code] }",
+              false
+            ],
+            [
+              "set rules",
+              1,
+              "function set rules() { [native code] }",
+              false
+            ]
+          ],
+          "summary": [
+            true,
+            true,
+            [
+              "get summary",
+              0,
+              "function get summary() { [native code] }",
+              false
+            ],
+            [
+              "set summary",
+              1,
+              "function set summary() { [native code] }",
+              false
+            ]
+          ],
+          "width": [
+            true,
+            true,
+            [
+              "get width",
+              0,
+              "function get width() { [native code] }",
+              false
+            ],
+            [
+              "set width",
+              1,
+              "function set width() { [native code] }",
+              false
+            ]
+          ],
+          "bgColor": [
+            true,
+            true,
+            [
+              "get bgColor",
+              0,
+              "function get bgColor() { [native code] }",
+              false
+            ],
+            [
+              "set bgColor",
+              1,
+              "function set bgColor() { [native code] }",
+              false
+            ]
+          ],
+          "cellPadding": [
+            true,
+            true,
+            [
+              "get cellPadding",
+              0,
+              "function get cellPadding() { [native code] }",
+              false
+            ],
+            [
+              "set cellPadding",
+              1,
+              "function set cellPadding() { [native code] }",
+              false
+            ]
+          ],
+          "cellSpacing": [
+            true,
+            true,
+            [
+              "get cellSpacing",
+              0,
+              "function get cellSpacing() { [native code] }",
+              false
+            ],
+            [
+              "set cellSpacing",
+              1,
+              "function set cellSpacing() { [native code] }",
+              false
+            ]
+          ],
+          "createCaption": [
+            "createCaption",
+            0,
+            "function createCaption() { [native code] }",
+            false
+          ],
+          "createTBody": [
+            "createTBody",
+            0,
+            "function createTBody() { [native code] }",
+            false
+          ],
+          "createTFoot": [
+            "createTFoot",
+            0,
+            "function createTFoot() { [native code] }",
+            false
+          ],
+          "createTHead": [
+            "createTHead",
+            0,
+            "function createTHead() { [native code] }",
+            false
+          ],
+          "deleteCaption": [
+            "deleteCaption",
+            0,
+            "function deleteCaption() { [native code] }",
+            false
+          ],
+          "deleteRow": [
+            "deleteRow",
+            1,
+            "function deleteRow() { [native code] }",
+            false
+          ],
+          "deleteTFoot": [
+            "deleteTFoot",
+            0,
+            "function deleteTFoot() { [native code] }",
+            false
+          ],
+          "deleteTHead": [
+            "deleteTHead",
+            0,
+            "function deleteTHead() { [native code] }",
+            false
+          ],
+          "insertRow": [
+            "insertRow",
+            0,
+            "function insertRow() { [native code] }",
+            false
+          ]
+        },
+        "HTMLTableCaptionElement": {
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ]
+        },
+        "HTMLTableSectionElement": {
+          "rows": [
+            true,
+            true,
+            [
+              "get rows",
+              0,
+              "function get rows() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ],
+          "ch": [
+            true,
+            true,
+            [
+              "get ch",
+              0,
+              "function get ch() { [native code] }",
+              false
+            ],
+            [
+              "set ch",
+              1,
+              "function set ch() { [native code] }",
+              false
+            ]
+          ],
+          "chOff": [
+            true,
+            true,
+            [
+              "get chOff",
+              0,
+              "function get chOff() { [native code] }",
+              false
+            ],
+            [
+              "set chOff",
+              1,
+              "function set chOff() { [native code] }",
+              false
+            ]
+          ],
+          "vAlign": [
+            true,
+            true,
+            [
+              "get vAlign",
+              0,
+              "function get vAlign() { [native code] }",
+              false
+            ],
+            [
+              "set vAlign",
+              1,
+              "function set vAlign() { [native code] }",
+              false
+            ]
+          ],
+          "deleteRow": [
+            "deleteRow",
+            1,
+            "function deleteRow() { [native code] }",
+            false
+          ],
+          "insertRow": [
+            "insertRow",
+            0,
+            "function insertRow() { [native code] }",
+            false
+          ]
+        },
+        "HTMLTableRowElement": {
+          "rowIndex": [
+            true,
+            true,
+            [
+              "get rowIndex",
+              0,
+              "function get rowIndex() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "sectionRowIndex": [
+            true,
+            true,
+            [
+              "get sectionRowIndex",
+              0,
+              "function get sectionRowIndex() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "cells": [
+            true,
+            true,
+            [
+              "get cells",
+              0,
+              "function get cells() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ],
+          "ch": [
+            true,
+            true,
+            [
+              "get ch",
+              0,
+              "function get ch() { [native code] }",
+              false
+            ],
+            [
+              "set ch",
+              1,
+              "function set ch() { [native code] }",
+              false
+            ]
+          ],
+          "chOff": [
+            true,
+            true,
+            [
+              "get chOff",
+              0,
+              "function get chOff() { [native code] }",
+              false
+            ],
+            [
+              "set chOff",
+              1,
+              "function set chOff() { [native code] }",
+              false
+            ]
+          ],
+          "vAlign": [
+            true,
+            true,
+            [
+              "get vAlign",
+              0,
+              "function get vAlign() { [native code] }",
+              false
+            ],
+            [
+              "set vAlign",
+              1,
+              "function set vAlign() { [native code] }",
+              false
+            ]
+          ],
+          "bgColor": [
+            true,
+            true,
+            [
+              "get bgColor",
+              0,
+              "function get bgColor() { [native code] }",
+              false
+            ],
+            [
+              "set bgColor",
+              1,
+              "function set bgColor() { [native code] }",
+              false
+            ]
+          ],
+          "deleteCell": [
+            "deleteCell",
+            1,
+            "function deleteCell() { [native code] }",
+            false
+          ],
+          "insertCell": [
+            "insertCell",
+            0,
+            "function insertCell() { [native code] }",
+            false
+          ]
+        },
+        "HTMLTableCellElement": {
+          "colSpan": [
+            true,
+            true,
+            [
+              "get colSpan",
+              0,
+              "function get colSpan() { [native code] }",
+              false
+            ],
+            [
+              "set colSpan",
+              1,
+              "function set colSpan() { [native code] }",
+              false
+            ]
+          ],
+          "rowSpan": [
+            true,
+            true,
+            [
+              "get rowSpan",
+              0,
+              "function get rowSpan() { [native code] }",
+              false
+            ],
+            [
+              "set rowSpan",
+              1,
+              "function set rowSpan() { [native code] }",
+              false
+            ]
+          ],
+          "headers": [
+            true,
+            true,
+            [
+              "get headers",
+              0,
+              "function get headers() { [native code] }",
+              false
+            ],
+            [
+              "set headers",
+              1,
+              "function set headers() { [native code] }",
+              false
+            ]
+          ],
+          "cellIndex": [
+            true,
+            true,
+            [
+              "get cellIndex",
+              0,
+              "function get cellIndex() { [native code] }",
+              false
+            ],
+            null
+          ],
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ],
+          "axis": [
+            true,
+            true,
+            [
+              "get axis",
+              0,
+              "function get axis() { [native code] }",
+              false
+            ],
+            [
+              "set axis",
+              1,
+              "function set axis() { [native code] }",
+              false
+            ]
+          ],
+          "height": [
+            true,
+            true,
+            [
+              "get height",
+              0,
+              "function get height() { [native code] }",
+              false
+            ],
+            [
+              "set height",
+              1,
+              "function set height() { [native code] }",
+              false
+            ]
+          ],
+          "width": [
+            true,
+            true,
+            [
+              "get width",
+              0,
+              "function get width() { [native code] }",
+              false
+            ],
+            [
+              "set width",
+              1,
+              "function set width() { [native code] }",
+              false
+            ]
+          ],
+          "ch": [
+            true,
+            true,
+            [
+              "get ch",
+              0,
+              "function get ch() { [native code] }",
+              false
+            ],
+            [
+              "set ch",
+              1,
+              "function set ch() { [native code] }",
+              false
+            ]
+          ],
+          "chOff": [
+            true,
+            true,
+            [
+              "get chOff",
+              0,
+              "function get chOff() { [native code] }",
+              false
+            ],
+            [
+              "set chOff",
+              1,
+              "function set chOff() { [native code] }",
+              false
+            ]
+          ],
+          "noWrap": [
+            true,
+            true,
+            [
+              "get noWrap",
+              0,
+              "function get noWrap() { [native code] }",
+              false
+            ],
+            [
+              "set noWrap",
+              1,
+              "function set noWrap() { [native code] }",
+              false
+            ]
+          ],
+          "vAlign": [
+            true,
+            true,
+            [
+              "get vAlign",
+              0,
+              "function get vAlign() { [native code] }",
+              false
+            ],
+            [
+              "set vAlign",
+              1,
+              "function set vAlign() { [native code] }",
+              false
+            ]
+          ],
+          "bgColor": [
+            true,
+            true,
+            [
+              "get bgColor",
+              0,
+              "function get bgColor() { [native code] }",
+              false
+            ],
+            [
+              "set bgColor",
+              1,
+              "function set bgColor() { [native code] }",
+              false
+            ]
+          ],
+          "abbr": [
+            true,
+            true,
+            [
+              "get abbr",
+              0,
+              "function get abbr() { [native code] }",
+              false
+            ],
+            [
+              "set abbr",
+              1,
+              "function set abbr() { [native code] }",
+              false
+            ]
+          ],
+          "scope": [
+            true,
+            true,
+            [
+              "get scope",
+              0,
+              "function get scope() { [native code] }",
+              false
+            ],
+            [
+              "set scope",
+              1,
+              "function set scope() { [native code] }",
+              false
+            ]
+          ]
+        },
+        "HTMLTableColElement": {
+          "span": [
+            true,
+            true,
+            [
+              "get span",
+              0,
+              "function get span() { [native code] }",
+              false
+            ],
+            [
+              "set span",
+              1,
+              "function set span() { [native code] }",
+              false
+            ]
+          ],
+          "align": [
+            true,
+            true,
+            [
+              "get align",
+              0,
+              "function get align() { [native code] }",
+              false
+            ],
+            [
+              "set align",
+              1,
+              "function set align() { [native code] }",
+              false
+            ]
+          ],
+          "ch": [
+            true,
+            true,
+            [
+              "get ch",
+              0,
+              "function get ch() { [native code] }",
+              false
+            ],
+            [
+              "set ch",
+              1,
+              "function set ch() { [native code] }",
+              false
+            ]
+          ],
+          "chOff": [
+            true,
+            true,
+            [
+              "get chOff",
+              0,
+              "function get chOff() { [native code] }",
+              false
+            ],
+            [
+              "set chOff",
+              1,
+              "function set chOff() { [native code] }",
+              false
+            ]
+          ],
+          "vAlign": [
+            true,
+            true,
+            [
+              "get vAlign",
+              0,
+              "function get vAlign() { [native code] }",
+              false
+            ],
+            [
+              "set vAlign",
+              1,
+              "function set vAlign() { [native code] }",
+              false
+            ]
+          ],
+          "width": [
+            true,
+            true,
+            [
+              "get width",
+              0,
+              "function get width() { [native code] }",
+              false
+            ],
+            [
+              "set width",
+              1,
+              "function set width() { [native code] }",
+              false
+            ]
+          ]
+        }
+      },
+      "empty": [
+        0,
+        0,
+        null,
+        null,
+        null,
+        true,
+        true,
+        "[object HTMLCollection]"
+      ],
+      "creators": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "order": [
+        "<caption id=\"caption\"></caption><thead><tr id=\"head\"></tr></thead><tfoot><tr id=\"foot\"></tr><tr id=\"last\"></tr></tfoot><tbody><tr id=\"middle\"></tr><tr id=\"body\"></tr></tbody><tbody></tbody>",
+        [
+          [
+            "head",
+            0,
+            0,
+            []
+          ],
+          [
+            "middle",
+            1,
+            0,
+            []
+          ],
+          [
+            "body",
+            2,
+            1,
+            []
+          ],
+          [
+            "foot",
+            3,
+            0,
+            []
+          ],
+          [
+            "last",
+            4,
+            1,
+            []
+          ]
+        ]
+      ],
+      "cells": [
+        true,
+        3,
+        true,
+        1
+      ],
+      "cellAfter": [
+        1,
+        0
+      ],
+      "live": [
+        3,
+        2,
+        [
+          "<caption id=\"caption\"></caption><thead></thead><tfoot><tr id=\"foot\"></tr></tfoot><tbody><tr id=\"middle\"><td id=\"cell\"></td></tr><tr id=\"body\"></tr></tbody><tbody></tbody>",
+          [
+            [
+              "middle",
+              0,
+              0,
+              [
+                [
+                  "td",
+                  0
+                ]
+              ]
+            ],
+            [
+              "body",
+              1,
+              1,
+              []
+            ],
+            [
+              "foot",
+              2,
+              0,
+              []
+            ]
+          ]
+        ]
+      ],
+      "deleted": [
+        null,
+        null,
+        null,
+        [
+          "<tbody><tr id=\"middle\"><td id=\"cell\"></td></tr><tr id=\"body\"></tr></tbody><tbody></tbody>",
+          [
+            [
+              "middle",
+              0,
+              0,
+              [
+                [
+                  "td",
+                  0
+                ]
+              ]
+            ],
+            [
+              "body",
+              1,
+              1,
+              []
+            ]
+          ]
+        ]
+      ],
+      "errors": [
+        [
+          "insertRow",
+          "IndexSizeError"
+        ],
+        [
+          "insertRow",
+          "IndexSizeError"
+        ],
+        [
+          "insertRow",
+          "TypeError"
+        ],
+        [
+          "insertRow",
+          "TypeError"
+        ],
+        [
+          "deleteRow",
+          "IndexSizeError"
+        ],
+        [
+          "deleteRow",
+          "IndexSizeError"
+        ],
+        [
+          "deleteRow",
+          "TypeError"
+        ],
+        [
+          "deleteRow",
+          "TypeError"
+        ],
+        [
+          "insertRow",
+          "IndexSizeError"
+        ],
+        [
+          "insertRow",
+          "IndexSizeError"
+        ],
+        [
+          "insertRow",
+          "TypeError"
+        ],
+        [
+          "insertRow",
+          "TypeError"
+        ],
+        [
+          "deleteRow",
+          "IndexSizeError"
+        ],
+        [
+          "deleteRow",
+          "IndexSizeError"
+        ],
+        [
+          "deleteRow",
+          "TypeError"
+        ],
+        [
+          "deleteRow",
+          "TypeError"
+        ],
+        [
+          "insertCell",
+          "IndexSizeError"
+        ],
+        [
+          "insertCell",
+          "IndexSizeError"
+        ],
+        [
+          "insertCell",
+          "TypeError"
+        ],
+        [
+          "insertCell",
+          "TypeError"
+        ],
+        [
+          "deleteCell",
+          "IndexSizeError"
+        ],
+        [
+          "deleteCell",
+          "IndexSizeError"
+        ],
+        [
+          "deleteCell",
+          "TypeError"
+        ],
+        [
+          "deleteCell",
+          "TypeError"
+        ]
+      ],
+      "emptyDelete": [
+        [
+          "accepted",
+          "TypeError",
+          "IndexSizeError"
+        ],
+        [
+          "accepted",
+          "TypeError",
+          "IndexSizeError"
+        ],
+        [
+          "accepted",
+          "TypeError",
+          "IndexSizeError"
+        ]
+      ],
+      "indices": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "orphans": [
+        -1,
+        -1,
+        -1
+      ],
+      "direct": [
+        "<tfoot><tr></tr></tfoot><tr id=\"loose\"></tr>",
+        [
+          [
+            "loose",
+            0,
+            0,
+            []
+          ],
+          [
+            "",
+            1,
+            0,
+            []
+          ]
+        ]
+      ],
+      "nested": [
+        "h",
+        "a",
+        "f"
+      ],
+      "setters": [
+        [
+          "caption",
+          "div",
+          "TypeError"
+        ],
+        [
+          "caption",
+          "caption",
+          "caption"
+        ],
+        [
+          "caption",
+          null,
+          "TypeError"
+        ],
+        [
+          "tHead",
+          "div",
+          "TypeError"
+        ],
+        [
+          "tHead",
+          "thead",
+          "thead"
+        ],
+        [
+          "tHead",
+          null,
+          "TypeError"
+        ],
+        [
+          "tFoot",
+          "div",
+          "TypeError"
+        ],
+        [
+          "tFoot",
+          "tfoot",
+          "tfoot"
+        ],
+        [
+          "tFoot",
+          null,
+          "TypeError"
+        ]
+      ],
+      "reflections": [
+        [
+          "table",
+          "align",
+          "",
+          "null",
+          [
+            [
+              "align",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "border",
+          "",
+          "null",
+          [
+            [
+              "border",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "frame",
+          "",
+          "null",
+          [
+            [
+              "frame",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "rules",
+          "",
+          "null",
+          [
+            [
+              "rules",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "summary",
+          "",
+          "null",
+          [
+            [
+              "summary",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "width",
+          "",
+          "null",
+          [
+            [
+              "width",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "table",
+          "bgColor",
+          "",
+          "",
+          [
+            [
+              "bgcolor",
+              ""
+            ]
+          ]
+        ],
+        [
+          "table",
+          "cellPadding",
+          "",
+          "",
+          [
+            [
+              "cellpadding",
+              ""
+            ]
+          ]
+        ],
+        [
+          "table",
+          "cellSpacing",
+          "",
+          "",
+          [
+            [
+              "cellspacing",
+              ""
+            ]
+          ]
+        ],
+        [
+          "tbody",
+          "align",
+          "",
+          "null",
+          [
+            [
+              "align",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tbody",
+          "ch",
+          "",
+          "null",
+          [
+            [
+              "char",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tbody",
+          "chOff",
+          "",
+          "null",
+          [
+            [
+              "charoff",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tbody",
+          "vAlign",
+          "",
+          "null",
+          [
+            [
+              "valign",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tr",
+          "align",
+          "",
+          "null",
+          [
+            [
+              "align",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tr",
+          "ch",
+          "",
+          "null",
+          [
+            [
+              "char",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tr",
+          "chOff",
+          "",
+          "null",
+          [
+            [
+              "charoff",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tr",
+          "vAlign",
+          "",
+          "null",
+          [
+            [
+              "valign",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "tr",
+          "bgColor",
+          "",
+          "",
+          [
+            [
+              "bgcolor",
+              ""
+            ]
+          ]
+        ],
+        [
+          "td",
+          "align",
+          "",
+          "null",
+          [
+            [
+              "align",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "axis",
+          "",
+          "null",
+          [
+            [
+              "axis",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "height",
+          "",
+          "null",
+          [
+            [
+              "height",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "width",
+          "",
+          "null",
+          [
+            [
+              "width",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "ch",
+          "",
+          "null",
+          [
+            [
+              "char",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "chOff",
+          "",
+          "null",
+          [
+            [
+              "charoff",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "vAlign",
+          "",
+          "null",
+          [
+            [
+              "valign",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "abbr",
+          "",
+          "null",
+          [
+            [
+              "abbr",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "scope",
+          "",
+          "",
+          [
+            [
+              "scope",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "td",
+          "headers",
+          "",
+          "null",
+          [
+            [
+              "headers",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "col",
+          "align",
+          "",
+          "null",
+          [
+            [
+              "align",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "col",
+          "ch",
+          "",
+          "null",
+          [
+            [
+              "char",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "col",
+          "chOff",
+          "",
+          "null",
+          [
+            [
+              "charoff",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "col",
+          "vAlign",
+          "",
+          "null",
+          [
+            [
+              "valign",
+              "null"
+            ]
+          ]
+        ],
+        [
+          "col",
+          "width",
+          "",
+          "null",
+          [
+            [
+              "width",
+              "null"
+            ]
+          ]
+        ]
+      ],
+      "spans": [
+        [
+          "td",
+          "colSpan",
+          "null",
+          1,
+          "0"
+        ],
+        [
+          "td",
+          "colSpan",
+          "0",
+          1,
+          "0"
+        ],
+        [
+          "td",
+          "colSpan",
+          "1",
+          1,
+          "1"
+        ],
+        [
+          "td",
+          "colSpan",
+          "-1",
+          1,
+          "1"
+        ],
+        [
+          "td",
+          "colSpan",
+          "1001",
+          1000,
+          "1001"
+        ],
+        [
+          "td",
+          "colSpan",
+          "70000",
+          1000,
+          "70000"
+        ],
+        [
+          "td",
+          "colSpan",
+          "NaN",
+          1,
+          "0"
+        ],
+        [
+          "td",
+          "colSpan",
+          "Infinity",
+          1,
+          "0"
+        ],
+        [
+          "td",
+          "colSpan",
+          "2.9",
+          2,
+          "2"
+        ],
+        [
+          "td",
+          "colSpan",
+          "4294967296",
+          1,
+          "0"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "null",
+          0,
+          "0"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "0",
+          0,
+          "0"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "1",
+          1,
+          "1"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "-1",
+          1,
+          "1"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "1001",
+          1001,
+          "1001"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "70000",
+          65534,
+          "70000"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "NaN",
+          0,
+          "0"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "Infinity",
+          0,
+          "0"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "2.9",
+          2,
+          "2"
+        ],
+        [
+          "td",
+          "rowSpan",
+          "4294967296",
+          0,
+          "0"
+        ],
+        [
+          "col",
+          "span",
+          "null",
+          1,
+          "0"
+        ],
+        [
+          "col",
+          "span",
+          "0",
+          1,
+          "0"
+        ],
+        [
+          "col",
+          "span",
+          "1",
+          1,
+          "1"
+        ],
+        [
+          "col",
+          "span",
+          "-1",
+          1,
+          "1"
+        ],
+        [
+          "col",
+          "span",
+          "1001",
+          1000,
+          "1001"
+        ],
+        [
+          "col",
+          "span",
+          "70000",
+          1000,
+          "70000"
+        ],
+        [
+          "col",
+          "span",
+          "NaN",
+          1,
+          "0"
+        ],
+        [
+          "col",
+          "span",
+          "Infinity",
+          1,
+          "0"
+        ],
+        [
+          "col",
+          "span",
+          "2.9",
+          2,
+          "2"
+        ],
+        [
+          "col",
+          "span",
+          "4294967296",
+          1,
+          "0"
+        ]
+      ],
+      "noWrap": [
+        true,
+        "",
+        false,
+        false
+      ],
+      "brands": [
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError",
+        "TypeError"
+      ],
+      "rawSpans": [
+        [
+          "colSpan",
+          null,
+          1
+        ],
+        [
+          "colSpan",
+          "",
+          1
+        ],
+        [
+          "colSpan",
+          "bad",
+          1
+        ],
+        [
+          "colSpan",
+          " -1",
+          1
+        ],
+        [
+          "colSpan",
+          " +2tail",
+          2
+        ],
+        [
+          "colSpan",
+          "0",
+          1
+        ],
+        [
+          "colSpan",
+          "2147483648",
+          1000
+        ],
+        [
+          "colSpan",
+          "4294967296",
+          1000
+        ],
+        [
+          "colSpan",
+          "999999999999999999999999999999",
+          1000
+        ],
+        [
+          "rowSpan",
+          null,
+          1
+        ],
+        [
+          "rowSpan",
+          "",
+          1
+        ],
+        [
+          "rowSpan",
+          "bad",
+          1
+        ],
+        [
+          "rowSpan",
+          " -1",
+          1
+        ],
+        [
+          "rowSpan",
+          " +2tail",
+          2
+        ],
+        [
+          "rowSpan",
+          "0",
+          0
+        ],
+        [
+          "rowSpan",
+          "2147483648",
+          65534
+        ],
+        [
+          "rowSpan",
+          "4294967296",
+          65534
+        ],
+        [
+          "rowSpan",
+          "999999999999999999999999999999",
+          65534
+        ]
+      ],
+      "more": [
+        "<caption></caption><thead></thead><tbody></tbody><tfoot></tfoot>",
+        "<caption></caption><thead></thead><tbody></tbody><tfoot></tfoot>",
+        "<tbody></tbody>",
+        "<!--x-->text<caption></caption><colgroup></colgroup><thead></thead><tbody></tbody><tbody></tbody><tfoot></tfoot>",
+        "<caption></caption><!--x-->text<colgroup></colgroup><thead></thead><tbody></tbody><tbody></tbody><tfoot></tfoot>",
+        "<!--x-->text<colgroup></colgroup><tbody></tbody><tbody></tbody>",
+        "<caption></caption><thead></thead><tbody id=\"one\"></tbody><tfoot></tfoot><tbody id=\"two\"></tbody><tbody></tbody>",
+        "<caption></caption><thead></thead><tbody id=\"one\"></tbody><tbody id=\"two\"></tbody><tbody></tbody><tfoot></tfoot>",
+        "<tbody id=\"one\"></tbody><tbody id=\"two\"></tbody><tbody></tbody>",
+        [
+          "<tbody><tr></tr><tr></tr></tbody>",
+          [
+            [
+              "",
+              0,
+              0,
+              []
+            ],
+            [
+              "",
+              1,
+              1,
+              []
+            ]
+          ]
+        ],
+        "<tr></tr>",
+        2,
+        [
+          -1,
+          -1
+        ],
+        0,
+        [
+          true,
+          3,
+          true
+        ],
+        ""
+      ],
+      "setterErrors": [
+        [
+          "accepted",
+          "TypeError"
+        ],
+        [
+          "TypeError",
+          "TypeError"
+        ],
+        [
+          "accepted",
+          "TypeError"
+        ],
+        [
+          "TypeError",
+          "TypeError"
+        ]
+      ],
+      "scopes": [
+        "row",
+        "col",
+        "rowgroup",
+        "colgroup",
+        ""
+      ],
+      "deleteConversion": [
+        "<tbody></tbody>",
+        "",
+        ""
+      ],
+      "setterNoArgs": {
+        "HTMLTableElement": {
+          "caption": null,
+          "tHead": null,
+          "tFoot": null,
+          "align": "TypeError",
+          "border": "TypeError",
+          "frame": "TypeError",
+          "rules": "TypeError",
+          "summary": "TypeError",
+          "width": "TypeError",
+          "bgColor": "TypeError",
+          "cellPadding": "TypeError",
+          "cellSpacing": "TypeError"
+        },
+        "HTMLTableSectionElement": {
+          "align": "TypeError",
+          "ch": "TypeError",
+          "chOff": "TypeError",
+          "vAlign": "TypeError"
+        },
+        "HTMLTableRowElement": {
+          "align": "TypeError",
+          "ch": "TypeError",
+          "chOff": "TypeError",
+          "vAlign": "TypeError",
+          "bgColor": "TypeError"
+        },
+        "HTMLTableCellElement": {
+          "colSpan": 1,
+          "rowSpan": 0,
+          "headers": "TypeError",
+          "align": "TypeError",
+          "axis": "TypeError",
+          "height": "TypeError",
+          "width": "TypeError",
+          "ch": "TypeError",
+          "chOff": "TypeError",
+          "noWrap": "TypeError",
+          "vAlign": "TypeError",
+          "bgColor": "TypeError",
+          "abbr": "TypeError",
+          "scope": "TypeError"
+        },
+        "HTMLTableColElement": {
+          "span": 1,
+          "align": "TypeError",
+          "ch": "TypeError",
+          "chOff": "TypeError",
+          "vAlign": "TypeError",
+          "width": "TypeError"
+        }
+      },
+      "poison": [
+        3,
+        null,
+        1
+      ]
+    },
+    "xmlScripts": [
+      [
+        [
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/2000/svg",
+          "http://www.w3.org/1998/Math/MathML",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/2000/svg",
+          "http://www.w3.org/1998/Math/MathML",
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ],
+      [
+        [
+          "http://www.w3.org/1999/xhtml",
+          null,
+          null,
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "http://www.w3.org/1999/xhtml",
+          null,
+          null,
+          null,
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ],
+      [
+        [
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/2000/svg",
+          "http://www.w3.org/1998/Math/MathML",
+          "http://www.w3.org/1999/xhtml"
+        ],
+        [
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/1999/xhtml",
+          "http://www.w3.org/2000/svg",
+          "http://www.w3.org/1998/Math/MathML",
+          "http://www.w3.org/1999/xhtml"
+        ]
+      ]
+    ],
+    "xmlScriptAttributes": [
+      [
+        [
+          "xmlns",
+          "xmlns",
+          "http://www.w3.org/2000/xmlns/",
+          null,
+          "urn:decl"
+        ],
+        [
+          "xml:lang",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "xml",
+          "en"
+        ],
+        [
+          "xlink:href",
+          "href",
+          "http://www.w3.org/1999/xlink",
+          "xlink",
+          "u"
+        ]
+      ],
+      [
+        [
+          "xmlns",
+          "xmlns",
+          "http://www.w3.org/2000/xmlns/",
+          null,
+          "urn:decl"
+        ],
+        [
+          "xml:lang",
+          "lang",
+          "http://www.w3.org/XML/1998/namespace",
+          "xml",
+          "en"
+        ],
+        [
+          "xlink:href",
+          "href",
+          "http://www.w3.org/1999/xlink",
+          "xlink",
+          "u"
+        ]
+      ]
+    ],
+    "legacyElements": {
+      "shapes": {
+        "HTMLHRElement.align": [
+          true,
+          true,
+          "get align",
+          0,
+          "set align",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLHRElement.color": [
+          true,
+          true,
+          "get color",
+          0,
+          "set color",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLHRElement.noShade": [
+          true,
+          true,
+          "get noShade",
+          0,
+          "set noShade",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLHRElement.size": [
+          true,
+          true,
+          "get size",
+          0,
+          "set size",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLHRElement.width": [
+          true,
+          true,
+          "get width",
+          0,
+          "set width",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLOListElement.reversed": [
+          true,
+          true,
+          "get reversed",
+          0,
+          "set reversed",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLOListElement.start": [
+          true,
+          true,
+          "get start",
+          0,
+          "set start",
+          1,
+          "TypeError",
+          "TypeError",
+          null
+        ],
+        "HTMLOListElement.type": [
+          true,
+          true,
+          "get type",
+          0,
+          "set type",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLOListElement.compact": [
+          true,
+          true,
+          "get compact",
+          0,
+          "set compact",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLUListElement.compact": [
+          true,
+          true,
+          "get compact",
+          0,
+          "set compact",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLUListElement.type": [
+          true,
+          true,
+          "get type",
+          0,
+          "set type",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLDListElement.compact": [
+          true,
+          true,
+          "get compact",
+          0,
+          "set compact",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLMenuElement.compact": [
+          true,
+          true,
+          "get compact",
+          0,
+          "set compact",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLTitleElement.text": [
+          true,
+          true,
+          "get text",
+          0,
+          "set text",
+          1,
+          "TypeError",
+          "TypeError",
+          null
+        ],
+        "HTMLTimeElement.dateTime": [
+          true,
+          true,
+          "get dateTime",
+          0,
+          "set dateTime",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLQuoteElement.cite": [
+          true,
+          true,
+          "get cite",
+          0,
+          "set cite",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLPreElement.width": [
+          true,
+          true,
+          "get width",
+          0,
+          "set width",
+          1,
+          "TypeError",
+          "TypeError",
+          null
+        ],
+        "HTMLParagraphElement.align": [
+          true,
+          true,
+          "get align",
+          0,
+          "set align",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLLIElement.value": [
+          true,
+          true,
+          "get value",
+          0,
+          "set value",
+          1,
+          "TypeError",
+          "TypeError",
+          null
+        ],
+        "HTMLLIElement.type": [
+          true,
+          true,
+          "get type",
+          0,
+          "set type",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLHeadingElement.align": [
+          true,
+          true,
+          "get align",
+          0,
+          "set align",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLDataElement.value": [
+          true,
+          true,
+          "get value",
+          0,
+          "set value",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ],
+        "HTMLBRElement.clear": [
+          true,
+          true,
+          "get clear",
+          0,
+          "set clear",
+          1,
+          "TypeError",
+          "TypeError",
+          "TypeError"
+        ]
+      },
+      "values": {
+        "HTMLHRElement.align": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLHRElement.color": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLHRElement.noShade": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLHRElement.size": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLHRElement.width": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLOListElement.reversed": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLOListElement.start": [
+          1,
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          1
+        ],
+        "HTMLOListElement.type": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLOListElement.compact": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLUListElement.compact": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLUListElement.type": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLDListElement.compact": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLMenuElement.compact": [
+          false,
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            false,
+            null
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          [
+            true,
+            ""
+          ],
+          true
+        ],
+        "HTMLTitleElement.text": [
+          "",
+          [
+            "",
+            null
+          ],
+          [
+            "UPPER",
+            null
+          ],
+          [
+            "null",
+            null
+          ],
+          [
+            "undefined",
+            null
+          ],
+          [
+            "false",
+            null
+          ],
+          [
+            "0",
+            null
+          ],
+          [
+            "true",
+            null
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            null
+          ],
+          "1"
+        ],
+        "HTMLTimeElement.dateTime": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLQuoteElement.cite": [
+          "",
+          [
+            "https://parity.invalid/root/",
+            ""
+          ],
+          [
+            "https://parity.invalid/root/UPPER",
+            "UPPER"
+          ],
+          [
+            "https://parity.invalid/root/null",
+            "null"
+          ],
+          [
+            "https://parity.invalid/root/undefined",
+            "undefined"
+          ],
+          [
+            "https://parity.invalid/root/false",
+            "false"
+          ],
+          [
+            "https://parity.invalid/root/0",
+            "0"
+          ],
+          [
+            "https://parity.invalid/root/true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "https://parity.invalid/root/1",
+            "1"
+          ],
+          "https://parity.invalid/root/raw"
+        ],
+        "HTMLPreElement.width": [
+          0,
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          0
+        ],
+        "HTMLParagraphElement.align": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLLIElement.value": [
+          0,
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          0
+        ],
+        "HTMLLIElement.type": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLHeadingElement.align": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLDataElement.value": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ],
+        "HTMLBRElement.clear": [
+          "",
+          [
+            "",
+            ""
+          ],
+          [
+            "UPPER",
+            "UPPER"
+          ],
+          [
+            "null",
+            "null"
+          ],
+          [
+            "undefined",
+            "undefined"
+          ],
+          [
+            "false",
+            "false"
+          ],
+          [
+            "0",
+            "0"
+          ],
+          [
+            "true",
+            "true"
+          ],
+          [
+            "TypeError",
+            null
+          ],
+          [
+            "1",
+            "1"
+          ],
+          "raw"
+        ]
+      },
+      "start": [
+        [
+          0,
+          "0"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          -1,
+          "-1"
+        ],
+        [
+          1,
+          "1"
+        ],
+        [
+          -1,
+          "-1"
+        ],
+        [
+          -2147483648,
+          "-2147483648"
+        ],
+        [
+          2147483647,
+          "2147483647"
+        ],
+        [
+          -2147483648,
+          "-2147483648"
+        ],
+        [
+          2147483647,
+          "2147483647"
+        ],
+        [
+          1,
+          "1"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          0,
+          "0"
+        ],
+        [
+          -4,
+          "-4"
+        ],
+        [
+          "RangeError",
+          "-4"
+        ]
+      ],
+      "attributes": [
+        [
+          1,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          12,
+          false
+        ],
+        [
+          12,
+          false
+        ],
+        [
+          -12,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          0,
+          false
+        ],
+        [
+          0,
+          false
+        ],
+        [
+          2147483647,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          -2147483648,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          1,
+          false
+        ],
+        [
+          7,
+          false
+        ]
+      ],
+      "moreNumbers": {
+        "li.value": [
+          [
+            0,
+            false
+          ],
+          [
+            -12,
+            false
+          ],
+          [
+            12,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            -2147483648,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            -1,
+            "-1"
+          ],
+          [
+            2147483647,
+            "2147483647"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            "TypeError",
+            "0"
+          ],
+          [
+            "TypeError",
+            "0"
+          ]
+        ],
+        "pre.width": [
+          [
+            0,
+            false
+          ],
+          [
+            -12,
+            false
+          ],
+          [
+            12,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            -2147483648,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            0,
+            false
+          ],
+          [
+            -1,
+            "-1"
+          ],
+          [
+            2147483647,
+            "2147483647"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            "TypeError",
+            "0"
+          ],
+          [
+            "TypeError",
+            "0"
+          ]
+        ]
+      },
+      "title": [
+        "leftright",
+        "leftnestedright",
+        "null",
+        "null",
+        1
+      ],
+      "xmlTitle": "cdatatext",
+      "map": [
+        true,
+        true,
+        "get areas",
+        0,
+        false,
+        "TypeError",
+        "TypeError",
+        true,
+        "[object HTMLCollection]",
+        0,
+        1,
+        true,
+        true,
+        true,
+        true,
+        0,
+        true,
+        1,
+        true
+      ],
+      "unsigned": {
+        "video.width": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ],
+        "video.height": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ],
+        "img.hspace": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ],
+        "img.vspace": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ],
+        "object.hspace": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ],
+        "object.vspace": [
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            0,
+            "0"
+          ],
+          [
+            1,
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "TypeError",
+            "1"
+          ],
+          [
+            "RangeError",
+            "1"
+          ]
+        ]
+      }
+    }
+  }
+}

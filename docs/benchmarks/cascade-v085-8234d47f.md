@@ -34,7 +34,7 @@ Document workloads use ms/document. Matched-override workloads use **ms per 100 
 
 Whole-process child CPU paired improvement is -0.21%; this includes startup, hashing and warmups. Report100 layout is approximately flat. Flex/grid regressions remain unresolved; source simplification alone is insufficient evidence of faster execution.
 
-The [admitted JSON](cascade-v085-8234d47f.json) retains all block averages/ratios, hashes, build metadata and the timing receipt. Native layout results do not measure PDF generation, jsPDF or jsdom. No outliers were removed, thresholds changed, or unchanged-code reruns used. Functional correctness gates remain separate.
+The original local `cascade-v085-8234d47f.json` receipt, not retained in this checkout, recorded all block averages/ratios, hashes, build metadata and the timing receipt. Native layout results do not measure PDF generation, jsPDF or jsdom. No outliers were removed, thresholds changed, or unchanged-code reruns used. Functional correctness gates remain separate.
 
 Reproduce using the identical harness at both refs:
 

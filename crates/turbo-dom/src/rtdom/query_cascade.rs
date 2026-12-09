@@ -1905,7 +1905,21 @@ mod tests {
         assert!(m(":dir(ltr)", "a"), "P5b: :dir() is evaluated");
         assert!(!m(":dir(rtl)", "a"));
         assert!(crate::rtdom::tree::is_custom_element_name("x-foo"));
-        for not in ["xfoo", "X-foo", "x-Foo", "-x", "annotation-xml"] {
+        // Chrome accepts a dot and any non-ASCII char (even U+00A0); it rejects only ASCII
+        // uppercase and the chars HTML forbids in a tag name (space, '/', '>', …).
+        for ok in ["a-b.c", "a-b\u{a0}c", "x-caf\u{e9}", "x-\u{65e5}"] {
+            assert!(crate::rtdom::tree::is_custom_element_name(ok), "{ok}");
+        }
+        for not in [
+            "xfoo",
+            "X-foo",
+            "x-Foo",
+            "-x",
+            "annotation-xml",
+            "a-b c",
+            "a-b/c",
+            "a-b>c",
+        ] {
             assert!(!crate::rtdom::tree::is_custom_element_name(not), "{not}");
         }
     }

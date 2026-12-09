@@ -1,20 +1,18 @@
 # CLAUDE.md
 
-Dev guide for this repo. See `turbo-dom-spec.md` for the full design and `README.md` for usage.
+Dev guide for this repo. See [the crate map](docs/CONSOLIDATION.md) for the current architecture and `README.md` for usage. `turbo-dom-spec.md` preserves the original npm JS runtime design.
 
 ## What this is
 
-The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.8 development; product manifests remain at 0.8.7 until release preparation):
+The shared browser-engine base of turbo-test, turbo-html2pdf and turbo-surf (v0.8.10):
 
 - the npm package `@miaskiewicz/turbo-dom` — a lazy JS DOM runtime (`src/runtime/`) over a
   native html5ever parser (`turbo-dom-parser`: napi-rs addon + wasm-bindgen fallback over one
   shared `src/core.rs`; `parse` returns a nested tree, `parseBuffer` the SoA typed-array buffer
   the runtime inflates from);
-- five crates.io crates: `turbo-dom` (Rust DOM, selector engine, CSSOM), `turbo-dom-layout`,
-  `turbo-dom-raster`, `turbo-dom-browser-env` (rtdom <-> V8) and `turbo-dom-v8` (generated
-  rusty_v8 fork). The v0.8.8 candidate also adds the independently versioned, generated
-  `turbo-dom-tiny-skia` raster implementation dependency; it is not yet a registry
-  publication claim. Crate map and dependency graph: `docs/CONSOLIDATION.md`.
+- the native DOM-family crates: `turbo-dom` (Rust DOM, selector engine, CSSOM), `turbo-dom-layout`,
+  `turbo-dom-raster`, `turbo-dom-browser-env` (rtdom <-> V8) and the independently versioned `turbo-dom-v8` (generated
+  rusty_v8 fork), `turbo-dom-tiny-skia` and `turbo-dom-rav1d` dependencies. Crate map and dependency graph: `docs/CONSOLIDATION.md`.
 
 ## Build & test
 
@@ -48,9 +46,12 @@ npm run complexity:js     # oxlint `complexity` max 9 over src/ (.oxlintrc.compl
 ```
 
 CI (`.github/workflows/ci.yml`) has one job family per crate (base / layout / raster / v8 +
-browser-env matrix / msrv 1.89 / guards / coverage floors / complexity). PRs and pushes run on
-Linux + Windows; `publish.yml` runs it on a `v*` tag with `darwin: true` (adds the macOS arm64
-builds and jobs) and then publishes every package in dependency order. Linux binaries (napi
+browser-env matrix / msrv 1.89 (base/layout/raster) / guards / coverage floors / complexity).
+PR events run on Linux + Windows; branch pushes alone have no CI push trigger.
+Manual dispatch with `darwin=true` adds macOS arm64 without publishing.
+`publish.yml` calls the same matrix with `darwin: true` on an authorized `v*` tag,
+then publishes packages in dependency order. The separate mutation-sweep workflow
+is not part of a green ordinary CI result. Linux binaries (napi
 matrix, publish `crates`) build on `ubuntu-22.04`(`-arm`), glibc 2.35, never `ubuntu-latest`;
 the npm job ships the napi matrix's `.node` artifacts (it builds only the WASM targets, never
 `prepublishOnly`). `scripts/check-glibc-ceiling.sh` fails any linux-gnu `.node` needing > GLIBC_2.35,
@@ -79,7 +80,7 @@ or a coverage exclusion. Its
 (tarpaulin skips them). The
 crate publishes from `publish.yml` on a `v*` tag (after turbo-dom-v8, before turbo-dom-layout).
 
-**`crates/turbo-dom-v8` is generated, not vendored.** The v0.8.8 development graph
+**`crates/turbo-dom-v8` is generated, not vendored.** The current graph
 uses the Chrome 158 / V8 15.8.62.31 fork, maintained as `pins-158.json`, licensed
 inputs, reviewed patches and `scripts/generate_158.py`. Generated crate source goes
 under the gitignored `crates/turbo-dom-v8/crate/`; native execution requires its

@@ -42,6 +42,8 @@ mod element_internals;
 mod element_members;
 #[path = "external_refs.rs"]
 pub(crate) mod external_refs;
+#[path = "svg_geometry.rs"]
+mod svg_geometry;
 #[path = "template_data.rs"]
 mod template_data;
 pub use dom_isolation::{activate_isolate, reset_isolate, NativeDomScope};
@@ -132,6 +134,7 @@ pub fn clear_interface_records(isolate: &mut v8::Isolate) {
     storage_ownership::clear(isolate);
     collection_records::clear(isolate);
     range_live::clear(isolate);
+    dom_traversal::clear(isolate);
     mutation_observers::clear(isolate);
     html_media::clear();
 }
@@ -221,6 +224,9 @@ mod canvas_draw_element_tests;
 #[path = "canvas_measure_text_tests.rs"]
 mod canvas_measure_text_tests;
 #[cfg(test)]
+#[path = "canvas_objects_tests.rs"]
+mod canvas_objects_tests;
+#[cfg(test)]
 #[path = "canvas_style_tests.rs"]
 mod canvas_style_tests;
 #[path = "canvas_text.rs"]
@@ -231,6 +237,8 @@ mod image_data;
 #[path = "image_data_tests.rs"]
 mod image_data_tests;
 pub use canvas_text::set_canvas_fonts;
+#[path = "chrome158_surface.rs"]
+mod chrome158_surface;
 #[path = "form_pseudo.rs"]
 mod form_pseudo;
 #[path = "html_text.rs"]
@@ -243,6 +251,7 @@ mod input_members;
 mod interest_invokers;
 #[path = "key_order.rs"]
 mod key_order;
+pub use chrome158_surface::install_chrome158_surface;
 #[path = "reference_target.rs"]
 mod reference_target;
 #[path = "select_element.rs"]
@@ -1917,6 +1926,175 @@ fn native_resolve_document_url(
         rv.set(value.into());
     }
 }
+
+/// Serialize a parsed URL's WHATWG components to the JSON the `platform_globals.js` URL object
+/// reads back (one object per field the IDL exposes). Every getter is `url::quirks`, the module
+/// rust-url ships expressly for implementing the JS `URL` API, so the strings carry the spec
+/// prefixes (`protocol` the trailing `:`, `search` the leading `?`, `hash` the leading `#`,
+/// `host` the `:port`), matching Chrome field for field.
+fn url_components_json(url: &url::Url) -> String {
+    use url::quirks;
+    // Chrome serializes a `file:` URL's origin as "file://" (a tuple origin with an empty host),
+    // whereas WHATWG — and rust-url's `quirks::origin` — treat file origins as opaque ("null").
+    // We follow Chrome, the parity target, for `URL.origin`.
+    let origin = if url.scheme() == "file" {
+        "file://".to_owned()
+    } else {
+        quirks::origin(url)
+    };
+    serde_json::json!({
+        "href": quirks::href(url),
+        "origin": origin,
+        "protocol": quirks::protocol(url),
+        "username": quirks::username(url),
+        "password": quirks::password(url),
+        "host": quirks::host(url),
+        "hostname": quirks::hostname(url),
+        "port": quirks::port(url),
+        "pathname": quirks::pathname(url),
+        "search": quirks::search(url),
+        "hash": quirks::hash(url),
+    })
+    .to_string()
+}
+
+/// Parse `input` with an optional `base`, following WHATWG's two-step URL parse: a base, when
+/// given, is parsed first (a bad base is itself a failure) and the input is resolved against it.
+fn url_parse_with_base(input: &str, base: Option<&str>) -> Option<url::Url> {
+    match base {
+        Some(base) => url::Url::parse(base).ok()?.join(input).ok(),
+        None => url::Url::parse(input).ok(),
+    }
+}
+
+/// Apply a WHATWG component setter to the URL serialized as `href`, returning the components
+/// JSON of the result — or `None` when `href` does not re-parse. `href` is always a
+/// serialization this backend produced from a successful parse, so a non-round-tripping `href`
+/// is a defensive case (not page input); rather than panic in a V8 callback we hand `None` back
+/// and `platform_globals.js` keeps the URL's current components unchanged.
+fn url_set_member(href: &str, member: &str, value: &str) -> Option<String> {
+    use url::quirks;
+    let mut url = url::Url::parse(href).ok()?;
+    match member {
+        "protocol" => drop(quirks::set_protocol(&mut url, value)),
+        "username" => drop(quirks::set_username(&mut url, value)),
+        "password" => drop(quirks::set_password(&mut url, value)),
+        "host" => drop(quirks::set_host(&mut url, value)),
+        "hostname" => drop(quirks::set_hostname(&mut url, value)),
+        "port" => drop(quirks::set_port(&mut url, value)),
+        "pathname" => quirks::set_pathname(&mut url, value),
+        "search" => quirks::set_search(&mut url, value),
+        "hash" => quirks::set_hash(&mut url, value),
+        // platform_globals.js only issues the nine WHATWG component setters above.
+        other => unreachable!("unknown URL member setter {other:?}"),
+    }
+    Some(url_components_json(&url))
+}
+
+/// Set the query on the URL serialized as `href` (the URLSearchParams → URL update), returning
+/// the result's components JSON — or `None` when `href` does not re-parse (see `url_set_member`).
+fn url_set_query(href: &str, query: Option<&str>) -> Option<String> {
+    let mut url = url::Url::parse(href).ok()?;
+    url.set_query(query);
+    Some(url_components_json(&url))
+}
+
+/// Keep an allocation failure from writing a partial callback result.
+fn set_url_json_value(rv: &mut v8::ReturnValue, value: Option<v8::Local<v8::String>>) {
+    if let Some(value) = value {
+        rv.set(value.into());
+    }
+}
+
+/// The URL / URLSearchParams backend for `platform_globals.js` (`__tsNs.urlNative`). All WHATWG
+/// URL parsing, component mutation and `application/x-www-form-urlencoded` (de)serialization run
+/// through rust-url (`url::quirks` + `url::form_urlencoded`), so the JS layer only marshals; it
+/// never re-implements the standard. Ops:
+/// - `parse(input, base?)` → the components JSON, or `null` on a parse failure.
+/// - `setMember(href, member, value)` → components after a WHATWG component setter (`href` always
+///   re-parses cleanly, so this never fails; an invalid component value is a no-op, as in Chrome).
+/// - `setHref(value)` → components after a fresh parse of `value`, or `null` on failure.
+/// - `setQuery(href, query|null)` → components after setting the query verbatim (the
+///   URLSearchParams → URL update: the serialized pairs are stored as-is; `null` drops the `?`).
+/// - `formParse(query)` → `[[name, value], …]` for `query` (no leading `?`).
+/// - `formSerialize([[name, value], …])` → the serialized query string.
+fn native_url_dispatch(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let op = args.get(0).to_rust_string_lossy(scope);
+    let arg_str = |scope: &mut v8::PinScope, i: i32| args.get(i).to_rust_string_lossy(scope);
+    let set_json = |scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, text: &str| {
+        let value = v8::String::new(scope, text);
+        set_url_json_value(rv, value);
+    };
+    match op.as_str() {
+        "parse" => {
+            let input = arg_str(scope, 1);
+            let base = if args.get(2).is_undefined() || args.get(2).is_null() {
+                None
+            } else {
+                Some(arg_str(scope, 2))
+            };
+            match url_parse_with_base(&input, base.as_deref()) {
+                Some(url) => set_json(scope, &mut rv, &url_components_json(&url)),
+                None => rv.set(v8::null(scope).into()),
+            }
+        }
+        "setMember" => {
+            let href = arg_str(scope, 1);
+            let member = arg_str(scope, 2);
+            let value = arg_str(scope, 3);
+            match url_set_member(&href, &member, &value) {
+                Some(json) => set_json(scope, &mut rv, &json),
+                None => rv.set(v8::null(scope).into()),
+            }
+        }
+        "setHref" => {
+            let value = arg_str(scope, 1);
+            match url::Url::parse(&value) {
+                Ok(url) => set_json(scope, &mut rv, &url_components_json(&url)),
+                Err(_) => rv.set(v8::null(scope).into()),
+            }
+        }
+        "setQuery" => {
+            let href = arg_str(scope, 1);
+            let query = if args.get(2).is_null() {
+                None
+            } else {
+                Some(arg_str(scope, 2))
+            };
+            match url_set_query(&href, query.as_deref()) {
+                Some(json) => set_json(scope, &mut rv, &json),
+                None => rv.set(v8::null(scope).into()),
+            }
+        }
+        "formParse" => {
+            let query = arg_str(scope, 1);
+            let pairs: Vec<[String; 2]> = url::form_urlencoded::parse(query.as_bytes())
+                .map(|(name, value)| [name.into_owned(), value.into_owned()])
+                .collect();
+            set_json(
+                scope,
+                &mut rv,
+                &serde_json::to_string(&pairs).unwrap_or_default(),
+            );
+        }
+        "formSerialize" => {
+            let pairs_json = arg_str(scope, 1);
+            let pairs: Vec<[String; 2]> = serde_json::from_str(&pairs_json).unwrap_or_default();
+            let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+            for [name, value] in &pairs {
+                serializer.append_pair(name, value);
+            }
+            set_json(scope, &mut rv, &serializer.finish());
+        }
+        // platform_globals.js only issues the six ops above.
+        other => unreachable!("unknown urlNative op {other:?}"),
+    }
+}
+
 fn dom_exception_key<'s>(scope: &mut v8::PinScope<'s, '_>) -> v8::Local<'s, v8::Private> {
     let name = v8::String::new(scope, "turbo.native.DOMException").unwrap();
     v8::Private::for_api(scope, Some(name))
@@ -5674,8 +5852,13 @@ fn el_has_child_nodes(
     rv.set(v8::Boolean::new(scope, has).into());
 }
 
+#[path = "fast_read_lifecycle.rs"]
+mod fast_read_lifecycle;
+
 // V8 12.6+ permits a CallbackScope in a fast callback. Keep the same callback
 // boundary as ownership_callback: DOM reads can deliver queued reactions.
+// Only the five non-reentrant read bodies below may use this helper: no guest
+// callbacks or native mutations. Pending work still uses the full boundary.
 fn fast_dom_value<T: Copy>(
     receiver: v8::Local<v8::Object>,
     options: &v8::fast_api::FastApiCallbackOptions,
@@ -5693,11 +5876,8 @@ fn fast_dom_value<T: Copy>(
     let _diagnostic = sampler_diagnostics::callback(scope, diagnostic);
     #[cfg(not(all(test, feature = "host-internals")))]
     let _ = diagnostic;
-    let owners = dom_ownership::pin_callback_owners(
-        scope,
-        receiver,
-        std::iter::empty::<v8::Local<v8::Value>>(),
-    );
+    let clean = fast_read_lifecycle::clean(scope);
+    let owners = dom_ownership::pin_fast_read_owners(scope, receiver, clean);
     termination_checkpoint(scope, "method:pinned");
     if scope.has_terminated() {
         scope.rethrow();
@@ -5706,8 +5886,19 @@ fn fast_dom_value<T: Copy>(
     if scope.is_execution_terminating() {
         return fallback;
     }
-    let reactions = custom_elements::reactions(scope);
+    let reactions = (!clean).then(|| custom_elements::reactions(scope));
     let value = body(scope, receiver);
+    // Pinning and the body may trigger GC or throw. Recheck before skipping the
+    // epilogue; the document pins remain live through either path.
+    if fast_read_lifecycle::can_skip_epilogue(
+        scope,
+        clean,
+        scope.has_terminated(),
+        scope.has_caught(),
+    ) {
+        return value;
+    }
+    let reactions = reactions.unwrap_or_else(|| custom_elements::reactions(scope));
     termination_checkpoint(scope, "method:called");
     if scope.has_terminated() {
         scope.rethrow();
@@ -11465,6 +11656,9 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         "__nativeResolveDocumentURL",
         native_resolve_document_url,
     );
+    // The URL / URLSearchParams WHATWG backend (rust-url) for platform_globals.js. The module
+    // captures it off the global and deletes it, so page script never sees `__urlNative`.
+    bind_method(scope, global, "__urlNative", native_url_dispatch);
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);
@@ -11495,6 +11689,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     document_legacy::install(scope);
     capture_node_projector(scope);
     dom_implementation::install(scope);
+    dom_traversal::install(scope);
     xml_documents::install(scope);
     // Root flags must exist before template realization adopts nested contents.
     let declared = shadow_html::register(scope, declared);
@@ -11574,10 +11769,23 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // After custom_elements re-creates the HTML constructors, so static members stay on them.
     run_js(scope, include_str!("interface_members.js"));
     run_js(scope, include_str!("html_reflections.js"));
+    run_js(scope, include_str!("html_tables.js"));
     // HTMLInstallElement members (the <install> element; turbo-dom#600). After html_reflections.js
     // so the member order (manifestId, manifest, isValid, invalidReason, onvalidationstatuschange,
     // constructor) matches Chrome 158.
     run_js(scope, include_str!("html_install.js"));
+    // ResizeObserver / IntersectionObserver (+ their entry / size interfaces; the observers gap).
+    // A self-contained honest fire-once stub — no layout engine, so geometry is zero and the
+    // embedder (turbo-surf) supplies real rects. Interface shape matches Chrome 158 exactly.
+    run_js(scope, include_str!("observers.js"));
+    // window.visualViewport + the VisualViewport interface (honest stub; no layout engine).
+    // After the EventTarget subclass constructor is captured (eventTargetConstructor).
+    run_js(scope, include_str!("visual_viewport.js"));
+    // Numeric CSSOM-View fallbacks until the host supplies layout-backed accessors.
+    run_js(scope, include_str!("cssom_view_fallback.js"));
+    // Platform globals: URL, URLSearchParams, TextEncoder, TextDecoder (present in Chrome 156+).
+    // Self-contained module; URL/URLSearchParams marshal to the rust-url backend bound above.
+    run_js(scope, include_str!("platform_globals.js"));
     html_media::install(scope);
     // The event handler IDL attributes register through the final EventTarget methods,
     // captured before any page script runs (turbo-dom#172).
@@ -11596,6 +11804,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     run_js(scope, "(function(){'use strict';const d=document,proto=Document.prototype,keys=Reflect.ownKeys(d);for(const key of keys){if(key==='location')continue;const descriptor=Reflect.getOwnPropertyDescriptor(d,key);if(!(key in proto))Reflect.defineProperty(proto,key,descriptor);Reflect.deleteProperty(d,key);}})();");
     document_stream::install(scope);
     run_js(scope, include_str!("check_visibility.js"));
+    svg_geometry::install(scope);
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]
@@ -11677,7 +11886,15 @@ thread_local! {
     pub(crate) static ENGINE_SCRIPTS_RUN: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
+#[cfg(test)]
+#[path = "branch_coverage.rs"]
+mod branch_coverage;
+
 fn run_js(scope: &mut v8::PinScope, src: &str) {
+    #[cfg(test)]
+    let instrumented = branch_coverage::instrumented(src);
+    #[cfg(test)]
+    let src = instrumented.as_deref().unwrap_or(src);
     #[cfg(test)]
     TERMINATE_AT_RUN_JS.with(|at| match at.get() {
         Some(0) => {
@@ -11692,6 +11909,11 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     crate_surface::run_engine_script_cached(tc, src);
     if tc.has_terminated() {
         SETUP_TERMINATED.with(|t| t.set(true));
+    }
+    #[cfg(test)]
+    {
+        let exception = tc.exception();
+        branch_coverage::check_private_install(tc, exception);
     }
     if tc.has_caught() && log_enabled() {
         let msg = tc
@@ -11708,6 +11930,8 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
 /// as JS; the Rust side is purely the rtdom↔V8 binding.
 const BOOTSTRAP: &str = include_str!("browser_env.js");
 
+#[path = "dom_traversal.rs"]
+mod dom_traversal;
 #[path = "range_contents.rs"]
 mod range_contents;
 #[path = "range_live.rs"]
@@ -14255,6 +14479,9 @@ mod interface_parity_tests;
 #[path = "shadow_events_tests.rs"]
 mod shadow_events_tests;
 #[cfg(test)]
+#[path = "svg_interfaces_tests.rs"]
+mod svg_interfaces_tests;
+#[cfg(test)]
 #[path = "svg_mathml_element_tests.rs"]
 mod svg_mathml_element_tests;
 #[cfg(test)]
@@ -14458,5 +14685,24 @@ mod focus_mutation_continuation_compare;
 mod check_visibility_tests;
 
 #[cfg(test)]
+#[path = "chrome158_surface_tests.rs"]
+mod chrome158_surface_tests;
+#[cfg(test)]
 #[path = "install_element_tests.rs"]
 mod install_element_tests;
+
+#[cfg(test)]
+#[path = "css_atrules_tests.rs"]
+mod css_atrules_tests;
+#[cfg(test)]
+#[path = "dom_traversal_tests.rs"]
+mod dom_traversal_tests;
+#[cfg(test)]
+#[path = "misc_surface_tests.rs"]
+mod misc_surface_tests;
+#[cfg(test)]
+#[path = "observers_tests.rs"]
+mod observers_tests;
+#[cfg(test)]
+#[path = "platform_globals_tests.rs"]
+mod platform_globals_tests;

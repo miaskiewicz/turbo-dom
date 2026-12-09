@@ -1,0 +1,45 @@
+# turbo-dom-browser-env changelog
+
+Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
+
+## 0.8.10 — 2026-12-09
+
+- Avoid the default key-order merge map and overlay deep copies. Reuse the native element namespace within each computed-style cascade; retain adoption and hostile-property checks. Work-count tests show 87 fewer map allocations and 32 fewer namespace calls per 16 controlled style rebuilds; these are not whole-suite speed claims.
+- Add traversal, observer, URL/codec, canvas and SVG interface families with recorded Chrome controls. Local SVG geometry is real bounded shape math; connected-page layout remains the host's job.
+- Harden existing incremental guest `document.open/write/writeln/close`; preserve live parser identities and template ownership. Add live table/content APIs and an opt-in Chrome 158 surface/key-order profile.
+- Fix CSS no-op mutation delivery, collected-wrapper ownership bookkeeping, traversal callback/reentry behavior and bootstrap completion.
+- Supply numeric zero client/scroll metrics without a layout host and a 16 ms animation-frame fallback; preserve host providers. These changes do not certify the old unrecorded animation crash.
+- Retain explicit known gaps: observer margins/CSS descriptor/image-source edges (#656), Path2D constructor branding/coercion (#658), and broader geometry (#650). Interface presence does not mean full browser parity.
+
+## 0.8.9
+
+- Add host-owned drag data, branded drag events and private target-relative mouse geometry.
+- Add native editing, keyboard selection and sequential focus seams, plus listener inspection and the Chrome 158 HTML-in-Canvas, parser-options and install interfaces.
+
+## 0.8.8
+
+- Add UTF-16 guest document streams with readiness/listener cleanup and explicit parser capability boundaries. Version 0.8.10 backfills and hardens that existing path.
+
+- Move the coherent engine graph from V8 150 to the separately versioned V8 158 fork/SDK. Direct V8 consumers must adapt callback APIs and use a matching SDK; browser-env version alone does not establish ABI compatibility.
+- Correct focus-removal/label activation, base URL lifecycle, visibility checks and selector reentry; reduce proven-empty native bookkeeping.
+
+## 0.8.7
+
+- Add host CSS effect sampling, document checkpoints, conditional native storage collection and interrupted-inspection recovery.
+- Add inert native DOMParser and standalone same-document History adapters. Navigation and live geometry remain host responsibilities.
+
+## 0.8.3
+
+- Add host `replace_document_content`, returning admitted-parser work to the loader without replacing Window/document identity.
+- Add branded touch payloads and title-search work bounds. Guest document streams were unsupported then; 0.8.10 adds them separately.
+
+## Earlier releases and consolidation
+
+The 0.6.0 consolidation established this crate's place in the shared family.
+Older API, CSS, layout and host integration work is retained in the root release
+history; this backfill does not infer a feature's first release from its current
+presence. Existing source examples below the README's upgrade notes describe
+the current API, while Chrome fixture versions describe the control actually
+recorded, not a promise that every fixture was refreshed for 0.8.10.
+
+Earlier consolidation and release history: [root changelog](../../CHANGELOG.md).

@@ -29,6 +29,7 @@ fn run(text: &str, face: &FontFace) -> InlineRun {
         text_transform: turbo_dom_layout::text::TextTransform::default(),
         word_breaking: turbo_dom_layout::layout::inline::WordBreaking::default(),
         upright: turbo_dom_layout::layout::inline::UprightText::None,
+        space_advance: std::cell::Cell::new(f32::NAN),
     }
 }
 

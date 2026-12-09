@@ -1,0 +1,387 @@
+{
+  "about": "Canvas object-group control (Path2D, CanvasGradient, CanvasPattern): interface exposure, instanceof/toStringTag, constructor shape, addColorStop / createLinear|Radial|ConicGradient / createPattern validation errors, and ctx.fill|stroke|clip accepting a Path2D. Captured from real branded Chrome 158 over raw CDP (Runtime.evaluate) in about:blank, a data: document and a plain localhost HTTP document; all three realms returned byte-identical results, recorded once below. Key order is not compared here (own names sorted); key_order.js owns prototype ordering and these three interfaces are in the committed Chrome 156 key-order control.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Applications/User Apps/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-06",
+  "errors": [],
+  "probeSha256": "ba19afbe33cf43232a4ad49325177d23f443d7abc05f3375c40ce32fe6a0cdee",
+  "result": {
+    "Path2D": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 0,
+      "name": "Path2D",
+      "protoNames": [
+        "addPath",
+        "arc",
+        "arcTo",
+        "bezierCurveTo",
+        "closePath",
+        "constructor",
+        "ellipse",
+        "lineTo",
+        "moveTo",
+        "quadraticCurveTo",
+        "rect",
+        "roundRect"
+      ],
+      "protoParent": "[object Object]",
+      "toStringTag": "Path2D",
+      "noNew": [
+        "throw",
+        "TypeError",
+        "Failed to construct 'Path2D': Please use the 'new' operator, this DOM object constructor cannot be called as a function."
+      ],
+      "ctorSource": "function Path2D() { [native code] }"
+    },
+    "CanvasGradient": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 0,
+      "name": "CanvasGradient",
+      "protoNames": [
+        "addColorStop",
+        "constructor"
+      ],
+      "protoParent": "[object Object]",
+      "toStringTag": "CanvasGradient",
+      "noNew": [
+        "throw",
+        "TypeError",
+        "Illegal constructor"
+      ],
+      "ctorSource": "function CanvasGradient() { [native code] }"
+    },
+    "CanvasPattern": {
+      "type": "function",
+      "global": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true
+      },
+      "length": 0,
+      "name": "CanvasPattern",
+      "protoNames": [
+        "constructor",
+        "setTransform"
+      ],
+      "protoParent": "[object Object]",
+      "toStringTag": "CanvasPattern",
+      "noNew": [
+        "throw",
+        "TypeError",
+        "Illegal constructor"
+      ],
+      "ctorSource": "function CanvasPattern() { [native code] }"
+    },
+    "path2d": {
+      "instanceof": true,
+      "tag": "[object Path2D]",
+      "ctorName": "Path2D",
+      "fromString": [
+        "ok",
+        "ok"
+      ],
+      "fromBadString": [
+        "ok",
+        "ok"
+      ],
+      "fromNumber": [
+        "ok",
+        "ok"
+      ],
+      "fromPath": [
+        "ok",
+        "ok"
+      ],
+      "methods": [
+        "ok",
+        "ok"
+      ],
+      "addPathSelf": [
+        "ok",
+        "ok"
+      ],
+      "addPathNonPath": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'addPath' on 'Path2D': parameter 1 is not of type 'Path2D'."
+      ],
+      "addPathNoArg": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'addPath' on 'Path2D': 1 argument required, but only 0 present."
+      ],
+      "moveToNonFinite": [
+        "ok",
+        "ok"
+      ],
+      "arcNegRadius": [
+        "throw",
+        "IndexSizeError",
+        "Failed to execute 'arc' on 'Path2D': The radius provided (-1) is negative."
+      ],
+      "arcNoArgs": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'arc' on 'Path2D': 5 arguments required, but only 2 present."
+      ],
+      "roundRectLen": 4,
+      "arcLen": 5,
+      "roundRectNoRadius": [
+        "ok",
+        "ok"
+      ],
+      "roundRectNumber": [
+        "ok",
+        "ok"
+      ],
+      "roundRectArray": [
+        "ok",
+        "ok"
+      ],
+      "roundRectDomPoint": [
+        "ok",
+        "ok"
+      ],
+      "roundRectNegNumber": [
+        "throw",
+        "RangeError",
+        "Failed to execute 'roundRect' on 'Path2D': Radius value -1 is negative."
+      ],
+      "roundRectNegInArray": [
+        "throw",
+        "RangeError",
+        "Failed to execute 'roundRect' on 'Path2D': Radius value -2 is negative."
+      ],
+      "roundRectTooMany": [
+        "throw",
+        "RangeError",
+        "Failed to execute 'roundRect' on 'Path2D': 5 radii provided. Between one and four radii are necessary."
+      ],
+      "roundRectNaNNumber": [
+        "ok",
+        "ok"
+      ],
+      "roundRectDomPointNaN": [
+        "ok",
+        "ok"
+      ],
+      "roundRectDomPointMissingMember": [
+        "ok",
+        "ok"
+      ],
+      "roundRectArrayNaN": [
+        "ok",
+        "ok"
+      ]
+    },
+    "gradient": {
+      "instanceof": true,
+      "tag": "[object CanvasGradient]",
+      "ctorName": "CanvasGradient",
+      "addColorStopLen": 2,
+      "addOk": [
+        "ok",
+        null
+      ],
+      "addOkHex": [
+        "ok",
+        null
+      ],
+      "addOffsetLow": [
+        "throw",
+        "IndexSizeError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': The provided value (-0.1) is outside the range (0.0, 1.0)."
+      ],
+      "addOffsetHigh": [
+        "throw",
+        "IndexSizeError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': The provided value (1.1) is outside the range (0.0, 1.0)."
+      ],
+      "addOffsetNaN": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': The provided double value is non-finite."
+      ],
+      "addOffsetInf": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': The provided double value is non-finite."
+      ],
+      "addBadColor": [
+        "throw",
+        "SyntaxError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': The value provided ('notacolor') could not be parsed as a color."
+      ],
+      "addNoArgs": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'addColorStop' on 'CanvasGradient': 2 arguments required, but only 1 present."
+      ]
+    },
+    "gradientCtors": {
+      "linearNonFinite": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createLinearGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite."
+      ],
+      "linearFewArgs": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createLinearGradient' on 'CanvasRenderingContext2D': 4 arguments required, but only 3 present."
+      ],
+      "radial": [
+        "ok",
+        "ok"
+      ],
+      "radialNegR": [
+        "throw",
+        "IndexSizeError",
+        "Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The r0 provided is less than 0."
+      ],
+      "radialNonFinite": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite."
+      ],
+      "radialFewArgs": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createRadialGradient' on 'CanvasRenderingContext2D': 6 arguments required, but only 5 present."
+      ],
+      "conic": [
+        "ok",
+        "ok"
+      ],
+      "conicNonFinite": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createConicGradient' on 'CanvasRenderingContext2D': The provided double value is non-finite."
+      ],
+      "conicFewArgs": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createConicGradient' on 'CanvasRenderingContext2D': 3 arguments required, but only 2 present."
+      ]
+    },
+    "pattern": {
+      "instanceof": true,
+      "tag": "[object CanvasPattern]",
+      "ctorName": "CanvasPattern",
+      "setTransformLen": 0,
+      "repeatX": [
+        "ok",
+        "ok"
+      ],
+      "repeatY": [
+        "ok",
+        "ok"
+      ],
+      "noRepeat": [
+        "ok",
+        "ok"
+      ],
+      "emptyRep": [
+        "ok",
+        "ok"
+      ],
+      "nullRep": [
+        "ok",
+        "ok"
+      ],
+      "undefinedRep": [
+        "throw",
+        "SyntaxError",
+        "Failed to execute 'createPattern' on 'CanvasRenderingContext2D': The provided type ('undefined') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."
+      ],
+      "badRep": [
+        "throw",
+        "SyntaxError",
+        "Failed to execute 'createPattern' on 'CanvasRenderingContext2D': The provided type ('bogus') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."
+      ],
+      "nullImage": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'createPattern' on 'CanvasRenderingContext2D': The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."
+      ],
+      "setTransformOk": [
+        "ok",
+        "ok"
+      ],
+      "setTransformObj": [
+        "ok",
+        "ok"
+      ]
+    },
+    "ctxPath": {
+      "fillPath": [
+        "ok",
+        "ok"
+      ],
+      "fillPathRule": [
+        "ok",
+        "ok"
+      ],
+      "fillRule": [
+        "ok",
+        "ok"
+      ],
+      "fillNoArg": [
+        "ok",
+        "ok"
+      ],
+      "fillBadRule": [
+        "throw",
+        "TypeError",
+        "Failed to execute 'fill' on 'CanvasRenderingContext2D': The provided value 'bogus' is not a valid enum value of type CanvasFillRule."
+      ],
+      "strokePath": [
+        "ok",
+        "ok"
+      ],
+      "clipPath": [
+        "ok",
+        "ok"
+      ],
+      "clipPathRule": [
+        "ok",
+        "ok"
+      ],
+      "gradientFillStyleType": [
+        "ok",
+        true
+      ],
+      "patternFillStyleType": [
+        "ok",
+        true
+      ]
+    }
+  }
+}

@@ -1,12 +1,13 @@
-# Auxiliary browsing contexts (v0.8.4 candidate)
+# Auxiliary browsing context host contract
 
 This is the producer boundary for turbo-dom #504 and turbo-surf #326. The
 binding owns browser identities, target selection, opener relations and native
 WindowProxy access checks. The host owns Page objects, network admission,
 scheduling, document loading, session history and resource lifetime.
 
-The candidate is not a published or independently accepted popup implementation
-until its native controls and the paired Surf Page integration pass.
+The producer API was introduced during v0.8.4 work. This contract does not certify
+a consumer popup implementation: acceptance requires native controls and the
+paired Surf Page integration on that consumer's actual source and artifacts.
 
 ## Actor and identity
 

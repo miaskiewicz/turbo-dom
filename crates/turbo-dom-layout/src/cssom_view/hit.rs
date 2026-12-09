@@ -618,7 +618,7 @@ mod tests {
             &mut seen,
         )
         .unwrap();
-        assert!(result.is_empty());
+        assert_eq!(result.as_slice(), &[]);
         assert!(seen.is_empty());
     }
 

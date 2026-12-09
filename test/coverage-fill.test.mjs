@@ -148,7 +148,7 @@ test('customElements define/get/whenDefined', async () => {
   assert.equal(window.customElements.get('x-el'), XEl);
   assert.equal(window.customElements.getName(XEl), 'x-el');
   assert.equal(await w, XEl);
-  assert.throws(() => window.customElements.define('x-el', XEl), /already defined/);
+  assert.throws(() => window.customElements.define('x-el', XEl), (e) => e.name === "NotSupportedError" && /has already been used with this registry/.test(e.message));
 });
 
 test('localStorage Storage API', () => {
@@ -1031,6 +1031,13 @@ test('canonicalizeColor: hsl with/without alpha, percentages, named, transparent
   // hue near 0 (b channel hits t<0 wrap) and near 360
   assert.ok(canonicalizeColor('hsl(10, 100%, 40%)', false).startsWith('rgb'));
   assert.ok(canonicalizeColor('hsl(350, 100%, 40%)', false).startsWith('rgb'));
+  // s / l are clamped to [0%, 100%] before converting (lockstep with rtdom color.rs
+  // hsl_clamps_saturation_and_lightness). Exact values, so a revert to a bare `/100` (which
+  // would yield rgb(255, 212, 0) here) fails instead of silently passing.
+  assert.equal(canonicalizeColor('hsl(40, 200%, 50%)', false), 'rgb(255, 170, 0)');
+  assert.equal(canonicalizeColor('hsl(40, -50%, 50%)', false), 'rgb(128, 128, 128)');
+  assert.equal(canonicalizeColor('hsl(200, 80%, 150%)', false), 'rgb(255, 255, 255)');
+  assert.equal(canonicalizeColor('hsl(200, 80%, -20%)', false), 'rgb(0, 0, 0)');
 });
 
 // ====================================================================

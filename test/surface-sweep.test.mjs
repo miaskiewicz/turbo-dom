@@ -910,7 +910,7 @@ test('customElements define/get/whenDefined/upgrade', async () => {
   assert.equal(ce.getName(Foo), 'x-foo');
   assert.equal(await ce.whenDefined('x-foo'), Foo);
   ce.upgrade(window.document.createElement('div')); // no-op, no throw
-  assert.throws(() => ce.define('x-foo', Foo), /already defined/);
+  assert.throws(() => ce.define('x-foo', Foo), (e) => e.name === "NotSupportedError" && /has already been used with this registry/.test(e.message));
 });
 
 // ------------------------------------------------------------- FormData ----

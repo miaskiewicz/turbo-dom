@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-09",
+  "base": "af5fa7bd2e9c90089d06d2d6ee49ac4bde74e6b4",
+  "scope": "Latest changed production lines and branch outcomes only; not whole-file coverage",
+  "coverage": [
+    {
+      "file": "crates/turbo-dom-browser-env/src/browser_env.js",
+      "changedStatementLines": 9,
+      "coveredStatementLines": 9,
+      "branchOutcomes": 20,
+      "coveredBranchOutcomes": 20
+    },
+    {
+      "file": "crates/turbo-dom-browser-env/src/key_order.rs",
+      "changedExecutableLines": 20,
+      "coveredExecutableLines": 20,
+      "branchOutcomes": 2,
+      "coveredBranchOutcomes": 2
+    }
+  ],
+  "coverageMisses": [],
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/src/browser_env.js": "651afaf71acf7a9d5225a6b1f070e773ec538e976d42988c925c2c91af9a5d66",
+    "crates/turbo-dom-browser-env/src/key_order.rs": "ce2009e2ee2554b673aa24614eb68fd8e7244f172d1e2a5c8bda61f1293e4282",
+    "crates/turbo-dom-browser-env/src/dom_ownership_alloc_tests.rs": "2c45c67d06eeda30db25c937ec861900c4a9badc8d18250ece546101f6aca200",
+    "crates/turbo-dom-browser-env/src/perf_gates_tests.rs": "8fb3ce497ad5254f702c4e6f0f8000c14d3cbc115056ea8acbcbebdf3106a2e7",
+    "crates/turbo-dom-browser-env/examples/style_setup_bench.rs": "c36ada0841c0cb41409c716e36d92e0a98f06dc3cd3bbdb64871083f5c8abd70"
+  },
+  "focusedTests": [
+    {
+      "cohort": "computed_namespace_memo_preserves_svg_adoption_and_ignores_page_properties",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "key_order_tests",
+      "passed": 9,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "css_live_tests",
+      "passed": 95,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "computed_cascade_namespace_reads_stay_bounded",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "key_order-allocation_tests",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "computed_defaults_tests",
+      "passed": 20,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "cohort": "chrome158_surface",
+      "passed": 54,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "lint": "cargo clippy -p turbo-dom-browser-env --features host-internals,test-support --all-targets -- -D warnings: passed",
+  "workCounts": {
+    "defaultInterfaceMergeRustAllocations": {
+      "before": 87,
+      "after": 0
+    },
+    "namespaceCallbacksFor16StyleRebuilds": {
+      "before": 208,
+      "after": 176
+    }
+  },
+  "timing": {
+    "scope": "CSS-only change; production library; same SDK and harness; two ABBABAAB blocks per mode; not combined key-order candidate or whole consumer suites",
+    "source": {
+      "baseCommit": "af5fa7bd2e9c90089d06d2d6ee49ac4bde74e6b4",
+      "baselineScope": "af5 + behavior-preserving key-order helper extraction; same new benchmark harness as candidate",
+      "baselineJsSha256": "54cc178b325cb03f2ef79273c93cd3112a9a47508d37248d1c9611d5813e6273",
+      "candidateJsSha256": "651afaf71acf7a9d5225a6b1f070e773ec538e976d42988c925c2c91af9a5d66",
+      "benchmarkSha256": "a317eaf6eda437dee6d36c6027cf43491d328fe69309bbaa220e8132b1ddf9a9",
+      "baselineExecutableSha256": "de81d8b9ea9a73c48db5a5582d4f9f4de32071a2a48d9a57d85567e81c29d2a0",
+      "candidateExecutableSha256": "cbfff27e4bc15db68c179e4079d6fa7b674c8f1d632871c70b8173442942f93a"
+    },
+    "styleMedianTimedPercent": -0.311,
+    "installMedianTimedPercent": 1.31,
+    "conclusion": "Near-flat micro results; less measured work, no proven whole-suite speedup.",
+    "note": "Recorded benchmark source hash identifies the actual measured pre-format bytes; later Rust 2021 formatting changes only layout."
+  },
+  "rawArtifacts": "/Users/grzegorz/github-flux/turbo-dom/.evidence/perf-followup-2026-12-09",
+  "release": "Held for consumer performance diagnosis; fresh consumer pin required."
+}

@@ -341,7 +341,7 @@ fn partial_source_maps_do_not_infer_shadow_ownership_from_an_ancestor() {
         }],
     );
     let metadata = snapshot.paint_metadata().unwrap();
-    assert!(metadata.unsupported_effects().is_empty());
+    assert_eq!(metadata.unsupported_effects(), []);
     assert!(!metadata.supports_component_paint());
     for layers in metadata.shadow_layers().values() {
         assert_eq!(
@@ -351,7 +351,7 @@ fn partial_source_maps_do_not_infer_shadow_ownership_from_an_ancestor() {
     }
     assert!(!metadata.shadow_layers().is_empty());
     let unowned = paint_capture(&[node(&[("box-shadow", "5px 0 red,10px 0 blue")])], &[]);
-    assert!(unowned.sources().is_empty());
+    assert_eq!(unowned.sources(), []);
     assert!(!unowned.paint_metadata().unwrap().supports_component_paint());
     assert!(unowned.paint_metadata().unwrap().shadow_layers().is_empty());
 }

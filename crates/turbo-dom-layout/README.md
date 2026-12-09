@@ -12,6 +12,22 @@ The native **HTML/CSS layout engine** of turbo-dom. It covers:
 
 It does no I/O and has no PDF or painting code.
 
+## Release and upgrade notes
+
+The current API retains the earlier font `unicode-range`, grid baseline,
+positioned flex geometry, scroll/hit-clip and stacking-context fixes. Since
+0.8.7, exhaustive `CascadeOrigin` matches must handle `Animation` and
+`Transition`; `Fragment` literals need `establishes_stacking_context` (or use
+`Fragment::new`). Version 0.8.9 shares immutable shaped glyph runs via `Arc`;
+0.8.10 memoizes repeated space advances within a run. Neither cache removes the
+host's live-state, resource or geometry admission checks.
+
+See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+describe registry use after publication. Before publication, pin all required
+DOM-family crates to one reviewed release commit as described in
+[the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
+
 ## Where it sits
 
 ```
@@ -161,7 +177,7 @@ fn lay_out(html: &str) -> Result<Fragment, RenderError> {
   - wasm32 and musl checks.
 - MSRV 1.89 check.
 - Pull requests run on Linux; macOS is added in the release run.
-- Cyclomatic complexity ≤ 9 is **blocking** in 0.8.3. It replaces
+- Cyclomatic complexity ≤ 9 has been **blocking** since 0.8.3. It replaces
   the old cc ≤ 5 allow-list.
 
 ## Testing

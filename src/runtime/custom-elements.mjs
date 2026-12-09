@@ -47,11 +47,46 @@ function recordCssPrototype(value){
 
 const STATES = new Set([UNDEFINED, FAILED, UNCUSTOMIZED, PRECUSTOMIZED, CUSTOM]);
 
-// HTML's "valid custom element name" for the names the parser and createElement produce.
+// Chrome's customElements.define accepts far more than the HTML spec's PotentialCustomElementName
+// production. Empirically (Chrome 158): a name is valid iff it starts with ASCII [a-z], contains a
+// '-', is not reserved, and contains no ASCII uppercase and none of the characters that can't
+// appear in an HTML tag name — NUL, the HTML ASCII-whitespace set (tab/LF/FF/CR/space), '/', '>'.
+// Every other character (all non-ASCII, other C0 controls, punctuation) is accepted. This matches
+// Chrome, not the stricter spec grammar (lockstep with rtdom tree::is_custom_element_name).
 const RESERVED = new Set(['annotation-xml', 'color-profile', 'font-face', 'font-face-src', 'font-face-uri',
   'font-face-format', 'font-face-name', 'missing-glyph']);
+const CE_FORBIDDEN = /[\x00\t\n\f\r \/>A-Z]/;
 export function isCustomName(name) {
-  return /^[a-z][^A-Z]*-[^A-Z]*$/.test(name) && !RESERVED.has(name);
+  return /^[a-z]/.test(name) && name.includes('-') && !CE_FORBIDDEN.test(name) && !RESERVED.has(name);
+}
+
+// A DOMException (or an Error named the same, in a host without DOMException) for a define() reject.
+function ceError(msg, errName) {
+  return typeof DOMException === 'function' ? new DOMException(msg, errName) : Object.assign(new Error(msg), { name: errName });
+}
+
+// Web IDL IsConstructor: a function with a [[Construct]] slot. An arrow / async / generator
+// function (and any non-function) is NOT a constructor, though `typeof` is 'function'.
+function isConstructor(v) {
+  if (typeof v !== 'function') return false;
+  try { Reflect.construct(function () {}, [], v); return true; } catch { return false; }
+}
+
+// customElements.define()'s validation steps, in Chrome's order: a non-constructor (TypeError), an
+// invalid custom element name (SyntaxError), a name already registered (NotSupportedError), then
+// the SAME constructor reused under a second name (NotSupportedError, scanned per registry — the
+// global `definitions` WeakMap spans every registry, so a ctor defined in another document must
+// not trip this).
+function validateDefine(reg, name, ctor) {
+  if (!isConstructor(ctor)) throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': constructor argument is not a constructor");
+  if (!isCustomName(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': "${name}" is not a valid custom element name`, 'SyntaxError');
+  if (reg.defs.has(name)) throw ceError(`Failed to execute 'define' on 'CustomElementRegistry': the name "${name}" has already been used with this registry`, 'NotSupportedError');
+  for (const existing of reg.defs.values())
+    if (existing.ctor === ctor) throw ceError("Failed to execute 'define' on 'CustomElementRegistry': this constructor has already been used with this registry", 'NotSupportedError');
+  // Later in Chrome's algorithm: the constructor's prototype must be an object (a bound function,
+  // which is a constructor but has no own prototype, fails here).
+  const proto = ctor.prototype;
+  if (typeof proto !== 'object' || proto === null) throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': constructor prototype is not an object");
 }
 
 // The `is` value the parser saw (the immutable buffer's attribute, whatever later edits did).
@@ -409,8 +444,7 @@ export function makeCustomElements(document) {
   return {
     define(name, ctor, options) {
       name = String(name);
-      if (typeof ctor !== 'function') throw new TypeError("Failed to execute 'define' on 'CustomElementRegistry': The provided value is not a constructor");
-      if (reg.defs.has(name)) throw new Error(`'${name}' already defined`);
+      validateDefine(reg, name, ctor);
       const localName = options && options.extends != null ? String(options.extends) : name;
       const def = buildDefinition(reg, name, localName, ctor);
       reg.defs.set(name, def);

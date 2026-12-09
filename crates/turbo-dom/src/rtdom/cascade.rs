@@ -76,7 +76,10 @@ fn shorthand_of(prop: &str) -> Option<&'static str> {
     }
 }
 
-/// Length properties whose bare `0` real browsers serialize as `0px`.
+/// Length properties whose bare `0` real browsers serialize as `0px`. The canonical
+/// list: `is_length_prop`'s `matches!` is checked against it by `length_prop_table_agrees`,
+/// and the `computed-style-grammar` feature's `length_property` reads it directly.
+#[cfg(any(test, feature = "computed-style-grammar"))]
 pub(super) const LENGTH_PROPS: &[&str] = &[
     "width",
     "height",
@@ -112,7 +115,43 @@ pub(super) const LENGTH_PROPS: &[&str] = &[
 ];
 
 fn is_length_prop(p: &str) -> bool {
-    LENGTH_PROPS.contains(&p)
+    // `matches!` compiles to discriminated compares rather than a linear
+    // `PartialEq` scan over the slice. `LENGTH_PROPS` is kept as the canonical
+    // list; `length_prop_table_agrees` asserts the two stay in lockstep.
+    matches!(
+        p,
+        "width"
+            | "height"
+            | "min-width"
+            | "max-width"
+            | "min-height"
+            | "max-height"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+            | "flex-basis"
+            | "gap"
+            | "row-gap"
+            | "column-gap"
+            | "margin-top"
+            | "margin-right"
+            | "margin-bottom"
+            | "margin-left"
+            | "padding-top"
+            | "padding-right"
+            | "padding-bottom"
+            | "padding-left"
+            | "border-width"
+            | "border-top-width"
+            | "border-right-width"
+            | "border-bottom-width"
+            | "border-left-width"
+            | "font-size"
+            | "letter-spacing"
+            | "word-spacing"
+            | "text-indent"
+    )
 }
 
 const BORDER_STYLES: &[&str] = &[
@@ -377,6 +416,32 @@ fn apply_matched(matched: &mut [Rule], out: &mut HashMap<String, String>) {
     }
 }
 
+/// Borrow-path twin of [`collect_matched`]: on the no-shadow cascade path the
+/// matched rules all come from the long-lived `light_rules` `Rc`, so we collect
+/// references and skip cloning each whole `Rule` (its decl `HashMap`, parsed
+/// selector and selector `String`). Only the decls we actually keep get cloned,
+/// in [`apply_matched_refs`].
+fn collect_matched_refs<'a>(tree: &Tree, h: Handle, rules: &'a [Rule], into: &mut Vec<&'a Rule>) {
+    for r in rules {
+        if is_shadow_only_selector(&r.selector) {
+            continue;
+        }
+        if r.matches(tree, h) {
+            into.push(r);
+        }
+    }
+}
+
+/// Borrow-path twin of [`apply_matched`].
+fn apply_matched_refs(matched: &mut [&Rule], out: &mut HashMap<String, String>) {
+    matched.sort_by(|x, y| x.spec.cmp(&y.spec).then(x.order.cmp(&y.order)));
+    for r in matched.iter() {
+        for (k, v) in &r.decls {
+            out.insert(k.clone(), v.clone());
+        }
+    }
+}
+
 /// Flattened-tree parent for inheritance. Crosses the shadow boundary: a
 /// top-level shadow child inherits from the HOST (the JS hops shadow-root→host).
 fn flattened_parent(tree: &Tree, h: Handle) -> Option<Handle> {
@@ -625,9 +690,19 @@ pub fn computed_style_with_policy(
         PrepareOutcome::Rules(rules) => rules,
     };
 
-    let mut matched = Vec::new();
-    collect_shadow_and_light_matches(tree, h, policy, &light_rules, &mut matched);
-    apply_matched(&mut matched, &mut map);
+    // No-shadow fast path: every matched rule lives in the long-lived
+    // `light_rules` `Rc`, so collect references and avoid cloning whole `Rule`s.
+    // The shadow branches push rules built from `shadow_rules` temporaries, so
+    // they keep the owned-`Vec` path.
+    if tree.has_shadow_roots() {
+        let mut matched = Vec::new();
+        collect_shadow_and_light_matches(tree, h, policy, &light_rules, &mut matched);
+        apply_matched(&mut matched, &mut map);
+    } else {
+        let mut matched: Vec<&Rule> = Vec::new();
+        collect_matched_refs(tree, h, &light_rules, &mut matched);
+        apply_matched_refs(&mut matched, &mut map);
+    }
     apply_inline_overrides(tree, h, policy, &mut map);
     apply_inheritance(tree, h, policy, &mut map);
 
@@ -657,6 +732,22 @@ mod tests {
         let h = tree.query_selector_all(selector)[0];
         let map = computed_style(&tree, h);
         get_property_value(&map, prop)
+    }
+
+    #[test]
+    fn length_prop_table_agrees() {
+        for &prop in LENGTH_PROPS {
+            assert!(
+                is_length_prop(prop),
+                "{prop} in LENGTH_PROPS but is_length_prop() rejected it"
+            );
+        }
+        for prop in ["color", "display", "", "opacity", "z-index"] {
+            assert!(
+                !is_length_prop(prop),
+                "{prop} not in LENGTH_PROPS but is_length_prop() matched it"
+            );
+        }
     }
 
     /// turbo-surf#117: one rule with an unknown pseudo-class is dropped on its own; the
@@ -773,6 +864,34 @@ mod tests {
         let span = tree.query_selector("span").unwrap();
         let span_cs = computed_style(&tree, span);
         assert_eq!(get_property_value(&span_cs, "font-weight"), "bold");
+    }
+
+    #[test]
+    fn light_element_cascades_while_a_shadow_root_exists() {
+        // When a shadow root exists anywhere (has_shadow_roots → the owned collect_matched path,
+        // not the no-shadow borrowed twin), a LIGHT-DOM element still resolves its light-document
+        // rules: a shadow-only rule (:host / ::slotted) in the light sheet is skipped and a normal
+        // matching rule applies. A detached element on this same path hits the parentless
+        // collect_slotted_matches early return.
+        let mut tree = Tree::parse(
+            "<style>:host{color:red} #x{color:green} ::slotted(b){color:red}</style>\
+             <my-box></my-box><div id=x>hi</div>",
+        );
+        let host = tree.query_selector("my-box").unwrap();
+        tree.attach_shadow(host); // has_shadow_roots() now true → owned collect_matched path
+        let x = tree.query_selector("#x").unwrap();
+        // :host / ::slotted rules skipped (shadow-only); #x matches and applies.
+        assert_eq!(
+            get_property_value(&computed_style(&tree, x), "color"),
+            "rgb(0, 128, 0)"
+        );
+        // A detached light element: collect_slotted_matches returns early (no parent); the #x /
+        // shadow-only rules do not match it, so it has no cascaded color.
+        let detached = tree.create_element("div");
+        assert_eq!(
+            get_property_value(&computed_style(&tree, detached), "color"),
+            ""
+        );
     }
 
     #[test]

@@ -3469,6 +3469,85 @@
      "sheet_valid": true
     }
    ]
+  },
+  {
+   "id": "required-optional",
+   "bug": "required-optional",
+   "html": "<!DOCTYPE html><html><head></head><body><input><input required><input type=\"text\" required><input type=\"submit\" required><input type=\"reset\" required><input type=\"button\" required><input type=\"hidden\" required><input type=\"image\" required><input type=\"range\" required><input type=\"color\" required><input type=\"checkbox\" required><input type=\"radio\" required><input type=\"file\" required><input type=\"email\" required><input type=\"number\" required><input type=\"date\" required><input type=\"xyz\" required><input type=\"submit\"><input type=\"checkbox\"><select required></select><select></select><textarea required></textarea><textarea></textarea><button required></button><div required></div></body></html>",
+   "elements": [
+    "html",
+    "head",
+    "body",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "input",
+    "select",
+    "select",
+    "textarea",
+    "textarea",
+    "button",
+    "div"
+   ],
+   "selectors": [
+    {
+     "selector": ":required",
+     "valid": true,
+     "matches": "0000110000000111111100101000",
+     "qsa": [
+      4,
+      5,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      22,
+      24
+     ],
+     "winner": "0000110000000111111100101000",
+     "sheet_valid": true
+    },
+    {
+     "selector": ":optional",
+     "valid": true,
+     "matches": "0001001111111000000011010110",
+     "qsa": [
+      3,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      20,
+      21,
+      23,
+      25,
+      26
+     ],
+     "winner": "0001001111111000000011010110",
+     "sheet_valid": true
+    }
+   ]
   }
  ],
  "cascade_cases": [

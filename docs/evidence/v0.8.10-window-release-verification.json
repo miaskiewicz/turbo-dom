@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11902,
+    "properties": 37912,
+    "reads": 1781,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5565,
+    "properties": 15589,
+    "reads": 1139,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5479,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5553,
+  "differenceCount": 4404,
+  "unmeasuredCount": 248,
+  "commit": "83ad0adc46ee8646daa6d51d83a59c526bbe491a",
+  "probeScope": "Final getter-safe and HTMLDDA-aware crawler in both runtimes; prior receipts retain older probe hashes.",
+  "comparisonToEarlierProbe": {
+    "resolvedDifferencePaths": 0,
+    "newDifferencePaths": 0,
+    "note": "Diagnostic comparison only; the updated probe additionally measures the previously omitted HTMLDDA object."
+  },
+  "htmlDda": {
+    "chrome": [
+      {
+        "path": "Window[\"document\"].[[Value]][\"all\"].[[Value]]",
+        "keys": [
+          "0",
+          "1",
+          "2"
+        ],
+        "undetectable": true
+      }
+    ],
+    "native": [
+      {
+        "path": "Window[\"document\"][\"all\"].[[Value]]",
+        "keys": [
+          "0",
+          "1",
+          "2"
+        ],
+        "undetectable": true
+      }
+    ]
+  },
+  "sha256": {
+    "verified-release-window-probe.js": "dce1ed979605e40a04d790e65b391bf799a9656e6329099ede0935c62c52abdd",
+    "verified-release-window-chrome.json": "8c0597ff8043b0c895049abe62437ed82242754f4e6a19a35567c73e7cb293fc",
+    "verified-release-window-native.json": "106d8df79f797174dc9fb9db9f1680ef72c70639263c7a0fb75c491bd0a17cf7",
+    "verified-release-window-diff.json": "eaa00c2f3ee59d1e92fafb645d206731aadf436a5c1357814dcfa44c8eb41bba"
+  },
+  "chromeComplete": false,
+  "chromeTruncations": [],
+  "nativeComplete": true,
+  "nativeTruncations": [],
+  "limits": "4404 raw difference paths /248 unmeasured are not independent bugs or full-browser parity. No graph budget cuts. Chrome retains27 listed-but-undescribed epub CSS keys as inspection failures. Full-runtime/main-and-frame measurement is turbo-surf#633; native/canvas backing is#632."
+}

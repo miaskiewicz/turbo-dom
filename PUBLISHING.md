@@ -1,11 +1,14 @@
 # Publishing turbo-dom
 
-## v0.8.8 release order
+## v0.8.10 release order
 
-The owner authorized merge, tag and publication on 2026-12-02. Publish the
-independently versioned **turbo-dom-v8 158.0.0 first**, then merge the green
-0.8.8 release PR with a merge commit and tag that actual merge commit.
-The DOM family and npm package are 0.8.8; tiny-skia remains 0.11.4 and rav1d 1.1.0.
+The DOM family and npm package are 0.8.10. The independently versioned
+**turbo-dom-v8 158.0.0 is already published**, tiny-skia stays 0.11.4 and rav1d
+1.1.0. Tagging and publication require the owner's explicit authorization.
+After that authorization, merge the green 0.8.10 release PR with a merge commit
+and tag that actual merge commit (never the branch tip). A successful tag push
+starts the gated product publisher; it is not itself proof that registries and
+release assets are complete. Verify those results before announcing publication.
 
 ## Permanent V8 SDKs and crate prerequisite
 
@@ -27,8 +30,9 @@ The published crate retains explicit matching-SDK enforcement; it never falls
 back to stock upstream archives. Consumers may use permanent assets with this
 helper rather than finite Actions artifacts or local Mac-only paths.
 
-Before the product tag, explicitly dispatch the existing Publish workflow on the
-release ref with `publish_v8_158=true`. Its eight native target/variant jobs run
+The V8 158 prerequisite above has already been published. To verify or repeat
+that prerequisite on a reviewed release ref, dispatch the existing Publish
+workflow with `publish_v8_158=true`; this is separate from product publication. Its eight native target/variant jobs run
 actual Cargo package verification and execute extracted identity, marker,
 callback and timezone contracts using those permanent SDK bytes. The dependent
 registry job requires all eight successes, checks exact SDK/log/package hashes,
@@ -41,11 +45,11 @@ remain preparation tools; they do not themselves upload or authorize anything.
 ## Product release preparation
 
 Synchronize the parser/npm and four DOM-family versions, path requirements,
-Cargo/npm locks, README and CSS loader admission at 0.8.8. Rebuild parser and CSS
+Cargo/npm locks, README and CSS loader admission at 0.8.10. Rebuild parser and CSS
 native/WASM artifacts; all four generated package versions must agree. Run:
 
 ```sh
-python3 scripts/check-versions.py --tag v0.8.8
+python3 scripts/check-versions.py --tag v0.8.10
 npm run check:css:host
 npm run test:cov
 npm run test:vitest
@@ -58,12 +62,26 @@ complexity and artifact matrix; all unchanged floors must pass on the release
 head. Use reviewed SDK delivery, never docs-only build bypasses for execution.
 Keep the public API review and compatibility notes current. Package verification
 must execute, and every `.crate` must fit crates.io's 10 MB limit. See
-[release notes](docs/RELEASE-v0.8.8.md), [building](docs/BUILDING.md) and
-[the preparation receipt](tools/release/preparation-0.8.8.md).
+[release notes](docs/RELEASE-v0.8.10.md) and [building](docs/BUILDING.md).
+
+Before starting fresh remote CI, sweep the root and every crate README, local
+changelog, release/migration notes and package metadata. Backfill earlier changes
+from recorded history; preserve historical controls and independently versioned
+fork inputs. Commit all release preparation before requesting review. A new push
+to a ready PR starts fresh PR CI; require green checks on that exact head before
+merge/tag/publication, even when an earlier prepared head passed. Cancel obsolete runs;
+use one complete CI run rather than several overlapping partial runs. Never
+invoke the publishing workflow merely to obtain a CI result. Dispatch `ci.yml`
+on the prepared release ref with `darwin=true`, `raster_only=false` and
+`v8_arm64_only=false` to include macOS in that nonpublishing full run. Its manual
+run must finish green at the exact reviewed runtime and workflow inputs; a partial
+run is insufficient. Record the source head of each result. A later docs-only push
+requires its own PR checks and does not relabel an earlier manual run. Mutation
+testing is a separate workflow; a green `CI` run is not a mutation-sweep result.
 
 Create/update the release PR, await green required checks and merge with a merge
 commit. Fetch the actual main merge SHA and verify its two parents. Create an
-annotated `v0.8.8` on that merge commit, then push it. Never tag the branch tip.
+annotated `v0.8.10` on that merge commit, then push it. Never tag the branch tip.
 Pushing the tag is publication and requires the owner's explicit authorization.
 
 ## Product tag workflow

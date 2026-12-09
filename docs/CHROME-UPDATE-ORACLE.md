@@ -2,9 +2,15 @@
 
 Use this process for every Chrome baseline change. Keep each historical control under its original versioned name. A new browser result is evidence, not permission to accept a producer failure.
 
-## Local artifact inventory
+## Historical local artifact inventory
 
-The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`. The paths below persist across a Codex restart on this machine. `.evidence/` and `.download/` are gitignored: preserve them when cleaning or removing the worktree, and copy them to another durable location before deleting it. They are local artifacts, not repository backups.
+This table records the original Chrome-158 migration checkpoint. Current SDK
+delivery uses the permanent hash-pinned bundles in [the V8 README](../crates/turbo-dom-v8/README.md).
+Later product CI and consumer checks are in [the 0.8.10 release notes](RELEASE-v0.8.10.md).
+Local paths below are recovery hints, not a promise that a cache or container
+still exists.
+
+The isolated worktree was `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`. The paths below persist across a Codex restart on this machine. `.evidence/` and `.download/` are gitignored: preserve them when cleaning or removing the worktree, and copy them to another durable location before deleting it. They are local artifacts, not repository backups.
 
 | Artifact | Path relative to the worktree |
 | --- | --- |
@@ -18,7 +24,7 @@ The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-
 | Local-only crate candidates and receipts | `.evidence/chrome158/package-158-local/` and `package-158-confirm/` (not published; package verification and platform SDK gates remain separate) |
 | Committed controls, hashes and generation inputs | `scripts/agent/chrome-oracle-pin.json`, `crates/turbo-dom-v8/pins-158.json`, `crates/turbo-dom-v8/patches/`, versioned fixtures and `tools/parity/evidence/` |
 
-SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux arm64 archive and fork runtime tests passed; browser environment and consumer gates remain open. Docker container and image state are local too; the mounted source and object directories remain available for resumption.
+SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. At that checkpoint, the Linux arm64 archive and fork runtime tests passed while browser-environment and consumer gates remained open. Later validation supersedes those pending flags; original source/run identities remain unchanged. Docker/container and source-cache state must be checked before attempting recovery.
 
 The user-requested turbo-test diagnostic binary is also stored at `/Users/grzegorz/github-flux/payroll-app/node_modules/.cache/turbo-test-chrome158-origin-main/turbo-test` (SHA256 `fe84edb5c882efd9db3905d506c9966abda8beb32022a48f9c8b18c44ed053f2`). That location is ignored by payroll-app and may be removed by dependency cleanup; an additional copy with the same hash is preserved at `.evidence/chrome158/downstream/turbo-test-origin-main-profile`. Its payroll log, native-entry counts and source adapter patch are in the same evidence directory and described in `tools/parity/evidence/fast-api-300-feasibility.md`.
 
@@ -46,7 +52,7 @@ Record the source commit, engine runtime version, old control filenames and hash
 | JavaScript and Wasm engine | V8 fork tests, browser-env tests, startup snapshot and native adapter tests. Distinguish V8 syntax and runtime results from Blink/html5ever HTML parsing. |
 | Render parity and mutation resistance | `tools/parity/README.md` and `tools/parity/` manifests, inputs, expected deltas and evidence; `scripts/mutation_sweep.py` and `scripts/mutation-sweep-plan.json`. Keep the original negative controls and mutation survivors. Do not widen output tolerances or budgets to make a new engine pass. |
 | Navigator and UA surfaces | `scripts/navigator-profile-chrome-control.mjs` and `crates/turbo-dom-browser-env/tests/fixtures/navigator_profile_chrome158.json` capture a routed loopback page's request headers, UA Client Hints and navigator shape under the exact pinned Chrome binary. `crates/turbo-dom-browser-env/src/browser_env.js` holds deliberate consumer defaults; the browser-env key-order controls and `tools/release/npm-css-user-agent-profile-hook-0.8.7.md` cover their separate contracts. Keep consumer overrides distinct from the canonical browser identity. |
-| Network/TLS/HTTP2 profile | The downstream network parity and fingerprint harnesses referenced in `tools/parity/manifests/*/tests/turbo-surf-ws.tsv` (`impersonate`, `upload_streams`, `fingerprint`). Re-run them against a local isolated test endpoint and the exact Chrome profile before accepting a wreq or profile update. This producer repository does not own those consumer fixtures or services. |
+| Network/TLS/HTTP2 profile | The downstream network parity and fingerprint suites (`impersonate`, `upload_streams`, `fingerprint`) in the current turbo-surf checkout. Re-run them against a local isolated test endpoint and the exact Chrome profile before accepting a wreq or profile update. This producer repository does not own those consumer fixtures or services. |
 
 No Surf application, service or fixture is needed to run the producer's local controls. Coordinate consumer acceptance separately after a coherent single-V8 rebuild; a producer pass is not a downstream pass.
 

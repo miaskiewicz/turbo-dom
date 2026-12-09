@@ -216,6 +216,23 @@ mod tests {
     }
 
     #[test]
+    fn pending_mutations_track_unrecorded_empty_queued_and_drained_states() {
+        let mut tree = Tree::parse("<main></main>");
+        let node = el(&tree, "main");
+        assert!(!tree.has_pending_mutation_events());
+        tree.start_recording();
+        assert!(!tree.has_pending_mutation_events());
+        tree.set_attribute(node, "id", "queued");
+        assert!(tree.has_pending_mutation_events());
+        assert_eq!(tree.take_mutation_events_utf16().len(), 1);
+        assert!(!tree.has_pending_mutation_events());
+        tree.set_attribute(node, "id", "dropped");
+        assert!(tree.has_pending_mutation_events());
+        tree.stop_recording();
+        assert!(!tree.has_pending_mutation_events());
+    }
+
+    #[test]
     fn child_list_add_and_remove() {
         let mut tree = Tree::parse("<ul></ul>");
         let ul = el(&tree, "ul");

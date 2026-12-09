@@ -433,7 +433,7 @@ OWNED="$OWNED canvas_style_probe.js canvas_style_chrome156.json canvas_style_tes
 OWNED="$OWNED css_shorthand.rs css_shorthand_tests.rs css_longhand_tests.rs svg_mathml_element_probe.js svg_mathml_element_cases.json svg_mathml_element_chrome156.json svg_mathml_element_tests.rs"
 OWNED="$OWNED dom_exception_realm_probe.js dom_exception_realm_cases.json dom_exception_realm_chrome156.json dom_exception_realm_tests.rs custom_elements_collect_tests.rs html_image_srcset_probe.js html_image_srcset_cases.json html_image_srcset_chrome156.json html_image_srcset_tests.rs reflected_urls_probe.js reflected_urls_cases.json reflected_urls_chrome156.json reflected_urls_tests.rs"
 OWNED="$OWNED document_domain_probe.js document_domain_cases.json document_domain_chrome156.json"
-OWNED="$OWNED dom_ownership_alloc_tests.rs dom_ownership_scale_tests.rs perf_gates_tests.rs"
+OWNED="$OWNED dom_ownership_alloc_tests.rs dom_ownership_scale_tests.rs realm_ownership_tests.rs perf_gates_tests.rs"
 OWNED="$OWNED install_split_tests.rs external_refs.rs startup_snapshot.rs startup_snapshot_tests.rs context_rehydrate.rs context_rehydrate_tests.rs snapshot_rehydrate_tests.rs template_data.rs"
 OWNED="$OWNED engine_namespace_tests.rs engine_namespace_probe.js window_interface_probe.js window_interface_chrome156.json window_interface.js"
 OWNED="$OWNED native_guards_probe.js native_guards_chrome156.json native_guards_tests.rs close_watchers_probe.js close_watchers_chrome156.json close_watchers_tests.rs host_api_tests.rs stale_nodes_tests.rs"
@@ -545,6 +545,25 @@ OWNED="$OWNED keyboard_delete_tests.rs listener_accessor_tests.rs"
 OWNED="$OWNED mouse_coordinates_chrome158.json mouse_coordinates_probe.js mouse_coordinates_tests.rs mouse_geometry_chrome158.json mouse_geometry_probe.js mouse_geometry_seam_chrome158.json mouse_geometry_seam_probe.js mouse_geometry_seam_tests.rs"
 OWNED="$OWNED trusted_html_parser_options_cases.json trusted_html_parser_options_chrome158.json trusted_html_parser_options_probe.js"
 OWNED="$OWNED vertical_caret_chrome158.json vertical_caret_steps.json vertical_caret_tests.rs"
+# 0.8.10 gap/misc crate-owned additions (VisualViewport stub, HTMLModElement + HTMLFrameElement /
+# HTMLFrameSetElement mappings, and their Chrome 158 control) — authored here, never in the move.
+OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.json misc_surface_tests.rs"
+# 0.8.10 browser-env gap modules + the Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) —
+# authored in this repo, never part of the move. Each ships its module source, a committed probe,
+# a real-Chrome-158 control, and a Rust test; the 158 key-order overlay control rides alongside.
+OWNED="$OWNED dom_traversal.js dom_traversal.rs dom_traversal_probe.js dom_traversal_chrome158.json dom_traversal_deep_probe.js dom_traversal_deep_chrome158.json parentless_html_probe.js parentless_html_chrome158.json release_branch_probe.js release_branch_chrome158.json release_host_contract_tests.rs browser_env_unit_hooks.js chrome158_surface_unit_hooks.js dom_traversal_tests.rs dom_traversal_native_tests.rs"
+OWNED="$OWNED observers.js observers_probe.js observers_chrome158.json observers_tests.rs"
+OWNED="$OWNED platform_globals.js platform_globals_probe.js platform_globals_chrome158.json platform_globals_tests.rs"
+OWNED="$OWNED svg_interfaces_probe.js svg_interfaces_chrome158.json svg_interfaces_tests.rs"
+OWNED="$OWNED canvas_objects_probe.js canvas_objects_chrome158.json canvas_objects_tests.rs"
+OWNED="$OWNED css_atrules_probe.js css_atrules_chrome158.json css_atrules_tests.rs"
+OWNED="$OWNED chrome158_surface.js chrome158_surface.rs chrome158_surface_probe.js chrome158_surface_chrome158.json chrome158_surface_tests.rs key_order_chrome158.json"
+OWNED="$OWNED fragment_stream.rs parity_backfill_probe.js parity_backfill_chrome158.json"
+OWNED="$OWNED svg_geometry_tests.rs svg_geometry.rs svg_geometry.js svg_geometry_probe.js svg_geometry_chrome158.json branch_coverage.rs window_release_probe.js window_release_chrome158.json"
+OWNED="$OWNED css_noop_mutations_probe.js css_noop_mutations_chrome158.json css_value_equality_tests.rs"
+OWNED="$OWNED cssom_view_fallback.js layout_fallback_probe.js layout_fallback_chrome158.json"
+OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs html_tables.js key_order_chrome158_probe.js fast_read_lifecycle.rs"
+OWNED="$OWNED key_order_deep_chrome158.json key_order_deep_chrome158_probe.js"
 
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}

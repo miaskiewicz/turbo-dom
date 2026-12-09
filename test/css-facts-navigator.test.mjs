@@ -239,20 +239,27 @@ test("owned closed shadow facts preserve featureless host, physical ancestry and
 	);
 	assert.equal(host.matches(":host"), false);
 });
-test('known undefined non-form IDL falls back exactly like DOM; missing fact refuses', () => {
-  const f = fixture(), target = f.id('target');
-  for (const selector of [':required', ':optional']) assert.equal(matchesCssFacts(target, program(selector), {}, f.nav), matchesSelector(f.document.querySelector('#target'), selector));
-  Object.defineProperty(f.document.querySelector('#target'), 'required', {value:undefined});
+test('applicability decides :required/:optional; the fact is consulted only by a supporting control', () => {
+  const f = fixture(), target = f.id('target'), check = f.id('check');
+  // (a) lockstep matchesCssFacts == matchesSelector, both for the required-supporting
+  //     input (#check: :optional true, :required false) and the non-form <b> (#target: neither).
+  for (const [id, el, selector] of [
+    [check, '#check', ':required'], [check, '#check', ':optional'],
+    [target, '#target', ':required'], [target, '#target', ':optional'],
+  ]) assert.equal(matchesCssFacts(id, program(selector), {}, f.nav), matchesSelector(f.document.querySelector(el), selector), `${el} ${selector}`);
+  // (c) a non-form <b> matches NEITHER by applicability and never consults the required
+  //     fact, so even with the fact deleted it answers false — no refusal.
+  const bless = captureCssPrimitivePublicFacts(f.document, {focusTarget:null});
+  delete bless.nodes.find(row => row.id === target).state.required;
+  const bNav = createCssFactsNavigator(bless, limits);
+  assert.equal(matchesCssFacts(target, program(':required'), {}, bNav), false);
+  assert.equal(matchesCssFacts(target, program(':optional'), {}, bNav), false);
+  // (b) the input DOES consult the required fact, so deleting it refuses (CssFactsUnavailable).
   const source = captureCssPrimitivePublicFacts(f.document, {focusTarget:null});
-  const row = source.nodes.find(row => row.id === target);
-  assert.ok(Object.hasOwn(row.state, 'required'));
-  assert.equal(row.state.required, undefined);
-  const known = createCssFactsNavigator(source, limits);
-  assert.equal(matchesCssFacts(target, program(':required'), {}, known), false);
-  delete row.state.required;
+  delete source.nodes.find(row => row.id === check).state.required;
   const missing = createCssFactsNavigator(source, limits);
-  assert.throws(() => matchesCssFacts(target, program(':required'), {}, missing), CssFactsUnavailable);
-  assert.equal(matchesCssFacts(target, program(':optional'), {}, missing), false);
+  assert.throws(() => matchesCssFacts(check, program(':required'), {}, missing), CssFactsUnavailable);
+  assert.throws(() => matchesCssFacts(check, program(':optional'), {}, missing), CssFactsUnavailable);
 });
 test('canonical generated slotted pseudo projection keeps exact chain and actual slot', () => {
  const{document}=createEnvironment('<div id="host"><b class="on"></b></div>');const host=document.querySelector('#host'),root=host.attachShadow({mode:'open'});root.innerHTML='<section><slot></slot></section>';

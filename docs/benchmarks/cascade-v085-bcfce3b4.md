@@ -38,7 +38,7 @@ Document cases use ms/document; matched-override cases use **ms per 100 resoluti
 
 Whole-child CPU paired improvement is +1.52%. It includes startup, hash verification and warmups. Small gains require conservative precision; the evidence supports modest report/card improvement and no consistent healthy-layout regression in these fixtures, not a broad or guaranteed speedup.
 
-The [admitted JSON](cascade-v085-bcfce3b4.json) retains all block averages/ratios, build profiles and hashes, host details and timing receipt. No filtering, outlier removal, threshold changes or unchanged-code reruns were used. Functional correctness gates are separate. This measures native styling/layout, not PDFs, jsPDF or jsdom.
+The original local `cascade-v085-bcfce3b4.json` receipt, not retained in this checkout, recorded all block averages/ratios, build profiles and hashes, host details and timing receipt. No filtering, outlier removal, threshold changes or unchanged-code reruns were used. Functional correctness gates are separate. This measures native styling/layout, not PDFs, jsPDF or jsdom.
 
 Reproduce from the current harness revision:
 

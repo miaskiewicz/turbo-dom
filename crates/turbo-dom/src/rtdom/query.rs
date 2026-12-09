@@ -22,7 +22,7 @@
 //! Stylesheet selectors (`parse_for_cascade` / `match_for_cascade`, consolidation S3b) live
 //! in `query_cascade.rs`; matching is generic over a [`Navigator`].
 
-use super::tree::{FormProp, Handle, NodeType, Tree};
+use super::tree::{FormProp, Handle, Namespace, NodeType, Tree};
 #[path = "query_candidates.rs"]
 mod candidates;
 pub(crate) use candidates::CandidateIndex;
@@ -46,8 +46,6 @@ fn query_candidate_matches(tree: &Tree, node: Handle, selectors: &[Complex]) -> 
         .iter()
         .any(|selector| tree.matches_complex(node, selector))
 }
-
-const HTML_NS: &str = "http://www.w3.org/1999/xhtml";
 
 /// `<input type>` states the `readonly` attribute applies to (HTML); a missing or unknown
 /// type is the Text state.
@@ -1754,7 +1752,12 @@ impl Tree {
     }
 
     fn is_html(&self, h: Handle) -> bool {
-        self.namespace_uri(h) == Some(HTML_NS)
+        // SoA namespace read — equivalent to `namespace_uri(h) == Some(xhtml)`
+        // for element candidates (the only handles this is called on) but skips
+        // the attribute-data probe, node-type check and `element_namespaces`
+        // HashMap lookup that `namespace_uri` performs before it reaches the
+        // same `namespace(h)` match arm.
+        self.namespace(h) == Namespace::Html
     }
 
     fn is_html_named(&self, h: Handle, names: &[&str]) -> bool {
@@ -2004,6 +2007,39 @@ fn matches_compound<N: Navigator + ?Sized>(nav: &N, h: Handle, c: &Compound) -> 
     c.pseudos.iter().all(|p| matches_pseudo(nav, h, p))
 }
 
+/// `<input>` types that do NOT support the `required` attribute (Chrome: `:required`
+/// never matches these). Every other type — including an absent, empty or unknown `type`,
+/// which defaults to text — supports it.
+const NON_REQUIRED_INPUT_TYPES: [&str; 7] = [
+    "submit", "reset", "button", "hidden", "image", "range", "color",
+];
+
+/// Whether `h` is an `<input>` whose type supports the `required` attribute (Chrome's
+/// input-type gate for `:required`). An `<input>` with no / empty / unknown type defaults
+/// to text, which supports it.
+fn input_supports_required(tree: &Tree, h: Handle) -> bool {
+    match tree.get_attribute(h, "type") {
+        Some(t) => !NON_REQUIRED_INPUT_TYPES
+            .iter()
+            .any(|kind| t.eq_ignore_ascii_case(kind)),
+        None => true,
+    }
+}
+
+/// Chrome's `:required` match: an `<input>` of a supporting type, a `<select>` or a
+/// `<textarea>` whose `required` state is set. Any other element (a `<div required>`,
+/// `<option required>`, `<button required>`, or a submit/range/… input) matches neither
+/// `:required` nor — via this — `:optional`.
+fn matches_required(tree: &Tree, h: Handle) -> bool {
+    match tree.local_name(h) {
+        Some("input") => {
+            input_supports_required(tree, h) && tree.form_state(h, FormProp::Required, "required")
+        }
+        Some("select" | "textarea") => tree.form_state(h, FormProp::Required, "required"),
+        _ => false,
+    }
+}
+
 fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool {
     let tree = nav.tree();
     match p {
@@ -2069,10 +2105,15 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         }
         Pseudo::Disabled => tree.disabled_state(h) == Some(true),
         Pseudo::Enabled => tree.disabled_state(h) == Some(false),
-        Pseudo::Required => tree.form_state(h, FormProp::Required, "required"),
+        Pseudo::Required => matches_required(tree, h),
+        // Chrome's `:optional` applies to input / select / textarea / button (NOT filtered
+        // by input type: a submit / range / color input, and a button, are all optional
+        // when not required); it matches those that do NOT match `:required`.
         Pseudo::Optional => {
-            matches!(tree.local_name(h), Some("input" | "select" | "textarea"))
-                && !tree.form_state(h, FormProp::Required, "required")
+            matches!(
+                tree.local_name(h),
+                Some("input" | "select" | "textarea" | "button")
+            ) && !matches_required(tree, h)
         }
         // HTML read-write rule; non-HTML elements match neither (Chrome).
         Pseudo::ReadOnly => tree.is_html(h) && !tree.read_write(h),
@@ -2320,6 +2361,7 @@ impl Tree {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
             if let Some(hit) = cache.map.get(selector) {
                 return hit.clone();
@@ -2342,22 +2384,19 @@ impl Tree {
             return rc;
         }
         let mut stack = vec![self.root()];
-        // document-order DFS
-        let mut order = Vec::new();
+        // document-order DFS, filtering inline (no separate `order` Vec): we pop
+        // in document order, so pushing matches as we go preserves that order.
         while let Some(h) = stack.pop() {
-            order.push(h);
-            // push children alloc-free, then reverse the just-added segment so they
-            // pop in document order (a `Vec`-free equivalent of `children().rev()`).
-            let base = stack.len();
-            self.for_each_light_child(h, |c| stack.push(c));
-            stack[base..].reverse();
-        }
-        for h in order {
             if self.node_type(h) == NodeType::Element
                 && query_candidate_matches(self, h, &selectors)
             {
                 out.push(h);
             }
+            // push children alloc-free, then reverse the just-added segment so they
+            // pop in document order (a `Vec`-free equivalent of `children().rev()`).
+            let base = stack.len();
+            self.for_each_light_child(h, |c| stack.push(c));
+            stack[base..].reverse();
         }
         let rc: std::rc::Rc<[Handle]> = out.into();
         {
@@ -2413,25 +2452,21 @@ impl Tree {
         Ok(self.matches(h, selector))
     }
 
-    /// getElementById, version-cached. Shares `qcache` with querySelectorAll under a
-    /// `\u{1}`-prefixed key (never a valid selector char, so no collision). Result is
-    /// stored as a 0- or 1-element Vec. Mirrors the JS `__idCache`.
+    /// getElementById, version-cached in `qcache.id_map` keyed on the bare id (a
+    /// confirmed miss stored as `None`), so a warm hit allocates no synthetic key.
+    /// Mirrors the JS `__idCache`.
     pub fn get_element_by_id(&self, id: &str) -> Option<Handle> {
-        let key = {
-            let mut k = String::with_capacity(id.len() + 1);
-            k.push('\u{1}');
-            k.push_str(id);
-            k
-        };
         {
             let mut cache = self.qcache.borrow_mut();
             if cache.version != self.version {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
-            if let Some(hit) = cache.map.get(&key) {
-                return hit.first().copied();
+            // Warm hit: probe with the bare id — no synthetic-key allocation.
+            if let Some(&hit) = cache.id_map.get(id) {
+                return hit;
             }
         }
         let mut found = None;
@@ -2450,7 +2485,7 @@ impl Tree {
         }
         {
             let mut cache = self.qcache.borrow_mut();
-            bounded_insert(&mut cache.map, key, found.into_iter().collect());
+            bounded_insert(&mut cache.id_map, id.to_string(), found);
         }
         found
     }
@@ -2472,6 +2507,7 @@ impl Tree {
                 cache.version = self.version;
                 cache.map.clear();
                 cache.candidates = None;
+                cache.id_map.clear();
             }
             if let Some(hit) = cache.map.get(&key) {
                 return hit.to_vec();
@@ -2480,14 +2516,8 @@ impl Tree {
         let any = tag == "*";
         let mut out = Vec::new();
         let mut stack = vec![self.root()];
-        let mut order = Vec::new();
+        // Filter inline during the document-order DFS (no separate `order` Vec).
         while let Some(h) = stack.pop() {
-            order.push(h);
-            let base = stack.len();
-            self.for_each_light_child(h, |c| stack.push(c));
-            stack[base..].reverse();
-        }
-        for h in order {
             if self.node_type(h) == NodeType::Element
                 && (any
                     || self
@@ -2496,6 +2526,9 @@ impl Tree {
             {
                 out.push(h);
             }
+            let base = stack.len();
+            self.for_each_light_child(h, |c| stack.push(c));
+            stack[base..].reverse();
         }
         let rc: std::rc::Rc<[Handle]> = out.into();
         {
@@ -2644,6 +2677,33 @@ mod tests {
         tree.set_attribute(c, "id", "c");
         tree.append_child(root, c);
         assert_eq!(tree.get_element_by_id("c"), Some(c));
+    }
+
+    #[test]
+    fn get_element_by_id_invalidates_even_when_another_query_syncs_version_first() {
+        // The bare-id cache is cleared in EVERY qcache version-bump block, not only
+        // getElementById's own. Guards the cross-API staleness path: a mutation that
+        // removes/moves an id, followed by a qSA / getElementsByTagName that advances
+        // the shared cache version, must not leave a stale id_map entry.
+        let mut tree = Tree::parse("<section><div id=target class=t></div></section>");
+        let target = tree.get_element_by_id("target").unwrap();
+        assert_eq!(tree.get_element_by_id("target"), Some(target)); // warm the id cache
+
+        // Remove the id attribute, then let querySelectorAll be the first call to
+        // observe the new version (it syncs cache.version + clears the caches).
+        tree.remove_attribute(target, "id");
+        assert_eq!(tree.query_selector_all(".t").len(), 1);
+        assert_eq!(tree.get_element_by_id("target"), None);
+
+        // Same guard via getElementsByTagName as the version-syncing call, for a moved id.
+        let section = tree.get_elements_by_tag_name("section")[0];
+        tree.set_attribute(target, "id", "target");
+        assert_eq!(tree.get_element_by_id("target"), Some(target)); // re-warm
+        let moved = tree.create_element("div");
+        tree.set_attribute(moved, "id", "target2");
+        tree.append_child(section, moved);
+        assert_eq!(tree.get_elements_by_tag_name("div").len(), 2);
+        assert_eq!(tree.get_element_by_id("target2"), Some(moved));
     }
 
     #[test]

@@ -247,20 +247,43 @@ fn append_handle(parent: &Handle, child: Handle) {
     parent.children.borrow_mut().push(child);
 }
 
-/// A deep copy of a parsed node (element attributes and template contents included).
+/// A deep copy of a parsed node (element attributes and template contents included). Walks an
+/// explicit work stack, not recursion: the option content `fill_selectedcontent` clones can be
+/// arbitrarily deep (a `<template>` whose contents hold deeply nested markup), so a recursive
+/// clone would overflow the call stack — like `count()` / `walk()`, this is iterative.
 fn deep_clone(node: &Handle) -> Handle {
+    let mut pending = Vec::new();
+    let root = clone_data(node, &mut pending);
+    pending.push((node.clone(), root.clone()));
+    while let Some((src, dst)) = pending.pop() {
+        for child in src.children.borrow().iter() {
+            let child_copy = clone_data(child, &mut pending);
+            append_handle(&dst, child_copy.clone());
+            pending.push((child.clone(), child_copy));
+        }
+    }
+    root
+}
+
+fn clone_data(node: &Handle, pending: &mut Vec<(Handle, Handle)>) -> Handle {
     let data = match &node.data {
         NodeData::Element {
             name,
             attrs,
-            template_contents,
             mathml_annotation_xml_integration_point,
+            template_contents,
         } => NodeData::Element {
             name: name.clone(),
             attrs: std::cell::RefCell::new(attrs.borrow().clone()),
-            template_contents: std::cell::RefCell::new(
-                template_contents.borrow().as_ref().map(deep_clone),
-            ),
+            // html5ever template contents are Document nodes. Queue their
+            // children here, while both source and copy are known elements.
+            template_contents: std::cell::RefCell::new(template_contents.borrow().as_ref().map(
+                |contents| {
+                    let copy = markup5ever_rcdom::Node::new(NodeData::Document);
+                    pending.push((contents.clone(), copy.clone()));
+                    copy
+                },
+            )),
             mathml_annotation_xml_integration_point: *mathml_annotation_xml_integration_point,
         },
         NodeData::Text { contents } => NodeData::Text {
@@ -269,15 +292,19 @@ fn deep_clone(node: &Handle) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        NodeData::Document | NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
-            unreachable!("an option holds elements, text and comments only")
+        // A document passed as the clone root needs its own node. Template
+        // storage documents are allocated in the Element arm above; their
+        // children are copied by the work stack without calling this arm.
+        // Root-document copies are tested with nested template storage.
+        NodeData::Document => NodeData::Document,
+        // A template-contents document never carries a doctype (doctypes are dropped in
+        // the "in template" insertion mode) and html5ever makes no processing instruction,
+        // so neither reaches a clone of option content.
+        NodeData::Doctype { .. } | NodeData::ProcessingInstruction { .. } => {
+            unreachable!("template contents hold no doctype; {NO_PI}")
         }
     };
-    let copy = markup5ever_rcdom::Node::new(data);
-    for child in node.children.borrow().iter() {
-        append_handle(&copy, deep_clone(child));
-    }
-    copy
+    markup5ever_rcdom::Node::new(data)
 }
 
 /// Parse a full HTML document. Always yields a Document root (nodeType 9).
@@ -312,7 +339,7 @@ pub struct Soa {
     pub pub_id: Vec<i32>,      // doctype PUBLIC id index into strings; -1
     pub sys_id: Vec<i32>,      // doctype SYSTEM id index into strings; -1
     pub attr_start: Vec<i32>,  // offset into attr_* tables; -1 if none
-    pub attr_count: Vec<u16>,  // attrs for this node
+    pub attr_count: Vec<u32>,  // attrs for this node (u32: a tag may carry > u16::MAX)
     // flat attr tables — names/prefixes interned (highly repetitive), values pooled
     pub attr_name_id: Vec<u32>,   // index into attr_names
     pub attr_value_id: Vec<u32>,  // index into attr_values (interned, deduped)
@@ -417,7 +444,7 @@ impl SoaBuilder {
         // normalises a missing prefix to the empty string too (same cache key).
         let empty_prefix = self.empty_prefix_id();
         self.soa.attr_start[idx] = self.soa.attr_name_id.len() as i32;
-        self.soa.attr_count[idx] = attrs.len() as u16;
+        self.soa.attr_count[idx] = attrs.len() as u32;
         // Reserve for this element's attrs in one check instead of per-push.
         let n = attrs.len();
         self.soa.attr_name_id.reserve(n);
@@ -1037,7 +1064,16 @@ pub fn parse_html_document_count(html: &str) -> u32 {
 }
 
 fn count(handle: &Handle) -> u32 {
-    1 + handle.children.borrow().iter().map(count).sum::<u32>()
+    // Iterative (explicit stack), like walk() / the SoA builder: deeply nested markup
+    // reachable via parseRaw (e.g. "<div>" repeated hundreds of thousands of times) would
+    // overflow the call stack with the old recursion.
+    let mut total = 0u32;
+    let mut stack = vec![handle.clone()];
+    while let Some(node) = stack.pop() {
+        total += 1;
+        stack.extend(node.children.borrow().iter().cloned());
+    }
+    total
 }
 
 /// Parse an HTML fragment (e.g. an `innerHTML=` set) in `<body>` context.
@@ -1481,6 +1517,45 @@ mod tests {
     }
 
     #[test]
+    fn soa_attr_count_does_not_wrap_past_u16() {
+        // A start tag can carry more than u16::MAX distinct attributes (reachable via
+        // parseRaw). attr_count must hold the real count, not a silently wrapped one that
+        // would desync attr_start/attr_count from the pushed attr_* tables.
+        use std::fmt::Write as _;
+        let n = u16::MAX as usize + 1000; // 66_535
+        let mut html = String::from("<div");
+        for i in 0..n {
+            write!(html, " a{i}").unwrap();
+        }
+        html.push('>');
+
+        // The owned-Node path keeps every attribute regardless of the SoA count type.
+        let doc = parse_html_document(&html);
+        let div = first(&doc, &|node| node.name == "div").unwrap();
+        assert_eq!(div.attrs.len(), n);
+
+        // The SoA count must equal that, and the attr tables stay consistent.
+        let soa = parse_html_soa(&html);
+        let idx = soa
+            .tag_id
+            .iter()
+            .position(|&t| soa.tag_names[t as usize] == "div")
+            .unwrap();
+        assert_eq!(soa.attr_count[idx] as usize, n);
+        let start = soa.attr_start[idx];
+        assert!(start >= 0 && start as usize + n <= soa.attr_name_id.len());
+        // first and last attribute read back correctly through start + count
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize] as usize],
+            "a0"
+        );
+        assert_eq!(
+            soa.attr_names[soa.attr_name_id[start as usize + n - 1] as usize],
+            format!("a{}", n - 1)
+        );
+    }
+
+    #[test]
     fn soa_strings_doctype_text_comment_and_template_content() {
         let (soa, mode) = parse_html_soa_with_compat_mode(
             "<!DOCTYPE html PUBLIC \"p\" \"s\"><!--c--><template>t</template>",
@@ -1503,6 +1578,17 @@ mod tests {
         assert_eq!(soa.first_child[5], 6);
         assert_eq!(parse_html_soa_with_compat_mode("<p>").1, "BackCompat");
         assert_eq!(parse_html_document_count("<!--c--><p>x"), 7);
+    }
+
+    #[test]
+    fn count_is_iterative_on_deeply_nested_input() {
+        // Recursive node counting overflowed the stack on deeply nested markup reachable
+        // via parseRaw (parse_html_document_count); count() walks an explicit stack now,
+        // like walk() / the SoA builder. 50_000 nested <div>s auto-nest inside <body>:
+        // document + html + head + body + 50_000 divs = 50_004 nodes. (50_000 frames of
+        // the old recursion overflow a 2 MiB thread stack with ~10x margin.)
+        let html = "<div>".repeat(50_000);
+        assert_eq!(parse_html_document_count(&html), 50_004);
     }
 
     #[test]
@@ -1535,6 +1621,138 @@ mod tests {
             want
         );
         assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_an_option_holding_a_template() {
+        // miaskiewicz/turbo-dom: an <option>'s content can be a <template>, whose
+        // `template_contents` is a NodeData::Document. Cloning the option into the
+        // <selectedcontent> must deep-clone that content document, not panic.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the <template> (with its
+        // empty `content` fragment) into the selectedcontent.
+        let html =
+            "<select><option><template></template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         <template>\n|           content\n|       <selectedcontent>\n\
+                    |         <template>\n|           content";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_template_content_children() {
+        // The cloned <template>'s content children come along too (Chrome 158).
+        let html =
+            "<select><option>x<template>y</template></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         \"x\"\n|         <template>\n|           content\n|             \"y\"\n\
+                    |       <selectedcontent>\n|         \"x\"\n|         <template>\n\
+                    |           content\n|             \"y\"";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn selectedcontent_clones_an_option_comment() {
+        // deep_clone's Comment arm: an <option>'s comment child is cloned into <selectedcontent>.
+        // Chrome 158 (158.0.8127.108, headless DOMParser) copies the comment verbatim.
+        let html = "<select><option><!--c--></option><selectedcontent></selectedcontent></select>";
+        let want = "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n\
+                    |         <!-- c -->\n|       <selectedcontent>\n|         <!-- c -->";
+        assert_eq!(
+            conformance_tests::dump_node(&parse_html_document(html)),
+            want
+        );
+        assert_eq!(conformance_tests::dump_soa(&parse_html_soa(html)), want);
+    }
+
+    #[test]
+    fn deep_clone_document_keeps_nested_template_storage_independent() {
+        let dom = parse_document_dom(
+            "<template id=outer><template id=inner><b data-key=value>kept</b></template></template>",
+            opts(),
+        );
+        let copy = deep_clone(&dom.document);
+        assert!(!std::rc::Rc::ptr_eq(&copy, &dom.document));
+        assert!(matches!(copy.data, NodeData::Document));
+        let original = walk(&dom.document);
+        let cloned = walk(&copy);
+        let original_b = first(&original, &|node| node.name == "b").unwrap();
+        let cloned_b = first(&cloned, &|node| node.name == "b").unwrap();
+        assert_eq!(cloned_b.attrs[0].name, "data-key");
+        assert_eq!(cloned_b.attrs[0].value, "value");
+        assert_eq!(cloned_b.children[0].value, original_b.children[0].value);
+        assert_eq!(cloned_b.children[0].value, "kept");
+        let cloned_template = copy.children.borrow()[0].children.borrow()[0]
+            .children
+            .borrow()[0]
+            .clone();
+        let source_template = dom.document.children.borrow()[0].children.borrow()[0]
+            .children
+            .borrow()[0]
+            .clone();
+        let NodeData::Element {
+            template_contents: cloned_contents,
+            ..
+        } = &cloned_template.data
+        else {
+            panic!("cloned template");
+        };
+        let NodeData::Element {
+            template_contents: source_contents,
+            ..
+        } = &source_template.data
+        else {
+            panic!("source template");
+        };
+        let cloned_contents = cloned_contents.borrow().as_ref().unwrap().clone();
+        let source_contents = source_contents.borrow().as_ref().unwrap().clone();
+        assert!(!std::rc::Rc::ptr_eq(&cloned_contents, &source_contents));
+        cloned_contents.children.borrow_mut().clear();
+        assert!(first(&walk(&copy), &|node| node.name == "b").is_none());
+        assert!(first(&walk(&dom.document), &|node| node.name == "b").is_some());
+    }
+
+    #[test]
+    fn deep_clone_is_iterative_on_deeply_nested_option_content() {
+        // fill_selectedcontent deep-clones the selected option's content into <selectedcontent>.
+        // An <option>'s <template> holds arbitrarily deep markup in its contents document, so
+        // deep_clone must copy it with an explicit stack, like count() — the old recursive clone
+        // overflowed here (a reachable host crash: any parsed document mentioning the substring
+        // "selectedcontent" runs fill_selectedcontent, and parseBuffer / innerHTML reach it).
+        // Exercise the SoA path (the shipping parseBuffer path): deep_clone + the SoA builder are
+        // both iterative, so deeply nested <div>s clone without overflowing and the
+        // <selectedcontent> receives the full-depth copy — the buffer holds 2 * depth <div>s. The
+        // unclosed <div>s auto-nest, so depth is the nesting depth. 20_000 is well past the old
+        // recursive deep_clone's overflow threshold (its frames are heavier than count()'s, which
+        // overflows far below its 50_000 test) while staying fast under coverage instrumentation.
+        // (The owned-Node `parse` path is avoided here so a recursive Drop of the deep owned tree
+        // can't mask the clone being iterative.)
+        let depth = 20_000;
+        let html = format!(
+            "<select><option><template>{}</template></option>\
+             <selectedcontent></selectedcontent></select>",
+            "<div>".repeat(depth),
+        );
+        let soa = parse_html_soa(&html);
+        let div_id = soa
+            .tag_names
+            .iter()
+            .position(|t| t == "div")
+            .expect("div is interned") as u32;
+        let divs = soa
+            .tag_id
+            .iter()
+            .zip(&soa.node_type)
+            .filter(|&(&tid, &nt)| nt == ELEMENT_NODE && tid == div_id)
+            .count();
+        assert_eq!(divs, 2 * depth);
     }
 
     #[test]

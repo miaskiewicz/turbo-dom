@@ -222,6 +222,16 @@ impl Dom {
 
     /// Dispatch. Returns `!default_prevented` (the DOM `dispatchEvent` contract).
     pub fn dispatch_event(&mut self, target: Handle, event: &mut Event) -> bool {
+        event.target = Some(target);
+
+        // O(1) listener-less fast path: nothing is registered anywhere, so no node
+        // on any path can listen — skip the ancestor-path allocation and all phase
+        // work. React fires thousands of listener-less events; this is the hot case.
+        if self.listeners.is_empty() {
+            event.phase = Phase::None;
+            return !event.default_prevented;
+        }
+
         // Build the ancestor path target..root (one walk).
         let mut path = vec![target];
         let mut cur = self.tree.parent(target);
@@ -229,7 +239,6 @@ impl Dom {
             path.push(p);
             cur = self.tree.parent(p);
         }
-        event.target = Some(target);
 
         // Listener-less fast path: skip all phase work (matches JS hasListener gate).
         if !self.path_has_listener(&path, &event.event_type) {
@@ -397,6 +406,9 @@ mod tests {
         // no listeners anywhere -> dispatch returns true, no panic, phase stays None
         assert!(dom.dispatch_event(span, &mut ev));
         assert_eq!(ev.phase, Phase::None);
+        // event.target is still set on this earliest return path (web-observable: script may
+        // read ev.target after a listener-less dispatch).
+        assert_eq!(ev.target, Some(span));
     }
 
     #[test]

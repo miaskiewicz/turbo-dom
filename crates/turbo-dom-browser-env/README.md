@@ -23,6 +23,14 @@ surface with **no JavaScript DOM implementation**:
   HTML-in-Canvas (`CanvasPaintEvent`, `ElementGeometryUpdateEvent`, `ElementImage`),
   `TrustedHTMLParserOptions` + `TrustedTypePolicy.prototype.createParserOptions`, and
   `HTMLInstallElement` / `InstallResultEvent` / `oninstallresult`;
+- standard interfaces added in v0.8.10, each verified against a real Chrome 158 control:
+  `NodeIterator` / `TreeWalker` / `NodeFilter`; `ResizeObserver` / `IntersectionObserver`;
+  `URL` / `URLSearchParams`; `Path2D` / `CanvasGradient` / `CanvasPattern`; `TextEncoder` /
+  `TextDecoder`; the per-element SVG interfaces and local shape geometry; the CSS at-rule
+  interfaces; `VisualViewport`; `HTMLModElement`; and the `<frame>` / `<frameset>` →
+  `HTMLFrameElement` / `HTMLFrameSetElement` mapping. The opt-in Chrome 158 surface add-on
+  (`install_chrome158_surface`, #618) additionally exposes the DOM/canvas members new in
+  Chrome 158 under a per-context key-order profile overlay; the default prototype-order profile remains Chrome 156; shared fixes apply to both profiles;
 - `DOMParser.parseFromString` for HTML and all four XML MIME types, with inert
   native documents, UTF-16 preservation and Trusted Types enforcement;
 - same-document `history.pushState` / `replaceState` on the standalone default
@@ -40,8 +48,26 @@ closed), its live stylesheet records and adopted sheets. Host lifecycle snapshot
 therefore identify the actual scoped animation names; missing keyframes remain
 unproven rather than being treated as completed effects.
 
-Behaviour is held to Chrome by committed Chrome 155/156 controls asserted in the crate's
-tests. The crate ships its engine JS (`src/*.js`, run in V8) and production JSON with it.
+Behaviour is held to Chrome by committed Chrome 155 through 158 controls asserted in the
+crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and production JSON with it.
+
+## Release and upgrade notes
+
+The current API includes host editing/drag/focus, private geometry seams,
+document/effect checkpoints, native DOMParser/History and content replacement
+from earlier releases. Version 0.8.10 hardens existing guest document streams and adds nested Window
+contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
+The default key-order profile remains Chrome 156; `install_chrome158_surface`
+is opt-in. The independent V8 158 fork and matching archive/bindings must form
+one coherent graph. This crate does not supply page layout, networking or full
+canvas rasterization. The saved controls pin supported cases and known gaps;
+they do not certify every member of each exposed interface.
+
+See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+describe registry use after publication. Before publication, pin all required
+DOM-family crates to one reviewed release commit as described in
+[the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
 
 ## Where it sits
 
@@ -65,7 +91,7 @@ turbo-dom-browser-env = "0.8"                       # embedders: features = ["ho
 turbo-dom-browser-env = { version = "0.8", features = ["test-support"] }
 ```
 
-MSRV 1.91. v0.8.9 requires `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
+MSRV 1.91. v0.8.10 requires `turbo-dom-v8` `~158.0.0`, which links the patched rusty_v8
 158.0.0 / V8 15.8.62.31 archive supplied through `RUSTY_V8_ARCHIVE` (there is no upstream
 download fallback; see the turbo-dom-v8 README). A dependency graph holds
 exactly one turbo-dom-v8 (`links = "rusty_v8"`).
@@ -113,7 +139,7 @@ return.
 | serializing | `document_html()` |
 | event loop | `flush_ownership(scope)` between tasks (wrapper ownership is reconciled in batches, so building n nodes is O(n)) |
 | realms and frames | `register_dom_exception`, `capture_window_event_interfaces`, `retire_custom_element_context`, `set_computed_font_defaults`, `set_canvas_fonts` (canvas `measureText` fonts: the page's loaded `@font-face` faces + system fonts as a turbo-dom-layout `FontRegistry`; bundled faces otherwise) |
-| engine namespace | `engine_namespace(scope)` (the realm's internal state object, held in a V8 private: page script cannot reach it), `run_engine_script(scope, source)` (runs `source` as a function body whose `__tsNs` parameter is that namespace; `ENGINE_NAMESPACE_PARAM`). An embedder with a layout sets `layoutUsedSize` on it: `(element) => [borderBoxWidth, borderBoxHeight, contentBoxWidth, contentBoxHeight, fontSizePx?]` in unzoomed CSS px, or `null` for an element without a box; getComputedStyle's `width` / `height` then read the used value of a rendered box like Chrome 156 (turbo-dom#316), and `transform` percentage translates / `em` resolve against the border box and the (optional) fifth fontSize entry (turbo-dom#353). Without it a rendered box reports its declared size (or "") and a transform list with a percentage keeps its declared text. The binding installs no `CSS` namespace: an embedder's `CSS.supports()` calls the namespace's `cssSupports(text)` / `cssSupportsProperty(property, value)` (the grammar of the cascade, `@supports` and `el.style`; turbo-dom#322) and its `CSS.px()`-style factories come from `typedOmFactories()`. `mark_worker_context(scope, context) -> Result<(), WindowAlreadyInstalled>` tags a context as a worker so a later `install*` call skips the DOM template entirely — no `window` / `document` / `Element` on its `globalThis`. Mark it before anything installs into it: a context that already holds a window is refused (`Err(WindowAlreadyInstalled)`, left unmarked), and that includes every context `v8::Context::new` makes on a `snapshot_blob()` isolate (the blob's default context is the bootstrapped window), so worker contexts come from a non-snapshot isolate or the default context of a `snapshot_blob_with(prelude)` isolate (the prelude alone; the window is `SNAPSHOT_WINDOW_CONTEXT`) (minimum opt-out hook for a Worker-shaped global scope that owns its own globals, turbo-dom#385 for turbo-surf #203; the full `install_worker_global_scope` helper — `self`, `importScripts`, structured-clone — lands in 0.8.1). |
+| engine namespace | `engine_namespace(scope)` (the realm's internal state object, held in a V8 private: page script cannot reach it), `run_engine_script(scope, source)` (runs `source` as a function body whose `__tsNs` parameter is that namespace; `ENGINE_NAMESPACE_PARAM`). An embedder with a layout sets `layoutUsedSize` on it: `(element) => [borderBoxWidth, borderBoxHeight, contentBoxWidth, contentBoxHeight, fontSizePx?]` in unzoomed CSS px, or `null` for an element without a box; getComputedStyle's `width` / `height` then read the used value of a rendered box like Chrome 156 (turbo-dom#316), and `transform` percentage translates / `em` resolve against the border box and the (optional) fifth fontSize entry (turbo-dom#353). Without it a rendered box reports its declared size (or "") and a transform list with a percentage keeps its declared text. The binding installs no `CSS` namespace: an embedder's `CSS.supports()` calls the namespace's `cssSupports(text)` / `cssSupportsProperty(property, value)` (the grammar of the cascade, `@supports` and `el.style`; turbo-dom#322) and its `CSS.px()`-style factories come from `typedOmFactories()`. `mark_worker_context(scope, context) -> Result<(), WindowAlreadyInstalled>` tags a context as a worker so a later `install*` call skips the DOM template entirely — no `window` / `document` / `Element` on its `globalThis`. Mark it before anything installs into it: a context that already holds a window is refused (`Err(WindowAlreadyInstalled)`, left unmarked), and that includes every context `v8::Context::new` makes on a `snapshot_blob()` isolate (the blob's default context is the bootstrapped window), so worker contexts come from a non-snapshot isolate or the default context of a `snapshot_blob_with(prelude)` isolate (the prelude alone; the window is `SNAPSHOT_WINDOW_CONTEXT`) (minimum opt-out hook for a Worker-shaped global scope that owns its own globals, turbo-dom#385 for turbo-surf #203; the full `install_worker_global_scope` helper — `self`, `importScripts`, structured-clone — is also available). |
 | native input defaults (turbo-surf, v0.8.9) | host-only canonical defaults the embedder applies after an admitted, uncanceled key event (never guest-callable): `editing_user_input` / `editing_user_input_outcome` (canonical typing/deletion on a focused `<input>`/`<textarea>` with cancelable `beforeinput`/`input` and a cancel/stale/mutated outcome), `keyboard_control_selection` (keyboard caret movement — Arrow left/right, Arrow up/down with Chrome's sticky preferred-x, and rendered-line / soft-wrap-aware Home/End via a live text-layout seam — plus Shift selection extension, scheduling the measured `select` / `selectionchange`; a distinct `UnsupportedGeometry` outcome when live layout cannot be resolved), `sequential_focus_navigation` (Tab / Shift+Tab next-focus target across shadow roots and frames, re-resolving the live target after guest callbacks; frame/Page routing stays the embedder's), `keyboard_delete_content` (canonical Backspace/Delete — deletes the selection or one grapheme at a collapsed caret, select-free: cancelable `beforeinput`/`input`/`selectionchange`, never `select`; `KeyboardDeleteOutcome`). Typing/insert edits now adjust the focused control's `createValueRange` OpaqueRanges like the delete seam does, and the typing/insert caret restore is select-free, so typing / insert / undo / redo fire `selectionchange` but never `select` (`execCommand selectAll` still fires `select`) (turbo-surf #542 / #568). Each re-resolves the live control/document after guest callbacks so a stale or foreign target is never mutated. |
 | embedding hooks (turbo-surf) | the other `pub fn`s: document response facts (`set_document_last_modified`, `set_document_domain_sandboxed`, `set_document_origin_keyed`; `share_document_domain(scope, document, origin)` joins a document to another's origin — initial `about:blank` / `about:srcdoc` children of one agent cluster — so `document.domain` reads and relaxes one effective domain across them like Chrome 156, turbo-dom#284; without it every document keeps its own), form submission, CSS policy, Trusted Types, inline handlers, trusted events (`mark_event_trusted`, `dispatch_host_event`; `dispatch_host_event_did_listeners_throw(scope, event, target) -> bool` dispatches and also returns the DOM's legacy-output-did-listeners-throw flag — whether a listener of that dispatch threw (nested dispatches don't count) — which IndexedDB aborts a transaction on, turbo-surf#148; every listener exception is reported at the listener's window like Chrome 156, turbo-dom#301), user activation (`ActivationHost` answering `ActivationQuery`: new `ActivationQuery::Sticky` variant — the window has ever been activated — gates media `play()`'s autoplay policy, turbo-dom#323; without a host `Sticky` reports false), document parsing / import (`parse_xml_document_units` parses `DOMParser`'s XML types into an `XMLDocument`, `<parsererror>` documents included, and returns it as `ParsedXmlDocument { document, well_formed }` so an embedder can tell a malformed source without inspecting the tree), node nonces |
 
@@ -224,6 +250,15 @@ resource, viewport and query-admission check. `Tree.version` remains the broad s
 revision: recapture normally and check that full version before every live layout;
 a checkpoint never grants permission to read an outdated `LiveCapture`.
 
+**Bare no-layout metrics and frames (#654).** `Element.clientWidth`,
+`clientHeight`, `clientLeft`, `clientTop`, `scrollWidth` and `scrollHeight` are
+readonly numeric zero getters when no layout host supplies their values. Their
+descriptors remain configurable so turbo-surf can install real geometry. The
+fallback `requestAnimationFrame` uses a 16 ms timer, a captured performance/Date
+clock, synchronous callback validation and a window receiver. Existing host frame
+providers remain authoritative. These fallbacks do not compute connected-page
+layout or certify the older unrecorded animation crash.
+
 **Native geometry and animations (#507).** With `host-internals`,
 `css_effect_lifecycle(scope, element)` enters the wrapper's creation realm and native
 owning document, then synchronizes only its underlying CSS cascade and style dependencies.
@@ -317,7 +352,7 @@ every item that turbo-test and turbo-surf call, from outside the crate.
   `host-internals,test-support`, plus clippy with `-D warnings` (new warnings only).
   - Pull requests: linux x64/arm64 and windows x64, each with the default and simdutf V8
     archives.
-  - The release run adds macOS arm64.
+  - Full manual pre-release CI and the release run add macOS arm64.
 - The crate is lint-exempt by design (`#![allow(unused, clippy::all)]` in `src/lib.rs`).
 - Browser-env is excluded from both complexity scans after build-breaking extractions
   were reverted (#490). The blocking cc ≤ 9 gates cover the other tracked Rust crates
@@ -375,7 +410,12 @@ The `--runner` collectors drive turbo-surf's `harness/detection/chrome-cdp-trace
 Pass its absolute path. A refreshed control changes the oracle, so commit it together
 with the probe change that needed it.
 
-Layout-dependent reads (geometry) belong to the embedder: this crate lays nothing out.
+Local SVG path/rect/circle/ellipse/line/polyline/polygon math is built in: length,
+point, bounds and fill/stroke queries use native bounded geometry. See the
+[geometry contract](../../docs/SVG-GEOMETRY.md) for coordinate scope, approximation
+and remaining text/group/transform gaps.
+
+Layout-dependent reads belong to the embedder: this crate lays nothing out.
 turbo-surf answers them with turbo-dom-layout, whose tests use fixture fonts. The one
 exception is canvas `measureText`, which measures with turbo-dom-layout's text stack
 (a dependency since 0.7.0) against the fonts the host passes to `set_canvas_fonts`.
@@ -464,14 +504,15 @@ one-shot admission semantics, parser-inserted flags, UTF-16 source, nonce and
 external/module metadata. Inline-handler authorization stays installed and is
 applied to the new attributes. Host script policy still belongs to the loader.
 
-This API replaces contents, not the full browser document-stream algorithm:
-ordinary guest `document.open/write/close` remains unsupported, compatibility mode
-is retained, document listeners are preserved, and parser insertion from nested
-`document.write` is not implemented. Embedders should call this host API directly
-for content replacement instead of evaluating those stub methods or reopening a
-PageSession. In particular turbo-surf must thread the returned scripts into its
-existing parser/CSP/resource scheduler and use that scheduler's completion signal;
-merely calling the replacement function cannot satisfy a load-state wait.
+This host API preserves compatibility mode and document listeners. Guest
+`document.open/write/writeln/close` is a separate incremental parser path in
+0.8.10: it resets the stream, preserves emitted node identity across writes,
+handles nested parser writes and updates readiness through the stream lifecycle.
+The three-argument window-opening `document.open` overload throws
+`NotSupportedError`. The bounded stream controls are not a full network-loader
+implementation. Hosts should call `replace_document_content` directly for their
+content-replacement operation and thread the returned scripts into their
+parser/CSP/resource scheduler. Its return alone cannot satisfy a load-state wait.
 
 With `host-internals`, embedders can register
 `set_hyperlink_activation_handler` for canonical uncanceled primary hyperlink

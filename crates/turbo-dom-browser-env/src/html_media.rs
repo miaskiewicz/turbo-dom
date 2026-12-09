@@ -114,6 +114,10 @@ pub(super) fn mutation(event: &MutationEvent) {
     PENDING.with(|pending| pending.borrow_mut().extend(steps));
 }
 
+pub(super) fn has_pending_steps() -> bool {
+    PENDING.with(|pending| !pending.borrow().is_empty())
+}
+
 /// Run the pending insertion / removal steps (the DOM call that queued them has returned).
 pub(super) fn flush(scope: &mut v8::PinScope) {
     loop {

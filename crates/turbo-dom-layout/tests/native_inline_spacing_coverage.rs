@@ -479,6 +479,7 @@ fn generic_snapshot_and_pdf_atom_caption_keep_layout_unit_advances() {
             text_transform: turbo_dom_layout::text::TextTransform::default(),
             word_breaking: turbo_dom_layout::layout::inline::WordBreaking::default(),
             upright: turbo_dom_layout::layout::inline::UprightText::None,
+            space_advance: std::cell::Cell::new(f32::NAN),
         }),
     ];
     let paragraph = layout_paragraph(

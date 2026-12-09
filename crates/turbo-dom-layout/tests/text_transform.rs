@@ -242,6 +242,7 @@ fn transformed_run(text: &str, case: CaseTransform, locale: CaseLocale) -> Piece
         text_transform: TextTransform { case, locale },
         word_breaking: turbo_dom_layout::layout::inline::WordBreaking::default(),
         upright: turbo_dom_layout::layout::inline::UprightText::None,
+        space_advance: std::cell::Cell::new(f32::NAN),
     })
 }
 

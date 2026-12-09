@@ -1,0 +1,77 @@
+{
+  "checkedAt": "2026-12-09T16:00:18.170622+00:00",
+  "versions": [
+    {
+      "name": "turbo-dom",
+      "version": "0.8.10",
+      "status": "not published (HTTP 404)"
+    },
+    {
+      "name": "turbo-dom-layout",
+      "version": "0.8.10",
+      "status": "not published (HTTP 404)"
+    },
+    {
+      "name": "turbo-dom-raster",
+      "version": "0.8.10",
+      "status": "not published (HTTP 404)"
+    },
+    {
+      "name": "turbo-dom-browser-env",
+      "version": "0.8.10",
+      "status": "not published (HTTP 404)"
+    },
+    {
+      "name": "turbo-dom-v8",
+      "version": "158.0.0",
+      "status": "published",
+      "checksum": "570ffdc2204ac2fa339e886ef82d0f400b1ba6b0dd7bb176f8fdab8a932f0b9d",
+      "yanked": false
+    },
+    {
+      "name": "turbo-dom-tiny-skia",
+      "version": "0.11.4",
+      "status": "published",
+      "checksum": "013f1561b35d97a4757459e5ac31918092d63219a2c1cf1c02f27adc5cbe7fb1",
+      "yanked": false
+    },
+    {
+      "name": "turbo-dom-rav1d",
+      "version": "1.1.0",
+      "status": "published",
+      "checksum": "ef5440d3ad35bb7045c7b27222a26f88b02ac4466180aa8931c6dcd1ba2237ea",
+      "yanked": false
+    }
+  ],
+  "scope": "Crate registry snapshot during 0.8.10 preparation; not publication authorization or a substitute for rechecking before upload.",
+  "readmeBackfill": {
+    "domFamily": [
+      "turbo-dom",
+      "turbo-dom-layout",
+      "turbo-dom-raster",
+      "turbo-dom-browser-env"
+    ],
+    "history": "Selected prior-release changes traced to root CHANGELOG; current features and upgrade caveats added to each README. Omitted versions are not asserted unchanged.",
+    "independentWrappers": [
+      "turbo-dom-v8",
+      "turbo-dom-tiny-skia",
+      "turbo-dom-rav1d"
+    ],
+    "immutableGeneratedInputsChanged": false
+  },
+  "lightweightChecks": {
+    "versionGuard": "0.8.10 everywhere; independent V8 158.0.0",
+    "localMarkdownLinks": {
+      "files": 144,
+      "missing": 0
+    },
+    "ciSelectionTests": 9,
+    "runtimeChangedSince": "811f2d01d0ccbc0ff5c7ef2119f4df9ae5b99f6f",
+    "runtimeChanges": false
+  },
+  "pendingReleaseGates": [
+    "Full remote CI at the prepared head, including macOS",
+    "Existing publish-time actual package/artifact verification",
+    "Explicit owner authorization before merge, tag and publication"
+  ]
+}

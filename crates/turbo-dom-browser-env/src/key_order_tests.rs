@@ -329,3 +329,40 @@ fn page_reaches_no_engine_shims_chrome_lacks() {
     );
     reset();
 }
+
+/// The arrange guards skip a tampered realm without panicking, covering the defensive branches in
+/// `arrange_in`/`label` that a well-formed realm never hits: a table interface global that is not a
+/// function (the function-cast `continue`), a constructor with no `.prototype` (the prototype-cast
+/// `continue`), and a description-less `Symbol()` own key on a processed prototype (`label`'s
+/// undefined-description branch). Each is reachable only when a realm's interface globals are
+/// tampered, which this test does before `finish` arranges.
+#[test]
+fn key_order_arrange_skips_tampered_interface_globals() {
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    key_order::defer(scope);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    // Node -> a non-function value (function-cast guard); Document -> an arrow function, which has no
+    // `.prototype` (prototype-cast guard); a description-less Symbol own key on Element.prototype
+    // (label's undefined-description branch).
+    let tamper = v8::String::new(
+        scope,
+        "globalThis.Node = 5; globalThis.Document = () => {}; globalThis.Element.prototype[Symbol()] = 1;",
+    )
+    .unwrap();
+    v8::Script::compile(scope, tamper, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    key_order::finish(scope);
+    // The guards skipped the tampered interfaces without panicking; the realm survived and the
+    // untampered Element constructor is intact.
+    let check = v8::String::new(scope, "typeof globalThis.Element").unwrap();
+    let result = v8::Script::compile(scope, check, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert_eq!(result.to_rust_string_lossy(scope), "function");
+    reset();
+}

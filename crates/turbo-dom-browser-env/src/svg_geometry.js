@@ -1,0 +1,294 @@
+// SVG path queries use local user coordinates; page layout stays with the host.
+(() => {
+	"use strict";
+	const ns = __tsNs,
+		make = ns.makeNativeFunction;
+	const apply = Reflect.apply,
+		define = Object.defineProperty;
+	const create = Object.create,
+		finite = Number.isFinite;
+	const sqrt = Math.sqrt,
+		max = Math.max,
+		min = Math.min,
+		fround = Math.fround;
+	const parseNumber = parseFloat,
+		exec = RegExp.prototype.exec;
+	const attr = Element.prototype.getAttribute;
+	const brand = ns.domAccessor("nodeType", false, "SVGElement");
+	const localName = ns.domAccessor("localName", false, "Element");
+	const namespaceOf = ns.domAccessor("namespaceURI", false, "Element");
+	const parent = ns.domAccessor("parentElement", false, "Node");
+	const connected = ns.domAccessor("isConnected", false, "Node");
+	const styles = getComputedStyle,
+		property = CSSStyleDeclaration.prototype.getPropertyValue;
+	const native = globalThis.__svgGeometryNative;
+	delete globalThis.__svgGeometryNative;
+	const TypeErrorValue = TypeError,
+		Exception = ns.DOMException;
+	const geometry = {
+		__proto__: null,
+		path: 1,
+		rect: 1,
+		circle: 1,
+		ellipse: 1,
+		line: 1,
+		polyline: 1,
+		polygon: 1,
+	};
+	const pointPrototype = SVGPoint.prototype,
+		rectPrototype = SVGRect.prototype;
+	const valueStates = new WeakMap(),
+		weakGet = WeakMap.prototype.get,
+		weakSet = WeakMap.prototype.set;
+	function valueState(value, prototype) {
+		const state = apply(weakGet, valueStates, [value]);
+		if (!state || state[0] !== prototype)
+			throw new TypeErrorValue("Illegal invocation");
+		return state[1];
+	}
+	function svgValue(prototype, values) {
+		const value = create(prototype);
+		apply(weakSet, valueStates, [value, [prototype, values]]);
+		return value;
+	}
+	for (const [prototype, names] of [
+		[pointPrototype, ["x", "y"]],
+		[rectPrototype, ["x", "y", "width", "height"]],
+	]) {
+		for (let index = 0; index < names.length; index++) {
+			const name = names[index];
+			define(prototype, name, {
+				enumerable: true,
+				configurable: true,
+				get: make(
+					function () {
+						return valueState(this, prototype)[index];
+					},
+					"get " + name,
+					0,
+				),
+				set: make(
+					function (value) {
+						const state = valueState(this, prototype),
+							number = fround(+value);
+						if (!finite(number))
+							throw new TypeErrorValue(
+								"The provided float value is non-finite",
+							);
+						state[index] = number;
+					},
+					"set " + name,
+					1,
+				),
+			});
+		}
+	}
+	ns.makeSVGPoint = () => svgValue(pointPrototype, [0, 0]);
+	ns.makeSVGRect = () => svgValue(rectPrototype, [0, 0, 0, 0]);
+	const read = (element, key) => apply(attr, element, [key]) || "";
+	function receiver(element) {
+		apply(brand, element, []);
+		const tag = apply(localName, element, []);
+		if (!geometry[tag]) throw new TypeErrorValue("Illegal invocation");
+		return tag;
+	}
+	function svgRoot(element) {
+		let node = apply(parent, element, []);
+		while (node) {
+			if (
+				apply(localName, node, []) === "svg" &&
+				apply(namespaceOf, node, []) === "http://www.w3.org/2000/svg"
+			)
+				return node;
+			node = apply(parent, node, []);
+		}
+		return null;
+	}
+	function viewport(element, axis) {
+		const node = svgRoot(element);
+		if (!node) return 0;
+		const box = { __proto__: null },
+			source = read(node, "viewBox"),
+			pattern = /[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][+-]?\d+)?/g;
+		let count = 0,
+			match;
+		while ((match = apply(exec, pattern, [source]))) box[count++] = +match[0];
+		if (count === 4) return box[axis === "x" ? 2 : 3];
+		return (
+			parseNumber(read(node, axis === "x" ? "width" : "height")) ||
+			(axis === "x" ? 300 : 150)
+		);
+	}
+	function shape(element, tag) {
+		const style = styles(element);
+		const css = (key) => apply(property, style, [key]);
+		function number(key, axis = "x") {
+			const computed = css(key);
+			const text = computed === "auto" ? "0" : computed || read(element, key);
+			const parts = ns.svgLengthParts(text, style);
+			if (!parts) return 0;
+			let value =
+				parts.px === undefined
+					? parts[""] === undefined
+						? 0
+						: parts[""]
+					: parts.px;
+			if (parts["%"] !== undefined) {
+				const extent =
+					axis === "r"
+						? sqrt(
+								(viewport(element, "x") ** 2 + viewport(element, "y") ** 2) / 2,
+							)
+						: viewport(element, axis);
+				value += (parts["%"] * extent) / 100;
+			}
+			// Blink's finite SVG used-length range (pinned by overflow controls).
+			value = max(-33554428, min(33554428, value));
+			return finite(value) ? value : 0;
+		}
+		let d;
+		if (tag === "path") d = read(element, "d");
+		else if (tag === "line")
+			d = `M${number("x1")} ${number("y1", "y")}L${number("x2")} ${number("y2", "y")}`;
+		else if (tag === "polyline" || tag === "polygon")
+			d = `M${read(element, "points")}${tag === "polygon" ? "Z" : ""}`;
+		else if (tag === "rect") {
+			const x = number("x"),
+				y = number("y", "y");
+			const w = max(0, number("width")),
+				h = max(0, number("height", "y"));
+			const hasX = css("rx") !== "" && css("rx") !== "auto";
+			const hasY = css("ry") !== "" && css("ry") !== "auto";
+			const rx = min(w / 2, max(0, hasX ? number("rx") : number("ry", "y")));
+			const ry = min(h / 2, max(0, hasY ? number("ry", "y") : number("rx")));
+			d =
+				rx && ry
+					? `M${x + rx} ${y}H${x + w - rx}A${rx} ${ry} 0 0 1 ${x + w} ${y + ry}V${y + h - ry}A${rx} ${ry} 0 0 1 ${x + w - rx} ${y + h}H${x + rx}A${rx} ${ry} 0 0 1 ${x} ${y + h - ry}V${y + ry}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`
+					: `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+		} else {
+			const x = number("cx"),
+				y = number("cy", "y");
+			const rx = tag === "circle" ? number("r", "r") : number("rx");
+			const ry = tag === "circle" ? rx : number("ry", "y");
+			d =
+				rx > 0 && ry > 0
+					? `M${x + rx} ${y}A${rx} ${ry} 0 0 1 ${x - rx} ${y}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`
+					: "";
+		}
+		return { d, css };
+	}
+	function pointInit(value) {
+		if (value === undefined || value === null) return [0, 0];
+		if (
+			typeof value !== "object" &&
+			typeof value !== "function" &&
+			typeof value !== "undefined"
+		)
+			throw new TypeErrorValue(
+				"The provided value is not of type DOMPointInit",
+			);
+		const w = value.w;
+		if (w !== undefined) +w;
+		const x = value.x,
+			nx = x === undefined ? 0 : +x;
+		const y = value.y,
+			ny = y === undefined ? 0 : +y;
+		const z = value.z;
+		if (z !== undefined) +z;
+		return [nx, ny];
+	}
+	function query(element, tag, operation, x = 0, y = 0) {
+		const data = shape(element, tag),
+			css = data.css;
+		const result = native(
+			data.d,
+			operation,
+			x,
+			y,
+			css("stroke-width") === "" ? 1 : parseNumber(css("stroke-width")),
+			css("fill-rule") === "evenodd",
+			css("stroke-linecap"),
+			css("stroke-linejoin"),
+			parseNumber(css("stroke-miterlimit")) || 4,
+			css("stroke-dasharray"),
+			parseNumber(css("stroke-dashoffset")) || 0,
+		);
+		if (result.length === 1 && result[0] === -1)
+			throw new Exception(
+				"SVG geometry exceeds the query budget",
+				"NotSupportedError",
+			);
+		return result;
+	}
+	function rendered(element) {
+		return (
+			apply(connected, element, []) &&
+			apply(property, styles(element), ["display"]) !== "none" &&
+			svgRoot(element) !== null
+		);
+	}
+	function requireLayout(element, tag) {
+		if (tag !== "path" && !apply(connected, element, []))
+			throw new Exception("The element has no geometry", "InvalidStateError");
+	}
+	function method(name, length, fn) {
+		define(SVGGeometryElement.prototype, name, {
+			value: make(fn, name, length),
+			enumerable: true,
+			writable: true,
+			configurable: true,
+		});
+	}
+	const originalBBox = SVGGraphicsElement.prototype.getBBox;
+	define(SVGGraphicsElement.prototype, "getBBox", {
+		value: make(
+			function () {
+				apply(brand, this, []);
+				const tag = apply(localName, this, []);
+				if (!geometry[tag]) return apply(originalBBox, this, arguments);
+				if (!rendered(this)) return ns.makeSVGRect();
+				const values = query(this, tag, 4);
+				return svgValue(rectPrototype, [
+					fround(values[0]),
+					fround(values[1]),
+					fround(values[2]),
+					fround(values[3]),
+				]);
+			},
+			"getBBox",
+			0,
+		),
+		writable: true,
+		enumerable: true,
+		configurable: true,
+	});
+	method("getTotalLength", 0, function () {
+		const tag = receiver(this);
+		requireLayout(this, tag);
+		return fround(query(this, tag, 0)[0]);
+	});
+	method("getPointAtLength", 1, function (distance) {
+		const tag = receiver(this);
+		if (!arguments.length)
+			throw new TypeErrorValue("getPointAtLength requires 1 argument");
+		distance = fround(+distance);
+		if (!finite(distance))
+			throw new TypeErrorValue("The provided float value is non-finite");
+		requireLayout(this, tag);
+		const result = query(this, tag, 1, distance);
+		if (!result.length)
+			throw new Exception("The element has no geometry", "InvalidStateError");
+		return svgValue(pointPrototype, [fround(result[0]), fround(result[1])]);
+	});
+	function hit(operation) {
+		return function (point) {
+			const tag = receiver(this),
+				xy = pointInit(point);
+			if (!finite(xy[0]) || !finite(xy[1])) return false;
+			if (!rendered(this)) return false;
+			return query(this, tag, operation, xy[0], xy[1])[0] === 1;
+		};
+	}
+	method("isPointInFill", 0, hit(2));
+	method("isPointInStroke", 0, hit(3));
+})();

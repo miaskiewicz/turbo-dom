@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11902,
+    "properties": 37912,
+    "reads": 1781,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5584,
+    "properties": 15639,
+    "reads": 1157,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5498,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5573,
+  "differenceCount": 4384,
+  "unmeasuredCount": 230,
+  "sourceHead": "e9c43259ae8a4a20f75c2e3ad6a0fb70d6de05f2",
+  "newShapePaths": 0,
+  "removedShapePaths": 0,
+  "budgetCuts": {
+    "native": 0,
+    "chrome": 0
+  },
+  "complete": {
+    "native": true,
+    "chrome": false
+  },
+  "scope": "Deep metadata on the bare binding with documented stand-ins, not production turbo-surf. Chrome CSS descriptor inspection failures remain explicit; raw paths are not independent defect totals.",
+  "captures": {
+    "window-native.json": "1c7ad2034443313d67d2c5da50a926b9cf98eb67fd33f2396f1408192ba3d234",
+    "window-diff.json": "b5a4940c065ad4ff22cf146a4c5905c0c1cf4797e86dd76c2b69741341e7c595",
+    "window-chrome.json": "e43bcf53a24d31ce4cebab277dd3723ea5dfb5e81ba1b13ad2e74b17e011b26b"
+  }
+}

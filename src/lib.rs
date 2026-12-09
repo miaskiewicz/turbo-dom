@@ -102,9 +102,9 @@ mod napi_front {
     // All numeric columns packed into ONE little-endian byte blob (1 ArrayBuffer +
     // zero-copy views in JS, vs 13 separate addon buffers + finalizers per parse).
     // Layout — 4-byte block first (keeps every Int32/Uint32 view 4-aligned), then
-    // u16, then u8.  Length-N: tag_id,parent,first_child,next_sib,text_id,pub_id,
+    // u8.  Length-N: tag_id,parent,first_child,next_sib,text_id,pub_id,
     // sys_id,attr_start | Length-M: attr_name_id,attr_value_id,attr_prefix_id |
-    // u16 N: attr_count | u8 N: node_type, ns.  JS unpack must mirror this order.
+    // u32 N: attr_count | u8 N: node_type, ns.  JS unpack must mirror this order.
     #[napi(object)]
     pub struct JsSoa {
         pub compat_mode: String,
@@ -124,7 +124,7 @@ mod napi_front {
     fn pack_soa_columns(s: &core::Soa) -> Vec<u8> {
         let n = s.node_type.len();
         let m = s.attr_name_id.len();
-        let mut buf: Vec<u8> = Vec::with_capacity(36 * n + 12 * m);
+        let mut buf: Vec<u8> = Vec::with_capacity(38 * n + 12 * m);
         for col in [&s.tag_id] {
             for v in col {
                 buf.extend_from_slice(&v.to_le_bytes());

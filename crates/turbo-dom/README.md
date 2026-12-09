@@ -2,15 +2,31 @@
 
 A **pure-Rust DOM**: a lazy, copy-on-write tree built over an
 [html5ever](https://github.com/servo/html5ever) Structure-of-Arrays parse buffer, with
-turbo-dom's one Chrome 156-checked selector engine, a CSSOM, a partial `getComputedStyle`,
+turbo-dom's shared, Chrome-controlled selector engine, a CSSOM, a partial `getComputedStyle`,
 events, shadow DOM, mutation records and UTF-16-exact parsing. It is a plain Rust API with no
 JS boundary. On a chatty per-node workload it measured ~2.7x turbo-dom's JS runtime, while a JS
 caller going through WASM measured ~0.55x, so those measurements favor direct Rust consumers (numbers
 from before 0.6.0; see [BENCHMARKS-history](../../docs/BENCHMARKS-history.md)).
 
+## Release and upgrade notes
+
+The current API includes version-owned selector/tag-name caches, shadow-inclusive
+host checkpoints, bounded detached-storage collection and the optional shared
+computed-style grammar. These were added across earlier releases; they are not
+all new in 0.8.10. `getComputedStyle` returns shared `Rc` maps, so callers needing
+owned mutable data must clone the map explicitly. In 0.8.10,
+`core::Soa.attr_count` uses `Vec<u32>`; packed native/WASM readers must match the
+parser version. This crate performs no browser layout or script execution.
+
+See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+describe registry use after publication. Before publication, pin all required
+DOM-family crates to one reviewed release commit as described in
+[the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
+
 ## Where it sits
 
-The base of the turbo-dom crate family (0.8.9)
+The base of the turbo-dom crate family (0.8.10)
 ([docs/CONSOLIDATION.md](../../docs/CONSOLIDATION.md)):
 
 ```
@@ -114,7 +130,7 @@ Modules (`turbo_dom::rtdom::*`):
 - The parser core (`turbo_dom::core`) shares the parser crate's html5ever options and
   passes html5lib-tests tree-construction conformance at **99.94%** there (the rtdom-direct
   gate: 100%).
-- CI: Pull-request CI runs this crate's jobs on Linux; macOS arm64 is added in the release run only (`publish.yml` calls `ci.yml` with `darwin: true`). Complexity (<= 9 per function) is blocking.
+- CI: Pull-request CI runs this crate's jobs on Linux; macOS arm64 is added by full manual pre-release CI or the publisher (`darwin: true`). Complexity (<= 9 per function) is blocking.
 - Honest by design: `getComputedStyle` only returns values a real rule/inline/
   inherited declaration set (no invented initial values, no layout/`@media`/state).
 
@@ -152,7 +168,7 @@ Embedder entry points beyond the browser-facing API:
   `cargo test -p turbo-dom churn_alloc_gate -- --ignored`.
 - clippy pedantic `-D warnings`, rustfmt, MSRV 1.89 check.
 - Cyclomatic complexity ≤ 9 per function is **blocking**.
-- CI runs on Linux for pull requests; macOS arm64 is added only in the release run.
+- CI runs on Linux for pull requests; macOS arm64 is added by full manual pre-release CI or the publisher.
 
 ## Testing
 

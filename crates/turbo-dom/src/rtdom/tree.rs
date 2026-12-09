@@ -384,6 +384,11 @@ impl AttrList {
     }
 }
 
+fn parsed_xml_script_attribute_namespace(prefix: &str, local: &str) -> Option<&'static str> {
+    let (prefix, local) = local.split_once(':').unwrap_or((prefix, local));
+    parsed_attribute_namespace(prefix, local)
+}
+
 fn parsed_attribute_namespace(prefix: &str, local: &str) -> Option<&'static str> {
     match prefix {
         "xlink" => Some("http://www.w3.org/1999/xlink"),
@@ -538,7 +543,7 @@ mod document_stream;
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
-pub use document_stream::DocumentStream;
+pub use document_stream::{DocumentStream, FragmentAction, FragmentFilter, FragmentMutation};
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
 mod processing_instructions_tests;
@@ -569,7 +574,6 @@ mod custom_element_state;
 mod fullscreen_state;
 #[path = "hover_state.rs"]
 mod hover_state;
-#[cfg(test)]
 pub(crate) use custom_element_state::is_custom_element_name;
 pub use custom_element_state::CustomElementState;
 
@@ -590,6 +594,7 @@ pub struct Tree {
     compat_mode: &'static str,
     /// Chrome-mode processing instructions in fragment parsing (`parser_units.rs`).
     processing_instructions: bool,
+    null_fragment_scripts: bool,
     buf_len: u32,
     new_nodes: NodeArena,
     next_handle: u32,
@@ -726,6 +731,12 @@ pub(crate) struct QueryCache {
     pub candidates: Option<std::rc::Rc<super::query::CandidateIndex>>,
     /// Shared so a cache hit is a pointer bump, not a Vec copy (repeated qSA is hot).
     pub map: FxHashMap<String, std::rc::Rc<[Handle]>>,
+    /// Dedicated `getElementById` cache keyed on the BARE id (no synthetic prefix),
+    /// so a warm hit probes with `.get(id)` and allocates nothing — the shared `map`
+    /// would need a freshly-built prefixed key String per call. `None` caches a
+    /// confirmed miss. Written/read ONLY by `get_element_by_id`, and cleared in the
+    /// same version-bump block as `map` / `candidates`, so it can never go stale.
+    pub id_map: FxHashMap<String, Option<Handle>>,
 }
 
 impl Tree {
@@ -745,6 +756,7 @@ impl Tree {
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
             processing_instructions: false,
+            null_fragment_scripts: false,
             buf_len,
             new_nodes: NodeArena::Dense(Vec::new()),
             next_handle: buf_len,
@@ -952,6 +964,30 @@ impl Tree {
         (next >= 0).then_some(Handle(next as u32))
     }
 
+    /// [`Self::previous_sibling`] without allocating the parent's child list.
+    /// The `SoA` buffer has no back-link, so the buffer path walks the parent's
+    /// first-child/next-sib chain tracking the predecessor (still alloc-free).
+    fn previous_sibling_handle(&self, h: Handle) -> Option<Handle> {
+        let parent = self.parent(h)?;
+        if let Some(list) = self.children_ov.get(parent) {
+            let at = list.iter().position(|&child| child == h)?;
+            return (at > 0).then(|| list[at - 1]);
+        }
+        let mut prev: i32 = -1;
+        let mut c = self.buf.first_child[parent.idx()];
+        // A parent without a child overlay still has its immutable parsed chain.
+        // Since parent(h) returned it, that chain contains h. Insertions always
+        // create an overlay and take the branch above.
+        loop {
+            debug_assert!(c >= 0, "h's parsed parent lists h");
+            if Handle(c as u32) == h {
+                return (prev >= 0).then_some(Handle(prev as u32));
+            }
+            prev = c;
+            c = self.buf.next_sib[c as usize];
+        }
+    }
+
     /// Visit each child handle WITHOUT allocating a `Vec` — walks the child overlay
     /// if the node was structurally mutated, else the buffer first-child/next-sib
     /// chain straight off the `SoA`. Hot-path alternative to `children()` (which
@@ -1000,20 +1036,10 @@ impl Tree {
     }
 
     pub fn next_sibling(&self, h: Handle) -> Option<Handle> {
-        let p = self.parent(h)?;
-        let sibs = self.children(p);
-        let i = sibs.iter().position(|&x| x == h)?;
-        sibs.get(i + 1).copied()
+        self.next_sibling_handle(h)
     }
     pub fn previous_sibling(&self, h: Handle) -> Option<Handle> {
-        let p = self.parent(h)?;
-        let sibs = self.children(p);
-        let i = sibs.iter().position(|&x| x == h)?;
-        if i == 0 {
-            None
-        } else {
-            sibs.get(i - 1).copied()
-        }
+        self.previous_sibling_handle(h)
     }
 
     // ----------------------------------------------------------------- attrs
@@ -1537,10 +1563,20 @@ impl Tree {
         }
     }
 
+    #[must_use]
     pub fn node_value(&self, h: Handle) -> Option<String> {
+        self.node_value_borrowed(h).map(str::to_owned)
+    }
+
+    /// Borrowing form of [`Self::node_value`]: returns the char-data / attribute value
+    /// as an `&str` into the tree instead of a freshly allocated `String`. Hot-path
+    /// text collectors (`collect_text`, serialize) push this directly, so a textContent
+    /// / serialization pass no longer allocates one `String` per text node.
+    #[must_use]
+    pub fn node_value_borrowed(&self, h: Handle) -> Option<&str> {
         let nt = self.node_type(h);
         if nt == NodeType::Attribute {
-            return self.attribute_data(h).map(|data| data.value.to_string());
+            return self.attribute_data(h).map(|data| data.value.as_str());
         }
         if !matches!(
             nt,
@@ -1552,10 +1588,10 @@ impl Tree {
             return None;
         }
         if let Some(t) = self.text_ov.get(h) {
-            return Some(t.to_string());
+            return Some(t.as_str());
         }
         if self.is_new(h) {
-            return Some(self.new_ref(h).char_data().to_string());
+            return Some(self.new_ref(h).char_data());
         }
         // buffer text/comment nodes always have text_id >= 0 (core pools every
         // string); .get + default keeps this total and coverable.
@@ -1564,8 +1600,7 @@ impl Tree {
             self.buf
                 .strings
                 .get(tid as usize)
-                .cloned()
-                .unwrap_or_default(),
+                .map_or("", String::as_str),
         )
     }
 
@@ -1587,7 +1622,10 @@ impl Tree {
         out
     }
     fn collect_text(&self, h: Handle, out: &mut String) {
-        let mut pending = self.children(h);
+        // One shared stack; push children alloc-free and tail-reverse so they pop in
+        // document order (no per-element child Vec from `children()`).
+        let mut pending = Vec::new();
+        self.for_each_child(h, |c| pending.push(c));
         pending.reverse();
         while let Some(c) = pending.pop() {
             // Comment and Fragment share an empty body but are skipped for distinct,
@@ -1595,7 +1633,7 @@ impl Tree {
             #[allow(clippy::match_same_arms)]
             match self.node_type(c) {
                 NodeType::Text | NodeType::CDataSection => {
-                    out.push_str(&self.node_value(c).unwrap_or_default());
+                    out.push_str(self.node_value_borrowed(c).unwrap_or_default());
                 }
                 NodeType::Comment => {}
                 // A <template>'s content is stored as a synthetic `content` fragment
@@ -1604,7 +1642,11 @@ impl Tree {
                 // (`template.textContent === ""`). It is the only fragment that ever
                 // appears in a child list here. Serialization still walks it directly.
                 NodeType::Fragment => {}
-                _ => pending.extend(self.children(c).into_iter().rev()),
+                _ => {
+                    let base = pending.len();
+                    self.for_each_child(c, |g| pending.push(g));
+                    pending[base..].reverse();
+                }
             }
         }
     }
@@ -1973,6 +2015,13 @@ impl Tree {
     pub fn is_recording(&self) -> bool {
         self.mutation_log.is_some()
     }
+    /// Whether a native mutation batch still needs delivery.
+    #[must_use]
+    pub fn has_pending_mutation_events(&self) -> bool {
+        self.mutation_log
+            .as_ref()
+            .is_some_and(|events| !events.is_empty())
+    }
     /// Drain the buffered records (keeps recording on). Empty if not recording.
     pub fn take_mutation_records(&mut self) -> Vec<crate::rtdom::mutations::MutationRecord> {
         self.take_mutation_events()
@@ -2339,8 +2388,16 @@ impl Tree {
     }
 
     pub fn create_element(&mut self, tag: &str) -> Handle {
+        // `to_ascii_lowercase()` always heap-allocs a `String`; most tags are
+        // already lowercase, where `DomString::from(&str)` stays inline (SSO,
+        // no heap). Only pay the lowercasing allocation when a byte needs it.
+        let name = if tag.bytes().any(|b| b.is_ascii_uppercase()) {
+            tag.to_ascii_lowercase().into()
+        } else {
+            tag.into()
+        };
         let h = self.push_node(NewNode::Element {
-            name: tag.to_ascii_lowercase().into(),
+            name,
             ns: Namespace::Html,
         });
         self.children_ov.insert(h, ChildList::new());
@@ -2734,11 +2791,17 @@ impl Tree {
     fn import_scalar_shallow(&mut self, n: &core::Node) -> Handle {
         match NodeType::from_u8(n.node_type) {
             NodeType::Element => {
-                let ns = ns_id(&n.namespace);
+                let ns = if self.null_fragment_script(&n.name) {
+                    Namespace::Other
+                } else {
+                    ns_id(&n.namespace)
+                };
                 let h = self.create_element_ns(&n.name, ns);
                 for a in &n.attrs {
                     let namespace = if ns == Namespace::Html {
                         None
+                    } else if self.null_fragment_script(&n.name) {
+                        parsed_xml_script_attribute_namespace(&a.prefix, &a.name)
                     } else {
                         parsed_attribute_namespace(&a.prefix, &a.name)
                     };
@@ -3823,6 +3886,17 @@ mod tests {
         assert_eq!(tree.local_name(no_namespace), Some("MixedCase"));
         let html = tree.create_element_namespace(Some("http://www.w3.org/1999/xhtml"), "MixedCase");
         assert_eq!(tree.tag_name(html).as_deref(), Some("MIXEDCASE"));
+    }
+
+    #[test]
+    fn create_element_lowercases_an_ascii_uppercase_tag() {
+        // create_element lowercases an ASCII-uppercase tag (Chrome's createElement), taking the
+        // lowercasing branch of the SSO-preserving fast path; an already-lowercase tag stays inline.
+        let mut tree = t("<body></body>");
+        let upper = tree.create_element("DIV");
+        assert_eq!(tree.local_name(upper), Some("div"));
+        let lower = tree.create_element("span");
+        assert_eq!(tree.local_name(lower), Some("span"));
     }
 
     #[test]

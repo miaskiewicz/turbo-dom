@@ -1,8 +1,9 @@
 # Native canvas and real-player integration (#523)
 
-The primary Surf NAPI player and the local source-consumer MCP capture/restore
-path have been validated. The consumer changes are not published; full-workspace
-and final CI validation remain pending. The integration is tracked under
+This note records historical Surf NAPI-player and local source-consumer MCP
+capture/restore checks. Their source hashes and dates below bound the evidence;
+they do not establish current consumer publication or release-wide CI status.
+The integration was tracked under
 [turbo-surf#527](https://github.com/miaskiewicz/turbo-surf/issues/527). Constructor
 support alone is not the acceptance criterion for either path.
 

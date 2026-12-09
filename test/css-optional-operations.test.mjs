@@ -4,7 +4,7 @@ import { createCssBackendResolver, cssCapabilityDescriptor } from '../src/runtim
 import { normalizeCssArtifact, createCssArtifactResolver } from '../src/runtime/css-artifact.mjs';
 const names = ['serializeCssomV1', 'projectCssomPropertyV1', 'cssComputedPreferencesV1'];
 const CompiledStylesV1 = class {};
-const raw = () => ({ cssAbiVersion: () => 1, cssBackendVersion: () => '0.8.9', CompiledStylesV1 });
+const raw = () => ({ cssAbiVersion: () => 1, cssBackendVersion: () => '0.8.10', CompiledStylesV1 });
 for (const name of names) {
   test('optional CSS operation forwarded without identity or receiver wrapper: ' + name, () => {
     const binding = raw();
@@ -109,7 +109,7 @@ test('artifact metadata ignores public call getters and preserves native receive
     bodies = 0;
   for (const [name, result] of [
     ['cssAbiVersion', 1],
-    ['cssBackendVersion', '0.8.9'],
+    ['cssBackendVersion', '0.8.10'],
   ]) {
     const fn = function () {
       assert.equal(this, binding);

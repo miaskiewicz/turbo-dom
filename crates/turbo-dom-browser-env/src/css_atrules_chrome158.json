@@ -1,0 +1,1371 @@
+{
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "fixture": "css_atrules_probe.js",
+  "probeSha256": "e7cc6a4ce332ab009fb8adec44236df1ac946e1cc9ff1459750c5ba6f4c356b4",
+  "flags": [
+    "--headless",
+    "--remote-debugging-pipe",
+    "--user-data-dir=<fresh-profile>",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--disable-extensions",
+    "--disable-component-extensions-with-background-pages",
+    "about:blank"
+  ],
+  "result": {
+    "rules": [
+      {
+        "ctor": "CSSNamespaceRule",
+        "tag": "[object CSSNamespaceRule]",
+        "chain": [
+          "CSSNamespaceRule",
+          "CSSRule"
+        ],
+        "type": 10,
+        "cssText": "@namespace svg url(\"http://www.w3.org/2000/svg\");",
+        "parentStyleSheet": true,
+        "hasStyle": false,
+        "style": "<absent>",
+        "fields": [
+          [
+            "name",
+            "<absent>"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "http://www.w3.org/2000/svg"
+          ],
+          [
+            "prefix",
+            "svg"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSNamespaceRule",
+        "tag": "[object CSSNamespaceRule]",
+        "chain": [
+          "CSSNamespaceRule",
+          "CSSRule"
+        ],
+        "type": 10,
+        "cssText": "@namespace url(\"http://example.com/default\");",
+        "parentStyleSheet": true,
+        "hasStyle": false,
+        "style": "<absent>",
+        "fields": [
+          [
+            "name",
+            "<absent>"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "http://example.com/default"
+          ],
+          [
+            "prefix",
+            ""
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSFontFaceRule",
+        "tag": "[object CSSFontFaceRule]",
+        "chain": [
+          "CSSFontFaceRule",
+          "CSSRule"
+        ],
+        "type": 5,
+        "cssText": "@font-face { font-family: myface; src: url(\"t.woff2\") format(\"woff2\"); font-weight: 700; }",
+        "parentStyleSheet": true,
+        "hasStyle": true,
+        "style": [
+          "[object CSSStyleDeclaration]",
+          "font-family: myface; src: url(\"t.woff2\") format(\"woff2\"); font-weight: 700;",
+          3,
+          [
+            [
+              "font-family",
+              "myface"
+            ],
+            [
+              "src",
+              "url(\"t.woff2\") format(\"woff2\")"
+            ],
+            [
+              "font-weight",
+              "700"
+            ]
+          ]
+        ],
+        "fields": [
+          [
+            "name",
+            "<absent>"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSKeyframesRule",
+        "tag": "[object CSSKeyframesRule]",
+        "chain": [
+          "CSSKeyframesRule",
+          "CSSRule"
+        ],
+        "type": 7,
+        "cssText": "@keyframes spin { \n  0% { opacity: 0; }\n  50%, 60% { opacity: 0.5; transform: none; }\n  100% { opacity: 1; }\n}",
+        "parentStyleSheet": true,
+        "hasStyle": false,
+        "style": "<absent>",
+        "fields": [
+          [
+            "name",
+            "spin"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": [
+          [
+            "CSSKeyframeRule",
+            8,
+            "0%",
+            "0% { opacity: 0; }",
+            true,
+            [
+              "[object CSSStyleDeclaration]",
+              "opacity: 0;",
+              1,
+              [
+                [
+                  "opacity",
+                  "0"
+                ]
+              ]
+            ]
+          ],
+          [
+            "CSSKeyframeRule",
+            8,
+            "50%, 60%",
+            "50%, 60% { opacity: 0.5; transform: none; }",
+            true,
+            [
+              "[object CSSStyleDeclaration]",
+              "opacity: 0.5; transform: none;",
+              2,
+              [
+                [
+                  "opacity",
+                  "0.5"
+                ],
+                [
+                  "transform",
+                  "none"
+                ]
+              ]
+            ]
+          ],
+          [
+            "CSSKeyframeRule",
+            8,
+            "100%",
+            "100% { opacity: 1; }",
+            true,
+            [
+              "[object CSSStyleDeclaration]",
+              "opacity: 1;",
+              1,
+              [
+                [
+                  "opacity",
+                  "1"
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      {
+        "ctor": "CSSPageRule",
+        "tag": "[object CSSPageRule]",
+        "chain": [
+          "CSSPageRule",
+          "CSSGroupingRule",
+          "CSSRule"
+        ],
+        "type": 6,
+        "cssText": "@page { margin: 1cm; }",
+        "parentStyleSheet": true,
+        "hasStyle": true,
+        "style": [
+          "[object CSSStyleDeclaration]",
+          "margin: 1cm;",
+          4,
+          [
+            [
+              "margin-top",
+              "1cm"
+            ],
+            [
+              "margin-right",
+              "1cm"
+            ],
+            [
+              "margin-bottom",
+              "1cm"
+            ],
+            [
+              "margin-left",
+              "1cm"
+            ]
+          ]
+        ],
+        "fields": [
+          [
+            "name",
+            "<absent>"
+          ],
+          [
+            "selectorText",
+            ""
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSPageRule",
+        "tag": "[object CSSPageRule]",
+        "chain": [
+          "CSSPageRule",
+          "CSSGroupingRule",
+          "CSSRule"
+        ],
+        "type": 6,
+        "cssText": "@page chapter:first { margin-top: 2cm; @top-center { content: \"hi\"; color: red; } }",
+        "parentStyleSheet": true,
+        "hasStyle": true,
+        "style": [
+          "[object CSSStyleDeclaration]",
+          "margin-top: 2cm;",
+          1,
+          [
+            [
+              "margin-top",
+              "2cm"
+            ]
+          ]
+        ],
+        "fields": [
+          [
+            "name",
+            "<absent>"
+          ],
+          [
+            "selectorText",
+            "chapter:first"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSCounterStyleRule",
+        "tag": "[object CSSCounterStyleRule]",
+        "chain": [
+          "CSSCounterStyleRule",
+          "CSSRule"
+        ],
+        "type": 11,
+        "cssText": "@counter-style thumbs { system: cyclic; symbols: \"a\"; suffix: \" \"; }",
+        "parentStyleSheet": true,
+        "hasStyle": false,
+        "style": "<absent>",
+        "fields": [
+          [
+            "name",
+            "thumbs"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            ""
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "cyclic"
+          ],
+          [
+            "symbols",
+            "\"a\""
+          ],
+          [
+            "additiveSymbols",
+            ""
+          ],
+          [
+            "negative",
+            ""
+          ],
+          [
+            "suffix",
+            "\" \""
+          ],
+          [
+            "range",
+            ""
+          ],
+          [
+            "pad",
+            ""
+          ],
+          [
+            "speakAs",
+            ""
+          ],
+          [
+            "fallback",
+            ""
+          ]
+        ],
+        "children": "<absent>"
+      },
+      {
+        "ctor": "CSSPropertyRule",
+        "tag": "[object CSSPropertyRule]",
+        "chain": [
+          "CSSPropertyRule",
+          "CSSRule"
+        ],
+        "type": 0,
+        "cssText": "@property --x { syntax: \"<color>\"; inherits: false; initial-value: red; }",
+        "parentStyleSheet": true,
+        "hasStyle": false,
+        "style": "<absent>",
+        "fields": [
+          [
+            "name",
+            "--x"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<color>"
+          ],
+          [
+            "inherits",
+            false
+          ],
+          [
+            "initialValue",
+            "red"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      }
+    ],
+    "marginRules": [
+      {
+        "ctor": "CSSMarginRule",
+        "tag": "[object CSSMarginRule]",
+        "chain": [
+          "CSSMarginRule",
+          "CSSRule"
+        ],
+        "type": 9,
+        "cssText": "@top-center { content: \"hi\"; color: red; }",
+        "parentStyleSheet": true,
+        "hasStyle": true,
+        "style": [
+          "[object CSSStyleDeclaration]",
+          "content: \"hi\"; color: red;",
+          2,
+          [
+            [
+              "content",
+              "\"hi\""
+            ],
+            [
+              "color",
+              "red"
+            ]
+          ]
+        ],
+        "fields": [
+          [
+            "name",
+            "top-center"
+          ],
+          [
+            "selectorText",
+            "<absent>"
+          ],
+          [
+            "keyText",
+            "<absent>"
+          ],
+          [
+            "namespaceURI",
+            "<absent>"
+          ],
+          [
+            "prefix",
+            "<absent>"
+          ],
+          [
+            "syntax",
+            "<absent>"
+          ],
+          [
+            "inherits",
+            "<absent>"
+          ],
+          [
+            "initialValue",
+            "<absent>"
+          ],
+          [
+            "system",
+            "<absent>"
+          ],
+          [
+            "symbols",
+            "<absent>"
+          ],
+          [
+            "additiveSymbols",
+            "<absent>"
+          ],
+          [
+            "negative",
+            "<absent>"
+          ],
+          [
+            "suffix",
+            "<absent>"
+          ],
+          [
+            "range",
+            "<absent>"
+          ],
+          [
+            "pad",
+            "<absent>"
+          ],
+          [
+            "speakAs",
+            "<absent>"
+          ],
+          [
+            "fallback",
+            "<absent>"
+          ]
+        ],
+        "children": "<absent>"
+      }
+    ],
+    "keyframes": {
+      "initial": [
+        "0%",
+        "50%, 60%",
+        "100%"
+      ],
+      "length": 3,
+      "name": "spin",
+      "append": [
+        "ok",
+        [
+          4,
+          "25%"
+        ]
+      ],
+      "find": [
+        "ok",
+        [
+          "25%",
+          "25% { opacity: 0.25; }"
+        ]
+      ],
+      "findMissing": [
+        "ok",
+        null
+      ],
+      "findNormalized": [
+        "ok",
+        "0%"
+      ],
+      "findMulti": [
+        "ok",
+        "50%, 60%"
+      ],
+      "delete": [
+        "ok",
+        [
+          3,
+          null
+        ]
+      ],
+      "rename": [
+        "ok",
+        [
+          "twirl",
+          "@keyframes twirl"
+        ]
+      ],
+      "cssText": "@keyframes twirl { \n  0% { opacity: 0; }\n  50%, 60% { opacity: 0.5; transform: none; }\n  100% { opacity: 1; }\n}"
+    },
+    "keyTextCanon": {
+      "25.0%": [
+        "ok",
+        "25%"
+      ],
+      "+25%": [
+        "ok",
+        "25%"
+      ],
+      "025%": [
+        "ok",
+        "25%"
+      ],
+      "0.50%": [
+        "ok",
+        "0.5%"
+      ],
+      ".5%": [
+        "ok",
+        "0.5%"
+      ],
+      "100.0%": [
+        "ok",
+        "100%"
+      ],
+      "50.00%": [
+        "ok",
+        "50%"
+      ],
+      "0025.50%": [
+        "ok",
+        "25.5%"
+      ],
+      "1e1%": [
+        "ok",
+        "10%"
+      ],
+      "from": [
+        "ok",
+        "0%"
+      ],
+      "to": [
+        "ok",
+        "100%"
+      ],
+      "FROM": [
+        "ok",
+        "0%"
+      ],
+      "25.0%, 50%": [
+        "ok",
+        "25%, 50%"
+      ],
+      "from, 50.0%": [
+        "ok",
+        "0%, 50%"
+      ],
+      "__setter": [
+        "ok",
+        [
+          "25%",
+          "0%"
+        ]
+      ]
+    },
+    "keyTextInvalid": {
+      "50": [
+        "ok",
+        null
+      ],
+      "-25%": [
+        "ok",
+        null
+      ],
+      "150%": [
+        "ok",
+        null
+      ],
+      "abc%": [
+        "ok",
+        null
+      ],
+      "100.5%": [
+        "ok",
+        null
+      ],
+      "50%, 150%": [
+        "ok",
+        null
+      ],
+      "__setterThrows": {
+        "50": [
+          "SyntaxError"
+        ],
+        "-25%": [
+          "SyntaxError"
+        ],
+        "150%": [
+          "SyntaxError"
+        ],
+        "abc%": [
+          "SyntaxError"
+        ],
+        "100.5%": [
+          "SyntaxError"
+        ]
+      }
+    },
+    "interfaces": [
+      [
+        "CSSKeyframesRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSKeyframesRule]",
+        [
+          [
+            "appendRule",
+            "value",
+            false,
+            true
+          ],
+          [
+            "cssRules",
+            "get",
+            false,
+            true
+          ],
+          [
+            "deleteRule",
+            "value",
+            false,
+            true
+          ],
+          [
+            "findRule",
+            "value",
+            false,
+            true
+          ],
+          [
+            "length",
+            "get",
+            false,
+            true
+          ],
+          [
+            "name",
+            "get",
+            true,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSKeyframeRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSKeyframeRule]",
+        [
+          [
+            "keyText",
+            "get",
+            true,
+            true
+          ],
+          [
+            "style",
+            "get",
+            true,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSFontFaceRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSFontFaceRule]",
+        [
+          [
+            "style",
+            "get",
+            false,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSPageRule",
+        "CSSGroupingRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSPageRule]",
+        [
+          [
+            "selectorText",
+            "get",
+            true,
+            true
+          ],
+          [
+            "style",
+            "get",
+            true,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSCounterStyleRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSCounterStyleRule]",
+        [
+          [
+            "additiveSymbols",
+            "get",
+            true,
+            true
+          ],
+          [
+            "fallback",
+            "get",
+            true,
+            true
+          ],
+          [
+            "name",
+            "get",
+            true,
+            true
+          ],
+          [
+            "negative",
+            "get",
+            true,
+            true
+          ],
+          [
+            "pad",
+            "get",
+            true,
+            true
+          ],
+          [
+            "prefix",
+            "get",
+            true,
+            true
+          ],
+          [
+            "range",
+            "get",
+            true,
+            true
+          ],
+          [
+            "speakAs",
+            "get",
+            true,
+            true
+          ],
+          [
+            "suffix",
+            "get",
+            true,
+            true
+          ],
+          [
+            "symbols",
+            "get",
+            true,
+            true
+          ],
+          [
+            "system",
+            "get",
+            true,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSPropertyRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSPropertyRule]",
+        [
+          [
+            "inherits",
+            "get",
+            false,
+            true
+          ],
+          [
+            "initialValue",
+            "get",
+            false,
+            true
+          ],
+          [
+            "name",
+            "get",
+            false,
+            true
+          ],
+          [
+            "syntax",
+            "get",
+            false,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSNamespaceRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSNamespaceRule]",
+        [
+          [
+            "namespaceURI",
+            "get",
+            false,
+            true
+          ],
+          [
+            "prefix",
+            "get",
+            false,
+            true
+          ]
+        ],
+        false
+      ],
+      [
+        "CSSMarginRule",
+        "CSSRule",
+        0,
+        [
+          "TypeError"
+        ],
+        "[object CSSMarginRule]",
+        [
+          [
+            "name",
+            "get",
+            false,
+            true
+          ],
+          [
+            "style",
+            "get",
+            true,
+            true
+          ]
+        ],
+        false
+      ]
+    ],
+    "constants": [
+      [
+        "FONT_FACE_RULE",
+        5
+      ],
+      [
+        "PAGE_RULE",
+        6
+      ],
+      [
+        "KEYFRAMES_RULE",
+        7
+      ],
+      [
+        "KEYFRAME_RULE",
+        8
+      ],
+      [
+        "MARGIN_RULE",
+        9
+      ],
+      [
+        "NAMESPACE_RULE",
+        10
+      ],
+      [
+        "COUNTER_STYLE_RULE",
+        11
+      ]
+    ]
+  }
+}

@@ -166,7 +166,7 @@ fn parsed_with_options(
     dom
 }
 impl Tree {
-    fn fragment_context(
+    pub(super) fn fragment_context(
         &self,
         node: Handle,
         transport: bool,
@@ -309,6 +309,14 @@ impl Tree {
     pub fn set_processing_instructions(&mut self, chrome: bool) {
         self.processing_instructions = chrome;
     }
+    /// Match HTML fragment script creation in a non-XHTML XML document.
+    /// Explicit namespace-aware DOM creation is unaffected.
+    pub fn set_null_fragment_scripts(&mut self, enabled: bool) {
+        self.null_fragment_scripts = enabled;
+    }
+    pub(super) fn null_fragment_script(&self, name: &str) -> bool {
+        self.null_fragment_scripts && name == "script"
+    }
     /// Whether [`Tree::set_processing_instructions`] is on.
     #[must_use]
     pub fn processing_instructions(&self) -> bool {
@@ -360,31 +368,40 @@ impl Tree {
         }
         root
     }
+    fn import_units_attributes(&mut self, node: &core::Node, target: Handle) {
+        for attribute in &node.attrs {
+            let namespace = if self.namespace(target) == Namespace::Html {
+                None
+            } else if self.null_fragment_script(&node.name) {
+                super::parsed_xml_script_attribute_namespace(&attribute.prefix, &attribute.name)
+            } else {
+                super::parsed_attribute_namespace(&attribute.prefix, &attribute.name)
+            };
+            let qualified = if attribute.prefix.is_empty() {
+                attribute.name.clone()
+            } else {
+                format!("{}:{}", attribute.prefix, attribute.name)
+            };
+            self.set_attribute_ns_units(
+                target,
+                namespace
+                    .map(|uri| uri.encode_utf16().collect::<Vec<_>>())
+                    .as_deref(),
+                &decode(&qualified),
+                &decode(&attribute.value),
+            );
+        }
+    }
     fn import_units_shallow(&mut self, node: &core::Node) -> Handle {
         let target = match NodeType::from_u8(node.node_type) {
             NodeType::Element => {
-                let target = self
-                    .create_element_ns_units(&decode(&node.name), super::ns_id(&node.namespace));
-                for attribute in &node.attrs {
-                    let namespace = if self.namespace(target) == Namespace::Html {
-                        None
-                    } else {
-                        super::parsed_attribute_namespace(&attribute.prefix, &attribute.name)
-                    };
-                    let qualified = if attribute.prefix.is_empty() {
-                        attribute.name.clone()
-                    } else {
-                        format!("{}:{}", attribute.prefix, attribute.name)
-                    };
-                    self.set_attribute_ns_units(
-                        target,
-                        namespace
-                            .map(|uri| uri.encode_utf16().collect::<Vec<_>>())
-                            .as_deref(),
-                        &decode(&qualified),
-                        &decode(&attribute.value),
-                    );
-                }
+                let namespace = if self.null_fragment_script(&node.name) {
+                    Namespace::Other
+                } else {
+                    super::ns_id(&node.namespace)
+                };
+                let target = self.create_element_ns_units(&decode(&node.name), namespace);
+                self.import_units_attributes(node, target);
                 // fragment parsing reads the `is` value at creation, like the initial parse
                 if self.namespace(target) == Namespace::Html
                     && node.attrs.iter().any(|attribute| {

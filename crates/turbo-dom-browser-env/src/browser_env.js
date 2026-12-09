@@ -197,6 +197,30 @@
     $c.forEach([['width','300px'],['height','150px']],function(pair){var text=cssApply(computedStyleNativeAttribute,el,[pair[0]]),match=text==null?null:$c.exec(/^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%?)/,text);hints[pair[0]]=match?(+match[1])+(match[2]?'%':'px'):pair[1];});
     return hints;
   }
+  var svgGeometryHints={__proto__:null,rect:['x','y','width','height','rx','ry'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry']};
+  // SVG presentation attributes enter below author sheets and inline CSS.
+  // Namespace is immutable for one element, including through adoption. Reuse
+  // it only inside this cascade; failed native reads never create a memo.
+  function computedCascadeNamespace(cs){
+    if(cs.elementNamespace===undefined)cs.elementNamespace=cssApply(computedStyleNativeNamespace,cs.el,[]);
+    return cs.elementNamespace;
+  }
+  function svgPresentationHints(cs){
+    if(computedCascadeNamespace(cs)!=='http://www.w3.org/2000/svg')return;
+    $c.forEach(['fill','fill-rule','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','stroke-dashoffset'],function(name){
+      var text=cssApply(computedStyleNativeGetAttribute,cs.el,[name]);
+      if(text!==null){var value=parseLonghandText(name,text);if(value!==null&&cssParts(text,';').length===1)cs.setProp(name,value);}
+    });
+    var lengths=svgGeometryHints[cssApply(createdLocalName,cs.el,[])];
+    if(lengths)$c.forEach(lengths,function(name){
+      var text=cssApply(computedStyleNativeGetAttribute,cs.el,[name]);
+      if(text===null)return;
+      text=$c.trim(text);
+      if($c.test(/^[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i,text))text+='px';
+      var value=parseLonghandText(name,text);
+      if(value!==null&&cssParts(text,';').length===1)cs.setProp(name,value);
+    });
+  }
   adoptNsHook('__nativeDOMFunction', 'makeNativeFunction');
   adoptNsHook('__nativeNamedObject', 'makeNamedObject');
   function installWindowSelfReferences(){
@@ -554,6 +578,7 @@
       'pointer-events', 'auto', 'text-shadow', 'none', 'list-style-type', 'disc', 'list-style-position', 'outside', 'list-style-image', 'none',
       'border-collapse', 'separate', 'overflow-wrap', 'normal', 'word-break', 'normal', 'tab-size', '8', 'quotes', 'auto', 'caret-color', 'currentcolor',
       'accent-color', 'auto', 'empty-cells', 'show', 'caption-side', 'top']);
+    add(true, ['fill','rgb(0, 0, 0)','fill-rule','nonzero','stroke','none','stroke-width','1px','stroke-linecap','butt','stroke-linejoin','miter','stroke-miterlimit','4','stroke-dasharray','none','stroke-dashoffset','0px']);
     $c.forEach(['top', 'right', 'bottom', 'left'], function(side){
       table['margin-' + side] = table['padding-' + side] = ['0px', false];
       table['border-' + side + '-style'] = ['none', false]; table['border-' + side + '-color'] = ['currentcolor', false];
@@ -736,14 +761,16 @@
     if (namespace === 'http://www.w3.org/1998/Math/MathML') return true;
     return !$c.test(/^(inline|ruby|ruby-text)$/, display) || namespace === 'http://www.w3.org/1999/xhtml' && usedReplacedTags[tag] === 1;
   }
-  // Blink serializes a used px value with printf's %g: six significant digits, an exact tie
-  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812).
-  function computedUsedPixels(value){
+  // Blink serializes a CSS number with printf's %g: six significant digits, an exact tie
+  // rounding to even where toPrecision rounds it away from zero (5.328125 -> 5.32812). Shared
+  // by the used-px serializer and the keyframe keyText canonicalizer (B5).
+  function cssSerializeNumber(value){
     var text = cssApply(cssFontPrecision, value, [6]);
     var digits = $c.replace($c.replace(cssApply(cssFontPrecision, value, [21]), /[-.]|e.*$/g, ''), /^0+/, '');
     if ($c.test(/^\d{5}[02468]50*$/, digits)) text = cssApply(cssFontPrecision, 2 * value - cssFontNumber(text), [6]);
-    return cssFontString(cssFontNumber(text)) + 'px';
+    return cssFontString(cssFontNumber(text));
   }
+  function computedUsedPixels(value){ return cssSerializeNumber(value) + 'px'; }
   // CSS Position 4: a top-layer box whose position is static / relative / sticky is absolute.
   function topLayerPosition(position){ return $c.test(/^(static|relative|sticky)$/, position) ? 'absolute' : position; }
   // Chrome 156 html.css values for a modal dialog (`dialog:modal`) and for ::backdrop; the
@@ -1995,6 +2022,14 @@
     if(!cssFontFinite(px)||!cssFontFinite(percent))return null;
     return {__proto__:null,px:px,percent:percent};
   };
+  // Share the CSS length grammar and font units with SVG geometry queries.
+  __ns.svgLengthParts=function(text,style){
+    if($c.test(/^(?:[+-]?infinity|nan)$/i,$c.trim(text)))return null;
+    var value=mathValue(text,declarationRecord(style).fontState);
+    if(!value)return null;
+    for(var unit in value)if(unit!==''&&unit!=='px'&&unit!=='%')return null;
+    return value;
+  };
   // Properties whose number rounds to an integer, whose value is clamped to a range.
   var mathIntegers={__proto__:null,order:1,'z-index':1,'column-count':1,'orphans':1,'widows':1},mathRanges={__proto__:null,opacity:[0,1],'fill-opacity':[0,1],'stroke-opacity':[0,1],'flood-opacity':[0,1],'stop-opacity':[0,1],'font-weight':[1,1000],'flex-grow':[0,Infinity],'flex-shrink':[0,Infinity]};
   var mathNonNegative=/^(?:(?:min-|max-)?(?:width|height|block-size|inline-size)|padding(?:-.*)?|border-.*-width|outline-width|column-gap|row-gap|gap|font-size)$/;
@@ -2065,10 +2100,12 @@
   function ComputedCascade(el,snapshots,sink,pseudo,deps,base,inFrame){
     this.el=el;this.snapshots=snapshots;this.sink=sink;this.pseudo=pseudo;this.deps=deps;this.base=base;this.inFrame=inFrame;
     $def(this,'jsdomTextDecoration',{value:null,writable:true});
-    this.decl=null;this.priorities=null;this.uaValues=null;this.expanding=null;this.info=null;this.layer='';
+    this.elementNamespace=undefined;this.decl=null;this.priorities=null;this.uaValues=null;this.expanding=null;this.info=null;this.layer='';
     this.parentStyle=null;this.setProp=null;this.bucketIndex=undefined;this.bucketOrder=undefined;
     this.inheritParent=null;this.inheritSnapshot=null;this.inheritedValue=null;this.connected=false;
   }
+  // Shield the private memo slot from page-installed Object.prototype setters.
+  $def(ComputedCascade.prototype,'elementNamespace',{__proto__:null,value:undefined,writable:true});
   function computedCamel(p){ return $c.replace(p,/-([a-z])/g, function(_,c){ return $c.toUpperCase(c); }); }
   // Normalize comma-spacing ("a,b" -> "a, b"): minified emotion rules drop the space, but jest-dom
   // toHaveStyle's expected value is normalized by the browser's CSS parser (which inserts ", "),
@@ -2145,14 +2182,14 @@
     if(cs.info)return cs.info.ua;
     if(pseudo)return null;
     if(layer==='modal')return modalDialogUserAgent;
-    if(cssApply(computedStyleNativeNamespace,el,[])==='http://www.w3.org/1999/xhtml'&&(cs.inFrame||cssApply(computedStyleNativeConnected,el,[]))){var fontContext=computedFontContext(el);if(fontContext&&fontContext[4])return htmlUserAgent(el,cssApply(computedStyleNativeTag,el,[]));}
+    if(computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&(cs.inFrame||cssApply(computedStyleNativeConnected,el,[]))){var fontContext=computedFontContext(el);if(fontContext&&fontContext[4])return htmlUserAgent(el,cssApply(computedStyleNativeTag,el,[]));}
     return null;
   }
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
       if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
-      if(!cs.pseudo&&cssApply(computedStyleNativeNamespace,cs.el,[])==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
+      if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
   }
   function computedBucketMatches(el,sheets,bucketIndex,bucketOrder,pseudo,matched){
@@ -2192,6 +2229,7 @@
     if(ua){$c.forEach($O.keys(ua), function(name){cs.setProp(name,ua[name]);});cs.uaValues=$O.create(null);$c.forEach($O.keys(decl), function(name){if(typeof decl[name]==='string')cs.uaValues[name]=decl[name];});}
     var sizeHints=!pseudo&&iframeSizeHints(el);
     if(sizeHints)$c.forEach($O.keys(sizeHints),function(name){cs.setProp(name,sizeHints[name]);});
+    if(!pseudo)svgPresentationHints(cs);
     computedApplySheets(cs);
     var st = !pseudo && el && __ns.makeInlineStyleDeclaration(el);
     if (st) cascadeApplyDeclarations(cs,declarationRecord(st));
@@ -2602,7 +2640,12 @@
   }
   var ownMatchMedia = null;
   function installWindowOperations(){
-    if (typeof g.requestAnimationFrame === 'undefined') g.requestAnimationFrame = function(cb){ return setTimeout(function(){ cb(Date.now()); }, 0); };
+    if (typeof g.requestAnimationFrame === 'undefined') {
+      var frameDateNow=Date.now,frameOrigin=frameDateNow(),framePerformance=g.performance;
+      var framePerformanceNow=framePerformance&&framePerformance.now,frameTypeError=TypeError;
+      var frameClock=typeof framePerformanceNow==='function'?function(){return $apply(framePerformanceNow,framePerformance,[]);}:function(){return frameDateNow()-frameOrigin;};
+      g.requestAnimationFrame=function(cb){if(typeof cb!=='function')throw new frameTypeError('The callback must be a function');return setTimeout(function(){$apply(cb,g,[frameClock()]);},16);};
+    }
     if (typeof g.cancelAnimationFrame === 'undefined') g.cancelAnimationFrame = function(id){ clearTimeout(id); };
     if (typeof g.matchMedia === 'undefined') ownMatchMedia = g.matchMedia = function(q){ return __ns.matchMedia(q); };
     if (typeof g.scrollTo === 'undefined') g.scrollTo = function(){};
@@ -3039,7 +3082,7 @@
     // records and subclass new.target rather than replacing Function.toString.
     [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
     [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
-    [CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
+    [UIEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
     [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
     sub('CompositionEvent'); sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
@@ -3132,7 +3175,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // `Response`/`NodeList` cascades through webpack init and kills React hydration).
     'CharacterData','Attr','DocumentType','CDATASection','ProcessingInstruction','NodeList','HTMLCollection',
     'DOMTokenList','NamedNodeMap','CSSStyleDeclaration','CSSRule','StyleSheet','MediaList',
-    'DOMStringMap','MutationRecord','MediaQueryList','DOMRect','DOMRectReadOnly','DOMPoint'];
+    'DOMStringMap','MutationRecord','MediaQueryList','DOMRect','DOMRectReadOnly','DOMPoint',
+    // Per-element SVG interfaces (gap: svg-interfaces). The leaf element interfaces app code
+    // does `instanceof` / `constructor.name` against, the intermediate interfaces that carry
+    // the shared members (SVGGraphicsElement / SVGGeometryElement / SVGText* / SVGGradient),
+    // and the honest typed-geometry stubs. Projection (below) gives each its prototype chain.
+    'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
+    'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+    'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
+    'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
+    'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
+    'SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'];
   ctors.forEach(function(n){ if (typeof g[n] === "undefined") { var f = function(){}; f.prototype = {}; try { Object.defineProperty(f, "name", { value: n, configurable: true }); } catch(e){} Object.defineProperty(g, n, { value: f, writable: true, configurable: true, enumerable: false }); } });
   // EventTarget must be a REAL subclassable base. Apps + libraries write
   // `class Foo extends EventTarget { … this.addEventListener(…) }` (event buses, modal
@@ -3507,12 +3560,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     HR:'HTMLHRElement', OPTGROUP:'HTMLOptGroupElement', MAP:'HTMLMapElement', AREA:'HTMLAreaElement',
     OBJECT:'HTMLObjectElement', EMBED:'HTMLEmbedElement', OUTPUT:'HTMLOutputElement',
     MENU:'HTMLMenuElement', DATA:'HTMLDataElement', TIME:'HTMLTimeElement', PARAM:'HTMLParamElement',
+    // The <frame> / <frameset> elements (legacy frames). Chrome 158: a <frame> is an
+    // HTMLFrameElement (NOT an HTMLIFrameElement) and a <frameset> an HTMLFrameSetElement; their
+    // reflections live in html_reflections.js. Single-tag interfaces, so a tag-keyed instanceof.
+    FRAME:'HTMLFrameElement', FRAMESET:'HTMLFrameSetElement',
     // The <install> element (Chrome 158 install surface, turbo-dom#600). Its members live in
     // html_install.js; the interface prototype is chained to HTMLElement below.
     INSTALL:'HTMLInstallElement',
   };
   // abstract base / multi-tag interfaces (no single tag → generic nodeType-1 instanceof).
-  var htmlAbstract = ['HTMLMediaElement','HTMLTableCellElement','HTMLTableSectionElement','HTMLQuoteElement','HTMLUnknownElement'];
+  // HTMLModElement is the <ins> / <del> interface (two tags, so generic like HTMLQuoteElement).
+  var htmlAbstract = ['HTMLMediaElement','HTMLTableCellElement','HTMLTableSectionElement','HTMLQuoteElement','HTMLModElement','HTMLUnknownElement'];
   (function(){
     var baseProto = (g.HTMLElement && g.HTMLElement.prototype) || {};
     var mk = function(name){ var f = g[name]; if (typeof f !== 'function') { f = function(){}; f.prototype = Object.create(baseProto); try { Object.defineProperty(f, 'name', { value: name, configurable: true }); } catch(e){} g[name] = f; } return f; };
@@ -3697,14 +3755,22 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function commitDeclaration(record){if(record.owner){record.source=declarationText(record);$c.call(appliedInlineWrite,record.owner,record.source);}}
   // removeProperty: a shorthand removes its longhands and returns '' (Chrome).
   function removeDeclaration(record,name){if(!record.fontFace){name=propertyAlias(name);if(name==='text-decoration')record.jsdomTextDecoration=null;var longhands=shorthandName(name)&&cssShorthand('longhands',name);if(longhands){var removed=false;$c.forEach(longhands,function(longhand){if($c.delete(record.values,longhand)){$c.splice(record.names,$c.indexOf(record.names,longhand),1);removed=true;}});if(removed)commitDeclaration(record);return '';}}var previous=$c.get(record.values,name);if(!previous)return '';$c.delete(record.values,name);$c.splice(record.names,$c.indexOf(record.names,name),1);commitDeclaration(record);return previous.text;}
+  // Chrome compares pending substitution text, including across nested shorthands.
+  function samePendingValue(left,right){return left===right||!!left&&!!right&&left[1]===right[1];}
+  function sameDeclarationEntry(record,entry,priority){
+    var previous=$c.get(record.values,entry[0]);
+    // Equal serialization can hide distinct floats; compare parsed values when raw text differs.
+    return !!previous&&samePendingValue(previous.pending,entry[2])&&previous.text===(entry[2]?'':colorText(entry[0],entry[1]))&&previous.priority===(priority||'')&&(previous.raw===(entry[3]||null)||cssShorthand('same-value',entry[0],previous.raw||previous.text,entry[3]||entry[1]));
+  }
   function setDeclarationShorthand(record,name,value,priority){
     if(priority&&priority!=='important')return;
     if($c.slice(name,0,2)!=='--')name=$c.toLowerCase(name);
     var entries=declarationEntries(name,value);
     if(!entries)return;
-    $c.forEach(entries,function(entry){storeDeclaration(record,entry[0],entry[1],priority,entry[2],entry[3]);});
+    var changed=false;
+    $c.forEach(entries,function(entry){if(!sameDeclarationEntry(record,entry,priority)){storeDeclaration(record,entry[0],entry[1],priority,entry[2],entry[3]);changed=true;}});
     if(name==='text-decoration')record.jsdomTextDecoration={text:shorthandValue(record,name),important:priority==='important'};
-    commitDeclaration(record);
+    if(changed)commitDeclaration(record);
   }
   function setDeclarationLegacyParse(record,name,value,priority){
     var parsed={__proto__:null,names:[],values:new Map(),fontFace:record.fontFace};
@@ -3786,26 +3852,36 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var text = declarationText(declarationRecord(record.style));
     return (record.type === 1 ? record.selectorText : record.prelude) + ' {' + (text ? ' ' + text + ' ' : ' ') + '}';
   }
-  // Serialize a grouping rule (@media / @supports / @container / …) or @keyframes (type 7),
-  // listing one child rule per line like Chrome 156 (turbo-dom#134).
+  // Serialize a grouping rule (@media / @supports / @container / …), listing one child rule
+  // per line like Chrome 156 (turbo-dom#134). @keyframes has its own serializer (keyframesText).
   function cssRuleTextGrouping(record){
     var rules = cssItems(record.cssRules);
-    var out = (record.kind ? groupPrelude(record) : record.prelude) + (record.type === 7 ? ' { \n' : ' {\n');
+    var out = (record.kind ? groupPrelude(record) : record.prelude) + ' {\n';
     for (var index = 0; index < rules.length; index++) out += '  ' + cssRuleText(cssRuleRecord(rules[index])) + '\n';
     return out + '}';
   }
+  // @keyframes serializes one child per indented line with its live name (gap/cssom-atrules).
+  function keyframesText(record){
+    var out=record.keyframesKeyword+' '+record.keyframesName+' { \n',list=cssItems(record.cssRules);
+    for(var i=0;i<list.length;i++)out+='  '+cssRuleText(cssRuleRecord(list[i]))+'\n';
+    return out+'}';
+  }
   function cssRuleText(record){
+    if (record.atRule === 'keyframe'){var kt=declarationText(declarationRecord(record.style));return record.keyText+(kt?' { '+kt+' }':' { }');}
+    if (record.atRule === 'keyframes') return keyframesText(record);
     if (record.kind === 'nested-declarations') return declarationText(declarationRecord(record.style));
     if (record.type === 1 && record.cssRules && cssItems(record.cssRules).length) return nestedStyleRuleText(record);
     if (record.type === 1 || record.type === 5) return cssRuleTextStyle(record);
-    if ((record.grouping || record.type === 7) && record.cssRules) return cssRuleTextGrouping(record);
+    if (record.grouping && record.cssRules) return cssRuleTextGrouping(record);
     return record.cssText;
   }
   __ns.readCssRuleText=function(rule){return cssRuleText(cssRuleRecord(rule));};
   cssRuleMember('CSSRule','cssText',function(){return cssRuleText(cssRuleRecord(this));},function(value){cssRuleRecord(this);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');String(value);});
   cssRuleMember('CSSStyleRule','selectorText',function(){return cssRuleRecord(this,1).selectorText;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');var parsed=parseCssRules(String(value)+' {}',record.parentStyleSheet,record.parentRule);if(parsed.length===1&&cssRuleRecord(parsed[0]).type===1)record.selectorText=cssRuleRecord(parsed[0],1).selectorText;});
-  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');record.style.cssText=String(value);});
-  $c.forEach(['href','media','styleSheet'],function(name){cssRuleMember('CSSImportRule',name,function(){return cssRuleRecord(this,3)[name];});});
+  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1).style.cssText=value;});
+  cssRuleMember('CSSImportRule','href',function(){return cssRuleRecord(this,3).href;});
+  cssRuleMember('CSSImportRule','media',function(){return cssRuleRecord(this,3).media;},function(value){cssRuleRecord(this,3).media.mediaText=value;});
+  cssRuleMember('CSSImportRule','styleSheet',function(){return cssRuleRecord(this,3).styleSheet;});
   // Grouping / condition rules (turbo-dom#254): Chrome 156's interface per at-rule. `kind`
   // is the at-keyword; the attributes read the (native-normalized) prelude.
   var groupingInterfaces={media:'CSSMediaRule',supports:'CSSSupportsRule',container:'CSSContainerRule',layer:'CSSLayerBlockRule','layer-statement':'CSSLayerStatementRule',scope:'CSSScopeRule','starting-style':'CSSStartingStyleRule'};
@@ -3813,8 +3889,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   $c.forEach(['CSSContainerRule','CSSMediaRule','CSSSupportsRule'],function(name){cssRuleInterface(name,g.CSSConditionRule.prototype);});
   $c.forEach(['CSSLayerBlockRule','CSSScopeRule','CSSStartingStyleRule'],function(name){cssRuleInterface(name,g.CSSGroupingRule.prototype);});
   cssRuleInterface('CSSLayerStatementRule',g.CSSRule.prototype);
+  // CSS at-rule interfaces (gap/cssom-atrules): @keyframes (+ its @keyframe blocks), @font-face,
+  // @page, @counter-style, @property, @namespace and the @page margin boxes. `atRule` is the
+  // at-keyword; attributes read the parsed record. CSSPageRule extends CSSGroupingRule (its
+  // margin boxes are its cssRules); the rest extend CSSRule directly (Chrome 158 shapes).
+  $c.forEach(['CSSKeyframesRule','CSSKeyframeRule','CSSFontFaceRule','CSSCounterStyleRule','CSSPropertyRule','CSSNamespaceRule','CSSMarginRule'],function(name){cssRuleInterface(name,g.CSSRule.prototype);});
+  cssRuleInterface('CSSPageRule',g.CSSGroupingRule.prototype);
+  var atRuleInterfaces={'font-face':'CSSFontFaceRule',keyframes:'CSSKeyframesRule',keyframe:'CSSKeyframeRule',page:'CSSPageRule','counter-style':'CSSCounterStyleRule',property:'CSSPropertyRule',namespace:'CSSNamespaceRule',margin:'CSSMarginRule'};
+  function atRuleRecord(rule,atRule){var record=$c.get(cssRuleStates,rule);if(!record||atRule&&record.atRule!==atRule)throw new TypeError('Illegal invocation');return record;}
   var conditionKinds={media:1,supports:1,container:1};
-  function groupRecord(rule,kinds){var record=$c.get(cssRuleStates,rule);if(!record||!record.kind||(kinds?!kinds[record.kind]:record.kind==='layer-statement'))throw new TypeError('Illegal invocation');return record;}
+  function groupRecord(rule,kinds){var record=$c.get(cssRuleStates,rule);if(!record||(!record.kind&&record.atRule!=='page')||(kinds?!kinds[record.kind]:record.kind==='layer-statement'))throw new TypeError('Illegal invocation');return record;}
   function preludeRest(record){return $c.trim($c.replace(record.prelude,/^@[a-z-]+/i,''));}
   function mediaList(record){if(!record.mediaList)record.mediaList=makeMedia(preludeRest(record));return record.mediaList;}
   function containerParts(record){var rest=preludeRest(record),match=$c.exec(/^([^\s(]+)\s*([\s\S]*)$/,rest),parts=match&&$c.toLowerCase(match[1])!=='not'?[match[1],match[2]]:['',rest];parts[1]=containerQueryText(parts[1]);return parts;}
@@ -3885,7 +3969,65 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     return position;
   });
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
-  cssRuleMember('CSSNestedDeclarations','style',function(){return cssRuleRecord(this).style;});
+  function nestedDeclarationsRecord(rule){var record=cssRuleRecord(rule);if(record.kind!=='nested-declarations')throw new TypeError('Illegal invocation');return record;}
+  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this).style.cssText=value;});
+  // --- CSS at-rule interface members (gap/cssom-atrules) ---
+  // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
+  // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
+  // `025%`->`25%`, `0.50%`->`0.5%`, `1e1%`->`10%`), and each comma-separated key is joined by
+  // ", ". Anything that is not `from`/`to`/`<percentage>` is left verbatim (an invalid key).
+  // A single <percentage> key -> its canonical CSS number + '%', or null when it is not a valid
+  // keyframe percentage (unit-less, non-finite, or outside the 0%-100% range Chrome requires).
+  function keyframePercent(t){
+    if(!t.length||$c.charCodeAt(t,t.length-1)!==37)return null;
+    var numText=$c.slice(t,0,t.length-1),n=cssFontNumber(numText);
+    if(numText===''||!cssFontFinite(n)||n<0||n>100)return null;
+    return cssSerializeNumber(n)+'%';
+  }
+  // One comma-separated keyframe selector -> its canonical form (`from`/`to` -> `0%`/`100%`, a
+  // percentage canonicalized), or null when the selector is invalid.
+  function keyframeKeyPart(part){
+    var t=$c.trim(part),lower=$c.toLowerCase(t);
+    if(lower==='from')return '0%';
+    if(lower==='to')return '100%';
+    return keyframePercent(t);
+  }
+  // The whole keyText: every comma-separated selector canonicalized and rejoined by ", ". If ANY
+  // selector is invalid the keyText is invalid -> null, which drops the keyframe at parse and makes
+  // the `keyText` setter throw (Chrome 158).
+  function keyframeKeyText(text){
+    var parts=cssParts(String(text),','),out=[];
+    for(var i=0;i<parts.length;i++){var v=keyframeKeyPart(parts[i]);if(v===null)return null;$c.push(out,v);}
+    return $c.join(out,', ');
+  }
+  // Build a CSSKeyframeRule (type 8) from its key prelude and declaration body.
+  function makeKeyframeRule(sheet,parentRule,head,body){var keyText=keyframeKeyText(head);if(keyText===null)return null;var kf={type:8,atRule:'keyframe',parentStyleSheet:sheet,parentRule:parentRule||null,keyText:keyText};kf.style=cssDeclaration($c.trim(body),null,kf);return finishCssRule(kf);}
+  // appendRule's text is a whole keyframe rule ("25% { opacity: .2 }").
+  function parseKeyframeText(record,text,parentRule){var open=$c.indexOf(text,'{');if(open<0)return null;var close=$c.lastIndexOf(text,'}');return makeKeyframeRule(record.parentStyleSheet,parentRule,$c.slice(text,0,open),close>open?$c.slice(text,open+1,close):'');}
+  cssRuleMember('CSSKeyframesRule','name',function(){return atRuleRecord(this,'keyframes').keyframesName;},function(value){atRuleRecord(this,'keyframes').keyframesName=cssString(value);});
+  cssRuleMember('CSSKeyframesRule','cssRules',function(){return atRuleRecord(this,'keyframes').cssRules;});
+  cssRuleMember('CSSKeyframesRule','length',function(){return cssItems(atRuleRecord(this,'keyframes').cssRules).length;});
+  cssMethod(g.CSSKeyframesRule.prototype,'appendRule',1,function(text){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'appendRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var rule=parseKeyframeText(record,cssString(text),this);if(rule)$c.push(cssItems(record.cssRules),rule);});
+  cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
+  cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
+  cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){var raw=cssString(value),key=keyframeKeyText(raw);if(key===null)throw new __ns.DOMException("Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '"+raw+"' is invalid and cannot be parsed",'SyntaxError');atRuleRecord(this,'keyframe').keyText=key;});
+  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=cssString(value);});
+  cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
+  cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
+  cssRuleMember('CSSNamespaceRule','prefix',function(){return atRuleRecord(this,'namespace').prefix;});
+  cssRuleMember('CSSPropertyRule','name',function(){return atRuleRecord(this,'property').propertyName;});
+  cssRuleMember('CSSPropertyRule','syntax',function(){return atRuleRecord(this,'property').syntax;});
+  cssRuleMember('CSSPropertyRule','inherits',function(){return atRuleRecord(this,'property').inherits;});
+  cssRuleMember('CSSPropertyRule','initialValue',function(){return atRuleRecord(this,'property').initialValue;});
+  cssRuleMember('CSSMarginRule','name',function(){return atRuleRecord(this,'margin').marginName;});
+  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=cssString(value);});
+  cssRuleMember('CSSPageRule','selectorText',function(){return atRuleRecord(this,'page').selectorText;},function(value){atRuleRecord(this,'page').selectorText=cssString(value);});
+  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=cssString(value);});
+  // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
+  var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
+  function counterStyleSet(record,name,value){var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);if(!value){if(index>=0){$c.splice(d.order,index,1);delete d.map[name];}return;}if(index<0)$c.push(d.order,name);d.map[name]=value;}
+  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){atRuleRecord(this,'counter-style').counterName=cssString(value);});
+  $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};
   $c.forEach($O.keys(cssRuleConstants),function(name){$c.forEach([g.CSSRule,g.CSSRule.prototype],function(owner){$O.defineProperty(owner,name,{value:cssRuleConstants[name],enumerable:true,configurable:true});});});
   // turbo-dom#358 CSS Nesting. A style rule's body may hold both declarations and nested
@@ -3961,7 +4103,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;if(record.type===1)delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;if(record.kind)delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var proto=kind?g[kind].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -3972,17 +4114,62 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(!hasNested){rule.style=cssDeclaration(body,null,rule);rule.cssText=head+' { '+$c.trim(body)+' }';}
     else fillNestedStyleRule(rule,head,sheet,nestedParts);
   }
-  // Build an at-rule from its head and body (@media / @supports / @font-face / ...).
+  // Build an at-rule from its head and body (@media / @supports / @font-face / @keyframes /
+  // @page / @counter-style / @property / ...). gap/cssom-atrules wires each at-rule that has a
+  // dedicated Chrome 158 interface (CSSFontFaceRule, CSSKeyframesRule, CSSPageRule, …) to its
+  // own record shape via the `atRule` marker; the rest keep the grouping-rule path.
   function fillAtRule(rule,head,body,sheet,parent){
     rule.prelude=head;
-    rule.type=$c.test(/^@media\b/i,head)?4:$c.test(/^@supports\b/i,head)?12:$c.test(/^@font-face\b/i,head)?5:$c.test(/^@(-webkit-)?keyframes\b/i,head)?7:0;
+    rule.type=$c.test(/^@media\b/i,head)?4:$c.test(/^@supports\b/i,head)?12:$c.test(/^@font-face\b/i,head)?5:$c.test(/^@(-webkit-)?keyframes\b/i,head)?7:$c.test(/^@page\b/i,head)?6:$c.test(/^@counter-style\b/i,head)?11:0;
     rule.grouping=$c.test(/^@(media|supports|container|scope|starting-style|layer)\b/i,head);
     if(rule.grouping)rule.kind=$c.toLowerCase($c.exec(/^@([a-z-]+)/i,head)[1]);
     rule.cssText=head+($c.trim(body)?' { '+$c.trim(body)+' }':' { }');
-    if(rule.type===5)rule.style=cssDeclaration(body,null,rule,false,true);
-    else if(!$c.test(/^@(property|view-transition)\b/i,head))
-      rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
+    if(rule.type===5){rule.atRule='font-face';rule.style=cssDeclaration(body,null,rule,false,true);return;}
+    if(rule.type===7)return fillKeyframesRule(rule,head,body,sheet);
+    if(rule.type===6)return fillPageRule(rule,head,body,sheet);
+    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseAtRuleDescriptors(body);return;}
+    if($c.test(/^@property\b/i,head))return fillPropertyRule(rule,head,body);
+    if($c.test(/^@view-transition\b/i,head))return;
+    rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
   }
+  // @keyframes NAME { <@keyframe blocks> } -> CSSKeyframesRule with CSSKeyframeRule children.
+  function fillKeyframesRule(rule,head,body,sheet){
+    rule.atRule='keyframes';rule.keyframesKeyword=$c.exec(/^@(?:-webkit-)?keyframes/i,head)[0];rule.keyframesName=$c.trim($c.replace(head,/^@(?:-webkit-)?keyframes\s*/i,''));
+    var children=cssList(),parts=splitRuleBody(body);
+    for(var i=0;i<parts.length;i++)if(parts[i].rule){var kr=makeKeyframeRule(sheet,rule,parts[i].rule.head,parts[i].rule.body);if(kr)$c.push(cssItems(children),kr);}
+    rule.cssRules=children;
+  }
+  // @page SELECTOR { <declarations> <@margin boxes> } -> CSSPageRule (style + CSSMarginRule kids).
+  function fillPageRule(rule,head,body,sheet){
+    rule.atRule='page';rule.selectorText=$c.trim($c.replace(head,/^@page\s*/i,''));
+    var parts=splitRuleBody(body),decls='',children=cssList();
+    for(var i=0;i<parts.length;i++){var p=parts[i];if(p.decl){if(decls)decls+=' ';decls+=p.decl;}else $c.push(cssItems(children),makeMarginRule(sheet,rule,p.rule.head,p.rule.body));}
+    rule.style=cssDeclaration(decls,null,rule);rule.cssRules=children;
+  }
+  // A page-margin box (@top-center { ... }) -> CSSMarginRule (name without '@', declaration style).
+  function makeMarginRule(sheet,parentRule,head,body){
+    var name=$c.toLowerCase($c.trim($c.slice($c.trim(head),1)));
+    var m={type:9,atRule:'margin',parentStyleSheet:sheet,parentRule:parentRule||null,marginName:name};
+    m.style=cssDeclaration($c.trim(body),null,m);
+    m.cssText='@'+name+' { '+declarationText(declarationRecord(m.style))+' }';
+    return finishCssRule(m);
+  }
+  // @property --x { syntax; inherits; initial-value } -> CSSPropertyRule.
+  function fillPropertyRule(rule,head,body){
+    rule.atRule='property';rule.propertyName=$c.trim($c.replace(head,/^@property\s*/i,''));
+    var map=parseAtRuleDescriptors(body).map;
+    rule.syntax=$O.hasOwn(map,'syntax')?cssUnquote(map.syntax):'';
+    rule.inherits=$O.hasOwn(map,'inherits')&&$c.toLowerCase(map.inherits)==='true';
+    rule.initialValue=$O.hasOwn(map,'initial-value')?map['initial-value']:'';
+  }
+  // Split an at-rule descriptor body ("name: value; name: value;") into an ordered name->text map.
+  function parseAtRuleDescriptors(body){
+    var map={__proto__:null},order=[];
+    $c.forEach(cssParts($c.trim(body),';'),function(part){part=$c.trim(part);if(!part)return;var idx=$c.indexOf(part,':');if(idx<1)return;var name=$c.toLowerCase($c.trim($c.slice(part,0,idx))),value=$c.trim($c.slice(part,idx+1));if(!$O.hasOwn(map,name))$c.push(order,name);map[name]=value;});
+    return {map:map,order:order};
+  }
+  // Strip one pair of surrounding quotes (CSSPropertyRule.syntax is the unquoted descriptor).
+  function cssUnquote(text){var m=$c.exec(/^(['"])([\s\S]*)\1$/,$c.trim(text));return m?m[2]:$c.trim(text);}
   // turbo-dom#358 CSS Nesting. Build a style rule whose body holds both declarations and
   // nested rules. Merges the parent-level declarations into rule.style, builds its cssRules
   // (CSSNestedDeclarations for a decl run that follows a nested rule), computes the cascade
@@ -4088,6 +4275,17 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var imported=$c.exec(/^@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*(.*)$/i,statement);
     if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(imported[2]||'');rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
     else if($c.test(/^@layer\s/i,statement)){var layer={};layer.type=0;layer.kind='layer-statement';layer.prelude=statement;layer.parentStyleSheet=sheet;layer.parentRule=parent||null;layer.cssText=statement+';';$c.push(cssItems(out),finishCssRule(layer));}
+    else if($c.test(/^@namespace\b/i,statement)){var ns=cssNamespaceRule(statement,sheet,parent);if(ns)$c.push(cssItems(out),ns);}
+  }
+  // @namespace [prefix] <url> ; -> CSSNamespaceRule (gap/cssom-atrules). The native parser
+  // serializes the URI as url(...) (optionally quoted); Chrome 158 cssText re-quotes it.
+  function cssNamespaceRule(statement,sheet,parent){
+    var m=$c.exec(/^@namespace\s+(?:([^\s(]+)\s+)?url\(\s*(["']?)([\s\S]*?)\2\s*\)\s*$/i,statement);
+    if(!m)return null;
+    var prefix=m[1]?cssUnquote(m[1]):'',uri=m[3];
+    var rule={type:10,atRule:'namespace',parentStyleSheet:sheet,parentRule:parent||null,namespaceURI:uri,prefix:prefix};
+    rule.cssText='@namespace '+(prefix?prefix+' ':'')+'url("'+uri+'");';
+    return finishCssRule(rule);
   }
   // One brace/semicolon dispatch step for parseCssRules. `state` holds the running
   // depth / open-brace position / block start (all three change per rule boundary).
@@ -5388,9 +5586,239 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       } });
       return function(){ var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; };
     };
+    // Path2D, CanvasGradient and CanvasPattern (canvas_objects_chrome158.json): real typed
+    // objects feeding the same op log turbo-dom-raster replays, not opaque stubs. Path2D holds
+    // its own primitive op list; ctx.fill/stroke/clip flush it into the context log (a
+    // beginPath + the path's ops + the terminal op with the current paint state), so the raster
+    // replay paints the Path2D through its existing moveTo/lineTo/rect/arc handling. Gradients
+    // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
+    // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
+    var __p2dOps = new WeakMap(), __gradStops = new WeakMap(), __patState = new WeakMap();
+    var __wmHas = WeakMap.prototype.has;
+    var __cvDoc = function(iface, method, message){
+      return "Failed to execute '" + method + "' on '" + iface + "': " + message;
+    };
+    var __cvNeed = function(iface, method, need, got){
+      if (got < need) throw new __cvTypeError(__cvDoc(iface, method,
+        need + (need === 1 ? ' argument' : ' arguments') + ' required, but only ' + got + ' present.'));
+    };
+    var __cvFinite = function(iface, method, value){
+      var n = +value;
+      if (!__idFinite(n)) throw new __cvTypeError(__cvDoc(iface, method, 'The provided double value is non-finite.'));
+      return n;
+    };
+    // Path2D — a sourceless path builder. The string form parses SVG path data (tolerant:
+    // an unparsable command stops the parse, as in Chrome); a Path2D copies the other's ops.
+    var Path2DImpl = function Path2D(){
+      // The captured native constructor wrapper checks `new` before this delegate.
+      var ops = [];
+      $apply($wmSet, __p2dOps, [this, ops]);
+      var arg = arguments[0];
+      if (arg == null) return;
+      if (arg instanceof Path2D) { var src = $apply($wmGet, __p2dOps, [arg]); for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
+      __p2dParse(String(arg), ops);
+    };
+    // Wrap the implementation so `Path2D.toString()` is `function Path2D() { [native code] }`
+    // like Chrome (makeNativeFunction with constructor + class-construct so `new` runs the
+    // delegate through Reflect.construct with new.target set). The `instanceof Path2D` checks in
+    // the body resolve to this wrapper, whose prototype is the implementation prototype.
+    var Path2D = __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true);
+    Path2D.prototype = Path2DImpl.prototype;
+    $def(Path2D.prototype, 'constructor', { value: Path2D, writable: true, configurable: true });
+    var __p2dProto = Path2D.prototype;
+    var __p2dBag = function(path){ var ops = $apply($wmGet, __p2dOps, [path]); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
+    var __p2dPush = function(path, name, args){ $c.push(__p2dBag(path), [name, args]); };
+    // Path2D geometry. Coordinates are unrestricted doubles (NaN/Infinity are kept, as Chrome
+    // keeps them), so only the argument count and a negative radius are validated.
+    var __p2dDefs = {
+      moveTo: function(x, y){ __cvNeed('Path2D', 'moveTo', 2, arguments.length); __p2dPush(this, 'moveTo', [+x, +y]); },
+      lineTo: function(x, y){ __cvNeed('Path2D', 'lineTo', 2, arguments.length); __p2dPush(this, 'lineTo', [+x, +y]); },
+      bezierCurveTo: function(a, b, c, d, e, f){ __cvNeed('Path2D', 'bezierCurveTo', 6, arguments.length); __p2dPush(this, 'bezierCurveTo', [+a, +b, +c, +d, +e, +f]); },
+      quadraticCurveTo: function(a, b, c, d){ __cvNeed('Path2D', 'quadraticCurveTo', 4, arguments.length); __p2dPush(this, 'quadraticCurveTo', [+a, +b, +c, +d]); },
+      arc: function(x, y, r, s, e, ccw){ __cvNeed('Path2D', 'arc', 5, arguments.length); __p2dRadius('arc', r); __p2dPush(this, 'arc', [+x, +y, +r, +s, +e, !!ccw]); },
+      arcTo: function(x1, y1, x2, y2, r){ __cvNeed('Path2D', 'arcTo', 5, arguments.length); __p2dRadius('arcTo', r); __p2dPush(this, 'arcTo', [+x1, +y1, +x2, +y2, +r]); },
+      ellipse: function(x, y, rx, ry, rot, s, e, ccw){ __cvNeed('Path2D', 'ellipse', 7, arguments.length); __p2dRadius('ellipse', rx); __p2dRadius('ellipse', ry); __p2dPush(this, 'ellipse', [+x, +y, +rx, +ry, +rot, +s, +e, !!ccw]); },
+      rect: function(x, y, w, h){ __cvNeed('Path2D', 'rect', 4, arguments.length); __p2dPush(this, 'rect', [+x, +y, +w, +h]); },
+      // roundRect records the normalized radii (never dropped) and matches Chrome's radii
+      // validation: a negative radius is a RangeError, and fewer than one or more than four
+      // radii is a RangeError. `radii` is a single number / DOMPointInit or a 1–4 element list.
+      roundRect: function(x, y, w, h, radii){ __cvNeed('Path2D', 'roundRect', 4, arguments.length); __p2dPush(this, 'roundRect', [+x, +y, +w, +h, __p2dRoundRadii('roundRect', radii)]); },
+      closePath: function(){ __p2dPush(this, 'closePath', []); },
+      addPath: function(path){
+        __cvNeed('Path2D', 'addPath', 1, arguments.length);
+        if (!(path instanceof Path2D)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
+        var mine = __p2dBag(this), src = __p2dBag(path);
+        for (var i = 0; i < src.length; i++) $c.push(mine, [src[i][0], $c.slice(src[i][1])]);
+      }
+    };
+    var __p2dRadius = function(method, r){
+      if (+r < 0) throw new __ns.DOMException(__cvDoc('Path2D', method, 'The radius provided (' + (+r) + ') is negative.'), 'IndexSizeError');
+    };
+    // One roundRect corner radius: a non-negative number, or a DOMPointInit {x,y} with
+    // non-negative members (stored as a [x,y] pair). A negative value is Chrome's RangeError.
+    var __p2dRadiusValue = function(method, r){
+      if (r !== null && (typeof r === 'object' || typeof r === 'function')){
+        // DOMPointInit x/y are unrestricted doubles defaulting to 0: a missing member is 0, but an
+        // explicit NaN / Infinity is kept (Chrome keeps it; `+r.x || 0` wrongly coerced NaN -> 0).
+        var rx = r.x === undefined ? 0 : +r.x, ry = r.y === undefined ? 0 : +r.y;
+        if (rx < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + rx + ' is negative.'));
+        if (ry < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + ry + ' is negative.'));
+        return [rx, ry];
+      }
+      var n = +r;
+      if (n < 0) throw new __cvRangeError(__cvDoc('Path2D', method, 'Radius value ' + n + ' is negative.'));
+      return n;
+    };
+    // The roundRect `radii` argument → a normalized 1–4 element list of corner radii. A single
+    // number / DOMPointInit becomes a one-element list; a list must hold one to four entries
+    // (Chrome's RangeError otherwise). Captured `Array.isArray` keeps the patched-builtins sweep
+    // clean (turbo-dom#199).
+    var __p2dRoundRadii = function(method, radii){
+      if (radii === undefined) return [0];
+      var list = __cvIsArray(radii) ? radii : [radii];
+      if (list.length < 1 || list.length > 4)
+        throw new __cvRangeError(__cvDoc('Path2D', method, list.length + ' radii provided. Between one and four radii are necessary.'));
+      var out = [];
+      for (var i = 0; i < list.length; i++) $c.push(out, __p2dRadiusValue(method, list[i]));
+      return out;
+    };
+    // Required-argument counts = Chrome's Function.length for each method (the trailing
+    // anticlockwise / radii args are optional, so they do not count).
+    var __p2dLen = { __proto__: null, addPath: 1, roundRect: 4, arc: 5, arcTo: 5, bezierCurveTo: 6, closePath: 0, ellipse: 7, lineTo: 2, moveTo: 2, quadraticCurveTo: 4, rect: 4 };
+    $c.forEach(['addPath', 'roundRect', 'arc', 'arcTo', 'bezierCurveTo', 'closePath', 'ellipse', 'lineTo', 'moveTo', 'quadraticCurveTo', 'rect'], function(name){
+      var fn = __ns.makeNativeFunction(__p2dDefs[name], name, __p2dLen[name]);
+      $def(fn, 'name', { value: name, configurable: true });
+      $def(fn, 'length', { value: __p2dLen[name], configurable: true });
+      $def(__p2dProto, name, { __proto__: null, configurable: true, enumerable: true, writable: true, value: fn });
+    });
+    $def(__p2dProto, Symbol.toStringTag, { value: 'Path2D', configurable: true });
+    $def(Path2D, 'prototype', { writable: false });
+    $def(g, 'Path2D', { value: Path2D, writable: true, configurable: true });
+    // Tolerant SVG-path-data parser for `new Path2D(d)`: enough of the grammar to feed the
+    // raster replay (M/L/H/V/C/Q lines & curves, Z close); an unknown command ends the parse.
+    // Uses the captured `RegExp.prototype.exec` and `$c.charCodeAt` (never `String#match`, whose
+    // `RegExp#@@match` lookup a page could patch — the patched-builtins sweep guards this).
+    var __reExec = RegExp.prototype.exec;
+    var __p2dNums = /[a-zA-Z]|[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?/g;
+    var __p2dArgc = { __proto__: null, M: 2, m: 2, L: 2, l: 2, H: 1, h: 1, V: 1, v: 1, C: 6, c: 6, Q: 4, q: 4, Z: 0, z: 0 };
+    var __p2dParse = function(data, ops){
+      var tokens = [], hit;
+      __p2dNums.lastIndex = 0;
+      while ((hit = $apply(__reExec, __p2dNums, [data]))) $c.push(tokens, hit[0]);
+      var cur = { x: 0, y: 0, i: 0, ops: ops }, cmd = '';
+      while (cur.i < tokens.length) {
+        var cc = $c.charCodeAt(tokens[cur.i], 0);
+        if ((cc >= 65 && cc <= 90) || (cc >= 97 && cc <= 122)) { cmd = tokens[cur.i]; cur.i++; }
+        var need = __p2dArgc[cmd];
+        if (need === undefined) return;
+        if (cur.i + need > tokens.length) return;
+        __p2dStep(cmd, tokens, cur);
+      }
+    };
+    var __p2dStep = function(cmd, tokens, cur){
+      var cc = $c.charCodeAt(cmd, 0), rel = cc >= 97, up = rel ? cc - 32 : cc, n = function(){ return +tokens[cur.i++]; };
+      if (up === 90) { $c.push(cur.ops, ['closePath', []]); return; }
+      if (up === 72) { cur.x = rel ? cur.x + n() : n(); $c.push(cur.ops, ['lineTo', [cur.x, cur.y]]); return; }
+      if (up === 86) { cur.y = rel ? cur.y + n() : n(); $c.push(cur.ops, ['lineTo', [cur.x, cur.y]]); return; }
+      if (up === 67) { __p2dCurve('bezierCurveTo', [n(), n(), n(), n(), n(), n()], cur, rel); return; }
+      if (up === 81) { __p2dCurve('quadraticCurveTo', [n(), n(), n(), n()], cur, rel); return; }
+      var x = n(), y = n();
+      if (rel) { x += cur.x; y += cur.y; }
+      cur.x = x; cur.y = y;
+      $c.push(cur.ops, [up === 77 ? 'moveTo' : 'lineTo', [x, y]]);
+    };
+    var __p2dCurve = function(name, pts, cur, rel){
+      if (rel) for (var i = 0; i < pts.length; i += 2) { pts[i] += cur.x; pts[i + 1] += cur.y; }
+      cur.x = pts[pts.length - 2]; cur.y = pts[pts.length - 1];
+      $c.push(cur.ops, [name, pts]);
+    };
+    // CanvasGradient — not constructible from script; made by createLinear/Radial/ConicGradient.
+    // Wrapped so `.toString()` is native; constructor allowed but class-construct off and
+    // require-new off, so BOTH `new CanvasGradient()` and `CanvasGradient()` reach the delegate,
+    // which throws `Illegal constructor` exactly as before.
+    var CanvasGradientImpl = function CanvasGradient(){ throw new __cvTypeError('Illegal constructor'); };
+    var CanvasGradient = __ns.makeNativeFunction(CanvasGradientImpl, 'CanvasGradient', 0, true, false, false);
+    CanvasGradient.prototype = CanvasGradientImpl.prototype;
+    $def(CanvasGradient.prototype, 'constructor', { value: CanvasGradient, writable: true, configurable: true });
+    var __gradProto = CanvasGradient.prototype;
+    var __mkGradient = function(){ var gradient = $create(__gradProto); $apply($wmSet, __gradStops, [gradient, []]); $c.add(__cvPaints, gradient); return gradient; };
+    var __addColorStop = function addColorStop(offset, color){
+      var stops = $apply($wmGet, __gradStops, [this]);
+      if (!stops) throw new __cvTypeError('Illegal invocation');
+      __cvNeed('CanvasGradient', 'addColorStop', 2, arguments.length);
+      var at = __cvFinite('CanvasGradient', 'addColorStop', offset);
+      if (at < 0 || at > 1) throw new __ns.DOMException(__cvDoc('CanvasGradient', 'addColorStop', 'The provided value (' + at + ') is outside the range (0.0, 1.0).'), 'IndexSizeError');
+      var parsed = canvasColorNative('' + color);
+      if (parsed == null) throw new __ns.DOMException(__cvDoc('CanvasGradient', 'addColorStop', "The value provided ('" + color + "') could not be parsed as a color."), 'SyntaxError');
+      $c.push(stops, [at, parsed]);
+    };
+    $def(__addColorStop, 'length', { value: 2, configurable: true });
+    $def(__gradProto, 'addColorStop', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __addColorStop });
+    $def(__gradProto, Symbol.toStringTag, { value: 'CanvasGradient', configurable: true });
+    $def(CanvasGradient, 'prototype', { writable: false });
+    $def(g, 'CanvasGradient', { value: CanvasGradient, writable: true, configurable: true });
+    // CanvasPattern — not constructible from script; made by createPattern (native toString; see
+    // CanvasGradient above for the makeNativeFunction flags).
+    var CanvasPatternImpl = function CanvasPattern(){ throw new __cvTypeError('Illegal constructor'); };
+    var CanvasPattern = __ns.makeNativeFunction(CanvasPatternImpl, 'CanvasPattern', 0, true, false, false);
+    CanvasPattern.prototype = CanvasPatternImpl.prototype;
+    $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
+    var __patProto = CanvasPattern.prototype;
+    var __mkPattern = function(repetition){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, transform: null }]); $c.add(__cvPaints, pat); return pat; };
+    var __setTransform = function setTransform(matrix){
+      var state = $apply($wmGet, __patState, [this]);
+      if (!state) throw new __cvTypeError('Illegal invocation');
+      state.transform = matrix == null ? null : matrix;
+    };
+    $def(__setTransform, 'length', { value: 0, configurable: true });
+    $def(__patProto, 'setTransform', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __setTransform });
+    $def(__patProto, Symbol.toStringTag, { value: 'CanvasPattern', configurable: true });
+    $def(CanvasPattern, 'prototype', { writable: false });
+    $def(g, 'CanvasPattern', { value: CanvasPattern, writable: true, configurable: true });
+    var __patRepetitions = { __proto__: null, repeat: 1, 'repeat-x': 1, 'repeat-y': 1, 'no-repeat': 1 };
     var mkCanvasCtx = function(canvas, unpublished){
-      var noop = function(){};
-      var paint = function(){ var p = { addColorStop: noop }; $c.add(__cvPaints, p); return p; };
+      var logTuple = function(ctx, name, a){
+        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, ctx.fillStyle, ctx.strokeStyle, ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
+      };
+      var isPath = function(value){ return value != null && typeof value === 'object' && $apply(__wmHas, __p2dOps, [value]); };
+      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = $apply($wmGet, __p2dOps, [path]); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
+      var fillRule = function(method, value){
+        if (value === undefined) return undefined;
+        var s = '' + value;
+        if (s !== 'nonzero' && s !== 'evenodd') throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', method, "The provided value '" + s + "' is not a valid enum value of type CanvasFillRule."));
+        return s;
+      };
+      var linearGradient = function(x0, y0, x1, y1){
+        __cvNeed('CanvasRenderingContext2D', 'createLinearGradient', 4, arguments.length);
+        __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', x0); __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', y0);
+        __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', x1); __cvFinite('CanvasRenderingContext2D', 'createLinearGradient', y1);
+        return __mkGradient();
+      };
+      var radialGradient = function(x0, y0, r0, x1, y1, r1){
+        __cvNeed('CanvasRenderingContext2D', 'createRadialGradient', 6, arguments.length);
+        var m = 'createRadialGradient', iface = 'CanvasRenderingContext2D';
+        __cvFinite(iface, m, x0); __cvFinite(iface, m, y0);
+        var vr0 = __cvFinite(iface, m, r0); __cvFinite(iface, m, x1);
+        __cvFinite(iface, m, y1); var vr1 = __cvFinite(iface, m, r1);
+        if (vr0 < 0) throw new __ns.DOMException(__cvDoc(iface, m, 'The r0 provided is less than 0.'), 'IndexSizeError');
+        if (vr1 < 0) throw new __ns.DOMException(__cvDoc(iface, m, 'The r1 provided is less than 0.'), 'IndexSizeError');
+        return __mkGradient();
+      };
+      var conicGradient = function(startAngle, x, y){
+        __cvNeed('CanvasRenderingContext2D', 'createConicGradient', 3, arguments.length);
+        __cvFinite('CanvasRenderingContext2D', 'createConicGradient', startAngle);
+        __cvFinite('CanvasRenderingContext2D', 'createConicGradient', x); __cvFinite('CanvasRenderingContext2D', 'createConicGradient', y);
+        return __mkGradient();
+      };
+      var createPattern = function(image, repetition){
+        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) {
+          throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
+        }
+        var rep = repetition === null ? 'repeat' : '' + repetition;
+        if (rep === '') rep = 'repeat';
+        if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
+        return __mkPattern(rep);
+      };
       var lineDash = [], stack = [];
       var ctx = {
         canvas: canvas,
@@ -5402,10 +5830,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           lineDash = dash.length % 2 ? dash.concat(dash) : dash;
         },
         getLineDash: function(){ return lineDash.slice(); },
-        createLinearGradient: paint,
-        createRadialGradient: paint,
-        createConicGradient: paint,
-        createPattern: function(){ var p = {}; $c.add(__cvPaints, p); return p; },
+        createLinearGradient: linearGradient,
+        createRadialGradient: radialGradient,
+        createConicGradient: conicGradient,
+        createPattern: createPattern,
         // measureText (turbo-dom#237, canvas_measure_text_chrome156.json): turbo-dom-layout
         // measures the run in the host's fonts like Chrome 156; Chrome 156 leaves the
         // emHeight* fields undefined.
@@ -5428,8 +5856,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // Record-only paint/path methods: log the call (args + relevant paint state) so the
       // readback hash reflects what was drawn, but perform no rasterization.
       var recorded = ['fillRect','clearRect','strokeRect','beginPath','closePath','moveTo','lineTo',
-        'bezierCurveTo','quadraticCurveTo','arc','arcTo','rect','roundRect','ellipse','fill','stroke',
-        'clip','save','restore','scale','rotate','translate','transform','setTransform','resetTransform',
+        'bezierCurveTo','quadraticCurveTo','arc','arcTo','rect','roundRect','ellipse',
+        'save','restore','scale','rotate','translate','transform','setTransform','resetTransform',
         'drawImage','putImageData','fillText','strokeText','drawFocusIfNeeded'];
       $c.forEach(recorded,function(name){
         $def(ctx, name, { __proto__:null, configurable:true, enumerable:true, writable:true, value:function(){
@@ -5437,6 +5865,26 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           $c.push($apply($wmGet, __cvLogs, [this]), [name, a, this.fillStyle, this.strokeStyle, this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
         } });
       });
+      // fill / stroke / clip (canvas_objects_chrome158.json): each accepts a Path2D as the first
+      // argument. With a Path2D the recorded log gets a beginPath, the path's own ops and then the
+      // terminal op (so the raster replay paints the Path2D); without one the current path is used,
+      // logged exactly as before. fill / clip also validate their optional CanvasFillRule.
+      $def(ctx, 'fill', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function fill(a0, a1){
+        if (isPath(a0)) { fillRule('fill', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
+        var rule = fillRule('fill', a0);
+        logTuple(this, 'fill', rule === undefined ? [] : [rule]);
+      } });
+      $def(ctx, 'clip', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function clip(a0, a1){
+        if (isPath(a0)) { fillRule('clip', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'clip', a1 === undefined ? [] : ['' + a1]); return; }
+        var rule = fillRule('clip', a0);
+        logTuple(this, 'clip', rule === undefined ? [] : [rule]);
+      } });
+      $def(ctx, 'stroke', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function stroke(a0){
+        if (a0 === undefined) { logTuple(this, 'stroke', []); return; }
+        if (!isPath(a0)) throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'stroke', "parameter 1 is not of type 'Path2D'."));
+        flushPath($apply($wmGet, __cvLogs, [this]), a0);
+        logTuple(this, 'stroke', []);
+      } });
       // The drawing-state stack (turbo-dom#110): save() snapshots every state attribute and the
       // line dash, restore() brings the last snapshot back (an empty stack is a no-op). Both
       // still log their call first, so the raster replay keeps its own matching stack.
@@ -5635,7 +6083,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         return record[name];
       };
-      cp.toDataURL = function(type){
+      cp.toDataURL = function(){
+        var type=arguments[0];
         var mime = (typeof type === 'string' && type) ? type : 'image/png';
         var seed = __cvSeed(this, activeCtx(this), 'toDataURL:'+mime);
         return 'data:' + mime + ';base64,' + __cvB64(__cvBytes(seed, 54));
@@ -5739,7 +6188,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // Private @keyframes export for CSS animations (turbo-dom#187): name -> [{selector, values:[[longhand, text]]}],
     // read from the rule records (never page-visible properties); a later rule of a name wins.
     __ns.cssKeyframes=function(element){var out={__proto__:null};
-      function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==1)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.selectorText,values:values});}return list;}
+      function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==8)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.keyText,values:values});}return list;}
       function groupActive(record){
         if(record.kind==='media')return cssMediaState(record,0)!==2;
         if(record.kind==='supports')return cssSupportsMatches(preludeRest(record),element);
@@ -6276,7 +6725,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // Reinstallation keeps read-only constructor prototypes from the previous
     // document; compatibility descriptors belong to this bootstrap's raw nodes.
     var oldBase=compatibilityElementPrototype||g.HTMLElement.prototype,oldDocument=g.Document.prototype;
-    var nodeConstructors=['Node','Element','HTMLElement','Document','HTMLDocument','CharacterData','Attr','DocumentType','NamedNodeMap','Text','Comment','CDATASection','ProcessingInstruction','DocumentFragment','ShadowRoot','SVGElement','SVGSVGElement','MathMLElement'];
+    var nodeConstructors=['Node','Element','HTMLElement','Document','HTMLDocument','CharacterData','Attr','DocumentType','NamedNodeMap','Text','Comment','CDATASection','ProcessingInstruction','DocumentFragment','ShadowRoot','SVGElement','SVGSVGElement','MathMLElement',
+      // Per-element SVG interfaces + honest typed-geometry stubs (gap: svg-interfaces). Wrapped
+      // like every other interface: illegal-constructor native functions whose prototype chain
+      // is built by the defineInterface calls below.
+      'SVGGraphicsElement','SVGGeometryElement','SVGTextContentElement','SVGTextPositioningElement','SVGGradientElement',
+      'SVGPathElement','SVGGElement','SVGRectElement','SVGCircleElement','SVGEllipseElement','SVGLineElement',
+      'SVGPolygonElement','SVGPolylineElement','SVGUseElement','SVGTextElement','SVGTSpanElement','SVGDefsElement',
+      'SVGImageElement','SVGClipPathElement','SVGLinearGradientElement','SVGRadialGradientElement','SVGStopElement',
+      'SVGSymbolElement','SVGMarkerElement','SVGMaskElement','SVGPatternElement','SVGStyleElement','SVGTitleElement','SVGDescElement',
+      'SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'];
     Object.getOwnPropertyNames(g).forEach(function(name){if(/^HTML.*Element$/.test(name)&&typeof g[name]==='function'&&nodeConstructors.indexOf(name)<0)nodeConstructors.push(name);});
     nodeConstructors.forEach(function(name){var previous=g[name];var ctor=__ns.makeNativeFunction(function(){throw new TypeError('Illegal constructor');},name,0,true);ctor.prototype=previous.prototype;Object.defineProperty(g,name,{value:ctor,writable:true,configurable:true,enumerable:false});});
     var prototypes={};
@@ -6320,13 +6778,178 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     defineInterface('DocumentType',nodeProto);
     defineInterface('Text',characterProto);
     defineInterface('Comment',characterProto);
-    defineInterface('CDATASection',characterProto);
+    defineInterface('CDATASection',g.Text.prototype);
     defineInterface('ProcessingInstruction',characterProto);
     defineInterface('DocumentFragment',nodeProto);
     defineInterface('ShadowRoot',g.DocumentFragment.prototype);
     defineInterface('SVGElement',elementProto);
     defineInterface('SVGSVGElement',g.SVGElement.prototype);
     defineInterface('MathMLElement',elementProto);
+    // --- Per-element SVG interfaces (gap: svg-interfaces) ---
+    // Element IDENTITY is the contract here: each common svg:* local name constructs its own
+    // interface with Chrome's prototype chain, constructor.name and @@toStringTag. The shared
+    // members live on the intermediate interfaces exactly as in Chrome (getBBox / getCTM on
+    // SVGGraphicsElement, geometry on SVGGeometryElement's leaves, …). Typed geometry
+    // (getBBox -> SVGRect, getCTM -> SVGMatrix, length-attribute .baseVal.value) is an HONEST
+    // STUB: the binding has no layout, so an SVGRect / SVGMatrix / SVGLength carries zeroed /
+    // identity values and a percentage default does not resolve against a viewport. The chain is
+    // captured from real Chrome 158 (svg_interfaces_chrome158.json). SVGSVGElement also
+    // inherits SVGGraphicsElement while keeping its SVGElement mixins.
+    var svgInterfaceByName = Object.create(null);
+    [['path','SVGPathElement'],['g','SVGGElement'],['rect','SVGRectElement'],['circle','SVGCircleElement'],
+     ['ellipse','SVGEllipseElement'],['line','SVGLineElement'],['polygon','SVGPolygonElement'],['polyline','SVGPolylineElement'],
+     ['use','SVGUseElement'],['text','SVGTextElement'],['tspan','SVGTSpanElement'],['defs','SVGDefsElement'],
+     ['image','SVGImageElement'],['clipPath','SVGClipPathElement'],['linearGradient','SVGLinearGradientElement'],
+     ['radialGradient','SVGRadialGradientElement'],['stop','SVGStopElement'],['symbol','SVGSymbolElement'],
+     ['marker','SVGMarkerElement'],['mask','SVGMaskElement'],['pattern','SVGPatternElement'],['style','SVGStyleElement'],
+     ['title','SVGTitleElement'],['desc','SVGDescElement'],['svg','SVGSVGElement']].forEach(function(pair){svgInterfaceByName[pair[0]]=pair[1];});
+    // Build parents before children so each prototype chains onto a prototype that already exists.
+    [['SVGGraphicsElement','SVGElement'],['SVGGradientElement','SVGElement'],
+     ['SVGGeometryElement','SVGGraphicsElement'],['SVGTextContentElement','SVGGraphicsElement'],
+     ['SVGTextPositioningElement','SVGTextContentElement'],
+     ['SVGPathElement','SVGGeometryElement'],['SVGRectElement','SVGGeometryElement'],['SVGCircleElement','SVGGeometryElement'],
+     ['SVGEllipseElement','SVGGeometryElement'],['SVGLineElement','SVGGeometryElement'],['SVGPolygonElement','SVGGeometryElement'],
+     ['SVGPolylineElement','SVGGeometryElement'],['SVGGElement','SVGGraphicsElement'],['SVGUseElement','SVGGraphicsElement'],
+     ['SVGDefsElement','SVGGraphicsElement'],['SVGImageElement','SVGGraphicsElement'],['SVGSymbolElement','SVGGraphicsElement'],
+     ['SVGTextElement','SVGTextPositioningElement'],['SVGTSpanElement','SVGTextPositioningElement'],
+     ['SVGLinearGradientElement','SVGGradientElement'],['SVGRadialGradientElement','SVGGradientElement'],
+     ['SVGClipPathElement','SVGElement'],['SVGStopElement','SVGElement'],['SVGMarkerElement','SVGElement'],
+     ['SVGMaskElement','SVGElement'],['SVGPatternElement','SVGElement'],['SVGStyleElement','SVGElement'],
+     ['SVGTitleElement','SVGElement'],['SVGDescElement','SVGElement']].forEach(function(pair){defineInterface(pair[0],prototypes[pair[1]]);});
+    Object.setPrototypeOf(prototypes.SVGSVGElement,prototypes.SVGGraphicsElement);
+    Object.setPrototypeOf(g.SVGSVGElement,g.SVGGraphicsElement);
+    // SVG value interfaces are not DOM nodes. The geometry installer adds value slots.
+    ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
+    (function(){
+      var makeFn=__ns.makeNativeFunction;
+      // Captured at install while the builtins are pristine (turbo-dom#199): every value
+      // is built fresh per access, never shared, so `getBBox() !== getBBox()` and
+      // a write to one element's value can never leak into another's (B2). The patched-builtins
+      // sweep covers every svg:* member, so no accessor / method touches a live builtin.
+      var objCreate=Object.create,objDefine=Object.defineProperty;
+      var wmGet=WeakMap.prototype.get,wmSet=WeakMap.prototype.set,svgApply=Reflect.apply;
+      // Per-element cache of the animated-length values. Chrome returns the SAME SVGAnimatedLength
+      // for repeated reads of an element's attribute (so `rect.width === rect.width` and a write to
+      // it persists), while a different element has its own (cross-element writes stay isolated).
+      var svgValueCache=new WeakMap();
+      // A fresh value object of interface `name` with own data properties from the [k,v,…] pairs.
+      function freshValue(name,pairs){
+        var value=objCreate(prototypes[name]);
+        for(var i=0;i<pairs.length;i+=2)objDefine(value,pairs[i],{value:pairs[i+1],writable:true,enumerable:true,configurable:true});
+        return value;
+      }
+      // The element's cached value for `key`, built once by `builder` (identity stable per element,
+      // writes persist, cross-element isolated — matching Chrome; turbo-dom#199 captured builtins).
+      function cachedValue(element,key,builder){
+        var cache=svgApply(wmGet,svgValueCache,[element]);
+        if(!cache){cache=objCreate(null);svgApply(wmSet,svgValueCache,[element,cache]);}
+        return cache[key]||(cache[key]=builder());
+      }
+      function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
+      function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
+      function makeRect(){return __ns.makeSVGRect();}
+      function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
+      function makePoint(){return __ns.makeSVGPoint();}
+      // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
+      function fresh(builder){return function(){return builder();};}
+      // Chrome lists an interface prototype's own members first and `constructor` / @@toStringTag
+      // last; defineInterface writes those two at creation, so re-stamp them after the members.
+      function orderedMembers(name,add){
+        var proto=prototypes[name];
+        var ctorDescriptor=Object.getOwnPropertyDescriptor(proto,'constructor');
+        var tagDescriptor=Object.getOwnPropertyDescriptor(proto,Symbol.toStringTag);
+        delete proto.constructor;delete proto[Symbol.toStringTag];
+        add(proto);
+        Object.defineProperty(proto,'constructor',ctorDescriptor);
+        Object.defineProperty(proto,Symbol.toStringTag,tagDescriptor);
+      }
+      function getter(proto,name,builder){objDefine(proto,name,{enumerable:true,configurable:true,get:makeFn(builder,'get '+name,0)});}
+      // An animated-length attribute getter: returns the element's cached SVGAnimatedLength.
+      function lengthGetter(proto,name){getter(proto,name,function(){return cachedValue(this,name,makeAnimatedLength);});}
+      function method(proto,name,len,fn){objDefine(proto,name,{value:makeFn(fn,name,len),writable:true,enumerable:true,configurable:true});}
+      // A Web IDL constant lives on BOTH the interface object and its prototype, same descriptor
+      // (Chrome: SVGGradientElement.SVG_SPREADMETHOD_PAD === SVGGradientElement.prototype
+      // .SVG_SPREADMETHOD_PAD === 1). Stamp both so the static side isn't a fingerprint tell.
+      // Created configurable so the key-order mover can move + freeze them into Chrome's order
+      // (these interfaces are in key_order_chrome156.json's `fixed` arrays), exactly like the core
+      // constant-bearing interfaces (Node/Event/CSSRule/DOMException); the mover re-adds them
+      // non-configurable. Stamped on BOTH the prototype and the interface object (Web IDL).
+      function constant(proto,ctor,name,value){var desc={value:value,writable:false,enumerable:true,configurable:true};objDefine(proto,name,desc);objDefine(ctor,name,desc);}
+      // SVGGraphicsElement — transform / viewport relations (honest null; no layout) and the
+      // typed-geometry methods. Member order is Chrome 158's own-name order (F3).
+      orderedMembers('SVGGraphicsElement',function(proto){
+        getter(proto,'transform',function(){return null;});
+        getter(proto,'nearestViewportElement',function(){return null;});
+        getter(proto,'farthestViewportElement',function(){return null;});
+        getter(proto,'requiredExtensions',function(){return null;});
+        getter(proto,'systemLanguage',function(){return null;});
+        method(proto,'getBBox',0,function(){return makeRect();});
+        method(proto,'getCTM',0,function(){return makeMatrix();});
+        method(proto,'getScreenCTM',0,function(){return makeMatrix();});
+      });
+      // SVGGeometryElement members are replaced by the real local path query installer.
+      orderedMembers('SVGGeometryElement',function(proto){
+        getter(proto,'pathLength',function(){return null;});
+        method(proto,'getPointAtLength',1,function(){return makePoint();});
+        method(proto,'getTotalLength',0,function(){return 0;});
+        method(proto,'isPointInFill',1,function(){return false;});
+        method(proto,'isPointInStroke',1,function(){return false;});
+      });
+      // SVGTextContentElement — text metrics (honest zeros; no text layout) + the lengthAdjust
+      // enumeration constants.
+      orderedMembers('SVGTextContentElement',function(proto){
+        lengthGetter(proto,'textLength');
+        getter(proto,'lengthAdjust',function(){return null;});
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_UNKNOWN',0);
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_SPACING',1);
+        constant(proto,g.SVGTextContentElement,'LENGTHADJUST_SPACINGANDGLYPHS',2);
+        method(proto,'getCharNumAtPosition',1,function(){return -1;});
+        method(proto,'getComputedTextLength',0,function(){return 0;});
+        method(proto,'getEndPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getExtentOfChar',1,function(){return makeRect();});
+        method(proto,'getNumberOfChars',0,function(){return 0;});
+        method(proto,'getRotationOfChar',1,function(){return 0;});
+        method(proto,'getStartPositionOfChar',1,function(){return makePoint();});
+        method(proto,'getSubStringLength',2,function(){return 0;});
+        method(proto,'selectSubString',2,function(){});
+      });
+      // SVGTextPositioningElement — the x/y/dx/dy/rotate animated-length-list attributes
+      // (honest null; no attribute-list model).
+      orderedMembers('SVGTextPositioningElement',function(proto){
+        getter(proto,'x',function(){return null;});
+        getter(proto,'y',function(){return null;});
+        getter(proto,'dx',function(){return null;});
+        getter(proto,'dy',function(){return null;});
+        getter(proto,'rotate',function(){return null;});
+      });
+      // SVGGradientElement — gradient reflection + the spreadMethod enumeration constants.
+      orderedMembers('SVGGradientElement',function(proto){
+        getter(proto,'gradientUnits',function(){return null;});
+        getter(proto,'gradientTransform',function(){return null;});
+        getter(proto,'spreadMethod',function(){return null;});
+        getter(proto,'href',function(){return null;});
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_UNKNOWN',0);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_PAD',1);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_REFLECT',2);
+        constant(proto,g.SVGGradientElement,'SVG_SPREADMETHOD_REPEAT',3);
+      });
+      // SVGElement carries ownerSVGElement / viewportElement in Chrome (honest null — no viewport).
+      getter(prototypes.SVGElement,'ownerSVGElement',function(){return null;});
+      getter(prototypes.SVGElement,'viewportElement',function(){return null;});
+      // Geometry length attributes, each a FRESH SVGAnimatedLength honest stub, in Chrome's order.
+      var lengthAttrs={SVGRectElement:['x','y','width','height','rx','ry'],SVGCircleElement:['cx','cy','r'],
+        SVGEllipseElement:['cx','cy','rx','ry'],SVGLineElement:['x1','y1','x2','y2'],SVGUseElement:['x','y','width','height'],
+        SVGImageElement:['x','y','width','height'],SVGLinearGradientElement:['x1','y1','x2','y2'],
+        SVGRadialGradientElement:['cx','cy','r','fx','fy','fr'],SVGMarkerElement:['refX','refY','markerWidth','markerHeight'],
+        SVGMaskElement:['x','y','width','height'],SVGPatternElement:['x','y','width','height']};
+      Object.keys(lengthAttrs).forEach(function(name){
+        orderedMembers(name,function(proto){
+          lengthAttrs[name].forEach(function(attr){
+            lengthGetter(proto,attr);
+          });
+        });
+      });
+    })();
     Object.getOwnPropertyNames(g).forEach(function(name){
       if(!/^HTML.*Element$/.test(name)||name==='HTMLElement'||typeof g[name]!=='function')return;
       var proto=g[name].prototype;
@@ -6859,7 +7482,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     Object.keys(nodeOperations).forEach(function(name){var delegate=nodeOperations[name];var fn=__ns.makeNativeFunction(function(){getType.call(this);if(arguments.length<delegate.length)throw new TypeError(name+' requires '+delegate.length+' arguments');return delegate.apply(this,arguments);},name,delegate.length);Object.defineProperty(nodeProto,name,{value:fn,writable:true,configurable:true,enumerable:true});});
     var tags={DIV:'HTMLDivElement',SPAN:'HTMLSpanElement',P:'HTMLParagraphElement',INPUT:'HTMLInputElement',TEXTAREA:'HTMLTextAreaElement',SELECT:'HTMLSelectElement',OPTION:'HTMLOptionElement',BUTTON:'HTMLButtonElement',LABEL:'HTMLLabelElement',CANVAS:'HTMLCanvasElement',A:'HTMLAnchorElement',FORM:'HTMLFormElement',STYLE:'HTMLStyleElement',SCRIPT:'HTMLScriptElement',IFRAME:'HTMLIFrameElement',IMG:'HTMLImageElement',UL:'HTMLUListElement',LI:'HTMLLIElement',TABLE:'HTMLTableElement'};
     Object.keys(htmlByTag).forEach(function(tag){tags[tag]=htmlByTag[tag];});
-    Object.assign(tags,{TD:'HTMLTableCellElement',TH:'HTMLTableCellElement',THEAD:'HTMLTableSectionElement',TBODY:'HTMLTableSectionElement',TFOOT:'HTMLTableSectionElement',COLGROUP:'HTMLTableColElement',Q:'HTMLQuoteElement',BLOCKQUOTE:'HTMLQuoteElement'});
+    Object.assign(tags,{TD:'HTMLTableCellElement',TH:'HTMLTableCellElement',THEAD:'HTMLTableSectionElement',TBODY:'HTMLTableSectionElement',TFOOT:'HTMLTableSectionElement',COLGROUP:'HTMLTableColElement',Q:'HTMLQuoteElement',BLOCKQUOTE:'HTMLQuoteElement',INS:'HTMLModElement',DEL:'HTMLModElement'});
     for(var heading=1;heading<=6;heading++)tags['H'+heading]='HTMLHeadingElement';
     // HTML interfaces follow the exact namespace/local name, including XML-created nodes.
     var htmlInterfaces=Object.create(null);
@@ -6887,7 +7510,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (namespace === 'http://www.w3.org/2000/svg') {
         var localStart = 0;
         for (var index = 0; index < tag.length; index++) if (tag[index] === ':') localStart = index + 1;
-        return projectionApply(projectionSlice, tag, [localStart]) === 'svg' ? 'SVGSVGElement' : 'SVGElement';
+        var svgLocal = projectionApply(projectionSlice, tag, [localStart]);
+        return svgInterfaceByName[svgLocal] || 'SVGElement';
       }
       return namespace === 'http://www.w3.org/1999/xhtml' ? htmlInterfaceName(tag) : namespace === 'http://www.w3.org/1998/Math/MathML' ? 'MathMLElement' : 'Element';
     }
@@ -6914,7 +7538,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     roots.forEach(function(node){if(node)__ns.projectNativeNode(node);});
     var all=d.querySelectorAll('*');
     for(var i=0;i<all.length;i++)__ns.projectNativeNode(all[i]);
-    __ns.projectNativeNode(probe);
+    // The setup probe was retired above; it is no longer a live wrapper.
   })();
 
 })();

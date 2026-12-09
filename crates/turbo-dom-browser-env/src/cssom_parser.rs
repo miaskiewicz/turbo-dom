@@ -332,6 +332,33 @@ struct CssParser {
     /// `@layer`) also admit bare declarations (CSSNestedDeclarations). Set on the parser
     /// that walks a style rule's body.
     nested: bool,
+    /// Set on the parser that walks an `@page` body (gap/cssom-atrules): the page-margin
+    /// at-rules (`@top-center`, `@bottom-left-corner`, …) are admitted as nested rules whose
+    /// bodies are ordinary declaration blocks (CSS Paged Media 3 §7, Chrome 158 `CSSMarginRule`).
+    page: bool,
+}
+
+/// The 16 CSS Paged Media margin-box at-keywords (`@top-left-corner` … `@right-bottom`).
+fn is_page_margin_box(name: &str) -> bool {
+    matches!(
+        name,
+        "top-left-corner"
+            | "top-left"
+            | "top-center"
+            | "top-right"
+            | "top-right-corner"
+            | "bottom-left-corner"
+            | "bottom-left"
+            | "bottom-center"
+            | "bottom-right"
+            | "bottom-right-corner"
+            | "left-top"
+            | "left-middle"
+            | "left-bottom"
+            | "right-top"
+            | "right-middle"
+            | "right-bottom"
+    )
 }
 
 fn consume(input: &mut Parser<'_, '_>) -> String {
@@ -946,6 +973,16 @@ impl<'i> AtRuleParser<'i> for CssParser {
             return typed_descriptor_rule(&name, &prelude, &body)
                 .ok_or_else(|| input.new_custom_error(()));
         }
+        // A page-margin box (CSS Paged Media 3 §7): only valid inside an `@page` body, where
+        // its block is an ordinary declaration list (Chrome 158 `CSSMarginRule`).
+        if self.page && is_page_margin_box(&name) && prelude.is_empty() {
+            let mut declarations = CssParser::default();
+            let body = RuleBodyParser::new(input, &mut declarations)
+                .filter_map(Result::ok)
+                .collect::<Vec<_>>()
+                .join(" ");
+            return Ok(format!("@{name} {{ {body} }}"));
+        }
         let test = format!("@{name} {prelude} {{}}");
         if !valid_rule(&test) || (name == "counter-style" && reserved_counter_style(&prelude)) {
             return Err(input.new_custom_error(()));
@@ -968,6 +1005,7 @@ impl<'i> AtRuleParser<'i> for CssParser {
         ) {
             let mut declarations = CssParser {
                 font_face: name == "font-face",
+                page: name == "page",
                 ..Default::default()
             };
             RuleBodyParser::new(input, &mut declarations)
@@ -1064,7 +1102,10 @@ pub fn parse_one(source: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{css_number, is_supported_property, parse, parse_media, parse_one, zoom_value};
+    use super::{
+        css_number, is_page_margin_box, is_supported_property, parse, parse_media, parse_one,
+        zoom_value,
+    };
 
     #[test]
     fn a_rule_keeps_a_none_shadow() {
@@ -1277,6 +1318,32 @@ mod tests {
         let transition = parse_one("@view-transition {navigation:auto;width:20px}").unwrap();
         assert!(transition.contains("navigation: auto;"));
         assert!(!transition.contains("width"));
+    }
+
+    #[test]
+    fn page_margin_boxes_survive_as_nested_rules() {
+        // gap/cssom-atrules: a page-margin box keeps its declaration block inside `@page`;
+        // the same at-keyword at the top level (no `@page` parent) is dropped.
+        let parsed = parse(
+            "@page chapter:first{margin-top:2cm;@top-center{content:\"hi\";color:red}\
+             @bottom-left-corner{content:\"x\"}}",
+        );
+        assert!(
+            parsed.contains("@top-center { content: \"hi\"; color: red; }"),
+            "{parsed}"
+        );
+        assert!(
+            parsed.contains("@bottom-left-corner { content: \"x\"; }"),
+            "{parsed}"
+        );
+        assert!(parsed.contains("margin-top: 2cm;"), "{parsed}");
+        // Not a margin box, or no @page parent -> dropped.
+        assert!(parse("@page{@not-a-box{content:\"y\"}}").contains("@page"));
+        assert!(!parse("@page{@not-a-box{content:\"y\"}}").contains("not-a-box"));
+        assert!(!parse("@top-center{content:\"z\"}").contains("top-center"));
+        assert!(!parse("@page{@top-center invalid{content:\"z\"}}").contains("top-center"));
+        assert!(is_page_margin_box("right-bottom"));
+        assert!(!is_page_margin_box("top-centre"));
     }
 
     #[test]

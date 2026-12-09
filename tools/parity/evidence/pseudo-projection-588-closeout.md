@@ -3,8 +3,8 @@
 Audited source: `52ab5385876d9b4b07644f3835819b890ccd290f` (the stronger
 follow-up graph, not release's initial `52db4ec4` guard alone). This audit adds no
 runtime behavior, lifecycle checkpoint, retry, cache permission or budget change.
-Integrate the stronger implementation and its tests before using this receipt to
-close the issue. The earlier source-draft receipt remains historical evidence.
+Historical receipt for issue #588, now closed. This records the audited source;
+current release validation is tracked in the release parity audit.
 
 ## Callout and intermediate-state audit
 

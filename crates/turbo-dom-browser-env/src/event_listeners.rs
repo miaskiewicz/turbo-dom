@@ -288,16 +288,16 @@ fn report_error(
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__windowListenerNative", records);
-    if let Some(function) = v8::FunctionTemplate::builder(ext!(FunctionCallback, report_error))
+    let template = v8::FunctionTemplate::builder(ext!(FunctionCallback, report_error))
+        .constructor_behavior(v8::ConstructorBehavior::Throw)
         .length(1)
-        .build(scope)
-        .get_function(scope)
-    {
-        // invariant: engine-built name, far below V8's string length limit
-        let name = v8::String::new(scope, "reportError").unwrap();
-        function.set_name(name);
-        global.set(scope, name.into(), function.into());
-    }
+        .build(scope);
+    template.remove_prototype();
+    // Same engine-template invariant as bind_method; no guest code runs here.
+    let function = template.get_function(scope).unwrap();
+    let name = v8::String::new(scope, "reportError").unwrap();
+    function.set_name(name);
+    global.set(scope, name.into(), function.into());
     run_js(scope, include_str!("event_listeners.js"));
     // turbo-dom#488: the AbortSignal.timeout / .any polyfill runs as its own
     // `run_js` call so that a throw inside the main IIFE cannot silently prevent

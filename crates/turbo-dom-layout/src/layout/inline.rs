@@ -65,6 +65,13 @@ pub struct InlineRun {
     pub word_breaking: WordBreaking,
     /// Which characters stand upright in a vertical line (miaskiewicz/turbo-dom#239).
     pub upright: UprightText,
+    /// Memoized advance of a single collapsible space in this run (`space_width`):
+    /// the value depends only on `face` / `font_size` / `letter_spacing`, so it is
+    /// constant for the run. `NaN` means "not yet computed". Avoids a shape-cache
+    /// mutex lock + hash + `Arc` clone on every inter-word space during line
+    /// building. Interior-mutable because the run is shared `&[InlineRun]` there;
+    /// layout is single-threaded. Survives `..run.clone()` (same face/size).
+    pub space_advance: std::cell::Cell<f32>,
 }
 
 /// The characters of a run that stand upright in a vertical line instead of turning a
@@ -942,7 +949,13 @@ fn break_word() -> Word {
 
 fn space_width(c: &CharInfo, runs: &[InlineRun]) -> f32 {
     let run = &runs[c.run];
-    run.face.measure(" ", run.font_size, run.letter_spacing)
+    let cached = run.space_advance.get();
+    if !cached.is_nan() {
+        return cached;
+    }
+    let width = run.face.measure(" ", run.font_size, run.letter_spacing);
+    run.space_advance.set(width);
+    width
 }
 
 fn collapsible_space(character: char, capture_sources: bool) -> bool {
@@ -3815,6 +3828,7 @@ mod tests {
             text_transform: crate::text::TextTransform::default(),
             word_breaking: WordBreaking::default(),
             upright: UprightText::None,
+            space_advance: std::cell::Cell::new(f32::NAN),
         })
     }
 
@@ -4110,7 +4124,7 @@ mod tests {
     fn disabled_word_breaking_keeps_one_word_without_optional_work() {
         let (reg, runs) = allocation_runs(&["alphabet"]);
         let items = allocation_items(&runs, &reg);
-        assert!(auto_breaks(&items, &runs).is_empty());
+        assert_eq!(auto_breaks(&items, &runs), [] as [bool; 0]);
         assert!(emergency_parts(&items, &runs, false).is_empty());
         let words = breakable_words(items, &runs, 7.0);
         assert_eq!(words.len(), 1);
@@ -4153,7 +4167,7 @@ mod tests {
         let items = allocation_items(&runs, &reg);
         let flags = auto_breaks(&items, &runs);
         let expected = hyphenate::word_breaks(&"hyphenation".chars().collect::<Vec<_>>(), limits);
-        assert!(!expected.is_empty());
+        assert_ne!(expected, [] as [usize; 0]);
         let actual: Vec<usize> = flags
             .iter()
             .enumerate()

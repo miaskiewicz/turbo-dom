@@ -1,0 +1,599 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.108",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.108",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "probe": "platform_globals_probe.js",
+  "probeSha256": "349cf30bd6654baea0e0ac469ded45e5868e0148680b80c2ed0397bb01f283b7",
+  "collectedAt": "2026-12-06T21:41:50.440Z",
+  "collector": "platform-globals-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "shape": {
+      "URL": "function",
+      "URLSearchParams": "function",
+      "TextEncoder": "function",
+      "TextDecoder": "function",
+      "URLName": "URL",
+      "URLLength": 1,
+      "USPName": "URLSearchParams",
+      "USPLength": 0,
+      "TEName": "TextEncoder",
+      "TELength": 0,
+      "TDName": "TextDecoder",
+      "TDLength": 0,
+      "URLProtoNames": [
+        "origin",
+        "protocol",
+        "username",
+        "password",
+        "host",
+        "hostname",
+        "port",
+        "pathname",
+        "search",
+        "searchParams",
+        "hash",
+        "href",
+        "toJSON",
+        "toString",
+        "constructor"
+      ],
+      "URLStatics": [
+        "function",
+        "function"
+      ],
+      "USPProtoNames": [
+        "size",
+        "append",
+        "delete",
+        "get",
+        "getAll",
+        "has",
+        "set",
+        "sort",
+        "toString",
+        "entries",
+        "forEach",
+        "keys",
+        "values",
+        "constructor"
+      ],
+      "TEProtoNames": [
+        "encoding",
+        "encode",
+        "encodeInto",
+        "constructor"
+      ],
+      "TDProtoNames": [
+        "encoding",
+        "fatal",
+        "ignoreBOM",
+        "decode",
+        "constructor"
+      ],
+      "URLTag": "URL",
+      "USPTag": "URLSearchParams",
+      "TETag": "TextEncoder",
+      "TDTag": "TextDecoder",
+      "uspIteratorIsEntries": true,
+      "callWithoutNew": "TypeError",
+      "constructNoArg": "TypeError",
+      "URLProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "USPProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "TEProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      },
+      "TDProtoDescriptor": {
+        "writable": false,
+        "enumerable": false,
+        "configurable": false
+      }
+    },
+    "objectUrl": {
+      "createObjectURL": {
+        "type": "function",
+        "name": "createObjectURL",
+        "length": 1,
+        "enumerable": true,
+        "configurable": true,
+        "writable": true
+      },
+      "revokeObjectURL": {
+        "type": "function",
+        "name": "revokeObjectURL",
+        "length": 1,
+        "enumerable": true,
+        "configurable": true,
+        "writable": true
+      },
+      "createNoArg": "TypeError",
+      "createNonBlob": "TypeError",
+      "createNull": "TypeError",
+      "revokeNoArg": "TypeError",
+      "revokeString": "no throw"
+    },
+    "parse": {
+      "full": {
+        "href": "https://user:pass@example.com:8080/p/a/t/h?query=1&x=2#frag",
+        "origin": "https://example.com:8080",
+        "protocol": "https:",
+        "username": "user",
+        "password": "pass",
+        "host": "example.com:8080",
+        "hostname": "example.com",
+        "port": "8080",
+        "pathname": "/p/a/t/h",
+        "search": "?query=1&x=2",
+        "hash": "#frag",
+        "toString": "https://user:pass@example.com:8080/p/a/t/h?query=1&x=2#frag",
+        "toJSON": "https://user:pass@example.com:8080/p/a/t/h?query=1&x=2#frag"
+      },
+      "relativeAbsPath": {
+        "href": "https://example.com/foo?x=1",
+        "origin": "https://example.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/foo",
+        "search": "?x=1",
+        "hash": "",
+        "toString": "https://example.com/foo?x=1",
+        "toJSON": "https://example.com/foo?x=1"
+      },
+      "relativeSegment": {
+        "href": "https://example.com/foo/baz",
+        "origin": "https://example.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/foo/baz",
+        "search": "",
+        "hash": "",
+        "toString": "https://example.com/foo/baz",
+        "toJSON": "https://example.com/foo/baz"
+      },
+      "dotSegments": {
+        "href": "https://example.com/a/c/d",
+        "origin": "https://example.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/a/c/d",
+        "search": "",
+        "hash": "",
+        "toString": "https://example.com/a/c/d",
+        "toJSON": "https://example.com/a/c/d"
+      },
+      "defaultPortDropped": {
+        "href": "http://example.com/path",
+        "origin": "http://example.com",
+        "protocol": "http:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/path",
+        "search": "",
+        "hash": "",
+        "toString": "http://example.com/path",
+        "toJSON": "http://example.com/path"
+      },
+      "nonDefaultPort": {
+        "href": "https://example.com:444/",
+        "origin": "https://example.com:444",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com:444",
+        "hostname": "example.com",
+        "port": "444",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "https://example.com:444/",
+        "toJSON": "https://example.com:444/"
+      },
+      "spaceInPath": {
+        "href": "https://example.com/a%20b/c?d%20e",
+        "origin": "https://example.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/a%20b/c",
+        "search": "?d%20e",
+        "hash": "",
+        "toString": "https://example.com/a%20b/c?d%20e",
+        "toJSON": "https://example.com/a%20b/c?d%20e"
+      },
+      "unicodeHost": {
+        "href": "https://xn--exmple.com/",
+        "origin": "https://xn--exmple.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "xn--exmple.com",
+        "hostname": "xn--exmple.com",
+        "port": "",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "https://xn--exmple.com/",
+        "toJSON": "https://xn--exmple.com/"
+      },
+      "idnaHost": {
+        "href": "https://xn--xmple-gra.com/",
+        "origin": "https://xn--xmple-gra.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "xn--xmple-gra.com",
+        "hostname": "xn--xmple-gra.com",
+        "port": "",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "https://xn--xmple-gra.com/",
+        "toJSON": "https://xn--xmple-gra.com/"
+      },
+      "percentInQuery": {
+        "href": "https://example.com/?a=%20&b=c+d",
+        "origin": "https://example.com",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/",
+        "search": "?a=%20&b=c+d",
+        "hash": "",
+        "toString": "https://example.com/?a=%20&b=c+d",
+        "toJSON": "https://example.com/?a=%20&b=c+d"
+      },
+      "noPath": {
+        "href": "http://example.com/",
+        "origin": "http://example.com",
+        "protocol": "http:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "http://example.com/",
+        "toJSON": "http://example.com/"
+      },
+      "file": {
+        "href": "file:///C:/dir/file.txt",
+        "origin": "file://",
+        "protocol": "file:",
+        "username": "",
+        "password": "",
+        "host": "",
+        "hostname": "",
+        "port": "",
+        "pathname": "/C:/dir/file.txt",
+        "search": "",
+        "hash": "",
+        "toString": "file:///C:/dir/file.txt",
+        "toJSON": "file:///C:/dir/file.txt"
+      },
+      "dataUrl": {
+        "href": "data:text/plain,hello%20world",
+        "origin": "null",
+        "protocol": "data:",
+        "username": "",
+        "password": "",
+        "host": "",
+        "hostname": "",
+        "port": "",
+        "pathname": "text/plain,hello%20world",
+        "search": "",
+        "hash": "",
+        "toString": "data:text/plain,hello%20world",
+        "toJSON": "data:text/plain,hello%20world"
+      },
+      "uppercaseScheme": {
+        "href": "http://example.com/Path",
+        "origin": "http://example.com",
+        "protocol": "http:",
+        "username": "",
+        "password": "",
+        "host": "example.com",
+        "hostname": "example.com",
+        "port": "",
+        "pathname": "/Path",
+        "search": "",
+        "hash": "",
+        "toString": "http://example.com/Path",
+        "toJSON": "http://example.com/Path"
+      },
+      "trailingDotsHost": {
+        "href": "https://example.com./",
+        "origin": "https://example.com.",
+        "protocol": "https:",
+        "username": "",
+        "password": "",
+        "host": "example.com.",
+        "hostname": "example.com.",
+        "port": "",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "https://example.com./",
+        "toJSON": "https://example.com./"
+      },
+      "ipv4": {
+        "href": "http://192.168.0.1:81/",
+        "origin": "http://192.168.0.1:81",
+        "protocol": "http:",
+        "username": "",
+        "password": "",
+        "host": "192.168.0.1:81",
+        "hostname": "192.168.0.1",
+        "port": "81",
+        "pathname": "/",
+        "search": "",
+        "hash": "",
+        "toString": "http://192.168.0.1:81/",
+        "toJSON": "http://192.168.0.1:81/"
+      },
+      "invalidNoScheme": "TypeError",
+      "invalidSchemeOnly": "TypeError",
+      "invalidRelativeNoBase": "TypeError",
+      "badBase": "TypeError",
+      "symbolArg": "TypeError"
+    },
+    "setters": {
+      "protocol": "http://user:pass@example.com:8080/path?a=1#frag",
+      "username": "http://bob:pass@example.com:8080/path?a=1#frag",
+      "password": "http://bob:secret@example.com:8080/path?a=1#frag",
+      "hostname": "http://bob:secret@other.example:8080/path?a=1#frag",
+      "port": "http://bob:secret@other.example:9000/path?a=1#frag",
+      "pathname": "http://bob:secret@other.example:9000/new/path?a=1#frag",
+      "search": "http://bob:secret@other.example:9000/new/path?z=99#frag",
+      "hash": "http://bob:secret@other.example:9000/new/path?z=99#top",
+      "host": "http://bob:secret@host.example:1234/new/path?z=99#top",
+      "hrefReparse": {
+        "href": "http://b.example/other?q=1",
+        "origin": "http://b.example",
+        "protocol": "http:",
+        "username": "",
+        "password": "",
+        "host": "b.example",
+        "hostname": "b.example",
+        "port": "",
+        "pathname": "/other",
+        "search": "?q=1",
+        "hash": "",
+        "toString": "http://b.example/other?q=1",
+        "toJSON": "http://b.example/other?q=1"
+      },
+      "hrefInvalid": "TypeError",
+      "portDefaultCleared": "https://x.example/"
+    },
+    "coupling": {
+      "isUSP": true,
+      "same": true,
+      "getA": "1",
+      "getAllA": [
+        "1",
+        "3"
+      ],
+      "size": 3,
+      "toString": "a=1&b=2&a=3",
+      "afterAppendSearch": "?a=1&b=2&a=3&c=4",
+      "afterAppendHref": "https://example.com/?a=1&b=2&a=3&c=4",
+      "afterSetGetAllA": [
+        "9"
+      ],
+      "afterSetSearch": "?a=9&b=2&c=4",
+      "afterDeleteSearch": "?a=9&c=4",
+      "afterUrlSearchParams": [
+        "m=1",
+        "n=2"
+      ],
+      "afterSort": "?m=1&n=2",
+      "emptyDropsQuestionMark": "https://example.com/"
+    },
+    "usp": {
+      "fromString": "a=1&b=2&a=3",
+      "leadingQuestion": "1",
+      "fromPairs": "x=1&y=2",
+      "fromRecord": "a=1&b=2",
+      "fromEmpty": "",
+      "fromUndefined": "",
+      "plusDecodes": "b c",
+      "spaceEncodes": "a=b+c",
+      "ampEncodes": "a=b+c&d=e%26f",
+      "getAllG": [
+        "h",
+        "i"
+      ],
+      "hasG": true,
+      "hasGi": true,
+      "hasGz": false,
+      "afterDeleteValueGetAllG": [
+        "i"
+      ],
+      "afterDeleteNameHasG": false,
+      "sorted": "a=1&a=0&b=2&c=3",
+      "size": 3,
+      "spread": [
+        "k1:v1",
+        "k2:v2"
+      ],
+      "keys": [
+        "k1",
+        "k2"
+      ],
+      "values": [
+        "v1",
+        "v2"
+      ],
+      "entries": [
+        "k1=v1",
+        "k2=v2"
+      ],
+      "forEach": [
+        "k1=v1",
+        "k2=v2"
+      ],
+      "unicode": "n%C3%A9=v%C3%AA&a+b=c%26d",
+      "getMissing": null,
+      "getAllMissing": [],
+      "missingArg": "TypeError",
+      "appendMissingArg": "TypeError",
+      "symbolValue": "TypeError",
+      "badSequence": "TypeError",
+      "wrongReceiver": "TypeError",
+      "iterator": {
+        "tag": "[object URLSearchParams Iterator]",
+        "protoTag": "URLSearchParams Iterator",
+        "instanceOwnNames": [],
+        "protoOwnNames": [
+          "next"
+        ],
+        "nextKind": "function",
+        "nextLength": 0,
+        "nextName": "next",
+        "nextFlags": [
+          true,
+          true,
+          true
+        ],
+        "tagValue": "URLSearchParams Iterator",
+        "tagFlags": [
+          false,
+          false,
+          true
+        ],
+        "inheritsIteratorProto": true,
+        "selfIterator": true,
+        "sharedProto": true
+      }
+    },
+    "te": {
+      "encoding": "utf-8",
+      "ascii": [
+        65,
+        66,
+        67
+      ],
+      "multibyte": [
+        104,
+        195,
+        169,
+        108,
+        108,
+        111,
+        32,
+        240,
+        157,
+        149,
+        138
+      ],
+      "empty": [],
+      "noArg": [],
+      "loneHighSurrogate": [
+        239,
+        191,
+        189
+      ],
+      "loneLowSurrogate": [
+        239,
+        191,
+        189
+      ],
+      "surrogatePair": [
+        240,
+        159,
+        152,
+        128
+      ],
+      "encodeIntoInfo": {
+        "read": 3,
+        "written": 4
+      },
+      "encodeIntoDest": [
+        104,
+        195,
+        169,
+        121,
+        0
+      ],
+      "encodeIntoTruncated": {
+        "read": 1,
+        "written": 1
+      },
+      "encodeIntoBadDest": "TypeError",
+      "symbolArg": "TypeError"
+    },
+    "td": {
+      "encoding": "utf-8",
+      "fatal": false,
+      "ignoreBOM": false,
+      "labelNormalized": "utf-8",
+      "labelUtf8": "utf-8",
+      "basic": "Hi",
+      "multibyte": "héllo 𝕊",
+      "empty": "",
+      "undef": "",
+      "fromArrayBuffer": "AB",
+      "bomStripped": "A",
+      "bomKept": "﻿A",
+      "replacement": "��A",
+      "fatalThrows": "TypeError",
+      "fatalIncomplete": "TypeError",
+      "nonFatalIncomplete": "�",
+      "streamParts": [
+        "",
+        "𝕊"
+      ],
+      "streamSplit2": [
+        "",
+        "é"
+      ],
+      "badLabel": "RangeError",
+      "badInput": "TypeError",
+      "wrongReceiver": "TypeError",
+      "detachedBuffer": "\"\"",
+      "detachedView": "\"\""
+    }
+  }
+}

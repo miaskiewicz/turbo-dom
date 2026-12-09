@@ -22,7 +22,8 @@ controls and relevant inverses. This is bounded evidence, not universal safety.
 - `document.open()` retires Document-specific IDL handlers as well as native
   listeners, so reassignment attaches a fresh listener. Foreign-document handlers
   remain active. Cleanup and readiness construction avoid reproduced inherited
-  getter callbacks. See [handler evidence](adversarial-stream-document-handlers-own-slot-088.json).
+  getter callbacks. The original local `adversarial-stream-document-handlers-own-slot-088.json`
+  receipt is not retained in this checkout.
 - Native CSS installation no longer walks each node's complete ancestry
   independently. A 1,024-node chain falls from 524,800 to 1,024 parent reads;
   125 exhaustive small graphs preserve first-error ordering. Fresh-addon tests

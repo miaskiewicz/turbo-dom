@@ -23,6 +23,7 @@ fn fixture() -> (FontRegistry, Vec<InlineRun>) {
         text_transform: crate::text::TextTransform::default(),
         word_breaking: WordBreaking::default(),
         upright: UprightText::None,
+        space_advance: std::cell::Cell::new(f32::NAN),
     };
     (
         fonts,

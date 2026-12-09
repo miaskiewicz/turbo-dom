@@ -62,6 +62,16 @@ class RasterSelectionTests(unittest.TestCase):
         cls.text = WORKFLOW.read_text()
         cls.jobs = job_blocks(cls.text)
 
+    def test_manual_full_release_can_include_macos_without_publication(self):
+        dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
+        self.assertRegex(dispatch, r"darwin:\n(?:        .*\n)*?        type: boolean\n        default: false")
+        self.assertEqual(selected(self.jobs, "workflow_dispatch"), FULL_JOBS)
+        for name in ("build", "layout", "raster", "v8"):
+            with self.subTest(job=name):
+                self.assertIn("inputs.darwin", self.jobs[name])
+        self.assertNotIn("cargo publish", self.text)
+        self.assertNotIn("npm publish", self.text)
+
     def test_partial_input_is_manual_boolean_default_false(self):
         dispatch = self.text.split("  workflow_dispatch:\n", 1)[1].split("  workflow_call:\n", 1)[0]
         self.assertRegex(dispatch, r"raster_only:\n(?:        .*\n)*?        type: boolean\n        default: false")
@@ -126,6 +136,11 @@ class RasterSelectionTests(unittest.TestCase):
             self.assertIn(f"cargo test -p turbo-dom-raster --features {feature}", raster)
         for feature in ("", "--features avif", "--features jxl"):
             self.assertRegex(coverage, r"crate: turbo-dom-raster,\s+floor: 100, features: '" + re.escape(feature) + "'")
+
+    def test_parser_coverage_keeps_floor_and_allows_whole_binary(self):
+        coverage = self.jobs["coverage"]
+        self.assertRegex(coverage, r"crate: turbo-dom-parser,\s+floor: 100, features: '', files: 'src/core.rs', timeout: 1800")
+        self.assertIn("--timeout ${{ matrix.timeout || 600 }}", coverage)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,8 @@
-# gr0gdom Test Runtime — Technical Specification
+# Original npm JS runtime design
+
+Historical design for the npm JavaScript runtime. Its JS-only DOM guidance does
+not describe the native Rust/V8 browser environment. Use the current
+[crate map](docs/CONSOLIDATION.md) and [usage guide](README.md) for supported paths.
 
 A lazy, copy-on-write, native-parser-backed DOM implementation for test runners.
 Goal: faster than jsdom **and** more compatible than happy-dom — by economizing on

@@ -1,0 +1,787 @@
+//! The Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) matches real branded Chrome
+//! 158.0.8127.108, member for member. The committed probe (`chrome158_surface_probe.js`) exercises
+//! every member's shape and behavior; the control (`chrome158_surface_chrome158.json`) is its result
+//! in real Chrome. This test installs the base binding, supplies the ambient `WritableStream` /
+//! `DOMMatrix` an embedder provides (the add-on's `stream*` / `getElementTransform` use them, exactly
+//! as `typed_om.js` uses the ambient `DOMMatrix`), installs the add-on, runs the probe, and asserts
+//! each member's descriptor and behavior equals Chrome's — plus that the new members land in Chrome's
+//! prototype order.
+use super::*;
+use crate::browser_env::crate_surface::harness_tests::thrown;
+
+/// A minimal stand-in for the `WritableStream` and `DOMMatrix` an embedder (turbo-surf) provides, so
+/// the add-on's `stream*` and `getElementTransform` reproduce Chrome's observable shapes in a
+/// turbo-dom-only realm. Internal state is held off-instance (WeakMap) so a stream has no own keys,
+/// and the writer defers the sink to a microtask so a synchronous read after `write()` sees no
+/// mutation — both matching real Chrome.
+const EMBEDDER_STANDINS: &str = r#"(function () {
+  'use strict';
+  const g = globalThis;
+  const sinks = new WeakMap(), streamOf = new WeakMap();
+  class WritableStream { constructor(underlying) { sinks.set(this, underlying || {}); } getWriter() { return new WritableStreamDefaultWriter(this); } }
+  class WritableStreamDefaultWriter {
+    constructor(stream) { streamOf.set(this, stream); }
+    write(chunk) { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.write === 'function') sink.write(chunk); }); }
+    close() { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.close === 'function') sink.close(); }); }
+    abort() { const sink = sinks.get(streamOf.get(this)); return Promise.resolve().then(() => { if (sink && typeof sink.abort === 'function') sink.abort(); }); }
+  }
+  Object.defineProperty(WritableStream.prototype, Symbol.toStringTag, { value: 'WritableStream', configurable: true });
+  Object.defineProperty(WritableStreamDefaultWriter.prototype, Symbol.toStringTag, { value: 'WritableStreamDefaultWriter', configurable: true });
+  g.WritableStream = WritableStream;
+  class DOMMatrix {
+    get is2D() { return true; }
+    get a() { return 1; } get b() { return 0; } get c() { return 0; } get d() { return 1; } get e() { return 0; } get f() { return 0; }
+    get m11() { return 1; } get m22() { return 1; } get m33() { return 1; } get m44() { return 1; }
+  }
+  g.DOMMatrix = DOMMatrix;
+})();"#;
+
+fn parity_collect(scope: &mut v8::PinScope, _: v8::FunctionCallbackArguments, _: v8::ReturnValue) {
+    scope.low_memory_notification();
+    collect_native_storage(
+        scope,
+        turbo_dom_parser::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        },
+        64,
+    )
+    .unwrap();
+}
+fn parity_terminate(
+    scope: &mut v8::PinScope,
+    _: v8::FunctionCallbackArguments,
+    _: v8::ReturnValue,
+) {
+    PARITY_TERMINATED.with(|flag| flag.set(true));
+    scope.terminate_execution();
+}
+thread_local! { static PARITY_TERMINATED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+#[test]
+fn parity_review_one_terminated_constructor_stops_parser_and_recovers() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "parityTerminate", parity_terminate);
+    PARITY_TERMINATED.with(|flag| flag.set(false));
+    run_js(scope, "customElements.define('parity-stop',class extends HTMLElement{constructor(){super();parityTerminate();}});const w=document.body.streamAppendHTMLUnsafe().getWriter();w.write('<parity-stop></parity-stop><b id=late>late</b>');");
+    scope.perform_microtask_checkpoint();
+    assert!(PARITY_TERMINATED.with(std::cell::Cell::get));
+    scope.cancel_terminate_execution();
+    let source = v8::String::new(scope, "document.getElementById('late')===null").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    run_js(scope, "globalThis.recovered='pending';(async()=>{const h=document.createElement('div'),w=h.streamAppendHTMLUnsafe().getWriter();await w.write('<i>ok</i>');await w.close();recovered=h.innerHTML;})();");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "recovered").unwrap();
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "<i>ok</i>"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+#[test]
+fn parity_review_one_retired_stream_roots_do_not_pin_new_tree_handles() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();retiredWriter.write('<b>old');");
+    scope.perform_microtask_checkpoint();
+    reset();
+    install_independent_html(scope, "<!doctype html><body><p>new</p></body>");
+    collect_native_storage(
+        scope,
+        turbo_dom_parser::rtdom::tree::CollectionBudget {
+            max_nodes: 100_000,
+            max_edges: 1_000_000,
+            max_payload_bytes: 16 * 1024 * 1024,
+        },
+        64,
+    )
+    .unwrap();
+    run_js(scope, "globalThis.retiredError='pending';retiredWriter.write('late').catch(e=>retiredError=e.name);");
+    scope.perform_microtask_checkpoint();
+    let global = scope.get_current_context().global(scope);
+    let key = v8::String::new(scope, "retiredError").unwrap();
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "InvalidStateError"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+fn backfill_result() -> serde_json::Value {
+    surface_probe_result(include_str!("parity_backfill_probe.js"))
+}
+
+fn surface_probe_result(probe: &str) -> serde_json::Value {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    let global = scope.get_current_context().global(scope);
+    bind_method(scope, global, "parityCollect", parity_collect);
+    let source = v8::String::new(scope, probe).unwrap();
+    let returned = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let promise = v8::Local::<v8::Promise>::try_from(returned).unwrap();
+    for _ in 0..1000 {
+        if promise.state() != v8::PromiseState::Pending {
+            break;
+        }
+        scope.perform_microtask_checkpoint();
+    }
+    assert_eq!(
+        promise.state(),
+        v8::PromiseState::Fulfilled,
+        "{}",
+        thrown(Some(promise.result(scope)), scope)
+    );
+    let value = promise.result(scope).to_rust_string_lossy(scope);
+    branch_coverage::save(scope);
+    reset();
+    serde_json::from_str(&value).unwrap()
+}
+
+macro_rules! backfill_case {
+    ($name:ident, $field:literal) => {
+        #[test]
+        fn $name() {
+            let expected: serde_json::Value =
+                serde_json::from_str(include_str!("parity_backfill_chrome158.json")).unwrap();
+            use sha2::Digest;
+            assert_eq!(
+                format!(
+                    "{:x}",
+                    sha2::Sha256::digest(include_bytes!("parity_backfill_probe.js"))
+                ),
+                expected["probeSha256"]
+            );
+            let actual = backfill_result();
+            let differences = super::interface_parity_tests::mismatches(
+                $field,
+                &actual[$field],
+                &expected["result"][$field],
+            );
+            assert!(differences.is_empty(), "{}", differences.join("\n"));
+        }
+    };
+}
+backfill_case!(parity_backfill_streaming, "streaming");
+backfill_case!(parity_backfill_template, "template");
+backfill_case!(parity_backfill_stream_options, "streamOptions");
+backfill_case!(parity_backfill_conversion, "conversion");
+backfill_case!(parity_backfill_optional_value, "optionalValue");
+backfill_case!(parity_backfill_usv, "usv");
+backfill_case!(parity_backfill_observers, "observers");
+backfill_case!(parity_backfill_matrix, "matrix");
+backfill_case!(parity_review_one_writable, "reviewWritable");
+backfill_case!(parity_review_one_script, "reviewScript");
+backfill_case!(parity_review_one_template, "reviewTemplate");
+backfill_case!(parity_review_one_custom, "reviewCustom");
+backfill_case!(parity_review_one_ownership, "reviewOwnership");
+backfill_case!(parity_review_one_mutation_records, "reviewRecords");
+backfill_case!(parity_review_one_inert_custom_elements, "reviewInertCustom");
+backfill_case!(parity_review_one_reentrant_connection, "reviewReentry");
+
+#[test]
+fn parity_backfill_aborted_stream_keeps_written_nodes() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.abortResult='pending';(async()=>{const w=document.body.streamAppendHTMLUnsafe().getWriter();await w.write('<b>kept</b>');await w.abort();abortResult=document.body.innerHTML;})()");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "abortResult").unwrap();
+    let global = scope.get_current_context().global(scope);
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "<b>kept</b>"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn parity_backfill_stream_rejects_retired_native_owner() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.retiredWriter=document.body.streamAppendHTMLUnsafe().getWriter();globalThis.retiredResult='pending'");
+    reset();
+    run_js(scope, "retiredWriter.write('<b>late</b>').then(()=>retiredResult='accepted',e=>retiredResult=e.name)");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "retiredResult").unwrap();
+    let global = scope.get_current_context().global(scope);
+    assert_eq!(
+        global
+            .get(scope, key.into())
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "InvalidStateError"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn chrome158_surface_matches_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    // Supply the embedder-provided interfaces, then opt into the Chrome-158 surface.
+    let standins = v8::String::new(scope, EMBEDDER_STANDINS).unwrap();
+    v8::Script::compile(scope, standins, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    install_chrome158_surface(scope);
+
+    // The probe is an async IIFE resolving to the JSON string (it awaits the stream* write/close
+    // round-trips through the stand-in WritableStream). Run it, then drain microtasks until the
+    // promise settles — the stand-in defers its sink to a microtask, exactly like a real stream.
+    let probe = include_str!("chrome158_surface_probe.js")
+        .trim()
+        .trim_end_matches(';');
+    let probe = v8::String::new(scope, probe).unwrap();
+    let returned = v8::Script::compile(scope, probe, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let promise = v8::Local::<v8::Promise>::try_from(returned).expect("probe returns a promise");
+    let mut turns = 0;
+    while promise.state() == v8::PromiseState::Pending && turns < 10_000 {
+        scope.perform_microtask_checkpoint();
+        turns += 1;
+    }
+    assert_eq!(
+        promise.state(),
+        v8::PromiseState::Fulfilled,
+        "probe did not resolve (state {:?}): {}",
+        promise.state(),
+        thrown(Some(promise.result(scope)), scope)
+    );
+    let result = promise.result(scope);
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("chrome158_surface_chrome158.json")).unwrap();
+
+    use sha2::Digest;
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("chrome158_surface_probe.js"))
+        ),
+        expected["probeSha256"].as_str().unwrap(),
+        "the committed probe is the one Chrome ran"
+    );
+    assert_eq!(
+        expected["browser"].as_str().unwrap(),
+        "Chrome/158.0.8127.108"
+    );
+    let want = &expected["result"];
+
+    // Every member's own descriptor (shape) equals Chrome's, interface by interface, member by member.
+    for iface in ["Element", "ShadowRoot", "HTMLCanvasElement"] {
+        let members = want["shape"][iface].as_object().unwrap();
+        for (member, descriptor) in members {
+            assert_eq!(
+                actual["shape"][iface].get(member),
+                Some(descriptor),
+                "shape {iface}.{member}"
+            );
+        }
+    }
+
+    // Every captured behavior equals Chrome's (return shape, DOM effect, thrown errors). Collect all
+    // divergences so one failing run names every mismatching member, not just the first.
+    let mut mismatches = Vec::new();
+    for (key, value) in want["behavior"].as_object().unwrap() {
+        if actual["behavior"].get(key) != Some(value) {
+            mismatches.push(format!(
+                "  behavior {key}:\n    chrome   = {value}\n    turbo-dom= {}",
+                actual["behavior"]
+                    .get(key)
+                    .map_or_else(|| "<absent>".to_owned(), ToString::to_string)
+            ));
+        }
+    }
+    assert!(
+        mismatches.is_empty(),
+        "{} behavior mismatch(es) vs Chrome 158:\n{}",
+        mismatches.len(),
+        mismatches.join("\n")
+    );
+
+    // The new members land in Chrome's prototype order (the 158 key-order overlay). The absolute
+    // order differs — turbo-dom's base member set is not Chrome's — so compare the relative order of
+    // just the add-on's members, which the overlay governs.
+    for iface in ["Element", "ShadowRoot", "HTMLCanvasElement"] {
+        let new_members: std::collections::HashSet<&str> = want["shape"][iface]
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect();
+        let order_of = |value: &serde_json::Value| -> Vec<String> {
+            value["shape"]["prototypeKeyOrder"][iface]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|name| name.as_str())
+                .filter(|name| new_members.contains(name))
+                .map(str::to_owned)
+                .collect()
+        };
+        assert_eq!(order_of(&actual), order_of(want), "key order {iface}");
+    }
+    branch_coverage::save(scope);
+    reset();
+}
+
+backfill_case!(parity_review_one_stress, "reviewStress");
+
+backfill_case!(parity_review_two_conversions, "reviewTwo");
+
+#[test]
+fn parity_review_two_completed_streams_release_registry_records() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.keptStreams=[];(async()=>{for(let i=0;i<64;i++){const w=document.body.streamAppendHTMLUnsafe().getWriter();keptStreams.push(w);if(i%2)await w.abort();else{await w.write('<i>x</i>');await w.close();}}})();");
+    scope.perform_microtask_checkpoint();
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+backfill_case!(parity_docs_sweep, "docSweep");
+
+backfill_case!(parity_deep_chrome_scan, "deepScan");
+
+#[test]
+fn parity_review_two_abandoned_streams_release_registry_records() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(
+        scope,
+        "for(let i=0;i<32;i++)document.body.streamAppendHTMLUnsafe();",
+    );
+    scope.low_memory_notification();
+    scope.perform_microtask_checkpoint();
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn parity_review_two_rejected_chunk_conversion_releases_parser() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    run_js(scope, "globalThis.badWriters=[];globalThis.chunkErrors=[];(async()=>{for(const value of [Symbol(),{toString(){throw new RangeError('guest')}}]){const w=document.body.streamAppendHTMLUnsafe().getWriter();badWriters.push(w);try{await w.write(value)}catch(e){chunkErrors.push(e.name)}}const h=document.createElement('div'),anchor=document.createElement('b');h.append(anchor);const w=anchor.streamBeforeHTMLUnsafe().getWriter();badWriters.push(w);anchor.remove();try{await w.write('late')}catch(e){chunkErrors.push(e.name)}})();");
+    scope.perform_microtask_checkpoint();
+    let key = v8::String::new(scope, "chunkErrors").unwrap();
+    let global = scope.get_current_context().global(scope);
+    let errors = global.get(scope, key.into()).unwrap();
+    assert_eq!(
+        v8::json::stringify(scope, errors)
+            .unwrap()
+            .to_rust_string_lossy(scope),
+        "[\"TypeError\",\"RangeError\",\"HierarchyRequestError\"]"
+    );
+    assert_eq!(chrome158_surface::fragment_stream::active_count(scope), 0);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn parity_docs_inventory_prototype_order_uses_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_js(scope, EMBEDDER_STANDINS);
+    install_chrome158_surface(scope);
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("key_order_deep_chrome158.json")).unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("key_order_deep_chrome158_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    let source=v8::String::new(scope,"JSON.stringify(Object.fromEntries(['Document','Element','HTMLElement','HTMLCanvasElement','Navigator','ShadowRoot','CharacterData','UIEvent','TransitionEvent','AnimationEvent','SVGElement','MathMLElement','CanvasPaintEvent','ElementGeometryUpdateEvent','ElementImage','NodeFilter'].filter(name=>typeof globalThis[name]==='function').map(name=>[name,{interface:Reflect.ownKeys(globalThis[name]).map(String),prototype:globalThis[name].prototype?Reflect.ownKeys(globalThis[name].prototype).map(String):[]}])))").unwrap();
+    let value = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let actual: serde_json::Value =
+        serde_json::from_str(&value.to_rust_string_lossy(scope)).unwrap();
+    let mut differences = Vec::new();
+    for (name, shapes) in actual.as_object().unwrap() {
+        for part in ["interface", "prototype"] {
+            let expected = control["result"][name][part]["keys"].as_array().unwrap();
+            let actual = shapes[part].as_array().unwrap();
+            let common_actual: Vec<_> =
+                actual.iter().filter(|key| expected.contains(key)).collect();
+            let common_expected: Vec<_> =
+                expected.iter().filter(|key| actual.contains(key)).collect();
+            if common_actual != common_expected {
+                differences.push(format!("{name} {part} relative own-key order: {common_actual:?} != {common_expected:?}"));
+            }
+        }
+    }
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+    branch_coverage::save(scope);
+    reset();
+}
+
+backfill_case!(parity_deep_window_metadata, "deepMetadata");
+backfill_case!(parity_deep_window_character_html, "characterHTML");
+
+backfill_case!(parity_deep_window_character_edges, "characterEdges");
+
+backfill_case!(parity_deep_window_table_api, "tableAPI");
+
+backfill_case!(parity_deep_window_xml_script_namespaces, "xmlScripts");
+
+backfill_case!(
+    parity_deep_window_xml_script_attributes,
+    "xmlScriptAttributes"
+);
+
+backfill_case!(parity_deep_window_legacy_elements, "legacyElements");
+
+#[test]
+fn deep_traversal_matrix_matches_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("dom_traversal_deep_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("dom_traversal_deep_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("dom_traversal_deep_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("deepTraversal", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn layout_fallback_metrics_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("layout_fallback_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("layout_fallback_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("layout_fallback_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("layoutFallback", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+fn layout_eval(scope: &mut v8::PinScope, source: &str) -> String {
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, source).unwrap();
+    v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)))
+        .to_rust_string_lossy(scope)
+}
+
+#[test]
+fn layout_fallback_frame_clock_and_cancellation() {
+    tests::init_v8();
+    for performance in ["undefined", "{}", "{now(){return clock-1000;}}"] {
+        // This test sets the clock before bootstrap; a fixed snapshot is already bootstrapped.
+        let isolate = &mut tests::plain_isolate();
+        {
+            v8::scope!(let scope, isolate);
+            let context = v8::Context::new(scope, Default::default());
+            let scope = &mut v8::ContextScope::new(scope, context);
+            layout_eval(scope, &format!("globalThis.clock=1000;Date.now=()=>clock;globalThis.performance={performance};globalThis.tasks=[];globalThis.cleared=[];globalThis.setTimeout=(cb,delay)=>{{tasks.push({{cb,delay,id:tasks.length+1}});return tasks.length;}};globalThis.clearTimeout=id=>{{cleared.push(id);tasks[id-1].cancelled=true;}}; 'ready'"));
+            install_independent_html(scope, "<!doctype html><body></body>");
+            let actual = layout_eval(
+                scope,
+                r#"(()=>{
+              tasks=[];cleared=[];const seen=[];
+              requestAnimationFrame(function(time){'use strict';seen.push([this===globalThis,time]);});
+              const cancelled=requestAnimationFrame(()=>seen.push('cancelled'));
+              cancelAnimationFrame(cancelled);
+              Date.now=()=>{throw Error('page Date.now');};clock=1016;
+              for(const task of tasks)if(!task.cancelled)task.cb();
+              return JSON.stringify([tasks.map(task=>task.delay),seen,cleared]);
+            })()"#,
+            );
+            assert_eq!(
+                actual, "[[16,16],[[true,16]],[2]]",
+                "performance={performance}"
+            );
+            branch_coverage::save(scope);
+            reset();
+        }
+        clear_interface_records(isolate);
+    }
+}
+
+#[test]
+fn layout_fallback_host_frames_and_metric_overrides_are_preserved() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        layout_eval(scope, "globalThis.requestAnimationFrame=globalThis.hostFrame=()=>71;globalThis.cancelAnimationFrame=globalThis.hostCancel=()=>73;'ready'");
+        install_independent_html(scope, "<!doctype html><body><textarea></textarea>");
+        let actual = layout_eval(
+            scope,
+            r#"(()=>{
+          const element=document.querySelector('textarea');
+          const before=[element.scrollHeight,element.clientHeight];
+          Object.defineProperty(Element.prototype,'scrollHeight',{configurable:true,get(){return 123;}});
+          return JSON.stringify([requestAnimationFrame===hostFrame,cancelAnimationFrame===hostCancel,requestAnimationFrame(()=>{}),cancelAnimationFrame(1),before,element.scrollHeight]);
+        })()"#,
+        );
+        assert_eq!(actual, "[true,true,71,73,[0,0],123]");
+        branch_coverage::save(scope);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn css_noop_mutations_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("css_noop_mutations_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("css_noop_mutations_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("css_noop_mutations_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("cssNoop", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn window_release_small_contracts() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("window_release_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("window_release_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("window_release_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("windowRelease", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn svg_geometry_real_paths_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("svg_geometry_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_geometry_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_geometry_probe.js"));
+    fn compare(path: &str, actual: &serde_json::Value, expected: &serde_json::Value) {
+        if let (Some(a), Some(b)) = (actual.as_f64(), expected.as_f64()) {
+            // Blink uses Skia's path traversal; kurbo uses cubic quadrature.
+            // Curved lengths differ by up to 0.75%; arc bounds use different cubic fits.
+            let tolerance = if path.ends_with(".length") || path.ends_with(".detachedLength") {
+                b.abs() * 0.008 + 1e-4
+            } else {
+                b.abs() * 1e-5
+                    + if path.contains(".box[") || path.contains(".points[") {
+                        0.02
+                    } else {
+                        1e-4
+                    }
+            };
+            assert!(
+                (a - b).abs() <= tolerance,
+                "{path}: {a} versus {b} (tolerance {tolerance})"
+            );
+        } else if let (Some(a), Some(b)) = (actual.as_array(), expected.as_array()) {
+            assert_eq!(a.len(), b.len(), "{path}");
+            for (i, (a, b)) in a.iter().zip(b).enumerate() {
+                compare(&format!("{path}[{i}]"), a, b);
+            }
+        } else if let (Some(a), Some(b)) = (actual.as_object(), expected.as_object()) {
+            assert_eq!(a.len(), b.len(), "{path}");
+            for (key, b) in b {
+                compare(&format!("{path}.{key}"), &a[key], b);
+            }
+        } else {
+            assert_eq!(actual, expected, "{path}");
+        }
+    }
+    compare("svgGeometry", &actual, &expected["result"]);
+}
+
+#[test]
+fn svg_geometry_budget_refusals_are_js_errors() {
+    let result = surface_probe_result(
+        r#"(async()=>{
+      const root=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(root.namespaceURI,'path');
+      document.body.appendChild(root);root.appendChild(p);
+      const errors=[];
+      for(const d of ['M0 0 H10'+' '.repeat(1000001),'M0 0 H10']){
+        p.setAttribute('d',d);p.style.strokeDasharray='1e-10 1e-10';
+        try{p.isPointInStroke({x:5,y:0});errors.push('no error');}catch(e){errors.push(e.name);}
+      }
+      return JSON.stringify(errors);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!(["NotSupportedError", "NotSupportedError"])
+    );
+}
+
+#[test]
+fn release_branch_public_contracts_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("release_branch_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("release_branch_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let mut actual = surface_probe_result(include_str!("release_branch_probe.js"));
+    // #656: exact known gaps; an altered result must fail until its pin is removed.
+    let rows = actual["public"].as_array_mut().unwrap();
+    for (label, current) in [
+        ("margin 1e999px", serde_json::json!("SyntaxError")),
+        ("margin 1e999%", serde_json::json!("SyntaxError")),
+        ("pattern image ()=>{}", serde_json::json!({})),
+    ] {
+        let at = rows.iter().position(|row| row[0] == label).unwrap();
+        assert_eq!(rows[at][1], current, "#656 pin changed: {label}");
+        assert_ne!(
+            rows[at], expected["result"]["public"][at],
+            "remove repaired #656 pin"
+        );
+        rows[at] = expected["result"]["public"][at].clone();
+    }
+    for (at, current) in [(80, ""), (81, "numeric"), (82, "")] {
+        assert_eq!(rows[at][1], current, "#656 counter-system pin changed");
+        assert_ne!(
+            rows[at], expected["result"]["public"][at],
+            "remove repaired #656 pin"
+        );
+        rows[at] = expected["result"]["public"][at].clone();
+    }
+    let differences =
+        super::interface_parity_tests::mismatches("releaseBranch", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[path = "release_host_contract_tests.rs"]
+mod release_host_contract_tests;
+
+#[test]
+fn parentless_html_insertions_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("parentless_html_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("parentless_html_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("parentless_html_probe.js"));
+    assert_eq!(actual, expected["result"]);
+}

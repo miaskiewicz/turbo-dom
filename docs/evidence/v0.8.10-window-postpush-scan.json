@@ -1,0 +1,66 @@
+{
+  "commit": "a186b5a7f4c28ccbf6f93d37690d9a5c13d425d0",
+  "purpose": "Post-push deep Window scan; diagnostic bare binding, not full turbo-surf integration. Raw path counts are not independent bugs.",
+  "chromeCounts": {
+    "objects": 11901,
+    "properties": 37909,
+    "reads": 1779,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5517,
+    "properties": 15468,
+    "reads": 1137,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5432,
+    "inspectionErrors": 0
+  },
+  "comparedObjectPairs": 5505,
+  "differenceCount": 4437,
+  "unmeasuredCount": 248,
+  "policy": {
+    "chrome": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    }
+  },
+  "sha256": {
+    "postpush-window-probe.js": "0fda7fc02d1a82b105535a0e3ac9b251f852b28c18b596b1349b07395e3dccc5",
+    "postpush-window-chrome.json": "8e51be420960276d7841d0cd5f5490430567e5325ad525ac6f9f32afc097054e",
+    "postpush-window-native.json": "5adf1c826f0ba9290a691f5c6f1991308ae60464b0d0c79334478b96880a63ab",
+    "postpush-window-diff.json": "decc98833f260ba7df126e53a39368f8bbeb843c4635f5eedf62b740cd922a47"
+  },
+  "limits": "No depth, object or property cuts. Chrome complete=false: 27 epub* CSS properties were listed by ownKeys but had no descriptor; these are preserved as inspection failures. Native complete=true. Getter errors and unmatched accessor reads remain explicit.",
+  "confirmedDomGaps": {
+    "issue": 644,
+    "members": 24,
+    "interfaces": [
+      "HTMLHRElement",
+      "HTMLOListElement",
+      "HTMLUListElement",
+      "HTMLDListElement",
+      "HTMLMenuElement",
+      "HTMLTitleElement",
+      "HTMLTimeElement",
+      "HTMLQuoteElement",
+      "HTMLPreElement",
+      "HTMLParagraphElement",
+      "HTMLLIElement",
+      "HTMLHeadingElement",
+      "HTMLDataElement",
+      "HTMLBRElement",
+      "HTMLMapElement"
+    ]
+  },
+  "otherOwnership": "Full runtime/frame inventory and canvas backing are tracked in turbo-surf #633/#632. Host stand-ins and prototype cascades are not declared production defects."
+}

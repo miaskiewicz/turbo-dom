@@ -30,7 +30,7 @@ parsing real pages / SSR documents. html5lib-tests conformance at that time: 99.
 Why the repeated-query number is high: allocation-free selector matching and
 `querySelectorAll` / `getElementsBy*` / `getElementById` results cached per (selector,
 DOM version); `getByLabelText` went from O(n^2) (1.3 ms) to ~270 µs (v0.1.19-v0.1.20).
-The experiment ledger is in [EXPERIMENTS.md](../EXPERIMENTS.md).
+Current performance methods are in [PERFORMANCE.md](PERFORMANCE.md).
 
 ## JS runtime vs happy-dom and jsdom — v0.8.2, 2026-11-10
 

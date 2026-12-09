@@ -593,6 +593,25 @@
     html = native("trustedHTML.convert", receiver, html, `${owner} ${name}`, prefix);
     return { html, config: resolve(spec, false, prefix) };
   };
+  ns.sanitizerHTMLArguments = (receiver, html, options, owner, name, safe) => {
+    if (!safe) return ns.sanitizerUnsafeArguments(receiver, html, options, owner, name);
+    const prefix = `Failed to execute '${name}' on '${owner}': `;
+    html = domString(html, prefix);
+    return { html, config: resolve(sanitizerSpec(options, prefix, 'SetHTMLOptions', false), true, prefix) };
+  };
+  ns.sanitizerHTMLInput = (html, owner, name, safe) => {
+    const prefix = `Failed to execute '${name}' on '${owner}': `;
+    return safe ? domString(html, prefix) : trustedOrString(html, prefix);
+  };
+  ns.sanitizerApplyHTML = (receiver, converted, safe) => {
+    if (safe && native('scriptContext', receiver)) return;
+    native('applyHTML', receiver, converted.html, converted.config, safe);
+  };
+  ns.sanitizerStreamOptions = (options, owner, name, safe) => {
+    const prefix = `Failed to execute '${name}' on '${owner}': `;
+    const parser = !safe && ns.trustedParserOptions(options);
+    return resolve(sanitizerSpec(parser || options, prefix, safe ? 'SetHTMLOptions' : 'SetHTMLUnsafeOptions', !safe), safe, prefix);
+  };
 
   const shadowCheck = ns.domAccessor("__isShadowRoot", false, "Node"),
     elementBrand = ns.domAccessor("nodeType", false, "Element");

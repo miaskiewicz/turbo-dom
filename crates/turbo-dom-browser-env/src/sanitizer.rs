@@ -126,6 +126,46 @@ fn flag<'s>(
 }
 
 impl Config {
+    pub(super) fn stream_node(
+        &self,
+        tree: &mut Tree,
+        node: Handle,
+        safe: bool,
+    ) -> turbo_dom_parser::rtdom::tree::FragmentAction {
+        use turbo_dom_parser::rtdom::tree::FragmentAction::{Drop, Keep, Unwrap};
+        match tree.node_type_id(node) {
+            8 if !self.comments => Drop,
+            1 => {
+                let element = Name {
+                    name: tree.local_name_utf16(node).unwrap_or_default(),
+                    namespace: tree.namespace_uri_utf16(node),
+                };
+                if self
+                    .replace_with_children
+                    .as_ref()
+                    .is_some_and(|list| list.contains(&element))
+                {
+                    return Unwrap;
+                }
+                let empty = ElementRules::default();
+                let rules = match &self.elements {
+                    Some(elements) => elements.get(&element),
+                    None => Some(&empty),
+                };
+                let Some(rules) = rules.filter(|_| {
+                    !self
+                        .remove_elements
+                        .as_ref()
+                        .is_some_and(|list| list.contains(&element))
+                }) else {
+                    return Drop;
+                };
+                filter_attributes(tree, node, &element, rules, self, safe);
+                Keep
+            }
+            _ => Keep,
+        }
+    }
     /// Read the binding's private canonical record (null-prototype data objects
     /// produced by sanitizer.js; no guest code runs while it is read).
     pub(super) fn read<'s>(
@@ -566,6 +606,21 @@ fn native<'s>(
     // run while the isolate is terminating, so no termination check is needed here.
     let operation = args.get(0).to_rust_string_lossy(scope);
     match operation.as_str() {
+        "applyHTML" => {
+            let receiver = v8::Local::<v8::Object>::try_from(args.get(1)).expect("receiver");
+            let html = units(scope, args.get(2)).expect("converted markup");
+            let config = v8::Local::<v8::Object>::try_from(args.get(3))
+                .ok()
+                .and_then(|record| Config::read(scope, record));
+            shadow_html::set_html_unsafe(
+                scope,
+                receiver,
+                &html,
+                config
+                    .as_ref()
+                    .map(|config| (config, args.get(4).is_true())),
+            );
+        }
         // The private configuration record of a Sanitizer (brand + state). sanitizer.js
         // passes only objects (`object(value)`), proxies included.
         "record" => {

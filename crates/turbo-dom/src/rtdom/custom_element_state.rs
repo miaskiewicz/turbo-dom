@@ -36,8 +36,22 @@ impl CustomElementState {
     }
 }
 
-/// HTML's "valid custom element name" for the names the HTML parser and `createElement`
-/// produce: lowercase ASCII start, a hyphen, no ASCII uppercase, not reserved.
+/// A character HTML forbids in a tag name, so Chrome's `customElements.define` rejects a name
+/// containing it: NUL, the HTML ASCII-whitespace set (tab / LF / FF / CR / space), `/`, `>`, and
+/// ASCII uppercase. Every other character — all non-ASCII, other C0 controls, punctuation — is
+/// allowed (Chrome is far looser than the spec `PCENChar` production).
+fn forbids_custom_element_char(c: char) -> bool {
+    matches!(
+        c,
+        '\0' | '\t' | '\n' | '\u{0C}' | '\r' | ' ' | '/' | '>' | 'A'..='Z'
+    )
+}
+
+/// Chrome's "valid custom element name" (empirically Chrome 158, looser than the spec
+/// `PotentialCustomElementName` production): a lowercase ASCII start, a `-`, not a reserved name,
+/// and no character HTML forbids in a tag name. A dot, digit, underscore, punctuation or any
+/// non-ASCII character is allowed; a space, `/`, `>` or ASCII uppercase is not. Lockstep with the
+/// npm runtime's `isCustomName`.
 pub(crate) fn is_custom_element_name(name: &str) -> bool {
     const RESERVED: &[&str] = &[
         "annotation-xml",
@@ -51,7 +65,7 @@ pub(crate) fn is_custom_element_name(name: &str) -> bool {
     ];
     name.starts_with(|c: char| c.is_ascii_lowercase())
         && name.contains('-')
-        && !name.chars().any(|c| c.is_ascii_uppercase())
+        && !name.chars().any(forbids_custom_element_char)
         && !RESERVED.contains(&name)
 }
 

@@ -1,7 +1,8 @@
 # AGENTS.md
 
 Field guide for AI agents (and humans) working on turbo-dom. Read this first.
-The full design is in [turbo-dom-spec.md](../turbo-dom-spec.md); the dev notes
+The current architecture is in [CONSOLIDATION.md](CONSOLIDATION.md); the original
+npm JS design is in [turbo-dom-spec.md](../turbo-dom-spec.md). The dev notes
 are in [CLAUDE.md](../CLAUDE.md); publishing is in [PUBLISHING.md](../PUBLISHING.md).
 
 ## One-command workflows
@@ -13,7 +14,7 @@ All in `scripts/agent/`. Each supports `--help`.
 | [`build-napi.sh`](../scripts/agent/build-napi.sh) | Build the native html5ever addon with the shared cache env. Needed before any `npm test` / commit that touches `src/` or `test/`. |
 | [`test-crate.sh CRATE [TEST]`](../scripts/agent/test-crate.sh) | `cargo test -p CRATE` with the right features and `CARGO_TARGET_DIR`. |
 | [`coverage-crate.sh CRATE [VARIANT]`](../scripts/agent/coverage-crate.sh) | Tarpaulin against the ci.yml floor for that crate. |
-| [`record-chrome-control.sh PROBE OUT`](../scripts/agent/record-chrome-control.sh) | Verify the explicit Stable Chrome binary, format the probe, and write a new versioned control without overwriting history. |
+| [`record-chrome-control.sh PROBE OUT`](../scripts/agent/record-chrome-control.sh) | Verify the explicit Stable Chrome binary and reviewed probe formatting/hash; write a new versioned control without overwriting history. |
 | [`check-versions.sh`](../scripts/agent/check-versions.sh) | The version-sync guard (every manifest + lockfile + WASM pkg). |
 | [`verify-copied.sh`](../scripts/agent/verify-copied.sh) | Run all three S1/S5 "verify copied" guards. |
 | [`release-prep.sh X.Y.Z`](../scripts/agent/release-prep.sh) | Bump every manifest, re-lock, rebuild WASM, run the guards. Does **not** tag or publish. |
@@ -35,7 +36,7 @@ env var of the same name.
 | `CHROME_EXECUTABLE` | Explicit reviewed path | Current Chrome Stable control binary; exact version checked by the recording helper |
 | `V8_ARCHIVE` → `RUSTY_V8_ARCHIVE` | Explicit patched Chrome 158 SDK | Set its `RUSTY_V8_ARCHIVE_SHA256`, `RUSTY_V8_SRC_BINDING_PATH`, and `RUSTY_V8_SRC_BINDING_SHA256` too; browser-env helpers check both file hashes before Cargo |
 | `TARGET_DIR` → `CARGO_TARGET_DIR` | Worktree-local `crates/turbo-dom-v8/.download/target-agent-158` | Cargo target isolated from other worktrees |
-| scratchpad target | your agent session's `/private/tmp/.../scratchpad/target` | use this only if you need an isolated target for one experiment; the default shared one caches across sessions |
+| experiment target | a persistent worktree-owned directory, e.g. `.local-work/target-experiment` | never share primary Cargo artifacts across parallel worktrees; save source/binary identity with results |
 
 Run `bash scripts/agent/lib.sh --help` to verify each path exists on the host.
 
@@ -108,8 +109,8 @@ The hook is `.githooks/pre-commit`, zero-dep, wired by the `prepare` script at
 - Commit subjects: short, lower-case / sentence-case, scope in parens
   (`fix(runtime): ...`, `chore(release): ...`). Match the style of
   `git log --oneline` on `main`.
-- A Chrome-control probe you hand-edit must be biome-formatted before it lands
-  (the record helper does this for you).
+- A Chrome-control probe you hand-edit must be biome-formatted before it lands.
+  The recording helper checks formatting and the reviewed source hash; it does not edit the probe.
 
 ## Agent etiquette
 

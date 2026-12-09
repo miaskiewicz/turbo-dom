@@ -6,6 +6,21 @@ This crate paints them in CSS paint order with two painters that agree: a raster
 (tiny-skia) and a vector painter (SVG). It also replays recorded 2D-canvas op logs and
 WebGL call batches. It does no I/O: the caller supplies image bytes.
 
+## Release and upgrade notes
+
+The current API includes immutable prepared scenes, retained repaint, bounded
+page-region painting and exact pixel comparisons added in earlier releases.
+Preparation still performs full layout. Version 0.8.10 aligns dependencies; it
+does not introduce a new renderer. The tiny-skia derivative stays at 0.11.4 and
+the optional unwind-safe rav1d derivative at 1.1.0. Their Rust type identities
+and release versions are independent of this crate.
+
+See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
+describe registry use after publication. Before publication, pin all required
+DOM-family crates to one reviewed release commit as described in
+[the consumer guide](../../docs/CONSOLIDATION.md#how-consumers-depend-on-the-crates).
+
 ## Where it sits
 
 ```
@@ -224,7 +239,7 @@ size-only fallback is one branch shared by both features.
 - CI `raster` job: clippy pedantic `-D warnings` and tests (default, `avif`, `jxl`), a
   `gpu-metal` check on Linux, and `coretext` / `gpu-metal` on macOS in the release run.
   Pull requests run on Linux only.
-- MSRV 1.89. Cyclomatic complexity ≤ 9 is **blocking** in 0.8.3.
+- MSRV 1.89. Cyclomatic complexity ≤ 9 has been **blocking** since 0.8.3.
 
 ## Testing
 

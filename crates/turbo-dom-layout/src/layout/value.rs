@@ -2791,14 +2791,17 @@ mod box_shadow_tests {
         );
         for value in ["none", "", "red"] {
             let style = ComputedStyle::from_pairs([("box-shadow", value)]);
-            assert!(box_shadow_layers(
-                &style,
-                ResolveCtx {
-                    parent_font_size: 16.0,
-                    cb_width: 100.0
-                }
-            )
-            .is_empty());
+            assert_eq!(
+                box_shadow_layers(
+                    &style,
+                    ResolveCtx {
+                        parent_font_size: 16.0,
+                        cb_width: 100.0
+                    }
+                )
+                .as_slice(),
+                &[]
+            );
         }
     }
 

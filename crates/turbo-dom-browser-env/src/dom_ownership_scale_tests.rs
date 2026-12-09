@@ -116,6 +116,59 @@ fn with_page(f: impl FnOnce(&mut v8::PinScope)) {
 }
 
 #[test]
+fn collected_wrappers_do_not_reenter_later_ownership_walks() {
+    with_page(|scope| {
+        eval(scope, "globalThis.keep = document.createElement('b'); (() => { const parent = document.createElement('section'); parent.marker = 7; parent.append(keep, document.createElement('i')); keep.nextSibling.marker = 8; })(); globalThis.garbage=[]; for(let i=0;i<2048;i++) garbage.push(document.createElement('span')); 'built'");
+        host_turn(scope);
+        // Keep the full cohort alive through incidental young-generation GCs,
+        // then release it just before the collection this regression measures.
+        eval(scope, "garbage=null; 'released'");
+        scope.low_memory_notification();
+        let (live, dead) = DOM.with(|state| {
+            let state = state.borrow();
+            let cache = &state.as_ref().unwrap().cache;
+            (
+                cache.values().filter(|weak| !weak.is_empty()).count(),
+                cache.values().filter(|weak| weak.is_empty()).count(),
+            )
+        });
+        assert!(
+            dead > 128,
+            "the regression must include collected wrappers: {dead}"
+        );
+        reset_work();
+        for index in 0..8 {
+            eval(
+                scope,
+                &format!("keep.setAttribute('data-work', '{index}'); 'changed'"),
+            );
+            host_turn(scope);
+        }
+        assert!(
+            wrappers_visited() <= 16 * live + 64,
+            "historical wrappers reentered ownership walks: {} visits for {live} live wrappers",
+            wrappers_visited()
+        );
+        let (length, capacity) = DOM.with(|state| {
+            let state = state.borrow();
+            let cache = &state.as_ref().unwrap().cache;
+            (cache.len(), cache.capacity())
+        });
+        assert!(
+            length < 256 && capacity < 1024,
+            "collected cache storage stayed large: {length}/{capacity}"
+        );
+        assert_eq!(
+            eval(
+                scope,
+                "keep.parentNode.marker + ':' + keep.nextSibling.marker"
+            ),
+            "7:8"
+        );
+    });
+}
+
+#[test]
 fn attached_wrappers_keep_expandos_across_gc_while_ownership_work_is_pending() {
     with_page(|scope| {
         // Nothing but the tree references the 1500 paragraphs once each loop iteration ends;

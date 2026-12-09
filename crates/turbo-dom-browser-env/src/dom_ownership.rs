@@ -142,22 +142,27 @@ pub(super) fn reconcile_current(scope: &mut v8::PinScope) {
         let state = state.borrow();
         let state = state.as_ref()?;
         let graph = state.ownership.clone()?;
-        let size = state.cache.len();
+        // The graph owns wrapper membership. The lookup cache can be pruned independently
+        // by native storage collection, including while a graph wrapper is still alive.
+        let mut membership = graph.borrow_mut();
+        membership.sweep();
+        let size = membership.cached();
         let mut roots = rustc_hash::FxHashMap::with_capacity_and_hasher(size, Default::default());
         let mut connected =
             rustc_hash::FxHashSet::with_capacity_and_hasher(size, Default::default());
         #[cfg(test)]
         WORK.with(|work| {
             work.wrappers_visited
-                .set(work.wrappers_visited.get() + state.cache.len())
+                .set(work.wrappers_visited.get() + size)
         });
         // Every node walked on the way up shares the root found: memoized for this pass
         // (cached wrappers and their uncached ancestors), each edge is walked once.
         let mut found: rustc_hash::FxHashMap<u32, u32> =
             rustc_hash::FxHashMap::with_capacity_and_hasher(size * 2, Default::default());
         let mut path = Vec::new();
-        for handle in state.cache.keys() {
-            let mut node = *handle;
+        for id in membership.wrapper_ids() {
+            let handle = turbo_dom_parser::rtdom::tree::Handle::from_raw(id);
+            let mut node = handle;
             let root = loop {
                 if let Some(root) = found.get(&node.raw()) {
                     break *root;
@@ -185,6 +190,7 @@ pub(super) fn reconcile_current(scope: &mut v8::PinScope) {
                 connected.insert(handle.raw());
             }
         }
+        drop(membership);
         Some((graph, roots, connected))
     }) else {
         return;
@@ -193,7 +199,6 @@ pub(super) fn reconcile_current(scope: &mut v8::PinScope) {
     if !graph.document_alive() {
         return;
     }
-    graph.sweep();
     if graph.reconcile(scope, &connected).is_none() {
         return;
     }
@@ -257,8 +262,30 @@ pub(super) fn pin_callback_owners<'s>(
     receiver: v8::Local<'s, v8::Object>,
     arguments: impl IntoIterator<Item = v8::Local<'s, v8::Value>>,
 ) -> CallOwners {
+    pin_callback_owners_with_defer(scope, receiver, arguments, large_tree())
+}
+
+/// A read cannot move a wrapper between components, so it needs document pins
+/// but no deferred wrapper Global. A GC during the read still triggers reconcile.
+pub(super) fn pin_fast_read_owners<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    receiver: v8::Local<'s, v8::Object>,
+    clean: bool,
+) -> CallOwners {
+    if clean {
+        pin_callback_owners_with_defer(scope, receiver, std::iter::empty(), false)
+    } else {
+        pin_callback_owners(scope, receiver, std::iter::empty())
+    }
+}
+
+fn pin_callback_owners_with_defer<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    receiver: v8::Local<'s, v8::Object>,
+    arguments: impl IntoIterator<Item = v8::Local<'s, v8::Value>>,
+    deferrable: bool,
+) -> CallOwners {
     let current = DOM_ID.with(|id| id.get());
-    let deferrable = large_tree();
     let mut seen = [current; OWNER_SLOTS];
     let mut distinct = 1;
     let mut documents = usize::from(pin_document(scope, current, current));
@@ -414,6 +441,36 @@ pub(super) fn track_gc(isolate: &mut v8::Isolate) {
     SWEPT_EPOCH.with(|swept| swept.set(GC_EPOCH.with(|epoch| epoch.get()).wrapping_sub(1)));
 }
 
+pub(super) fn read_sweep_clean() -> bool {
+    GC_EPOCH.with(|epoch| SWEPT_EPOCH.with(|swept| epoch.get() == swept.get()))
+        && DEFERRED_CALLS.with(|calls| calls.get() == 0)
+        && DEFERRED_PINS.with(|pins| pins.borrow().is_empty())
+}
+
+fn prune_cache(state: &mut DomState) {
+    let before = state.cache.len();
+    state.cache.retain(|_, weak| !weak.is_empty());
+    if state.cache.len() != before {
+        state.ownership_dirty = true;
+    }
+    graph::compact_map(&mut state.cache);
+}
+
+fn prune_collected_wrappers() {
+    DOM.with(|state| {
+        if let Some(state) = state.borrow_mut().as_mut() {
+            prune_cache(state);
+        }
+    });
+    OTHER_DOMS.with(|states| {
+        for state in states.borrow_mut().values_mut() {
+            if let Some(state) = state.dom.as_mut() {
+                prune_cache(state);
+            }
+        }
+    });
+}
+
 pub(super) fn reconcile_all(scope: &mut v8::PinScope) {
     if scope.is_execution_terminating() {
         return;
@@ -428,6 +485,7 @@ pub(super) fn reconcile_all(scope: &mut v8::PinScope) {
         WORK.with(|work| work.sweeps.set(work.sweeps.get() + 1));
         super::event_listeners::sweep_collected_listeners(scope);
         sweep_collected();
+        prune_collected_wrappers();
     }
     let current = DOM_ID.with(|id| id.get());
     let mut owners = OTHER_DOMS.with(|states| {

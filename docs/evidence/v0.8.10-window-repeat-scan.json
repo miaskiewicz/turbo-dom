@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11901,
+    "properties": 37909,
+    "reads": 1779,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5564,
+    "properties": 15586,
+    "reads": 1137,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5479,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 8,
+      "maxObjects": 12000,
+      "maxProperties": 120000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5552,
+  "differenceCount": 4413,
+  "unmeasuredCount": 248,
+  "commit": "014abb7cb216f120990a40a5cab3f37e6e9e803c",
+  "comparisonToPriorScan": {
+    "resolvedPaths": 24,
+    "newPaths": 0,
+    "scope": "Every HTML member absence from #644 is gone; path totals are not independent bugs."
+  },
+  "sha256": {
+    "second-postpush-window-probe.js": "0fda7fc02d1a82b105535a0e3ac9b251f852b28c18b596b1349b07395e3dccc5",
+    "second-postpush-window-chrome.json": "0a971169850a04ee66f17e7c44b6c6cbb862d9bbfd9fb0489c04cf9808cb9100",
+    "second-postpush-window-native.json": "de23fb9bf3fa753895e8aa0c32170109ff3daa00be0310fda0925b5157873d55",
+    "second-postpush-window-diff.json": "d30922d609787f9ca4437cb84547f1030e44d688bc933a0cb0622da7ac81026b"
+  },
+  "limits": "No budget cuts. Chrome retains27 listed-but-undescribed epub CSS keys as inspection failures; its complete flag is false. Native complete=true.248 unmeasured paths remain.",
+  "nextDomIssue": 645
+}

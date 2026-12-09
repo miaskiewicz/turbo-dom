@@ -3,7 +3,7 @@
 //! key_order_probe.js collector run (key_order_chrome156.json); key_order.js moves keys
 //! without changing their descriptors. An embedder that defines further interfaces after the
 //! binding (turbo-surf) defers the step and finishes it after its own installs.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 struct Interface {
@@ -14,6 +14,14 @@ struct Interface {
 
 /// The embedder finishes the key order itself after its own interfaces exist.
 struct Deferred;
+
+/// A per-context key-order profile layered over the base Chrome-156 [`table`]: an interface here
+/// supplies the own-key order for that interface's object and prototype in place of the base, so an
+/// opt-in profile (the Chrome-158 surface add-on, `chrome158_surface.rs`) can re-order the
+/// interfaces it adds or extends without touching the default build's Chrome-156 order. Keyed by
+/// interface name; only the named interfaces are overridden, every other interface stays on the
+/// base order.
+struct Overlay(HashMap<String, Interface>);
 
 fn strings(value: &serde_json::Value) -> Vec<String> {
     value
@@ -27,27 +35,51 @@ fn strings(value: &serde_json::Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Parse a `{ "result": { Name: { interface, prototype } } }` key-order fixture (the shape shared by
+/// `key_order_chrome156.json` and a profile overlay like `key_order_deep_chrome158.json`).
+fn parse_interfaces(fixture: &serde_json::Value) -> Vec<Interface> {
+    let shape = |entry: &serde_json::Value| (strings(&entry["keys"]), strings(&entry["fixed"]));
+    fixture["result"]
+        .as_object()
+        .map(|interfaces| {
+            interfaces
+                .iter()
+                .map(|(name, entry)| Interface {
+                    name: name.clone(),
+                    interface: shape(&entry["interface"]),
+                    prototype: shape(&entry["prototype"]),
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn table() -> &'static [Interface] {
     static TABLE: OnceLock<Vec<Interface>> = OnceLock::new();
     TABLE.get_or_init(|| {
         let fixture: serde_json::Value =
             serde_json::from_str(include_str!("key_order_chrome156.json"))
                 .expect("key order fixture is JSON");
-        let shape = |entry: &serde_json::Value| (strings(&entry["keys"]), strings(&entry["fixed"]));
-        fixture["result"]
-            .as_object()
-            .map(|interfaces| {
-                interfaces
-                    .iter()
-                    .map(|(name, entry)| Interface {
-                        name: name.clone(),
-                        interface: shape(&entry["interface"]),
-                        prototype: shape(&entry["prototype"]),
-                    })
-                    .collect()
-            })
-            .unwrap_or_default()
+        let mut interfaces = parse_interfaces(&fixture);
+        // Keep order stable even if a consumer enables serde_json/preserve_order.
+        interfaces.sort_unstable_by(|left, right| left.name.cmp(&right.name));
+        interfaces
     })
+}
+
+/// Install a key-order profile overlay for the current context from a fixture string. A later
+/// [`arrange`] (or the embedder's [`finish`]) uses an overlaid interface's order in place of the
+/// base Chrome-156 order. Called by the Chrome-158 surface add-on.
+pub(super) fn set_profile_overlay(scope: &mut v8::PinScope, fixture: &str) {
+    let parsed: serde_json::Value =
+        serde_json::from_str(fixture).expect("key order overlay is JSON");
+    let map = parse_interfaces(&parsed)
+        .into_iter()
+        .map(|interface| (interface.name.clone(), interface))
+        .collect();
+    scope
+        .get_current_context()
+        .set_slot(std::rc::Rc::new(Overlay(map)));
 }
 
 /// The positions (into `labels`) to move, in their final order: Chrome's order for the keys
@@ -162,6 +194,37 @@ fn arrange(scope: &mut v8::PinScope) {
     }
 }
 
+enum InterfaceOrder<'a> {
+    Base(std::slice::Iter<'a, Interface>),
+    Overlay(std::collections::btree_map::IntoIter<&'a String, &'a Interface>),
+}
+
+impl<'a> Iterator for InterfaceOrder<'a> {
+    type Item = (&'a String, &'a Interface);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Self::Base(interfaces) => interfaces.next().map(|item| (&item.name, item)),
+            Self::Overlay(interfaces) => interfaces.next(),
+        }
+    }
+}
+
+fn ordered_interfaces<'a>(
+    base: &'a [Interface],
+    overlay: Option<&'a HashMap<String, Interface>>,
+) -> impl Iterator<Item = (&'a String, &'a Interface)> {
+    let Some(overlay) = overlay else {
+        return InterfaceOrder::Base(base.iter());
+    };
+    let mut interfaces: BTreeMap<_, _> = base
+        .iter()
+        .map(|interface| (&interface.name, interface))
+        .collect();
+    interfaces.extend(overlay.iter());
+    InterfaceOrder::Overlay(interfaces.into_iter())
+}
+
 fn arrange_in(scope: &mut v8::PinScope) {
     let source = v8::String::new(scope, include_str!("key_order.js")).unwrap();
     if v8::Script::compile(scope, source, None)
@@ -176,15 +239,24 @@ fn arrange_in(scope: &mut v8::PinScope) {
         .get(scope, key.into())
         .and_then(|value| v8::Local::<v8::Function>::try_from(value).ok());
     global.delete(scope, key.into());
+    // Defensive: the committed `key_order.js` always defines `__captureKeyOrder` as a function (it
+    // just ran above), so `mover` is always `Some` in a correct build and this early return is never
+    // taken — it only guards a corrupted/overridden embedded script. Hence it is intentionally
+    // uncovered (there is no honest way to reach it without breaking the compiled-in script).
     let Some(mover) = mover else {
         return;
     };
+    // A profile overlay (e.g. the Chrome-158 surface add-on) replaces the base order for the
+    // interfaces it names. The owned Rc keeps the immutable table alive even if
+    // a guest getter replaces the context slot while jobs are collected.
+    let overlay = scope.get_current_context().get_slot::<Overlay>();
     let prototype_key = v8::String::new(scope, "prototype").unwrap();
     let constructor_key = v8::String::new(scope, "constructor").unwrap();
     let mut jobs = Vec::new();
-    for interface in table() {
+    for (name, shapes) in ordered_interfaces(table(), overlay.as_ref().map(|slot| &slot.0)) {
+        // Include interfaces introduced after the base profile, in stable order.
         // invariant: engine-built name, far below V8's string length limit
-        let name = v8::String::new(scope, &interface.name).unwrap();
+        let name = v8::String::new(scope, name).unwrap();
         if !global.has_own_property(scope, name.into()).unwrap_or(false) {
             continue;
         }
@@ -194,7 +266,7 @@ fn arrange_in(scope: &mut v8::PinScope) {
         else {
             continue;
         };
-        jobs.extend(job(scope, constructor.into(), &interface.interface));
+        jobs.extend(job(scope, constructor.into(), &shapes.interface));
         let Some(prototype) = constructor
             .get(scope, prototype_key.into())
             .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
@@ -206,7 +278,7 @@ fn arrange_in(scope: &mut v8::PinScope) {
             .unwrap_or(false);
         let back = prototype.get(scope, constructor_key.into());
         if own && back.is_some_and(|back| back.strict_equals(constructor.into())) {
-            jobs.extend(job(scope, prototype, &interface.prototype));
+            jobs.extend(job(scope, prototype, &shapes.prototype));
         }
     }
     let jobs = v8::Array::new_with_elements(scope, &jobs);
@@ -232,4 +304,51 @@ pub fn defer(scope: &mut v8::PinScope) {
 pub fn finish(scope: &mut v8::PinScope) {
     scope.get_current_context().remove_slot::<Deferred>();
     arrange(scope);
+}
+
+#[cfg(test)]
+mod allocation_tests {
+    use super::*;
+
+    #[test]
+    fn default_interface_order_does_not_allocate_a_merge_map() {
+        let base = table();
+        let before = super::super::dom_ownership_alloc_tests::allocations();
+        let mut count = 0;
+        for ((name, interface), expected) in ordered_interfaces(base, None).zip(base) {
+            assert_eq!(name, &expected.name);
+            assert!(std::ptr::eq(interface, expected));
+            count += 1;
+        }
+        let allocated = super::super::dom_ownership_alloc_tests::allocations() - before;
+        assert_eq!(count, base.len());
+        assert_eq!(
+            allocated, 0,
+            "default key order must borrow its static table"
+        );
+    }
+
+    #[test]
+    fn overlay_replaces_and_adds_interfaces_without_copying_values() {
+        let interface = |name: &str| Interface {
+            name: name.to_owned(),
+            interface: (Vec::new(), Vec::new()),
+            prototype: (Vec::new(), Vec::new()),
+        };
+        let base = [interface("B"), interface("D")];
+        let overlay = HashMap::from([
+            ("B".to_owned(), interface("B")),
+            ("A".to_owned(), interface("A")),
+        ]);
+        let rows: Vec<_> = ordered_interfaces(&base, Some(&overlay)).collect();
+        assert_eq!(
+            rows.iter()
+                .map(|(name, _)| name.as_str())
+                .collect::<Vec<_>>(),
+            ["A", "B", "D"]
+        );
+        assert!(std::ptr::eq(rows[1].1, overlay.get("B").unwrap()));
+        assert!(std::ptr::eq(rows[2].1, &base[1]));
+        assert_eq!(ordered_interfaces(&base, Some(&HashMap::new())).count(), 2);
+    }
 }

@@ -2,6 +2,13 @@
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 use std::rc::Rc;
 
+/// Hash-table iteration visits capacity, including buckets of collected nodes.
+pub(super) fn compact_map<K: Eq + std::hash::Hash, V>(map: &mut HashMap<K, V>) {
+    if map.capacity() > map.len().saturating_mul(4).max(64) {
+        map.shrink_to_fit();
+    }
+}
+
 fn key<'s>(scope: &mut v8::PinScope<'s, '_>, name: &str) -> Option<v8::Local<'s, v8::Private>> {
     let name = v8::String::new(scope, name)?;
     Some(v8::Private::for_api(scope, Some(name)))
@@ -252,6 +259,7 @@ impl DocumentGraph {
                 self.leave(scope, old, id)?;
             }
         }
+        compact_map(&mut self.placed);
         Some(())
     }
 
@@ -389,8 +397,22 @@ impl DocumentGraph {
     }
     pub fn sweep(&mut self) {
         self.wrappers.retain(|_, weak| !weak.is_empty());
+        self.components.retain(|_, weak| !weak.is_empty());
+        self.fresh.retain(|id| self.wrappers.contains_key(id));
+        compact_map(&mut self.wrappers);
+        compact_map(&mut self.components);
+        if self.fresh.capacity() > self.wrappers.len().saturating_mul(4).max(64) {
+            self.fresh.shrink_to_fit();
+        }
     }
     pub fn cached(&self) -> usize {
         self.wrappers.len()
     }
+    pub fn wrapper_ids(&self) -> impl Iterator<Item = u32> + '_ {
+        self.wrappers.keys().copied()
+    }
 }
+
+#[cfg(test)]
+#[path = "realm_ownership_tests.rs"]
+mod tests;

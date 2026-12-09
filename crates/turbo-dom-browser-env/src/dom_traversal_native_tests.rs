@@ -1,0 +1,47 @@
+//! Private registry inputs must not prevent live iterators from following removals.
+use super::*;
+
+#[test]
+fn malformed_and_foreign_registry_entries_do_not_break_removal() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body><i id=a></i><b id=b></b>");
+    let foreign = v8::Context::new(scope, Default::default());
+    let foreign_document = {
+        let foreign_scope = &mut v8::ContextScope::new(scope, foreign);
+        install_independent_html(foreign_scope, "<!doctype html><body>");
+        let global = foreign.global(foreign_scope);
+        get_prop(foreign_scope, global, "document").unwrap()
+    };
+    let global = context.global(scope);
+    set_prop(scope, global, "foreignDocument", foreign_document);
+    bind_method(scope, global, "registryInput", dispatch);
+    let source = v8::String::new(
+        scope,
+        r#"(() => {
+      registryInput('unknown'); registryInput('register', null);
+      globalThis.registryStates = [
+        {}, {root:null}, {root:{}}, {root:document},
+        {root:document,reference:null}, {root:document,reference:{}},
+        {root:foreignDocument,reference:foreignDocument}
+      ];
+      for (const state of registryStates) registryInput('register', state);
+      const a=document.getElementById('a'), b=document.getElementById('b');
+      const iterator=document.createNodeIterator(document.body);
+      if(iterator.nextNode()!==document.body || iterator.nextNode()!==a) return false;
+      a.remove();
+      return iterator.referenceNode===document.body && iterator.nextNode()===b;
+    })()"#,
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}

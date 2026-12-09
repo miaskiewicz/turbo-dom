@@ -439,9 +439,12 @@ mod tests {
             .len(),
             121
         );
-        assert!(counted_tracks(&[repeated.clone(), repeated], Some(120.0), 0.0).is_empty());
+        assert_eq!(
+            counted_tracks(&[repeated.clone(), repeated], Some(120.0), 0.0).as_slice(),
+            &[]
+        );
         let empty = TrackSizingFunction::Repeat(GridTrackRepetition::AutoFit, Vec::new());
-        assert!(counted_tracks(&[empty], Some(120.0), 0.0).is_empty());
+        assert_eq!(counted_tracks(&[empty], Some(120.0), 0.0).as_slice(), &[]);
         assert_eq!(
             repeat_members((Some(400.0), false), 1000, 1000.0, 1, 1.0, 0.0, 0),
             0

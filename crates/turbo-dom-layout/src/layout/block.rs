@@ -718,6 +718,7 @@ fn text_run(
             style.get("hyphenate-limit-chars"),
         ),
         upright: super::inline::UprightText::of(style),
+        space_advance: std::cell::Cell::new(f32::NAN),
     })
 }
 

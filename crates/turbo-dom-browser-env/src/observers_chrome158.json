@@ -1,0 +1,664 @@
+{
+  "channel": "Stable",
+  "platform": "darwin-arm64",
+  "browser": "158.0.8127.108",
+  "v8": "15.8.62.84",
+  "product": "Chrome/158.0.8127.108",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "context": "about:blank (isSecureContext false)",
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "probe": "observers_probe.js",
+  "probeSha256": "b91ab0e144263d93db5f200c486316a73881c15c8d50116190c1c504133e3ee8",
+  "collectedAt": "2026-12-06T22:40:14.963Z",
+  "collector": "observers-chrome-control.mjs (raw CDP Runtime.evaluate, fresh temporary profile)",
+  "errors": [],
+  "result": {
+    "window": {
+      "ResizeObserver": "function",
+      "ResizeObserverEntry": "function",
+      "ResizeObserverSize": "function",
+      "IntersectionObserver": "function",
+      "IntersectionObserverEntry": "function",
+      "ResizeObserverDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "getLength": null,
+        "set": null,
+        "value": "function",
+        "valueName": "ResizeObserver",
+        "valueLength": 1
+      },
+      "ResizeObserverEntryDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "getLength": null,
+        "set": null,
+        "value": "function",
+        "valueName": "ResizeObserverEntry",
+        "valueLength": 0
+      },
+      "ResizeObserverSizeDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "getLength": null,
+        "set": null,
+        "value": "function",
+        "valueName": "ResizeObserverSize",
+        "valueLength": 0
+      },
+      "IntersectionObserverDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "getLength": null,
+        "set": null,
+        "value": "function",
+        "valueName": "IntersectionObserver",
+        "valueLength": 1
+      },
+      "IntersectionObserverEntryDescriptor": {
+        "writable": true,
+        "enumerable": false,
+        "configurable": true,
+        "get": null,
+        "getLength": null,
+        "set": null,
+        "value": "function",
+        "valueName": "IntersectionObserverEntry",
+        "valueLength": 0
+      }
+    },
+    "ResizeObserver": {
+      "name": "ResizeObserver",
+      "length": 1,
+      "protoParent": "Object",
+      "ctorParent": null,
+      "ownProtoNames": [
+        "disconnect",
+        "observe",
+        "unobserve",
+        "constructor"
+      ],
+      "toStringTag": "ResizeObserver",
+      "protoFrozen": true,
+      "members": {
+        "disconnect": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "disconnect",
+          "valueLength": 0
+        },
+        "observe": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "observe",
+          "valueLength": 1
+        },
+        "unobserve": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "unobserve",
+          "valueLength": 1
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "ResizeObserver",
+          "valueLength": 1
+        }
+      },
+      "construct0": "TypeError: Failed to construct 'ResizeObserver': 1 argument required, but only 0 present.",
+      "constructNonFn": "TypeError: Failed to construct 'ResizeObserver': parameter 1 is not of type 'Function'.",
+      "callNoNew": "TypeError: Failed to construct 'ResizeObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function."
+    },
+    "ResizeObserverEntry": {
+      "name": "ResizeObserverEntry",
+      "length": 0,
+      "protoParent": "Object",
+      "ctorParent": null,
+      "ownProtoNames": [
+        "target",
+        "contentRect",
+        "contentBoxSize",
+        "borderBoxSize",
+        "devicePixelContentBoxSize",
+        "constructor"
+      ],
+      "toStringTag": "ResizeObserverEntry",
+      "protoFrozen": true,
+      "members": {
+        "target": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get target",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "contentRect": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get contentRect",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "contentBoxSize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get contentBoxSize",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "borderBoxSize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get borderBoxSize",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "devicePixelContentBoxSize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get devicePixelContentBoxSize",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "ResizeObserverEntry",
+          "valueLength": 0
+        }
+      },
+      "illegalConstruct": "TypeError: Failed to construct 'ResizeObserverEntry': Illegal constructor"
+    },
+    "ResizeObserverSize": {
+      "name": "ResizeObserverSize",
+      "length": 0,
+      "protoParent": "Object",
+      "ctorParent": null,
+      "ownProtoNames": [
+        "inlineSize",
+        "blockSize",
+        "constructor"
+      ],
+      "toStringTag": "ResizeObserverSize",
+      "protoFrozen": true,
+      "members": {
+        "inlineSize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get inlineSize",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "blockSize": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get blockSize",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "ResizeObserverSize",
+          "valueLength": 0
+        }
+      },
+      "illegalConstruct": "TypeError: Failed to construct 'ResizeObserverSize': Illegal constructor"
+    },
+    "IntersectionObserver": {
+      "name": "IntersectionObserver",
+      "length": 1,
+      "protoParent": "Object",
+      "ctorParent": null,
+      "ownProtoNames": [
+        "root",
+        "rootMargin",
+        "scrollMargin",
+        "thresholds",
+        "delay",
+        "trackVisibility",
+        "disconnect",
+        "observe",
+        "takeRecords",
+        "unobserve",
+        "constructor"
+      ],
+      "toStringTag": "IntersectionObserver",
+      "protoFrozen": true,
+      "members": {
+        "root": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get root",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "rootMargin": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get rootMargin",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "scrollMargin": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get scrollMargin",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "thresholds": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get thresholds",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "delay": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get delay",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "trackVisibility": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get trackVisibility",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "disconnect": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "disconnect",
+          "valueLength": 0
+        },
+        "observe": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "observe",
+          "valueLength": 1
+        },
+        "takeRecords": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "takeRecords",
+          "valueLength": 0
+        },
+        "unobserve": {
+          "writable": true,
+          "enumerable": true,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "unobserve",
+          "valueLength": 1
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "IntersectionObserver",
+          "valueLength": 1
+        }
+      },
+      "construct0": "TypeError: Failed to construct 'IntersectionObserver': 1 argument required, but only 0 present.",
+      "constructNonFn": "TypeError: Failed to construct 'IntersectionObserver': parameter 1 is not of type 'Function'.",
+      "callNoNew": "TypeError: Failed to construct 'IntersectionObserver': Please use the 'new' operator, this DOM object constructor cannot be called as a function."
+    },
+    "IntersectionObserverEntry": {
+      "name": "IntersectionObserverEntry",
+      "length": 0,
+      "protoParent": "Object",
+      "ctorParent": null,
+      "ownProtoNames": [
+        "time",
+        "rootBounds",
+        "boundingClientRect",
+        "intersectionRect",
+        "isIntersecting",
+        "isVisible",
+        "intersectionRatio",
+        "target",
+        "constructor"
+      ],
+      "toStringTag": "IntersectionObserverEntry",
+      "protoFrozen": true,
+      "members": {
+        "time": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get time",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "rootBounds": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get rootBounds",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "boundingClientRect": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get boundingClientRect",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "intersectionRect": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get intersectionRect",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "isIntersecting": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get isIntersecting",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "isVisible": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get isVisible",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "intersectionRatio": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get intersectionRatio",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "target": {
+          "writable": null,
+          "enumerable": true,
+          "configurable": true,
+          "get": "get target",
+          "getLength": 0,
+          "set": null,
+          "value": "undefined",
+          "valueName": null,
+          "valueLength": null
+        },
+        "constructor": {
+          "writable": true,
+          "enumerable": false,
+          "configurable": true,
+          "get": null,
+          "getLength": null,
+          "set": null,
+          "value": "function",
+          "valueName": "IntersectionObserverEntry",
+          "valueLength": 0
+        }
+      },
+      "illegalConstruct": "TypeError: Failed to construct 'IntersectionObserverEntry': Illegal constructor"
+    },
+    "roInstance": {
+      "ctorName": "ResizeObserver",
+      "toString": "[object ResizeObserver]",
+      "ownProps": [],
+      "instanceofRO": true
+    },
+    "ioInstance": {
+      "ctorName": "IntersectionObserver",
+      "toString": "[object IntersectionObserver]",
+      "ownProps": [],
+      "instanceofIO": true,
+      "root": null,
+      "rootMargin": "0px 0px 0px 0px",
+      "thresholds": [
+        0
+      ]
+    },
+    "ioOptions": {
+      "rootMargin": "10px 20px 10px 20px",
+      "thresholds": [
+        0,
+        0.5,
+        1
+      ]
+    },
+    "ioThresholdRange": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+    "ioThreshold": {
+      "inf": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "nan": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "str": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "over": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "neg": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "arrNonFinite": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "arrOver": "RangeError: Failed to construct 'IntersectionObserver': Threshold values must be numbers between 0 and 1",
+      "nonFiniteBeatsRange": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "strNumber": "[0.5]"
+    },
+    "ioRootMargin": {
+      "oneToken": "10px 10px 10px 10px",
+      "twoTokens": "10px 20px 10px 20px",
+      "threeTokens": "1px 2px 3px 2px",
+      "fourMixed": "10px 20% 30px 40%",
+      "empty": "0px 0px 0px 0px",
+      "uppercase": "10px 10px 10px 10px",
+      "plusSign": "10px 10px 10px 10px",
+      "decimalFloors": "10px 10px 10px 10px",
+      "subPixelFloors": "0px 0px 0px 0px",
+      "negativeFloors": "-11px -11px -11px -11px",
+      "scientific": "10px 10px 10px 10px",
+      "inch": "96px 96px 96px 96px",
+      "cm": "37px 37px 37px 37px",
+      "pt": "1px 1px 1px 1px",
+      "percentCanon": "25% 25% 25% 25%",
+      "percentHalf": "0.5% 0.5% 0.5% 0.5%",
+      "percentOver": "150% 150% 150% 150%",
+      "percentNegative": "-5% -5% -5% -5%",
+      "scrollMarginDefault": "0px 0px 0px 0px",
+      "scrollMarginSet": "5% 10px 5% 10px",
+      "errUnitless": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "errZeroUnitless": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "errRelative": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "errBad": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "errCalc": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "errTooMany": "SyntaxError: Failed to construct 'IntersectionObserver': Extra text found at the end of rootMargin.",
+      "errScrollMargin": "SyntaxError: Failed to construct 'IntersectionObserver': scrollMargin must be specified in absolute length units or percent."
+    },
+    "ioOptions2": {
+      "rootObj": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.",
+      "rootNum": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.",
+      "rootElement": true,
+      "rootDocument": true,
+      "rootNull": null,
+      "delayDefault": 0,
+      "trackVisibilityDefault": false,
+      "delayTruncates": 50,
+      "delayNegative": -5,
+      "trackVisibilityOk": [
+        100,
+        true
+      ],
+      "trackVisibilityNoDelay": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.",
+      "trackVisibilityLowDelay": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option."
+    },
+    "ioValidationOrder": {
+      "rootTypeBeatsThreshold": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'root' property from 'IntersectionObserverInit': The provided value is not of type '(Document or Element)'.",
+      "thresholdNonFiniteBeatsRootMargin": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "thresholdNonFiniteBeatsScrollMargin": "TypeError: Failed to construct 'IntersectionObserver': Failed to read the 'threshold' property from 'IntersectionObserverInit': The provided double value is non-finite.",
+      "notSupportedBeatsRootMargin": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.",
+      "notSupportedBeatsScrollMargin": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.",
+      "notSupportedBeatsThresholdRange": "NotSupportedError: Failed to construct 'IntersectionObserver': To enable the 'trackVisibility' option, you must also use a 'delay' option with a value of at least 100. Visibility is more expensive to compute than the basic intersection; enabling this option may negatively affect your page's performance. Please make sure you *really* need visibility tracking before enabling the 'trackVisibility' option.",
+      "rootMarginBeatsThresholdRange": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent.",
+      "scrollMarginBeatsThresholdRange": "SyntaxError: Failed to construct 'IntersectionObserver': scrollMargin must be specified in absolute length units or percent.",
+      "rootMarginBeatsScrollMargin": "SyntaxError: Failed to construct 'IntersectionObserver': rootMargin must be specified in absolute length units or percent."
+    },
+    "ioInitReadOrder": "delay,root,rootMargin,scrollMargin,threshold,trackVisibility",
+    "observeTargetValidation": {
+      "ro0": "TypeError: Failed to execute 'observe' on 'ResizeObserver': 1 argument required, but only 0 present.",
+      "roNull": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.",
+      "roObj": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.",
+      "roDoc": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.",
+      "roText": "TypeError: Failed to execute 'observe' on 'ResizeObserver': parameter 1 is not of type 'Element'.",
+      "io0": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': 1 argument required, but only 0 present.",
+      "ioNull": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
+      "ioObj": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
+      "ioDoc": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
+      "ioText": "TypeError: Failed to execute 'observe' on 'IntersectionObserver': parameter 1 is not of type 'Element'.",
+      "roElementOk": "OK",
+      "ioElementOk": "OK",
+      "roWrongReceiver0": "TypeError: Illegal invocation",
+      "roWrongReceiverBad": "TypeError: Illegal invocation",
+      "ioWrongReceiver0": "TypeError: Illegal invocation",
+      "ioWrongReceiverBad": "TypeError: Illegal invocation"
+    },
+    "ioRootWrongReceiver": "TypeError: Illegal invocation",
+    "roObserveWrongReceiver": "TypeError: Illegal invocation"
+  }
+}

@@ -198,6 +198,12 @@ thread_local! {
     /// The (document, tree version) of the last owner scan with nothing left to regroup.
     static OWNERS_SCANNED_AT: std::cell::Cell<Option<(u64, u64)>> = const { std::cell::Cell::new(None) };
 }
+/// Whether the current document/version already completed its owner scan.
+pub(super) fn owners_scanned() -> bool {
+    let at = with_tree(|tree| (DOM_ID.with(std::cell::Cell::get), tree.version));
+    at.is_some() && OWNERS_SCANNED_AT.with(std::cell::Cell::get) == at
+}
+
 /// Regroup every checked radio whose form owner moved. Owners follow the tree only (structure,
 /// `form` and `id` attributes), and a tree version names one tree's state (versions never repeat
 /// across trees), so a call at the version of the last scan has nothing to do: every flush (each

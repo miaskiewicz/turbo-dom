@@ -3,6 +3,8 @@
 //! `CSSStyleDeclaration` (turbo-dom#90) and its longhand spelling (turbo-dom#97). A declaration block crosses as a flat array of
 //! `name, value, important, pendingShorthand | null, pendingText | null` quintuples.
 use super::*;
+use lightningcss::properties::{Property, PropertyId};
+use lightningcss::stylesheet::ParserOptions;
 use turbo_dom_parser::rtdom::css_shorthand::{
     block_text, canonical, declarations, expand, longhand_alias, longhand_value, longhands,
     shorthand_value, shorthands_of, Declaration, Spelled,
@@ -64,9 +66,24 @@ fn borrowed(entries: &[(String, String, bool, Option<(String, String)>)]) -> Vec
         .collect()
 }
 
+fn same_parsed_value(name: &str, left: &str, right: &str) -> bool {
+    let left = Property::parse_string(PropertyId::from(name), left, ParserOptions::default());
+    let right = Property::parse_string(PropertyId::from(name), right, ParserOptions::default());
+    match (left, right) {
+        (Ok(left), Ok(right)) => !matches!(&left, Property::Unparsed(_)) && left == right,
+        _ => false,
+    }
+}
+
 fn native(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv: v8::ReturnValue) {
     let operation = args.get(0).to_rust_string_lossy(scope);
     match operation.as_str() {
+        "same-value" => {
+            let name = args.get(1).to_rust_string_lossy(scope);
+            let left = args.get(2).to_rust_string_lossy(scope);
+            let right = args.get(3).to_rust_string_lossy(scope);
+            rv.set_bool(same_parsed_value(&name, &left, &right));
+        }
         // The shorthand's canonical name, or null for a longhand.
         "shorthand" => {
             let name = args.get(1).to_rust_string_lossy(scope);
@@ -164,3 +181,7 @@ fn native(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv:
 pub(super) fn register(scope: &mut v8::PinScope, global: v8::Local<v8::Object>) {
     bind_method(scope, global, "__cssShorthandNative", native);
 }
+
+#[cfg(test)]
+#[path = "css_value_equality_tests.rs"]
+mod value_equality_tests;

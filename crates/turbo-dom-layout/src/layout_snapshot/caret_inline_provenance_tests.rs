@@ -24,7 +24,7 @@ fn glyphless_partial_run_does_not_fabricate_inline_placement() {
         1,
         "fixture must have one real native font/run"
     );
-    assert!(!snapshot.text_runs[indices[0]].glyphs.is_empty());
+    assert_ne!(snapshot.text_runs[indices[0]].glyphs.as_slice(), &[]);
     // Only a test-local imported run loses its actual captured glyphs. Its line
     // fragment and source identity remain, but cannot supply an inline content box.
     snapshot.text_runs[indices[0]].glyphs.clear();

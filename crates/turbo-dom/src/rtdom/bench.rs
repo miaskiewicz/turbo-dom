@@ -586,6 +586,40 @@ fn large_tree_report() {
     );
 }
 
+/// Cold-cascade workload: `getComputedStyle` over every card with a forced
+/// computed-cache MISS each pass (bump `tree.version`) while the parsed rule
+/// index survives (the `<style>` source is unchanged, so `rules_key` matches).
+/// This isolates the per-element match-collect + apply path that suggestion #2
+/// targets — the warm `hotspot_report` getComputedStyle row is a pure cache hit
+/// and never re-runs it.
+#[test]
+#[ignore = "perf bench — run explicitly with --ignored"]
+fn cold_cascade_report() {
+    let html = fixture(300);
+    let mut base = Tree::parse(&html);
+    let cards = base.query_selector_all("div.card");
+    let mut rows: Vec<(String, Measure)> = Vec::new();
+    rows.push((
+        "getComputedStyle/card (COLD)".into(),
+        measure(
+            || {
+                base.version = base.version.wrapping_add(1);
+                let mut s = 0u64;
+                for &c in cards.iter() {
+                    s += cascade::computed_style(&base, c).len() as u64;
+                }
+                s
+            },
+            400,
+            200,
+        ),
+    ));
+    print_report(
+        "rtdom cold-cascade report (300 cards, cache-miss each pass)",
+        &rows,
+    );
+}
+
 /// The mutation-churn workload: build a 100-element subtree (each `li` with two
 /// attributes + a text child), tear half down, then 50 append/remove spans —
 /// exercising the create/children/parent/attr overlays end to end. Returns

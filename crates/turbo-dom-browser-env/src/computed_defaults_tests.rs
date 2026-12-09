@@ -94,6 +94,7 @@ fn run_with(html: &str, source: &str, engine: &str) -> serde_json::Value {
     }
     let value = promise.result(scope).to_rust_string_lossy(scope);
     assert_eq!(promise.state(), v8::PromiseState::Fulfilled, "{value}");
+    branch_coverage::save(scope);
     reset();
     serde_json::from_str(&value).unwrap()
 }

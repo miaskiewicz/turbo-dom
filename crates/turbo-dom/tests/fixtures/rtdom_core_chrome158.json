@@ -1,6 +1,6 @@
 {
  "generator": "scripts/rtdom-core-chrome-control.mjs",
- "chrome": "158.0.8127.88",
+ "chrome": "158.0.8127.108",
  "playwright_core": "1.58.2",
  "documents": [
   {
@@ -673,6 +673,18 @@
    "id": "selectedcontent_template_option",
    "html": "<select><button><selectedcontent></selectedcontent></button><template><option selected>T</option></template><option>B</option></select>",
    "dump": "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <button>\n|         <selectedcontent>\n|           \"B\"\n|       <template>\n|         content\n|           <option>\n|             selected=\"\"\n|             \"T\"\n|       <option>\n|         \"B\"",
+   "compatMode": "BackCompat"
+  },
+  {
+   "id": "selectedcontent_template_in_option",
+   "html": "<select><option><template></template></option><selectedcontent></selectedcontent></select>",
+   "dump": "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n|         <template>\n|           content\n|       <selectedcontent>\n|         <template>\n|           content",
+   "compatMode": "BackCompat"
+  },
+  {
+   "id": "selectedcontent_template_in_option_text",
+   "html": "<select><option>x<template>y</template></option><selectedcontent></selectedcontent></select>",
+   "dump": "| <html>\n|   <head>\n|   <body>\n|     <select>\n|       <option>\n|         \"x\"\n|         <template>\n|           content\n|             \"y\"\n|       <selectedcontent>\n|         \"x\"\n|         <template>\n|           content\n|             \"y\"",
    "compatMode": "BackCompat"
   },
   {
