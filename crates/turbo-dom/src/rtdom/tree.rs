@@ -987,7 +987,9 @@ impl Tree {
         // `self.parent(h)` returned `parent`, which for an un-overlaid parent means `h` is one of
         // those buffer children (any insertion runs `ensure_children`, giving the parent an
         // overlay and routing it to the overlay branch above). So the loop always returns.
-        unreachable!("h's current parent lists h: overlay branch above, or h is in its buffer chain")
+        unreachable!(
+            "h's current parent lists h: overlay branch above, or h is in its buffer chain"
+        )
     }
 
     /// Visit each child handle WITHOUT allocating a `Vec` — walks the child overlay
@@ -2020,7 +2022,9 @@ impl Tree {
     /// Whether a native mutation batch still needs delivery.
     #[must_use]
     pub fn has_pending_mutation_events(&self) -> bool {
-        self.mutation_log.as_ref().is_some_and(|events| !events.is_empty())
+        self.mutation_log
+            .as_ref()
+            .is_some_and(|events| !events.is_empty())
     }
     /// Drain the buffered records (keeps recording on). Empty if not recording.
     pub fn take_mutation_records(&mut self) -> Vec<crate::rtdom::mutations::MutationRecord> {

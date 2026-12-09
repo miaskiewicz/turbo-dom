@@ -881,11 +881,17 @@ mod tests {
         tree.attach_shadow(host); // has_shadow_roots() now true → owned collect_matched path
         let x = tree.query_selector("#x").unwrap();
         // :host / ::slotted rules skipped (shadow-only); #x matches and applies.
-        assert_eq!(get_property_value(&computed_style(&tree, x), "color"), "rgb(0, 128, 0)");
+        assert_eq!(
+            get_property_value(&computed_style(&tree, x), "color"),
+            "rgb(0, 128, 0)"
+        );
         // A detached light element: collect_slotted_matches returns early (no parent); the #x /
         // shadow-only rules do not match it, so it has no cascaded color.
         let detached = tree.create_element("div");
-        assert_eq!(get_property_value(&computed_style(&tree, detached), "color"), "");
+        assert_eq!(
+            get_property_value(&computed_style(&tree, detached), "color"),
+            ""
+        );
     }
 
     #[test]

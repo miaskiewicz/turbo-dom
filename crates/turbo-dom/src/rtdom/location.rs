@@ -386,10 +386,10 @@ mod tests {
             ("ws://h:80/", "", "h"),
             ("wss://h:443/", "", "h"),
             ("ftp://h:21/", "", "h"),
-            ("http://h:080/", "", "h"),         // leading zeros → 80 → default dropped
+            ("http://h:080/", "", "h"), // leading zeros → 80 → default dropped
             ("http://h:08080/", "8080", "h:8080"),
             ("http://h:8080/", "8080", "h:8080"),
-            ("http://h:443/", "443", "h:443"),  // 443 is not http's default → kept
+            ("http://h:443/", "443", "h:443"), // 443 is not http's default → kept
             ("http://h:0/", "0", "h:0"),
             ("http://h:00/", "0", "h:0"),
             ("http://h:65535/", "65535", "h:65535"),

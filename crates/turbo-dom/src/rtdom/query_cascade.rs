@@ -1911,7 +1911,14 @@ mod tests {
             assert!(crate::rtdom::tree::is_custom_element_name(ok), "{ok}");
         }
         for not in [
-            "xfoo", "X-foo", "x-Foo", "-x", "annotation-xml", "a-b c", "a-b/c", "a-b>c",
+            "xfoo",
+            "X-foo",
+            "x-Foo",
+            "-x",
+            "annotation-xml",
+            "a-b c",
+            "a-b/c",
+            "a-b>c",
         ] {
             assert!(!crate::rtdom::tree::is_custom_element_name(not), "{not}");
         }

@@ -22,8 +22,6 @@ pub(crate) mod animation_ownership;
 mod animation_rendering;
 #[path = "animation_tokens.rs"]
 mod animation_tokens;
-#[path = "svg_geometry.rs"]
-mod svg_geometry;
 #[path = "animations.rs"]
 mod animations;
 #[path = "css_selector_syntax.rs"]
@@ -44,6 +42,8 @@ mod element_internals;
 mod element_members;
 #[path = "external_refs.rs"]
 pub(crate) mod external_refs;
+#[path = "svg_geometry.rs"]
+mod svg_geometry;
 #[path = "template_data.rs"]
 mod template_data;
 pub use dom_isolation::{activate_isolate, reset_isolate, NativeDomScope};
@@ -5884,7 +5884,12 @@ fn fast_dom_value<T: Copy>(
     let value = body(scope, receiver);
     // Pinning and the body may trigger GC or throw. Recheck before skipping the
     // epilogue; the document pins remain live through either path.
-    if fast_read_lifecycle::can_skip_epilogue(scope, clean, scope.has_terminated(), scope.has_caught()) {
+    if fast_read_lifecycle::can_skip_epilogue(
+        scope,
+        clean,
+        scope.has_terminated(),
+        scope.has_caught(),
+    ) {
         return value;
     }
     let reactions = reactions.unwrap_or_else(|| custom_elements::reactions(scope));
@@ -14676,8 +14681,8 @@ mod chrome158_surface_tests;
 mod install_element_tests;
 
 #[cfg(test)]
-#[path = "observers_tests.rs"]
-mod observers_tests;
+#[path = "css_atrules_tests.rs"]
+mod css_atrules_tests;
 #[cfg(test)]
 #[path = "dom_traversal_tests.rs"]
 mod dom_traversal_tests;
@@ -14685,8 +14690,8 @@ mod dom_traversal_tests;
 #[path = "misc_surface_tests.rs"]
 mod misc_surface_tests;
 #[cfg(test)]
-#[path = "css_atrules_tests.rs"]
-mod css_atrules_tests;
+#[path = "observers_tests.rs"]
+mod observers_tests;
 #[cfg(test)]
 #[path = "platform_globals_tests.rs"]
 mod platform_globals_tests;

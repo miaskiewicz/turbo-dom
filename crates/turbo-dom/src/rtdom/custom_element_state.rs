@@ -41,7 +41,10 @@ impl CustomElementState {
 /// ASCII uppercase. Every other character — all non-ASCII, other C0 controls, punctuation — is
 /// allowed (Chrome is far looser than the spec `PCENChar` production).
 fn forbids_custom_element_char(c: char) -> bool {
-    matches!(c, '\0' | '\t' | '\n' | '\u{0C}' | '\r' | ' ' | '/' | '>' | 'A'..='Z')
+    matches!(
+        c,
+        '\0' | '\t' | '\n' | '\u{0C}' | '\r' | ' ' | '/' | '>' | 'A'..='Z'
+    )
 }
 
 /// Chrome's "valid custom element name" (empirically Chrome 158, looser than the spec
