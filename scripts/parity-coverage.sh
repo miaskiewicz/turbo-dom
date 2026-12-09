@@ -23,7 +23,7 @@ for line in (run / 'build.json').read_text().splitlines():
         binaries[message['target']['name']] = message['executable']
 env = dict(os.environ, LLVM_PROFILE_FILE=str(run / '%m-%p.profraw'), TURBO_DOM_JS_COVERAGE_DIR=str(run / 'js'))
 cases = [('turbo_dom', 'rtdom::tree::document_stream'), ('turbo_dom', 'rtdom::mutations')]
-cases += [('turbo_dom_browser_env', name) for name in ['chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests', 'perf_gates_tests']]
+cases += [('turbo_dom_browser_env', name) for name in ['computed_defaults_tests', 'svg_geometry', 'svg_interfaces_tests', 'css_atrules_tests', 'css_nesting_tests', 'chrome158_surface', 'platform_globals', 'observers', 'sanitizer_tests', 'xml_documents_tests', 'dom_implementation_tests', 'document_basics', 'key_order_tests', 'dom_traversal_tests', 'perf_gates_tests']]
 for binary, name in cases:
     case_env = dict(env)
     # These cohorts check production globals or actual V8 Fast API reachability.

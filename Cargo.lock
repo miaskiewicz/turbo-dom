@@ -2806,12 +2806,14 @@ name = "turbo-dom-browser-env"
 version = "0.8.10"
 dependencies = [
  "cssparser",
+ "kurbo",
  "lightningcss",
  "psl",
  "rustc-hash 2.1.2",
  "serde",
  "serde_json",
  "sha2",
+ "svgtypes",
  "turbo-dom",
  "turbo-dom-layout",
  "turbo-dom-v8",

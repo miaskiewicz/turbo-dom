@@ -1,0 +1,2810 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-09",
+  "errors": [],
+  "probeSha256": "30317a696a178aa5292e78dcc7fa0b79d2ab8cc6ddb4b4968e7b57d98f86822a",
+  "result": {
+    "viewports": [
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 600,
+        "box": [
+          0,
+          0,
+          200,
+          100
+        ]
+      },
+      {
+        "hits": [
+          true,
+          false
+        ],
+        "length": 993.0573120117188,
+        "box": [
+          -158.11387634277344,
+          -158.11387634277344,
+          316.2277526855469,
+          316.2277526855469
+        ]
+      },
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 450,
+        "box": [
+          0,
+          0,
+          150,
+          75
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 114.8996353149414,
+        "box": [
+          0,
+          0,
+          40,
+          20
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 112.49174499511719,
+        "box": [
+          0,
+          0,
+          40,
+          20
+        ]
+      },
+      {
+        "hits": [
+          true,
+          false
+        ],
+        "length": 210828112,
+        "box": [
+          -33554428,
+          -33554428,
+          67108856,
+          67108856
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 40,
+        "box": [
+          0,
+          0,
+          0,
+          20
+        ]
+      },
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 40,
+        "box": [
+          0,
+          0,
+          0,
+          20
+        ]
+      },
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 120,
+        "box": [
+          0,
+          0,
+          40,
+          20
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 226.7716522216797,
+        "box": [
+          32,
+          16,
+          75.5905532836914,
+          37.7952766418457
+        ]
+      },
+      {
+        "hits": [
+          true,
+          true
+        ],
+        "length": 280,
+        "box": [
+          0,
+          0,
+          110,
+          30
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 120,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "hits": [
+          false,
+          false
+        ],
+        "length": 120,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "snapshots": [
+      {
+        "tag": "rect",
+        "length": 120,
+        "box": [
+          10,
+          10,
+          40,
+          20
+        ],
+        "points": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            50,
+            30
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 37.55635070800781,
+        "box": [
+          -1,
+          -1,
+          11,
+          11
+        ],
+        "points": [
+          [
+            -1,
+            -1
+          ],
+          [
+            -1,
+            -1
+          ],
+          [
+            10,
+            6.778175354003906
+          ],
+          [
+            -1,
+            -1
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 37.55635070800781,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "rect",
+        "length": 120,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            40,
+            20
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 160,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            40,
+            40
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 160,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "rect",
+        "length": 110.61468505859375,
+        "box": [
+          0,
+          0,
+          40,
+          20
+        ],
+        "points": [
+          [
+            5,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            35,
+            20
+          ],
+          [
+            5,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "circle",
+        "length": 62.426971435546875,
+        "box": [
+          10,
+          10,
+          20,
+          20
+        ],
+        "points": [
+          [
+            30,
+            20
+          ],
+          [
+            30,
+            20
+          ],
+          [
+            10,
+            20.000001907348633
+          ],
+          [
+            30,
+            20
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "ellipse",
+        "length": 78.82044219970703,
+        "box": [
+          5,
+          10,
+          30,
+          20
+        ],
+        "points": [
+          [
+            35,
+            20
+          ],
+          [
+            35,
+            20
+          ],
+          [
+            5.000000476837158,
+            20.000001907348633
+          ],
+          [
+            35,
+            20
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 50,
+        "box": [
+          10,
+          10,
+          30,
+          40
+        ],
+        "points": [
+          [
+            10,
+            10
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            25,
+            30
+          ],
+          [
+            40,
+            50
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "polyline",
+        "length": 70,
+        "box": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            5
+          ],
+          [
+            30,
+            40
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "polygon",
+        "length": 120,
+        "box": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 120,
+        "box": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            30
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 120,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 140,
+        "box": [
+          0,
+          0,
+          30,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            40
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 140,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 134.7188720703125,
+        "box": [
+          0,
+          -10,
+          90,
+          32.5
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            34.905128479003906,
+            -5.4707932472229
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 134.7188720703125,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 31.420345306396484,
+        "box": [
+          0,
+          0,
+          20,
+          10
+        ],
+        "points": [
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            10.00000286102295,
+            4.5947672333568335e-9
+          ],
+          [
+            20,
+            10.000000953674316
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 31.420345306396484,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 30,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError"
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 0,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "rect",
+        "length": 20,
+        "box": [
+          0,
+          0,
+          0,
+          10
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            10
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "circle",
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError"
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "polyline",
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError"
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 20,
+        "box": [
+          0,
+          0,
+          10,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            10,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 20,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 145.51165771484375,
+        "box": [
+          0,
+          -15,
+          90,
+          30
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            34.94722366333008,
+            -14.99924373626709
+          ],
+          [
+            90,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 145.51165771484375,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 183.15557861328125,
+        "box": [
+          1,
+          1,
+          123.95817565917969,
+          40
+        ],
+        "points": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            74.04496765136719,
+            18.755718231201172
+          ],
+          [
+            121,
+            41.00000762939453
+          ]
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 183.15557861328125,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 10,
+        "box": [
+          0,
+          0,
+          10,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            5,
+            0
+          ],
+          [
+            10,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 10,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 0,
+        "box": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "points": [
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError",
+          "InvalidStateError"
+        ],
+        "hits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 0,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "rect",
+        "length": 300,
+        "box": [
+          0,
+          0,
+          100,
+          50
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            100,
+            50
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "rect",
+        "length": 100,
+        "box": [
+          0,
+          0,
+          30,
+          20
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            30,
+            20
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 240,
+        "box": [
+          0,
+          0,
+          40,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            40
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 240,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 240,
+        "box": [
+          0,
+          0,
+          40,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            40
+          ],
+          [
+            10,
+            10
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 240,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "line",
+        "length": 30,
+        "box": [
+          0,
+          0,
+          30,
+          0
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            15,
+            0
+          ],
+          [
+            30,
+            0
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": "InvalidStateError",
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      },
+      {
+        "tag": "path",
+        "length": 80,
+        "box": [
+          0,
+          0,
+          40,
+          40
+        ],
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            40,
+            0
+          ],
+          [
+            40,
+            40
+          ]
+        ],
+        "hits": [
+          [
+            true,
+            true
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            false
+          ],
+          [
+            true,
+            true
+          ],
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "detachedLength": 80,
+        "detachedBox": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "detachedHits": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            false
+          ]
+        ]
+      }
+    ],
+    "contracts": [
+      {
+        "name": "getBBox",
+        "length": 0,
+        "wrong": "TypeError",
+        "html": "TypeError",
+        "svgWrong": {},
+        "forged": "TypeError",
+        "missing": [
+          0,
+          0
+        ],
+        "argument": [
+          0,
+          0
+        ],
+        "order": [],
+        "symbol": {},
+        "bigint": {},
+        "callable": [
+          0,
+          0
+        ],
+        "undetectable": [
+          0,
+          0
+        ],
+        "nanPoint": [
+          0,
+          0
+        ],
+        "nanY": [
+          0,
+          0
+        ],
+        "primitive": [
+          0,
+          0
+        ],
+        "null": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "getTotalLength",
+        "length": 0,
+        "wrong": "TypeError",
+        "html": "TypeError",
+        "svgWrong": "TypeError",
+        "forged": "TypeError",
+        "missing": 100,
+        "argument": 100,
+        "order": [],
+        "symbol": 100,
+        "bigint": 100,
+        "callable": 100,
+        "undetectable": 100,
+        "nanPoint": 100,
+        "nanY": 100,
+        "primitive": 100,
+        "null": 100
+      },
+      {
+        "name": "getPointAtLength",
+        "length": 1,
+        "wrong": "TypeError",
+        "html": "TypeError",
+        "svgWrong": "TypeError",
+        "forged": "TypeError",
+        "missing": "TypeError",
+        "argument": [
+          10,
+          0
+        ],
+        "order": [],
+        "symbol": "TypeError",
+        "bigint": "TypeError",
+        "callable": "TypeError",
+        "undetectable": "TypeError",
+        "nanPoint": "TypeError",
+        "nanY": "TypeError",
+        "primitive": [
+          1,
+          0
+        ],
+        "null": [
+          0,
+          0
+        ]
+      },
+      {
+        "name": "isPointInFill",
+        "length": 0,
+        "wrong": "TypeError",
+        "html": "TypeError",
+        "svgWrong": "TypeError",
+        "forged": "TypeError",
+        "missing": true,
+        "argument": true,
+        "order": [
+          "w",
+          "x",
+          "y",
+          "z"
+        ],
+        "symbol": "TypeError",
+        "bigint": "TypeError",
+        "callable": true,
+        "undetectable": true,
+        "nanPoint": false,
+        "nanY": false,
+        "primitive": "TypeError",
+        "null": true
+      },
+      {
+        "name": "isPointInStroke",
+        "length": 0,
+        "wrong": "TypeError",
+        "html": "TypeError",
+        "svgWrong": "TypeError",
+        "forged": "TypeError",
+        "missing": true,
+        "argument": false,
+        "order": [
+          "w",
+          "x",
+          "y",
+          "z"
+        ],
+        "symbol": "TypeError",
+        "bigint": "TypeError",
+        "callable": true,
+        "undetectable": true,
+        "nanPoint": false,
+        "nanY": false,
+        "primitive": "TypeError",
+        "null": true
+      }
+    ],
+    "values": [
+      {
+        "own": [],
+        "getWrong": "TypeError",
+        "getOther": "TypeError",
+        "setWrong": "TypeError",
+        "setOther": "TypeError",
+        "set": 7.25,
+        "symbol": "TypeError",
+        "big": "TypeError",
+        "infinite": "TypeError",
+        "nan": "TypeError"
+      },
+      {
+        "own": [],
+        "getWrong": "TypeError",
+        "getOther": "TypeError",
+        "setWrong": "TypeError",
+        "setOther": "TypeError",
+        "set": 7.25,
+        "symbol": "TypeError",
+        "big": "TypeError",
+        "infinite": "TypeError",
+        "nan": "TypeError"
+      }
+    ],
+    "inheritance": [
+      false,
+      true,
+      false,
+      false,
+      false
+    ],
+    "dynamic": [
+      100,
+      120
+    ],
+    "poisoned": [
+      240,
+      [
+        2,
+        0
+      ],
+      [
+        0,
+        0,
+        100,
+        20
+      ],
+      true
+    ]
+  }
+}

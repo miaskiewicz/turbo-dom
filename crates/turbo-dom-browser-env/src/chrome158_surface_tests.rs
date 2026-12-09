@@ -133,6 +133,10 @@ fn parity_review_one_retired_stream_roots_do_not_pin_new_tree_handles() {
     reset();
 }
 fn backfill_result() -> serde_json::Value {
+    surface_probe_result(include_str!("parity_backfill_probe.js"))
+}
+
+fn surface_probe_result(probe: &str) -> serde_json::Value {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -144,7 +148,7 @@ fn backfill_result() -> serde_json::Value {
     install_chrome158_surface(scope);
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "parityCollect", parity_collect);
-    let source = v8::String::new(scope, include_str!("parity_backfill_probe.js")).unwrap();
+    let source = v8::String::new(scope, probe).unwrap();
     let returned = v8::Script::compile(scope, source, None)
         .and_then(|script| script.run(scope))
         .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
@@ -511,3 +515,89 @@ backfill_case!(
 );
 
 backfill_case!(parity_deep_window_legacy_elements, "legacyElements");
+
+#[test]
+fn window_release_small_contracts() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("window_release_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("window_release_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("window_release_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("windowRelease", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
+fn svg_geometry_real_paths_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("svg_geometry_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_geometry_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_geometry_probe.js"));
+    fn compare(path: &str, actual: &serde_json::Value, expected: &serde_json::Value) {
+        if let (Some(a), Some(b)) = (actual.as_f64(), expected.as_f64()) {
+            // Blink uses Skia's path traversal; kurbo uses cubic quadrature.
+            // Curved lengths differ by up to 0.75%; arc bounds use different cubic fits.
+            let tolerance = if path.ends_with(".length") || path.ends_with(".detachedLength") {
+                b.abs() * 0.008 + 1e-4
+            } else {
+                b.abs() * 1e-5
+                    + if path.contains(".box[") || path.contains(".points[") {
+                        0.02
+                    } else {
+                        1e-4
+                    }
+            };
+            assert!(
+                (a - b).abs() <= tolerance,
+                "{path}: {a} versus {b} (tolerance {tolerance})"
+            );
+        } else if let (Some(a), Some(b)) = (actual.as_array(), expected.as_array()) {
+            assert_eq!(a.len(), b.len(), "{path}");
+            for (i, (a, b)) in a.iter().zip(b).enumerate() {
+                compare(&format!("{path}[{i}]"), a, b);
+            }
+        } else if let (Some(a), Some(b)) = (actual.as_object(), expected.as_object()) {
+            assert_eq!(a.len(), b.len(), "{path}");
+            for (key, b) in b {
+                compare(&format!("{path}.{key}"), &a[key], b);
+            }
+        } else {
+            assert_eq!(actual, expected, "{path}");
+        }
+    }
+    compare("svgGeometry", &actual, &expected["result"]);
+}
+
+#[test]
+fn svg_geometry_budget_refusals_are_js_errors() {
+    let result = surface_probe_result(
+        r#"(async()=>{
+      const root=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(root.namespaceURI,'path');
+      document.body.appendChild(root);root.appendChild(p);
+      const errors=[];
+      for(const d of ['M0 0 H10'+' '.repeat(1000001),'M0 0 H10']){
+        p.setAttribute('d',d);p.style.strokeDasharray='1e-10 1e-10';
+        try{p.isPointInStroke({x:5,y:0});errors.push('no error');}catch(e){errors.push(e.name);}
+      }
+      return JSON.stringify(errors);
+    })()"#,
+    );
+    assert_eq!(
+        result,
+        serde_json::json!(["NotSupportedError", "NotSupportedError"])
+    );
+}

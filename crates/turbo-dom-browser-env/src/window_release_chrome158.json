@@ -1,0 +1,109 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-09",
+  "errors": [],
+  "probeSha256": "f22284eeadaedbccd02193afe3ca3fa2a2908fa84e6fa3e59b3448f6b8047df2",
+  "result": {
+    "events": [
+      {
+        "name": "UIEvent",
+        "parent": "Event",
+        "constants": [
+          0,
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "InstallResultEvent",
+        "parent": "Event",
+        "constants": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "reportError": {
+      "prototype": false,
+      "construct": "TypeError",
+      "constructReports": 0,
+      "call": 1
+    },
+    "forwarding": [
+      {
+        "name": "CSSStyleRule",
+        "setter": "function",
+        "same": true,
+        "set": "color: red;",
+        "badGet": "TypeError",
+        "ruleGet": "TypeError",
+        "badSet": "TypeError",
+        "ruleSet": "TypeError",
+        "raw": true,
+        "symbol": true,
+        "missing": true,
+        "readonly": "set",
+        "symbolNative": "TypeError"
+      },
+      {
+        "name": "CSSNestedDeclarations",
+        "setter": "function",
+        "same": true,
+        "set": "color: green;",
+        "badGet": "TypeError",
+        "ruleGet": "TypeError",
+        "badSet": "TypeError",
+        "ruleSet": "TypeError",
+        "raw": true,
+        "symbol": true,
+        "missing": true,
+        "readonly": "set",
+        "symbolNative": "TypeError"
+      },
+      {
+        "name": "CSSImportRule",
+        "setter": "function",
+        "same": true,
+        "set": "print",
+        "badGet": "TypeError",
+        "ruleGet": "TypeError",
+        "badSet": "TypeError",
+        "ruleSet": "TypeError",
+        "raw": true,
+        "symbol": true,
+        "missing": true,
+        "readonly": "set",
+        "symbolNative": "TypeError"
+      }
+    ],
+    "ruleList": {
+      "own": false,
+      "replace": "TypeError",
+      "same": true
+    },
+    "viewTransitionRuleType": 0
+  }
+}

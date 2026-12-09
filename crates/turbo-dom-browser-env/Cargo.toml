@@ -24,6 +24,8 @@ turbo-dom-layout = { path = "../turbo-dom-layout", version = "0.8.10", default-f
 # CSS Syntax, selector and declaration validation for the CSSOM facade.
 lightningcss = { version = "1.0.0-alpha.71", default-features = false }
 cssparser = "0.37"
+kurbo = "0.11.3"
+svgtypes = "0.15.3"
 serde_json = "1"
 # XML documents (DOMParser XML types): its well-formedness error messages and
 # positions match Chrome 156's control (src/xml_documents_chrome156.json).

@@ -83,6 +83,7 @@ pub(super) fn run_probe_with(probe: &str, cases: &[u8], setup: &str) -> serde_js
     }
     let value = promise.result(scope).to_rust_string_lossy(scope);
     assert_eq!(promise.state(), v8::PromiseState::Fulfilled, "{value}");
+    branch_coverage::save(scope);
     reset();
     serde_json::from_str(&value).unwrap()
 }

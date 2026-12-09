@@ -12,6 +12,7 @@ if (!mode || !directoryArg)
 	);
 const directory = resolve(directoryArg);
 const js = [
+	"svg_geometry.js",
 	"dom_traversal.js",
 	"html_reflections.js",
 	"html_tables.js",

@@ -22,6 +22,8 @@ pub(crate) mod animation_ownership;
 mod animation_rendering;
 #[path = "animation_tokens.rs"]
 mod animation_tokens;
+#[path = "svg_geometry.rs"]
+mod svg_geometry;
 #[path = "animations.rs"]
 mod animations;
 #[path = "css_selector_syntax.rs"]
@@ -11789,6 +11791,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     run_js(scope, "(function(){'use strict';const d=document,proto=Document.prototype,keys=Reflect.ownKeys(d);for(const key of keys){if(key==='location')continue;const descriptor=Reflect.getOwnPropertyDescriptor(d,key);if(!(key in proto))Reflect.defineProperty(proto,key,descriptor);Reflect.deleteProperty(d,key);}})();");
     document_stream::install(scope);
     run_js(scope, include_str!("check_visibility.js"));
+    svg_geometry::install(scope);
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]

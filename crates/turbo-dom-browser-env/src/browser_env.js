@@ -197,6 +197,24 @@
     $c.forEach([['width','300px'],['height','150px']],function(pair){var text=cssApply(computedStyleNativeAttribute,el,[pair[0]]),match=text==null?null:$c.exec(/^[\t\n\f\r ]*(\d+(?:\.\d+)?)(%?)/,text);hints[pair[0]]=match?(+match[1])+(match[2]?'%':'px'):pair[1];});
     return hints;
   }
+  var svgGeometryHints={__proto__:null,rect:['x','y','width','height','rx','ry'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry']};
+  // SVG presentation attributes enter below author sheets and inline CSS.
+  function svgPresentationHints(cs){
+    if(cssApply(computedStyleNativeNamespace,cs.el,[])!=='http://www.w3.org/2000/svg')return;
+    $c.forEach(['fill','fill-rule','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','stroke-dashoffset'],function(name){
+      var text=cssApply(computedStyleNativeGetAttribute,cs.el,[name]);
+      if(text!==null){var value=parseLonghandText(name,text);if(value!==null&&cssParts(text,';').length===1)cs.setProp(name,value);}
+    });
+    var lengths=svgGeometryHints[cssApply(createdLocalName,cs.el,[])];
+    if(lengths)$c.forEach(lengths,function(name){
+      var text=cssApply(computedStyleNativeGetAttribute,cs.el,[name]);
+      if(text===null)return;
+      text=$c.trim(text);
+      if($c.test(/^[+-]?(?:\d*\.\d+|\d+)(?:e[+-]?\d+)?$/i,text))text+='px';
+      var value=parseLonghandText(name,text);
+      if(value!==null&&cssParts(text,';').length===1)cs.setProp(name,value);
+    });
+  }
   adoptNsHook('__nativeDOMFunction', 'makeNativeFunction');
   adoptNsHook('__nativeNamedObject', 'makeNamedObject');
   function installWindowSelfReferences(){
@@ -554,6 +572,7 @@
       'pointer-events', 'auto', 'text-shadow', 'none', 'list-style-type', 'disc', 'list-style-position', 'outside', 'list-style-image', 'none',
       'border-collapse', 'separate', 'overflow-wrap', 'normal', 'word-break', 'normal', 'tab-size', '8', 'quotes', 'auto', 'caret-color', 'currentcolor',
       'accent-color', 'auto', 'empty-cells', 'show', 'caption-side', 'top']);
+    add(true, ['fill','rgb(0, 0, 0)','fill-rule','nonzero','stroke','none','stroke-width','1px','stroke-linecap','butt','stroke-linejoin','miter','stroke-miterlimit','4','stroke-dasharray','none','stroke-dashoffset','0px']);
     $c.forEach(['top', 'right', 'bottom', 'left'], function(side){
       table['margin-' + side] = table['padding-' + side] = ['0px', false];
       table['border-' + side + '-style'] = ['none', false]; table['border-' + side + '-color'] = ['currentcolor', false];
@@ -1997,6 +2016,14 @@
     if(!cssFontFinite(px)||!cssFontFinite(percent))return null;
     return {__proto__:null,px:px,percent:percent};
   };
+  // Share the CSS length grammar and font units with SVG geometry queries.
+  __ns.svgLengthParts=function(text,style){
+    if($c.test(/^(?:[+-]?infinity|nan)$/i,$c.trim(text)))return null;
+    var value=mathValue(text,declarationRecord(style).fontState);
+    if(!value)return null;
+    for(var unit in value)if(unit!==''&&unit!=='px'&&unit!=='%')return null;
+    return value;
+  };
   // Properties whose number rounds to an integer, whose value is clamped to a range.
   var mathIntegers={__proto__:null,order:1,'z-index':1,'column-count':1,'orphans':1,'widows':1},mathRanges={__proto__:null,opacity:[0,1],'fill-opacity':[0,1],'stroke-opacity':[0,1],'flood-opacity':[0,1],'stop-opacity':[0,1],'font-weight':[1,1000],'flex-grow':[0,Infinity],'flex-shrink':[0,Infinity]};
   var mathNonNegative=/^(?:(?:min-|max-)?(?:width|height|block-size|inline-size)|padding(?:-.*)?|border-.*-width|outline-width|column-gap|row-gap|gap|font-size)$/;
@@ -2194,6 +2221,7 @@
     if(ua){$c.forEach($O.keys(ua), function(name){cs.setProp(name,ua[name]);});cs.uaValues=$O.create(null);$c.forEach($O.keys(decl), function(name){if(typeof decl[name]==='string')cs.uaValues[name]=decl[name];});}
     var sizeHints=!pseudo&&iframeSizeHints(el);
     if(sizeHints)$c.forEach($O.keys(sizeHints),function(name){cs.setProp(name,sizeHints[name]);});
+    if(!pseudo)svgPresentationHints(cs);
     computedApplySheets(cs);
     var st = !pseudo && el && __ns.makeInlineStyleDeclaration(el);
     if (st) cascadeApplyDeclarations(cs,declarationRecord(st));
@@ -3041,7 +3069,7 @@
     // records and subclass new.target rather than replacing Function.toString.
     [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
     [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
-    [CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
+    [UIEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
     [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
     sub('CompositionEvent'); sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
@@ -3829,8 +3857,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   __ns.readCssRuleText=function(rule){return cssRuleText(cssRuleRecord(rule));};
   cssRuleMember('CSSRule','cssText',function(){return cssRuleText(cssRuleRecord(this));},function(value){cssRuleRecord(this);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');String(value);});
   cssRuleMember('CSSStyleRule','selectorText',function(){return cssRuleRecord(this,1).selectorText;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');var parsed=parseCssRules(String(value)+' {}',record.parentStyleSheet,record.parentRule);if(parsed.length===1&&cssRuleRecord(parsed[0]).type===1)record.selectorText=cssRuleRecord(parsed[0],1).selectorText;});
-  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){var record=cssRuleRecord(this,1);if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');record.style.cssText=String(value);});
-  $c.forEach(['href','media','styleSheet'],function(name){cssRuleMember('CSSImportRule',name,function(){return cssRuleRecord(this,3)[name];});});
+  cssRuleMember('CSSStyleRule','style',function(){return cssRuleRecord(this,1).style;},function(value){cssRuleRecord(this,1).style.cssText=value;});
+  cssRuleMember('CSSImportRule','href',function(){return cssRuleRecord(this,3).href;});
+  cssRuleMember('CSSImportRule','media',function(){return cssRuleRecord(this,3).media;},function(value){cssRuleRecord(this,3).media.mediaText=value;});
+  cssRuleMember('CSSImportRule','styleSheet',function(){return cssRuleRecord(this,3).styleSheet;});
   // Grouping / condition rules (turbo-dom#254): Chrome 156's interface per at-rule. `kind`
   // is the at-keyword; the attributes read the (native-normalized) prelude.
   var groupingInterfaces={media:'CSSMediaRule',supports:'CSSSupportsRule',container:'CSSContainerRule',layer:'CSSLayerBlockRule','layer-statement':'CSSLayerStatementRule',scope:'CSSScopeRule','starting-style':'CSSStartingStyleRule'};
@@ -3918,7 +3948,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     return position;
   });
   cssMethod(g.CSSStyleRule.prototype,'deleteRule',1,function(index){var record=cssRuleRecord(this,1);if(!record.cssRules)record.cssRules=cssList();if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSStyleRule': 1 argument required, but only 0 present.");deleteGroupRule(record,index,'CSSStyleRule');});
-  cssRuleMember('CSSNestedDeclarations','style',function(){return cssRuleRecord(this).style;});
+  function nestedDeclarationsRecord(rule){var record=cssRuleRecord(rule);if(record.kind!=='nested-declarations')throw new TypeError('Illegal invocation');return record;}
+  cssRuleMember('CSSNestedDeclarations','style',function(){return nestedDeclarationsRecord(this).style;},function(value){nestedDeclarationsRecord(this).style.cssText=value;});
   // --- CSS at-rule interface members (gap/cssom-atrules) ---
   // Chrome 158 keyText: `from`/`to` -> `0%`/`100%`; a `<percentage>` key has its number
   // canonicalized the way Blink serializes a CSS number (B5: `25.0%`->`25%`, `+25%`->`25%`,
@@ -4051,7 +4082,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;if(record.type===1||record.atRule)delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;if(record.kind||record.atRule)delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -6766,12 +6797,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
      ['SVGTitleElement','SVGElement'],['SVGDescElement','SVGElement']].forEach(function(pair){defineInterface(pair[0],prototypes[pair[1]]);});
     Object.setPrototypeOf(prototypes.SVGSVGElement,prototypes.SVGGraphicsElement);
     Object.setPrototypeOf(g.SVGSVGElement,g.SVGGraphicsElement);
-    // Honest typed-geometry value interfaces (no layout): not DOM nodes, so they chain onto Object.
+    // SVG value interfaces are not DOM nodes. The geometry installer adds value slots.
     ['SVGRect','SVGMatrix','SVGPoint','SVGLength','SVGAnimatedLength','SVGAnimatedString'].forEach(function(name){defineInterface(name,Object.prototype);});
     (function(){
       var makeFn=__ns.makeNativeFunction;
-      // Captured at install while the builtins are pristine (turbo-dom#199): every honest value
-      // stub is BUILT FRESH per access with these, never shared, so `getBBox() !== getBBox()` and
+      // Captured at install while the builtins are pristine (turbo-dom#199): every value
+      // is built fresh per access, never shared, so `getBBox() !== getBBox()` and
       // a write to one element's value can never leak into another's (B2). The patched-builtins
       // sweep covers every svg:* member, so no accessor / method touches a live builtin.
       var objCreate=Object.create,objDefine=Object.defineProperty;
@@ -6795,9 +6826,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       }
       function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
       function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
-      function makeRect(){return freshValue('SVGRect',['x',0,'y',0,'width',0,'height',0]);}
+      function makeRect(){return __ns.makeSVGRect();}
       function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
-      function makePoint(){return freshValue('SVGPoint',['x',0,'y',0]);}
+      function makePoint(){return __ns.makeSVGPoint();}
       // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
       function fresh(builder){return function(){return builder();};}
       // Chrome lists an interface prototype's own members first and `constructor` / @@toStringTag
@@ -6835,7 +6866,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         method(proto,'getCTM',0,function(){return makeMatrix();});
         method(proto,'getScreenCTM',0,function(){return makeMatrix();});
       });
-      // SVGGeometryElement — path geometry (honest zeros / fresh points; no path model).
+      // SVGGeometryElement members are replaced by the real local path query installer.
       orderedMembers('SVGGeometryElement',function(proto){
         getter(proto,'pathLength',function(){return null;});
         method(proto,'getPointAtLength',1,function(){return makePoint();});

@@ -26,6 +26,7 @@ fn evaluate(probe: &str) -> serde_json::Value {
         .and_then(|script| script.run(scope))
         .unwrap_or_else(|| panic!("at-rule probe failed: {}", thrown(scope.exception(), scope)));
     let actual = actual.to_rust_string_lossy(scope);
+    branch_coverage::save(scope);
     reset();
     serde_json::from_str(&actual).unwrap()
 }
