@@ -49,6 +49,7 @@ fn misc_surface_matches_chrome158() {
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
     assert_eq!(&actual, &expected["result"]);
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -81,5 +82,6 @@ fn visual_viewport_tracks_the_window_inner_size() {
         result.to_rust_string_lossy(scope),
         "[[1234,777,1,0,0],[320,480]]"
     );
+    branch_coverage::save(scope);
     reset();
 }

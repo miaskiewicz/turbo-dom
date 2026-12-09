@@ -517,6 +517,24 @@ backfill_case!(
 backfill_case!(parity_deep_window_legacy_elements, "legacyElements");
 
 #[test]
+fn deep_traversal_matrix_matches_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("dom_traversal_deep_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("dom_traversal_deep_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("dom_traversal_deep_probe.js"));
+    let differences =
+        super::interface_parity_tests::mismatches("deepTraversal", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[test]
 fn layout_fallback_metrics_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =
@@ -705,4 +723,64 @@ fn svg_geometry_budget_refusals_are_js_errors() {
         result,
         serde_json::json!(["NotSupportedError", "NotSupportedError"])
     );
+}
+
+#[test]
+fn release_branch_public_contracts_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("release_branch_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("release_branch_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let mut actual = surface_probe_result(include_str!("release_branch_probe.js"));
+    // #656: exact known gaps; an altered result must fail until its pin is removed.
+    let rows = actual["public"].as_array_mut().unwrap();
+    for (label, current) in [
+        ("margin 1e999px", serde_json::json!("SyntaxError")),
+        ("margin 1e999%", serde_json::json!("SyntaxError")),
+        ("pattern image ()=>{}", serde_json::json!({})),
+    ] {
+        let at = rows.iter().position(|row| row[0] == label).unwrap();
+        assert_eq!(rows[at][1], current, "#656 pin changed: {label}");
+        assert_ne!(
+            rows[at], expected["result"]["public"][at],
+            "remove repaired #656 pin"
+        );
+        rows[at] = expected["result"]["public"][at].clone();
+    }
+    for (at, current) in [(80, ""), (81, "numeric"), (82, "")] {
+        assert_eq!(rows[at][1], current, "#656 counter-system pin changed");
+        assert_ne!(
+            rows[at], expected["result"]["public"][at],
+            "remove repaired #656 pin"
+        );
+        rows[at] = expected["result"]["public"][at].clone();
+    }
+    let differences =
+        super::interface_parity_tests::mismatches("releaseBranch", &actual, &expected["result"]);
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+#[path = "release_host_contract_tests.rs"]
+mod release_host_contract_tests;
+
+#[test]
+fn parentless_html_insertions_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("parentless_html_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("parentless_html_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("parentless_html_probe.js"));
+    assert_eq!(actual, expected["result"]);
 }

@@ -159,8 +159,8 @@
   // its absolute unit and floored to an integer (`10.6px`->`10px`, `1cm`->`37px`, `-10.5px`->`-11px`),
   // matching Chrome's device-pixel margin. A missing / relative / unknown unit → null.
   const parseMarginToken = (token) => {
+    // expandMargin only passes a nonempty run between whitespace boundaries.
     const len = token.length;
-    if (len === 0) return null;
     if (apply(strCharCodeAt, token, [len - 1]) === 37) {
       const n = numberOf(apply(strSlice, token, [0, len - 1]));
       return n === null ? null : StringValue(n) + '%';

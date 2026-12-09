@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "chromeCounts": {
+    "objects": 11902,
+    "properties": 37912,
+    "reads": 1781,
+    "readErrors": 4,
+    "skippedAccessorObjects": 11703,
+    "inspectionErrors": 27
+  },
+  "nativeCounts": {
+    "objects": 5584,
+    "properties": 15639,
+    "reads": 1157,
+    "readErrors": 0,
+    "skippedAccessorObjects": 5498,
+    "inspectionErrors": 0
+  },
+  "policies": {
+    "chrome": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    },
+    "native": {
+      "maxDepth": 12,
+      "maxObjects": 30000,
+      "maxProperties": 300000,
+      "readAccessors": "all"
+    }
+  },
+  "comparedObjectPairs": 5573,
+  "differenceCount": 4384,
+  "unmeasuredCount": 230,
+  "commit": "a2e18dde1bfc430445618099b38295047f68c680",
+  "budgetCuts": 0,
+  "scope": "Bare browser-env with documented ambient stand-ins, not production turbo-surf. Raw paths include inherited cascades; counts are not independent defects. Chrome CSS descriptor inspection errors remain explicit.",
+  "captures": {
+    "window-native.json": "b3660046b52bbb8ad92618b21f22a020fe57f37b78c95a5d390f210e36e90845",
+    "window-diff.json": "b5a4940c065ad4ff22cf146a4c5905c0c1cf4797e86dd76c2b69741341e7c595",
+    "window-chrome.json": "e43bcf53a24d31ce4cebab277dd3723ea5dfb5e81ba1b13ad2e74b17e011b26b"
+  }
+}

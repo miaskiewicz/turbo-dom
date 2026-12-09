@@ -551,7 +551,7 @@ OWNED="$OWNED visual_viewport.js misc_surface_probe.js misc_surface_chrome158.js
 # 0.8.10 browser-env gap modules + the Chrome-158 surface add-on (miaskiewicz/turbo-dom#618) —
 # authored in this repo, never part of the move. Each ships its module source, a committed probe,
 # a real-Chrome-158 control, and a Rust test; the 158 key-order overlay control rides alongside.
-OWNED="$OWNED dom_traversal.js dom_traversal.rs dom_traversal_probe.js dom_traversal_chrome158.json dom_traversal_tests.rs"
+OWNED="$OWNED dom_traversal.js dom_traversal.rs dom_traversal_probe.js dom_traversal_chrome158.json dom_traversal_deep_probe.js dom_traversal_deep_chrome158.json parentless_html_probe.js parentless_html_chrome158.json release_branch_probe.js release_branch_chrome158.json release_host_contract_tests.rs browser_env_unit_hooks.js chrome158_surface_unit_hooks.js dom_traversal_tests.rs dom_traversal_native_tests.rs"
 OWNED="$OWNED observers.js observers_probe.js observers_chrome158.json observers_tests.rs"
 OWNED="$OWNED platform_globals.js platform_globals_probe.js platform_globals_chrome158.json platform_globals_tests.rs"
 OWNED="$OWNED svg_interfaces_probe.js svg_interfaces_chrome158.json svg_interfaces_tests.rs"

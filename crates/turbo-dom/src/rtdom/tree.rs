@@ -975,21 +975,17 @@ impl Tree {
         }
         let mut prev: i32 = -1;
         let mut c = self.buf.first_child[parent.idx()];
-        while c >= 0 {
+        // A parent without a child overlay still has its immutable parsed chain.
+        // Since parent(h) returned it, that chain contains h. Insertions always
+        // create an overlay and take the branch above.
+        loop {
+            debug_assert!(c >= 0, "h's parsed parent lists h");
             if Handle(c as u32) == h {
                 return (prev >= 0).then_some(Handle(prev as u32));
             }
             prev = c;
             c = self.buf.next_sib[c as usize];
         }
-        // Unreachable: the buffer path runs only when `parent` has no child overlay, i.e. it was
-        // never mutated, so its children are its immutable original-parse buffer children — and
-        // `self.parent(h)` returned `parent`, which for an un-overlaid parent means `h` is one of
-        // those buffer children (any insertion runs `ensure_children`, giving the parent an
-        // overlay and routing it to the overlay branch above). So the loop always returns.
-        unreachable!(
-            "h's current parent lists h: overlay branch above, or h is in its buffer chain"
-        )
     }
 
     /// Visit each child handle WITHOUT allocating a `Vec` — walks the child overlay

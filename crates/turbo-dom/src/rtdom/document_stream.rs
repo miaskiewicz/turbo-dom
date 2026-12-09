@@ -374,27 +374,35 @@ struct Builder {
     paused: Cell<bool>,
     unsupported: RefCell<Option<&'static str>>,
 }
+impl Builder {
+    fn unsupported_token(&self, token: &Token) -> Option<&'static str> {
+        if self.fragment {
+            return None;
+        }
+        let Token::TagToken(tag) = token else {
+            return None;
+        };
+        if tag.kind != html5ever::tokenizer::StartTag {
+            return None;
+        }
+        if self.scripting && tag.name.as_ref() == "script" {
+            Some("script elements in live document streams are not supported")
+        } else if tag.name.as_ref() == "template" {
+            Some("template contents in document streams are not supported")
+        } else if tag.name.contains('-') || tag.attrs.iter().any(|a| a.name.local.as_ref() == "is")
+        {
+            Some("document.write custom-element construction is not supported")
+        } else {
+            None
+        }
+    }
+}
 impl TokenSink for Builder {
     type Handle = Rc<Node>;
     fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
-        if let Token::TagToken(tag) = &token {
-            if tag.kind == html5ever::tokenizer::StartTag {
-                let reason = if self.scripting && tag.name.as_ref() == "script" {
-                    Some("script elements in live document streams are not supported")
-                } else if tag.name.as_ref() == "template" {
-                    Some("template contents in document streams are not supported")
-                } else if tag.name.contains('-')
-                    || tag.attrs.iter().any(|a| a.name.local.as_ref() == "is")
-                {
-                    Some("document.write custom-element construction is not supported")
-                } else {
-                    None
-                };
-                if let Some(reason) = reason.filter(|_| !self.fragment) {
-                    *self.unsupported.borrow_mut() = Some(reason);
-                    return TokenSinkResult::Script(self.inner.sink.document.clone());
-                }
-            }
+        if let Some(reason) = self.unsupported_token(&token) {
+            *self.unsupported.borrow_mut() = Some(reason);
+            return TokenSinkResult::Script(self.inner.sink.document.clone());
         }
         self.inner.sink.custom_created.set(false);
         let result = self.inner.process_token(core::chrome_doctype(token), line);
@@ -810,7 +818,7 @@ mod tests {
         );
         assert!(parser.is_paused());
         let first = tree.first_child(host).unwrap();
-        assert!(tree.children(first).is_empty());
+        assert_eq!(tree.children(first).as_slice(), &[]);
         assert!(parser.take_created().contains(&first));
         assert!(
             matches!(parser.take_mutations().as_slice(), [FragmentMutation::Insert { node, .. }] if *node == first)
@@ -819,7 +827,7 @@ mod tests {
         parser.write(&mut tree, &[]).unwrap();
         assert!(parser.is_paused());
         let button = tree.last_child(host).unwrap();
-        assert!(tree.children(button).is_empty());
+        assert_eq!(tree.children(button).as_slice(), &[]);
         parser.close(&mut tree).unwrap();
         assert!(!parser.is_paused());
         assert_eq!(tree.get_attribute(first, "constructed"), Some("yes"));

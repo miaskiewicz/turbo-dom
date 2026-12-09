@@ -59,5 +59,6 @@ fn canvas_objects_match_chrome158() {
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
     assert_eq!(&actual, &expected["result"]);
+    branch_coverage::save(scope);
     reset();
 }

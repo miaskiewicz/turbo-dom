@@ -1999,6 +1999,13 @@ fn url_set_query(href: &str, query: Option<&str>) -> Option<String> {
     Some(url_components_json(&url))
 }
 
+/// Keep an allocation failure from writing a partial callback result.
+fn set_url_json_value(rv: &mut v8::ReturnValue, value: Option<v8::Local<v8::String>>) {
+    if let Some(value) = value {
+        rv.set(value.into());
+    }
+}
+
 /// The URL / URLSearchParams backend for `platform_globals.js` (`__tsNs.urlNative`). All WHATWG
 /// URL parsing, component mutation and `application/x-www-form-urlencoded` (de)serialization run
 /// through rust-url (`url::quirks` + `url::form_urlencoded`), so the JS layer only marshals; it
@@ -2019,9 +2026,8 @@ fn native_url_dispatch(
     let op = args.get(0).to_rust_string_lossy(scope);
     let arg_str = |scope: &mut v8::PinScope, i: i32| args.get(i).to_rust_string_lossy(scope);
     let set_json = |scope: &mut v8::PinScope, rv: &mut v8::ReturnValue, text: &str| {
-        if let Some(value) = v8::String::new(scope, text) {
-            rv.set(value.into());
-        }
+        let value = v8::String::new(scope, text);
+        set_url_json_value(rv, value);
     };
     match op.as_str() {
         "parse" => {
@@ -11903,6 +11909,11 @@ fn run_js(scope: &mut v8::PinScope, src: &str) {
     crate_surface::run_engine_script_cached(tc, src);
     if tc.has_terminated() {
         SETUP_TERMINATED.with(|t| t.set(true));
+    }
+    #[cfg(test)]
+    {
+        let exception = tc.exception();
+        branch_coverage::check_private_install(tc, exception);
     }
     if tc.has_caught() && log_enabled() {
         let msg = tc

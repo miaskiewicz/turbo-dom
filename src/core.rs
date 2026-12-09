@@ -252,28 +252,12 @@ fn append_handle(parent: &Handle, child: Handle) {
 /// arbitrarily deep (a `<template>` whose contents hold deeply nested markup), so a recursive
 /// clone would overflow the call stack — like `count()` / `walk()`, this is iterative.
 fn deep_clone(node: &Handle) -> Handle {
-    let root = clone_data(node);
-    // (source node, its fresh copy whose children + template contents still need filling)
-    let mut pending = vec![(node.clone(), root.clone())];
+    let mut pending = Vec::new();
+    let root = clone_data(node, &mut pending);
+    pending.push((node.clone(), root.clone()));
     while let Some((src, dst)) = pending.pop() {
-        if let NodeData::Element {
-            template_contents, ..
-        } = &src.data
-        {
-            if let Some(contents) = template_contents.borrow().as_ref() {
-                let contents_copy = clone_data(contents);
-                if let NodeData::Element {
-                    template_contents: dst_contents,
-                    ..
-                } = &dst.data
-                {
-                    *dst_contents.borrow_mut() = Some(contents_copy.clone());
-                }
-                pending.push((contents.clone(), contents_copy));
-            }
-        }
         for child in src.children.borrow().iter() {
-            let child_copy = clone_data(child);
+            let child_copy = clone_data(child, &mut pending);
             append_handle(&dst, child_copy.clone());
             pending.push((child.clone(), child_copy));
         }
@@ -281,18 +265,25 @@ fn deep_clone(node: &Handle) -> Handle {
     root
 }
 
-/// One node's data cloned without its children or template contents, which `deep_clone` fills.
-fn clone_data(node: &Handle) -> Handle {
+fn clone_data(node: &Handle, pending: &mut Vec<(Handle, Handle)>) -> Handle {
     let data = match &node.data {
         NodeData::Element {
             name,
             attrs,
             mathml_annotation_xml_integration_point,
-            ..
+            template_contents,
         } => NodeData::Element {
             name: name.clone(),
             attrs: std::cell::RefCell::new(attrs.borrow().clone()),
-            template_contents: std::cell::RefCell::new(None),
+            // html5ever template contents are Document nodes. Queue their
+            // children here, while both source and copy are known elements.
+            template_contents: std::cell::RefCell::new(template_contents.borrow().as_ref().map(
+                |contents| {
+                    let copy = markup5ever_rcdom::Node::new(NodeData::Document);
+                    pending.push((contents.clone(), copy.clone()));
+                    copy
+                },
+            )),
             mathml_annotation_xml_integration_point: *mathml_annotation_xml_integration_point,
         },
         NodeData::Text { contents } => NodeData::Text {

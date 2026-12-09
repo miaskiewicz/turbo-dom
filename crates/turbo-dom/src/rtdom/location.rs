@@ -269,6 +269,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn port_digit_validator_rejects_empty_and_non_ascii_input() {
+        assert!(!super::is_valid_port(""));
+        assert!(!super::is_valid_port("１２"));
+        assert!(!super::is_valid_port("8x"));
+        assert!(super::is_valid_port("0080"));
+    }
+
+    #[test]
     fn parse_full_url() {
         let l = Location::parse("https://a.com:8080/p/q?x=1&y=2#sec");
         assert_eq!(l.href, "https://a.com:8080/p/q?x=1&y=2#sec");

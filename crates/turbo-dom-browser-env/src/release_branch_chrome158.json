@@ -1,0 +1,448 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "chromeRevision": "5ff9b21a37fbc784561076fb23670ae4694bb605",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "executablePath": "/Users/grzegorz/github-flux/turbo-surf/.native-builds/oracles/chrome158-8127.108/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-09",
+  "errors": [],
+  "probeSha256": "4d8d9b0c9e075afadce1b0892d601c15602cab6aaa7de21a311cdaef83b66b39",
+  "result": {
+    "public": [
+      [
+        "createNodeIterator filter object",
+        true
+      ],
+      [
+        "createNodeIterator filter function",
+        true
+      ],
+      [
+        "createNodeIterator filter object",
+        true
+      ],
+      [
+        "createNodeIterator root null",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator root 1",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator root () => {}",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator root [object Object]",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator no root",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator bad filter",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator brand nextNode",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator brand previousNode",
+        "TypeError"
+      ],
+      [
+        "createNodeIterator brand detach",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker filter object",
+        true
+      ],
+      [
+        "createTreeWalker filter function",
+        true
+      ],
+      [
+        "createTreeWalker filter object",
+        true
+      ],
+      [
+        "createTreeWalker root null",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker root 1",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker root () => {}",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker root [object Object]",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker no root",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker bad filter",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand nextNode",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand previousNode",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand firstChild",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand lastChild",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand nextSibling",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand previousSibling",
+        "TypeError"
+      ],
+      [
+        "createTreeWalker brand parentNode",
+        "TypeError"
+      ],
+      [
+        "currentNode invalid null",
+        "TypeError"
+      ],
+      [
+        "currentNode invalid [object Object]",
+        "TypeError"
+      ],
+      [
+        "currentNode invalid 1",
+        "TypeError"
+      ],
+      [
+        "currentNode invalid () => {}",
+        "TypeError"
+      ],
+      [
+        "outside previous",
+        true
+      ],
+      [
+        "outside next",
+        true
+      ],
+      [
+        "params iterator brand",
+        "TypeError"
+      ],
+      [
+        "params foreach callback",
+        "TypeError"
+      ],
+      [
+        "URL getter brand",
+        "TypeError"
+      ],
+      [
+        "URL canParse no arg",
+        "TypeError"
+      ],
+      [
+        "URL parse no arg",
+        "TypeError"
+      ],
+      [
+        "URL parse invalid",
+        true
+      ],
+      [
+        "URL immutable protocol",
+        "https://x.test/"
+      ],
+      [
+        "encoder brand",
+        "TypeError"
+      ],
+      [
+        "encoder encodeInto no dest",
+        "TypeError"
+      ],
+      [
+        "encode \"\\ud800x\"",
+        [
+          239,
+          191,
+          189,
+          120
+        ]
+      ],
+      [
+        "encode \"\\ud800\"",
+        [
+          239,
+          191,
+          189
+        ]
+      ],
+      [
+        "encode \"\\udc00\"",
+        [
+          239,
+          191,
+          189
+        ]
+      ],
+      [
+        "encode \"𐀀\"",
+        [
+          240,
+          144,
+          128,
+          128
+        ]
+      ],
+      [
+        "decode 237,160,128 true",
+        "TypeError"
+      ],
+      [
+        "decode 237,160,128 false",
+        "���"
+      ],
+      [
+        "decode 224,128,128 true",
+        "TypeError"
+      ],
+      [
+        "decode 224,128,128 false",
+        "���"
+      ],
+      [
+        "decode 240,128,128,128 true",
+        "TypeError"
+      ],
+      [
+        "decode 240,128,128,128 false",
+        "����"
+      ],
+      [
+        "decode 244,144,128,128 true",
+        "TypeError"
+      ],
+      [
+        "decode 244,144,128,128 false",
+        "����"
+      ],
+      [
+        "decode 225,128,65 true",
+        "TypeError"
+      ],
+      [
+        "decode 225,128,65 false",
+        "�A"
+      ],
+      [
+        "decode dataview",
+        "A"
+      ],
+      [
+        "margin %",
+        "SyntaxError"
+      ],
+      [
+        "margin px",
+        "SyntaxError"
+      ],
+      [
+        "margin 1e999px",
+        "2147483647px 2147483647px 2147483647px 2147483647px"
+      ],
+      [
+        "margin 1e999%",
+        "3.40282e+38% 3.40282e+38% 3.40282e+38% 3.40282e+38%"
+      ],
+      [
+        "margin 1$px",
+        "SyntaxError"
+      ],
+      [
+        "margin 1E+1px",
+        "10px 10px 10px 10px"
+      ],
+      [
+        "margin +1px",
+        "1px 1px 1px 1px"
+      ],
+      [
+        "margin -1px",
+        "-1px -1px -1px -1px"
+      ],
+      [
+        "margin .5px",
+        "0px 0px 0px 0px"
+      ],
+      [
+        "empty frame css",
+        "100% { }"
+      ],
+      [
+        "appendRule missing",
+        "TypeError"
+      ],
+      [
+        "findRule missing",
+        "TypeError"
+      ],
+      [
+        "deleteRule missing",
+        "TypeError"
+      ],
+      [
+        "find missing",
+        true
+      ],
+      [
+        "delete missing",
+        null
+      ],
+      [
+        "append invalid",
+        2
+      ],
+      [
+        "append 17% {opacity: .3}",
+        3
+      ],
+      [
+        "append to {opacity:1}",
+        4
+      ],
+      [
+        "append 150% {opacity: .1}",
+        4
+      ],
+      [
+        "append 17% {",
+        5
+      ],
+      [
+        "find to",
+        "100%"
+      ],
+      [
+        "delete to",
+        false
+      ],
+      [
+        "counter system ",
+        "cyclic"
+      ],
+      [
+        "counter system numeric",
+        "cyclic"
+      ],
+      [
+        "counter system ",
+        "cyclic"
+      ],
+      [
+        "counter system cyclic",
+        "cyclic"
+      ],
+      [
+        "roundrect {\"y\":1}",
+        null
+      ],
+      [
+        "roundrect {\"x\":1}",
+        null
+      ],
+      [
+        "roundrect {\"x\":-1,\"y\":1}",
+        "RangeError"
+      ],
+      [
+        "roundrect {\"x\":1,\"y\":-1}",
+        "RangeError"
+      ],
+      [
+        "incomplete path",
+        true
+      ],
+      [
+        "clip path",
+        null
+      ],
+      [
+        "clip rule",
+        null
+      ],
+      [
+        "stroke default",
+        null
+      ],
+      [
+        "stroke invalid",
+        "TypeError"
+      ],
+      [
+        "radial second radius",
+        "IndexSizeError"
+      ],
+      [
+        "pattern image null",
+        "TypeError"
+      ],
+      [
+        "pattern image 1",
+        "TypeError"
+      ],
+      [
+        "pattern image ()=>{}",
+        "TypeError"
+      ],
+      [
+        "path brand",
+        "TypeError"
+      ],
+      [
+        "gradient brand",
+        "TypeError"
+      ],
+      [
+        "pattern brand",
+        "TypeError"
+      ]
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 //! Native support for the DOM traversal surface (NodeIterator / TreeWalker / NodeFilter;
 //! `dom_traversal.js`). The traversal algorithms run in JS over the rtdom-backed Node
-//! accessors; the only native work is the NodeIterator pre-removing "adjust" step, which must
+//! accessors. Native code classifies Web IDL callback values (including HTMLDDA) and runs
+//! the NodeIterator pre-removing "adjust" step, which must
 //! observe every tree removal. Each `createNodeIterator` registers its JS state object here;
 //! [`removing`] — hooked from [`range_live::removing`], the single pre-remove chokepoint — runs
 //! the WHATWG NodeIterator pre-removing steps over the still-attached tree and rewrites the
@@ -35,13 +36,35 @@ pub(super) fn clear(isolate: &mut v8::Isolate) {
 
 /// `__traversalNative('register', state)` — track a NodeIterator's JS state object for the
 /// pre-removing adjust step.
-fn dispatch(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, _rv: v8::ReturnValue) {
+fn dispatch(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
     let operation = args.get(0).to_rust_string_lossy(scope);
-    if operation == "register" {
-        if let Ok(state) = v8::Local::<v8::Object>::try_from(args.get(1)) {
-            let weak = v8::Weak::new(scope, state);
-            iterators(scope).0.borrow_mut().push(weak);
+    match operation.as_str() {
+        "filterKind" => {
+            let value = args.get(1);
+            let kind = if value.is_null_or_undefined() {
+                0
+            } else if let Ok(object) = v8::Local::<v8::Object>::try_from(value) {
+                if object.is_callable() {
+                    1
+                } else {
+                    2
+                }
+            } else {
+                -1
+            };
+            rv.set_int32(kind);
         }
+        "register" => {
+            if let Ok(state) = v8::Local::<v8::Object>::try_from(args.get(1)) {
+                let weak = v8::Weak::new(scope, state);
+                iterators(scope).0.borrow_mut().push(weak);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -158,3 +181,7 @@ fn previous_or_parent(tree: &Tree, removed: Handle) -> Handle {
         tree.parent(removed).unwrap_or(removed)
     }
 }
+
+#[cfg(test)]
+#[path = "dom_traversal_native_tests.rs"]
+mod native_tests;

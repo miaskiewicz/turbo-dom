@@ -1,5 +1,6 @@
 // Instrument browser-env scripts or check changed Rust/JS branches. Test code is excluded.
 import { createRequire } from "node:module";
+import { rustSourceBranches } from "./parity-rust-branches.mjs";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { resolve, join, relative } from "node:path";
@@ -121,11 +122,14 @@ if (mode === "prepare") {
 		)
 			throw Error(`Missing Rust branch coverage: ${name}`);
 	}
-	for (const file of rust.data.flatMap((unit) => unit.files)) {
+	for (const file of rustSourceBranches(
+		rust.data.flatMap((unit) => unit.files),
+	)) {
 		const name = relative(root, file.filename);
 		if (
 			name.startsWith("..") ||
 			!name.endsWith(".rs") ||
+			/(?:^|\/)(?:tests|examples)\//.test(name) ||
 			/(?:_tests|branch_coverage)\.rs$/.test(name)
 		)
 			continue;
@@ -133,7 +137,10 @@ if (mode === "prepare") {
 		// These core files keep their test module at EOF, rather than in *_tests.rs.
 		const source = readFileSync(file.filename, "utf8");
 		const inlineTests =
-			name.endsWith("/document_stream.rs") || name.endsWith("/mutations.rs")
+			name.endsWith("/document_stream.rs") ||
+			name.endsWith("/mutations.rs") ||
+			name === "src/core.rs" ||
+			name === "crates/turbo-dom/src/core.rs"
 				? source.indexOf("\n#[cfg(test)]\nmod tests {")
 				: -1;
 		const testLine =

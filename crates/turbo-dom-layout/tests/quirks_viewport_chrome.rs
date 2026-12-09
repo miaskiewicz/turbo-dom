@@ -190,7 +190,10 @@ fn compare_children(id: &str, tree: &Tree, snapshot: &LayoutSnapshot, expected: 
                 actual.unwrap_err(),
                 "native live layout requires inline border/cluster provenance for this element"
             );
-            assert!(snapshot.source(source).unwrap().fragment_indices.is_empty());
+            assert_eq!(
+                snapshot.source(source).unwrap().fragment_indices,
+                [] as [usize; 0]
+            );
             continue;
         }
         compare_geometry(
@@ -289,7 +292,7 @@ fn removed_document_element_does_not_resurrect_quirks_boxes() {
     );
     let fonts = turbo_dom_layout::test_support::fixture_fonts();
     let snapshot = snapshot_tree(&tree, "", &fonts);
-    assert!(snapshot.sources().is_empty());
+    assert_eq!(snapshot.sources(), []);
     assert!(snapshot.galley().children.is_empty());
     assert!((snapshot.viewport().0 - 640.0).abs() < 0.01);
     assert!((snapshot.viewport().1 - 480.0).abs() < 0.01);

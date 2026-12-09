@@ -291,12 +291,12 @@ fn complete_html_parser_matrix_matches_chrome158() {
     let bytes = include_bytes!("../tests/fixtures/html_parser_matrix_chrome158.json");
     assert_eq!(
         format!("{:x}", sha2::Sha256::digest(bytes)),
-        "83b75c741fbe54a5e0af34aa824c133218c1d8d826d4c55b6ab16f4591eb11e3"
+        "0112badd5358691b5fc8820296999d355dfb1a395a4eae7e172c76ed9fb4e8a8"
     );
     let control: serde_json::Value = serde_json::from_slice(bytes).unwrap();
-    assert_eq!(control["chrome"], "158.0.8127.88");
+    assert_eq!(control["chrome"], "158.0.8127.108");
     let rows = control["documents"].as_array().unwrap();
-    assert_eq!(rows.len(), 198);
+    assert_eq!(rows.len(), 200);
     let inputs: Vec<_> = rows
         .iter()
         .map(|row| {

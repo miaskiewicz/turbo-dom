@@ -232,6 +232,15 @@ resource, viewport and query-admission check. `Tree.version` remains the broad s
 revision: recapture normally and check that full version before every live layout;
 a checkpoint never grants permission to read an outdated `LiveCapture`.
 
+**Bare no-layout metrics and frames (#654).** `Element.clientWidth`,
+`clientHeight`, `clientLeft`, `clientTop`, `scrollWidth` and `scrollHeight` are
+readonly numeric zero getters when no layout host supplies their values. Their
+descriptors remain configurable so turbo-surf can install real geometry. The
+fallback `requestAnimationFrame` uses a 16 ms timer, a captured performance/Date
+clock, synchronous callback validation and a window receiver. Existing host frame
+providers remain authoritative. These fallbacks do not compute connected-page
+layout or certify the older unrecorded animation crash.
+
 **Native geometry and animations (#507).** With `host-internals`,
 `css_effect_lifecycle(scope, element)` enters the wrapper's creation realm and native
 owning document, then synchronizes only its underlying CSS cascade and style dependencies.

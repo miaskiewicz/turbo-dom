@@ -36,3 +36,6 @@ mutants.out.old/
 
 # Shared derived CSS glue and one WASM payload
 /css-wasm
+
+# Local LLVM coverage profiles.
+*.profraw

@@ -70,7 +70,14 @@
     "ownershipTests": 50,
     "clippy": "strict all-targets host-internals passed",
     "sourceProvenance": "398 moved files,133 allowlisted semantic edits passed",
-    "fullBrowserLibrary": "running at receipt creation; see release audit for final result",
-    "payrollConsumer": "awaiting rebuilt producer rerun; not yet claimed fixed"
+    "fullBrowserLibrary": {
+      "passed": 1200,
+      "ignored": 7,
+      "failed": 0,
+      "seconds": 666.78,
+      "commit": "71a398a9de4c9c281fe9a9fd616dadb993022816",
+      "mode": "LLVM-instrumented Rust binary with raw production JS"
+    },
+    "payrollConsumer": "Ownership fix alone does not resolve payroll: recurring CSSOM no-op writes remain, tracked separately in #653."
   }
 }

@@ -718,7 +718,7 @@ mod tests {
         };
         assert!(repeat::row_plan(&style, &info).is_none());
         assert!(final_row_tracks(&mut style, &info, None, Some(1_000_000.0)).is_none());
-        assert!(style.grid_template_rows.is_empty());
+        assert_eq!(style.grid_template_rows.as_slice(), &[]);
     }
 
     #[test]

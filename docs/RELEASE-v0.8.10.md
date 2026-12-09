@@ -82,6 +82,16 @@ real browsers since Chrome 156), each verified against a committed real-Chrome
 - `VisualViewport`, `HTMLModElement` (`<ins>` / `<del>`), and the `<frame>` /
   `<frameset>` → `HTMLFrameElement` / `HTMLFrameSetElement` mapping fix.
 
+## Mutation and ownership stability
+
+Idempotent CSS property writes no longer rewrite inline style or queue false
+attribute records (#653), matching Chrome in a bounded autosize-style observer
+regression.
+Value equality retains float precision and pending shorthand state; cssText and
+direct setAttribute keep their explicit mutation behavior. Collected wrapper
+lookups and sparse ownership maps are pruned after GC (#651), while held nodes
+retain their ancestors, siblings and expandos.
+
 ## Parser hardening
 
 - `deep_clone` (the `<selectedcontent>` option-content clone) and the node
@@ -131,3 +141,22 @@ coverage, the browser-env 97.6% floor, the npm coverage floors (lines/functions
 sibling-rank allocation gates, and `check-versions.py`. Every added line is
 covered by a behavior-asserting test against a Chrome 158 control (or is a
 provably-unreachable defensive line documented in place).
+
+## Validation hold and larger remaining gaps
+
+The whole-PR changed-production-branch gate passes **1,843/1,843 (100%)** against
+`39ff39345642ea84a18ca764f006aa78427f073b`; see the
+[whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json). Earlier receipts use
+the narrower backfill base. CI runs were canceled at the user's request; local
+checks use the same guard and complexity commands with their original limits.
+
+All five original turbo-test workloads pass on DOM `a2e18dde` plus its reviewed
+runner frame adapter: 92,050 passed, zero failed, six existing skips. Later DOM
+changes require a final consumer repin before timing or release claims.
+
+Numeric no-layout client/scroll metrics and paced fallback frames (#654), plus
+traversal callback contracts (#655), address the recorded payroll stall and the
+new Chrome-backed regressions. Real connected-page geometry remains host-owned.
+Larger observer saturation, counter-descriptor and image-source brand gaps are
+tracked under v0.9.0 [#656](https://github.com/miaskiewicz/turbo-dom/issues/656).
+Exact known-gap assertions do not count as parity with Chrome.

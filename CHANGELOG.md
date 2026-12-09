@@ -10,6 +10,14 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.10] - Unreleased
 
+- Add numeric no-layout CSSOM View metrics and pace fallback animation frames at 16 ms; preserve host providers (#654).
+- Fix TreeWalker/NodeIterator strict callback receivers, return-conversion reentry and callable HTMLDDA filters (#655).
+- Remove the stale end-of-bootstrap probe projection that raised a swallowed TypeError (#657).
+- Keep larger margin/descriptor/image-source parity gaps tracked for v0.9.0 (#656).
+
+- CSSOM no-op writes (#653): keep equal parsed declarations from rewriting the
+  style attribute and feeding observer loops. Preserve float precision, pending
+  substitutions and priority changes; explicit cssText/setAttribute still notify.
 - Ownership bookkeeping (#651): prune collected weak wrapper entries after GC
   and shrink sparse graph maps. Root walks use live graph membership so native
   cache pruning preserves held wrappers.

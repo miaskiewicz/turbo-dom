@@ -84,6 +84,7 @@ fn interface_globals_match_chrome158() {
             "global interface {name}"
         );
     }
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -116,6 +117,7 @@ fn element_identity_matches_chrome158() {
     // The cross-cutting identity facts (geometry subtree membership, the SVGElement fallback for
     // an unknown local name, HTML `rect` staying non-SVG) agree with Chrome.
     assert_eq!(actual["summary"], expected["summary"], "summary");
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -176,6 +178,7 @@ fn svg_interface_geometry_value_divergence() {
         ],
         "only the percentage-default length elements diverge"
     );
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -210,6 +213,7 @@ fn svg_intermediate_members_match_chrome158() {
         actual["interfaceConstants"], expected["interfaceConstants"],
         "SVG interface-object (static-side) constants"
     );
+    branch_coverage::save(scope);
     reset();
 }
 
@@ -230,5 +234,6 @@ fn svg_value_stub_identity_matches_chrome158() {
         actual["valueIdentity"], expected["valueIdentity"],
         "SVG value stub identity / write-isolation"
     );
+    branch_coverage::save(scope);
     reset();
 }

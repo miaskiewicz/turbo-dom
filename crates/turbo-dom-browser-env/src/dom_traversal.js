@@ -65,9 +65,10 @@
   // `unsigned long` and keeps toUint32.
   const toUint16 = (value) => (value >>> 0) & 0xffff;
   const coerceFilter = (value) => {
-    if (value === null || value === undefined) return null;
-    if (typeof value === 'function') return { fn: value, object: null };
-    if (typeof value === 'object') return { fn: null, object: value };
+    const kind = native('filterKind', value);
+    if (kind === 0) return null;
+    if (kind === 1) return { fn: value, object: null };
+    if (kind === 2) return { fn: null, object: value };
     throw new TypeErrorValue("Failed to convert value to 'NodeFilter'.");
   };
   // Run the "filter a node" steps: whatToShow bit mask first, then the active-flag-guarded
@@ -80,11 +81,10 @@
     state.active = true;
     let result;
     try {
-      result = state.filter.fn !== null ? state.filter.fn(node) : state.filter.object.acceptNode(node);
+      result = toUint16(state.filter.fn !== null ? apply(state.filter.fn, undefined, [node]) : state.filter.object.acceptNode(node));
     } finally {
       state.active = false;
     }
-    result = toUint16(result);
     return result === FILTER_ACCEPT || result === FILTER_REJECT ? result : FILTER_SKIP;
   };
 

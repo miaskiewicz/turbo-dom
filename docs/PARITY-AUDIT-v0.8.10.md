@@ -74,9 +74,9 @@ cargo run -p turbo-dom-browser-env --example parity_probe -- \
 The diagnostic example supplies a small WritableStream sink scheduler, DOMMatrix
 stand-in and an engine-backed CSS namespace. DOM nodes, parsers, ownership and
 lifecycle hooks remain native. It is not a Web Streams or raster conformance run.
-The branch gate combines Istanbul and LLVM branch data for changed production
-code since the stated base; it does not claim coverage of the entire preexisting
-release branch. Inline core tests and test-only instrumentation are excluded.
+The earlier backfill receipts combine Istanbul and LLVM branch data since their
+stated task base. The final whole-PR receipt below instead uses the PR merge base.
+Test files, the stated inline test tails and test-only instrumentation are excluded.
 
 First review-batch changed-branch gate: **223/223 (100%)**, with
 [source hashes and validation receipt](evidence/v0.8.10-backfill-branches.json).
@@ -292,6 +292,107 @@ The new regression failed with 16,488 visits for eight live wrappers before the
 fix. The fix passes 50 ownership/GC/storage tests, including descendant-held
 ancestor/sibling identity and large collected graph storage. Strict Clippy and
 the copied-source guard pass. The [updated branch receipt](evidence/v0.8.10-ownership-branches.json)
-records 739/739 changed runtime branches since `8b289ba3`. Full browser-library
-and rebuilt consumer validation follow; this receipt alone does not establish
-that the payroll wait or the older unrecorded animation crash is fixed.
+records 739/739 changed runtime branches since `8b289ba3`. The full `71a398a9`
+browser library passes 1,200 tests with seven preexisting ignores. The rebuilt
+payroll consumer still looped on that cache-only head. The separate CSSOM
+mutation defect was tracked in #653; later combined frame/metric validation is
+recorded below. This cache fix alone did not establish that the payroll wait or
+the older unrecorded animation crash was fixed.
+
+## Second post-push review: CSSOM no-op mutations (#653)
+
+Bounded consumer traces isolate repeated MUI TextareaAutosize writes of an
+unchanged hidden textarea width. A new [paired probe](../crates/turbo-dom-browser-env/src/css_noop_mutations_probe.js)
+and [Chrome 158 control](../crates/turbo-dom-browser-env/src/css_noop_mutations_chrome158.json)
+reproduce the contract independently of React: the old binding delivers eight
+observer callbacks before the probe safety stop; Chrome delivers once.
+
+Declaration writes now compare parsed values and priority before committing the
+style attribute. Equivalent shorthand expansion, custom values and pending
+substitution text preserve the old declaration. Equal serialized text alone is
+insufficient: Chrome still emits for `1.0000001px` to `1px`, but not for
+`1.00000001px` to `1px`. Native parsed-value equality preserves that distinction.
+Readonly checks and conversion still run. Explicit cssText and setAttribute
+assignments continue to emit records, even for equal strings.
+
+## Numeric metrics, frame pacing and traversal callbacks
+
+Issue #654 adds numeric, readonly CSSOM View metrics to the bare no-layout binding
+and paces its fallback animation frames at 16 ms. These configurable metrics are
+zero in the bare binding; turbo-surf supplies real layout getters. The fallback
+checks callback callability synchronously, preserves the window receiver, and
+uses a captured clock. Chrome controls cover detached metrics, brands and
+descriptors; fake-clock tests cover frame pacing, cancellation and host overrides.
+The full browser-env library passes 1,205 tests with seven existing ignores.
+
+All five original turbo-test consumer suites pass on producer `a2e18dde` plus
+the reviewed runner frame adapter: 92,050 passed, zero failed, six existing skips.
+This validates the recorded payroll stall, not the older unrecorded animation crash.
+
+The [post-metrics deep scan](evidence/v0.8.10-window-post-metrics.json) compares
+5,573 object pairs and records 4,384 raw difference paths / 230 unmeasured paths.
+No graph budget was exhausted. Host APIs and inherited cascades remain in those
+counts; the scan is not a production turbo-surf parity certificate.
+
+Issue #655 follows the scan with 1,848 TreeWalker matrices, 96 NodeIterator
+sequences and six callback cases against three agreeing Chrome 158 realms.
+The callback cases expose strict function receivers, reentry during return-value
+conversion, and callable HTMLDDA filters. The saved probe and control are
+`dom_traversal_deep_probe.js` and `dom_traversal_deep_chrome158.json`.
+
+The whole-PR changed-production-branch gate now passes **1,843/1,843 (100%)**
+against `39ff39345642ea84a18ca764f006aa78427f073b`. The
+[source-hashed whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json) supersedes
+the narrower backfill receipts for this requirement. Final consumer repin remains
+separate from this local gate.
+
+The whole-PR public edge probe records three larger remaining groups in
+[v0.9.0 #656](https://github.com/miaskiewicz/turbo-dom/issues/656): saturated
+IntersectionObserver numeric margins, CSSCounterStyleRule descriptor validity,
+and genuine CanvasImageSource brands. Six exact divergence assertions preserve
+the current differences; these rows are not claimed as browser parity.
+
+Local CI replay also found stale format, probe-approval and parser-fixture checks.
+A fresh Chrome 158.0.8127.108 capture agrees with all 200 document cases, 833
+selector cases and 14 probes in the current core fixture. Both fixture copies and
+their source/control hashes now agree. All 17 local guard commands pass. Rust
+and JS complexity checks use CI's exact pinned tools and unchanged limits.
+
+## Whole-PR gate and local validation
+
+The whole-PR gate includes older release work, the native browser environment,
+parser/layout code and the changed npm runtime branches. LLVM can emit several
+copies of one branch for generic or feature instantiations; the checker unions
+counts by filename, source span and branch kind. Three controls prove a cold copy
+cannot erase a covered outcome or turn an unseen outcome into a hit.
+
+All 202 core/parser/layout test binaries pass. Current browser-library case
+validation totals 1,214 passed and seven existing ignores across the full run
+and focused follow-ups. The full run first found one stale fixture hash/count;
+the refreshed 200-case Chrome control and corrected adapter check pass. The
+receipt preserves that history rather than claiming a second clean full run.
+All 1,566 npm tests pass on the rebuilt addon; changed Node branches are 105/105.
+The existing global runtime branch floor stays 97.3% (measured 97.34%).
+
+Seventeen local CI guards, nine core/parser/layout Clippy feature configurations,
+browser-env Clippy over all targets with host-internals/test-support, exact-pinned
+complexity checks and 22 crawler/source-union tool tests pass. No remote CI run
+is required for these local results. Other operating systems and a production
+surf-wide recapture are not certified by this macOS run.
+
+The opt-in Rust coverage wrapper includes owned core/parser/layout libraries so
+integration tests count their branches. Ordinary builds and SDK/dependency
+artifacts do not use that wrapper. The whole-PR run adds all workspace test
+binaries to the native browser cohorts in `scripts/parity-coverage.sh`, merges
+their LLVM profiles/objects, and merges final Node V8 coverage converted with
+v8-to-istanbul before `scripts/parity-branch-coverage.mjs check`.
+
+Private helper seams are injected only in the explicit cfg(test) unit install.
+They exercise guarded malformed records and host-accessor failures. The JSON
+result allocation test injects None; it does not exhaust V8 memory. These tests
+and the six #656 known-gap assertions are not additional Chrome-parity claims.
+
+The strict bootstrap unit exposed #657: a setup probe was cleared, then passed
+to the native projector at the end of bootstrap. Removing that stale call makes
+the strict install reach completion without the swallowed TypeError. Traversal
+#655 and this fix retain their red/green logs in persistent local evidence.

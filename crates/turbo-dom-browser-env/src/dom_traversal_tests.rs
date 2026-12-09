@@ -51,5 +51,6 @@ fn dom_traversal_matches_chrome158() {
         }
         assert_eq!(actual_map.get(section), Some(value), "section {section}");
     }
+    branch_coverage::save(scope);
     reset();
 }

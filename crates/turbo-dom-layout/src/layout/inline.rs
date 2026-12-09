@@ -4124,7 +4124,7 @@ mod tests {
     fn disabled_word_breaking_keeps_one_word_without_optional_work() {
         let (reg, runs) = allocation_runs(&["alphabet"]);
         let items = allocation_items(&runs, &reg);
-        assert!(auto_breaks(&items, &runs).is_empty());
+        assert_eq!(auto_breaks(&items, &runs), [] as [bool; 0]);
         assert!(emergency_parts(&items, &runs, false).is_empty());
         let words = breakable_words(items, &runs, 7.0);
         assert_eq!(words.len(), 1);
@@ -4167,7 +4167,7 @@ mod tests {
         let items = allocation_items(&runs, &reg);
         let flags = auto_breaks(&items, &runs);
         let expected = hyphenate::word_breaks(&"hyphenation".chars().collect::<Vec<_>>(), limits);
-        assert!(!expected.is_empty());
+        assert_ne!(expected, [] as [usize; 0]);
         let actual: Vec<usize> = flags
             .iter()
             .enumerate()

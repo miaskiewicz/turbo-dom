@@ -129,7 +129,10 @@ identity are covered in [the build guide](docs/BUILDING.md) and
 
 Native browser-env also gains real local SVG shape geometry (#647), corrected
 CSS rule assignment forwarding and Event constructor contracts (#649). See the
-[geometry contract](docs/SVG-GEOMETRY.md) for supported queries and remaining work.
+[geometry contract](docs/SVG-GEOMETRY.md) for supported queries and remaining work. Bare no-layout realms
+also expose numeric zero-valued client/scroll metrics and a 16 ms animation-frame
+fallback; hosts retain their real layout and frame providers. Traversal callbacks
+now preserve Chrome's receiver and conversion-reentry rules (#655).
 
 The [changelog](CHANGELOG.md) records the detailed fixes; the
 [release notes](docs/RELEASE-v0.8.10.md) separate merged work from final gates,

@@ -54,3 +54,20 @@ Use their named fields rather than object spread or JSON serialization. See
 CSSStyleRule.cssRules is readonly. CSS style/media assignments now use the
 forwarded target property, including its conversion and setter behavior.
 `reportError` can be called but cannot be constructed.
+
+CSS property assignments that leave the parsed declaration unchanged no longer
+queue style-attribute records. This includes equivalent numeric spelling and
+shorthand expansions. Explicit `style.cssText = ...` and
+`setAttribute("style", ...)` still emit, including equal-string writes.
+
+## Bare no-layout metrics and traversal callbacks
+
+Missing client/scroll metrics now read as numeric zero in bare native realms.
+Hosts that supply layout should keep overriding these configurable descriptors.
+The default frame fallback is paced at 16 ms; a host-supplied frame provider is
+preserved. Invalid callbacks now throw synchronously.
+
+TreeWalker/NodeIterator function filters receive undefined as their callback
+receiver (sloppy functions use their own realm's global object). Their active flag
+stays set through result conversion, so reentry from `valueOf` throws
+InvalidStateError. Callable HTMLDDA filters are accepted.

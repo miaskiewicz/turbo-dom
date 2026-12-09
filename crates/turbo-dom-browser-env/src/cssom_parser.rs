@@ -1341,6 +1341,7 @@ mod tests {
         assert!(parse("@page{@not-a-box{content:\"y\"}}").contains("@page"));
         assert!(!parse("@page{@not-a-box{content:\"y\"}}").contains("not-a-box"));
         assert!(!parse("@top-center{content:\"z\"}").contains("top-center"));
+        assert!(!parse("@page{@top-center invalid{content:\"z\"}}").contains("top-center"));
         assert!(is_page_margin_box("right-bottom"));
         assert!(!is_page_margin_box("top-centre"));
     }

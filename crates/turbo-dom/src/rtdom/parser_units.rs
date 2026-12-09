@@ -368,6 +368,30 @@ impl Tree {
         }
         root
     }
+    fn import_units_attributes(&mut self, node: &core::Node, target: Handle) {
+        for attribute in &node.attrs {
+            let namespace = if self.namespace(target) == Namespace::Html {
+                None
+            } else if self.null_fragment_script(&node.name) {
+                super::parsed_xml_script_attribute_namespace(&attribute.prefix, &attribute.name)
+            } else {
+                super::parsed_attribute_namespace(&attribute.prefix, &attribute.name)
+            };
+            let qualified = if attribute.prefix.is_empty() {
+                attribute.name.clone()
+            } else {
+                format!("{}:{}", attribute.prefix, attribute.name)
+            };
+            self.set_attribute_ns_units(
+                target,
+                namespace
+                    .map(|uri| uri.encode_utf16().collect::<Vec<_>>())
+                    .as_deref(),
+                &decode(&qualified),
+                &decode(&attribute.value),
+            );
+        }
+    }
     fn import_units_shallow(&mut self, node: &core::Node) -> Handle {
         let target = match NodeType::from_u8(node.node_type) {
             NodeType::Element => {
@@ -377,31 +401,7 @@ impl Tree {
                     super::ns_id(&node.namespace)
                 };
                 let target = self.create_element_ns_units(&decode(&node.name), namespace);
-                for attribute in &node.attrs {
-                    let namespace = if self.namespace(target) == Namespace::Html {
-                        None
-                    } else if self.null_fragment_script(&node.name) {
-                        super::parsed_xml_script_attribute_namespace(
-                            &attribute.prefix,
-                            &attribute.name,
-                        )
-                    } else {
-                        super::parsed_attribute_namespace(&attribute.prefix, &attribute.name)
-                    };
-                    let qualified = if attribute.prefix.is_empty() {
-                        attribute.name.clone()
-                    } else {
-                        format!("{}:{}", attribute.prefix, attribute.name)
-                    };
-                    self.set_attribute_ns_units(
-                        target,
-                        namespace
-                            .map(|uri| uri.encode_utf16().collect::<Vec<_>>())
-                            .as_deref(),
-                        &decode(&qualified),
-                        &decode(&attribute.value),
-                    );
-                }
+                self.import_units_attributes(node, target);
                 // fragment parsing reads the `is` value at creation, like the initial parse
                 if self.namespace(target) == Namespace::Html
                     && node.attrs.iter().any(|attribute| {

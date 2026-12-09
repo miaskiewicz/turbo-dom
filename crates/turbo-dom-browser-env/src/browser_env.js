@@ -5602,7 +5602,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // Path2D — a sourceless path builder. The string form parses SVG path data (tolerant:
     // an unparsable command stops the parse, as in Chrome); a Path2D copies the other's ops.
     var Path2DImpl = function Path2D(){
-      if (!new.target) throw new __cvTypeError("Failed to construct 'Path2D': Please use the 'new' operator, this DOM object constructor cannot be called as a function.");
+      // The captured native constructor wrapper checks `new` before this delegate.
       var ops = [];
       $apply($wmSet, __p2dOps, [this, ops]);
       var arg = arguments[0];
@@ -5614,7 +5614,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // like Chrome (makeNativeFunction with constructor + class-construct so `new` runs the
     // delegate through Reflect.construct with new.target set). The `instanceof Path2D` checks in
     // the body resolve to this wrapper, whose prototype is the implementation prototype.
-    var Path2D = __ns.makeNativeFunction ? __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true) : Path2DImpl;
+    var Path2D = __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true);
     Path2D.prototype = Path2DImpl.prototype;
     $def(Path2D.prototype, 'constructor', { value: Path2D, writable: true, configurable: true });
     var __p2dProto = Path2D.prototype;
@@ -5729,7 +5729,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // require-new off, so BOTH `new CanvasGradient()` and `CanvasGradient()` reach the delegate,
     // which throws `Illegal constructor` exactly as before.
     var CanvasGradientImpl = function CanvasGradient(){ throw new __cvTypeError('Illegal constructor'); };
-    var CanvasGradient = __ns.makeNativeFunction ? __ns.makeNativeFunction(CanvasGradientImpl, 'CanvasGradient', 0, true, false, false) : CanvasGradientImpl;
+    var CanvasGradient = __ns.makeNativeFunction(CanvasGradientImpl, 'CanvasGradient', 0, true, false, false);
     CanvasGradient.prototype = CanvasGradientImpl.prototype;
     $def(CanvasGradient.prototype, 'constructor', { value: CanvasGradient, writable: true, configurable: true });
     var __gradProto = CanvasGradient.prototype;
@@ -5752,7 +5752,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // CanvasPattern — not constructible from script; made by createPattern (native toString; see
     // CanvasGradient above for the makeNativeFunction flags).
     var CanvasPatternImpl = function CanvasPattern(){ throw new __cvTypeError('Illegal constructor'); };
-    var CanvasPattern = __ns.makeNativeFunction ? __ns.makeNativeFunction(CanvasPatternImpl, 'CanvasPattern', 0, true, false, false) : CanvasPatternImpl;
+    var CanvasPattern = __ns.makeNativeFunction(CanvasPatternImpl, 'CanvasPattern', 0, true, false, false);
     CanvasPattern.prototype = CanvasPatternImpl.prototype;
     $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
     var __patProto = CanvasPattern.prototype;
@@ -7530,7 +7530,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     roots.forEach(function(node){if(node)__ns.projectNativeNode(node);});
     var all=d.querySelectorAll('*');
     for(var i=0;i<all.length;i++)__ns.projectNativeNode(all[i]);
-    __ns.projectNativeNode(probe);
+    // The setup probe was retired above; it is no longer a live wrapper.
   })();
 
 })();

@@ -39,7 +39,7 @@ The following isolated cascade cases each perform **100 resolutions per iteratio
 
 Whole-process child CPU has a +0.71% paired median improvement. It includes startup, warmup and output hashing and weights all cases together; it does not negate the healthy-layout regressions.
 
-The [admitted JSON](cascade-v085-e1516f2a.json) retains every paired block value and ratio used in these statistics, CPU block values, output hashes, binary fingerprints, build/harness metadata, machine details and the timing-session receipt. Block values average two process samples; individual render durations and individual process samples are not retained by this harness. These measurements cover native styling/layout, rather than PDF generation or jsdom/jsPDF comparisons. Runtime correctness gates remain separate from this fixture-specific output admission.
+The original local `cascade-v085-e1516f2a.json` receipt, not retained in this checkout, recorded every paired block value and ratio used in these statistics, CPU block values, output hashes, binary fingerprints, build/harness metadata, machine details and the timing-session receipt. Block values average two process samples; individual render durations and individual process samples are not retained by this harness. These measurements cover native styling/layout, rather than PDF generation or jsdom/jsPDF comparisons. Runtime correctness gates remain separate from this fixture-specific output admission.
 
 Reproduce from a checkout containing this harness:
 

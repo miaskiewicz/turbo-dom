@@ -56,5 +56,5 @@ fn ordered_raw_candidates_retain_lower_fallback_before_important_winner() {
     let higher = declaration("var(--missing)", true, false, 0);
     let ordered = ordered_matched_declarations(&[higher.clone(), lower.clone()]);
     assert_eq!(ordered, [lower.declaration, higher.declaration]);
-    assert!(ordered_matched_declarations(&[]).is_empty());
+    assert_eq!(ordered_matched_declarations(&[]).as_slice(), &[]);
 }
