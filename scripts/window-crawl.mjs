@@ -67,7 +67,8 @@ export function crawlWindow(root, options = {}) {
 	const value = (input, depth, path) => {
 		if (input === null) return { kind: "primitive", type: "null", value: null };
 		const type = typeof input;
-		if (type !== "object" && type !== "function") {
+		const undetectable = type === "undefined" && input !== undefined;
+		if (!undetectable && type !== "object" && type !== "function") {
 			let scalar = input;
 			if (type === "bigint" || type === "symbol") scalar = String(input);
 			if (type === "undefined") scalar = null;
@@ -87,7 +88,8 @@ export function crawlWindow(root, options = {}) {
 			id,
 			path,
 			depth,
-			kind: type,
+			kind: undetectable ? "object" : type,
+			undetectable,
 			keys: [],
 			properties: [],
 			reads: [],
@@ -304,6 +306,15 @@ export function diffCrawls(chromeInput, nativeInput) {
 			continue;
 		}
 		if (a.kind !== b.kind) add(path, "object-kind", a.kind, b.kind);
+		const aUndetectable = a.undetectable === true,
+			bUndetectable = b.undetectable === true;
+		if (aUndetectable !== bUndetectable)
+			add(
+				`${path}.[[IsHTMLDDA]]`,
+				"undetectable",
+				aUndetectable,
+				bUndetectable,
+			);
 		for (const field of [
 			"name",
 			"length",

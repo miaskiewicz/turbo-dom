@@ -300,3 +300,39 @@ test("CLI diff writes a reusable report for saved snapshots", async () => {
 		await rm(dir, { recursive: true, force: true });
 	}
 });
+
+test("undetectable HTMLDDA-like objects keep properties, aliases and type distinction", async () => {
+	const { spawnSync } = await import("node:child_process");
+	const moduleURL = new URL("./window-crawl.mjs", import.meta.url).href;
+	const script = `
+		import assert from "node:assert/strict";
+		import { crawlWindow, diffCrawls } from ${JSON.stringify(moduleURL)};
+		const all = %GetUndetectable();
+		assert.equal(typeof all, "undefined");
+		assert.notEqual(all, undefined);
+		all.child = Object.create(null);
+		all.self = all;
+		const options = { readAccessors: "none" };
+		const graph = crawlWindow({ all, alias: all, missing: undefined }, options);
+		const property = key => graph.nodes[graph.root].properties.find(p => p.key === key).value;
+		assert.equal(property("all").kind, "reference");
+		assert.equal(property("all").ref, property("alias").ref);
+		assert.equal(property("missing").type, "undefined");
+		const node = graph.nodes[property("all").ref];
+		assert.equal(node.undetectable, true);
+		assert.equal(node.properties.find(p => p.key === "self").value.ref, node.id);
+		assert.equal(node.properties.find(p => p.key === "child").value.kind, "reference");
+		const direct = crawlWindow(all, options);
+		const ordinary = Object.assign(Object.create(Object.getPrototypeOf(all)), all);
+		ordinary.self = ordinary;
+		const diff = diffCrawls(direct, crawlWindow(ordinary, options));
+		assert.ok(diff.differences.some(d => d.kind === "undetectable"));
+		JSON.stringify(graph);
+	`;
+	const result = spawnSync(
+		process.execPath,
+		["--allow-natives-syntax", "--input-type=module", "-e", script],
+		{ encoding: "utf8" },
+	);
+	assert.equal(result.status, 0, result.stderr);
+});

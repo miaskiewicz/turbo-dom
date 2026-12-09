@@ -175,3 +175,35 @@ resolved. The [final scan receipt](evidence/v0.8.10-window-final-scan.json) reta
 raw hashes and limits: 4,404 remaining diagnostic paths / 248 unmeasured paths,
 not a full-browser parity claim. Remaining own-key order differences are the
 host Window, Location and Worker paths tracked by surf #633.
+
+## Clean Fast API reads and final combined gate
+
+Issue #616 is a Rust-only change to the five existing read callbacks. A native
+predicate checks queued mutation/media work, active reactions, ownership/GC
+state and radio-owner scans. Dirty or uncertain cases keep the original boundary;
+CallbackScope, TryCatch and local document pins remain. Saved checked-radio
+documents conservatively keep the full path. The predicate scans saved documents.
+[Design and measured limits](../tools/parity/evidence/fast-api-clean-616.md) explain
+why no new V8 patch, ABI or external reference is needed.
+
+Matched old-fast/candidate-fast ABBA controls show 17.249% less elapsed time with
+one document and 11.184% with 32 documents; all 14 pairs improve. Both binaries use
+the same hot-loop source, SDK and opt-level-3/no-LTO profile. These are local
+microbenchmarks, not application-wide speedups. The larger fast-enabled/disabled
+gap is not attributed to this patch.
+
+The final merged runtime gate passes **487/487 changed production branches (100%)**
+since `8b289ba3`. The merged full browser library passes **1,192 tests, seven
+ignored**, using LLVM-instrumented Rust and raw production JS. The isolated
+normal-library run passes 1,191 tests before the additional main-branch legacy
+content test. Both library/examples pass strict Clippy. The
+[combined receipt](evidence/v0.8.10-combined-branches.json) hashes current merged
+sources and records every cohort. This retains the task-base runtime scope;
+it does not certify the entire preexisting release branch.
+
+Issue #646 fixes a crawler blind spot: undetectable HTMLDDA values such as
+`document.all` are real objects even though typeof reports undefined. The graph
+now retains their object references, properties, cycles and an undetectable flag.
+Seventeen Node tool tests pass, including the native V8 undetectable-object
+fixture and selected-root capture. Earlier graph receipts retain the older probe
+hash; fresh comparisons must use the same updated probe in both runtimes.

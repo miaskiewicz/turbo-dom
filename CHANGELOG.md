@@ -10,6 +10,14 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.10] - 2026-12-06
 
+- Fast read lifecycle (#616): skip proven-empty work on the five existing
+  Fast API reads, retaining document pins, exception/termination handling and
+  dirty-path delivery. Rust only; no V8 change. Matched local microbenchmarks
+  improve read time by 11–17%.
+
+- Window crawler (#646): follow undetectable `document.all` objects, preserving
+  their properties, aliases and cycles instead of treating them as undefined.
+
 - Chrome 158 order follow-up (#645): include new interfaces in the profile's
   key-order overlay; fix eight DOM prototype orders and frozen NodeFilter
   constant order with fresh Chrome controls.

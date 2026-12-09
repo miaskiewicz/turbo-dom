@@ -107,3 +107,12 @@ The [final post-push receipt](evidence/v0.8.10-window-final-scan.json) confirms 
 nine #645 order paths are resolved, with zero new paths. Remaining raw differences
 still need owner-aware full-runtime measurement; the tool does not equate every
 path with an independent defect or a production surf failure.
+
+Undetectable HTMLDDA objects (notably `document.all`) are tracked as objects even
+though typeof reports undefined. Nodes retain an `undetectable` flag, distinct
+from a real undefined primitive; the diff compares it. Old records without the
+flag are treated as false. The native V8 undetectable-object regression covers
+aliases, cycles, nested properties and a direct selected root. There are now 17
+tool tests. Regenerate one probe and run it in both runtimes when comparing this
+expanded graph; do not treat visibility changes against an old probe as runtime
+regressions.

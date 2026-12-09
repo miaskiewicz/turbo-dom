@@ -1,0 +1,77 @@
+{
+  "base": "8b289ba3",
+  "covered": 487,
+  "total": 487,
+  "percent": 100,
+  "misses": [],
+  "sourceSha256": {
+    "crates/turbo-dom-browser-env/examples/fast_read_bench.rs": "ff483ac92c154797bcf66f11ec38d1709991fdcc7d15a93cb7ac3ee751047708",
+    "crates/turbo-dom-browser-env/src/browser_env.js": "e9b524f91866f919621645f34b764010cc0cd20efd7ef6080c8934465ae27a30",
+    "crates/turbo-dom-browser-env/src/browser_env.rs": "9d0ec3f4f8cf6d73b47b51d7e73464146a90a0891e0b435c9237f9798fe9571c",
+    "crates/turbo-dom-browser-env/src/chrome158_surface.js": "17ba1f4ce2ce31b92d32547d3681c2750cdde6b6a210edee3d52f169de3fd79c",
+    "crates/turbo-dom-browser-env/src/chrome158_surface.rs": "f553f9d3822d8172dd9db9b3df3bf0cafd97caacee5abdff775eb03eaa78e205",
+    "crates/turbo-dom-browser-env/src/custom_elements.rs": "3dc60ba9215f683de9160d8aee39625c04cd3b66a55b1ecd1b9c86b672c99b50",
+    "crates/turbo-dom-browser-env/src/document_basics.js": "d87903321644ba5a16e2d578d8704b903080076b137f332e16f8d0a3f3946fbf",
+    "crates/turbo-dom-browser-env/src/dom_implementation.rs": "1bce5f1490c78c0a8a41a8ff0087e1a4590dfc0d0fdc4b1ae2da37d7a596d749",
+    "crates/turbo-dom-browser-env/src/dom_ownership.rs": "4000ab3122429bed0c9adb652bd874d9c73163fc5ff645e9ed3335c437bae93d",
+    "crates/turbo-dom-browser-env/src/dom_traversal.js": "be7c437372a848ae4e9b088dafa65a932044dde58c72aa775bac72f75db756b0",
+    "crates/turbo-dom-browser-env/src/fast_read_lifecycle.rs": "263d17aff5317a227b200d080e52a98164d95c61a612308f46440a58494cad62",
+    "crates/turbo-dom-browser-env/src/form_checked_state.rs": "b958724c329ebb8579f4ac1d61a26366c7f344d6732c20cc332a880c702c6bf4",
+    "crates/turbo-dom-browser-env/src/fragment_projection.rs": "dd41f2d9aa31c6a46a49f26c5897326133a9423429b04834ff0e8499538be03f",
+    "crates/turbo-dom-browser-env/src/fragment_stream.rs": "0b9bc8839d3dfac24bddab4f8f801d191c1c481a246a0d218c2721ba73925768",
+    "crates/turbo-dom-browser-env/src/html_media.rs": "018c37a594672f3b6602a12cfb6880f8079febd4ad1fe8a3b107e5bd2150f844",
+    "crates/turbo-dom-browser-env/src/html_reflections.js": "99ef89a17de5a9101e58daab271cc63feabc0de09b9972c75af06e83e1120714",
+    "crates/turbo-dom-browser-env/src/html_tables.js": "bd3e6d03f8adbdb18d91f7e99d2db77d4da6ca57b6031e779f96b62ee3c08732",
+    "crates/turbo-dom-browser-env/src/key_order.rs": "9cc126d5aefde3c1a2adec7e0546d75cf4c260b7b576985e0004e28aaa0ff0fd",
+    "crates/turbo-dom-browser-env/src/key_order_deep_chrome158.json": "eda783877c0f1e0aaa9deadd2bcce78d9cb92c34a2209613e61bdb48786de6c8",
+    "crates/turbo-dom-browser-env/src/observers.js": "f93832dfe1609016abfd5c495ce2e69a86a8dcafd7b3469d53a15ee3ab5ead00",
+    "crates/turbo-dom-browser-env/src/perf_gates_tests.rs": "8347f341a016caa16c1270208ed9b1f73f85d98961dadd0914c3460a4b22654a",
+    "crates/turbo-dom-browser-env/src/platform_globals.js": "6846b954e594360ee0c902df3f3555112813ba48cbea0a4166ff886fe7682b35",
+    "crates/turbo-dom-browser-env/src/sanitizer.js": "ded81b1339af2fb8c2ae539fe9adbb4f320689b00a053ac21a24c6689b78f05b",
+    "crates/turbo-dom-browser-env/src/sanitizer.rs": "ca7497b571c926a1903a8a81bb52e25489fbdab9e0f180d3b8487d72c5b1543c",
+    "crates/turbo-dom-browser-env/src/storage_ownership.rs": "92a895cffffbc693081017cb78a63d4766fae94981e2f23d2857dbea05332b3d",
+    "crates/turbo-dom/src/rtdom/document_stream.rs": "ba98b33a8a3e1ad52ab001d0454098b6168b5e3804d70ffed80c819c5136c821",
+    "crates/turbo-dom/src/rtdom/mutations.rs": "ff4e46e87dff5ac49d46204a42fe8e5b05be441beaf7f742c77cd9fbbe03e7d2",
+    "crates/turbo-dom/src/rtdom/parser_units.rs": "6d1a164eb73e51211de733ded6bf6db1de030082a3584d3c7c6d42a026029e8a",
+    "crates/turbo-dom/src/rtdom/tree.rs": "86acc3528c5fa18e0f1412cbd34cb272ae505ba4ae476dbf727114cf330b6da0",
+    "scripts/benchmark-clean-fast-reads.py": "2ff027885a41e5991c2099a18ce77fb02f5cfa6199b56959d7158f88cf2acb7c",
+    "scripts/parity-branch-coverage.mjs": "edecf5a695289a7d0963181f1ecf0bb1bea8911fa44acdc3ca8beac4995dd6ed",
+    "scripts/parity-coverage.sh": "6a9a0aab9b828bfc153537057339e9eec91b28f6e7ddc6441ecb6d74dbb0634a",
+    "scripts/verify-copied.sh": "00cf58044b5766f0760135d931cdcdc2eabad9130864cdd54a8117bfd7bf1b3f"
+  },
+  "scope": "Changed runtime production Rust and binding JS branches since task base 8b289ba3, not the whole preexisting release branch. Test-only code excluded. Node tooling is validated separately by 17 tests.",
+  "validation": {
+    "combinedFullBrowserLibrary": {
+      "passed": 1192,
+      "ignored": 7,
+      "failed": 0,
+      "mode": "LLVM-instrumented Rust test binary with raw production JS; same stable production source as focused gate"
+    },
+    "normalIsolatedBrowserLibrary": {
+      "passed": 1191,
+      "ignored": 7,
+      "commit": "c356163b12acbd6620ce71e13bef4d540fe31223"
+    },
+    "focusedCohorts": {
+      "document_basics": 9,
+      "key_order_tests": 9,
+      "xml_documents_tests": 6,
+      "rtdom::tree::document_stream": 22,
+      "perf_gates_tests": 76,
+      "sanitizer_tests": 5,
+      "dom_implementation_tests": 7,
+      "platform_globals": 2,
+      "rtdom::mutations": 8,
+      "dom_traversal_tests": 1,
+      "chrome158_surface": 39,
+      "observers": 13
+    },
+    "crawlerTestsPassed": 17,
+    "clippy": "Library and parity_probe/fast_read_bench examples; host-internals; -D warnings",
+    "performance": "Matched old-fast/new-fast, same source/profile/SDK:17.249% (1 document),11.184% (32 documents);14/14 positive pairs. Local microbenchmark, not app-wide speed. See tools/parity/evidence/fast-api-clean-616.json."
+  },
+  "toolSourceSha256": {
+    "scripts/window-crawl.mjs": "c5e04fe2df2c1a7b76514a7a5524e8eeeeb8c3b8f93fb5e6a2004462ab77d6cd",
+    "scripts/window-crawl.test.mjs": "023b523c6db1a5521a9914928814ac43131f7ae0a57a19ec87bbb9055c86e10e"
+  }
+}
