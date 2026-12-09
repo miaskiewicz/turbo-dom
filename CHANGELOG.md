@@ -13,7 +13,7 @@ at the time); this file reconstructs them from history.
 - Add numeric no-layout CSSOM View metrics and pace fallback animation frames at 16 ms; preserve host providers (#654).
 - Fix TreeWalker/NodeIterator strict callback receivers, return-conversion reentry and callable HTMLDDA filters (#655).
 - Remove the stale end-of-bootstrap probe projection that raised a swallowed TypeError (#657).
-- Keep larger margin/descriptor/image-source parity gaps tracked for v0.9.0 (#656).
+- Keep larger margin/descriptor/image-source parity gaps tracked for v0.9.0 (#656), plus Path2D constructor brand/coercion gaps (#658).
 
 - CSSOM no-op writes (#653): keep equal parsed declarations from rewriting the
   style attribute and feeding observer loops. Preserve float precision, pending

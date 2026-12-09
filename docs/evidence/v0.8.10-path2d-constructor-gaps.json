@@ -1,0 +1,53 @@
+{
+  "sourceHead": "e9c43259ae8a4a20f75c2e3ad6a0fb70d6de05f2",
+  "probeSha256": "77bc9252f9e86685af9143bccff7df369383b06500e9ea5e4c6e3901f1f5230a",
+  "browser": "Chrome/158.0.8127.108",
+  "v8": "15.8.62.84",
+  "executableSha256": "ba5c0957218608175ae9a97f6641b9ba6228cda4c32145e79b07a4a511ba3065",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "chrome": [
+    [
+      "prototype spoof uses string union",
+      "ok",
+      1
+    ],
+    [
+      "genuine path with changed prototype",
+      "ok",
+      true
+    ],
+    [
+      "symbol string conversion",
+      "TypeError"
+    ],
+    [
+      "captured conversion",
+      "ok",
+      true
+    ]
+  ],
+  "native": [
+    [
+      "prototype spoof uses string union",
+      "TypeError"
+    ],
+    [
+      "genuine path with changed prototype",
+      "Error"
+    ],
+    [
+      "symbol string conversion",
+      "ok",
+      true
+    ],
+    [
+      "captured conversion",
+      "Error"
+    ]
+  ],
+  "scope": "Constructor brand/coercion behavior in the bare binding; no raster or foreign-realm path-copy claim. Deferred to v0.9.0."
+}

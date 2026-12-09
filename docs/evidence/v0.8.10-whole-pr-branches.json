@@ -237,7 +237,7 @@
     "archiveSha256": "c0fb08bd40b347ae58583c420193c9a1ef990221c58592d53b796fd2584d1665",
     "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
   },
-  "knownGaps": "v0.9.0 #648, #650, #656 and turbo-surf-owned residuals remain; exact known-gap assertions are not Chrome parity.",
+  "knownGaps": "v0.9.0 #648, #650, #656, #658 and turbo-surf-owned residuals remain; exact known-gap assertions are not Chrome parity.",
   "consumerStatus": "All five original workloads pass on DOM a2e18dde plus reviewed turbo-test adapter (92050 passed, zero failed, six existing skips). Final producer repin remains required.",
   "ci": "Remote runs canceled on request. Subsequent commits use [skip ci]. No tag/publish/main merge."
 }

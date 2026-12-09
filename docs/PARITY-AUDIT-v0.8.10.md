@@ -396,3 +396,21 @@ The strict bootstrap unit exposed #657: a setup probe was cleared, then passed
 to the native projector at the end of bootstrap. Removing that stale call makes
 the strict install reach completion without the swallowed TypeError. Traversal
 #655 and this fix retain their red/green logs in persistent local evidence.
+
+## Final post-push reviews and graph scan
+
+Two successive [post-push self-review rounds](evidence/v0.8.10-postpush-reviews.json)
+cover callback/ownership boundaries and parser/codec/resource assumptions. They
+are not independent external reviews. No further release regression was found.
+A bounded constructor probe does expose four preexisting Path2D brand/coercion
+gaps, recorded with [paired Chrome/native results](evidence/v0.8.10-path2d-constructor-gaps.json)
+and [saved source](evidence/v0.8.10-path2d-constructor-probe.js). The wider genuine
+brand/cross-realm constructor family is tracked for v0.9.0 in
+[#658](https://github.com/miaskiewicz/turbo-dom/issues/658).
+
+The [final deep Window scan](evidence/v0.8.10-window-final-scan.json) on pushed
+runtime `e9c43259` again compares 5,573 pairs: 4,384 raw difference paths and
+230 unmeasured paths. Compared with the post-metrics scan, zero paths were added
+or removed. Neither graph exhausted a budget. Chrome's 27 CSS descriptor
+inspection errors remain explicit. This is metadata shape coverage, not execution
+of every function body or a full turbo-surf behavior certificate.
