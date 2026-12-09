@@ -13,8 +13,9 @@ set -eu
 dir=$(cd "${1:-$(dirname "$0")/..}" && pwd)
 self=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 status=0
-files=$(find "$dir" -name query_frozen\*.rs -o -name selector_dual.rs \
-  | grep -v -e /target/ -e /node_modules/ -e /.git/ -e /.cache/ || true)
+files=$(find "$dir" \( -type d \( -name target -o -name node_modules -o -name .git \
+  -o -name .cache -o -name .evidence -o -name .worktrees \) -prune \) \
+  -o \( -name query_frozen\*.rs -o -name selector_dual.rs \) -print)
 if [ -n "$files" ]; then
   echo "check-no-selector-dual: dual-gate sources present:"
   echo "$files"
@@ -24,6 +25,7 @@ hits=$(grep -rIln -E 'selector-dual|selector_dual|query_frozen|TURBO_DOM_SELECTO
   --include='*.rs' --include='*.toml' --include='*.sh' --include='*.py' --include='*.mjs' \
   --include='*.js' --include='*.ts' --include='*.yml' --include='*.yaml' --include='*.json' \
   --exclude-dir=target --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.cache \
+  --exclude-dir=.evidence --exclude-dir=.worktrees \
   | grep -v -x -F "$self" \
   | while IFS= read -r file; do
       # Naming this guard (check-no-selector-dual.sh, e.g. in a workflow step) is fine.

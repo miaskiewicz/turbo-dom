@@ -13,12 +13,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = {
-    "crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json": "83b75c741fbe54a5e0af34aa824c133218c1d8d826d4c55b6ab16f4591eb11e3",
+    "crates/turbo-dom/tests/fixtures/rtdom_core_chrome158.json": "0112badd5358691b5fc8820296999d355dfb1a395a4eae7e172c76ed9fb4e8a8",
     "crates/turbo-dom-browser-env/tests/fixtures/navigator_profile_chrome158.json": "3231a91c817bbeca63058a5b53c4dfcc3f1b4895d8cd89b8b55452ede3079e09",
     "crates/turbo-dom-browser-env/src/window_getter_receivers_chrome158_0_8127_88.json": "fee3132b69a048890db544019dc26bb9e9de0fabdafe74cf642b491b8fbadd9b",
     "crates/turbo-dom-browser-env/src/window_getter_receivers_chrome158.json": "0c52ed2fe5d49c0af6aef738b569c2b4accc9740efac0738128ea3df3ab1c83a",
     "crates/turbo-dom-layout/tests/fixtures/live_geometry_chrome156.json": "cccf7ebf0de91991cab216a49749588fe1c7015cd0ccb5623418f33f73fac534",
-    "scripts/rtdom-core-chrome-control.mjs": "7edffdcbd50a133580c04422a0168835b6d19a8b8b0ad99d1a537d8234d5d809",
+    "scripts/rtdom-core-chrome-control.mjs": "059619e1946e14d9cd4293fb5d1cf3abcb012603ffa083d0aa112b09c8d05284",
     "scripts/navigator-profile-chrome-control.mjs": "25fd4686e6e14a2694023c3c61c947c9e6c726432d299c59531f8f67005b1bdb",
     "crates/turbo-dom-browser-env/tests/fixtures/navigator_profile_chrome158.mjs": "25fd4686e6e14a2694023c3c61c947c9e6c726432d299c59531f8f67005b1bdb",
     "scripts/window-getters-stable-chrome-control.mjs": "eac5d3a00921659c3eb53afd7f8acf15779845c235656eeda7f284fe19a708dc",
