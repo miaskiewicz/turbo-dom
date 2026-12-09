@@ -215,3 +215,11 @@ serializable. The constructibility check uses a controlled proxy construct targe
 which returns an object without reading the candidate's prototype or running its
 body. Tests reproduce seven unintended getter calls and circular-JSON failure
 before the fixes, then assert zero calls and a valid reference graph.
+
+The final [release graph verification](evidence/v0.8.10-window-release-verification.json)
+at `83ad0adc` uses the getter-safe, HTMLDDA-aware probe in both real runtimes.
+Chrome and native captures both retain the undetectable `document.all` object
+and its three indexed entries. There are no HTMLDDA mismatches and no newly
+introduced diagnostic difference paths. Counts are 11,902 Chrome objects /
+5,565 native objects, 4,404 raw paths and 248 unmeasured paths. No graph budget
+was exhausted; Chrome's 27 CSS descriptor inspection failures remain explicit.
