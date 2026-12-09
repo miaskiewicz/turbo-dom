@@ -200,3 +200,26 @@ tested native binaries and ran the original npm WASM/payload/glibc checks.
 Retained repaint remains conservative: it is not incremental style/layout or
 universal browser pixel parity. npm JavaScript remains the default CSS backend;
 Rust CSS is an explicit opt-in, with no speed-parity claim.
+
+## Historical local package preparation
+
+The retired private preparation note recorded local checks on `6d575412`, with
+later accepted interceptor runtime `dfce660f`. Those results remain historical:
+1,373 npm tests, runtime lines/functions 100%, branches 97.41%, Vitest 32,
+Jest 3, conformance 1,782 passed and nine existing skips. Real macOS ARM64
+parser/CSS native and four WASM builds used Rust 1.98.0, bindgen 0.2.122 and
+wasm-opt 117. These are not 0.8.10 results or a full platform archive proof.
+
+Actual core/layout/raster/derivative archives passed Cargo verification and a
+version-only extracted consumer passed 16 tests. Recorded compressed sizes were
+880,860 / 7,396,895 / 644,908 / 214,108 bytes respectively. Browser-env was only
+file-list inspected. The local Mac/WASM npm subset had 136 files, 17,373,499
+compressed bytes and 41,655,085 unpacked bytes; other platforms were absent.
+The original local JSON receipt was not retained, and old temporary paths are
+not durable evidence. These preserved summary figures do not substitute for
+current package verification. The existing [public API report](../tools/release/public-api-0.8.8.txt)
+retains its own source/features scope.
+
+Current release instructions live in [PUBLISHING.md](../PUBLISHING.md). Private
+branch handoffs and their old “still open” gates are not the current release
+state. The separately published V8 fork is covered by its registry/SDK receipt.

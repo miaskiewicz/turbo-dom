@@ -55,7 +55,7 @@ crate's tests. The crate ships its engine JS (`src/*.js`, run in V8) and product
 
 The current API includes host editing/drag/focus, private geometry seams,
 document/effect checkpoints, native DOMParser/History and content replacement
-from earlier releases. Version 0.8.10 adds guest document streams, nested Window
+from earlier releases. Version 0.8.10 hardens existing guest document streams and adds nested Window
 contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
 The default key-order profile remains Chrome 156; `install_chrome158_surface`
 is opt-in. The independent V8 158 fork and matching archive/bindings must form

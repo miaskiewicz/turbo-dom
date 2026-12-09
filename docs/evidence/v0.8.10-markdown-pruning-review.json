@@ -1,0 +1,87 @@
+{
+  "scope": "Tracked Markdown role/title/reference sweep; detailed content review of flagged stale planning/checkpoint documents, not a claim that every line of every receipt was independently revalidated.",
+  "filesScreened": 144,
+  "candidates": [
+    {
+      "path": "crates/turbo-dom-v8/REVIEWED-SDK-REUSE.md",
+      "action": "deleted",
+      "reason": "Describes the superseded finite Actions-artifact route and falsely says current PR/publication jobs build SDKs from source. Permanent release assets and the active helper are documented in PUBLISHING.md and the V8 README.",
+      "condition": "No current source/tool references found; preserve verifier code/tests and pinned historical candidate data.",
+      "markdownReferences": []
+    },
+    {
+      "path": "tools/release/preparation-0.8.8.md",
+      "action": "deleted; unique summary retained in docs/RELEASE-v0.8.8.md",
+      "reason": "Private branch handoff with stale release blockers, missing original JSON receipt and obsolete /private/tmp paths. Not a current release guide.",
+      "condition": "Retain any unique actual package/native/WASM results in the existing 0.8.8 release record before removal.",
+      "markdownReferences": []
+    },
+    {
+      "path": "tools/release/npm-css-adapters-0.8.7.md",
+      "action": "consolidate candidate",
+      "reason": "Checkpoint language duplicates current CSS ownership/cache/loader contracts; contains unique rejected-prototype timings and evidence-loss qualification.",
+      "condition": "Move current rules to the existing CSS protocols and preserve unique measured history before removing.",
+      "markdownReferences": []
+    },
+    {
+      "path": "tools/release/npm-css-user-agent-profile-hook-0.8.7.md",
+      "action": "consolidate candidate",
+      "reason": "Small internal checkpoint overlaps current CSS request/environment contract.",
+      "condition": "Retain preference identity/mutable-provider cache rules and update the Chrome oracle runbook reference.",
+      "markdownReferences": [
+        "docs/CHROME-UPDATE-ORACLE.md"
+      ]
+    },
+    {
+      "path": "tools/release/npm-css-dedup-review-0.8.7.md",
+      "action": "split/consolidate candidate",
+      "reason": "Mixes an accepted shared-WASM assembly contract, frozen package-size evidence and an unshipped optional-sidecar proposal.",
+      "condition": "Keep accepted contract in PUBLISHING.md, measured history in the existing benchmark archive and any live proposal in an issue; update the publisher reference before removal.",
+      "markdownReferences": [
+        "PUBLISHING.md"
+      ]
+    }
+  ],
+  "keep": [
+    {
+      "paths": [
+        "crates/turbo-dom-v8/README-150.md",
+        "crates/turbo-dom-v8/README-158.md"
+      ],
+      "reason": "Frozen generator/package inputs; changing or deleting alters source identity."
+    },
+    {
+      "paths": [
+        "crates/turbo-dom-layout/assets/fonts/NOTICE.md"
+      ],
+      "reason": "License attribution shipped with font assets."
+    },
+    {
+      "paths": [
+        "docs/CONSOLIDATION-TESTS.md"
+      ],
+      "reason": "Historical old-to-new test identity manifest used by consolidation verification; size/age alone does not make it disposable."
+    },
+    {
+      "paths": [
+        "tools/parity/evidence/",
+        "crates/turbo-dom-browser-env/tests/oracles/"
+      ],
+      "reason": "Source-bound controls, measured results, negative cases and claim qualifications. Review duplicates individually; unreferenced is not proof of no value."
+    },
+    {
+      "paths": [
+        "docs/MIGRATION-v0.8.9.md",
+        "docs/RELEASE-v0.8.8.md",
+        "docs/RELEASE-v0.8.9.md"
+      ],
+      "reason": "Upgrade history and frozen release scope; link from crate histories rather than silently rewriting past claims."
+    }
+  ],
+  "deleted": [
+    "crates/turbo-dom-v8/REVIEWED-SDK-REUSE.md",
+    "tools/release/preparation-0.8.8.md"
+  ],
+  "note": "Earlier user authorization permits removing stale planning documents. Removed two unreferenced superseded guides after preserving unique 0.8.8 package/check summaries in its existing release record. Three CSS checkpoint files remain consolidation candidates; their unique measurements and qualifications are retained.",
+  "filesRemaining": 142
+}
