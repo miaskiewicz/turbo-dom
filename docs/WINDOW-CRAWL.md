@@ -106,10 +106,13 @@ new diff paths. It exposed #645's eight DOM prototype-order paths and NodeFilter
 constant order; these use the new `key_order_deep_chrome158` control rather than
 rewriting the earlier nine-interface capture.
 
-The [final post-push receipt](evidence/v0.8.10-window-final-scan.json) confirms all
+The [last saved post-push receipt](evidence/v0.8.10-window-final-scan.json), on
+runtime `e9c43259`, confirms all
 nine #645 order paths are resolved, with zero new paths. Remaining raw differences
 still need owner-aware full-runtime measurement; the tool does not equate every
-path with an independent defect or a production surf failure.
+path with an independent defect or a production surf failure. The later
+`62e5ae81` work reductions have not been recrawled; this receipt must not be
+relabeled as a scan of that newer source.
 
 Undetectable HTMLDDA objects (notably `document.all`) are tracked as objects even
 though typeof reports undefined. Nodes retain an `undetectable` flag, distinct

@@ -67,13 +67,17 @@ must execute, and every `.crate` must fit crates.io's 10 MB limit. See
 Before starting fresh remote CI, sweep the root and every crate README, local
 changelog, release/migration notes and package metadata. Backfill earlier changes
 from recorded history; preserve historical controls and independently versioned
-fork inputs. Commit all release preparation first. Keep the release PR draft
-until this preparation and the full remote check are green. Cancel obsolete runs;
+fork inputs. Commit all release preparation before requesting review. A new push
+to a ready PR starts fresh PR CI; require green checks on that exact head before
+merge/tag/publication, even when an earlier prepared head passed. Cancel obsolete runs;
 use one complete CI run rather than several overlapping partial runs. Never
 invoke the publishing workflow merely to obtain a CI result. Dispatch `ci.yml`
 on the prepared release ref with `darwin=true`, `raster_only=false` and
 `v8_arm64_only=false` to include macOS in that nonpublishing full run. Its manual
-run must finish green at the exact reviewed head; a partial run is insufficient.
+run must finish green at the exact reviewed runtime and workflow inputs; a partial
+run is insufficient. Record the source head of each result. A later docs-only push
+requires its own PR checks and does not relabel an earlier manual run. Mutation
+testing is a separate workflow; a green `CI` run is not a mutation-sweep result.
 
 Create/update the release PR, await green required checks and merge with a merge
 commit. Fetch the actual main merge SHA and verify its two parents. Create an

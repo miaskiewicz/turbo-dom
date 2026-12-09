@@ -33,15 +33,18 @@ The descriptor grammar follows [CSS Fonts 4](https://www.w3.org/TR/css-fonts-4/)
 
 ## Independent controls
 
-`src/css_live_tests.rs` contains seven offline contracts, including the exact authored
+`src/css_live_tests.rs` and its focused submodules contain offline contracts, including the exact authored
 public fixture in `src/css_live_probe.js` compared with the saved installed
-Chrome155.0.8059.79 / V8 15.5.35.23 result. Refresh that control from this crate's
-directory (the script reads `src/css_live_probe.js` and writes
-`src/css_live_chrome155.json` unless `--out` names another file):
+Chrome 155.0.8059.79 / V8 15.5.35.23 result. Keep that historical control intact.
+For a new control, run from this crate's directory with the explicitly reviewed
+Chrome binary and a fresh output path; the legacy collector otherwise defaults
+to overwriting `src/css_live_chrome155.json`:
 
 ```sh
 node scripts/css-live-chrome-control.mjs \
-  --runner /absolute/path/to/turbo-surf/harness/detection/chrome-cdp-trace.mjs
+  --runner /absolute/path/to/turbo-surf/harness/detection/chrome-cdp-trace.mjs \
+  --chrome /absolute/path/to/reviewed/chrome \
+  --out /absolute/path/to/new-css-live-chrome158.json
 ```
 
 The oracle uses only an authored loopback page and records its explicit

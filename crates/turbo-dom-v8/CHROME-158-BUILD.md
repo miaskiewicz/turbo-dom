@@ -1,4 +1,9 @@
-# Chrome 158 V8 source and SDK candidate
+# Chrome 158 V8 source and SDK build history
+
+The original build checkpoints below retain their source and oracle identities.
+The fork and all eight permanent SDK bundles are now published; use
+[the maintained README](README.md) for availability and restoration. Historical
+local candidates and incomplete platform steps are not current release status.
 
 The macOS arm64 candidate targets the official desktop Stable Chrome
 158.0.8127.88. Chromium's immutable DEPS for that release points to V8

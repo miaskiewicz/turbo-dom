@@ -163,14 +163,22 @@ At `af5fa7bd`, the whole-PR changed-production-branch gate passed **1,843/1,843 
 [whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json). Earlier receipts use
 the narrower backfill base. Local checks use the same guard and complexity
 commands with their original limits. Full remote CI at the prepared release head
-must be green before the draft is marked ready or any merge/tag/publication.
+must pass before merge/tag/publication. PR #652 is ready for review; a new
+documentation push starts fresh PR checks and does not inherit an older head's
+green status. Full manual CI on `a14770fc16a77b8bdc9931639e66379479e4fd39`
+passed in [run 48381395760](https://github.com/miaskiewicz/turbo-dom/actions/runs/48381395760),
+including macOS after capacity-only retries. This result excludes the separate
+mutation-sweep workflow. Release remains held for performance review.
 
-All five original turbo-test workloads pass on reviewed DOM `811f2d01` plus its
-reviewed runner frame adapter: 92,050 passed, zero failed, six existing skips.
-These are correctness results, not a performance claim. The later key-order and computed-cascade work reductions change runtime and require
-a fresh consumer repin. Their [focused changed-line/branch receipt](evidence/v0.8.10-perf-work-reduction.json) is separate from
-the older whole-PR result; no whole-suite speedup is claimed. Release remains held
-for consumer performance diagnosis.
+All five original turbo-test workloads pass after repinning to runtime
+`62e5ae8171ee1f5ce785bd2d2e4b61ff50947ef3` with the reviewed runner adapter:
+92,050 passed, zero failed, six existing skips. Website inputs changed during
+the study, so both versions were checked against one immutable current-source
+copy. Older `811f2d01` measurements retain their original inputs and source.
+These are correctness results, not a performance claim. The key-order and
+computed-cascade work reductions are included in this fresh consumer validation.
+Their [focused changed-line/branch receipt](evidence/v0.8.10-perf-work-reduction.json)
+is separate from the older whole-PR result; no whole-suite speedup is claimed.
 
 Numeric no-layout client/scroll metrics and paced fallback frames (#654), plus
 traversal callback contracts (#655), address the recorded payroll stall and the

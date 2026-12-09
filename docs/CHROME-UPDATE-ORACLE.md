@@ -2,9 +2,15 @@
 
 Use this process for every Chrome baseline change. Keep each historical control under its original versioned name. A new browser result is evidence, not permission to accept a producer failure.
 
-## Local artifact inventory
+## Historical local artifact inventory
 
-The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`. The paths below persist across a Codex restart on this machine. `.evidence/` and `.download/` are gitignored: preserve them when cleaning or removing the worktree, and copy them to another durable location before deleting it. They are local artifacts, not repository backups.
+This table records the original Chrome-158 migration checkpoint. Current SDK
+delivery uses the permanent hash-pinned bundles in [the V8 README](../crates/turbo-dom-v8/README.md).
+Later product CI and consumer checks are in [the 0.8.10 release notes](RELEASE-v0.8.10.md).
+Local paths below are recovery hints, not a promise that a cache or container
+still exists.
+
+The isolated worktree was `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-v8-oracle-sequence`. The paths below persist across a Codex restart on this machine. `.evidence/` and `.download/` are gitignored: preserve them when cleaning or removing the worktree, and copy them to another durable location before deleting it. They are local artifacts, not repository backups.
 
 | Artifact | Path relative to the worktree |
 | --- | --- |
@@ -18,7 +24,7 @@ The isolated worktree is `/Users/grzegorz/github-flux/turbo-dom/.worktrees/v088-
 | Local-only crate candidates and receipts | `.evidence/chrome158/package-158-local/` and `package-158-confirm/` (not published; package verification and platform SDK gates remain separate) |
 | Committed controls, hashes and generation inputs | `scripts/agent/chrome-oracle-pin.json`, `crates/turbo-dom-v8/pins-158.json`, `crates/turbo-dom-v8/patches/`, versioned fixtures and `tools/parity/evidence/` |
 
-SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. The Linux arm64 archive and fork runtime tests passed; browser environment and consumer gates remain open. Docker container and image state are local too; the mounted source and object directories remain available for resumption.
+SDK hashes and verification commands are recorded in `crates/turbo-dom-v8/CHROME-158-BUILD.md` and `crates/turbo-dom-v8/pins-158.json`. At that checkpoint, the Linux arm64 archive and fork runtime tests passed while browser-environment and consumer gates remained open. Later validation supersedes those pending flags; original source/run identities remain unchanged. Docker/container and source-cache state must be checked before attempting recovery.
 
 The user-requested turbo-test diagnostic binary is also stored at `/Users/grzegorz/github-flux/payroll-app/node_modules/.cache/turbo-test-chrome158-origin-main/turbo-test` (SHA256 `fe84edb5c882efd9db3905d506c9966abda8beb32022a48f9c8b18c44ed053f2`). That location is ignored by payroll-app and may be removed by dependency cleanup; an additional copy with the same hash is preserved at `.evidence/chrome158/downstream/turbo-test-origin-main-profile`. Its payroll log, native-entry counts and source adapter patch are in the same evidence directory and described in `tools/parity/evidence/fast-api-300-feasibility.md`.
 

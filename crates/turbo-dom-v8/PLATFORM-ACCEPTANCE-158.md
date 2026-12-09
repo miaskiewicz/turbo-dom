@@ -1,7 +1,13 @@
-# Chrome 158 platform and package validation
+# Chrome 158 platform and package validation history
 
 This record distinguishes completed original CI execution from local SDK transfer,
 package execution, and publication. None authorizes a tag or registry write.
+
+Current fork publication and all eight permanent SDK bundles are documented in
+[the maintained README](README.md) and [publication receipt](../../tools/release/v8-158-published.json).
+The incomplete ARM64 inventory and pending recipes below describe the older
+pre-publication checkpoints, not current platform availability. Product 0.8.10
+CI is recorded separately in [the release notes](../../docs/RELEASE-v0.8.10.md).
 
 ## Completed original CI
 
@@ -103,10 +109,10 @@ manual runs retain their full original matrix and gates. Publisher checks and
 permissions are unchanged. It reuses the existing exact source-builder and all
 fork/doctest/default/host/split/snapshot/Clippy gates, not a reduced smoke suite.
 
-After root integrates, reviews and pushes the frozen source, root can dispatch:
+The partial diagnostic remains available on a prepared release ref:
 
 ```sh
-gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.8 \
+gh workflow run ci.yml --repo miaskiewicz/turbo-dom --ref release/0.8.10 \
   -f v8_arm64_only=true
 ```
 

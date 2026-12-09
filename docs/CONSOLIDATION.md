@@ -114,12 +114,15 @@ turbo-dom crates by git `rev` as below.
 ## CI
 
 Full manual pre-release CI can include macOS with `darwin=true`; this runs no
-publisher. The release PR stays draft until the prepared head passes that full
-run. Default PR CI still omits macOS. See [PUBLISHING.md](../PUBLISHING.md).
+publisher. Require green PR checks on each reviewed head, plus the full macOS
+release matrix. Default PR CI omits macOS. A ready PR push starts fresh checks;
+previous green results retain their original source identity. Mutation sweeps
+run separately. See [PUBLISHING.md](../PUBLISHING.md).
 
 `.github/workflows/ci.yml` (toolchain 1.98.0). Pull requests, manual dispatches and release workflow calls run it on
 Linux runners plus Windows x64 (the napi build and the v8 matrix); the macOS arm64 builds
-and jobs are added only when `publish.yml` calls it with `darwin: true` for a release.
+and jobs are added by a manual dispatch with `darwin=true` or a release workflow
+call with `darwin: true`.
 Every job that builds a shipped Linux binary (the napi matrix and publish.yml's `crates`)
 runs on `ubuntu-22.04` / `ubuntu-22.04-arm` (glibc 2.35). publish.yml's `npm` job builds no
 addon: it ships the napi matrix's `.node` artifacts and builds only the WASM targets. The
@@ -134,7 +137,7 @@ readelf failure and on a binary with no GLIBC_ symbols (self-test
 
 | job | what |
 |---|---|
-| base | napi addon matrix (linux x64 glibc/musl, linux arm64, windows x64; + macOS arm64 in release), WASM build, `cargo test -p turbo-dom-parser --lib`, `cargo test -p turbo-dom` + churn allocation gate, clippy `-p turbo-dom -p turbo-dom-parser` (+ wasm front-ends), JS / vitest / jest / html5lib conformance |
+| base | napi addon matrix (linux x64 glibc/musl, linux arm64, windows x64; + macOS arm64 when `darwin=true`), WASM build, `cargo test -p turbo-dom-parser --lib`, `cargo test -p turbo-dom` + churn allocation gate, clippy `-p turbo-dom -p turbo-dom-parser` (+ wasm front-ends), JS / vitest / jest / html5lib conformance |
 | layout (linux; + macOS in release) | clippy (default / `svg,perf,serde,test-support` / no-default); tests default, `--no-default-features` (exact red list via `scripts/check-baseline-red.py`), `svg`, `perf`, `serde,test-support`; wasm32 check (no default features); musl check |
 | raster (linux; + macOS in release) | clippy + tests, default, `--features avif` and `--features jxl`; `coretext` / `gpu-metal` clippy and checks on macOS (release run), `gpu-metal` check on Linux |
 | v8 + browser-env | linux x64/arm64, windows x64 (+ macOS arm64 in release) × default/simdutf: generate the pinned 158 fork and restore its hash-verified patched SDK and bindings from permanent release assets, verify archive/binding hashes, fork tests (no ignored interceptor tests), browser-env tests default and `host-internals,test-support`, and the latter twice more: with `TURBO_DOM_ATTACH_PATH=1` (the split bootstrap + attach install) and with `TURBO_DOM_SNAPSHOT_PATH=1` (test isolates from the startup snapshot, every install rehydrate + attach with 0 engine scripts; turbo-dom#249), separate target dirs per crate × variant |

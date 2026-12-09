@@ -5,7 +5,25 @@ different paths. Results below identify the workload and comparison. Do not add
 percentage gains from different studies or treat microbenchmarks as application
 speed guarantees.
 
-## Current application and fixture results
+## 0.8.10 work reductions
+
+The latest source-bound [work-count receipt](evidence/v0.8.10-perf-work-reduction.json)
+covers runtime `62e5ae81`: default key-order merge allocations fall from 87 to
+zero, and native namespace reads fall from 208 to 176 for 16 controlled style
+rebuilds. Overlay values are borrowed through a held owner instead of deep-copied.
+These are scoped work reductions, not an application speedup guarantee. The
+CSS-only paired production micro was near flat: median style time -0.31%,
+installation +1.31%. Do not attribute a whole turbo-test version delta to it.
+
+A [fresh stock warm UI block](https://github.com/miaskiewicz/turbo-test/blob/37a9170/docs/evidence/perf-0810-study/stock-ui-warm-62e5.md)
+compares published 0.8.9 with ordinary 0.8.10 on DOM `62e5ae81`. All eight
+measured 7,551-test runs pass. Median wall favors 0.8.10 by 1.12%, while mean
+wall is 2.74% higher and adjacent pairs split two faster/two slower. External
+activity remains a caveat. This is near neutral, not a firm 1% win, and does not
+reproduce the earlier `811f2d01` warm-UI slowdown in that one block. Experimental
+runner trials remain separate from this stock comparison.
+
+## Earlier application and fixture studies
 
 | Study | Comparison and workload | Wall time | Child CPU |
 |---|---|---:|---:|

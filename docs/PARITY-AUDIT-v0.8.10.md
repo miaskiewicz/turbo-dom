@@ -1,6 +1,10 @@
 # v0.8.10 browser parity backfill audit
 
 The backfill starts at `8b289ba3`. Its first patch is `7873428e`.
+This audit records source-bound checkpoints, not live release status. Later
+consumer and CI results are in [the release notes](RELEASE-v0.8.10.md); the
+[performance follow-up receipt](evidence/v0.8.10-perf-work-reduction.json) covers
+the changed lines and branches after the older whole-PR coverage checkpoint.
 Two further adversarial review passes and a documentation sweep use frozen branded
 Chrome **158.0.8127.108**, V8 **15.8.62.84**, against the real Rust/V8 binding
 (V8 **15.8.62.31-rusty**). Probe controls record source and executable hashes.
@@ -340,7 +344,8 @@ The callback cases expose strict function receivers, reentry during return-value
 conversion, and callable HTMLDDA filters. The saved probe and control are
 `dom_traversal_deep_probe.js` and `dom_traversal_deep_chrome158.json`.
 
-The whole-PR changed-production-branch gate now passes **1,843/1,843 (100%)**
+At the pre-performance follow-up checkpoint, the whole-PR changed-production-branch
+gate passed **1,843/1,843 (100%)**
 against `39ff39345642ea84a18ca764f006aa78427f073b`. The
 [source-hashed whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json) supersedes
 the narrower backfill receipts for this requirement. Final consumer repin remains

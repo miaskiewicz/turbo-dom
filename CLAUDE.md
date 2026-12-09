@@ -46,9 +46,12 @@ npm run complexity:js     # oxlint `complexity` max 9 over src/ (.oxlintrc.compl
 ```
 
 CI (`.github/workflows/ci.yml`) has one job family per crate (base / layout / raster / v8 +
-browser-env matrix / msrv 1.89 (base/layout/raster), 1.91 (V8/browser-env) / guards / coverage floors / complexity). PRs and pushes run on
-Linux + Windows; `publish.yml` runs it on a `v*` tag with `darwin: true` (adds the macOS arm64
-builds and jobs) and then publishes every package in dependency order. Linux binaries (napi
+browser-env matrix / msrv 1.89 (base/layout/raster) / guards / coverage floors / complexity).
+PR events run on Linux + Windows; branch pushes alone have no CI push trigger.
+Manual dispatch with `darwin=true` adds macOS arm64 without publishing.
+`publish.yml` calls the same matrix with `darwin: true` on an authorized `v*` tag,
+then publishes packages in dependency order. The separate mutation-sweep workflow
+is not part of a green ordinary CI result. Linux binaries (napi
 matrix, publish `crates`) build on `ubuntu-22.04`(`-arm`), glibc 2.35, never `ubuntu-latest`;
 the npm job ships the napi matrix's `.node` artifacts (it builds only the WASM targets, never
 `prepublishOnly`). `scripts/check-glibc-ceiling.sh` fails any linux-gnu `.node` needing > GLIBC_2.35,
