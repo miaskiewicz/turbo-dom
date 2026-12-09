@@ -502,4 +502,9 @@ backfill_case!(parity_deep_window_table_api, "tableAPI");
 
 backfill_case!(parity_deep_window_xml_script_namespaces, "xmlScripts");
 
-backfill_case!(parity_deep_window_xml_script_attributes, "xmlScriptAttributes");
+backfill_case!(
+    parity_deep_window_xml_script_attributes,
+    "xmlScriptAttributes"
+);
+
+backfill_case!(parity_deep_window_legacy_elements, "legacyElements");

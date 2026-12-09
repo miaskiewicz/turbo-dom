@@ -1228,5 +1228,278 @@
 	await attrWriter.write(attrHTML);
 	await attrWriter.close();
 	result.xmlScriptAttributes.push(attrRecords());
+	result.legacyElements = (() => {
+		const r = { shapes: {}, values: {}, start: [], attributes: [] };
+		const reflectionDoc = document.implementation.createHTMLDocument(""),
+			base = reflectionDoc.createElement("base");
+		base.href = "https://parity.invalid/root/";
+		reflectionDoc.head.append(base);
+		for (const [owner, tag, names] of [
+			["HTMLHRElement", "hr", ["align", "color", "noShade", "size", "width"]],
+			["HTMLOListElement", "ol", ["reversed", "start", "type", "compact"]],
+			["HTMLUListElement", "ul", ["compact", "type"]],
+			["HTMLDListElement", "dl", ["compact"]],
+			["HTMLMenuElement", "menu", ["compact"]],
+			["HTMLTitleElement", "title", ["text"]],
+			["HTMLTimeElement", "time", ["dateTime"]],
+			["HTMLQuoteElement", "q", ["cite"]],
+			["HTMLPreElement", "pre", ["width"]],
+			["HTMLParagraphElement", "p", ["align"]],
+			["HTMLLIElement", "li", ["value", "type"]],
+			["HTMLHeadingElement", "h2", ["align"]],
+			["HTMLDataElement", "data", ["value"]],
+			["HTMLBRElement", "br", ["clear"]],
+		]) {
+			for (const name of names) {
+				const d = Object.getOwnPropertyDescriptor(
+					globalThis[owner].prototype,
+					name,
+				);
+				const e = reflectionDoc.createElement(tag),
+					key = owner + "." + name;
+				r.shapes[key] = d
+					? [
+							d.enumerable,
+							d.configurable,
+							d.get.name,
+							d.get.length,
+							d.set.name,
+							d.set.length,
+							attempt(() => d.get.call({})),
+							attempt(() => d.set.call({}, 1)),
+							attempt(() => d.set.call(e)),
+						]
+					: null;
+				r.values[key] = [reflectionDoc.createElement(tag)[name]];
+				for (const value of [
+					"",
+					"UPPER",
+					null,
+					undefined,
+					false,
+					0,
+					true,
+					Symbol("s"),
+					1n,
+				]) {
+					e.removeAttribute(name.toLowerCase());
+					r.values[key].push([
+						attempt(() => {
+							e[name] = value;
+							return typeof e[name] === "bigint"
+								? ["BigInt", String(e[name])]
+								: e[name];
+						}),
+						e.getAttribute(name.toLowerCase()),
+					]);
+				}
+				e.setAttribute(name.toLowerCase(), "raw");
+				r.values[key].push(
+					typeof e[name] === "bigint" ? ["BigInt", String(e[name])] : e[name],
+				);
+			}
+		}
+		const ol = document.createElement("ol");
+		for (const value of [
+			0,
+			-0,
+			-1,
+			1.75,
+			-1.75,
+			-2147483648,
+			2147483647,
+			2147483648,
+			-2147483649,
+			4294967297,
+			NaN,
+			Infinity,
+			-Infinity,
+			"12px",
+			[],
+			{
+				valueOf() {
+					return -4;
+				},
+			},
+			{
+				valueOf() {
+					throw new RangeError("coerce");
+				},
+			},
+		]) {
+			r.start.push([
+				attempt(() => {
+					ol.start = value;
+					return ol.start;
+				}),
+				ol.getAttribute("start"),
+			]);
+		}
+		for (const raw of [
+			"",
+			" ",
+			"12px",
+			" +12more",
+			" -12more",
+			"--1",
+			"+-1",
+			"0x10",
+			"-0",
+			"2147483647",
+			"2147483648",
+			"-2147483648",
+			"-2147483649",
+			"999999999999999999999999999",
+			"\t\n\f\r 7",
+		]) {
+			ol.setAttribute("start", raw);
+			r.attributes.push([ol.start, Object.is(ol.start, -0)]);
+		}
+		const moreValues = [
+			"",
+			" -12more",
+			" +12more",
+			"2147483648",
+			"4294967295",
+			"4294967296",
+			"-2147483648",
+			"-2147483649",
+			"-0",
+		];
+		r.moreNumbers = {};
+		for (const [tag, name] of [
+			["li", "value"],
+			["pre", "width"],
+		]) {
+			const e = reflectionDoc.createElement(tag),
+				rows = [];
+			for (const raw of moreValues) {
+				e.setAttribute(name, raw);
+				rows.push([e[name], Object.is(e[name], -0)]);
+			}
+			for (const value of [
+				-1,
+				-2147483649,
+				4294967297,
+				1.75,
+				NaN,
+				Infinity,
+				Symbol("s"),
+				1n,
+			]) {
+				rows.push([
+					attempt(() => {
+						e[name] = value;
+						return typeof e[name] === "bigint"
+							? ["BigInt", String(e[name])]
+							: e[name];
+					}),
+					e.getAttribute(name),
+				]);
+			}
+			r.moreNumbers[tag + "." + name] = rows;
+		}
+		const title = document.createElement("title"),
+			span = document.createElement("span");
+		span.textContent = "nested";
+		title.append("left", span, document.createComment("skip"), "right");
+		r.title = [title.text, title.textContent];
+		title.text = null;
+		r.title.push(title.text, title.textContent, title.childNodes.length);
+		const xmlDoc = document.implementation.createDocument(
+				"http://www.w3.org/1999/xhtml",
+				"html",
+			),
+			xmlTitle = xmlDoc.createElementNS(
+				"http://www.w3.org/1999/xhtml",
+				"title",
+			);
+		xmlTitle.append(
+			xmlDoc.createCDATASection("cdata"),
+			xmlDoc.createTextNode("text"),
+			xmlDoc.createProcessingInstruction("skip", "pi"),
+		);
+		r.xmlTitle = xmlTitle.text;
+		const map = document.createElement("map"),
+			a = document.createElement("area"),
+			nested = document.createElement("div");
+		const areas = map.areas;
+		const d = Object.getOwnPropertyDescriptor(
+			HTMLMapElement.prototype,
+			"areas",
+		);
+		r.map = d
+			? [
+					d.enumerable,
+					d.configurable,
+					d.get.name,
+					d.get.length,
+					!!d.set,
+					attempt(() => d.get.call({})),
+					attempt(() => d.get.call(document.createElement("div"))),
+				]
+			: null;
+		if (areas) {
+			r.map.push(
+				areas === map.areas,
+				Object.prototype.toString.call(areas),
+				areas.length,
+			);
+			a.id = "first";
+			nested.append(a);
+			map.append(nested);
+			map.append(document.createElementNS("urn:foreign", "area"));
+			r.map.push(areas.length, areas[0] === a, areas.namedItem("first") === a);
+			a.id = "next";
+			r.map.push(
+				areas.namedItem("first") === null,
+				areas.namedItem("next") === a,
+			);
+			a.remove();
+			r.map.push(areas.length);
+			const other = document.implementation.createHTMLDocument("");
+			other.adoptNode(map);
+			map.append(a);
+			r.map.push(areas === map.areas, areas.length, areas[0] === a);
+		}
+		r.unsigned = {};
+		for (const [tag, name] of [
+			["video", "width"],
+			["video", "height"],
+			["img", "hspace"],
+			["img", "vspace"],
+			["object", "hspace"],
+			["object", "vspace"],
+		]) {
+			const e = document.createElement(tag),
+				rows = [];
+			for (const value of [
+				NaN,
+				Infinity,
+				-Infinity,
+				1.25,
+				-1,
+				2147483648,
+				4294967297,
+				1n,
+				Symbol("s"),
+				{
+					valueOf() {
+						throw new RangeError("coerce");
+					},
+				},
+			]) {
+				rows.push([
+					attempt(() => {
+						e[name] = value;
+						return e[name];
+					}),
+					e.getAttribute(name),
+				]);
+			}
+			r.unsigned[tag + "." + name] = rows;
+		}
+		return r;
+	})();
 	return JSON.stringify(result);
 })();

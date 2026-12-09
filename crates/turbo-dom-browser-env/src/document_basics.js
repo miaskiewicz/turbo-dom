@@ -269,6 +269,11 @@
     return collectionApply(collectionMapGet,cache,[key]);
   }
   ns.tableCollectionFactory = cached;
+  const mapBrand = ns.domAccessor('nodeType', false, 'HTML:map');
+  property(g.HTMLMapElement.prototype, 'areas', function () {
+    apply(mapBrand, this, []); const receiver = this;
+    return cached(receiver, 'map.areas', () => descendants(receiver, node => call(localNameOf, node) === 'area' && call(namespace, node) === html));
+  });
   property(g.Node.prototype, 'childNodes', function () {
     check(this, [1, 2, 3, 4, 7, 8, 9, 10, 11]);
     const receiver = this;

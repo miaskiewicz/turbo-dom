@@ -113,3 +113,35 @@ gate. Strict library/example Clippy, crawler tests, version sync and copied-sour
 checks pass. Full browser runtime integration and canvas media residuals are
 tracked in surf v0.9.0 #632/#633; bare-binding differences are not automatically
 classified as production surf defects.
+
+## Post-push graph scan and HTML content follow-up
+
+A fresh paired deep crawl after push `a186b5a7` reached 11,901 Chrome objects
+and 5,517 native objects. It compared 5,505 object pairs and saved 4,437 raw
+difference paths / 248 unmeasured paths. These counts include prototype cascades,
+host APIs and diagnostic stand-ins; they are not independent defect totals.
+No graph budget was exhausted. Chrome listed 27 deprecated `epub*` style keys
+without descriptors, so its graph explicitly has `complete=false`; the native
+graph has `complete=true`. The [scan receipt](evidence/v0.8.10-window-postpush-scan.json)
+retains policy, counts, limits and raw artifact hashes.
+
+DOM issue #644 repairs 24 content members found in that scan: legacy HR/list and
+other HTML reflections, signed numeric conversions, direct child title text
+(including CDATA), and the live `map.areas` HTMLCollection. Tests cover defaults,
+borrowed brands, setter arity, conversion failures, signed zero, integer limits,
+nested versus direct title text, collection identity, namespaces, renaming and
+cross-document adoption. Review also adds unsigned-reflection BigInt regressions.
+Input dimensions depend on type/layout and belong in the matched full-runtime
+measurement under surf #633; they are not filled with a plain reflected value.
+
+Two review passes of this follow-up found and covered separate edge cases. The
+first catches signed-zero identity and the lenient numeric setter-without-argument
+contract. The second catches BigInt accepted by the existing unsigned converter,
+and checks title child-text semantics plus live collection namespace/adoption
+behavior. The red logs and paired controls retain the failing cases before fixes.
+
+Final HTML content follow-up gate: **441/441 changed production branches (100%)**
+since `8b289ba3`, with [source hashes and cohort results](evidence/v0.8.10-html-content-branches.json).
+All 39 Chrome/profile tests pass, including the BigInt and signed-zero controls.
+This retains the stated task-base scope and does not certify the whole preexisting
+release branch.

@@ -10,6 +10,10 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.10] - 2026-12-06
 
+- HTML content parity (#644): fill legacy element reflections, signed integer
+  conversion, direct title text and live map areas. Reject BigInt in unsigned
+  numeric reflections. Fresh Chrome 158 controls cover these paths.
+
 - Browser-env parity backfill (#619–#625): stream HTML incrementally while keeping
   live node identity; clear template content and validate stream options at open;
   match Chrome's positional insertion and argument conversion order. Correct

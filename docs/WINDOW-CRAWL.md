@@ -91,3 +91,9 @@ proof of production surf defects. Full-runtime/main-and-frame measurement is
 [turbo-surf #633](https://github.com/miaskiewicz/turbo-surf/issues/633); genuine
 canvas capture/offscreen backing and method contracts are
 [#632](https://github.com/miaskiewicz/turbo-surf/issues/632), both in v0.9.0.
+
+The first post-push repeat is recorded in
+[the scan receipt](evidence/v0.8.10-window-postpush-scan.json). It led to #644's
+HTML content reflections, direct title text and live map areas. Chrome's 27
+listed-but-undescribed deprecated CSS keys remain inspection failures; they are
+not normalized away or counted as proven missing native properties.
