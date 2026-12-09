@@ -1,4 +1,5 @@
 """Controls for the retired engine guard and local work archives."""
+import json
 import shutil
 import subprocess
 import tempfile
@@ -28,6 +29,15 @@ class SourceGuardTests(unittest.TestCase):
             archive.mkdir(parents=True)
             (archive / "old.rs").write_text("selector" + "-dual")
             (archive / ("query_" + "frozen_old.rs")).write_text("")
+        result = self.run_guard()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_coverage_receipt_can_name_guard_sources(self):
+        receipt = self.root / "receipt.json"
+        receipt.write_text(json.dumps({
+            "scripts/" + GUARD.name: "a" * 64,
+            "scripts/" + Path(__file__).name: "b" * 64,
+        }))
         result = self.run_guard()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 

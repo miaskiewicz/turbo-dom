@@ -170,7 +170,7 @@
     "scripts/parity-rust-branches.test.mjs": "becb3294f962d4fd56fddde4d2fb3be46db98a9dbc104c676e7b5b6206f0bb1c",
     "scripts/parity-rustc-wrapper.sh": "d4e3a609bc7aad38d5f24f08c247236b9312ef330475420efac49925adaaf59f",
     "scripts/rtdom-core-chrome-control.mjs": "059619e1946e14d9cd4293fb5d1cf3abcb012603ffa083d0aa112b09c8d05284",
-    "scripts/test_check_no_selector_dual.py": "65c9eb4343facf57c09f45a3e26364a7e89095503d4051b32522cb68037c0b8b",
+    "scripts/test_retired_selector_guard.py": "0e25aac5bea4c1633fced794a4e3834960abd5fac154609e65a882fbd806c6c4",
     "scripts/verify-copied.sh": "fed36e58ecc700e55646a782375d030930645894e32d1a1bb177bb560d3390d9",
     "scripts/window-crawl.mjs": "0ce9be2d118b2d2b10bde74885fe64764c75b1aac9c868ec889b1c7eb6a5f51b",
     "scripts/window-crawl.test.mjs": "2f80bf045174332fe85c6e1ad02e67c80f0aa5537c9861da9fea2b022f83fd20",
