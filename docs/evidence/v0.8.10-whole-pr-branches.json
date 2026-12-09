@@ -31,7 +31,7 @@
     "crates/turbo-dom-browser-env/src/chrome158_surface.rs": "f553f9d3822d8172dd9db9b3df3bf0cafd97caacee5abdff775eb03eaa78e205",
     "crates/turbo-dom-browser-env/src/chrome158_surface_chrome158.json": "9771003dbc1a3ebb99bda22bbaa3c0207253104502d4662c1903a4e634b59e3c",
     "crates/turbo-dom-browser-env/src/chrome158_surface_probe.js": "8ccaa638cee8bba39386a73f3af197c51f7e7d990577e1f7f8ae7cd67675bdc5",
-    "crates/turbo-dom-browser-env/src/chrome158_surface_tests.rs": "a6c41995201b72c256eceaf292a40852ab4c9f18bbe06e08e903fe601e48de7c",
+    "crates/turbo-dom-browser-env/src/chrome158_surface_tests.rs": "a7e6eb70c05533a9ea22830b5da403606cbd7d9445d7d32bec246971834e529e",
     "crates/turbo-dom-browser-env/src/chrome158_surface_unit_hooks.js": "9609310f6976fd263a6078b79e1d0e1cc969c46cd9cd8fecbae2fabc55a82ef1",
     "crates/turbo-dom-browser-env/src/computed_defaults_tests.rs": "fc4fc7ffa8ed30f22d042702a8ffb4e720709d56feadd9cc3bf0d0e53a7027ca",
     "crates/turbo-dom-browser-env/src/css_atrules_chrome158.json": "8c3dade59d57efeda9a1882d179858e9b980dd04ef3921661a3d401ef5689722",
@@ -47,7 +47,7 @@
     "crates/turbo-dom-browser-env/src/document_basics.js": "d87903321644ba5a16e2d578d8704b903080076b137f332e16f8d0a3f3946fbf",
     "crates/turbo-dom-browser-env/src/dom_implementation.rs": "1bce5f1490c78c0a8a41a8ff0087e1a4590dfc0d0fdc4b1ae2da37d7a596d749",
     "crates/turbo-dom-browser-env/src/dom_ownership.rs": "d72455083587f94cfa39edb7b5f9b7de0b6f085b3aab506ad7fb11a5d44fb5e1",
-    "crates/turbo-dom-browser-env/src/dom_ownership_scale_tests.rs": "f8ef3a3bf8d81358e44ef56f4bf3d691221aa32e5d1f4aefceb118dba1c848e3",
+    "crates/turbo-dom-browser-env/src/dom_ownership_scale_tests.rs": "f6bb087f8b40a555de147df132ec637bbcad7c86e33fd7b821e4698fce14219a",
     "crates/turbo-dom-browser-env/src/dom_traversal.js": "000baeaf5d0298179dc9f84b23a5b36c78cb5b416213611081b60a6f84061206",
     "crates/turbo-dom-browser-env/src/dom_traversal.rs": "266814b8c0ab94df9173b18b297189367fcd4fe129725dcc1536f4f1d74e74cc",
     "crates/turbo-dom-browser-env/src/dom_traversal_chrome158.json": "fd949368012e02b4a79ba7076afdf1e4292192496a1fcbbcd0e11914cf52c4c6",
@@ -98,7 +98,7 @@
     "crates/turbo-dom-browser-env/src/realm_ownership_tests.rs": "5643db3c34b99cd4e1f7454f281c5ae3dc26c358e53649ce7574bcea7515c97f",
     "crates/turbo-dom-browser-env/src/release_branch_chrome158.json": "9ac809de344dfd65d06bd414a5409d0d11b7e7c17a1f26062367df7bcc50ec1f",
     "crates/turbo-dom-browser-env/src/release_branch_probe.js": "4d8d9b0c9e075afadce1b0892d601c15602cab6aaa7de21a311cdaef83b66b39",
-    "crates/turbo-dom-browser-env/src/release_host_contract_tests.rs": "fa75308d318b743b6fdeb13aea6774e480fe1fa5e5b4105c3de004999062e031",
+    "crates/turbo-dom-browser-env/src/release_host_contract_tests.rs": "b59e04ea1f626b5e7522b749291fff063dba8172a148a2b1dc468ff67da37c84",
     "crates/turbo-dom-browser-env/src/sanitizer.js": "ded81b1339af2fb8c2ae539fe9adbb4f320689b00a053ac21a24c6689b78f05b",
     "crates/turbo-dom-browser-env/src/sanitizer.rs": "ca7497b571c926a1903a8a81bb52e25489fbdab9e0f180d3b8487d72c5b1543c",
     "crates/turbo-dom-browser-env/src/sanitizer_tests.rs": "ee69282df00fedc34661c8eb4327d482064b61c0f5849d3749c9be823d2d4327",
@@ -137,14 +137,14 @@
     "crates/turbo-dom-layout/tests/text_transform.rs": "37994557b64ee950b7be78fa7b1c71e89f2f401c2b81da470bce18dc45b61f0b",
     "crates/turbo-dom-raster/Cargo.toml": "6779143c835384002280128b5fc43d4c4b8906aec04a3cf9aeceff074aa5e448",
     "crates/turbo-dom/Cargo.toml": "a21e93947ea757bd376090841bfa8f1c0057d1b2b9dbeef3382fd825d8949b15",
-    "crates/turbo-dom/src/core.rs": "c20eae37232c69b94d6f6abb2174781dcc916ae3b071f188ad3d36406db9703c",
+    "crates/turbo-dom/src/core.rs": "a85a73498bd9cd5567d2d4954b0ed1f0e686a72449a7e71a3d400189b8139c0b",
     "crates/turbo-dom/src/rtdom/bench.rs": "780c8cfb6b56c27031559eeb4e99dcbab7f274436b341f35bd16441b54736598",
     "crates/turbo-dom/src/rtdom/cascade.rs": "183f4bba857f32ea187dd156ea9d0cd4c01fca437923db612ac062702c80cd7e",
     "crates/turbo-dom/src/rtdom/color.rs": "82f4b717dc715c36c36e3632c83d19f28d769ca060fec81ecbd98797006c9464",
     "crates/turbo-dom/src/rtdom/cssom.rs": "918bda1cfbc406f97782eb788fdddeec91485b3acc6cd605e0b3ec08f8801af9",
     "crates/turbo-dom/src/rtdom/custom_element_state.rs": "8d93680fabe43789affee05a809a1c27f33e85075fefe0760cf1d41f9157eacb",
     "crates/turbo-dom/src/rtdom/custom_elements.rs": "025189a53a63e1255fbab2526bafc8ea0efdfef15577dad15327fba0fdba26ca",
-    "crates/turbo-dom/src/rtdom/document_stream.rs": "dc7aa84c62a2815d22daf0f2c5badcc20a0afc1569a08bfe54f33eab4449c7b4",
+    "crates/turbo-dom/src/rtdom/document_stream.rs": "91b2779e1f363be546199fdcf0833961f047b1c90a75b8e889111ecc0ab1251f",
     "crates/turbo-dom/src/rtdom/events.rs": "aa4b92d0fbcb8c7e91bc4ba8ce17e4c82afbf7faec32296ab7cfb704c24053d4",
     "crates/turbo-dom/src/rtdom/location.rs": "2b5d4828300368ddce818433845fe1f414405be13cbc252b9a811aa9b120b979",
     "crates/turbo-dom/src/rtdom/mutations.rs": "ff4e46e87dff5ac49d46204a42fe8e5b05be441beaf7f742c77cd9fbbe03e7d2",
@@ -174,7 +174,7 @@
     "scripts/verify-copied.sh": "fed36e58ecc700e55646a782375d030930645894e32d1a1bb177bb560d3390d9",
     "scripts/window-crawl.mjs": "0ce9be2d118b2d2b10bde74885fe64764c75b1aac9c868ec889b1c7eb6a5f51b",
     "scripts/window-crawl.test.mjs": "2f80bf045174332fe85c6e1ad02e67c80f0aa5537c9861da9fea2b022f83fd20",
-    "src/core.rs": "3656a768e71475e7cafb85c5a8eea154e6de86d9631b85b9f27cfd4eb16c4bc7",
+    "src/core.rs": "7d4cd7ad2c7cd0f0a69f089aa674c29e563eee2890a921d9289355601fbb8df2",
     "src/core/conformance_tests.rs": "1fed7dd061622d0ba09df983ddb6587ef816569aabb7920e4fc44e0e1fc4d22c",
     "src/lib.rs": "6403a901a54c88ea80d61954edda386d9362bc6f0bf0f9d7354a9db405313c5e",
     "src/runtime/buffer.mjs": "7a20d98cef74d2fe2e69e1c360fbd0b7e47316b1649b9e559f07e31813ba899b",
@@ -225,7 +225,109 @@
     "browserClippyAllTargets": "host-internals,test-support; -D warnings; passed",
     "complexity": "Exact CI pins; Rust and JS maximum 9, unchanged",
     "coverageToolTests": 22,
-    "sourceUnionTests": 3
+    "sourceUnionTests": 3,
+    "coverageCiFollowup": {
+      "failedRun": 48348769775,
+      "initialMisses": {
+        "coverage-turbo-dom-computed-style-grammar": {
+          "covered": 18509,
+          "coverable": 18512,
+          "misses": [
+            {
+              "file": "crates/turbo-dom/src/core.rs",
+              "line": 297
+            },
+            {
+              "file": "crates/turbo-dom/src/rtdom/document_stream.rs",
+              "line": 578
+            },
+            {
+              "file": "crates/turbo-dom/src/rtdom/document_stream.rs",
+              "line": 579
+            }
+          ]
+        },
+        "coverage-turbo-dom": {
+          "covered": 14895,
+          "coverable": 14898,
+          "misses": [
+            {
+              "file": "crates/turbo-dom/src/core.rs",
+              "line": 297
+            },
+            {
+              "file": "crates/turbo-dom/src/rtdom/document_stream.rs",
+              "line": 578
+            },
+            {
+              "file": "crates/turbo-dom/src/rtdom/document_stream.rs",
+              "line": 579
+            }
+          ]
+        },
+        "coverage-turbo-dom-parser": {
+          "covered": 640,
+          "coverable": 641,
+          "misses": [
+            {
+              "file": "src/core.rs",
+              "line": 299
+            }
+          ]
+        }
+      },
+      "localCoverage": {
+        "turbo-dom": {
+          "covered": 14898,
+          "coverable": 14898,
+          "percent": 100.0
+        },
+        "turbo-dom-computed-style-grammar": {
+          "covered": 18512,
+          "coverable": 18512,
+          "percent": 100.0
+        },
+        "turbo-dom-parser": {
+          "covered": 641,
+          "coverable": 641,
+          "percent": 100.0
+        }
+      },
+      "tools": {
+        "rust": "1.98.0",
+        "tarpaulin": "0.37.5",
+        "platform": "macOS ARM64; remote Linux still required"
+      },
+      "exclusionsAdded": false,
+      "productionStatementsChanged": false,
+      "tests": "Parsed-document deep clone preserves nested template storage independently; fragment inserted handles drain once in order without changing live content. Final value-reporting assertion form rerun successfully after Clippy."
+    },
+    "snapshotCiFollowup": {
+      "red": "All three exact remote failure cases reproduced locally under snapshot install.",
+      "greenModes": [
+        "default",
+        "attach",
+        "snapshot"
+      ],
+      "greenCases": 9,
+      "bootstrapFixtures": "Two tests deliberately configure bootstrap clocks/private hooks and use the existing plain_isolate policy; they still execute with all assertions.",
+      "gcFixture": "Strongly retain the entire garbage cohort until immediately before explicit GC, preventing incidental snapshot young-generation collections from invalidating the fixture. The dead-count, work, compaction and expando assertions remain.",
+      "fullSnapshotSuite": {
+        "exitCode": 0,
+        "library": {
+          "passed": 1215,
+          "failed": 0,
+          "ignored": 7
+        },
+        "allCargoTestSummaries": {
+          "passed": 1475,
+          "failed": 0,
+          "ignored": 7
+        },
+        "scope": "macOS ARM64 default V8 SDK; complete cargo test host-internals,test-support with TURBO_DOM_SNAPSHOT_PATH=1, including external API/integration tests and doctests. Remote platform matrix remains required."
+      },
+      "productionStatementsChanged": false
+    }
   },
   "coverage": {
     "rustObjects": 203,
@@ -238,6 +340,6 @@
     "bindingSha256": "d9bd6f77bfcfc6910c68c13c6894b55c4f11773888a4fd786045a6de1fa055c0"
   },
   "knownGaps": "v0.9.0 #648, #650, #656, #658 and turbo-surf-owned residuals remain; exact known-gap assertions are not Chrome parity.",
-  "consumerStatus": "All five original workloads pass on DOM a2e18dde plus reviewed turbo-test adapter (92050 passed, zero failed, six existing skips). Final producer repin remains required.",
-  "ci": "Remote runs canceled on request. Subsequent commits use [skip ci]. No tag/publish/main merge."
+  "consumerStatus": "All five original workloads pass on DOM 811f2d01 plus the reviewed turbo-test adapter (92050 passed, zero failed, six existing skips). Subsequent docs/tooling and this test/comment-only coverage follow-up do not change production statements.",
+  "ci": "Full remote CI required at the prepared head; earlier runs canceled on superseding pushes. No merge, tag or publication."
 }

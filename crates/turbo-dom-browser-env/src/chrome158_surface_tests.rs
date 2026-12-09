@@ -565,7 +565,8 @@ fn layout_eval(scope: &mut v8::PinScope, source: &str) -> String {
 fn layout_fallback_frame_clock_and_cancellation() {
     tests::init_v8();
     for performance in ["undefined", "{}", "{now(){return clock-1000;}}"] {
-        let isolate = &mut tests::new_isolate();
+        // This test sets the clock before bootstrap; a fixed snapshot is already bootstrapped.
+        let isolate = &mut tests::plain_isolate();
         {
             v8::scope!(let scope, isolate);
             let context = v8::Context::new(scope, Default::default());

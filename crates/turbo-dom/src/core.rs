@@ -290,10 +290,10 @@ fn clone_data(node: &Handle, pending: &mut Vec<(Handle, Handle)>) -> Handle {
         NodeData::Comment { contents } => NodeData::Comment {
             contents: contents.clone(),
         },
-        // A `<template>` inside the option holds its parsed markup in a
-        // `template_contents` document (not in `children`); the clone reaches it through the
-        // stack, so a Document node IS reachable and is cloned as one (its children — the
-        // template's content — come along via the loop in `deep_clone`).
+        // A document passed as the clone root needs its own node. Template
+        // storage documents are allocated in the Element arm above; their
+        // children are copied by the work stack without calling this arm.
+        // Root-document copies are tested with nested template storage.
         NodeData::Document => NodeData::Document,
         // A template-contents document never carries a doctype (doctypes are dropped in
         // the "in template" insertion mode) and html5ever's HTML tree builder makes no
@@ -952,6 +952,53 @@ mod tests {
             .find(|c| c.node_type == COMMENT_NODE)
             .expect("cloned comment");
         assert_eq!(comment.value, "c");
+    }
+
+    #[test]
+    fn deep_clone_document_keeps_nested_template_storage_independent() {
+        let dom = parse_document_dom(
+            "<template id=outer><template id=inner><b data-key=value>kept</b></template></template>",
+            opts(),
+        );
+        let copy = deep_clone(&dom.document);
+        assert!(!std::rc::Rc::ptr_eq(&copy, &dom.document));
+        assert!(matches!(copy.data, NodeData::Document));
+        let original = walk(&dom.document);
+        let cloned = walk(&copy);
+        let original_b = first(&original, &|node| node.name == "b").unwrap();
+        let cloned_b = first(&cloned, &|node| node.name == "b").unwrap();
+        assert_eq!(cloned_b.attrs[0].name, "data-key");
+        assert_eq!(cloned_b.attrs[0].value, "value");
+        assert_eq!(cloned_b.children[0].value, original_b.children[0].value);
+        assert_eq!(cloned_b.children[0].value, "kept");
+        let cloned_template = copy.children.borrow()[0].children.borrow()[0]
+            .children
+            .borrow()[0]
+            .clone();
+        let source_template = dom.document.children.borrow()[0].children.borrow()[0]
+            .children
+            .borrow()[0]
+            .clone();
+        let NodeData::Element {
+            template_contents: cloned_contents,
+            ..
+        } = &cloned_template.data
+        else {
+            panic!("cloned template");
+        };
+        let NodeData::Element {
+            template_contents: source_contents,
+            ..
+        } = &source_template.data
+        else {
+            panic!("source template");
+        };
+        let cloned_contents = cloned_contents.borrow().as_ref().unwrap().clone();
+        let source_contents = source_contents.borrow().as_ref().unwrap().clone();
+        assert!(!std::rc::Rc::ptr_eq(&cloned_contents, &source_contents));
+        cloned_contents.children.borrow_mut().clear();
+        assert!(first(&walk(&copy), &|node| node.name == "b").is_none());
+        assert!(first(&walk(&dom.document), &|node| node.name == "b").is_some());
     }
 
     #[test]

@@ -110,7 +110,8 @@ fn url_json_result_handles_injected_allocation_failure() {
 #[test]
 fn private_css_helpers_reject_malformed_records_and_keep_fallbacks() {
     tests::init_v8();
-    let isolate = &mut tests::new_isolate();
+    // Private unit exports are a bootstrap option, absent from the shared snapshot.
+    let isolate = &mut tests::plain_isolate();
     v8::scope!(let scope, isolate);
     let context = v8::Context::new(scope, Default::default());
     let scope = &mut v8::ContextScope::new(scope, context);

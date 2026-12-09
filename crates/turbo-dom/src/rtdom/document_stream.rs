@@ -899,6 +899,38 @@ mod tests {
         }
     }
     #[test]
+    fn fragment_inserted_nodes_drain_once_without_changing_live_content() {
+        let mut tree = Tree::parse("<body><main id=host><i id=tail>end</i></main>");
+        let host = tree.query_selector("#host").unwrap();
+        let tail = tree.query_selector("#tail").unwrap();
+        let mut parser =
+            DocumentStream::new_fragment(&mut tree, host, host, Some(tail), None).unwrap();
+        assert_eq!(parser.take_inserted(), [] as [Handle; 0]);
+        write(&mut parser, &mut tree, "<b id=first>one</b>");
+        let first = tree.query_selector("#first").unwrap();
+        let text = tree.first_child(first).unwrap();
+        assert_eq!(parser.take_inserted(), vec![first, text]);
+        assert_eq!(parser.take_inserted(), [] as [Handle; 0]);
+        write(&mut parser, &mut tree, "<span id=second>two</span>");
+        let second = tree.query_selector("#second").unwrap();
+        assert_eq!(
+            parser.take_inserted(),
+            vec![second, tree.first_child(second).unwrap()]
+        );
+        parser.close(&mut tree).unwrap();
+        assert_eq!(parser.take_inserted(), [] as [Handle; 0]);
+        assert_eq!(tree.children(host), vec![first, second, tail]);
+        assert_eq!(
+            tree.text_content_utf16(first),
+            "one".encode_utf16().collect::<Vec<_>>()
+        );
+        assert_eq!(
+            tree.text_content_utf16(second),
+            "two".encode_utf16().collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn fragment_stream_preserves_live_nodes_and_split_tokens() {
         let mut tree = Tree::parse("<body><main id=host><i id=tail>end</i></main>");
         let host = tree.query_selector("#host").unwrap();
