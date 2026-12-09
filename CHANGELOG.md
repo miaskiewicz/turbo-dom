@@ -19,6 +19,7 @@ Layout memoizes repeated space advances within a run; raster aligns family
 versions without a new painting algorithm. V8 158.0.0, tiny-skia 0.11.4 and
 rav1d 1.1.0 retain their independent published versions.
 
+- Avoid the default key-order merge map and overlay deep copies. Reuse the native element namespace within each computed-style cascade; retain adoption and hostile-property checks. Work-count tests show 87 fewer map allocations and 32 fewer namespace calls per 16 controlled style rebuilds; these are not whole-suite speed claims.
 - Add numeric no-layout CSSOM View metrics and pace fallback animation frames at 16 ms; preserve host providers (#654).
 - Fix TreeWalker/NodeIterator strict callback receivers, return-conversion reentry and callable HTMLDDA filters (#655).
 - Remove the stale end-of-bootstrap probe projection that raised a swallowed TypeError (#657).

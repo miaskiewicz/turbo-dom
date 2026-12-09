@@ -199,8 +199,14 @@
   }
   var svgGeometryHints={__proto__:null,rect:['x','y','width','height','rx','ry'],circle:['cx','cy','r'],ellipse:['cx','cy','rx','ry']};
   // SVG presentation attributes enter below author sheets and inline CSS.
+  // Namespace is immutable for one element, including through adoption. Reuse
+  // it only inside this cascade; failed native reads never create a memo.
+  function computedCascadeNamespace(cs){
+    if(cs.elementNamespace===undefined)cs.elementNamespace=cssApply(computedStyleNativeNamespace,cs.el,[]);
+    return cs.elementNamespace;
+  }
   function svgPresentationHints(cs){
-    if(cssApply(computedStyleNativeNamespace,cs.el,[])!=='http://www.w3.org/2000/svg')return;
+    if(computedCascadeNamespace(cs)!=='http://www.w3.org/2000/svg')return;
     $c.forEach(['fill','fill-rule','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','stroke-dashoffset'],function(name){
       var text=cssApply(computedStyleNativeGetAttribute,cs.el,[name]);
       if(text!==null){var value=parseLonghandText(name,text);if(value!==null&&cssParts(text,';').length===1)cs.setProp(name,value);}
@@ -2094,10 +2100,12 @@
   function ComputedCascade(el,snapshots,sink,pseudo,deps,base,inFrame){
     this.el=el;this.snapshots=snapshots;this.sink=sink;this.pseudo=pseudo;this.deps=deps;this.base=base;this.inFrame=inFrame;
     $def(this,'jsdomTextDecoration',{value:null,writable:true});
-    this.decl=null;this.priorities=null;this.uaValues=null;this.expanding=null;this.info=null;this.layer='';
+    this.elementNamespace=undefined;this.decl=null;this.priorities=null;this.uaValues=null;this.expanding=null;this.info=null;this.layer='';
     this.parentStyle=null;this.setProp=null;this.bucketIndex=undefined;this.bucketOrder=undefined;
     this.inheritParent=null;this.inheritSnapshot=null;this.inheritedValue=null;this.connected=false;
   }
+  // Shield the private memo slot from page-installed Object.prototype setters.
+  $def(ComputedCascade.prototype,'elementNamespace',{__proto__:null,value:undefined,writable:true});
   function computedCamel(p){ return $c.replace(p,/-([a-z])/g, function(_,c){ return $c.toUpperCase(c); }); }
   // Normalize comma-spacing ("a,b" -> "a, b"): minified emotion rules drop the space, but jest-dom
   // toHaveStyle's expected value is normalized by the browser's CSS parser (which inserts ", "),
@@ -2174,14 +2182,14 @@
     if(cs.info)return cs.info.ua;
     if(pseudo)return null;
     if(layer==='modal')return modalDialogUserAgent;
-    if(cssApply(computedStyleNativeNamespace,el,[])==='http://www.w3.org/1999/xhtml'&&(cs.inFrame||cssApply(computedStyleNativeConnected,el,[]))){var fontContext=computedFontContext(el);if(fontContext&&fontContext[4])return htmlUserAgent(el,cssApply(computedStyleNativeTag,el,[]));}
+    if(computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&(cs.inFrame||cssApply(computedStyleNativeConnected,el,[]))){var fontContext=computedFontContext(el);if(fontContext&&fontContext[4])return htmlUserAgent(el,cssApply(computedStyleNativeTag,el,[]));}
     return null;
   }
   function computedUserAgentDecls(cs){
     var ua=null;
     try { ua=computedBaseUserAgent(cs);
       if(!cs.pseudo&&cs.layer==='fullscreen')ua=$O.assign({},ua||{},fullscreenUserAgent);
-      if(!cs.pseudo&&cssApply(computedStyleNativeNamespace,cs.el,[])==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
+      if(!cs.pseudo&&computedCascadeNamespace(cs)==='http://www.w3.org/1999/xhtml'&&computedNativeMatches(cs.el,'[hidden=until-found i]'))ua=$O.assign({},ua||{},{'content-visibility':'hidden'}); } catch(e){}
     return ua;
   }
   function computedBucketMatches(el,sheets,bucketIndex,bucketOrder,pseudo,matched){

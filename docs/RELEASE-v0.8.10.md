@@ -158,7 +158,7 @@ explicit host/fault-injection controls for internal lifecycle guards.
 
 ## Validation hold and larger remaining gaps
 
-The whole-PR changed-production-branch gate passes **1,843/1,843 (100%)** against
+At `af5fa7bd`, the whole-PR changed-production-branch gate passed **1,843/1,843 (100%)** against
 `39ff39345642ea84a18ca764f006aa78427f073b`; see the
 [whole-PR receipt](evidence/v0.8.10-whole-pr-branches.json). Earlier receipts use
 the narrower backfill base. Local checks use the same guard and complexity
@@ -167,8 +167,10 @@ must be green before the draft is marked ready or any merge/tag/publication.
 
 All five original turbo-test workloads pass on reviewed DOM `811f2d01` plus its
 reviewed runner frame adapter: 92,050 passed, zero failed, six existing skips.
-These are correctness results, not a performance claim. Subsequent documentation
-updates do not change that runtime; new runtime changes require a consumer repin.
+These are correctness results, not a performance claim. The later key-order and computed-cascade work reductions change runtime and require
+a fresh consumer repin. Their [focused changed-line/branch receipt](evidence/v0.8.10-perf-work-reduction.json) is separate from
+the older whole-PR result; no whole-suite speedup is claimed. Release remains held
+for consumer performance diagnosis.
 
 Numeric no-layout client/scroll metrics and paced fallback frames (#654), plus
 traversal callback contracts (#655), address the recorded payroll stall and the

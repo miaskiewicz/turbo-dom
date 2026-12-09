@@ -4193,3 +4193,79 @@ fn selector_shortcut_escaped_stateful_and_collection_conversion_contracts() {
     }
     clear_interface_records(isolate);
 }
+
+#[test]
+fn computed_cascade_namespace_reads_stay_bounded() {
+    tests::init_v8();
+    let isolate = &mut tests::plain_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><main id=target>value</main>");
+        run(
+            scope,
+            "globalThis.target=document.getElementById('target');getComputedStyle(target).color;'ready'",
+        );
+        PROFILE_NATIVE_ENTRIES.with(|entries| *entries.borrow_mut() = Some(HashMap::new()));
+        let actual = run(
+            scope,
+            "(()=>{const seen=[];for(let i=0;i<16;i++){target.style.color=i%2?'red':'blue';seen.push(getComputedStyle(target).color);}return JSON.stringify(seen);})()",
+        );
+        let values: Vec<String> = serde_json::from_str(&actual).unwrap();
+        for (index, value) in values.iter().enumerate() {
+            assert_eq!(
+                value,
+                if index % 2 == 0 {
+                    "rgb(0, 0, 255)"
+                } else {
+                    "rgb(255, 0, 0)"
+                }
+            );
+        }
+        let rows = take_native_entry_profile();
+        let namespaces: usize = rows
+            .iter()
+            .filter(|(name, _)| name.ends_with(":namespaceURI"))
+            .map(|(_, count)| count)
+            .sum();
+        eprintln!("namespace callbacks for 16 recomputations: {namespaces}");
+        assert!(
+            namespaces <= 176,
+            "16 controlled recomputations must use at most 176 namespace callbacks (baseline: 208): {namespaces}; {rows:?}"
+        );
+        branch_coverage::save(scope);
+        reset();
+    }
+    clear_interface_records(isolate);
+}
+
+#[test]
+fn computed_namespace_memo_preserves_svg_adoption_and_ignores_page_properties() {
+    tests::init_v8();
+    let isolate = &mut tests::plain_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><svg><rect id=rect fill=red></rect></svg>");
+        let actual = run(
+            scope,
+            r"(() => {
+          const rect=document.getElementById('rect');
+          Object.defineProperty(rect,'namespaceURI',{get(){throw Error('page namespace')}});
+          Object.defineProperty(Object.prototype,'elementNamespace',{get(){throw Error('memo getter')},set(){throw Error('memo setter')},configurable:true});
+          try {
+            const first=getComputedStyle(rect).fill;
+            const other=document.implementation.createHTMLDocument('');
+            other.adoptNode(rect);other.body.append(rect);rect.setAttribute('fill','blue');
+            return JSON.stringify([first,other.defaultView===null,getComputedStyle(rect).fill]);
+          } finally { delete Object.prototype.elementNamespace; }
+        })()",
+        );
+        assert_eq!(actual, r#"["rgb(255, 0, 0)",true,"rgb(0, 0, 255)"]"#);
+        branch_coverage::save(scope);
+        reset();
+    }
+    clear_interface_records(isolate);
+}

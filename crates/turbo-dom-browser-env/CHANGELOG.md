@@ -4,6 +4,7 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## 0.8.10 — release preparation
 
+- Avoid the default key-order merge map and overlay deep copies. Reuse the native element namespace within each computed-style cascade; retain adoption and hostile-property checks. Work-count tests show 87 fewer map allocations and 32 fewer namespace calls per 16 controlled style rebuilds; these are not whole-suite speed claims.
 - Add traversal, observer, URL/codec, canvas and SVG interface families with recorded Chrome controls. Local SVG geometry is real bounded shape math; connected-page layout remains the host's job.
 - Harden existing incremental guest `document.open/write/writeln/close`; preserve live parser identities and template ownership. Add live table/content APIs and an opt-in Chrome 158 surface/key-order profile.
 - Fix CSS no-op mutation delivery, collected-wrapper ownership bookkeeping, traversal callback/reentry behavior and bootstrap completion.

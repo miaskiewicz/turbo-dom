@@ -31,7 +31,7 @@ unsafe impl GlobalAlloc for CountingAlloc {
 #[global_allocator]
 static ALLOCATOR: CountingAlloc = CountingAlloc;
 
-fn allocations() -> usize {
+pub(super) fn allocations() -> usize {
     ALLOCATIONS.with(Cell::get)
 }
 
