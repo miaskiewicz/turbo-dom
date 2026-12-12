@@ -5,8 +5,10 @@
 #   - wasm-pack / wasm-tools as PREBUILT binaries, NOT `cargo install`: building wasm-pack from
 #     source links the system liblzma, which fails on arm64 Macs carrying an x86_64 Homebrew xz
 #     (architecture mismatch). Prebuilt binaries sidestep the native-link step entirely.
+#   - wasm-pack uses mise's github backend (ubi was removed); the repo moved to
+#     wasm-bindgen/wasm-pack.
 [tools]
 rust = "1.98.0"
 node = "24"
-"ubi:rustwasm/wasm-pack" = "latest"
+"github:wasm-bindgen/wasm-pack" = "latest"
 wasm-tools = "latest"
