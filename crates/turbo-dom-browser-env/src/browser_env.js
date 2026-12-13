@@ -2789,13 +2789,14 @@
     function relatedGetter(prototype,states){member(prototype,'relatedTarget',{get:Object.getOwnPropertyDescriptor({get relatedTarget(){var state=stateOf(states,this),record=eventRecord(this);return record.relatedAdjusted?record.adjustedRelatedTarget:state.relatedTarget;}},'relatedTarget').get});}
     function readonly(prototype,states,names){names.forEach(function(name){member(prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return stateOf(states,this)[name];}},name).get});});}
     function tagEvent(Constructor,name){Object.defineProperty(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});}
-    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');$call($wmSet,uiStates,event,{view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null});}
+    function uiState(event){var state=eventRecord(event).uiState;if(!state)state=$call($wmGet,uiStates,event);if(!state)throw new TypeError('Illegal invocation');return state;}
+    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
     class UIEvent extends Event {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);initializeUI(this,init||{});}
     }
-    readonly(UIEvent.prototype,uiStates,['view','detail','sourceCapabilities','pseudoTarget']);
-    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){stateOf(uiStates,this);var keys=$call($wmGet,keyStates,this);if(keys)return keys.charCode||keys.keyCode;var mouse=$call($wmGet,mouseStates,this);if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
-    var initUIEvent=function initUIEvent(type,bubbles=false,cancelable=false,view=null,detail=0){stateOf(uiStates,this);if(!arguments.length)throw new TypeError('A type is required');if(eventRecord(this).dispatching)return;$call(methods.initEvent,this,type,bubbles,cancelable);initializeUI(this,{view:view,detail:detail});};member(UIEvent.prototype,'initUIEvent',{value:initUIEvent});
+    ['view','detail','sourceCapabilities','pseudoTarget'].forEach(function(name){member(UIEvent.prototype,name,{get:function(){return uiState(this)[name];}});});
+    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){uiState(this);var keys=$call($wmGet,keyStates,this);if(keys)return keys.charCode||keys.keyCode;var mouse=$call($wmGet,mouseStates,this);if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
+    var initUIEvent=function initUIEvent(type,bubbles=false,cancelable=false,view=null,detail=0){uiState(this);if(!arguments.length)throw new TypeError('A type is required');if(eventRecord(this).dispatching)return;$call(methods.initEvent,this,type,bubbles,cancelable);initializeUI(this,{view:view,detail:detail});};member(UIEvent.prototype,'initUIEvent',{value:initUIEvent});
     tagEvent(UIEvent,'UIEvent');g.UIEvent=UIEvent;
     function mouseState(init){var state=modifiers(init);var axes=['screenX','screenY','clientX','clientY','movementX','movementY'];for(var index=0;index<axes.length;index++)state[axes[index]]=numberValue(init[axes[index]]);state.button=shortValue(init.button);state.buttons=intValue(init.buttons)&65535;state.relatedTarget=init.relatedTarget||null;if(state.relatedTarget!==null&&!(state.relatedTarget instanceof g.EventTarget))throw new TypeError('relatedTarget must be an EventTarget');return state;}
     class MouseEvent extends UIEvent {
@@ -2908,7 +2909,7 @@
       var event=$create(FocusEvent.prototype);
       setEventRecord(event,{__proto__:null,type:type,bubbles:bubbles,cancelable:false,composed:true,defaultPrevented:false,target:null,currentTarget:null,stop:false,stopImmediate:false,eventPhase:0,timeStamp:focusClock(),trusted:false,dispatching:false,passive:false,path:[],relatedTarget:related,relatedAdjusted:false,adjustedRelatedTarget:null,nativeFocusRemoval:removal});
       $def(event,'isTrusted',{__proto__:null,get:focusTrustedGetter,enumerable:true});
-      $call($wmSet,uiStates,event,{__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null});
+      var uiStateValue={__proto__:null,view:g,detail:0,sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,uiStateValue);eventRecord(event).uiState=uiStateValue;
       $call($wmSet,focusStates,event,{__proto__:null,relatedTarget:related});return event;
     };
     class PointerEvent extends MouseEvent {

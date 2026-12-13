@@ -75,13 +75,14 @@ fn legacy_event_brands_work_across_realms() {
       const e = new child.ClipboardEvent('x',{clipboardData:t});
       const cg = Object.getOwnPropertyDescriptor(CompositionEvent.prototype,'data').get;
       const eg = Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get;
-      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t]);
+      CompositionEvent.prototype.initCompositionEvent.call(c,'new',false,false,null,'changed');
+      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t, c.type, c.view===null, c.detail]);
     })()"#).unwrap();
     let actual = v8::Script::compile(scope, js, None)
         .unwrap()
         .run(scope)
         .unwrap()
         .to_rust_string_lossy(scope);
-    assert_eq!(actual, r#"["foreign",true,true]"#);
+    assert_eq!(actual, r#"["changed",true,true,"new",true,0]"#);
     reset();
 }
