@@ -5780,6 +5780,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
     var __pathRecord = g.__nativePathRecord;
     var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
+    var __imageReadiness = g.__nativeCanvasImageReadiness;
+    delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
     delete g.__nativePathRecord;
     var __gradStops = new WeakMap(), __patState = new WeakMap();
@@ -6001,21 +6003,31 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       var isImageSource = function(image){
         if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
-        if (__hostImageBrand(image)) return true;
+        if (__hostImageBrand(image)) return 'host';
         try {
           var local = $apply(createdLocalName, image, []);
           var namespace = $apply(computedStyleNativeNamespace, image, []);
-          return namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video') ||
-            namespace === 'http://www.w3.org/2000/svg' && local === 'image';
+          if (namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video')) return local;
+          if (namespace === 'http://www.w3.org/2000/svg' && local === 'image') return 'svg';
+          return false;
         } catch (e) { return false; }
       };
       var createPattern = function(image, repetition){
-        if (!isImageSource(image)) {
+        var kind = isImageSource(image);
+        if (!kind) {
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
+        }
+        if (kind === 'canvas' && (!__cvDimension(image, 'width') || !__cvDimension(image, 'height'))) {
+          throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', 'The image argument is a canvas element with a width or height of 0.'), 'InvalidStateError');
         }
         var rep = repetition === null ? 'repeat' : '' + repetition;
         if (rep === '') rep = 'repeat';
         if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
+        if (kind === 'img') {
+          var readiness = __imageReadiness(image);
+          if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
+          if (readiness === 0) return null;
+        }
         return __mkPattern(rep);
       };
       var lineDash = [], stack = [];

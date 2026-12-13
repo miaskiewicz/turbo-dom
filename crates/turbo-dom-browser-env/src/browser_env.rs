@@ -9751,6 +9751,34 @@ pub fn mark_canvas_image_source(
     source.set_private(scope, key, value.into());
 }
 
+// Host image state is copied into a private, null-prototype record by html_image.js.
+fn native_canvas_image_readiness<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0)).ok()
+        .and_then(|image| collection_records::get(scope, image))
+        .and_then(|record| v8::Local::<v8::Object>::try_from(record).ok())
+        .and_then(|record| {
+            let key = v8::String::new(scope, "imageState")?;
+            record.get(scope, key.into())
+        })
+        .and_then(|state| v8::Local::<v8::Object>::try_from(state).ok()) else {
+        rv.set_int32(0);
+        return;
+    };
+    fn read<'s>(scope: &mut v8::PinScope<'s, '_>, state: v8::Local<'s, v8::Object>, name: &str) -> Option<v8::Local<'s, v8::Value>> {
+        let key = v8::String::new(scope, name).unwrap();
+        state.get(scope, key.into())
+    }
+    let complete = read(scope, state, "complete").is_some_and(|v| v.is_true());
+    let width = read(scope, state, "naturalWidth").and_then(|v| v.uint32_value(scope)).unwrap_or(0);
+    let height = read(scope, state, "naturalHeight").and_then(|v| v.uint32_value(scope)).unwrap_or(0);
+    let source = read(scope, state, "currentSrc").is_some_and(|v| !v.to_rust_string_lossy(scope).is_empty());
+    rv.set_int32(if complete && width > 0 && height > 0 { 1 } else if complete && source { 2 } else { 0 });
+}
+
 fn native_canvas_image_source_brand(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -11947,6 +11975,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
     bind_method(scope, global, "__nativeCanvasImageSourceBrand", native_canvas_image_source_brand);
+    bind_method(scope, global, "__nativeCanvasImageReadiness", native_canvas_image_readiness);
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);

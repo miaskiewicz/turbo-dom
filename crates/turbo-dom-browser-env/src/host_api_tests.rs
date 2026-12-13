@@ -1293,3 +1293,40 @@ fn canvas_pattern_checks_image_source_brands_across_realms() {
         assert_eq!(answer, "[true,true,true]");
     });
 }
+
+#[test]
+fn canvas_pattern_checks_image_readiness_and_canvas_size() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "imageHost").unwrap();
+        let host = record.get(scope, key.into()).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "imageHostForPatternTest").unwrap();
+        global.set(scope, key.into(), host);
+        let result = json(
+            scope,
+            r#"(() => {
+          const ctx=document.createElement('canvas').getContext('2d');
+          const frame=document.createElement('iframe');document.body.append(frame);
+          const img=frame.contentDocument.createElement('img');
+          const result=[];
+          const probe=(source,rep='repeat')=>{try {const p=ctx.createPattern(source,rep);return p===null?'null':p instanceof CanvasPattern?'pattern':'other'} catch(e){return e.name}};
+          result.push(probe(img),probe(img,'bad'));
+          imageHostForPatternTest.setState(img,{complete:false,currentSrc:'x'});result.push(probe(img));
+          imageHostForPatternTest.setState(img,{complete:true,naturalWidth:0,naturalHeight:0,currentSrc:'x'});result.push(probe(img));
+          imageHostForPatternTest.setState(img,{complete:true,naturalWidth:3,naturalHeight:2,currentSrc:'x'});result.push(probe(img));
+          const canvas=frame.contentDocument.createElement('canvas');canvas.width=0;result.push(probe(canvas),probe(canvas,'bad'));
+          canvas.width=2;canvas.height=0;result.push(probe(canvas));canvas.height=2;result.push(probe(canvas));
+          return result;
+        })()"#,
+        );
+        assert_eq!(
+            result,
+            r#"["null","SyntaxError","null","InvalidStateError","pattern","InvalidStateError","InvalidStateError","InvalidStateError","pattern"]"#
+        );
+    });
+}
