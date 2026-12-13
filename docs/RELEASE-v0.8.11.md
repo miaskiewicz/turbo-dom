@@ -36,3 +36,14 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 
 - [x] Build an initial DOM WPT measurement harness.
 - [ ] Extend the harness beyond its initial TreeWalker and native tree cohorts.
+
+## Release candidate checklist
+
+Run after the ticket work is complete:
+
+- [ ] Update all crate READMEs, docs, changelogs and release notes.
+- [ ] Review and clean obsolete Markdown release, planning and conformance files.
+- [ ] Run applicable local CI and release validation gates.
+- [ ] Validate turbo-surf against the local v0.8.11 build.
+- [ ] Validate turbo-test against the local v0.8.11 build.
+- [ ] Push the release branch; do not open a PR.
