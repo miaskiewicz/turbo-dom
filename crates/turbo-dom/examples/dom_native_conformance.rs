@@ -121,6 +121,109 @@ fn selector_errors() -> Value {
     json!({"match":t.query_selector_all_checked("main > p#a").map(|v|v.len()).ok(),"invalid":t.query_selector_all_checked("[").is_err(),"missing":t.query_selector_checked("#missing").ok().flatten().is_none()})
 }
 
+fn cycle_and_detach() -> Value {
+    let mut t = Tree::parse("<main><div id=a><span id=b></span></div></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    t.append_child(b, a);
+    let cycle_rejected = t.parent(a) == Some(root) && t.parent(b) == Some(a);
+    t.remove_child(root, a);
+    let detached = t.parent(a).is_none() && t.parent(b) == Some(a);
+    t.append_child(root, a);
+    json!({"cycle_rejected":cycle_rejected,"detached":detached,"identity":t.get_element_by_id("b")==Some(b),"restored":t.parent(a)==Some(root)})
+}
+fn replace_all() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><b id=b></b><u id=c></u></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.replace_children(root, &[c, a]);
+    json!({"order":ids(&t,&t.children(root)),"removed":t.parent(b).is_none(),"same":[t.parent(a)==Some(root),t.parent(c)==Some(root)]})
+}
+fn attribute_ownership() -> Value {
+    let mut t = Tree::parse("<div id=a></div><div id=b></div>");
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let attr = t.create_attribute(None, "title", "one");
+    let attached = t.set_attribute_node(a, attr).is_ok();
+    let in_use = t.set_attribute_node(b, attr).err();
+    let wrong_remove = t.remove_attribute_node(b, attr).err();
+    t.remove_attribute_node(a, attr).unwrap();
+    let detached = t.attribute_owner(attr).is_none();
+    t.set_attribute_node(b, attr).unwrap();
+    json!({"attached":attached,"in_use":in_use,"wrong_remove":wrong_remove,"detached":detached,"new_owner":t.attribute_owner(attr)==Some(b),"value":t.get_attribute(b,"title")})
+}
+fn attribute_node_identity() -> Value {
+    let mut t = Tree::parse("<div id=x title=old></div>");
+    let el = t.get_element_by_id("x").unwrap();
+    let attr = t.attribute_node(el, None, "title").unwrap();
+    t.set_attribute(el, "title", "new");
+    let same = t.attribute_node(el, None, "title") == Some(attr);
+    let value = t.node_value(attr);
+    t.remove_attribute(el, "title");
+    json!({"same":same,"value":value,"detached":t.attribute_owner(attr).is_none(),"removed":t.get_attribute(el,"title").is_none()})
+}
+fn utf16_lone_units() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let node = t.create_text_node_utf16(&[0xd800, 65, 0xdc00]);
+    t.append_child(root, node);
+    t.replace_data_utf16(node, 1, 1, &[66, 67]);
+    let before = t.node_value_utf16(node);
+    let split = t.split_text_utf16(node, 1);
+    json!({"before":before,"head":t.node_value_utf16(node),"tail":t.node_value_utf16(split),"content":t.text_content_utf16(root)})
+}
+fn selectors_structural() -> Value {
+    let mut t = Tree::parse(
+        "<main><p id=a class=x></p><span id=b></span><p id=c class=x></p><p id=d></p></main>",
+    );
+    let root = t.query_selector("main").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    let before = ids(&t, &t.query_selector_all("p:nth-of-type(2)"));
+    let not = ids(&t, &t.query_selector_all("p:not(.x)"));
+    t.insert_before(root, c, t.first_child(root));
+    json!({"before":before,"not":not,"after":ids(&t,&t.query_selector_all("p:nth-of-type(2)")),"closest":t.closest(c,"main")==Some(root)})
+}
+fn namespace_elements() -> Value {
+    use turbo_dom::rtdom::tree::Namespace;
+    let mut t = Tree::parse("<main></main>");
+    let parent = t.query_selector("main").unwrap();
+    let svg = t.create_element_ns("svg", Namespace::Svg);
+    let circle = t.create_element_ns("circle", Namespace::Svg);
+    t.append_child(svg, circle);
+    t.append_child(parent, svg);
+    json!({"svg_ns":t.namespace_uri(svg),"circle_ns":t.namespace_uri(circle),"circle_name":t.local_name(circle),"parent":t.parent(circle)==Some(svg)})
+}
+fn html_table_parser() -> Value {
+    let t = Tree::parse("<!doctype html><table><tr><td>one<td>two</table>");
+    let table = t.query_selector("table").unwrap();
+    json!({"inner":serialize_inner(&t,table),"cells":t.query_selector_all("td").iter().map(|&h|t.text_content(h)).collect::<Vec<_>>()})
+}
+fn html_serialization_kinds() -> Value {
+    let mut t = Tree::parse("<div id=x><br><script></script></div>");
+    let root = t.get_element_by_id("x").unwrap();
+    let script = t.query_selector("script").unwrap();
+    let text = t.create_text_node("a<b&&c>d");
+    t.append_child(script, text);
+    let comment = t.create_comment("note");
+    t.append_child(root, comment);
+    json!({"inner":serialize_inner(&t,root),"comment":t.node_value(comment)})
+}
+fn mutation_records() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><b id=b></b><u id=c></u></main><aside></aside>");
+    let source = t.query_selector("main").unwrap();
+    let dest = t.query_selector("aside").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.start_recording();
+    t.append_child(dest, b);
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"remove_target":events[0].record.target()==source,"removed":events[0].record.removed()==[b],"previous":events[0].previous_sibling==Some(a),"next":events[0].next_sibling==Some(c),"insert_target":events[1].record.target()==dest,"added":events[1].record.added()==[b]})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -132,6 +235,16 @@ fn main() {
         Case{id:"html-fragment-serialization",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"inner":"<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>","outer":"<span title=\"a&quot;&amp;&nbsp;\">&lt;&amp;&gt;&nbsp;</span>"}),run:serialization},
         Case{id:"html-contextual-innerhtml",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-innerhtml",expected:json!({"table":"<tr><td>A</td></tr>","select":"<option>One</option><option>Two</option>","cell":"A"}),run:contextual_fragment},
         Case{id:"dom-selector-errors",spec:"https://dom.spec.whatwg.org/#scope-match-a-selectors-string",expected:json!({"match":1,"invalid":true,"missing":true}),run:selector_errors},
+        Case{id:"dom-cycle-detach",spec:"https://dom.spec.whatwg.org/#concept-node-ensure-pre-insertion-validity",expected:json!({"cycle_rejected":true,"detached":true,"identity":true,"restored":true}),run:cycle_and_detach},
+        Case{id:"dom-replace-children",spec:"https://dom.spec.whatwg.org/#concept-node-replace-all",expected:json!({"order":["c","a"],"removed":true,"same":[true,true]}),run:replace_all},
+        Case{id:"dom-attr-ownership-errors",spec:"https://dom.spec.whatwg.org/#concept-element-attributes-set-value",expected:json!({"attached":true,"in_use":"InUseAttributeError","wrong_remove":"NotFoundError","detached":true,"new_owner":true,"value":"one"}),run:attribute_ownership},
+        Case{id:"dom-attr-node-identity",spec:"https://dom.spec.whatwg.org/#concept-attribute-change",expected:json!({"same":true,"value":"new","detached":true,"removed":true}),run:attribute_node_identity},
+        Case{id:"dom-lone-surrogate-data",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"before":[55296,66,67,56320],"head":[55296],"tail":[66,67,56320],"content":[55296,66,67,56320]}),run:utf16_lone_units},
+        Case{id:"dom-selector-structural",spec:"https://www.w3.org/TR/selectors-4/#structural-pseudos",expected:json!({"before":["c"],"not":["d"],"after":["a"],"closest":true}),run:selectors_structural},
+        Case{id:"dom-element-namespace",spec:"https://dom.spec.whatwg.org/#dom-document-createelementns",expected:json!({"svg_ns":"http://www.w3.org/2000/svg","circle_ns":"http://www.w3.org/2000/svg","circle_name":"circle","parent":true}),run:namespace_elements},
+        Case{id:"html-table-tree-builder",spec:"https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intable",expected:json!({"inner":"<tbody><tr><td>one</td><td>two</td></tr></tbody>","cells":["one","two"]}),run:html_table_parser},
+        Case{id:"html-raw-and-void",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"inner":"<br><script>a<b&&c>d</script><!--note-->","comment":"note"}),run:html_serialization_kinds},
+        Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -144,6 +257,16 @@ fn main() {
         "HTML fragment serialization",
         "Context-sensitive innerHTML parsing",
         "Selector syntax errors and no match",
+        "Cycle rejection and retained subtree identity",
+        "Replace all child nodes and retain identity",
+        "Attribute node ownership and errors",
+        "Attribute node identity after update and removal",
+        "Lone surrogate character-data operations",
+        "Structural selector results after reordering",
+        "SVG element namespace and parentage",
+        "HTML table insertion and implied elements",
+        "Raw text, void elements and comments",
+        "Removal and insertion mutation records",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
