@@ -4450,7 +4450,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   // @starting-style (steady state) children never do. `layers` is the cascade-layer tree
   // shared by every sheet of one computation; `el` checks @supports selector() conditions.
   function cssLayerChild(node,name){var child=name===null?null:node.named[name];if(!child){child={__proto__:null,named:$O.create(null),children:[],rank:0};if(name!==null)node.named[name]=child;$c.push(node.children,child);}return child;}
-  function cssLayerPath(node,name){var parts=cssNativeParse(name,'layer-path');if(!parts)return node;for(var index=0;index<parts.length;index++)node=cssLayerChild(node,parts[index]);return node;}
+  function cssLayerPath(node,name){var parts=cssNativeParse(name,'layer-path');if(!parts)return null;for(var index=0;index<parts.length;index++)node=cssLayerChild(node,parts[index]);return node;}
   function cssLayerTree(){return {__proto__:null,named:$O.create(null),children:[],rank:0,root:true};}
   // An entry's layer rank; an unlayered entry kept from an earlier build (computedSheetEntries)
   // holds that build's root, so every root ranks as the current one.
@@ -4683,7 +4683,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(mediaMode==='jsdom'){if($c.trim(text)&&!jsdomScreen(text))return;}
     else{if(record.media.mediaText)computedVolatile=true;if(record.media.mediaText&&!mediaMatches(record.media.mediaText))return;}
     var layer=context.layer;
-    if(record.importLayer!==null&&record.importLayer!==undefined)layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);
+    if(record.importLayer!==null&&record.importLayer!==undefined){layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);if(!layer)return;}
     if(record.styleSheet)appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen,layer);
   }
   // The cascade's fixed-shape records (no null-prototype literal per rule or element).
@@ -4699,7 +4699,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function groupContext(record,kind,el,context){
     if(kind==='container'||kind==='starting-style'||kind==='layer'&&context.media===2||kind==='supports'&&!cssSupportsMatches(preludeRest(record),el))return null;
     var inner=new AppliedContext(context.layers,context.seen,context.owner,context.layer,context.media,context.scopes);
-    if(kind==='layer'){var name=preludeRest(record);inner.layer=name?cssLayerPath(context.layer,name):cssLayerChild(context.layer,null);}
+    if(kind==='layer'){var name=preludeRest(record);inner.layer=name?cssLayerPath(context.layer,name):cssLayerChild(context.layer,null);if(!inner.layer)return null;}
     else if(kind==='media')inner.media=cssMediaState(record,context.media);
     else if(kind==='scope'){var parts=scopeParts(record),frame=new ScopeFrame(parts[0],parts[1],context.owner);inner.scopes=context.scopes?$c.concat(context.scopes,[frame]):[frame];}
     return inner;

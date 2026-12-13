@@ -2545,3 +2545,10 @@ fn escaped_layer_names_reopen_the_same_computed_layer() {
         "JSON.stringify(getComputedStyle(document.getElementById('t')).color)");
     assert_eq!(value, serde_json::json!("rgb(255, 0, 0)"));
 }
+
+#[test]
+fn invalid_layer_name_never_applies_its_children() {
+    let value = run("<style>#x{width:3px}@layer foo .bar{#x{width:7px}}</style><div id=x></div>",
+        "JSON.stringify([getComputedStyle(document.getElementById('x')).width, document.querySelector('style').sheet.cssRules.length])");
+    assert_eq!(value, serde_json::json!(["3px", 1]));
+}
