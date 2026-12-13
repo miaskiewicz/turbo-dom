@@ -9864,6 +9864,76 @@ fn native_canvas_frame_record(
     }
 }
 
+// Freeze only a verified tuple origin, before page script can relax a domain or
+// move nodes. Opaque and unknown contexts never share canvas pixels.
+fn native_canvas_capture_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if document
+        .get_private(scope, key)
+        .is_some_and(|value| !value.is_undefined())
+    {
+        return;
+    }
+    if args.length() < 2 {
+        return;
+    }
+    let verified = document.get_creation_context(scope).and_then(|context| {
+        let token = context.get_security_token(scope);
+        if !token.is_string() {
+            return None;
+        }
+        let origin = args
+            .get(1)
+            .is_string()
+            .then(|| args.get(1).to_rust_string_lossy(scope));
+        (origin.as_deref() == Some(token.to_rust_string_lossy(scope).as_str())
+            && origin.as_deref() != Some("null"))
+        .then_some(token)
+    });
+    if let Some(token) = verified {
+        document.set_private(scope, key, token);
+    } else {
+        // Freeze an explicit opaque sentinel. A later token change must not
+        // upgrade an opaque document into a tuple origin.
+        let opaque = v8::null(scope);
+        document.set_private(scope, key, opaque.into());
+    }
+}
+
+fn native_canvas_same_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let (Ok(first), Ok(second)) = (
+        v8::Local::<v8::Object>::try_from(args.get(0)),
+        v8::Local::<v8::Object>::try_from(args.get(1)),
+    ) else {
+        rv.set_bool(false);
+        return;
+    };
+    if first.strict_equals(second.into()) {
+        rv.set_bool(true);
+        return;
+    }
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let same = first
+        .get_private(scope, key)
+        .filter(|v| v.is_string())
+        .zip(second.get_private(scope, key).filter(|v| v.is_string()))
+        .is_some_and(|(a, b)| a.strict_equals(b));
+    rv.set_bool(same);
+}
+
 // Host image state is copied into a private, null-prototype record by html_image.js.
 fn native_canvas_image_readiness<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -12136,6 +12206,18 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         global,
         "__nativeCanvasFrameRecord",
         native_canvas_frame_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasCaptureOrigin",
+        native_canvas_capture_document_origin,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasSameOrigin",
+        native_canvas_same_document_origin,
     );
     range_contents::capture(scope);
     collection_records::register(scope);

@@ -1659,3 +1659,205 @@ fn canvas_bitmap_source_snapshot_checks_brands_and_document() {
     );
     assert_eq!(answer, r#"[true,false,[3,4,5,255],[0,0,0,0],true]"#);
 }
+
+#[test]
+fn canvas_raster_proof_accepts_only_private_opaque_integer_rects() {
+    let answer = canvas_host_probe(
+        r##"(() => {
+      const host=__canvasRestoreHost,make=()=>{const c=document.createElement('canvas');c.width=c.height=2;return [c,c.getContext('2d')]};
+      const [good,ctx]=make();ctx.fillStyle='#ff0000';ctx.fillRect(0,0,1,1);
+      ctx._ops[0][1][0]=200;const safe=JSON.parse(host.rasterProofJSON(good));
+      const bad=[];
+      for(const mutate of [
+        c=>{c.beginPath();c.rect(0,0,1,1);c.clip()},
+        c=>{c.shadowColor='red';c.shadowBlur=1},
+        c=>{c.filter='blur(1px)'},
+        c=>{c.globalAlpha=.5},
+        c=>{c.globalCompositeOperation='copy'},
+        c=>{c.scale(2,2)},
+        c=>{c.putImageData(new ImageData(1,1),0,0)},
+        c=>{c.fillStyle='rgba(255,0,0,.5)'},
+      ]){const [canvas,c]=make();mutate(c);c.fillRect(0,0,1,1);bad.push(host.rasterProofJSON(canvas)===null)}
+      const [fraction,c]=make();c.fillRect(.5,0,1,1);bad.push(host.rasterProofJSON(fraction)===null);
+      const [tampered,t]=make();t.fillStyle='red';Object.defineProperty(t,'fillStyle',{value:'blue',writable:true,configurable:true});t.fillRect(0,0,1,1);bad.push(host.rasterProofJSON(tampered)===null);
+      const [alpha,a]=make();Object.defineProperty(a,'globalAlpha',{value:.5,writable:true,configurable:true});a.fillRect(0,0,1,1);bad.push(host.rasterProofJSON(alpha)===null);
+      const [intrinsic,i]=make(),originalMap=Array.prototype.map;try{Array.prototype.map=function(...args){return originalMap.apply(this,args)};i.fillRect(0,0,1,1)}finally{Array.prototype.map=originalMap}bad.push(host.rasterProofJSON(intrinsic)===null);
+      const [globalArray,q]=make(),NativeArray=globalThis.Array;try{globalThis.Array={prototype:{slice:{call:()=>({map:()=>[9,9,9,9]})}}};q.fillRect(0,0,1,1)}finally{globalThis.Array=NativeArray}bad.push(host.rasterProofJSON(globalArray)===null);
+      const [sliceCall,sc]=make(),nativeSlice=Array.prototype.slice;try{nativeSlice.call=()=>({map:()=>[9,9,9,9]});sc.fillRect(0,0,1,1)}finally{delete nativeSlice.call}bad.push(host.rasterProofJSON(sliceCall)===null);
+      const [poisoned,z]=make(),nativeSet=Object.setPrototypeOf,oldToJSON=Object.getOwnPropertyDescriptor(Array.prototype,'toJSON');let poisonSafe;
+      try{Object.setPrototypeOf=()=>{};Array.prototype.toJSON=()=>[9,9,9,9];z.fillRect(0,0,1,1);poisonSafe=host.rasterProofJSON(poisoned)==='[["fillRect",[0,0,1,1],"#000000","#000000","10px sans-serif","alphabetic","start",1,"source-over"]]'}
+      finally{Object.setPrototypeOf=nativeSet;if(oldToJSON)Object.defineProperty(Array.prototype,'toJSON',oldToJSON);else delete Array.prototype.toJSON}bad.push(poisonSafe);
+      const [symbolCanvas,sym]=make(),NativeSymbol=globalThis.Symbol;try{globalThis.Symbol=null;sym.fillRect(0,0,1,1)}finally{globalThis.Symbol=NativeSymbol}bad.push(host.rasterProofJSON(symbolCanvas)!==null);
+      const [hasCanvas,h]=make(),nativeHas=Object.hasOwn;let filterReads=0;Object.defineProperty(h,'filter',{get(){filterReads++;throw Error('guest')},configurable:true});try{Object.hasOwn=()=>true;h.fillRect(0,0,1,1)}finally{Object.hasOwn=nativeHas}bad.push(host.rasterProofJSON(hasCanvas)===null&&filterReads===0);
+      const [polluted,p]=make();Object.defineProperty(p,'fillStyle',{value:'blue',writable:true,configurable:true});let leaked=0;const oldGet=Object.getOwnPropertyDescriptor(Object.prototype,'get');try{Object.defineProperty(Object.prototype,'get',{get(){leaked++;throw Error('guest')},configurable:true});p.fillRect(0,0,1,1)}finally{if(oldGet)Object.defineProperty(Object.prototype,'get',oldGet);else delete Object.prototype.get}bad.push(host.rasterProofJSON(polluted)===null&&leaked===0);
+      const [borrowed,b]=make(),[,other]=make();other.fillRect.call(b,0,0,1,1);bad.push(host.rasterProofJSON(borrowed)===null);
+      return [safe[0][1],safe[0][2],bad];
+    })()"##,
+    );
+    assert_eq!(
+        answer,
+        r##"[[0,0,1,1],"#ff0000",[true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true,true]]"##
+    );
+}
+
+#[test]
+fn canvas_document_principals_do_not_follow_relaxed_security_tokens() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.originFrame=document.createElement('iframe');document.body.append(originFrame)");
+        let global = scope.get_current_context().global(scope);
+        let top = scope.get_current_context();
+        let top_document = object(scope, "document");
+        let top_record = get_interface_record(scope, top_document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        for (name, alias) in [
+            ("canvasHost", "__originTopCanvas"),
+            ("imageHost", "__originTopImage"),
+        ] {
+            let key = v8::String::new(scope, name).unwrap();
+            let value = top_record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        let child_document = object(scope, "originFrame.contentDocument");
+        let child = child_document.get_creation_context(scope).unwrap();
+        let child_record = get_interface_record(scope, child_document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let child_host = child_record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__originChildCanvas").unwrap();
+        global.set(scope, key.into(), child_host);
+        let origin_a = v8::String::new(scope, "https://a.example").unwrap();
+        let origin_b = v8::String::new(scope, "https://b.example").unwrap();
+        top.set_security_token(origin_a.into());
+        child.set_security_token(origin_a.into());
+        eval(
+            scope,
+            "__originTopCanvas.setDocumentOrigin('https://a.example')",
+        );
+        child.set_security_token(origin_b.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            let child_global = scope.get_current_context().global(scope);
+            let key = v8::String::new(scope, "__originPrivateHost").unwrap();
+            child_global.set(scope, key.into(), child_host);
+            eval(
+                scope,
+                "__originPrivateHost.setDocumentOrigin('https://b.example')",
+            );
+        }
+        // Simulate later document.domain relaxation: V8 tokens now match, but
+        // the immutable tuple origins must continue to prevent pixel replay.
+        child.set_security_token(origin_a.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            eval(
+                scope,
+                "__originPrivateHost.setDocumentOrigin('https://a.example')",
+            );
+        }
+        let actual = json(
+            scope,
+            r#"(() => {
+          const image=document.createElement('img');__originTopImage.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          __originTopCanvas.setImageSourcePixels(image,1,1,new Uint8Array([9,8,7,255]));
+          const target=originFrame.contentDocument.createElement('canvas'),ctx=target.getContext('2d');
+          ctx.fillStyle=ctx.createPattern(image,'repeat');ctx.fillRect(0,0,1,1);
+          try{__originChildCanvas.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}
+        })()"#,
+        );
+        assert_eq!(actual, "true");
+    });
+}
+
+#[test]
+fn canvas_opaque_documents_cannot_inherit_a_tuple_principal() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"globalThis.originFrame=document.createElement('iframe');document.body.append(originFrame)");
+        let global = scope.get_current_context().global(scope);
+        let top = scope.get_current_context();
+        let top_document = object(scope, "document");
+        let top_record = get_interface_record(scope, top_document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        for (name, alias) in [
+            ("canvasHost", "__originTopCanvas"),
+            ("imageHost", "__originTopImage"),
+        ] {
+            let key = v8::String::new(scope, name).unwrap();
+            let value = top_record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        let child_document = object(scope, "originFrame.contentDocument");
+        let child = child_document.get_creation_context(scope).unwrap();
+        let child_record = get_interface_record(scope, child_document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let key = v8::String::new(scope, "canvasHost").unwrap();
+        let child_host = child_record.get(scope, key.into()).unwrap();
+        let key = v8::String::new(scope, "__originChildCanvas").unwrap();
+        global.set(scope, key.into(), child_host);
+        let origin_a = v8::String::new(scope, "https://a.example").unwrap();
+        top.set_security_token(origin_a.into());
+        child.set_security_token(origin_a.into());
+        eval(
+            scope,
+            "__originTopCanvas.setDocumentOrigin('https://a.example')",
+        );
+        child.use_default_security_token();
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            let child_global = scope.get_current_context().global(scope);
+            let key = v8::String::new(scope, "__originPrivateHost").unwrap();
+            child_global.set(scope, key.into(), child_host);
+            eval(
+                scope,
+                "__originPrivateHost.setDocumentOrigin('https://a.example')",
+            );
+        }
+        // Even a later matching V8 token and reseed cannot upgrade an opaque document.
+        child.set_security_token(origin_a.into());
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            eval(
+                scope,
+                "__originPrivateHost.setDocumentOrigin('https://a.example')",
+            );
+        }
+        let actual = json(
+            scope,
+            r#"(() => {
+          const image=document.createElement('img');__originTopImage.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          __originTopCanvas.setImageSourcePixels(image,1,1,new Uint8Array([9,8,7,255]));
+          const target=originFrame.contentDocument.createElement('canvas'),ctx=target.getContext('2d');
+          ctx.fillStyle=ctx.createPattern(image,'repeat');ctx.fillRect(0,0,1,1);
+          try{__originChildCanvas.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}
+        })()"#,
+        );
+        assert_eq!(actual, "true");
+    });
+}
+
+#[test]
+fn canvas_host_private_pixels_and_size_resist_array_prototype_poisoning() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,canvas=document.createElement('canvas');canvas.width=2;canvas.height=1;
+      canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const source={};host.setImageSourceState(source,'video-frame');const bytes=new Uint8Array([9,8,7,255]);
+      const nativeSet=Object.setPrototypeOf,old=Object.getOwnPropertyDescriptor(Array.prototype,'0');let calls=0,size,canvasPixels,hostPixels;
+      try{
+        Object.setPrototypeOf=()=>{};Object.defineProperty(Array.prototype,'0',{set(){calls++;throw Error('guest')},configurable:true});
+        size=host.size(canvas);canvasPixels=host.snapshotPatternSource(canvas);host.setImageSourcePixels(source,1,1,bytes);hostPixels=host.snapshotImageSource(source);
+      }finally{Object.setPrototypeOf=nativeSet;if(old)Object.defineProperty(Array.prototype,'0',old);else delete Array.prototype[0]}
+      return [calls,Object.getPrototypeOf(size)===null,size[0],size[1],Object.getPrototypeOf(canvasPixels.rgba)===null,canvasPixels.rgba[0],Object.getPrototypeOf(hostPixels.rgba)===null,hostPixels.rgba[0]];
+    })()"#,
+    );
+    assert_eq!(answer, "[0,true,2,1,true,1,true,9]");
+}

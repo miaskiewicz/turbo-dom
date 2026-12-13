@@ -182,6 +182,17 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
             let canvas_host = record.get(scope, host_key.into()).unwrap();
             let test_key = v8::String::new(scope, "snapshotCanvasHost").unwrap();
             global.set(scope, test_key.into(), canvas_host);
+            let origin = v8::String::new(scope, "https://snapshot.example").unwrap();
+            scope
+                .get_current_context()
+                .set_security_token(origin.into());
+            assert_eq!(
+                eval(
+                    scope,
+                    "(snapshotCanvasHost.setDocumentOrigin('https://snapshot.example'),true)"
+                ),
+                "true"
+            );
             assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');return document.createElement('canvas').getContext('2d').createPattern(svg,'repeat') instanceof CanvasPattern})()"), "true");
             assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');snapshotCanvasHost.setImageSourcePixels(svg,1,1,new Uint8Array([9,8,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(svg,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "9,8,7,255");
             let image_key = v8::String::new(scope, "imageHost").unwrap();

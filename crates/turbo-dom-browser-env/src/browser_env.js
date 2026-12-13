@@ -5474,21 +5474,24 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // from the op log, not a specific device's pixels. Covers signature pads/charts too.
     var __cvContexts = new WeakMap(), __cvLogs = new WeakMap(), __cvOwners = new WeakMap(), __cvRestoreMethods = new WeakMap(), __cvParse = JSON.parse, __cvRangeError = RangeError, __cvIsArray = Array.isArray, __cvTypeError = TypeError;
     // Opaque per-draw tokens keep private pixel snapshots out of the guest log.
-    var __patternTokens = new WeakMap();
+    var __patternTokens = new WeakMap(), __cvProofs = new WeakMap(), __cvGetProto=Object.getPrototypeOf,__cvSetProto=Object.setPrototypeOf,__cvHasOwn=Object.hasOwn,__cvSpecies=Symbol.species;
+    var __cvArrayProto=Array.prototype,__cvSlice=Array.prototype.slice,__cvMap=Array.prototype.map,
+        __cvArray=Array,__cvArrayConstructor=$gopd(Array.prototype,'constructor'),__cvArraySpecies=$gopd(Array,__cvSpecies),
+        __cvFunctionProto=Function.prototype,__cvCall=Function.prototype.call;
     var __cvSnapshot = function(value, depth, budget){
       if (!budget) budget={ patternBytes:0 };
       if (typeof value === 'bigint') throw new __cvTypeError('Canvas draw state cannot contain BigInt values');
       if (value === null || typeof value !== 'object') return typeof value === 'function' || value === undefined ? null : value;
       var token = $apply($wmGet, __patternTokens, [value]);
       if (token) {
-        if (!token.pixels || (token.pixels.owner && token.pixels.owner!==budget.owner)) throw new __ns.DOMException('Canvas pattern source pixels are unavailable', 'NotSupportedError');
+        if (!token.pixels || (token.pixels.owner && !__canvasSameOrigin(token.pixels.owner,budget.owner))) throw new __ns.DOMException('Canvas pattern source pixels are unavailable', 'NotSupportedError');
         budget.patternBytes+=token.pixels.rgba.length;
         if (budget.patternBytes>16777216) throw new __cvRangeError('Canvas pattern snapshots exceed the transfer budget');
         return __cvSnapshot({ __canvasPattern: { width: token.pixels.width, height: token.pixels.height, rgba: token.pixels.rgba, repetition: token.repetition, transform: token.transform, smoothing: token.smoothing, smoothingQuality: token.smoothingQuality } }, depth + 1, budget);
       }
       if (depth > 64 || canvasProxyNative(value)) throw new __cvTypeError('Canvas draw state cannot be cyclic, too deep or Proxy-backed');
       var array = __cvIsArray(value), copy = array ? [] : $create(null);
-      if (array) $O.setPrototypeOf(copy, null);
+      if (array) __cvSetProto(copy, null);
       var keys = array ? null : $O.keys(value), length = array ? $gopd(value, 'length').value : keys.length;
       for (var i = 0; i < length; i++) {
         var key = array ? i : keys[i], descriptor = $gopd(value, key);
@@ -5558,7 +5561,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
             if (color != null) state[name] = color;
           } });
       });
-      return function(){ state = { fillStyle: '#000000', strokeStyle: '#000000', shadowColor: 'rgba(0, 0, 0, 0)' }; };
+      return { reset:function(){ state = { fillStyle: '#000000', strokeStyle: '#000000', shadowColor: 'rgba(0, 0, 0, 0)' }; }, get:function(name){return state[name];} };
     };
     // TextMetrics (turbo-dom#237, canvas_text_metrics_interface_chrome156.json): a global,
     // non-constructible interface whose fields are enumerable prototype getters over the
@@ -5714,7 +5717,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         return arguments.length === 1 ? __idCreate(width) : __idCreate(width, arguments[1], arguments[2]);
       } });
       $def(ctx, 'putImageData', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function putImageData(image, dx, dy){
-        var state = context(this), ctx = this;
+        var state = context(this), ctx = this, proof=$apply($wmGet,__cvProofs,[this]);
+        if (proof) proof.safe=false;
         if (arguments.length < 3) throw new __cvTypeError('putImageData requires three arguments');
         var record = __idGet(image);
         dx = __idInt(dx); dy = __idInt(dy);
@@ -5797,6 +5801,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
     delete g.__nativeCanvasHostPixelRecord;
     var __hostFrameRecord=g.__nativeCanvasFrameRecord;delete g.__nativeCanvasFrameRecord;
+    var __canvasCaptureOrigin=g.__nativeCanvasCaptureOrigin,__canvasSameOrigin=g.__nativeCanvasSameOrigin;
+    delete g.__nativeCanvasCaptureOrigin;delete g.__nativeCanvasSameOrigin;
     __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
@@ -6000,7 +6006,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var quality=drawingValues.imageSmoothingQuality;
       if (quality!=='low' && quality!=='medium' && quality!=='high') quality='low';
       var pixels=state.pixels, canvas=$apply($wmGet,__cvOwners,[context]);
-      if (pixels && pixels.owner && (!canvas || pixels.owner!==$apply($N.ownerDocument,canvas,[]))) pixels=null;
+      if (pixels && pixels.owner && (!canvas || !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,canvas,[])))) pixels=null;
       $apply($wmSet,__patternTokens,[token,{pixels:pixels,repetition:state.repetition,transform:$c.slice(state.transform),smoothing:!!drawingValues.imageSmoothingEnabled,smoothingQuality:quality}]);
       return token;
     };
@@ -6008,7 +6014,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __capturePatternSource = function(image){
       try {
         var owner=$apply($N.ownerDocument,image,[]), record=collectionGet(owner), host=record&&record.canvasHost;
-        return host && typeof host.snapshotPatternSource==='function' ? host.snapshotPatternSource(image) : null;
+        if (!host || typeof host.snapshotPatternSource!=='function') return null;
+        var pixels=host.snapshotPatternSource(image);
+        if (pixels || typeof host.rasterPatternSource!=='function') return pixels;
+        var raster=host.rasterPatternSource(image);
+        return raster?{width:raster.width,height:raster.height,rgba:raster.rgba,owner:owner}:null;
       } catch (_) { return null; }
     };
     $def(__setTransform, 'length', { value: 0, configurable: true });
@@ -6029,6 +6039,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     };
     var mkCanvasCtx = function(canvas, unpublished){
       var logTuple = function(ctx, name, a){
+        proof.safe=false;var targetProof=$apply($wmGet,__cvProofs,[ctx]);if(targetProof)targetProof.safe=false;
         $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, __cvPaintValue(ctx.fillStyle,name==='fill',values,ctx), __cvPaintValue(ctx.strokeStyle,name==='stroke',values,ctx), ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
       };
       var isPath = function(value){ return !!__pathRecord(value); };
@@ -6090,7 +6101,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var pixels=kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null;
         // A record is scoped to the document that published it. This remains
         // valid after adoption and does not rely on document.domain relaxation.
-        if (pixels && pixels.owner && pixels.owner!==$apply($N.ownerDocument,canvas,[])) pixels=null;
+        if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,canvas,[]))) pixels=null;
         if (pixels && hostState===4 && pixels.canvas) pixels=__capturePatternSource(pixels.canvas);
         return __mkPattern(rep,pixels);
       };
@@ -6127,7 +6138,41 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         globalAlpha: 1, globalCompositeOperation: 'source-over', imageSmoothingEnabled: true, imageSmoothingQuality: 'low'
       };
       var resetStyles = __cvStyles(ctx, canvas);
-      var resetText = __cvText(ctx);
+      var resetText = __cvText(ctx), proof={safe:true,ops:[]}, proofProps=null;__cvSetProto(proof.ops,null);
+      $apply($wmSet,__cvProofs,[ctx,proof]);
+      // A private proof log admits only an intentionally narrow exact subset.
+      // It never reads guest-visible operation arrays or calls guest getters.
+      var prove = function(receiver,name,args){
+        if (receiver!==ctx) {var targetProof=$apply($wmGet,__cvProofs,[receiver]);if(targetProof)targetProof.safe=false;proof.safe=false;return;}
+        if (!proof.safe) return;
+        var sliceDescriptor=$gopd(__cvArrayProto,'slice'),mapDescriptor=$gopd(__cvArrayProto,'map'),
+            constructorDescriptor=$gopd(__cvArrayProto,'constructor'),speciesDescriptor=$gopd(__cvArray,__cvSpecies),callDescriptor=$gopd(__cvFunctionProto,'call');
+        var arrayGlobal=$gopd(g,'Array');
+        if (!proofProps || !arrayGlobal || !__cvHasOwn(arrayGlobal,'value') || arrayGlobal.value!==__cvArray ||
+            !sliceDescriptor || !__cvHasOwn(sliceDescriptor,'value') || sliceDescriptor.value!==__cvSlice || $gopd(__cvSlice,'call') ||
+            !mapDescriptor || !__cvHasOwn(mapDescriptor,'value') || mapDescriptor.value!==__cvMap ||
+            !constructorDescriptor || !__cvHasOwn(constructorDescriptor,'value') || constructorDescriptor.value!==__cvArrayConstructor.value ||
+            !speciesDescriptor || !__cvHasOwn(speciesDescriptor,'get') || speciesDescriptor.get!==__cvArraySpecies.get ||
+            !callDescriptor || !__cvHasOwn(callDescriptor,'value') || callDescriptor.value!==__cvCall) {proof.safe=false;return;}
+        for (var p=0;p<proofProps.length;p++) {var current=$gopd(ctx,proofProps[p][0]),original=proofProps[p][1];if(!current||!__cvHasOwn(current,'get')||!__cvHasOwn(current,'set')||current.get!==original.get||current.set!==original.set){proof.safe=false;return;}}
+        if (name!=='fillRect' || args.length!==4 || proof.ops.length>=1024 ||
+            values.globalAlpha!==1 || values.globalCompositeOperation!=='source-over' ||
+            values.shadowBlur!==0 || values.shadowOffsetX!==0 || values.shadowOffsetY!==0 ||
+            resetStyles.get('shadowColor')!=='rgba(0, 0, 0, 0)') {proof.safe=false;return;}
+        var fill=resetStyles.get('fillStyle');
+        if (typeof fill!=='string' || !$c.test(/^#[0-9a-f]{6}$/i,fill)) {proof.safe=false;return;}
+        var node=ctx,depth=0;
+        while(node){
+          if (++depth>64 || canvasProxyNative(node)) {proof.safe=false;return;}
+          var descriptor=$gopd(node,'filter');
+          if (descriptor && !(node===ctx && __cvHasOwn(descriptor,'value') && descriptor.value==='none')) {proof.safe=false;return;}
+          node=__cvGetProto(node);
+        }
+        var nums=[];__cvSetProto(nums,null);
+        for(var i=0;i<4;i++){var n=args[i];if(typeof n!=='number'||!__idFinite(n)||n!==__idTrunc(n)||n < -1048576||n > 1048576){proof.safe=false;return;}$c.push(nums,n);}
+        var op=[];__cvSetProto(op,null);
+        $c.push(op,'fillRect',nums,fill,'#000000','10px sans-serif','alphabetic','start',1,'source-over');$c.push(proof.ops,op);
+      };
       // Record-only paint/path methods: log the call (args + relevant paint state) so the
       // readback hash reflects what was drawn, but perform no rasterization.
       var recorded = ['fillRect','clearRect','strokeRect','beginPath','closePath','moveTo','lineTo',
@@ -6136,6 +6181,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         'drawImage','putImageData','fillText','strokeText','drawFocusIfNeeded'];
       $c.forEach(recorded,function(name){
         $def(ctx, name, { __proto__:null, configurable:true, enumerable:true, writable:true, value:function(){
+          prove(this,name,arguments);
           var a = Array.prototype.slice.call(arguments).map(function(v){ return (v && typeof v === 'object') ? (v.tagName || v.nodeName || 'obj') : v; });
           if ($c.includes(['fillRect','clearRect','strokeRect','drawImage','fillText','strokeText','drawFocusIfNeeded'],name)) __cvDirtyPixels(this);
           $c.push($apply($wmGet, __cvLogs, [this]), [name, a, __cvPaintValue(this.fillStyle,name==='fillRect'||name==='fillText',values,this), __cvPaintValue(this.strokeStyle,name==='strokeRect'||name==='strokeText',values,this), this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
@@ -6192,10 +6238,12 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       $apply($wmSet, __cvLogs, [ctx, ops]);
       for (var d = 0; d < drawingState.length; d++) {
         var descriptor = $gopd(ctx, drawingState[d]);
-        if ($O.hasOwn(descriptor, 'value')) { $c.push(defaults, [drawingState[d], descriptor.value]); dataState(drawingState[d], descriptor.value); }
+        if (__cvHasOwn(descriptor, 'value')) { $c.push(defaults, [drawingState[d], descriptor.value]); dataState(drawingState[d], descriptor.value); }
       }
+      proofProps=[];__cvSetProto(proofProps,null);
+      $c.forEach(['fillStyle','strokeStyle','shadowColor','font','textBaseline','textAlign','globalAlpha','globalCompositeOperation','shadowBlur','shadowOffsetX','shadowOffsetY'],function(name){var pair=[name,$gopd(ctx,name)];__cvSetProto(pair,null);$c.push(proofProps,pair);});
       var resetContext = function(){
-        resetPixels(); resetStyles(); resetText(); lineDash = []; stack.length = 0; ops.length = 0;
+        resetPixels(); resetStyles.reset(); resetText(); lineDash = []; stack.length = 0; ops.length = 0;proof.safe=true;proof.ops.length=0;
         for (var n = 0; n < defaults.length; n++) {
           values[defaults[n][0]] = defaults[n][1];
         }
@@ -6446,7 +6494,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (record && !context && (record.gl || record.gl2)) return null;
         var state=context && $apply($wmGet,__idContexts,[context]);
         if (state && !state.exact) return null;
-        var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
+        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
         return {width:width,height:height,rgba:rgba,owner:d};
       };
       // Host bytes are copied into an isolate-private record, so source edits,
@@ -6455,7 +6503,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var state=__hostImageBrand(source);
         var sourceKind=isImageSource(source);
         if (!$c.includes([2,4,6,8],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
-        if (sourceKind && $apply($N.ownerDocument,source,[])!==d) return false;
+        if (sourceKind && !__canvasSameOrigin($apply($N.ownerDocument,source,[]),d)) return false;
         if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
         var length=width*height*4;
         if (!__idFinite(length) || length>4194304) throw new __cvRangeError('Canvas source pixels exceed the transfer budget');
@@ -6465,7 +6513,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         $apply(__idBufferLength,buffer,[]);
         if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
         if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
-        var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
+        var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
         __hostPixelRecord(source,{width:width,height:height,rgba:rgba,owner:d});
         return true;
       };
@@ -6476,19 +6524,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (imageData.pixelFormat!=='rgba-unorm8' || imageData.colorSpace!=='srgb') return null;
           var length=imageData.width*imageData.height*4;
           if (!length || length>4194304 || $apply(__idLength,imageData.data,[])!==length) return null;
-          var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,imageData.data[i]);
+          var rgba=[];__cvSetProto(rgba,null);for(var i=0;i<length;i++)$c.push(rgba,imageData.data[i]);
           return {width:imageData.width,height:imageData.height,rgba:rgba};
         }
         var kind=isImageSource(source),state=__hostImageBrand(source),record;
         if (kind==='canvas') record=__capturePatternSource(source);
         else if (kind==='img' && __imageReadiness(source)!==1) return null;
         else if (kind==='img' || $c.includes([2,4,6,8],state)) record=__hostPixelRecord(source);
-        if (record&&record.owner===d&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
-        return record&&record.owner===d?record:null;
+        if (record&&__canvasSameOrigin(record.owner,d)&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
+        return record&&__canvasSameOrigin(record.owner,d)?record:null;
       };
       var canvasDocumentRecord = collectionGet(d);
       canvasDocumentRecord.canvasHost = { __proto__:null,
+        setDocumentOrigin:function(origin){__canvasCaptureOrigin(d,origin);},
         readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
+        rasterProofJSON:function(canvas){if(!ownsCanvas(canvas))return null;var record=$apply($wmGet,__cvContexts,[canvas]);if(!record||!record.two||record.gl||record.gl2)return null;var proof=$apply($wmGet,__cvProofs,[record.two]);return proof&&proof.safe?$jsonStringify(proof.ops):null;},
         readCanvas:readCanvas,
         setImageSourceState:__hostSetImageState,
         setImageSourcePixels:setImageSourcePixels,
@@ -6503,7 +6553,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
-        size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}
+        size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];__cvSetProto(size,null);return size;}
       };
       collectionSet(d, canvasDocumentRecord);
     })();
