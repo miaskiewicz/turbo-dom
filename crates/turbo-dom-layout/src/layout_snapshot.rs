@@ -20,8 +20,8 @@ mod frame_layers;
 pub use frame_layers::{
     capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
     FrameLayerContent, FrameLayerError, FrameLayerHost, FrameLayerRecord, FrameLayerScope,
-    FrameLayerSnapshot, FrameUnavailable, HostFrameCaptureError, HostFrameDescriptor,
-    HostFrameLayerSnapshot,
+    FrameLayerSnapshot, FrameProjectionError, FrameUnavailable, HostFrameCaptureError,
+    HostFrameDescriptor, HostFrameLayerSnapshot, HostFrameProjection, HostFrameTransform,
 };
 mod geometry;
 mod hit_geometry;

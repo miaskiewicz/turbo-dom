@@ -275,3 +275,16 @@ epoch covering every relevant frame, document, style, layout and scroll change;
 otherwise matching epoch values do not prove consistency. The callback must use
 trusted native state and avoid guest script. The returned host epoch is a record
 of this check, not a guarantee of freshness after return.
+
+`HostFrameLayerSnapshot::project_document_quad_to_root` composes host-supplied
+child-document-to-parent-document affine matrices after checking capture, epoch,
+document, revision and embedding IDs. The host supplies border, transform and
+scroll effects in those matrices. This is projection of the supplied inputs; the
+adapter cannot independently verify them. It does not apply clips or prove
+visibility, and it does not produce root-viewport coordinates.
+
+Layer output limits do not bound construction of the underlying layout snapshot.
+Before building an additional paint schedule, layer capture rejects snapshots
+with more than 10,000 native fragments or depth above 64 and sets
+`work_budget_exceeded`; it returns no items in that case. `max_items` limits
+copied output within that separate work ceiling.

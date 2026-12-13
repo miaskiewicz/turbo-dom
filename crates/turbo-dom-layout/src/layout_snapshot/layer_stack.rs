@@ -115,6 +115,8 @@ pub struct LayerStackSnapshot {
     pub capabilities: LayerCapabilities,
     pub total_items: usize,
     pub items_truncated: bool,
+    /// No paint schedule was built because the native fragment work ceiling was exceeded.
+    pub work_budget_exceeded: bool,
     pub items: Vec<LayerItem>,
 }
 
@@ -130,16 +132,68 @@ fn native_fragments<'a>(fragment: &'a Fragment, opacity: f32, out: &mut Vec<(&'a
     }
 }
 
+fn within_work_budget(count: usize, parents: impl Iterator<Item = Option<usize>>) -> bool {
+    if count > MAX_ITEMS {
+        return false;
+    }
+    let mut depths = Vec::with_capacity(count);
+    for parent in parents {
+        let depth = match parent {
+            None => 1,
+            Some(id) => match depths.get(id) {
+                Some(depth) => depth + 1,
+                None => return false,
+            },
+        };
+        if depth > MAX_ANCESTORS {
+            return false;
+        }
+        depths.push(depth);
+    }
+    depths.len() == count
+}
+
+fn capabilities() -> LayerCapabilities {
+    LayerCapabilities {
+        frame_tree: LayerUnavailable::HostFrameTreeRequired,
+        revision_validation: LayerUnavailable::HostRevisionValidationRequired,
+        content: LayerUnavailable::ContentNotCaptured,
+        visibility: LayerUnavailable::VisibilityNotEstablished,
+        hit_testing: LayerUnavailable::HitTestingNotCaptured,
+        top_layer: LayerUnavailable::TopLayerNotCaptured,
+        browser_paint_parity: LayerUnavailable::BrowserPaintParityNotEstablished,
+        clip_geometry: LayerUnavailable::ClipGeometryNotCaptured,
+    }
+}
+
 impl LayoutSnapshot {
     /// Copy at most `max_items` native paint participants, capped at 10,000.
     /// Parent/context IDs may refer to omitted records when truncated. Host-supplied
     /// identity values are not checked against the live document or frame tree.
+    /// `max_items` bounds copied output, not layout or schedule work. A separate
+    /// fixed ceiling rejects snapshots over 10,000 fragments or depth 64 before
+    /// building a paint schedule; it does not bound the prior layout snapshot.
     #[must_use]
     pub fn capture_layer_stack(
         &self,
         identity: LayerCaptureIdentity,
         max_items: usize,
     ) -> LayerStackSnapshot {
+        // The layout snapshot is already materialized. Refuse additional paint-tree
+        // work if its fragment count or layout depth exceeds our fixed ceiling.
+        let total_fragments = self.fragments().len();
+        if !within_work_budget(total_fragments, self.fragments().iter().map(|f| f.parent)) {
+            return LayerStackSnapshot {
+                schema_version: 1,
+                identity,
+                viewport_css_px: [self.viewport().0, self.viewport().1],
+                capabilities: capabilities(),
+                total_items: total_fragments,
+                items_truncated: total_fragments != 0,
+                work_budget_exceeded: true,
+                items: Vec::new(),
+            };
+        }
         let stack = self.paint_stack();
         let total_items = stack.items.len();
         let mut native = Vec::with_capacity(total_items);
@@ -222,19 +276,26 @@ impl LayoutSnapshot {
             schema_version: 1,
             identity,
             viewport_css_px: [self.viewport().0, self.viewport().1],
-            capabilities: LayerCapabilities {
-                frame_tree: LayerUnavailable::HostFrameTreeRequired,
-                revision_validation: LayerUnavailable::HostRevisionValidationRequired,
-                content: LayerUnavailable::ContentNotCaptured,
-                visibility: LayerUnavailable::VisibilityNotEstablished,
-                hit_testing: LayerUnavailable::HitTestingNotCaptured,
-                top_layer: LayerUnavailable::TopLayerNotCaptured,
-                browser_paint_parity: LayerUnavailable::BrowserPaintParityNotEstablished,
-                clip_geometry: LayerUnavailable::ClipGeometryNotCaptured,
-            },
+            capabilities: capabilities(),
             total_items,
             items_truncated: items.len() < total_items,
+            work_budget_exceeded: false,
             items,
         }
+    }
+}
+
+#[cfg(test)]
+mod budget_tests {
+    use super::*;
+    #[test]
+    fn bounds_fragment_count_and_depth_before_paint_work() {
+        assert!(within_work_budget(3, [None, Some(0), Some(1)].into_iter()));
+        assert!(!within_work_budget(MAX_ITEMS + 1, std::iter::empty()));
+        assert!(!within_work_budget(2, [None, Some(2)].into_iter()));
+        assert!(!within_work_budget(
+            MAX_ANCESTORS + 1,
+            (0..=MAX_ANCESTORS).map(|i| i.checked_sub(1))
+        ));
     }
 }

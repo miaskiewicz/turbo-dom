@@ -610,3 +610,36 @@ fn host_frame_capture_adapter_uses_native_snapshots() {
     assert_eq!(result.layers.ancestors[0].frame_id, 2);
     assert!(!result.layers.root_coordinate_mapping_available);
 }
+
+#[test]
+fn layer_capture_reports_work_ceiling_before_building_schedule() {
+    use turbo_dom_layout::layout_snapshot::LayerCaptureIdentity;
+    let mut root = node(&[]);
+    for _ in 0..65 {
+        let mut parent = node(&[]);
+        if let StyledNode::Element(element) = &mut parent {
+            element.children.push(root);
+        }
+        root = parent;
+    }
+    let snapshot = paint_capture(
+        &[root],
+        &[SourceIdentity {
+            id: SourceId(42),
+            path: vec![0],
+        }],
+    );
+    let result = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        1,
+    );
+    assert!(result.work_budget_exceeded);
+    assert!(result.items_truncated);
+    assert!(result.items.is_empty());
+    assert_eq!(result.total_items, snapshot.fragments().len());
+}
