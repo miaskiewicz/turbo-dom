@@ -21,7 +21,15 @@ An initial depth-five production run of the event and ImageData specimens had
 both graphs were incomplete. The expanded six-specimen run had 22 raw paths
 and 51 unmeasured paths, with no new differences under the three added host
 specimens. Both runs used the build before the ImageData getter fix; they must
-not be presented as a post-fix scan. Raw paths can be repeated effects of one defect.
+not be presented as a post-fix scan. A rebuild with the ImageData getter fix
+reduced the same six-specimen comparison to 7 raw differences; 51 paths remained
+unmeasured and both graphs incomplete. Remaining measured paths were the UIEvent
+profile order, ImageData constructor source and the stale Event parent/constant
+cascade. Raw paths can be repeated effects of one defect.
+
+A separate async WritableStream specimen observed `start`, `write:x`, `close`,
+a locked writer and an unlocked stream after release in both engines. This
+covers one success path; error and cancellation paths remain unmeasured.
 
 ## Remaining surf host finding
 
