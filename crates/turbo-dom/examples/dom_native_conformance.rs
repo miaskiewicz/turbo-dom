@@ -224,6 +224,69 @@ fn mutation_records() -> Value {
     json!({"count":events.len(),"remove_target":events[0].record.target()==source,"removed":events[0].record.removed()==[b],"previous":events[0].previous_sibling==Some(a),"next":events[0].next_sibling==Some(c),"insert_target":events[1].record.target()==dest,"added":events[1].record.added()==[b]})
 }
 
+fn insertion_matrix() -> Value {
+    let mut failures = Vec::new();
+    for first in 0..4 {
+        for second in 0..4 {
+            for third in 0..4 {
+                let mut tree =
+                    Tree::parse("<main><i id=a></i><i id=b></i><i id=c></i><i id=d></i></main>");
+                let parent = tree.query_selector("main").unwrap();
+                let handles = ["a", "b", "c", "d"].map(|id| tree.get_element_by_id(id).unwrap());
+                let mut expected = vec![0usize, 1, 2, 3];
+                for (step, moving) in [first, second, third].into_iter().enumerate() {
+                    let anchor = (first + second + third + step) % 4;
+                    tree.insert_before(parent, handles[moving], Some(handles[anchor]));
+                    if moving != anchor {
+                        let from = expected.iter().position(|&i| i == moving).unwrap();
+                        expected.remove(from);
+                        let to = expected.iter().position(|&i| i == anchor).unwrap();
+                        expected.insert(to, moving);
+                    }
+                }
+                let want: Vec<_> = expected.iter().map(|&i| ["a", "b", "c", "d"][i]).collect();
+                let actual = ids(&tree, &tree.children(parent));
+                if actual != want || handles.iter().any(|&h| tree.parent(h) != Some(parent)) {
+                    failures.push(
+                        json!({"moves":[first,second,third],"expected":want,"actual":actual}),
+                    );
+                }
+            }
+        }
+    }
+    json!({"sequences":64,"failures":failures})
+}
+fn escaping_matrix() -> Value {
+    let examples = [
+        ("", "", ""),
+        ("&", "&amp;", "&amp;"),
+        ("<", "&lt;", "&lt;"),
+        (">", "&gt;", "&gt;"),
+        ("\"", "\"", "&quot;"),
+        ("\u{a0}", "&nbsp;", "&nbsp;"),
+        ("a b", "a b", "a b"),
+        ("&<>", "&amp;&lt;&gt;", "&amp;&lt;&gt;"),
+        ("🦀", "🦀", "🦀"),
+        ("\n", "\n", "\n"),
+    ];
+    let mut failures = Vec::new();
+    for (input, text, attr) in examples {
+        let mut tree = Tree::parse("<div></div>");
+        let root = tree.query_selector("div").unwrap();
+        let span = tree.create_element("span");
+        tree.set_attribute(span, "title", input);
+        let child = tree.create_text_node(input);
+        tree.append_child(span, child);
+        tree.append_child(root, span);
+        let actual = serialize_inner(&tree, root);
+        let expected = format!("<span title=\"{attr}\">{text}</span>");
+        if actual != expected {
+            failures.push(json!({"input":input,"expected":expected,"actual":actual}));
+        }
+    }
+    json!({"values":examples.len(),"failures":failures})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -245,6 +308,8 @@ fn main() {
         Case{id:"html-table-tree-builder",spec:"https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-intable",expected:json!({"inner":"<tbody><tr><td>one</td><td>two</td></tr></tbody>","cells":["one","two"]}),run:html_table_parser},
         Case{id:"html-raw-and-void",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"inner":"<br><script>a<b&&c>d</script><!--note-->","comment":"note"}),run:html_serialization_kinds},
         Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
+        Case{id:"dom-insertion-matrix",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"sequences":64,"failures":[]}),run:insertion_matrix},
+        Case{id:"html-escaping-matrix",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"values":10,"failures":[]}),run:escaping_matrix},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -267,6 +332,8 @@ fn main() {
         "HTML table insertion and implied elements",
         "Raw text, void elements and comments",
         "Removal and insertion mutation records",
+        "Sixty-four insertion sequences and identity checks",
+        "Ten text and attribute escaping controls",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
