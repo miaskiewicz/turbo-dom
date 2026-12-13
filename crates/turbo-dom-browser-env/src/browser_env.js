@@ -5593,7 +5593,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // replay paints the Path2D through its existing moveTo/lineTo/rect/arc handling. Gradients
     // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
-    var __p2dOps = new WeakMap(), __gradStops = new WeakMap(), __patState = new WeakMap();
+    var __pathRecord = g.__nativePathRecord;
+    delete g.__nativePathRecord;
+    var __gradStops = new WeakMap(), __patState = new WeakMap();
     var __wmHas = WeakMap.prototype.has;
     var __cvDoc = function(iface, method, message){
       return "Failed to execute '" + method + "' on '" + iface + "': " + message;
@@ -5612,21 +5614,21 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var Path2DImpl = function Path2D(){
       // The captured native constructor wrapper checks `new` before this delegate.
       var ops = [];
-      $apply($wmSet, __p2dOps, [this, ops]);
+      __pathRecord(this, ops);
       var arg = arguments[0];
       if (arg == null) return;
-      if (arg instanceof Path2D) { var src = $apply($wmGet, __p2dOps, [arg]); for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
-      __p2dParse(String(arg), ops);
+      var src = __pathRecord(arg);
+      if (src) { for (var i = 0; i < src.length; i++) $c.push(ops, [src[i][0], $c.slice(src[i][1])]); return; }
+      __p2dParse(`${arg}`, ops);
     };
     // Wrap the implementation so `Path2D.toString()` is `function Path2D() { [native code] }`
     // like Chrome (makeNativeFunction with constructor + class-construct so `new` runs the
-    // delegate through Reflect.construct with new.target set). The `instanceof Path2D` checks in
-    // the body resolve to this wrapper, whose prototype is the implementation prototype.
+    // delegate through Reflect.construct with new.target set).
     var Path2D = __ns.makeNativeFunction(Path2DImpl, 'Path2D', 0, true, true);
     Path2D.prototype = Path2DImpl.prototype;
     $def(Path2D.prototype, 'constructor', { value: Path2D, writable: true, configurable: true });
     var __p2dProto = Path2D.prototype;
-    var __p2dBag = function(path){ var ops = $apply($wmGet, __p2dOps, [path]); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
+    var __p2dBag = function(path){ var ops = __pathRecord(path); if (!ops) throw new __cvTypeError('Illegal invocation'); return ops; };
     var __p2dPush = function(path, name, args){ $c.push(__p2dBag(path), [name, args]); };
     // Path2D geometry. Coordinates are unrestricted doubles (NaN/Infinity are kept, as Chrome
     // keeps them), so only the argument count and a negative radius are validated.
@@ -5646,7 +5648,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       closePath: function(){ __p2dPush(this, 'closePath', []); },
       addPath: function(path){
         __cvNeed('Path2D', 'addPath', 1, arguments.length);
-        if (!(path instanceof Path2D)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
+        if (!__pathRecord(path)) throw new __cvTypeError(__cvDoc('Path2D', 'addPath', "parameter 1 is not of type 'Path2D'."));
         var mine = __p2dBag(this), src = __p2dBag(path);
         for (var i = 0; i < src.length; i++) $c.push(mine, [src[i][0], $c.slice(src[i][1])]);
       }
@@ -5780,8 +5782,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       var logTuple = function(ctx, name, a){
         $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, ctx.fillStyle, ctx.strokeStyle, ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
       };
-      var isPath = function(value){ return value != null && typeof value === 'object' && $apply(__wmHas, __p2dOps, [value]); };
-      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = $apply($wmGet, __p2dOps, [path]); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
+      var isPath = function(value){ return !!__pathRecord(value); };
+      var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = __pathRecord(path); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
       var fillRule = function(method, value){
         if (value === undefined) return undefined;
         var s = '' + value;

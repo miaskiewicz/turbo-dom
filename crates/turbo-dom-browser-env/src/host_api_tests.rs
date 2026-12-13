@@ -607,6 +607,41 @@ fn canvas_host_probe(code: &str) -> String {
     answer
 }
 
+/// Path copying uses the genuine private brand, even across iframe realms or
+/// after prototype changes. String conversion keeps Web IDL semantics.
+#[test]
+fn path2d_copy_and_conversion_use_genuine_brand() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost, canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
+      const frame=document.createElement('iframe');document.body.append(frame);
+      const foreign=new frame.contentWindow.Path2D();foreign.rect(1,2,3,4);
+      Object.setPrototypeOf(foreign, null);foreign.toString=()=>{throw Error('wrong coercion')};
+      const copy=new Path2D(foreign);ctx.fill(copy);
+      frame.contentWindow.Path2D.prototype.rect.call(foreign,30,31,32,33);
+      const spoof=Object.create(Path2D.prototype);let calls=0;
+      spoof.toString=()=>{calls++;return 'M5 6L7 8'};
+      ctx.fill(new Path2D(spoof));
+      const real=new Path2D();real.rect(9,10,11,12);Object.setPrototypeOf(real,null);
+      ctx.fill(new Path2D(real));
+      class Sub extends Path2D {} const sub=new Sub();sub.rect(13,14,15,16);ctx.fill(new Path2D(sub));
+      let symbol=false;try{new Path2D(Symbol())}catch(e){symbol=e instanceof TypeError}
+      let symbolObject=false;try{new Path2D({[Symbol.toPrimitive](){return Symbol()}})}catch(e){symbolObject=e instanceof TypeError}
+      const old=globalThis.String;globalThis.String=()=>{throw Error('patched String')};
+      try{ctx.fill(new Path2D('M17 18L19 20'))}finally{globalThis.String=old}
+      let reentry=0;ctx.fill(new Path2D({toString(){reentry++;new Path2D();return 'M21 22'}}));
+      let spoofAdd=false;try{new Path2D().addPath(spoof)}catch(e){spoofAdd=e instanceof TypeError}
+      const combined=new Path2D();combined.addPath(foreign);ctx.fill(combined);
+      const ops=JSON.parse(host.snapshotJSON(ctx));
+      return [calls,symbol,symbolObject,reentry,spoofAdd,!('__nativePathRecord' in globalThis),ops.filter(o=>['rect','moveTo','lineTo'].includes(o[0]))];
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[1,true,true,1,true,true,[["rect",[1,2,3,4]],["moveTo",[5,6]],["lineTo",[7,8]],["rect",[9,10,11,12]],["rect",[13,14,15,16]],["moveTo",[17,18]],["lineTo",[19,20]],["moveTo",[21,22]],["rect",[1,2,3,4]],["rect",[30,31,32,33]]]]"#
+    );
+}
+
 /// A Path2D roundRect radius is an unrestricted double: an explicit NaN (a scalar or a
 /// DOMPointInit member) is recorded as-is (JSON-serialized to `null`), while a missing DOMPointInit
 /// member defaults to 0 — the old `+r.x || 0` coercion wrongly turned an explicit NaN member into
