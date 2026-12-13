@@ -28,3 +28,6 @@ test('missing source hashes and incomplete candidate cases are not attributed', 
 test('rejects a report whose declared failure count omits results', () => {
   const [a,b]=pair();a.totals.fail=0;assert.throws(()=>failureOracle(a,b));
 });
+test('virtual-clock failures require confirmation even when Chrome passes', () => {
+  const [a,b]=pair();a.reports[0].clock='virtual';assert.equal(failureOracle(a,b).failures[0].attribution,'virtual-clock-needs-confirmation');
+});

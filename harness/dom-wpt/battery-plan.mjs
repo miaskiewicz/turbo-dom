@@ -84,7 +84,7 @@ async function cli(args) {
     const nodeDoc = await import(pathToFileURL(nodeDocPath).href);
     nodeDocs = nodeDoc.NODE_DOCUMENT_CASES ?? nodeDoc.DOCUMENT_CASES ?? [];
   }
-  const availableTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured' };
+  const availableTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured', asyncProbe:'configured' };
   for (const suite of ['dom', 'domxpath', 'css/selectors']) {
     const rows = variants.filter(row => row.source.startsWith(`${suite}/`));
     const testharness = rows.filter(row => row.type === 'testharness');
