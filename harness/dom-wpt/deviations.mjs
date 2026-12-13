@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,10 +46,26 @@ export function validateDeviations(rootArg, registry) {
   }
   return registry.records.length;
 }
+// A marker in tracked production code cannot be left out of the registry.
+// This cannot detect an undocumented deviation that has no marker at all.
+export function validateCodeMarkers(root, registry) {
+  let output;
+  try { output = execFileSync('git', ['-C', root, 'grep', '-n', '-I', '-e', 'DOM-DEVIATION:', '--', 'src', 'crates'], { encoding: 'utf8' }); }
+  catch (error) { if (error.status === 1) return; throw error; }
+  const records = new Map(registry.records.map(row => [row.id, row]));
+  for (const line of output.split('\n').filter(Boolean)) {
+    const match = /^(.*?):(\d+):.*?DOM-DEVIATION:([a-z0-9][a-z0-9-]*)/.exec(line);
+    if (!match) throw new Error('unparseable DOM deviation marker');
+    const row = records.get(match[3]);
+    if (!row || row.code?.path !== match[1] || row.code?.line !== Number(match[2])) throw new Error(`unregistered DOM deviation marker: ${match[3]}`);
+  }
+}
 function cli(args) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const path = args[0] ?? 'harness/dom-wpt/deviations.json';
-  const count = validateDeviations(root, JSON.parse(readWithin(root, path)));
+  const registry = JSON.parse(readWithin(root, path));
+  const count = validateDeviations(root, registry);
+  validateCodeMarkers(root, registry);
   console.log(`Validated ${count} explicit DOM standard deviations`);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

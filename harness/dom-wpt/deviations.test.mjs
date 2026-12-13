@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { validateDeviations } from './deviations.mjs';
+import { spawnSync } from 'node:child_process';
+import { validateCodeMarkers, validateDeviations } from './deviations.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 test('requires exact code marker, pinned direct control and different observations', () => {
@@ -27,3 +28,14 @@ test('requires exact code marker, pinned direct control and different observatio
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
 test('empty registry makes no deviation claims',()=>assert.equal(validateDeviations(process.cwd(),{schema:1,records:[]}),0));
+
+test('tracked code deviation markers must have matching registry entries', () => {
+  const root=mkdtempSync(join(tmpdir(),'dom-marker-'));
+  try {
+    mkdirSync(join(root,'src')); writeFileSync(join(root,'src/code.mjs'),'// DOM-DEVIATION:marker-test\n');
+    assert.equal(spawnSync('git',['init','-q',root]).status,0);
+    assert.equal(spawnSync('git',['-C',root,'add','src/code.mjs']).status,0);
+    assert.throws(()=>validateCodeMarkers(root,{records:[]}));
+    assert.doesNotThrow(()=>validateCodeMarkers(root,{records:[{id:'marker-test',code:{path:'src/code.mjs',line:1}}]}));
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

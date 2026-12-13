@@ -242,3 +242,8 @@ control collector's path and SHA-256, and different `standardExpected` and
 `chromeObserved` values for that exact test. Blanket labels and two engines'
 matching failure statuses are not evidence of a deviation. Update code comments
 and explanatory docs with the same rationale when adding a real record.
+
+The normal npm test suite validates the registry and checks that every tracked
+`DOM-DEVIATION:<id>` marker under `src/` and `crates/` has a matching record.
+It cannot discover an intentional deviation whose code has no marker; reviewers
+must still identify and document those cases.
