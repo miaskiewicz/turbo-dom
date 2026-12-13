@@ -86,3 +86,17 @@ fn legacy_event_brands_work_across_realms() {
     assert_eq!(actual, r#"["changed",true,true,"new",true,0]"#);
     reset();
 }
+
+#[test]
+fn image_data_specimens_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_specimen_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_specimen_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
