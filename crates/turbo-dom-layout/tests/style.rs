@@ -70,6 +70,23 @@ fn unterminated_comment_consumes_rest() {
 }
 
 #[test]
+fn layer_statements_do_not_swallow_following_rules() {
+    let sheet = parse_stylesheet("@layer base, theme; .a { width:80px } @layer base { .a { width:30px } } .b { height:20px }");
+    assert_eq!(sheet.at_rules.len(), 2);
+    assert_eq!(sheet.at_rules[0].name, "layer");
+    assert_eq!(sheet.at_rules[0].prelude, "base, theme");
+    assert_eq!(sheet.at_rule_position(0), 0);
+    assert_eq!(sheet.at_rule_position(1), 1);
+    assert_eq!(sheet.rules.len(), 2);
+    assert_eq!(sheet.rules[0].selectors.prelude(), ".a");
+    assert_eq!(sheet.rules[1].selectors.prelude(), ".b");
+    let sheet = parse_stylesheet("@import url('data:text/css;abc'); .c { width:5px }");
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.at_rules[0].name, "import");
+    assert_eq!(sheet.rules[0].selectors.prelude(), ".c");
+}
+
+#[test]
 fn nested_braces_in_at_rule_stay_intact() {
     let sheet = parse_stylesheet("@media print { .a { color: red } }");
     assert_eq!(sheet.rules.len(), 0);
@@ -158,6 +175,17 @@ fn root_pseudo_matches_html_element() {
 fn styled_html(html: &str, cascade: &turbo_dom_layout::style::Cascade) -> Vec<StyledNode> {
     let nodes = turbo_dom_layout::test_support::literal::parse_html(html).unwrap();
     common::style_nodes(&nodes, cascade)
+}
+
+#[test]
+fn unlayered_rule_after_layer_statement_still_applies() {
+    let cascade = build_cascade(
+        "@layer base, theme; #box { width:80px }",
+        "",
+        TokenSet::new(),
+    );
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("80px"));
 }
 
 fn token(extends: &[&str], css: &str) -> turbo_dom_layout::style::StyleToken {
