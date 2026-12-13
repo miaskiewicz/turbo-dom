@@ -877,6 +877,79 @@ pub fn install_independent_utf16_source_positions(scope: &mut v8::PinScope, unit
         Tree::parse_utf16_with_source_positions_and_processing_instructions(units),
     );
 }
+thread_local! { static XML_WINDOW_INSTALL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+struct XmlWindowInstallGuard(bool);
+impl Drop for XmlWindowInstallGuard {
+    fn drop(&mut self) {
+        XML_WINDOW_INSTALL.with(|flag| flag.set(self.0));
+    }
+}
+/// Failure to install a window backed by XML.
+#[derive(Debug)]
+pub enum XmlWindowError {
+    UnsupportedMime,
+    UnsupportedEncoding,
+    Setup(SetupTerminated),
+}
+impl std::fmt::Display for XmlWindowError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::UnsupportedMime => f.write_str("unsupported XML MIME type"),
+            Self::UnsupportedEncoding => f.write_str("unsupported XML encoding"),
+            Self::Setup(error) => error.fmt(f),
+        }
+    }
+}
+impl std::error::Error for XmlWindowError {}
+impl From<SetupTerminated> for XmlWindowError {
+    fn from(value: SetupTerminated) -> Self {
+        Self::Setup(value)
+    }
+}
+/// Install a parsed XML document as the current window document. The source must
+/// already be decoded using its XML encoding and `encoding` must name that codec.
+pub fn install_independent_xml(
+    scope: &mut v8::PinScope,
+    source: &str,
+    content_type: &str,
+    encoding: &str,
+) -> Result<bool, XmlWindowError> {
+    if !matches!(content_type, "application/xml" | "application/xhtml+xml") {
+        return Err(XmlWindowError::UnsupportedMime);
+    }
+    let encoding = encoding_rs::Encoding::for_label(encoding.as_bytes())
+        .ok_or(XmlWindowError::UnsupportedEncoding)?
+        .name();
+    let mut parsed = xml_documents::parse(source);
+    parsed
+        .tree
+        .set_null_fragment_scripts(content_type != "application/xhtml+xml");
+    let old = XML_WINDOW_INSTALL.with(|flag| flag.replace(true));
+    let _guard = XmlWindowInstallGuard(old);
+    install_independent_tree_mode(scope, parsed.tree, false);
+    setup_result(scope)?;
+    let id = scope
+        .get_current_context()
+        .get_slot::<DomContextId>()
+        .ok_or(SetupTerminated)?
+        .0;
+    let _dom = DomScope::enter(id);
+    let root = with_tree(Tree::root).ok_or(SetupTerminated)?;
+    let document = wrap(scope, root);
+    xml_documents::seed_window(
+        scope,
+        document,
+        content_type,
+        encoding,
+        parsed.declaration.as_deref(),
+    )
+    .ok_or(SetupTerminated)?;
+    template_contents::realize_xml(scope, document).ok_or(SetupTerminated)?;
+    XML_WINDOW_INSTALL.with(|flag| flag.set(old));
+    run_init_scripts(scope);
+    setup_result(scope)?;
+    Ok(parsed.well_formed)
+}
 fn install_independent_tree(scope: &mut v8::PinScope, tree: Tree) {
     install_independent_tree_mode(scope, tree, true);
 }
@@ -11587,7 +11660,11 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
     tree.set_processing_instructions(true);
     let root = tree.root();
     let parser_scripts = script_state::parse_order(&tree);
-    let declared = shadow_html::declarative(&mut tree, root, None);
+    let declared = if XML_WINDOW_INSTALL.with(std::cell::Cell::get) {
+        Vec::new()
+    } else {
+        shadow_html::declarative(&mut tree, root, None)
+    };
     STYLE.with(|s| s.borrow_mut().retain(|handle, _| *handle == root));
     LISTENERS.with(|s| s.borrow_mut().retain(|(handle, _), _| *handle == root));
     ACTIVE.with(|s| *s.borrow_mut() = None);
@@ -11763,7 +11840,11 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // for innerHTML never does); their scripts are ordinary parser scripts.
     let root = tree.root();
     let parser_scripts = script_state::parse_order(&tree);
-    let declared = shadow_html::declarative(&mut tree, root, None);
+    let declared = if XML_WINDOW_INSTALL.with(std::cell::Cell::get) {
+        Vec::new()
+    } else {
+        shadow_html::declarative(&mut tree, root, None)
+    };
     // A replacement document is seeded before its new bootstrap probes native
     // methods. Projecting with the previous bootstrap here would delete those
     // raw own methods before their replacement prototypes have been constructed.

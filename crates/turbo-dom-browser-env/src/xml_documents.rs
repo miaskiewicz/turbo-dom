@@ -1060,6 +1060,36 @@ pub fn parse_xml_document_units<'s>(
     }
 }
 
+pub(super) fn seed_window<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    doc: v8::Local<'s, v8::Object>,
+    content_type: &str,
+    encoding: &str,
+    declaration: Option<&str>,
+) -> Option<()> {
+    let record = document_record(scope, doc);
+    for (name, value) in [
+        ("nativeContentType", Some(content_type)),
+        ("nativeEncoding", Some(encoding)),
+        ("nativeXmlDeclaration", declaration),
+    ] {
+        if let Some(value) = value {
+            let name = record_key(scope, name);
+            let value = record_key(scope, value);
+            if record.create_data_property(scope, name.into(), value.into()) != Some(true) {
+                return None;
+            }
+        }
+    }
+    let global = scope.get_current_context().global(scope);
+    let key = prototype_key(scope);
+    let prototype = global.get_private(scope, key)?;
+    if !prototype.is_object() || doc.set_prototype(scope, prototype) != Some(true) {
+        return None;
+    }
+    Some(())
+}
+
 /// The XML declaration a parsed document keeps for `XMLSerializer`.
 fn stored_declaration<'s>(
     scope: &mut v8::PinScope<'s, '_>,

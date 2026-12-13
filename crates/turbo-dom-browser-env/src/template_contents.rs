@@ -219,6 +219,29 @@ pub(super) fn realize<'s>(scope: &mut v8::PinScope<'s, '_>, root: v8::Local<'s, 
         ensure(scope, node);
     }
 }
+/// XML parsing leaves XHTML template children in the tree. Move them into the
+/// same associated fragment used for HTML parser templates before scripts run.
+pub(super) fn realize_xml<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    root: v8::Local<'s, v8::Object>,
+) -> Option<()> {
+    for node in parser_policy_nodes(scope, root).into_iter().rev() {
+        if !template(scope, node) {
+            continue;
+        }
+        let incoming = children(scope, node)
+            .into_iter()
+            .map(dom_mutations::Incoming::Node)
+            .collect::<Vec<_>>();
+        let content = ensure(scope, node)?;
+        let _owner = DomScope::for_object(scope, content);
+        let target = handle_of(scope, content)?;
+        if !dom_mutations::replace_inputs(scope, target, &incoming, &[]) {
+            return None;
+        }
+    }
+    Some(())
+}
 pub(super) fn mark_parsed<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     root: v8::Local<'s, v8::Object>,
