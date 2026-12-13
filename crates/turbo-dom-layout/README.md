@@ -262,8 +262,10 @@ The coordinator checks snapshot, frame, document and revision labels for interna
 agreement, rejects duplicate IDs and malformed frame trees, and orders siblings by
 frame ID. Labels are supplied by the host: this does not verify live freshness,
 access policy, source ownership, or a coherent capture epoch. The host must do
-those checks. Geometry stays in each document's local coordinates; embedding
-transforms, frame clips, scrolling and root coordinate mapping are unavailable.
+those checks. Complete nonempty captures must have one matching layout and paint
+root. Truncated captures may omit roots; conflicting visible roots are rejected.
+Geometry stays in each document's local coordinates; embedding transforms, frame
+clips, scrolling and root coordinate mapping are unavailable.
 The output owns its records and is serializable with the `serde` feature.
 
 A native embedder can implement `FrameLayerHost` and call
