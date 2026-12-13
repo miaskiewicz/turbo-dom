@@ -92,3 +92,96 @@ fn url_backend_setters_apply_and_degrade_without_panicking() {
     assert_eq!(url_set_query("not a url", Some("a=1")), None);
     assert_eq!(url_set_query("not a url", None), None);
 }
+
+#[test]
+fn text_decoder_legacy_encodings_and_streaming() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, r#"(() => {
+      const a=new TextDecoder('utf-16le');
+      const stream=[a.decode(Uint8Array.of(255),{stream:true}),a.decode(Uint8Array.of(254,65),{stream:true}),a.decode(Uint8Array.of(0))];
+      const order=[]; try {new TextDecoder({toString(){order.push('label');return 'nope'}},{get fatal(){order.push('fatal');return true}})} catch(e){order.push(e.name)}
+      return JSON.stringify({values:[new TextDecoder('utf-16le').decode(Uint8Array.of(65,0)),new TextDecoder('utf-16be').decode(Uint8Array.of(0,65)),new TextDecoder('windows-1252').decode(Uint8Array.of(233,128)),new TextDecoder('Shift_JIS').decode(Uint8Array.of(130,160))],stream,order});
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|s| s.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)))
+        .to_rust_string_lossy(scope);
+    let result: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(
+        result,
+        serde_json::json!({"values":["A","A","é€","あ"],"stream":["","","A"],"order":["label","fatal","RangeError"]})
+    );
+    reset();
+}
+
+#[test]
+fn text_decoder_659_matches_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, include_str!("text_decoder_659_probe.js")).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("text_decoder_659_chrome158.json")).unwrap();
+    use sha2::Digest;
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("text_decoder_659_probe.js"))
+        ),
+        control["probeSha256"].as_str().unwrap()
+    );
+    assert_eq!(control["browser"], "158.0.8127.88");
+    assert_eq!(actual, control["result"]);
+    reset();
+}
+
+#[test]
+fn text_decoder_input_brands_and_option_types() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(
+        scope,
+        r#"(() => {
+      const d=new TextDecoder('windows-1252');
+      const buffer=Uint8Array.of(0,128,0).buffer, view=new DataView(buffer,1,1);
+      Object.defineProperty(DataView,Symbol.hasInstance,{value(){throw Error('intercepted')}});
+      Object.defineProperty(ArrayBuffer,Symbol.hasInstance,{value(){throw Error('intercepted')}});
+      let errors=0;
+      for(const value of [0,'x',true,Symbol()]) {
+        try { new TextDecoder('utf-8',value) } catch(e) { if(e.name==='TypeError') errors++ }
+        try { d.decode(undefined,value) } catch(e) { if(e.name==='TypeError') errors++ }
+      }
+      const fatal=new TextDecoder('shift_jis',{fatal:true});
+      try { fatal.decode(Uint8Array.of(130,32),{stream:true}) } catch(e) {}
+      const recovery=fatal.decode(Uint8Array.of(65),{stream:true});
+      const feff=new TextDecoder('gb18030').decode(Uint8Array.of(132,49,149,51));
+      return d.decode(view)==='€' && errors===8 && recovery===' A' && feff==='\uFEFF';
+    })()"#,
+    )
+    .unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|s| s.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert!(result.is_true());
+    reset();
+}
