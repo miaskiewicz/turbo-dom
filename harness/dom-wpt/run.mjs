@@ -1,11 +1,13 @@
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync, realpathSync, readdirSync } from 'node:fs';
+import { COHORT } from './cohort.mjs';
+import { resultOutcome } from './result-status.mjs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PIN = 'e4262470e942d456c363f674c6b5eec749845aca';
-const DEFAULT_FILES = ['dom/traversal/TreeWalker-traversal-reject.html', 'dom/traversal/TreeWalker-basic.html'];
+const DEFAULT_FILES = COHORT;
 const args = process.argv.slice(2);
 const rootArg = args.indexOf('--wpt');
 const chromeArg = args.indexOf('--chrome');
@@ -32,16 +34,29 @@ const worker = resolve(repo, chrome ? 'harness/dom-wpt/chrome-worker.mjs' : brow
 const reports = [];
 for (const file of files) {
   if (!/^dom\/[A-Za-z0-9_./-]+\.html$/.test(file) || file.split('/').includes('..')) throw new Error(`Unsupported WPT path: ${file}`);
-  if (browserEnv && !DEFAULT_FILES.includes(file)) {
-    reports.push({ file, outcome: 'unsupported', reason: 'browser-env adapter supports only the two reviewed synchronous fixtures', results: [] });
+  if (!DEFAULT_FILES.includes(file)) {
+    reports.push({ file, outcome: 'unsupported', reason: 'fixture has not been reviewed for this adapter', results: [] });
     continue;
   }
-  let hash;
+  let hash, resources;
   try {
     execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', file], { stdio: 'ignore' });
     const path = realpathSync(resolve(root, file));
     if (!path.startsWith(root + '/')) throw new Error('test outside WPT root');
-    hash = createHash('sha256').update(readFileSync(path)).digest('hex');
+    const source = readFileSync(path, 'utf8');
+    hash = createHash('sha256').update(source).digest('hex');
+    resources = {};
+    for (const [, attrs] of source.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)) {
+      const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+      if (!match) continue;
+      const src = match[1] ?? match[2] ?? match[3];
+      const item = src.startsWith('/') ? src.slice(1) : join(dirname(file), src);
+      const target = realpathSync(resolve(root, item));
+      if (!target.startsWith(root + sep)) throw new Error('resource outside WPT root');
+      const name = relative(root, target).split(sep).join('/');
+      execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', name], { stdio: 'ignore' });
+      resources[name] = createHash('sha256').update(readFileSync(target)).digest('hex');
+    }
   } catch (error) {
     reports.push({ file, outcome: 'harness-error', error: `Cannot read tracked WPT file: ${error.message}`, results: [] });
     continue;
@@ -50,7 +65,7 @@ for (const file of files) {
   try {
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const result = JSON.parse(run.stdout);
-    reports.push({ file, hash, ...result, outcome: result.complete?.status === 0 && result.results.length ? 'complete' : 'harness-error' });
+    reports.push({ file, hash, resources, ...result, outcome: resultOutcome(result) });
   } catch (error) {
     reports.push({ file, hash, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
   }
@@ -67,5 +82,8 @@ for (const report of reports) {
     else totals.other++;
   }
 }
-console.log(JSON.stringify({ suite: 'WPT DOM selected files', revision: PIN, engine: chrome ? 'Chrome 158' : browserEnv ? 'browser-env synchronous adapter' : 'npm runtime', node: process.version, implementation: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ...(browserEnv ? { probeSha256: createHash('sha256').update(readFileSync(browserEnv)).digest('hex'), probeNote: 'Build source identity must be verified separately.' } : {}), totals, reports }, null, 2));
+const worktreeStatus = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
+const trackedDiff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const addons = readdirSync(repo).filter(name => name.endsWith('.node')).sort().map(name => ({ name, sha256: createHash('sha256').update(readFileSync(resolve(repo, name))).digest('hex') }));
+console.log(JSON.stringify({ sourceState: { dirty: Boolean(worktreeStatus), status: worktreeStatus, trackedDiffSha256: createHash('sha256').update(trackedDiff).digest('hex'), addons, note: 'Untracked source content and binary-to-source identity are not proven by these hashes.' }, suite: 'WPT DOM selected files', revision: PIN, engine: chrome ? 'Chrome 158' : browserEnv ? 'browser-env synchronous adapter' : 'npm runtime', node: process.version, implementation: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ...(browserEnv ? { probeSha256: createHash('sha256').update(readFileSync(browserEnv)).digest('hex'), probeNote: 'Build source identity must be verified separately.' } : {}), totals, reports }, null, 2));
 if (totals.harnessErrors || totals.timeouts || totals.unsupported) process.exitCode = 2;

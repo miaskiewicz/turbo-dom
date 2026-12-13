@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { COHORT } from './cohort.mjs';
 
 export const WPT_REVISION = 'e4262470e942d456c363f674c6b5eec749845aca';
 const kinds = /\.(?:html?|xhtml|xml|svg)$/i;
@@ -18,7 +19,7 @@ export function inventory(paths, report = null, nativeCore = false) {
       runs.set(run.file, run);
     }
   }
-  const counts = { tracked: 0, possibleTests: 0, htmlCandidates: 0, unsupportedCandidates: 0,
+  const counts = { tracked: 0, possibleTests: 0, htmlCandidates: 0, unsupportedCandidates: 0, reviewedCandidates: 0, unreviewedCandidates: 0,
     otherFiles: 0, selected: 0, passed: 0, failed: 0, harnessError: 0, timeout: 0, unsupportedSelected: 0, nativeCoreUnsupported: 0, notRun: 0 };
   const bySection = {};
   const files = [];
@@ -32,12 +33,14 @@ export function inventory(paths, report = null, nativeCore = false) {
     let classification = candidate ? (html ? 'html-candidate' : 'unsupported-format') : 'support-or-other';
     const run = runs.get(path);
     if (run && !candidate) throw new Error(`reported file is not a candidate: ${path}`);
-    let status = candidate ? (html ? 'not-run' : 'unsupported-format') : 'not-applicable';
+    const reviewed = candidate && COHORT.includes(path);
+    let status = candidate ? (reviewed ? 'not-run' : 'unsupported-by-adapter') : 'not-applicable';
     let subtests = null;
     counts.tracked++;
     if (candidate) {
       counts.possibleTests++;
       if (html) counts.htmlCandidates++; else counts.unsupportedCandidates++;
+      if (reviewed) counts.reviewedCandidates++; else counts.unreviewedCandidates++;
       if (run) {
         counts.selected++;
         if (run.outcome === 'timeout') { status = 'timeout'; counts.timeout++; }

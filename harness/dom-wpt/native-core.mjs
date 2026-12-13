@@ -35,7 +35,21 @@ async function chromeControl(executable, playwright) {
       const fragmentInserted = main.childNodes.length === 4 && main.childNodes[0] === second && main.childNodes[1] === a && main.childNodes[2] === b && main.childNodes[3] === first && fragment.childNodes.length === 0 && a.parentNode === main && b.parentNode === main;
       main.removeChild(a);
       const removed = a.parentNode === null && main.childNodes.length === 3 && main.childNodes[0] === second && main.childNodes[1] === b && main.childNodes[2] === first;
-      return [['append children preserves order and parents', appended], ['insertBefore moves an existing child', reordered], ['insertBefore transfers fragment children', fragmentInserted], ['removeChild detaches a child', removed]].map(([name, pass]) => ({ name, status: pass ? 'pass' : 'fail' }));
+      const siblingLinks = b.previousSibling === second && b.nextSibling === first && second.previousSibling === null && first.nextSibling === null;
+      main.insertBefore(b, b);
+      const selfInsert = main.childNodes.length === 3 && main.childNodes[0] === second && main.childNodes[1] === b && main.childNodes[2] === first;
+      main.appendChild(second);
+      const movedToEnd = main.childNodes.length === 3 && main.childNodes[0] === b && main.childNodes[1] === first && main.childNodes[2] === second;
+      const other = document.createElement('aside'); other.appendChild(b);
+      const movedParent = main.childNodes.length === 2 && main.childNodes[0] === first && main.childNodes[1] === second && other.childNodes.length === 1 && other.firstChild === b && b.parentNode === other;
+      other.setAttribute('data-x', 'one'); other.setAttribute('data-x', 'two');
+      const attributeUpdate = other.getAttribute('data-x') === 'two';
+      other.removeAttribute('data-x'); const attributeRemove = other.getAttribute('data-x') === null;
+      other.textContent = 'new text'; const textReplacement = other.textContent === 'new text' && b.parentNode === null;
+      const fragment2 = document.createDocumentFragment(), c = document.createElement('i');
+      fragment2.appendChild(c); main.appendChild(fragment2);
+      const fragmentAppend = fragment2.childNodes.length === 0 && c.parentNode === main && main.childNodes.length === 3 && main.childNodes[0] === first && main.childNodes[1] === second && main.childNodes[2] === c;
+      return [['siblings track tree order', siblingLinks], ['insertBefore self preserves order', selfInsert], ['append existing child moves to end', movedToEnd], ['append moves child between parents', movedParent], ['setAttribute replaces value', attributeUpdate], ['removeAttribute removes value', attributeRemove], ['textContent replaces and detaches children', textReplacement], ['append transfers fragment children', fragmentAppend], ['append children preserves order and parents', appended], ['insertBefore moves an existing child', reordered], ['insertBefore transfers fragment children', fragmentInserted], ['removeChild detaches a child', removed]].map(([name, pass]) => ({ name, status: pass ? 'pass' : 'fail' }));
     });
     return { version: browser.version(), results };
   } finally { await browser.close(); }

@@ -3,11 +3,12 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { COHORT } from './cohort.mjs';
 
 const [rootArg, file, executable] = process.argv.slice(2);
 const root = realpathSync(rootArg);
-const allowed = new Set(['dom/traversal/TreeWalker-traversal-reject.html', 'dom/traversal/TreeWalker-basic.html']);
-if (!allowed.has(file)) throw new Error('browser-env adapter only supports the two reviewed synchronous fixtures');
+const allowed = new Set(COHORT);
+if (!allowed.has(file)) throw new Error('browser-env adapter only supports the reviewed synchronous fixtures');
 const html = readFileSync(resolve(root, file), 'utf8');
 const scripts = [];
 for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {

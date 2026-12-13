@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { resultOutcome } from './result-status.mjs';
 
 const worker = fileURLToPath(new URL('./worker.mjs', import.meta.url));
 const runner = fileURLToPath(new URL('./run.mjs', import.meta.url));
@@ -41,4 +42,13 @@ test('runner rejects the wrong WPT revision', () => {
     const run = spawnSync(process.execPath, [runner, '--wpt', root], { encoding: 'utf8' });
     assert.notEqual(run.status, 0);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('runner rejects timed-out and unrun WPT subtests even when harness completes', () => {
+  for (const status of [2, 3]) {
+    assert.equal(resultOutcome({ complete: { status: 0 }, results: [{ status: 0 }, { status }] }), 'harness-error');
+  }
+  assert.equal(resultOutcome({ complete: { status: 0 }, results: [{ status: 0 }, { status: 1 }] }), 'complete');
+  assert.equal(resultOutcome({ complete: { status: 1 }, results: [{ status: 0 }] }), 'harness-error');
+  assert.equal(resultOutcome({ complete: { status: 0 }, results: [] }), 'harness-error');
 });
