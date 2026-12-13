@@ -1,0 +1,68 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "088b7bd4e9ae811925e8f7c2517e915fee203ca51b850ad04b11ec4f4d49cf0f",
+  "cases": [
+    {
+      "owner": "",
+      "pseudo": "",
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "",
+      "pseudo": "#p::before{content:'x';display:block;height:50px}",
+      "rect": [
+        46,
+        97,
+        20,
+        65
+      ]
+    },
+    {
+      "owner": "height:-1px",
+      "pseudo": "#p::before{content:'x';display:block;height:50px}",
+      "rect": [
+        46,
+        97,
+        20,
+        65
+      ]
+    },
+    {
+      "owner": "min-height:80px;max-height:80px",
+      "pseudo": "#p::before{content:'x';display:block;height:50px}",
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "min-height:80px;max-height:80px",
+      "pseudo": "#p::before{content:'x';display:block;height:50px}",
+      "nested": true,
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    }
+  ]
+}

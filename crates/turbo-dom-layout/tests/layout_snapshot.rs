@@ -1364,7 +1364,7 @@ fn direct_fixed_child_uses_auto_height_transformed_block() {
     );
     let parent = element(
         "div",
-        "width:100px;overflow:hidden;transform:translate(5px,10px)",
+        "width:100px;min-height:80px;max-height:80px;overflow:hidden;transform:translate(5px,10px)",
         vec![content, fixed],
     );
     let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
@@ -1390,7 +1390,7 @@ fn direct_fixed_bottom_uses_auto_height_padding_box() {
     );
     let parent = element(
         "div",
-        "width:100px;padding:10px;overflow:hidden;transform:translate(5px,10px)",
+        "width:100px;min-height:80px;max-height:80px;padding:10px;overflow:hidden;transform:translate(5px,10px)",
         vec![content, fixed],
     );
     let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
@@ -2145,6 +2145,100 @@ fn static_skew_owner_contains_fixed_and_absolute_children() {
             .zip(expected)
         {
             assert!((f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001);
+        }
+    }
+}
+
+#[test]
+fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-auto-direct-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-auto-direct-chrome-control.mjs"
+            ))
+        )
+    );
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    for (index, case) in oracle["cases"].as_array().unwrap().iter().enumerate() {
+        let fixed = element(
+            "div",
+            "display:block;position:fixed;left:5px;top:50%;width:20px;height:50%",
+            Vec::new(),
+        );
+        let flow = element("div", "display:block;height:80px", Vec::new());
+        let nested = case["nested"].as_bool().unwrap_or(false);
+        let fixed = if nested {
+            element("div", "display:block", vec![fixed])
+        } else {
+            fixed
+        };
+        let mut owner = element("div", &format!("display:block;position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}", case["owner"].as_str().unwrap()), vec![flow, fixed]);
+        if let Node::Element(owner) = &mut owner {
+            owner.attrs.push(Attr {
+                name: "id".into(),
+                value: "p".into(),
+            });
+        }
+        let nodes = [owner];
+        let ids = [
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, if nested { &[0, 1, 0] } else { &[0, 1] }),
+        ];
+        let tree = literal::tree(&nodes);
+        let cascade = build_cascade(
+            case["pseudo"].as_str().unwrap(),
+            "",
+            turbo_dom_layout::style::TokenSet::default(),
+        );
+        let generic = snapshot_live_tree(
+            &tree.input(),
+            &ids,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let native = turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_svg_viewports(
+            &tree.input(),
+            &ids,
+            &[],
+            2.0,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if index < 3 {
+            assert!(matches!(
+                generic,
+                Err(SnapshotError::UnsupportedFixedContainingBlock)
+            ));
+            assert!(native.is_err());
+        } else {
+            for snapshot in [generic.unwrap(), native.unwrap()] {
+                let rect = border(&snapshot, 3).transformed_bounds;
+                for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
+                    .into_iter()
+                    .zip(case["rect"].as_array().unwrap())
+                {
+                    assert!((f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001);
+                }
+            }
         }
     }
 }
