@@ -289,7 +289,9 @@ fn intersection_observer_margin_saturates_like_chrome158() {
     let scope = &mut v8::ContextScope::new(scope, context);
     install_independent_html(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope, scope);
-    run_js(scope, r#"
+    run_js(
+        scope,
+        r#"
       const pairs = [
         ['1e999px', '2147483647px'], ['-1e999px', '-2147483648px'],
         ['1e999in', '2147483647px'], ['1e-999px', '0px'],
@@ -308,7 +310,8 @@ fn intersection_observer_margin_saturates_like_chrome158() {
         try { new IntersectionObserver(() => {}, {rootMargin: input}); } catch (e) { error = e; }
         if (!error || error.name !== 'SyntaxError') throw new Error(input);
       }
-    "#);
+    "#,
+    );
     branch_coverage::save(scope);
     reset();
 }
