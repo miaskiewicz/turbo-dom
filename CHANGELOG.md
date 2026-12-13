@@ -7,7 +7,8 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
-Release notes are being prepared.
+- Fix constructed fragment ownership (#665), screenshot viewport heights (#664), media preferences (#660, #663), and Path2D copy brands (#658).
+- Add a scoped DOM Web Platform Tests measurement harness. See [release notes](docs/RELEASE-v0.8.11.md) for status.
 
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
