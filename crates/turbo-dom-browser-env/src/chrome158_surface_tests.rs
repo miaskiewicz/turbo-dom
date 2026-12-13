@@ -1389,7 +1389,7 @@ fn svg_nested_viewport_attribute_grammar() {
     let actual = surface_probe_with_engine(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg', outer=document.createElementNS(ns,'svg'), inner=document.createElementNS(ns,'svg'), rect=document.createElementNS(ns,'rect');
       outer.setAttribute('viewBox','0 0 400 100');document.body.appendChild(outer);outer.appendChild(inner);inner.appendChild(rect);inner.setAttribute('height','100');
-      const out=[]; for(const width of ['garbage','12.','12.px','12px\u00a0','\f12px\f','-5','50%','1e-50','1e39']){inner.setAttribute('width',width);out.push(__basis(rect,'x'));} return JSON.stringify(out);
+      const out=[]; for(const width of ['garbage','12.','12.px','12px\u00a0','\f12px\f','-5','50%','1e-50','1e39','1e309','1e39%']){inner.setAttribute('width',width);out.push(__basis(rect,'x'));} return JSON.stringify(out);
     })()"#, "globalThis.__basis=(el,axis)=>__tsNs.svgViewportBasis(el,axis);");
-    assert_eq!(actual, serde_json::json!([400,400,400,400,12,0,200,0,33554428]));
+    assert_eq!(actual, serde_json::json!([400,400,400,400,12,0,200,0,33554426,33554426,33554426]));
 }

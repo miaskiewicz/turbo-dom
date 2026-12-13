@@ -178,9 +178,9 @@
 				if (parts["%"] !== undefined && parts["%"] !== 0) {
 					const basis = viewportBasis(root, parentAxis, depth + 1);
 					if (basis === null) return null;
-					result += (parts["%"] * basis) / 100;
+					if (basis !== 0) result += (parts["%"] * basis) / 100;
 				}
-				return finite(result) ? fround(max(0, min(33554428, result))) : null;
+				return result === result ? fround(max(0, min(33554426, result))) : null;
 			}
 			if (axis === "x") return dimension("width", "x");
 			if (axis === "y") return dimension("height", "y");
