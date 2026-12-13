@@ -1093,7 +1093,9 @@ fn svg_percentage_dash_requires_known_viewport() {
       svg.setAttribute('viewBox','0\u00a00 200 100'); const nonAscii=hit();
       svg.setAttribute('viewBox','0 0 200 100,'); const trailing=hit();
       svg.setAttribute('viewBox','0,0,200,100'); const valid=hit();
-      return JSON.stringify([path.getTotalLength(),missing,malformed,nonAscii,trailing,valid]);
+      svg.setAttribute('viewBox','0 0 200. 100'); const trailingDot=hit();
+      svg.setAttribute('viewBox','0\f0 200 100'); const formFeed=hit();
+      return JSON.stringify([path.getTotalLength(),missing,malformed,nonAscii,trailing,valid,trailingDot,formFeed]);
     })()"#,
     );
     assert_eq!(
@@ -1103,6 +1105,8 @@ fn svg_percentage_dash_requires_known_viewport() {
             "NotSupportedError",
             "NotSupportedError",
             "NotSupportedError",
+            "NotSupportedError",
+            true,
             "NotSupportedError",
             true
         ])
@@ -1153,7 +1157,7 @@ fn svg_dash_query_ignores_array_prototype_index_setters() {
 fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
     use sha2::Digest;
     let control: serde_json::Value =
-        serde_json::from_str(include_str!("svg_invalid_viewbox_chrome158.json")).unwrap();
+        serde_json::from_str(include_str!("svg_invalid_viewbox_chrome158_v2.json")).unwrap();
     assert_eq!(control["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1167,4 +1171,6 @@ fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
     assert_eq!(rows[1]["box"], serde_json::json!([0, 0, 0, 0]));
     assert_eq!(rows[2]["box"], serde_json::json!([0, 0, 200, 100]));
     assert_eq!(rows[3]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[4]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[5]["box"], serde_json::json!([0, 0, 200, 100]));
 }

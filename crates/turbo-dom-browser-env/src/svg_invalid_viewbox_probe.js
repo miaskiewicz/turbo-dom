@@ -7,6 +7,8 @@
 		"0\u00a00 200 100",
 		"0,0,200,100",
 		"0 0 200 100,",
+		"0 0 200. 100",
+		"0\f0 200 100",
 	]) {
 		svg.setAttribute("viewBox", value);
 		const box = svg.viewBox.baseVal;
