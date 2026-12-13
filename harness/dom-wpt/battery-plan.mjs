@@ -44,9 +44,15 @@ export function plan(files, cohorts) {
     // unsupported until their host behavior is modeled.
     const generatedWindow = /\.(?:any|window)\.js$/.test(file.path) &&
       variant.url === `/${file.path.replace(/\.js$/, '.html')}`;
-    const supportedFormat = file.type === 'testharness' && (standardUrl || generatedWindow);
+    const generatedWorker = /\.any\.js$/.test(file.path) &&
+      variant.url === `/${file.path.replace(/\.js$/, '.worker.html')}`;
+    const supportedFormat = file.type === 'testharness' && (standardUrl || generatedWindow || generatedWorker);
     const support = {};
-    for (const engine of ENGINES) support[engine] = supportedFormat && isReviewed(approvals, file.path, variant.url, engine) ? 'reviewed' : 'unsupported';
+    for (const engine of ENGINES) {
+      // A source-level Window review never grants worker support.
+      const reviewed = generatedWorker ? approvals.precise.get(`${file.path}\0${variant.url}`)?.[engine] === true : isReviewed(approvals, file.path, variant.url, engine);
+      support[engine] = supportedFormat && reviewed ? 'reviewed' : 'unsupported';
+    }
     variants.push({ source: file.path, type: file.type, url: variant.url, metadata: variant.metadata, support });
   }
   return variants;

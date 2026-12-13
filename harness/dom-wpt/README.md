@@ -144,9 +144,10 @@ PYTHONPATH=/path/to/python-deps:/path/to/wpt/tools \
 Compare the resulting file hash and Git blob entries before updating the
 pinned manifest. `node harness/dom-wpt/battery-plan.mjs --wpt /path/to/wpt`
 shows all official variant counts and per-engine reviewed/unsupported counts;
-`--full` includes each variant and metadata. This is a plan, not a run. Worker,
-service worker, query, and other host-dependent variants remain unsupported
-until adapters model their semantics and the source is reviewed.
+`--full` includes each variant and metadata. This is a plan, not a run. Eight
+exact, blob-pinned dedicated-worker variants have a Chrome host. Other worker,
+service worker, query, and host-dependent variants remain unsupported until
+their adapter and source are reviewed.
 
 ## Run the variant-aware battery
 
@@ -168,8 +169,10 @@ node harness/dom-wpt/battery-compare.mjs npm-battery.json chrome-battery.json > 
 
 The default scope is `dom`; set `--scope domxpath` or `--scope css/selectors`
 for the separate cross-spec suites. `--only /exact/variant/url` limits a smoke
-run to one manifest variant. Unreviewed cases, unavailable adapters, worker and
-query variants are explicit unsupported results, not passes. Harness failures,
+run to one manifest variant. Unreviewed cases, unavailable adapters, and
+query variants are explicit unsupported results, not passes. Only the eight
+pinned dedicated-worker variants use Chrome; npm and browser-env do not have a
+worker host. Harness failures,
 timeouts and uncomparable Chrome cases retain their own outcomes. The native
 battery is a separate Rust API report; its results are never WPT subtests.
 A browser-env probe needs its matching document probe for authored-DOM cases.
@@ -253,7 +256,7 @@ in addition to the normal browser-env probes. The adapter models a bounded
 virtual clock and microtask checkpoints, not wall-clock timing. Its report says
 `clock: virtual`, records the async binary hash, and labels any resulting failure
 `virtual-clock-needs-confirmation` until a suitable host-clock control verifies
-it. Other async, navigation, network, and worker cases remain unsupported.
+it. Other async, navigation, network, and unreviewed worker cases remain unsupported.
 
 After the cohort is finalized, generate the uncovered variant inventory with:
 

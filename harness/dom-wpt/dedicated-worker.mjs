@@ -73,12 +73,21 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: executable, headless: true });
+    const end = Date.now() + 10000;
+    const remaining = () => {
+      const left = end - Date.now();
+      if (left <= 0) { const error = new Error('test deadline expired'); error.name = 'TimeoutError'; throw error; }
+      return left;
+    };
     const page = await browser.newPage();
     await page.addInitScript(() => { window.__wptResults = []; window.__wptComplete = null; });
-    await page.goto(`http://127.0.0.1:${server.address().port}${variant}`, { waitUntil: 'load' });
-    await page.waitForFunction(() => window.__wptComplete !== null, null, { timeout: 10000 });
+    await page.goto(`http://127.0.0.1:${server.address().port}${variant}`, { waitUntil: 'load', timeout: remaining() });
+    await page.waitForFunction(() => window.__wptComplete !== null, null, { timeout: remaining() });
     const data = await page.evaluate(() => ({ results: window.__wptResults, complete: window.__wptComplete }));
     process.stdout.write(JSON.stringify({ file, variant, resources: hashes, browserVersion: browser.version(), ...data }));
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    process.stdout.write(JSON.stringify({ file, variant, outcome: 'timeout', reason: 'Chrome timed out', results: [] }));
   } finally { if (browser) await browser.close(); server.close(); }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();

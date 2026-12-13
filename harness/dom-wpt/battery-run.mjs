@@ -31,7 +31,7 @@ export function unsupportedCapability(source, { allowAsync = false } = {}) {
 class UnsupportedCapability extends Error {}
 
 export function batteryOutcome(result) {
-  if (result.outcome === 'unsupported') return 'unsupported';
+  if (result.outcome === 'unsupported' || result.outcome === 'timeout') return result.outcome;
   if (result.complete?.status !== 0 || !Array.isArray(result.results) || !result.results.length) return 'harness-error';
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
   return resultOutcome(result);

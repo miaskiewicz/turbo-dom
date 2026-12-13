@@ -3,6 +3,7 @@ import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 import { RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
 import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { REVIEWED_WORKERS } from './dedicated-worker.mjs';
 
 const BLANK_DOCUMENT_CASES = new Set([...COHORT,
   'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
@@ -13,8 +14,12 @@ const BLANK_DOCUMENT_CASES = new Set([...COHORT,
 // return unsupported; a cohort review never silently enables another worker.
 export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (row.support[engine] !== 'reviewed') return null;
+  if (row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && Object.hasOwn(REVIEWED_WORKERS, row.source)) {
+    return engine === 'chrome' && tools.chrome && tools.playwright ? { script: 'dedicated-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] } : null;
+  }
   const generated = /\.(?:any|window)\.js$/.test(row.source);
   if (generated) {
+    if (row.url !== `/${row.source.replace(/\.js$/, '.html')}`) return null;
     if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url] };
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'generated-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
     if (engine === 'browserEnv' && Object.hasOwn(REVIEWED_ASYNC_BLOBS, row.source)) return tools.asyncProbe ? { script: 'browser-env-async.mjs', args: [row.source, row.url, tools.asyncProbe] } : null;
