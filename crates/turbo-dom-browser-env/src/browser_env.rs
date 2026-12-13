@@ -11201,6 +11201,11 @@ fn install_document_body(scope: &mut v8::PinScope, tree: Tree) {
 fn install_split_or_full(scope: &mut v8::PinScope, tree: Tree) {
     if attach_path() {
         bootstrap_engine(scope);
+        // A caught bootstrap termination may already have cleared V8's flag.
+        // Never attach a caller's document to that partial shell.
+        if setup_result(scope).is_err() {
+            return;
+        }
         attach_document(scope, tree);
         return;
     }

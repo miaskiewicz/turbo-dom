@@ -107,3 +107,45 @@ fn the_split_install_path_attaches_the_parsed_document() {
     );
     reset();
 }
+
+thread_local! {
+    static SPLIT_HOST_CALLBACKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn split_host_callback(
+    _scope: &mut v8::PinScope,
+    _args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    SPLIT_HOST_CALLBACKS.with(|calls| calls.set(calls.get() + 1));
+}
+
+#[test]
+fn split_install_stops_after_interrupted_bootstrap() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::plain_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    let global = context.global(scope);
+    bind_method(scope, global, "__splitHostCallback", split_host_callback);
+    SPLIT_HOST_CALLBACKS.with(|calls| calls.set(0));
+    add_init_script("__splitHostCallback()");
+    ATTACH_PATH_FOR_TEST.with(|on| on.set(true));
+    TERMINATE_AT_RUN_JS.with(|at| at.set(Some(0)));
+    let result = try_install_with_html(
+        scope,
+        "<!doctype html><body><p id=target>new document</p><script>__splitHostCallback()</script>",
+    );
+    ATTACH_PATH_FOR_TEST.with(|on| on.set(false));
+    clear_init_scripts();
+    assert_eq!(result, Err(SetupTerminated));
+    assert!(TERMINATE_AT_RUN_JS.with(|at| at.get()).is_none());
+    assert_eq!(SPLIT_HOST_CALLBACKS.with(|calls| calls.get()), 0);
+    assert_eq!(
+        with_tree(|tree| tree.get_element_by_id("target").is_some()),
+        Some(false)
+    );
+    scope.cancel_terminate_execution();
+    reset();
+}
