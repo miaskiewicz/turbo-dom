@@ -221,6 +221,14 @@ fn static_layer_order_and_logical_rollback() {
 }
 
 #[test]
+fn layers_in_container_rules_still_set_global_order() {
+    let css = "@container (min-width:10000px) { @layer b { #box { width:99px } } } @layer a,b; @layer a { #box { width:10px } } @layer b { #box { width:20px } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("10px"));
+}
+
+#[test]
 fn layered_rules_beat_presentational_hints_and_roll_back_all_properties() {
     let css = "@layer a,b; @layer a { #x { width:20px; color:red; --tone:green } } @layer b { #x { color:revert-layer; --tone:revert-layer } }";
     let cascade = build_cascade(css, "", TokenSet::new());

@@ -724,7 +724,7 @@ pub fn computed_document_user_agent_css() -> &'static str {
 /// non-`screen` blocks and every other at-rule are dropped.
 /// Add one stylesheet in source order, preserving cascade layer identity.
 fn add_leveled(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, sheet: Stylesheet) {
-    add_layered_sheet(rules, order, level, sheet, &[]);
+    add_layered_sheet(rules, order, level, sheet, &[], false);
 }
 
 fn add_layered_sheet(
@@ -733,6 +733,7 @@ fn add_layered_sheet(
     level: u8,
     sheet: Stylesheet,
     path: &[layer_order::LayerComponent],
+    registration_only: bool,
 ) {
     let positions: Vec<_> = (0..sheet.at_rules.len())
         .map(|i| (sheet.at_rule_position(i), sheet.at_rule_is_statement(i)))
@@ -742,23 +743,26 @@ fn add_layered_sheet(
         while let Some((at, (_, statement))) =
             at_rules.next_if(|(_, (position, _))| *position <= index)
         {
-            add_group(rules, order, level, &at, statement, path);
+            add_group(rules, order, level, &at, statement, path, registration_only);
         }
-        rule.selectors.layer_path = path.to_vec();
-        rules.push(LeveledRule {
-            level,
-            order: *order,
-            rule,
-        });
-        *order += 1;
+        if !registration_only {
+            rule.selectors.layer_path = path.to_vec();
+            rules.push(LeveledRule {
+                level,
+                order: *order,
+                rule,
+            });
+            *order += 1;
+        }
     }
     for (at, (_, statement)) in at_rules {
-        add_group(rules, order, level, &at, statement, path);
+        add_group(rules, order, level, &at, statement, path, registration_only);
     }
 }
 
-/// Parse a comma-separated list of dotted CSS layer names.
-fn layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
+/// Parse a comma-separated list of dotted CSS layer names into decoded identifiers.
+#[must_use]
+pub fn parse_layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
     use cssparser::{Parser, ParserInput, Token};
     let mut input = ParserInput::new(prelude);
     let mut parser = Parser::new(&mut input);
@@ -818,6 +822,7 @@ fn add_group(
     at: &AtRule,
     statement: bool,
     path: &[layer_order::LayerComponent],
+    registration_only: bool,
 ) {
     use layer_order::LayerComponent;
     if at.name == "layer" {
@@ -828,7 +833,7 @@ fn add_group(
                 NEXT_ANONYMOUS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             )]]
         } else {
-            let Some(names) = layer_names(&at.prelude) else {
+            let Some(names) = parse_layer_names(&at.prelude) else {
                 return;
             };
             if !statement && names.len() != 1 {
@@ -847,9 +852,20 @@ fn add_group(
             nested.extend(name);
             layer_marker(rules, order, level, nested.clone());
             if !statement {
-                add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), &nested);
+                add_layered_sheet(
+                    rules,
+                    order,
+                    level,
+                    parse_stylesheet(&at.body),
+                    &nested,
+                    registration_only,
+                );
             }
         }
+        return;
+    }
+    if matches!(at.name.as_str(), "container" | "scope" | "starting-style") && !statement {
+        add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), path, true);
         return;
     }
     let apply = match at.name.as_str() {
@@ -858,7 +874,14 @@ fn add_group(
         _ => false,
     };
     if apply && !statement {
-        add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), path);
+        add_layered_sheet(
+            rules,
+            order,
+            level,
+            parse_stylesheet(&at.body),
+            path,
+            registration_only,
+        );
     }
 }
 
