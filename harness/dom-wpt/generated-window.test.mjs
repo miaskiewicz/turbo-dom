@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
+
+test('generated window resolves META scripts before the test source', () => {
+  const result = generatedWindow('dom/abort/event.any.js', '/dom/abort/event.any.html', '// META: global=window,dedicatedworker\n// META: script=../resources/helper.js\ntest(()=>{}, "a");');
+  assert.deepEqual(result.resources, ['/resources/testharness.js', '/resources/testharnessreport.js', '/dom/resources/helper.js', '/dom/abort/event.any.js']);
+  assert.deepEqual(result.globals, ['window', 'dedicatedworker']);
+  assert.ok(result.html.includes('self.GLOBAL='));
+  assert.ok(result.html.includes('<div id="log"></div>'));
+  assert.ok(result.html.indexOf('/dom/resources/helper.js') < result.html.indexOf('/dom/abort/event.any.js'));
+});
+
+test('generated window rejects unsupported capabilities explicitly', () => {
+  const cases = [
+    ['dom/events/x.any.js', '/dom/events/x.any.worker.html', 'test(()=>{}, "x")'],
+    ['dom/events/x.sub.window.js', '/dom/events/x.sub.window.html', 'test(()=>{}, "x")'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html?x=1', 'test(()=>{}, "x")'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', '// META: global=worker\ntest(()=>{}, "x")'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', '// META: script=https://outside.invalid/x.js\ntest(()=>{}, "x")'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', '// META: variant=?x\ntest(()=>{}, "x")'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', 'promise_test(async () => {});'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', 'async_test(() => {});'],
+    ['dom/events/x.any.js', '/dom/events/x.any.html', 'test_driver.click(x);'],
+  ];
+  for (const args of cases) assert.throws(() => generatedWindow(...args), UnsupportedGeneratedTest, args.join(' '));
+});
+
+test('generated adapter executes a synthetic synchronous file in Chrome', { skip: !process.env.WPT_CHROME || !process.env.WPT_PLAYWRIGHT }, async () => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { spawnSync } = await import('node:child_process');
+  const { fileURLToPath } = await import('node:url');
+  const root = mkdtempSync(join(tmpdir(), 'wpt-generated-'));
+  try {
+    mkdirSync(join(root, 'resources'));
+    mkdirSync(join(root, 'dom', 'events'), { recursive: true });
+    writeFileSync(join(root, 'resources', 'testharness.js'), `
+      let onResult, onComplete;
+      function add_result_callback(fn) { onResult = fn; }
+      function add_completion_callback(fn) { onComplete = fn; }
+      function test(fn, name) { try { fn(); onResult({name, status: 0}); }
+        catch (e) { onResult({name, status: 1, message: e.message}); } }
+      window.addEventListener('load', () => onComplete([], {status: 0}));
+    `);
+    writeFileSync(join(root, 'resources', 'testharnessreport.js'), '');
+    writeFileSync(join(root, 'dom', 'events', 'synthetic.any.js'), `// META: global=window,dedicatedworker\ntest(() => {}, 'pass'); test(() => { throw Error('bad'); }, 'fail');`);
+    const worker = fileURLToPath(new URL('./generated-chrome-worker.mjs', import.meta.url));
+    const run = spawnSync(process.execPath, [worker, root, 'dom/events/synthetic.any.js', '/dom/events/synthetic.any.html', process.env.WPT_CHROME, process.env.WPT_PLAYWRIGHT], { encoding: 'utf8', timeout: 15000 });
+    assert.equal(run.status, 0, run.stderr);
+    const result = JSON.parse(run.stdout);
+    assert.deepEqual(result.results.map(({name, status}) => [name, status]), [['pass', 0], ['fail', 1]]);
+    assert.equal(result.complete.status, 0);
+    assert.ok(result.resources['dom/events/synthetic.any.js']);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
