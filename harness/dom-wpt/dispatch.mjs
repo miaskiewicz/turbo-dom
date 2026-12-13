@@ -1,0 +1,32 @@
+import { COHORT } from './cohort.mjs';
+import { DOCUMENT_CASES } from './browser-env-document.mjs';
+
+const BLANK_DOCUMENT_CASES = new Set([...COHORT,
+  'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
+  'dom/events/Event-defaultPrevented.html', 'dom/events/Event-initEvent.html',
+]);
+
+// Kept pure for self-tests. Unknown document adapters and generated formats
+// return unsupported; a cohort review never silently enables another worker.
+export function dispatch(row, engine, tools, nodesDocuments = []) {
+  if (row.support[engine] !== 'reviewed') return null;
+  const generated = /\.(?:any|window)\.js$/.test(row.source);
+  if (generated) {
+    if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url] };
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'generated-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
+    return null;
+  }
+  if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    return null;
+  }
+  if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
+  if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
+  if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
+  if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'browserEnv' && tools.documentProbe && DOCUMENT_CASES.includes(row.source)) return { script: 'browser-env-document.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'browserEnv' && tools.probe && BLANK_DOCUMENT_CASES.has(row.source)) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
+  return null;
+}
+

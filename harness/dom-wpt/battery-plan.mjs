@@ -1,7 +1,8 @@
-import { readdirSync, realpathSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { COHORT } from './cohort.mjs';
+import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest } from './official-manifest.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
@@ -74,12 +75,24 @@ async function cli(args) {
   const files = loadOfficialManifest(path, root);
   const variants = plan(files, await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));
   const counts = {};
+  const local = fileURLToPath(new URL('.', import.meta.url));
+  const nodeDocPath = join(local, 'nodes-document-worker.mjs');
+  let nodeDocs = [];
+  if (existsSync(nodeDocPath)) {
+    const nodeDoc = await import(pathToFileURL(nodeDocPath).href);
+    nodeDocs = nodeDoc.NODE_DOCUMENT_CASES ?? nodeDoc.DOCUMENT_CASES ?? [];
+  }
+  const availableTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured' };
   for (const suite of ['dom', 'domxpath', 'css/selectors']) {
     const rows = variants.filter(row => row.source.startsWith(`${suite}/`));
     const testharness = rows.filter(row => row.type === 'testharness');
     counts[suite] = { variants: rows.length, testharness: testharness.length };
-    for (const engine of ENGINES) counts[suite][engine] = { reviewed: testharness.filter(row => row.support[engine] === 'reviewed').length, unsupported: testharness.filter(row => row.support[engine] === 'unsupported').length };
+    for (const engine of ENGINES) {
+      const reviewed = testharness.filter(row => row.support[engine] === 'reviewed');
+      const routed = reviewed.filter(row => { const route = dispatch(row, engine, availableTools, nodeDocs); return route && existsSync(join(local, route.script)); });
+      counts[suite][engine] = { reviewed: reviewed.length, routeAvailable: routed.length, unsupported: testharness.length - reviewed.length };
+    }
   }
-  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', counts, ...(args.includes('--full') ? { variants } : {}) }, null, 2));
+  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants } : {}) }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));
