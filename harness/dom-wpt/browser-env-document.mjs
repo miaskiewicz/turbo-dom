@@ -1,0 +1,60 @@
+// Run a reviewed synchronous WPT HTML fixture with its authored DOM installed.
+// This parses the whole document before scripts: parser-time-sensitive tests need
+// another adapter and must not be sent here.
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { makeGeneratedProbe } from './browser-env-generated.mjs';
+
+// Manually reviewed: testharness loads before authored DOM, and all test scripts
+// execute after that DOM. No fixture requires parser-time script effects.
+export const DOCUMENT_CASES = Object.freeze([
+  'dom/ranges/Range-stringifier.html',
+  'dom/ranges/StaticRange-constructor.html',
+  'dom/collections/HTMLCollection-iterator.html',
+  'dom/collections/HTMLCollection-supported-property-indices.html',
+]);
+
+export function documentScripts(html) {
+  const result = [];
+  for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+    if (/\b(?:async|defer|type|nomodule)\b/i.test(attrs)) throw new Error('unsupported script scheduling or type');
+    const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+    const source = match ? match[1] ?? match[2] ?? match[3] : null;
+    if (source && (/^(?:[a-z]+:|\/\/)/i.test(source) || source.includes('?') || source.includes('#'))) throw new Error('unsupported script origin or query');
+    result.push({ source, inline });
+  }
+  if (result[0]?.source !== '/resources/testharness.js') throw new Error('testharness must be first');
+  return result;
+}
+function pathWithin(root, path) {
+  const result = realpathSync(resolve(root, path));
+  if (!result.startsWith(root + sep)) throw new Error('resource outside WPT root');
+  return result;
+}
+function cli([rootArg, file, executable]) {
+  if (!rootArg || !file || !executable) throw new Error('missing argument');
+  if (!DOCUMENT_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason: 'HTML fixture has not been reviewed', results: [] })); return; }
+  const root = realpathSync(rootArg);
+  const html = readFileSync(pathWithin(root, file), 'utf8');
+  const scripts = [];
+  for (const { source, inline } of documentScripts(html)) {
+    if (source === '/resources/testharnessreport.js') continue;
+    if (!source) { scripts.push(inline); continue; }
+    const item = source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
+    scripts.push(readFileSync(pathWithin(root, item), 'utf8'));
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-document-'));
+  try {
+    const probeFile = join(dir, 'probe.js'), htmlFile = join(dir, 'fixture.html');
+    writeFileSync(probeFile, makeGeneratedProbe(scripts));
+    writeFileSync(htmlFile, html);
+    const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+    const data = JSON.parse(run.stdout);
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), ...data }));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
