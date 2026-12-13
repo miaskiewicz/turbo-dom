@@ -175,22 +175,11 @@ pub(crate) fn layout_with(
 pub(crate) fn layout_with_fonts(
     html: &str,
     css: &str,
-    viewport: (f32, f32),
-    layout_scale: Option<f32>,
-    prepare: impl FnOnce(&mut Tree),
-    fonts: &FontRegistry,
-) -> (Tree, LayoutSnapshot, SourceStyles) {
-    try_layout_with_fonts(html, css, viewport, layout_scale, prepare, fonts).unwrap()
-}
-
-pub(crate) fn try_layout_with_fonts(
-    html: &str,
-    css: &str,
     (width, height): (f32, f32),
     layout_scale: Option<f32>,
     prepare: impl FnOnce(&mut Tree),
     fonts: &FontRegistry,
-) -> Result<(Tree, LayoutSnapshot, SourceStyles), super::LiveError> {
+) -> (Tree, LayoutSnapshot, SourceStyles) {
     let mut tree = Tree::parse(html);
     prepare(&mut tree);
     let children = light_children(&tree);
@@ -234,7 +223,8 @@ pub(crate) fn try_layout_with_fonts(
             |styled| Ok(collect(styled)),
             &inputs,
             &mut diagnostics,
-        )?
+        )
+        .unwrap()
     } else {
         let styled = super::style::style(&style, &captured).unwrap();
         let snapshot = crate::layout_snapshot::snapshot_styled_tree(
@@ -246,7 +236,7 @@ pub(crate) fn try_layout_with_fonts(
         .unwrap();
         (snapshot, collect(&styled))
     };
-    Ok((tree, snapshot, styles))
+    (tree, snapshot, styles)
 }
 
 /// Each element's style, flat parent and tag (zoom 1).

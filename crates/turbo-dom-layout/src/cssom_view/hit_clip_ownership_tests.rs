@@ -21,7 +21,7 @@ fn controls() -> Value {
 fn verify(case: &Value) {
     let name = case["name"].as_str().unwrap();
     let html = format!("<!doctype html><body>{}", case["body"].as_str().unwrap());
-    let result = testing::try_layout_with_fonts(
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
         &html,
         case["css"].as_str().unwrap(),
         (1280.0, 800.0),
@@ -29,24 +29,6 @@ fn verify(case: &Value) {
         |_| {},
         &crate::test_support::fixture_fonts(),
     );
-    let guarded = name == "fixed-flex-item-paint";
-    if guarded {
-        assert!(
-            matches!(
-                result,
-                Err(crate::live::LiveError::Snapshot(
-                    crate::layout_snapshot::SvgSnapshotError::Text(
-                        crate::layout_snapshot::TextSnapshotError::Snapshot(
-                            crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
-                        )
-                    )
-                ))
-            ),
-            "{name}"
-        );
-        return;
-    }
-    let (tree, snapshot, styles) = result.unwrap();
     let control = source_id(
         testing::DOCUMENT,
         tree.get_element_by_id("control").unwrap(),

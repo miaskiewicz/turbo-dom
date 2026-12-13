@@ -1390,9 +1390,34 @@ fn auto_min_main(style: &mut Style, item: &LayoutBox, column: bool, _images: &Im
     if auto && !scrollable_overflow(&item.style) {
         if column {
             style.min_size.height = Dimension::auto();
+        } else if has_only_out_of_flow_content(item) {
+            // Fixed/absolute descendants contribute no intrinsic content minimum.
+            style.min_size.width = Dimension::length(0.0);
         } else {
             style.min_size.width = Dimension::auto();
         }
+    }
+}
+
+fn has_only_out_of_flow_content(item: &LayoutBox) -> bool {
+    if item.is_replaced() || item.style.get("aspect-ratio").is_some() {
+        return false;
+    }
+    match &item.kind {
+        BoxKind::Block(kids) => !kids.is_empty() && kids.iter().all(LayoutBox::out_of_flow),
+        BoxKind::Lines(items) => {
+            let mut found = false;
+            let only = items.iter().all(|item| match item {
+                InlineItem::Atomic(child) if child.out_of_flow() => {
+                    found = true;
+                    true
+                }
+                InlineItem::SourceBreak { .. } => true,
+                _ => false,
+            });
+            only && found
+        }
+        BoxKind::Flex(_) | BoxKind::Grid(_) | BoxKind::Table(_) | BoxKind::Marker(_) => false,
     }
 }
 

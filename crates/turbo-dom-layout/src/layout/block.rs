@@ -3309,7 +3309,7 @@ fn layout_box_sized_impl(
         && ((bs.transform.is_some()
             && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
             || crate::layout_snapshot::fixed_containing::supported_containment_owner(
-                &lb.style, lb.display,
+                &lb.style, lb.display, force_bfc,
             )))
     .then(|| {
         let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);

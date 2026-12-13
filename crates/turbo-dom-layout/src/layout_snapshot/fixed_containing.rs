@@ -9,6 +9,7 @@ struct Scope {
     complex_context: bool,
     auto_direct_only: bool,
     parent_flex_or_grid: bool,
+    parent_simple_row: bool,
 }
 
 pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), SnapshotError> {
@@ -20,6 +21,7 @@ pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), Sn
             complex_context: false,
             auto_direct_only: false,
             parent_flex_or_grid: false,
+            parent_simple_row: false,
         },
     )
 }
@@ -45,10 +47,16 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             scope
         };
         let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
-        let contained =
-            supported_containment_owner(&element.style, display) && !scope.parent_flex_or_grid;
+        let safe_flex = scope.parent_simple_row && simple_flex_item(element);
+        let contained = supported_containment_owner(&element.style, display, safe_flex)
+            && (!scope.parent_flex_or_grid || safe_flex);
+        let flex_here = matches!(
+            display,
+            Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+        );
         let complex_context = scope.complex_context
             || complex_layout(&element.style, display)
+            || (flex_here && scope.transformed)
             || (other_owner && !contained);
         if is_transformed_fixed(&element.style, scope.transformed)
             && (scope.unsupported || complex_context)
@@ -70,13 +78,12 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
                 transformed: scope.transformed || transform,
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
+                    || (scope.parent_flex_or_grid && !safe_flex)
                     || (transform && !supported_transform && !auto_direct),
                 complex_context,
                 auto_direct_only: auto_direct,
-                parent_flex_or_grid: matches!(
-                    display,
-                    Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
-                ),
+                parent_flex_or_grid: flex_here,
+                parent_simple_row: simple_row_flex_parent(element, display),
             },
         )?;
     }
@@ -104,11 +111,42 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
             | Display::TableColumnGroup
             | Display::TableColumn
     );
-    let flex_grid = matches!(
-        display,
-        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
-    );
-    vertical || complex_display || flex_grid
+    vertical || complex_display
+}
+
+// A single row item with only out-of-flow content has a zero content minimum.
+// Other flex and grid layouts retain the explicit unsupported error.
+fn simple_row_flex_parent(element: &crate::style::StyledElement, display: Display) -> bool {
+    if display != Display::Flex {
+        return false;
+    }
+    let direction = element.style.get("flex-direction").unwrap_or("row").trim();
+    let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
+    matches!(direction, "row" | "row-reverse")
+        && wrap == "nowrap"
+        && matches!(element.children.as_slice(), [StyledNode::Element(_)])
+}
+
+fn simple_flex_item(element: &crate::style::StyledElement) -> bool {
+    let fixed_px = |property| {
+        element
+            .style
+            .get(property)
+            .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+            .is_some_and(|v| matches!(v, crate::layout::value::LengthPct::Px(_)))
+    };
+    if !fixed_px("width")
+        || !fixed_px("height")
+        || element.style.get("aspect-ratio").is_some()
+        || element.style.iter().any(|(name, _)| {
+            name.starts_with("padding") || name.starts_with("border") || name.starts_with("margin")
+        })
+    {
+        return false;
+    }
+    !element.children.is_empty() && element.children.iter().all(|node| {
+        matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|v| matches!(v.trim(), "fixed" | "absolute")))
+    })
 }
 
 // Keep unsupported owners explicit; some values are conservatively rejected
@@ -169,7 +207,11 @@ fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: b
 
 // A definite containment box has a known padding-box frame. Other owner types
 // and mixed unsupported effects remain explicit errors.
-pub(crate) fn supported_containment_owner(style: &ComputedStyle, display: Display) -> bool {
+pub(crate) fn supported_containment_owner(
+    style: &ComputedStyle,
+    display: Display,
+    parent_flex: bool,
+) -> bool {
     if style
         .get("display")
         .is_some_and(|v| v.trim().eq_ignore_ascii_case("contents"))
@@ -177,6 +219,7 @@ pub(crate) fn supported_containment_owner(style: &ComputedStyle, display: Displa
         return false;
     }
     let non_inline = display != Display::Inline
+        || parent_flex
         || style
             .get("position")
             .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))

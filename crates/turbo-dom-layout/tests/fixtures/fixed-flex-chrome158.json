@@ -1,0 +1,68 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "55e40cdd3a84b3827baa50c9f1fdf9bf529dabada4723022e186f59e02e7fcb9",
+  "cases": [
+    {
+      "minimum": "",
+      "rects": [
+        [
+          1,
+          0,
+          50,
+          80
+        ],
+        [
+          26,
+          40,
+          10,
+          40
+        ]
+      ]
+    },
+    {
+      "minimum": "min-width:0",
+      "rects": [
+        [
+          1,
+          0,
+          50,
+          80
+        ],
+        [
+          26,
+          40,
+          10,
+          40
+        ]
+      ]
+    },
+    {
+      "minimum": "min-width:60px",
+      "rects": [
+        [
+          1,
+          0,
+          60,
+          80
+        ],
+        [
+          31,
+          40,
+          12,
+          40
+        ]
+      ]
+    }
+  ]
+}

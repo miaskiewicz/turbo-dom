@@ -784,6 +784,10 @@ fn transformed_fixed_container(styles: &SourceStyles, ancestors: &[SourceId]) ->
                 || crate::layout_snapshot::fixed_containing::supported_containment_owner(
                     &entry.style,
                     crate::layout::value::display_of(&entry.style),
+                    entry
+                        .parent
+                        .and_then(|id| styles.get(&id))
+                        .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
                 ))
         {
             return Some(index);

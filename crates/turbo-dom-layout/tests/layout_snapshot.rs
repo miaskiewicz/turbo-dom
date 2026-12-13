@@ -1406,7 +1406,7 @@ fn direct_fixed_bottom_uses_auto_height_padding_box() {
 }
 
 #[test]
-fn fixed_descendants_of_flex_and_grid_items_remain_explicitly_unsupported() {
+fn fixed_descendants_of_column_flex_and_grid_remain_unsupported() {
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -1420,7 +1420,7 @@ fn fixed_descendants_of_flex_and_grid_items_remain_explicitly_unsupported() {
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     for container in [
-        "display:flex;width:50px",
+        "display:flex;flex-direction:column;width:50px",
         "display:grid;width:50px;grid-template-columns:50px",
     ] {
         let fixed = element(
@@ -1667,5 +1667,58 @@ fn mixed_unsupported_effects_do_not_enter_containment_fast_path() {
             matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
             "{css}"
         );
+    }
+}
+
+#[test]
+fn row_flex_fixed_only_item_honors_content_minimum_like_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-flex-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-flex-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 3);
+    for case in cases {
+        let min = case["minimum"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let transformed = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(1px,0px);{min}"),
+            vec![fixed],
+        );
+        let parent = element("div", "display:flex;width:50px", vec![transformed]);
+        let snapshot = capture(
+            &[parent],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+        );
+        for (id, want) in [2, 3].into_iter().zip(case["rects"].as_array().unwrap()) {
+            let rect = border(&snapshot, id).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(want.as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{min}"
+                );
+            }
+        }
     }
 }
