@@ -349,8 +349,11 @@
 				pathStyle = style,
 				value = css("d");
 			if (value) {
+				let depth = 0,
+					work = 0;
 				for (;;) {
-					if (value.length > 1_000_000)
+					work += value.length;
+					if (++depth > 512 || work > 1_000_000)
 						throw new Exception(
 							"SVG geometry exceeds the query budget",
 							"NotSupportedError",

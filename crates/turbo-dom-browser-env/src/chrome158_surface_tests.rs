@@ -1337,3 +1337,22 @@ fn svg_css_path_variables_follow_adoption_and_borrowed_realm() {
     );
     assert_eq!(actual, serde_json::json!([40, true]));
 }
+
+#[test]
+fn svg_css_path_inheritance_has_depth_budget() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      let parent=svg;
+      for(let i=0;i<513;i++) {
+        const group=document.createElementNS(svg.namespaceURI,'g');
+        group.setAttribute('style','d:inherit'); parent.appendChild(group); parent=group;
+      }
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('style','d:inherit'); parent.appendChild(path);
+      try { return JSON.stringify(path.getTotalLength()); } catch(e) { return JSON.stringify(e.name); }
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!("NotSupportedError"));
+}
