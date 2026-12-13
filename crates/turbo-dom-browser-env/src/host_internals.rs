@@ -24,7 +24,7 @@
 //!   were read; [`wrap`] and [`with_tree`] act on the current document.
 use crate::browser_env::{
     collection_records, css_policy, dom_id_of, handle_of as binding_handle_of,
-    is_connected as binding_is_connected, retire_custom_element_context,
+    is_connected as binding_is_connected, retire_custom_element_context, tagged_owner,
     with_tree as binding_with_tree, wrap as binding_wrap, DomContextId, DomScope, DOM,
     DOM_CONTEXTS, DOM_ID,
 };
@@ -327,6 +327,41 @@ pub fn commit_hover_chain(
         }
     }
     crate::browser_env::commit_hover_chain(&handles).ok_or(HoverCommitError::Unavailable)
+}
+
+/// Whether a live document or element has an active view transition. A document
+/// conservatively reports any active transition in its tree, including detached
+/// scoped roots. The caller must enter the object's document first. `None` means
+/// unavailable, foreign, stale, forged, non-node, inert, or terminated. This
+/// reads native state only; it never invokes page getters or guest JavaScript.
+pub fn has_active_view_transition(
+    scope: &mut v8::PinScope,
+    object: v8::Local<v8::Object>,
+) -> Option<bool> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, object) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let handle = binding_handle_of(scope, object)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context || !state.view_transitions.ready || !state.tree.is_live(handle) {
+            return None;
+        }
+        match state.tree.node_type_id(handle) {
+            9 if handle == state.tree.root() => Some(!state.view_transitions.active.is_empty()),
+            1 => Some(
+                state
+                    .view_transitions
+                    .active
+                    .iter()
+                    .any(|(node, _)| *node == handle),
+            ),
+            _ => None,
+        }
+    })
 }
 
 /// The native hover chain currently committed for `document`'s physical document, as live

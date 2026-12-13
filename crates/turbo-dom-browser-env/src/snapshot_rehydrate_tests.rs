@@ -378,3 +378,47 @@ fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
 }
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn snapshot_restores_private_view_transition_evidence() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(
+        scope,
+        Tree::parse_with_processing_instructions("<!doctype html><div id=a></div>"),
+    );
+    let doc = {
+        let code = v8::String::new(scope, "document").unwrap();
+        v8::Local::<v8::Object>::try_from(
+            v8::Script::compile(scope, code, None)
+                .unwrap()
+                .run(scope)
+                .unwrap(),
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(false)
+    );
+    run_js(scope,"globalThis.vt=document.getElementById('a').startViewTransition(()=>{});vt.ready.catch(()=>{})");
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(true)
+    );
+    run_js(scope, "vt.skipTransition()");
+    assert_eq!(
+        crate::host_internals::has_active_view_transition(scope, doc),
+        Some(false)
+    );
+    reset();
+}

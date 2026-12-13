@@ -365,4 +365,5 @@
   });
   define(g, 'ViewTransition', { value: Transition, writable: true, configurable: true });
   define(g, 'ViewTransitionTypeSet', { value: TypeSet, writable: true, configurable: true });
+  Native('ready', realmDocument);
 })();

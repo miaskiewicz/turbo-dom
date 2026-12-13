@@ -10,7 +10,9 @@ use turbo_dom_parser::rtdom::cascade::{
 #[derive(Default)]
 pub(super) struct State {
     /// Transition roots of active transitions, each with its transition's current types.
-    active: Vec<(Handle, Vec<String>)>,
+    pub(super) active: Vec<(Handle, Vec<String>)>,
+    /// Set only after the private transition bootstrap completes.
+    pub(super) ready: bool,
     /// Host rendering capability `host(command, argument)`; see `capture_host`.
     host: Option<v8::Weak<v8::Function>>,
 }
@@ -393,6 +395,11 @@ fn dispatch<'s>(
                 rv.set(status.into());
             }
         }
+        "ready" => DOM.with(|dom| {
+            if let Some(dom) = dom.borrow_mut().as_mut() {
+                dom.view_transitions.ready = true;
+            }
+        }),
         "active" => {
             let types = strings(scope, args.get(2));
             set_active(node, types);
