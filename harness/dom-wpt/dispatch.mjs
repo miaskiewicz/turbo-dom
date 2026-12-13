@@ -1,4 +1,5 @@
 import { COHORT } from './cohort.mjs';
+import { RANGE_CLASSIC_CASES } from './cohorts/range-classic.mjs';
 import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 import { RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
@@ -42,6 +43,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
+  if (engine === 'browserEnv' && RANGE_CLASSIC_CASES.includes(row.source)) return tools.classicProbe ? { script: 'ranges-classic-worker.mjs', args: [row.source, tools.classicProbe] } : null;
   if (engine === 'browserEnv' && tools.documentProbe && RANGE_LOAD_CASES.includes(row.source)) return { script: 'ranges-load-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && EVENT_DOCUMENT_CASES.includes(row.source)) return { script: 'events-document-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };

@@ -295,3 +295,16 @@ properties. All subtests with replacement or a shim, including passes, are
 labeled `staged-frame-needs-confirmation` until independently verified and remain
 uncovered in runtime inventory. Saved native reports must include matching frame
 evidence; Chrome comparisons require the pinned binary hash and version.
+
+## Classic Range scripts
+
+The optional `--classic-probe` is built from the `wpt_classic_probe` example.
+It runs each original script as a separate V8 classic script in one shared
+context. This preserves strict `var` and global lexical bindings that indirect
+`eval` cannot. Only explicitly reviewed synchronous Range sources use it. It
+turns off WPT's rendered result UI, retaining subtest callbacks and statuses.
+Top-level script errors fail closed as harness errors; Window error events and
+parser-time execution are not modeled. The npm adapter is not approved for
+these cases: its current `Document` lacks `createCDATASection`, required by the
+shared WPT helper. The runner records the classic binary hash alongside the
+other probe hashes; a hash does not prove which sources produced a binary.

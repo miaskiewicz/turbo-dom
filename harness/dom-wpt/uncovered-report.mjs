@@ -12,7 +12,7 @@ import { frameRequirements, validFrameEvidence } from './frame-realm-document.mj
 
 const engines = ['browserEnv', 'npm', 'chrome'];
 const CHROME_158_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
-const assumedTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured', asyncProbe:'configured' };
+export const assumedTools = Object.freeze({ chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured', asyncProbe:'configured', classicProbe:'configured' });
 export function uncoveredReport(rows, cohorts, routeAvailable) {
   const records = [];
   for (const row of rows.filter(row => row.source.startsWith('dom/'))) {

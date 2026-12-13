@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { uncoveredReport, markdownReport } from './uncovered-report.mjs';
+import { uncoveredReport, markdownReport, assumedTools } from './uncovered-report.mjs';
+import { dispatch } from './dispatch.mjs';
 
 test('reports exact per-engine variants without claiming execution', () => {
   const rows = [
@@ -66,4 +67,11 @@ test('staged frames remain uncovered and evidence is required', async () => {
   assert.equal(report.records[0].category,'runtime-staged-frame-needs-confirmation');
   report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
   assert.equal(report.records[0].category,'runtime-unverified');
+});
+
+
+test('classic Range fixtures are recognized as routed in uncovered reports', () => {
+  const source='dom/ranges/Range-collapse.html';
+  const row={source,url:`/${source}`,type:'testharness',support:{browserEnv:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',assumedTools)?.script,'ranges-classic-worker.mjs');
 });
