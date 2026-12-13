@@ -17,6 +17,9 @@ export const BLOBS=Object.freeze({
   'dom/nodes/node-realm-preserved-across-frameless-adoption.html':'b2f2b651a58436de4defa68572f7f3b0543cf2a6',
   'dom/nodes/node-realm-mixed-across-adoption.html':'c2cced88e2d9148ce219500b779cb6dccf00f0ec',
   'dom/abort/reason-constructor.html':'0515165a0f6788ff66526ff04414040e5d1c61ba',
+  'dom/nodes/attach-shadow-realm-after-adoption.html':'6d7a4c04323c41361dd2be23a490e0d9d4f2861e',
+  'dom/nodes/attr-realm-preserved-across-adoption.html':'ea54970bcac6d15ef56e7f2cbf85bbfc56e669ab',
+  'dom/nodes/create-element-realm-after-adoption.html':'4599725ac275cbe7722c3fb9eeb922bde2b55290',
 });
 export function makeFrameProbe(scripts, ids=[null], named=[]) {
   if(!scripts.length)throw new Error('testharness missing');
