@@ -40,7 +40,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [ ] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [ ] Run the completed DOM battery against Rust and npm.
 - [ ] Fix all Rust DOM gaps found by the battery.
-- [ ] Fix practical npm DOM gaps after Rust; full npm parity is not a release goal.
+- [ ] Fix practical npm DOM gaps after Rust; file deferred npm gaps under v0.9.0.
 
 ## Release candidate checklist
 
