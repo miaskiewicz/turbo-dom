@@ -578,14 +578,30 @@ const npmGenerated = new Set([
   'dom/nodes/SameObject-collections.window.js',
   'dom/nodes/live-collections-batched-mutations.window.js',
 ]);
+// The XML worker serves these original synchronous files with XML MIME types.
+// This is an exact-source approval; emulated parsers remain unsupported.
+const chromeXml = new Set([
+  'dom/nodes/Document-getElementsByTagName-xhtml.xhtml',
+  'dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml',
+  'dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml',
+  'dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml',
+  'dom/nodes/getElementsByClassName-10.xml',
+  'dom/nodes/getElementsByClassName-11.xml',
+]);
+const chromeXmlSupport = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+const chromeWindowSupport = Object.freeze({ npm: 'reviewed', browserEnv: 'unsupported', chrome: 'reviewed' });
 const generatedSupport = Object.freeze({ npm: 'reviewed', browserEnv: 'unsupported', chrome: 'unsupported' });
 const supported = Object.freeze({ npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
 const unsupported = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' });
 export const CASES = Object.freeze(candidates.map(path => Object.freeze({
   path,
-  support: reviewed.has(path) ? supported : npmGenerated.has(path) ? generatedSupport : unsupported,
+  support: reviewed.has(path) ? supported : chromeXml.has(path) ? chromeXmlSupport
+    : path === 'dom/nodes/NodeList-live-mutations.window.js' ? chromeWindowSupport
+    : npmGenerated.has(path) ? generatedSupport : unsupported,
   reason: reviewed.has(path)
     ? 'Reviewed synchronous test; authored DOM precedes its test script and only testharness resources are used.'
+    : chromeXml.has(path) ? 'Synchronous XML/XHTML fixture reviewed for Chrome with its original MIME type; emulated XML hosts are unsupported.'
+    : path === 'dom/nodes/NodeList-live-mutations.window.js' ? 'Synchronous generated window fixture reviewed for npm and the exact Chrome window URL; other variants are unsupported.'
     : npmGenerated.has(path) ? 'Reviewed synchronous generated window test; only the npm generated-script adapter supports it.'
     : 'Unreviewed source candidate: verify the WPT manifest, variants and host requirements before execution.',
 })));
