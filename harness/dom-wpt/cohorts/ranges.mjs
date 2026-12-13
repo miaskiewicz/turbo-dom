@@ -1,4 +1,5 @@
 import { DOCUMENT_CASES } from '../browser-env-document.mjs';
+import { RANGE_LOAD_CASES } from '../ranges-load-worker.mjs';
 
 // Pinned WPT DOM range, traversal and collection sources. Test variants must not
 // be invented from these source paths: generated tests remain unsupported until
@@ -152,6 +153,10 @@ const GENERATED_WINDOW = new Set([
 ]);
 
 function decision(path) {
+  if (RANGE_LOAD_CASES.includes(path)) return {
+    support: { npm: path.endsWith('/Range-intersectsNode-2.html') ? 'reviewed' : 'unreviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
+    reason: 'Reviewed synchronous authored-document fixture; load-driven cases require the Range load worker.',
+  };
   if (GENERATED_WINDOW.has(path)) return {
     support: { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
     reason: 'Reviewed synchronous default Window variant; compare engines and validate realm-sensitive failures.',
