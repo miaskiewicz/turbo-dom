@@ -6370,20 +6370,32 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var documentSheetsQuery=d.querySelectorAll,documentSheetOf=function(element){return typeof currentSheetGetter==='function'?cssApply(currentSheetGetter,element,[]):null;};
     var documentSheets=cssList('StyleSheetList',function(){var list=[],els=$apply(documentSheetsQuery,d,['style,link']);for(var i=0;i<els.length;i++){var sheet=documentSheetOf(els[i]);if(sheet)$c.push(list,sheet);}return list;});
     documentCSSRecord.cssHost.readSheets=function(){return cssRecord(documentSheets).items;};
-    // Private @keyframes export for CSS animations (turbo-dom#187): name -> [{selector, values:[[longhand, text]]}],
-    // read from the rule records (never page-visible properties); a later rule of a name wins.
-    __ns.cssKeyframes=function(element){var out={__proto__:null};
+    // Private @keyframes export for CSS animations: normal layer order wins
+    // before source order, within the element's own native tree scope.
+    __ns.cssKeyframes=function(element){var out={__proto__:null},layers=cssLayerTree(),entries=[],seen=new Set();
       function frames(record){var list=[],kids=cssItems(record.cssRules);for(var k=0;k<kids.length;k++){var kid=cssRuleRecord(kids[k]);if(kid.type!==8)continue;var decl=declarationRecord(kid.style),values=[];for(var n=0;n<decl.names.length;n++)$c.push(values,[decl.names[n],cssMapGet(decl.values,decl.names[n]).text]);$c.push(list,{selector:kid.keyText,values:values});}return list;}
-      function groupActive(record){
-        if(record.kind==='media')return cssMediaState(record,0)!==2;
-        if(record.kind==='supports')return cssSupportsMatches(preludeRest(record),element);
-        return record.kind!=='container'&&record.kind!=='starting-style';
+      function activeImport(record,layer){
+        if(record.importSupports&&!cssSupportsMatches(record.importSupports,element)&&!cssSupportsMatches('('+record.importSupports+')',element))return;
+        var media=record.media.mediaText;if(mediaMode==='jsdom'){if(media&&!jsdomScreen(media))return;}else if(media&&!mediaMatches(media))return;
+        if(record.importLayer!==null&&record.importLayer!==undefined){layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);if(!layer)return;}
+        if(record.styleSheet&&!$c.has(seen,record.styleSheet)){$c.add(seen,record.styleSheet);var sheet=sheetRecord(record.styleSheet);if(!sheet.disabled)visit(sheet.rules,layer);}
       }
-      function visit(rules){var items=cssItems(rules);for(var i=0;i<items.length;i++){var record=cssRuleRecord(items[i]),name;if(record.type===7&&record.cssRules){name=typeof __ns.cssKeyframeName==='function'?__ns.cssKeyframeName(record.prelude):null;if(name!==null)out[name]=frames(record);}else if(record.cssRules&&record.grouping&&groupActive(record))visit(record.cssRules);}}
-      // Chrome 156 resolves these names in the target's native root only: neither
-      // sibling nor ancestor shadow sheets supply a missing local definition.
-      function scopeSheets(target){var sheets=computedSheets(target);for(var si=0;si<sheets.length;si++){var sheet=sheetRecord(sheets[si]);if(!sheet.disabled)visit(sheet.rules);}}
-      if(element)scopeSheets(element);else{var sheets=cssRecord(documentSheets).items;for(var s=0;s<sheets.length;s++){var sheet=sheetRecord(sheets[s]);if(!sheet.disabled)visit(sheet.rules);}}return out;};
+      function visit(rules,layer){var items=cssItems(rules);for(var i=0;i<items.length;i++){
+        var record=cssRuleRecord(items[i]),kind=record.kind,name,inner;
+        if(record.type===3){activeImport(record,layer);continue;}
+        if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var n=0;n<names.length;n++)cssLayerPath(layer,$c.trim(names[n]));continue;}
+        if(record.type===7&&record.cssRules){name=typeof __ns.cssKeyframeName==='function'?__ns.cssKeyframeName(record.prelude):null;if(name!==null)$c.push(entries,{__proto__:null,name:name,layer:layer,frames:frames(record)});continue;}
+        if(!record.cssRules||!record.grouping)continue;
+        if(kind==='container'){visit(record.cssRules,layer);continue;}
+        if(kind==='starting-style'){registerDeferredLayerRules(record.cssRules,element,new AppliedContext(layers,seen,null,layer,0,null));continue;}
+        if(kind==='media'&&cssMediaState(record,0)===2||kind==='supports'&&!cssSupportsMatches(preludeRest(record),element))continue;
+        inner=layer;if(kind==='layer'){name=preludeRest(record);inner=name?cssLayerPath(layer,name):cssLayerChild(layer,null);if(!inner)continue;}
+        visit(record.cssRules,inner);
+      }}
+      function scopeSheets(target){var sheets=computedSheets(target);for(var si=0;si<sheets.length;si++){var sheet=sheetRecord(sheets[si]);if(!sheet.disabled&&!$c.has(seen,sheets[si])){$c.add(seen,sheets[si]);visit(sheet.rules,layers);}}}
+      if(element)scopeSheets(element);else{var sheets=cssRecord(documentSheets).items;for(var s=0;s<sheets.length;s++){var sheet=sheetRecord(sheets[s]);if(!sheet.disabled&&!$c.has(seen,sheets[s])){$c.add(seen,sheets[s]);visit(sheet.rules,layers);}}}
+      cssLayerRanks(layers);var ranks={__proto__:null};for(var index=0;index<entries.length;index++){var entry=entries[index],rank=cssLayerRank(entry.layer,layers);if(ranks[entry.name]===undefined||rank>=ranks[entry.name]){ranks[entry.name]=rank;out[entry.name]=entry.frames;}}
+      return out;};
     function effectPropertyRule(record){return record.type===3||record.kind==='property'||$c.test(/^@property(?:\s|$)/i,record.prelude||'');}
     function effectRulesHaveProperty(rules){
       var pending=[rules];
