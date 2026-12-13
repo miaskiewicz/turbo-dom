@@ -9,7 +9,7 @@ import { framePlan, makeFrameProbe, executeFrame, SOURCE, BLOBS } from './frame-
 test('admits only the pinned blank-frame document', {skip:!process.env.WPT_ROOT},()=>{
   for (const file of Object.keys(BLOBS)) assert.equal(framePlan(process.env.WPT_ROOT,file,`/${file}`).file,file);
   assert.throws(()=>framePlan(process.env.WPT_ROOT,SOURCE,`/${SOURCE}?x`));
-  assert.throws(()=>framePlan(process.env.WPT_ROOT,'dom/abort/reason-constructor.html','/dom/abort/reason-constructor.html'));
+  assert.throws(()=>framePlan(process.env.WPT_ROOT,'dom/abort/event.any.js','/dom/abort/event.any.html'));
 });
 test('stages a separate frame realm before authored scripts', {skip:!process.env.WPT_DOCUMENT_PROBE},()=>{
   const dir=mkdtempSync(join(tmpdir(),'wpt-frame-test-'));
@@ -49,4 +49,15 @@ test('stages two independently branded frames with their ids', {skip:!process.en
 test('classifies a native probe timeout as timeout',()=>{
   const result=executeFrame({file:SOURCE,variant:`/${SOURCE}`,html:'',scripts:[''],resources:{}},'unused',()=>({error:Object.assign(new Error('timeout'),{code:'ETIMEDOUT'})}));
   assert.equal(result.outcome,'timeout');assert.deepEqual(result.results,[]);
+});
+
+test('reports the static frame named-global shim', {skip:!process.env.WPT_DOCUMENT_PROBE},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'wpt-frame-name-'));
+  try {
+    const harness=`function setup(){} function add_result_callback(){} function add_completion_callback(f){globalThis.complete=f} function done(){complete([],{status:0})}`;
+    const source=`if(window.iframe!==document.getElementById('iframe')||iframe.contentWindow===window)throw Error('bad named frame')`;
+    const probe=join(dir,'probe.js'),html=join(dir,'fixture.html');writeFileSync(probe,makeFrameProbe([harness,source],['iframe'],['iframe']));writeFileSync(html,'<!doctype html><body><iframe id=iframe></iframe></body>');
+    const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
+    assert.equal(run.status,0,run.stderr);assert.deepEqual(JSON.parse(run.stdout).frameHost.namedGlobals,['iframe']);
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });

@@ -16,11 +16,12 @@ export const BLOBS=Object.freeze({
   'dom/nodes/node-realm-preserved-across-adoption.html':'cc75af8477e33141bb969c2e54ed2cd475f1546e',
   'dom/nodes/node-realm-preserved-across-frameless-adoption.html':'b2f2b651a58436de4defa68572f7f3b0543cf2a6',
   'dom/nodes/node-realm-mixed-across-adoption.html':'c2cced88e2d9148ce219500b779cb6dccf00f0ec',
+  'dom/abort/reason-constructor.html':'0515165a0f6788ff66526ff04414040e5d1c61ba',
 });
-export function makeFrameProbe(scripts, ids=[null]) {
+export function makeFrameProbe(scripts, ids=[null], named=[]) {
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
-    const ids=${JSON.stringify(ids)}, frames=document.querySelectorAll('iframe'), seen=[], staged=[];
+    const ids=${JSON.stringify(ids)}, named=${JSON.stringify(named)}, frames=document.querySelectorAll('iframe'), seen=[], staged=[];
     if(frames.length!==ids.length)throw Error('unexpected blank frame count');
     for(let i=0;i<ids.length;i++) {
       let frame=frames[i], id=ids[i];
@@ -37,9 +38,14 @@ export function makeFrameProbe(scripts, ids=[null]) {
          child.document.defaultView!==child||child.frameElement!==frame||
          seen.some(other=>other===child||other.Node===child.Node||other.Object===child.Object))
         throw Error('real same-origin frame realm unavailable');
+      if(named.includes(id)) {
+        const descriptor=Object.getOwnPropertyDescriptor(globalThis,id);
+        if(descriptor&&!descriptor.configurable)throw Error('named global cannot be staged');
+        Object.defineProperty(globalThis,id,{value:frame,writable:true,configurable:true,enumerable:true});
+      }
       seen.push(child);staged.push({id,replaced});
     }
-    globalThis.__wptFrameHost={model:'native-same-origin-blank-frame',frames:staged};
+    globalThis.__wptFrameHost={model:'native-same-origin-blank-frame',frames:staged,namedGlobals:named};
   })();\n`;
   const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
   return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;
@@ -56,14 +62,15 @@ export function framePlan(rootArg,file,variant) {
   assertSynchronousSource(blocks[2].inline);
   const harness=read('resources/testharness.js'),report=read('resources/testharnessreport.js');
   const resources=Object.fromEntries([[file,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
-  const ids=file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:[null];
-  return {file,variant,html,ids,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
+  const ids=file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:file==='dom/abort/reason-constructor.html'?['iframe']:[null];
+  const named=file==='dom/abort/reason-constructor.html'?['iframe']:[];
+  return {file,variant,html,ids,named,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
 }
 export function executeFrame(plan,executable,spawn=spawnSync) {
   const dir=mkdtempSync(join(tmpdir(),'wpt-frame-realm-'));
   try {
     const probe=join(dir,'probe.js'),fixture=join(dir,'fixture.html');
-    writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids));writeFileSync(fixture,plan.html);
+    writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids,plan.named));writeFileSync(fixture,plan.html);
     const run=spawn(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT')return {file:plan.file,variant:plan.variant,resources:plan.resources,outcome:'timeout',reason:'frame document probe timed out',results:[]};
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
