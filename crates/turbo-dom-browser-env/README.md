@@ -473,7 +473,9 @@ and brand checks alone do not provide pattern pixel replay or raster parity.
 
 For `CanvasPattern` backed by a blank or RGBA8 `putImageData`-only canvas,
 the host draw log carries `__canvasPattern` records with an immutable source
-snapshot, repetition and the transform at each draw. Sources are capped at 4 MiB
+snapshot, repetition, transform, smoothing and smoothing quality at each draw.
+Only the style used by a draw carries pattern bytes; path and state commands do not.
+Sources are capped at 4 MiB
 of RGBA and a host log snapshot at 16 MiB of pattern data. If a canvas contains
 other drawing, or another image type has no trusted pixel provider, host snapshot
 fails with `NotSupportedError` instead of silently replaying the previous color.

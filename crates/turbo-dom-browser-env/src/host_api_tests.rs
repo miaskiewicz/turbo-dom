@@ -1439,14 +1439,14 @@ fn canvas_pattern_log_captures_pixels_and_transforms_at_each_draw() {
       const image=new ImageData(new Uint8ClampedArray([255,0,0,255]),1,1);a.putImageData(image,0,0);
       const pat=b.createPattern(src,'repeat-x');image.data[0]=0;a.putImageData(new ImageData(new Uint8ClampedArray([0,0,255,255]),1,1),0,0);
       pat.setTransform({a:2,d:3,e:4});b.fillStyle=pat;b.fillRect(0,0,2,2);
-      pat.setTransform({m11:1,m22:1,m41:7});b.fillRect(1,1,1,1);
+      pat.setTransform({m11:1,m22:1,m41:7});b.imageSmoothingEnabled=false;b.imageSmoothingQuality='high';b.fillRect(1,1,1,1);
       const rows=JSON.parse(host.snapshotJSON(b)).filter(x=>x[0]==='fillRect');
       return rows.map(x=>x[2].__canvasPattern);
     })()"#,
     );
     assert_eq!(
         answer,
-        r#"[{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[2,0,0,3,4,0]},{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[1,0,0,1,7,0]}]"#
+        r#"[{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[2,0,0,3,4,0],"smoothing":true,"smoothingQuality":"low"},{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[1,0,0,1,7,0],"smoothing":false,"smoothingQuality":"high"}]"#
     );
 }
 
@@ -1501,4 +1501,27 @@ fn canvas_pattern_host_rgba_source_is_copied_and_survives_close() {
     })()"#,
     );
     assert_eq!(answer, r#"[true,true,[10,20,30,255],true,true,true,true]"#);
+}
+
+#[test]
+fn canvas_pattern_unused_style_does_not_block_unrelated_operations() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,src=document.createElement('canvas'),out=document.createElement('canvas');
+      src.width=1;src.height=1;src.getContext('2d').fillRect(0,0,1,1);
+      const ctx=out.getContext('2d'),pattern=ctx.createPattern(src,'repeat');ctx.fillStyle=pattern;
+      ctx.beginPath();for(let i=0;i<20;i++)ctx.lineTo(i,0);ctx.stroke();
+      const first=JSON.parse(host.snapshotJSON(ctx));
+      const omitted=first.every(row=>row[2]===null);let fillError;
+      ctx.fill();try{host.snapshotJSON(ctx)}catch(e){fillError=e.name}
+      out.width=2;ctx.strokeStyle=pattern;ctx.fillStyle='red';ctx.fillRect(0,0,1,1);
+      const second=JSON.parse(host.snapshotJSON(ctx));let strokeError;
+      ctx.strokeRect(0,0,1,1);try{host.snapshotJSON(ctx)}catch(e){strokeError=e.name}
+      return [omitted,fillError,second[0][3]===null,strokeError];
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[true,"NotSupportedError",true,"NotSupportedError"]"#
+    );
 }
