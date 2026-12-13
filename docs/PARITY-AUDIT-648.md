@@ -43,6 +43,11 @@ realm's `Event`. Surf's host bootstrap replaces global constructors and reparent
 around the constructor replacement loop. This is a host integration gap. Do not
 change DOM constructor behavior or the user's surf checkout to conceal it.
 Other native subclasses should be audited for the same stale parent.
+A candidate adding `ClipboardEvent` to that surf reparent list was tested only
+in the clean temporary surf copy: parent identity became true and inherited
+constant descriptors became non-configurable. The small specimen comparison
+still matched Chrome. This candidate is not a merged surf fix; it needs host
+regression tests, including fresh and rehydrated realms.
 
 The crawl's UIEvent own-key order difference matches the deliberately selected
 Chrome-156 base profile versus Chrome 158; it is not evidence that the default
