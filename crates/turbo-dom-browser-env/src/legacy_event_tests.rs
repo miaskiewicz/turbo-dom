@@ -100,3 +100,17 @@ fn image_data_specimens_match_chrome158() {
     );
     assert_eq!(evaluate(probe), oracle["result"]);
 }
+
+#[test]
+fn image_data_getters_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_getter_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_getter_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}

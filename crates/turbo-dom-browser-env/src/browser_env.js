@@ -5538,7 +5538,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __idProto = ImageData.prototype;
     ['width','height','colorSpace','data','pixelFormat'].forEach(function(name){
       var getter = function(){ return __idGet(this)[name]; };
-      $def(getter, 'name', { value: 'get ' + name });
+      getter = __ns.makeNativeFunction(getter, 'get ' + name, 0);
       $def(__idProto, name, { configurable: true, enumerable: true, get: getter });
     });
     $def(__idProto, Symbol.toStringTag, { value: 'ImageData', configurable: true });
