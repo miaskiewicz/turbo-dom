@@ -1,6 +1,9 @@
-// Reviewed synchronous authored-document Range cases using dom/common.js.
+// Reviewed synchronous authored-document Range and traversal cases using dom/common.js.
 // This helper needs true classic-script globals and cannot run in indirect eval.
 export const RANGE_CLASSIC_CASES = Object.freeze([
+  'dom/traversal/NodeIterator-removal.html',
+  'dom/traversal/NodeIterator.html',
+  'dom/traversal/TreeWalker.html',
   'dom/ranges/Range-collapse.html',
   'dom/ranges/Range-cloneRange.html',
   'dom/ranges/Range-commonAncestorContainer.html',
@@ -21,5 +24,5 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
   path,
   support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
-  reason:'Synchronous Range fixture with common.js; needs separate classic scripts and does not test global error delivery.',
+  reason:'Synchronous Range or traversal fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
