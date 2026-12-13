@@ -46,6 +46,38 @@ pub(super) fn seed_url<'s>(
     put(scope, state, "nativeUrl", url)?;
     collection_records::set(scope, document, state.into()).then_some(())
 }
+pub(super) fn seed_declarative<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Option<()> {
+    let state = record(scope, document).or_else(|| null_record(scope))?;
+    let yes = v8::Boolean::new(scope, true);
+    put(scope, state, "allowDeclarativeStream", yes.into())?;
+    collection_records::set(scope, document, state.into()).then_some(())
+}
+pub(super) fn allows_declarative<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> bool {
+    record(scope, document)
+        .and_then(|state| field(scope, state, "allowDeclarativeStream"))
+        .is_some_and(|value| value.is_true())
+}
+pub(super) fn seed_clone_prototype<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+    prototype: v8::Local<'s, v8::Value>,
+) -> Option<()> {
+    let state = record(scope, document).or_else(|| null_record(scope))?;
+    put(scope, state, "nativeClonePrototype", prototype)?;
+    collection_records::set(scope, document, state.into()).then_some(())
+}
+pub(super) fn clone_prototype<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Option<v8::Local<'s, v8::Value>> {
+    record(scope, document).and_then(|state| field(scope, state, "nativeClonePrototype"))
+}
 fn document<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     implementation: v8::Local<'s, v8::Object>,
@@ -141,6 +173,15 @@ fn invoke<'s>(
     let operation = args.get(0).to_rust_string_lossy(scope);
     let receiver = v8::Local::<v8::Object>::try_from(args.get(1)).ok()?;
     match operation.as_str() {
+        "clonePrototype" => {
+            let _dom = DomScope::for_object(scope, receiver);
+            let handle = handle_of(scope, receiver)?;
+            if with_tree(|tree| tree.node_type_id(handle)) != Some(9) || !args.get(2).is_object() {
+                return None;
+            }
+            seed_clone_prototype(scope, receiver, args.get(2))?;
+            return Some(v8::undefined(scope).into());
+        }
         "implementation" => return invoke_implementation(scope, args, receiver),
         "baseURI" => {
             let _owner = DomScope::for_object(scope, receiver);
@@ -253,6 +294,16 @@ fn invoke_document_prop<'s>(
             Some(context.global(scope).into())
         }
     }
+}
+
+/// Internal metadata for a genuine document clone; never consult guest getters.
+pub(super) fn clone_metadata<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    document: v8::Local<'s, v8::Object>,
+) -> Option<(String, String)> {
+    let content = invoke_document_prop(scope, document, "contentType")?.to_rust_string_lossy(scope);
+    let url = invoke_document_prop(scope, document, "url")?.to_rust_string_lossy(scope);
+    Some((content, url))
 }
 
 fn invoke_qualified_name<'s>(

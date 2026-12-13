@@ -543,7 +543,9 @@ mod document_stream;
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
-pub use document_stream::{DocumentStream, FragmentAction, FragmentFilter, FragmentMutation};
+pub use document_stream::{
+    DocumentStream, FragmentAction, FragmentFilter, FragmentMutation, StreamShadowRoot,
+};
 #[cfg(test)]
 #[path = "processing_instructions_tests.rs"]
 mod processing_instructions_tests;

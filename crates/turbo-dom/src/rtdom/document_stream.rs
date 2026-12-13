@@ -41,6 +41,17 @@ pub enum FragmentMutation {
     },
 }
 
+/// A declarative root attached by a document stream; the host registers its IDL state.
+pub struct StreamShadowRoot {
+    pub root: Handle,
+    pub mode: String,
+    pub clonable: bool,
+    pub serializable: bool,
+    pub delegates_focus: bool,
+    pub manual: bool,
+    pub target: Option<Vec<u16>>,
+}
+
 struct Node {
     handle: Handle,
     name: Option<QualName>,
@@ -58,6 +69,9 @@ struct Sink {
     mutations: RefCell<Vec<FragmentMutation>>,
     templates: RefCell<TemplateRoots>,
     discarded: RefCell<std::collections::HashSet<Handle>>,
+    declarative: bool,
+    shadow_error: Cell<bool>,
+    shadow_roots: RefCell<Vec<StreamShadowRoot>>,
 }
 impl Sink {
     fn note_custom_element(&self, name: &QualName, attrs: &[Attribute]) {
@@ -299,6 +313,86 @@ impl TreeSink for Sink {
         });
         self.insert_handle(self.document.handle, None, node, true);
     }
+    fn allow_declarative_shadow_roots(&self, _parent: &Rc<Node>) -> bool {
+        self.declarative
+    }
+    fn attach_declarative_shadow(
+        &self,
+        host: &Rc<Node>,
+        template: &Rc<Node>,
+        _attrs: &[Attribute],
+    ) -> bool {
+        let info = self.tree(|tree| {
+            let tag = tree.local_name(host.handle).unwrap_or("");
+            let valid = tree.node_type_id(host.handle) == 1
+                && tree.namespace_id(host.handle) == 0
+                && (tag.contains('-')
+                    || matches!(
+                        tag,
+                        "article"
+                            | "aside"
+                            | "blockquote"
+                            | "body"
+                            | "div"
+                            | "footer"
+                            | "h1"
+                            | "h2"
+                            | "h3"
+                            | "h4"
+                            | "h5"
+                            | "h6"
+                            | "header"
+                            | "main"
+                            | "nav"
+                            | "p"
+                            | "section"
+                            | "span"
+                    ));
+            if !valid || tree.shadow_root(host.handle).is_some() {
+                return None;
+            }
+            let mode = tree
+                .get_attribute(template.handle, "shadowrootmode")?
+                .to_ascii_lowercase();
+            if !matches!(mode.as_str(), "open" | "closed") {
+                return None;
+            }
+            let clonable = tree
+                .get_attribute(template.handle, "shadowrootclonable")
+                .is_some();
+            let serializable = tree
+                .get_attribute(template.handle, "shadowrootserializable")
+                .is_some();
+            let delegates_focus = tree
+                .get_attribute(template.handle, "shadowrootdelegatesfocus")
+                .is_some();
+            let manual = tree
+                .get_attribute(template.handle, "shadowrootslotassignment")
+                .is_some_and(|value| value.eq_ignore_ascii_case("manual"));
+            let target =
+                tree.get_attribute_ns_utf16(template.handle, None, "shadowrootreferencetarget");
+            let root = tree.attach_shadow(host.handle);
+            Some(StreamShadowRoot {
+                root,
+                mode,
+                clonable,
+                serializable,
+                delegates_focus,
+                manual,
+                target,
+            })
+        });
+        let Some(info) = info else {
+            self.shadow_error.set(true);
+            return false;
+        };
+        let content = self.node(info.root, None);
+        self.templates
+            .borrow_mut()
+            .insert(template.handle, (Rc::downgrade(template), content));
+        self.shadow_roots.borrow_mut().push(info);
+        true
+    }
     fn get_template_contents(&self, target: &Rc<Node>) -> Rc<Node> {
         if let Some((_, content)) = self.templates.borrow().get(&target.handle) {
             return content.clone();
@@ -387,7 +481,13 @@ impl Builder {
         }
         if self.scripting && tag.name.as_ref() == "script" {
             Some("script elements in live document streams are not supported")
-        } else if tag.name.as_ref() == "template" {
+        } else if tag.name.as_ref() == "template"
+            && !(self.inner.sink.declarative
+                && tag.attrs.iter().any(|a| {
+                    a.name.local.as_ref() == "shadowrootmode"
+                        && matches!(a.value.as_ref(), "open" | "closed")
+                }))
+        {
             Some("template contents in document streams are not supported")
         } else if tag.name.contains('-') || tag.attrs.iter().any(|a| a.name.local.as_ref() == "is")
         {
@@ -399,13 +499,40 @@ impl Builder {
 }
 impl TokenSink for Builder {
     type Handle = Rc<Node>;
-    fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
+    fn process_token(&self, mut token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
+        if !self.fragment && self.inner.sink.declarative {
+            if let Token::TagToken(tag) = &mut token {
+                if tag.kind == html5ever::tokenizer::StartTag && tag.name.as_ref() == "template" {
+                    for attr in &mut tag.attrs {
+                        if attr.name.local.as_ref() == "shadowrootmode" {
+                            if attr.value.eq_ignore_ascii_case("open") {
+                                attr.value = "open".into();
+                            } else if attr.value.eq_ignore_ascii_case("closed") {
+                                attr.value = "closed".into();
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if let Some(reason) = self.unsupported_token(&token) {
             *self.unsupported.borrow_mut() = Some(reason);
             return TokenSinkResult::Script(self.inner.sink.document.clone());
         }
+        let declarative_template = !self.fragment
+            && matches!(&token, Token::TagToken(tag)
+            if tag.kind == html5ever::tokenizer::StartTag && tag.name.as_ref() == "template");
+        let previous_roots = self.inner.sink.shadow_roots.borrow().len();
         self.inner.sink.custom_created.set(false);
         let result = self.inner.process_token(core::chrome_doctype(token), line);
+        if self.inner.sink.shadow_error.replace(false)
+            || (declarative_template
+                && self.inner.sink.shadow_roots.borrow().len() == previous_roots)
+        {
+            *self.unsupported.borrow_mut() =
+                Some("declarative shadow host in document stream is not supported");
+            return TokenSinkResult::Script(self.inner.sink.document.clone());
+        }
         if self.yield_custom.get() && self.inner.sink.custom_created.get() {
             self.paused.set(true);
             return TokenSinkResult::Script(self.inner.sink.document.clone());
@@ -449,6 +576,13 @@ impl DocumentStream {
     /// # Errors
     /// Returns an error when the native root is not an empty document.
     pub fn new(tree: &mut Tree, scripting: bool) -> Result<Self, &'static str> {
+        Self::new_with_declarative(tree, scripting, false)
+    }
+    pub fn new_with_declarative(
+        tree: &mut Tree,
+        scripting: bool,
+        declarative: bool,
+    ) -> Result<Self, &'static str> {
         if tree.node_type_id(tree.root()) != 9 || !tree.children(tree.root()).is_empty() {
             return Err("document stream requires an empty Document");
         }
@@ -473,6 +607,9 @@ impl DocumentStream {
             mutations: RefCell::new(Vec::new()),
             templates: RefCell::new(std::collections::HashMap::default()),
             discarded: RefCell::new(std::collections::HashSet::default()),
+            declarative,
+            shadow_error: Cell::new(false),
+            shadow_roots: RefCell::new(Vec::new()),
         };
         let inner = TreeBuilder::new(
             sink,
@@ -539,6 +676,9 @@ impl DocumentStream {
             mutations: RefCell::new(Vec::new()),
             templates: RefCell::new(std::collections::HashMap::default()),
             discarded: RefCell::new(std::collections::HashSet::default()),
+            declarative: false,
+            shadow_error: Cell::new(false),
+            shadow_roots: RefCell::new(Vec::new()),
         };
         let mut inner =
             TreeBuilder::new_for_fragment(sink, context, None, TreeBuilderOpts::default());
@@ -577,6 +717,9 @@ impl DocumentStream {
     /// Drain the nodes inserted by the last feed for host lifecycle hooks.
     pub fn take_inserted(&self) -> Vec<Handle> {
         std::mem::take(&mut *self.tokenizer.sink.inner.sink.inserted.borrow_mut())
+    }
+    pub fn take_shadow_roots(&self) -> Vec<StreamShadowRoot> {
+        std::mem::take(&mut *self.tokenizer.sink.inner.sink.shadow_roots.borrow_mut())
     }
     /// Drain newly allocated parser nodes, including template fragments and text.
     pub fn take_created(&self) -> Vec<Handle> {

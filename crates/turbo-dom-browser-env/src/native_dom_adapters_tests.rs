@@ -351,3 +351,87 @@ fn xml_document_elements_keep_their_namespace_interfaces() {
         r#"[[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLAnchorElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLInputElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLCanvasElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLIFrameElement"]]"#
     );
 }
+
+#[test]
+fn cloned_documents_are_independent_genuine_documents() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const doc=document.implementation.createHTMLDocument('x');doc.body.innerHTML='<div id=x>text</div>';const deep=doc.cloneNode(true),shallow=doc.cloneNode(false);const xml=new Document(),xmlClone=xml.cloneNode();return [deep.nodeType,deep.constructor.name,deep.contentType,deep.URL,deep.defaultView,deep.location,deep.body.firstChild.ownerDocument===deep,deep.body.textContent,shallow.nodeType,shallow.firstChild,xmlClone.constructor.name,xmlClone.contentType,xmlClone.firstChild,doc.body.firstChild!==deep.body.firstChild]})())"#
+        ),
+        r#"[9,"HTMLDocument","text/html","about:blank",null,null,true,"text",9,null,"Document","application/xml",null,true]"#
+    );
+}
+
+#[test]
+fn cloned_document_stream_attaches_shadow_during_split_writes() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const d=document.cloneNode();
+      d.write('<div id=host><template shadowrootmode=open shadowrootclonable>');
+      const h=d.getElementById('host'), root=h.shadowRoot;
+      const first=!!root && root.clonable && root.childNodes.length===0;
+      d.write('<span>inside</span></template><i>light</i></div>'); d.close();
+      const clone=h.cloneNode(true);
+      return [first,root.textContent,h.textContent,clone.shadowRoot.textContent,root.ownerDocument===d];})())"#
+        ),
+        r#"[true,"inside","light","inside",true]"#
+    );
+}
+
+#[test]
+fn cloned_document_ignores_changed_instance_prototype() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const html=document.implementation.createHTMLDocument();
+      const xml=document.implementation.createDocument(null,'root');const plain=new Document();
+      const clone=Node.prototype.cloneNode; const poison={};
+      Object.setPrototypeOf(html,poison);Object.setPrototypeOf(xml,poison);Object.setPrototypeOf(plain,poison);
+      return [Object.getPrototypeOf(clone.call(html))===HTMLDocument.prototype,
+       Object.getPrototypeOf(clone.call(xml))===XMLDocument.prototype,
+       Object.getPrototypeOf(clone.call(plain))===Document.prototype];})())"#
+        ),
+        r#"[true,true,true]"#
+    );
+}
+
+#[test]
+fn cloned_document_stream_accepts_case_insensitive_shadow_modes() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const d=document.cloneNode();
+      d.write('<div id=a><template shadowrootmode=OPEN>open</template></div><div id=b><template shadowrootmode=Closed>closed</template></div>');
+      return [d.getElementById('a').shadowRoot.textContent,d.getElementById('b').shadowRoot];})())"#
+        ),
+        r#"["open",null]"#
+    );
+}
+
+#[test]
+fn cloned_document_uses_source_realm() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const f=document.createElement('iframe');document.body.append(f);
+      const w=f.contentWindow, d=f.contentDocument;
+      const sources=[d,d.implementation.createHTMLDocument(),d.implementation.createDocument(null,'root'),new w.Document()];
+      const prototypes=[w.HTMLDocument.prototype,w.HTMLDocument.prototype,w.XMLDocument.prototype,w.Document.prototype];
+      return sources.map((source,i)=>{Object.setPrototypeOf(source,{});const clone=Node.prototype.cloneNode.call(source);
+        return [Object.getPrototypeOf(clone)===prototypes[i],clone instanceof w.Document,clone instanceof Document];});})())"#
+        ),
+        r#"[[true,true,false],[true,true,false],[true,true,false],[true,true,false]]"#
+    );
+}
+
+#[test]
+fn cloned_document_stream_keeps_source_capability_distinct() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const sources=[document.implementation.createHTMLDocument(),new DOMParser().parseFromString('<p>x</p>','text/html')];
+      const states=sources.map(d=>{const clone=d.cloneNode(), html='<div id=h><template shadowrootmode=open>x</template></div>';
+        let error='';try{d.write(html)}catch(e){error=e.name} clone.write(html);
+        return [error,d.getElementById('h')?.shadowRoot===null,clone.getElementById('h').shadowRoot.textContent];});
+      const xml=new Document();let a='',b='';try{xml.write('x')}catch(e){a=e.name}try{xml.cloneNode().write('x')}catch(e){b=e.name}
+      return [states,a,b];})())"#
+        ),
+        r#"[[["NotSupportedError",true,"x"],["NotSupportedError",true,"x"]],"InvalidStateError","InvalidStateError"]"#
+    );
+}
