@@ -328,3 +328,45 @@ fn the_snapshot_path_installs_a_plain_context_as_usual() {
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
 }
+
+#[test]
+fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    {
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, PAGE);
+    }
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, PAGE);
+    }
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let result = eval(
+        scope,
+        r#"(() => {
+      const transfer=new child.DataTransfer();
+      const clip=new child.ClipboardEvent('copy',{clipboardData:transfer});
+      const value=Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get.call(clip);
+      const event=new CompositionEvent('compose',{view:child,data:'text'});
+      const which=Object.getOwnPropertyDescriptor(UIEvent.prototype,'which').get;
+      const key=new child.KeyboardEvent('keydown',{keyCode:42});
+      Object.defineProperty(Window,Symbol.hasInstance,{configurable:true,value(){return true}});
+      let spoof=false;try{new CompositionEvent('compose',{view:{}});}catch(e){spoof=e.name==='TypeError';}
+      return JSON.stringify([value===transfer,event.view===child,event.data,which.call(key),spoof,!('__isWindowNative' in window)]);
+    })()"#,
+    );
+    assert_eq!(result, r#"[true,true,"text",42,true,true]"#);
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
