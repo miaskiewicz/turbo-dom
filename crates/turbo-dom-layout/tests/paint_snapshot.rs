@@ -869,3 +869,115 @@ fn later_box_overlap_candidates_preserve_native_order_and_limits() {
         Err(LayerBoxOverlapError::InvalidBounds)
     );
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn overlap_candidates_follow_nested_context_and_auto_promotion_chrome_controls() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_layout::layout_snapshot::LayerCaptureIdentity;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/layer-context-chrome158.json")).unwrap();
+    let hash = format!(
+        "{:x}",
+        Sha256::digest(include_bytes!(
+            "../../../scripts/layer-context-chrome-control.mjs"
+        ))
+    );
+    assert_eq!(control["probeSha256"], hash);
+    for (index, z) in ["1", "auto"].into_iter().enumerate() {
+        let mut root = node(&[
+            ("position", "relative"),
+            ("width", "100px"),
+            ("height", "100px"),
+        ]);
+        let mut a = node(&[
+            ("position", "absolute"),
+            ("left", "0px"),
+            ("top", "0px"),
+            ("z-index", z),
+        ]);
+        if let StyledNode::Element(element) = &mut a {
+            element.children.push(node(&[
+                ("position", "absolute"),
+                ("left", "0px"),
+                ("top", "0px"),
+                ("z-index", "999"),
+            ]));
+        }
+        if let StyledNode::Element(element) = &mut root {
+            element.children.push(a);
+            element.children.push(node(&[
+                ("position", "absolute"),
+                ("left", "0px"),
+                ("top", "0px"),
+                ("z-index", "2"),
+            ]));
+        }
+        let identities = [
+            SourceIdentity {
+                id: SourceId(1),
+                path: vec![0],
+            },
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(3),
+                path: vec![0, 0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(4),
+                path: vec![0, 1],
+            },
+        ];
+        let snapshot = paint_capture(&[root], &identities);
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            100,
+        );
+        let position = |source| {
+            capture
+                .items
+                .iter()
+                .position(|item| item.source_id == Some(source))
+                .unwrap()
+        };
+        let inner = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(3))
+            .unwrap()
+            .fragment_id;
+        let b = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(4))
+            .unwrap()
+            .fragment_id;
+        let inner_candidates = capture.box_overlap_candidates(inner, 100).unwrap();
+        let b_candidates = capture.box_overlap_candidates(b, 100).unwrap();
+        if z == "1" {
+            assert_eq!(control["result"][index]["hits"][0], "b");
+            assert_eq!(control["result"][index]["hits"][1], "inner");
+            assert!(position(3) < position(4));
+            assert!(inner_candidates
+                .candidates
+                .iter()
+                .any(|item| item.source_id == Some(4)));
+        } else {
+            assert_eq!(control["result"][index]["hits"][0], "inner");
+            assert_eq!(control["result"][index]["hits"][1], "b");
+            assert!(position(4) < position(3));
+            assert!(b_candidates
+                .candidates
+                .iter()
+                .any(|item| item.source_id == Some(3)));
+        }
+    }
+}
