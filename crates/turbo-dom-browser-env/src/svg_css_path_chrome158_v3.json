@@ -1,0 +1,213 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "2f0c28183f6c0faca4b65a7c39ff1bc1dcafc78a1287a4d3b4ecc88d52b778ad",
+  "result": [
+    {
+      "name": "attribute",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "stylesheet",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "inline",
+      "length": 30,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        30,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "important-sheet",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "none",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "initial",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "unset",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "revert",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "revert-layer",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "inherit-default",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "inherit-parent",
+      "length": 60,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        60,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "escaped",
+      "length": 50,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        50,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "invalid",
+      "length": 10,
+      "point": [
+        10,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        10,
+        0
+      ],
+      "hit": false
+    },
+    {
+      "name": "variable",
+      "length": 40,
+      "point": [
+        15,
+        0
+      ],
+      "box": [
+        0,
+        0,
+        40,
+        0
+      ],
+      "hit": true
+    },
+    {
+      "name": "missing-variable",
+      "length": 0,
+      "point": "InvalidStateError",
+      "box": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "hit": false
+    }
+  ]
+}

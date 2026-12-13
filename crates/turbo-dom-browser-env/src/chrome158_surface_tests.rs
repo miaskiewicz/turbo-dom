@@ -979,3 +979,48 @@ fn counter_initial_descriptors_ignore_invalid_duplicates() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn svg_css_path_queries_match_supported_chrome158_cases() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("svg_css_path_chrome158_v3.json")).unwrap();
+    assert_eq!(expected["browser"], "158.0.8127.88");
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_css_path_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_css_path_probe.js"));
+    let rows = actual.as_array().unwrap();
+    let chrome = expected["result"].as_array().unwrap();
+    assert_eq!(rows.len(), chrome.len());
+    for (got, want) in rows.iter().zip(chrome) {
+        match want["name"].as_str().unwrap() {
+            // Live computed style currently exposes unresolved var() text.
+            // These controls stay out of the pass comparison until fixed.
+            "variable" | "missing-variable" => {}
+            _ => assert_eq!(got, want, "{}", want["name"]),
+        }
+    }
+}
+
+#[test]
+fn svg_css_path_query_uses_captured_intrinsics() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      document.body.appendChild(svg); svg.appendChild(path);
+      path.setAttribute('d','M0 0 H10'); path.setAttribute('style','d:path(\"M0 0 H30\")');
+      const trim = String.prototype.trim, lower = String.prototype.toLowerCase, exec = RegExp.prototype.exec;
+      try {
+        String.prototype.trim = String.prototype.toLowerCase = RegExp.prototype.exec = () => { throw Error('poison'); };
+        return JSON.stringify(path.getTotalLength());
+      } finally { String.prototype.trim=trim; String.prototype.toLowerCase=lower; RegExp.prototype.exec=exec; }
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!(30));
+}

@@ -12,7 +12,9 @@
 		min = Math.min,
 		fround = Math.fround;
 	const parseNumber = parseFloat,
-		exec = RegExp.prototype.exec;
+		exec = RegExp.prototype.exec,
+		trim = String.prototype.trim,
+		lower = String.prototype.toLowerCase;
 	const attr = Element.prototype.getAttribute;
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
 	const localName = ns.domAccessor("localName", false, "Element");
@@ -146,9 +148,31 @@
 			value = max(-33554428, min(33554428, value));
 			return finite(value) ? value : 0;
 		}
-		let d;
-		if (tag === "path") d = read(element, "d");
-		else if (tag === "line")
+		let d,
+			cssPath = false;
+		if (tag === "path") {
+			let node = element,
+				value = css("d");
+			// The host facade does not resolve var() or layer rollback. Preserve
+			// the prior attribute behavior for those until the cascade supplies it.
+			const keyword = apply(lower, apply(trim, value, []), []);
+			if (
+				value &&
+				keyword !== "revert-layer" &&
+				!apply(exec, /^var\(/i, [value])
+			) {
+				while (apply(lower, apply(trim, value, []), []) === "inherit") {
+					node = apply(parent, node, []);
+					if (!node) {
+						value = "none";
+						break;
+					}
+					value = apply(property, styles(node), ["d"]) || "none";
+				}
+				d = value;
+				cssPath = true;
+			} else d = read(element, "d");
+		} else if (tag === "line")
 			d = `M${number("x1")} ${number("y1", "y")}L${number("x2")} ${number("y2", "y")}`;
 		else if (tag === "polyline" || tag === "polygon")
 			d = `M${read(element, "points")}${tag === "polygon" ? "Z" : ""}`;
@@ -175,7 +199,7 @@
 					? `M${x + rx} ${y}A${rx} ${ry} 0 0 1 ${x - rx} ${y}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`
 					: "";
 		}
-		return { d, css };
+		return { d, css, cssPath };
 	}
 	function pointInit(value) {
 		if (value === undefined || value === null) return [0, 0];
@@ -227,6 +251,7 @@
 			css("stroke-dasharray"),
 			parseNumber(css("stroke-dashoffset")) || 0,
 			pathLength(element),
+			data.cssPath,
 		);
 		if (result.length === 1 && result[0] === -1)
 			throw new Exception(
