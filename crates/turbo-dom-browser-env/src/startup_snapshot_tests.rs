@@ -145,6 +145,13 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 ),
                 r#"[[null,true,false,"get location","set location","TypeError"],[null,true,false,"get location","set location","TypeError"],[null,true,false,"get location","set location","TypeError"]]"#
             );
+            assert_eq!(
+                eval(
+                    scope,
+                    r#"(()=>{let count=0;document.addEventListener('',()=>count++);const e=document.createEvent('Event');let bad=false;try{document.dispatchEvent(e)}catch(error){bad=error.name==='InvalidStateError'}e.initEvent('');document.dispatchEvent(e);document.dispatchEvent(new Event(''));return [bad,count].join()})()"#
+                ),
+                "true,2"
+            );
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),

@@ -2744,6 +2744,7 @@
         composed:!!init.composed, defaultPrevented:false, target:null, currentTarget:null,
         stop:false, stopImmediate:false, eventPhase:0, timeStamp:computedEffectInspection?__ns.cssEffectInspectionTimestamp():g.performance&&typeof g.performance.now==='function'?g.performance.now():Date.now()-eventClockOrigin,
         trusted:false, dispatching:false, passive:false, path:[]};
+      state.initialized=true;
       setEventRecord(this,state);
       var get = ({get isTrusted(){return eventRecord(this).trusted;}});
       var trustedGetter=$gopd(get,'isTrusted').get;
@@ -2771,7 +2772,7 @@
       composedPath(){return copyEventPath(eventRecord(this).path);},
       initEvent(type,bubbles=false,cancelable=false){
         var state=eventRecord(this);if(!arguments.length)throw new TypeError('A type is required');if(state.dispatching)return;
-        state.type=eventString(type);state.bubbles=!!bubbles;state.cancelable=!!cancelable;
+        state.type=eventString(type);state.initialized=true;state.bubbles=!!bubbles;state.cancelable=!!cancelable;
         state.defaultPrevented=false;state.stop=false;state.stopImmediate=false;state.trusted=false;state.target=null;
       }
     };
@@ -3180,6 +3181,7 @@
     // document.createEvent: html_reflections.js (turbo-dom#341).
     // The installer captures and deletes this function before guest execution.
     g.__captureEventRecord=function(event){return getEventRecord(event);};
+    __ns.uninitializeEvent=function(event){eventRecord(event).initialized=false;};
     __ns.ttEvent=true;
   }
 const __domExceptionState = new WeakMap();
@@ -3254,7 +3256,7 @@ __ns.DOMException=function DOMException(){return __exceptionConstruct(__ns.realm
 Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value){return value instanceof __ns.realmDOMException();}});
   function beginEventDispatch(event,target,path,host=false){
     var state=eventRecord(event);
-    if(state.dispatching||!state.type)throw new __ns.DOMException('The event is already being dispatched or uninitialized.','InvalidStateError');
+    if(state.dispatching||state.initialized===false)throw new __ns.DOMException('The event is already being dispatched or uninitialized.','InvalidStateError');
     state.dispatching=true;state.trusted=host;
     state.target=target;state.currentTarget=target;state.eventPhase=2;state.path=path;
     return state;
