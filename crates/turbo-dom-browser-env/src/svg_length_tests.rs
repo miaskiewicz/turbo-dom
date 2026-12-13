@@ -251,3 +251,35 @@ fn relative_length_queries_ignore_poisoned_page_apis() {
         "__tsNs.layoutUsedSize=()=>[200,100,200,100,20]; __tsNs.svgViewportBasis=()=>400;",
     );
 }
+
+#[test]
+fn circle_and_ellipse_cy_percent_match_chrome158() {
+    matches_chrome_with_host(
+        include_str!("svg_length_cy_probe.js"),
+        include_str!("svg_length_cy_chrome158.json"),
+        "__tsNs.svgViewportBasis=(_,axis)=>axis==='y'?100:400;",
+    );
+}
+
+#[test]
+fn relative_length_deep_style_context_fails_closed() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, "__tsNs.svgViewportBasis=()=>100;").unwrap();
+    let code = r#"(() => {
+      const ns='http://www.w3.org/2000/svg', root=document.createElementNS(ns,'svg');
+      document.body.append(root); let node=root;
+      for(let i=0;i<520;i++){const child=document.createElementNS(ns,'g');node.append(child);node=child;}
+      const circle=document.createElementNS(ns,'circle');circle.setAttribute('cy','50%');node.append(circle);
+      try { return String(circle.cy.baseVal.value); } catch(error) { return error.name; }
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    let value = v8::Script::compile(scope, source, None).unwrap().run(scope).unwrap();
+    assert_eq!(value.to_rust_string_lossy(scope), "NotSupportedError");
+    branch_coverage::save(scope);
+    reset();
+}

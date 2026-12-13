@@ -64,13 +64,14 @@
   function localRelativeFactor(s, type) {
     if (!apply(connected,s.owner,[])) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
     if (type === 2) {
-      let node=s.owner;
-      while(node){
+      let node=s.owner, depth=0;
+      while(node && depth++<512){
         const style=apply(styles,undefined,[node]);
         if(apply(styleProperty,style,['display'])==='none') return 0;
         node=apply(parent,node,[]);
       }
-      const axis=s.name==='r' ? 'r' : (s.name==='y' || s.name==='y1' || s.name==='y2' || s.name==='height' || s.name==='ry') ? 'y' : 'x';
+      if(node) throw new Exception('Length requires a bounded style context.', 'NotSupportedError');
+      const axis=s.name==='r' ? 'r' : (s.name==='y' || s.name==='cy' || s.name==='y1' || s.name==='y2' || s.name==='height' || s.name==='ry') ? 'y' : 'x';
       const basis=typeof ns.svgViewportBasis==='function' ? ns.svgViewportBasis(s.owner,axis) : null;
       if(typeof basis==='number' && finite(basis) && basis>=0) return basis/100;
     } else if (type === 3) {
