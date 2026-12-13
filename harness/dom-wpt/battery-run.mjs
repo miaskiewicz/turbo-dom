@@ -7,8 +7,10 @@ import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
-import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
+import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
+import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -46,7 +48,7 @@ function trackedResource(root, name) {
 }
 export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-  return ['chrome', 'browserEnv'].includes(engine) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
+  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB)) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
 export function isReviewedSynchronousEvent(row, bytes) {
   return row.url === `/${row.source}` && reviewedEventSource(row.source, bytes.toString('utf8'));
@@ -63,6 +65,11 @@ export function hasTrackedServerHeaders(row, trackedFiles) {
 function resourcesFor(root, row, engine, hasTrackedHeaders) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
+  let exactAbort = false;
+  if (row.source === ABORT_SOURCE && ['browserEnv', 'chrome'].includes(engine)) {
+    try { abortPlan(root, row.source, row.url); exactAbort = true; }
+    catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
+  }
   const authored = bytes.toString('utf8');
   const danger = unsupportedCapability(authored, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
@@ -78,7 +85,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported META resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
       const [key, value] = trackedResource(root, item);
-      const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'));
+      const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
     }
@@ -92,7 +99,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
       const [key, value] = trackedResource(root, item);
       if (!key.startsWith('resources/testharness')) {
-        const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'));
+        const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;

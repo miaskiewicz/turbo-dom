@@ -65,8 +65,8 @@ export async function runChrome(plan,executable,playwrightPath) {
   } finally {if(browser)await browser.close();server.close();}
 }
 async function main(){
-  const [engine,root,file,variant,executable,playwright]=process.argv.slice(2);
-  if(!['browserEnv','chrome'].includes(engine)||!root||!file||!variant||!executable||(engine==='chrome'&&!playwright))throw new Error('usage: abort-any-window.mjs ENGINE WPT_ROOT SOURCE VARIANT EXECUTABLE [PLAYWRIGHT]');
+  const [root,engine,file,variant,executable,playwright]=process.argv.slice(2);
+  if(!['browserEnv','chrome'].includes(engine)||!root||!file||!variant||!executable||(engine==='chrome'&&!playwright))throw new Error('usage: abort-any-window.mjs WPT_ROOT ENGINE SOURCE VARIANT EXECUTABLE [PLAYWRIGHT]');
   try {const plan=abortPlan(root,file,variant);process.stdout.write(JSON.stringify(engine==='chrome'?await runChrome(plan,executable,playwright):runBrowserEnv(plan,executable)));}
   catch(error){if(!(error instanceof UnsupportedGeneratedTest))throw error;process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:error.message,results:[],complete:null}));}
 }

@@ -120,3 +120,23 @@ test('preflight reports missing tracked sources without executing a fixture', as
   assert.equal(result.status, 'error');
   assert.ok(result.reason);
 });
+
+test('special async routes remain exact and engine scoped', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { SOURCE: passive } = await import('./events-passive-npm.mjs');
+  const { SOURCE: abort } = await import('./abort-any-window.mjs');
+  const tools = { chrome:'/chrome', playwright:'/playwright', asyncProbe:'/async' };
+  const row = source => ({ source, url:`/${source.replace(/\.js$/, '.html')}`, support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'} });
+  assert.equal(dispatch(row(passive), 'npm', tools).script, 'events-passive-npm.mjs');
+  assert.equal(dispatch(row(abort), 'chrome', tools).script, 'abort-any-window.mjs');
+  assert.equal(dispatch(row(abort), 'browserEnv', tools).script, 'abort-any-window.mjs');
+  if (process.env.WPT_ROOT) {
+    const bytes = readFileSync(`${process.env.WPT_ROOT}/${passive}`);
+    assert.equal(isReviewedAsync(row(passive), 'npm', bytes), true);
+    assert.equal(isReviewedAsync(row(passive), 'npm', Buffer.concat([bytes, Buffer.from(' ')])), false);
+    const { preflightResource } = await import('./battery-run.mjs');
+    const result = preflightResource(process.env.WPT_ROOT, row(abort), 'chrome', new Set());
+    assert.equal(result.status, 'ready', result.reason);
+    assert.ok(result.resources['dom/abort/resources/abort-signal-any-tests.js']);
+  }
+});
