@@ -3306,8 +3306,11 @@ fn layout_box_sized_impl(
         content_y + resolved_content_height(bs, 0.0, ctx)
     });
     let own_fixed_cb = (ctx.live_geometry
-        && bs.transform.is_some()
-        && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+        && ((bs.transform.is_some()
+            && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+            || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                &lb.style, lb.display,
+            )))
     .then(|| {
         let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
         cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();

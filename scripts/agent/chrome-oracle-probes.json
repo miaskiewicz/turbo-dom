@@ -34,5 +34,6 @@
   "crates/turbo-dom-browser-env/tests/oracles/composition-dictionary-648/collect.mjs": "32da0eb8722c18d4fa94588012b8813564aa07e82de894249c27c458a3cddce2",
   "crates/turbo-dom-browser-env/tests/oracles/image-data-constructor-648/collect.mjs": "ef7e8627a214e19c5fb014c87ccfa35ba5632faae35de473d985556eb022aba5",
   "scripts/svg-css-path-chrome-control.mjs": "f9d60a10885705dcf4a883d6aaf9dfc83622cb21ca05c71125e091df5c71044c",
-  "scripts/fixed-containing-chrome-control.mjs": "6dcdba5bc3ff53f904cf0aba6fa31c1a444469ce4512a6155bd9fc893d5bb27e"
+  "scripts/fixed-containing-chrome-control.mjs": "6dcdba5bc3ff53f904cf0aba6fa31c1a444469ce4512a6155bd9fc893d5bb27e",
+  "scripts/fixed-owner-chrome-control.mjs": "1fe323e44d2c4876899927df05fdb2d8294fc3122ecaaa73891b10519afb2cd9"
 }
