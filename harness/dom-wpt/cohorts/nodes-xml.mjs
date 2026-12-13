@@ -39,6 +39,20 @@ export const NODE_XML_BROWSER_ENV_BLOBS = Object.freeze({
   'dom/nodes/Element-nextElementSibling-xhtml.xhtml':'ed716208b9b588a0ad204f16885738d6d5d6b37fa77ebb5a9775fc6952a67aa9',
   'dom/nodes/Element-previousElementSibling-xhtml.xhtml':'c9b39e58f94fe7ae4f6fd470a8c2386efcaf438afa18e46f441e02a3403eb2d2',
   'dom/nodes/Element-siblingElement-null-xhtml.xhtml':'2650707b52ce6070d7cd43e0fee245a083e0df990029a8bf99beed0fcc14b482',
+  'dom/nodes/Comment-in-doctype.xhtml':'804e70d495d08931f48e480a961a26f0230b2e667dbfdfada17ccdaed1ac6e1f',
+  'dom/nodes/Node-lookupPrefix.xhtml':'e9114dfb55613533f53257a4e7ff3e1f5416c0fe0d2f6d9e4e499b30d1549f4d',
+  'dom/nodes/Node-nodeName-xhtml.xhtml':'a835ec2fc58ab8350d0b06433905d0610a541828ea43c7a39b15e0cb0f4451ba',
+  'dom/nodes/ProcessingInstruction-in-doctype.xhtml':'f2782bcc2b9e29cc038ede6ac699be56cde8eacdd88ab91aadda24b3151d71d2',
+  'dom/nodes/ProcessingInstruction-literal-1.xhtml':'5e7fd283e1d70e9fcd930b939f97165eb4652c92afa996ac0c4ab97943199dc5',
+  'dom/nodes/Document-getElementsByTagName-xhtml.xhtml':'efee32937e893212cbe93876db2912d212ccdd179171dcfe29d566fad697d67a',
+  'dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml':'0a18fc7a598ae5dad34a15415068467b2d613de3eea00d94b58864ec17b9bded',
+  'dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml':'605472bf061ee94e6394a20e5414fee2603a2e6263e0d08aea26a8369be71c93',
+  'dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml':'2aa01a68d806d5ac54419e2db06caded11183f06c097bafcf7e3f142021d9675',
+  'dom/nodes/getElementsByClassName-10.xml':'347035f03b4368595194d6ba2ab6be81d782613ed03e5d0af6d88f0410634142',
+  'dom/nodes/getElementsByClassName-11.xml':'7a4291ed2afeb6a44df9f69ad72bc8741e608ee5f4226753bbcb878b6358ada7',
+  'dom/nodes/Attr-prefix-xhtml.xhtml':'de1fc398908403fee26343b30577a7d5ae996f982a0f469860ba505aa9ca17f0',
+  'dom/nodes/Document-createCDATASection-xhtml.xhtml':'8a46eed9416959c9715783f73109a2924c80b903c24f8236c5c549a10d0298d9',
+  'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml':'54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394',
 });
 export const NODE_XML_BROWSER_ENV_CASES = Object.freeze(Object.keys(NODE_XML_BROWSER_ENV_BLOBS));
 export const CASES = Object.freeze(NODE_XML_CHROME_CASES.map(path => Object.freeze({

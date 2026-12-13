@@ -498,3 +498,23 @@ fn xml_window_keeps_nested_template_owners() {
     assert_eq!(result, r#"[2,"em",true,true,"b"]"#);
     reset();
 }
+
+#[test]
+fn tag_name_collections_follow_html_and_xml_document_type_after_adoption() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const h=document.createElement('section');h.innerHTML='<i></i>';const list=h.getElementsByTagName('I');const html=list.length;const xml=new DOMParser().parseFromString('<root/>','application/xml');xml.adoptNode(h);const strict=list.length;const upper=xml.createElementNS('http://www.w3.org/1999/xhtml','I');h.appendChild(upper);const now=list.length;document.adoptNode(h);return [html,strict,now,list.length];})())"#
+        ),
+        r#"[1,0,1,2]"#
+    );
+}
+
+#[test]
+fn processing_instruction_replacement_character_matches_chrome() {
+    assert_eq!(
+        evaluate(
+            r#"(()=>{try{document.createProcessingInstruction('\ufffd','x');return 'accepted'}catch(e){return e.name}})()"#
+        ),
+        "InvalidCharacterError"
+    );
+}

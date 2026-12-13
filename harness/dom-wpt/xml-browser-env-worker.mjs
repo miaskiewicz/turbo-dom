@@ -29,17 +29,38 @@ function decodeXml(bytes) {
   }
   return new TextDecoder(label, {fatal:true}).decode(bytes);
 }
-function scriptsForXml(text) {
-  if ([...text.matchAll(/<!--[\s\S]*?-->/g)].some(([comment]) => /<script\b/i.test(comment))) throw new Error('script in XML comment unsupported');
-  const scripts = documentScripts(text);
-  return scripts.map(({source, inline}) => {
-    if (source) return {source, inline:''};
-    const trimmed = inline.trim();
-    if (trimmed.startsWith('<![CDATA[') && trimmed.endsWith(']]>')) return {source:null, inline:trimmed.slice(9,-3)};
-    if (inline.includes('&') || inline.includes('<')) throw new Error('XML script entities or mixed content unsupported');
-    return {source:null, inline};
-  });
+export function xmlScriptText(inline) {
+  const decode = text => {
+    if (text.includes('<') || /&(?!(?:amp|lt|gt|apos|quot|#[0-9]+|#x[0-9a-fA-F]+);)/.test(text)) throw new Error('unsupported XML script entity');
+    return text.replace(/&(amp|lt|gt|apos|quot|#[0-9]+|#x[0-9a-fA-F]+);/g, (_, name) => {
+      const named = {amp:'&',lt:'<',gt:'>',apos:"'",quot:'"'};
+      if (Object.hasOwn(named,name)) return named[name];
+      const number = name[1] === 'x' ? Number.parseInt(name.slice(2),16) : Number.parseInt(name.slice(1),10);
+      if (!Number.isInteger(number) || number < 1 || number > 0x10ffff || (number >= 0xd800 && number <= 0xdfff)) throw new Error('invalid XML character reference');
+      return String.fromCodePoint(number);
+    });
+  };
+  let out = '', start = 0;
+  while (true) {
+    const begin = inline.indexOf('<![CDATA[',start);
+    if (begin < 0) return out + decode(inline.slice(start));
+    out += decode(inline.slice(start,begin));
+    const end = inline.indexOf(']]>',begin + 9);
+    if (end < 0) throw new Error('unterminated XML CDATA');
+    out += inline.slice(begin + 9,end);
+    start = end + 3;
+  }
 }
+export function scriptsForXml(text) {
+  if ([...text.matchAll(/<!--[\s\S]*?-->/g)].some(([comment]) => /<script\b/i.test(comment))) throw new Error('script in XML comment unsupported');
+  const scripts = documentScripts(text.replace(/<script\b([^<>]*?)\/\s*>/gi, '<script$1></script>'));
+  return scripts.map(({source, inline}) => source ? {source,inline:''} : {source:null,inline:xmlScriptText(inline)});
+}
+const REVIEWED_HELPERS = Object.freeze({
+  'dom/nodes/attributes.js':'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf',
+  'dom/nodes/Document-createComment-createTextNode.js':'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167',
+  'dom/nodes/Document-createProcessingInstruction.js':'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65',
+});
 function unsupported(file, reason) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason,results:[]})); }
 function cli([rootArg,file,executable]) {
   if (!rootArg || !file || !executable) throw new Error('usage: xml-browser-env-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
@@ -53,6 +74,7 @@ function cli([rootArg,file,executable]) {
     if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file),source);
     const script = item ? readFileSync(within(root,item),'utf8') : inline;
+    if (item && !item.startsWith('resources/testharness') && createHash('sha256').update(script).digest('hex') !== REVIEWED_HELPERS[item]) return unsupported(file, 'XML script helper not reviewed or changed');
     if (source !== '/resources/testharness.js') {
       try { assertSynchronousSource(script); } catch(error) { return unsupported(file,error.message); }
     }

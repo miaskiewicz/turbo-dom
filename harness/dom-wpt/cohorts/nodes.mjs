@@ -590,7 +590,7 @@ const chromeXml = new Set([
   'dom/nodes/getElementsByClassName-10.xml',
   'dom/nodes/getElementsByClassName-11.xml',
 ]);
-const chromeXmlSupport = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+const chromeXmlSupport = Object.freeze({ npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
 const supported = Object.freeze({ npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
 // A missing review is not an explicit veto against another cohort's approval.
 const unreviewed = Object.freeze({ npm: 'unreviewed', browserEnv: 'unreviewed', chrome: 'unreviewed' });
@@ -600,7 +600,7 @@ export const CASES = Object.freeze(candidates.map(path => Object.freeze({
     : npmGenerated.has(path) ? supported : unreviewed,
   reason: reviewed.has(path)
     ? 'Reviewed synchronous test; authored DOM precedes its test script and only testharness resources are used.'
-    : chromeXml.has(path) ? 'Synchronous XML/XHTML fixture reviewed for Chrome with its original MIME type; emulated XML hosts are unsupported.'
+    : chromeXml.has(path) ? 'Synchronous XML/XHTML fixture reviewed for Chrome and browser-env with original MIME and exact bytes; npm XML remains unsupported.'
     : npmGenerated.has(path) ? 'Reviewed synchronous generated Window fixture for the default window variant; worker and query variants remain unsupported.'
     : 'Unreviewed source candidate: verify the WPT manifest, variants and host requirements before execution.',
 })));

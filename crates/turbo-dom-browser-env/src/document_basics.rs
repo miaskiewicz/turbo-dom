@@ -765,9 +765,23 @@ pub fn dispatch<'s>(
         "move" if matches!(kind, 1 | 9 | 11) => {
             dispatch_move_op(scope, &args, node, handle, &mut rv);
         }
-        "isXML" if kind == 9 => {
-            let xml = dom_implementation::is_xml_document(scope, node);
+        "isXML" if matches!(kind, 1 | 9) => {
+            let document = if kind == 9 {
+                node
+            } else {
+                let Some(root) = with_tree(Tree::root) else {
+                    return;
+                };
+                wrap(scope, root)
+            };
+            let xml = dom_implementation::is_xml_document(scope, document);
             rv.set(v8::Boolean::new(scope, xml).into());
+        }
+        "qualifiedName" if kind == 1 => {
+            let Some(name) = with_tree(|tree| tree.qualified_name_utf16(handle)).flatten() else {
+                return;
+            };
+            rv.set(unit_string(scope, &name).into());
         }
         "createCDATA" if kind == 9 => {
             // createCDATASection converted and validated the data with string().

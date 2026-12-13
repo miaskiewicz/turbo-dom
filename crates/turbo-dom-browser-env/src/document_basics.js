@@ -351,7 +351,10 @@
     method(g[owner].prototype, 'getElementsByTagName', function (name) {
       check(this, valid); if (!arguments.length) throw new TypeError('getElementsByTagName requires 1 argument');
       name = string(name); const folded = asciiUpper(name), receiver = this;
-      return cached(receiver, 'tag:' + name, () => descendants(receiver, node => name === '*' || call(tag, node) === (call(namespace, node) === html ? folded : name)));
+      return cached(receiver, 'tag:' + name, () => {
+        const xml = native('isXML', receiver);
+        return descendants(receiver, node => name === '*' || (xml ? native('qualifiedName', node) === name : call(tag, node) === (call(namespace, node) === html ? folded : name)));
+      });
     }, 1);
     method(g[owner].prototype, 'getElementsByTagNameNS', function (uri, local) {
       check(this, valid); if (arguments.length < 2) throw new TypeError('getElementsByTagNameNS requires 2 arguments');
