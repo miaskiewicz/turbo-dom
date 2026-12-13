@@ -41,7 +41,7 @@ test('reviewed fixtures avoid parser-time effects and other realms', () => {
 });
 
 test('reviewed synchronous window tests admit all three adapters', () => {
-  for (const name of ['NodeList-live-mutations', 'SameObject-collections', 'live-collections-batched-mutations', 'Document-adoptNode-DocumentFragment-with-host']) {
+  for (const name of ['NodeList-live-mutations', 'SameObject-collections', 'live-collections-batched-mutations', 'Document-adoptNode-DocumentFragment-with-host', 'adoption', 'attributes-namednodemap-cross-document']) {
     const row = CASES.find(item => item.path === `dom/nodes/${name}.window.js`);
     assert.deepEqual(row.support, { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
   }

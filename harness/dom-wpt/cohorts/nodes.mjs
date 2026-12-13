@@ -573,6 +573,8 @@ const reviewed = new Set([
 ]);
 
 const npmGenerated = new Set([
+  'dom/nodes/adoption.window.js',
+  'dom/nodes/attributes-namednodemap-cross-document.window.js',
   'dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js',
   'dom/nodes/NodeList-live-mutations.window.js',
   'dom/nodes/SameObject-collections.window.js',
