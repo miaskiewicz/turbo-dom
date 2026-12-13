@@ -253,6 +253,22 @@ const browserDocument = new Set([
     !path.endsWith('Event-stopImmediatePropagation.html')),
 ]);
 
+// Synchronous fixtures read only the already-parsed document or create their
+// own detached nodes. These do not observe the npm adapter's Window alias.
+const sharedDocument = new Set([
+  'dom/events/Event-propagation.html',
+  'dom/events/EventListenerOptions-capture.html',
+  'dom/events/event-src-element-nullable.html',
+]);
+// These fixtures exercise real Window identity or host exception brands, so
+// the npm VM adapter cannot yet attribute their result to the implementation.
+const browserOnlyDocument = new Set([
+  'dom/events/Event-subclasses-constructors.html',
+  'dom/events/EventTarget-window-constructor.html',
+  'dom/events/window-composed-path.html',
+  'dom/events/event-global-replaceable.html',
+]);
+
 // A source can have Window and worker variants. Admit only the exact Window
 // URL after reviewing the source, rather than inheriting support to workers.
 const generatedWindow = new Map([
@@ -281,18 +297,20 @@ const unsafeSources = new Map([
 
 function classify(path) {
   const shared = common.has(path);
-  const npm = (shared && !npmRealmSensitive.has(path)) || npmDocument.has(path);
-  const decided = shared || npmDocument.has(path) || chromeDocument.has(path) || unsafeSources.has(path) || path.includes('/crashtests/');
+  const npm = (shared && !npmRealmSensitive.has(path)) || npmDocument.has(path) || sharedDocument.has(path);
+  const decided = shared || npmDocument.has(path) || chromeDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) || unsafeSources.has(path) || path.includes('/crashtests/');
   const absent = decided ? 'unsupported' : 'unreviewed';
   const support = Object.freeze(unsafeSources.get(path) ?? {
     npm: npm ? 'reviewed' : absent,
-    browserEnv: shared || browserDocument.has(path) ? 'reviewed' : absent,
-    chrome: shared || npmDocument.has(path) || chromeDocument.has(path) ? 'reviewed' : absent,
+    browserEnv: shared || browserDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) ? 'reviewed' : absent,
+    chrome: shared || npmDocument.has(path) || chromeDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) ? 'reviewed' : absent,
   });
   let reason;
   if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
   else if (npm) reason = 'Synchronous event fixture; authored markup precedes test scripts.';
+  else if (sharedDocument.has(path)) reason = 'Synchronous document and detached-node fixture without Window identity dependencies.';
+  else if (browserOnlyDocument.has(path)) reason = 'Synchronous fixture needs real Window identity or matching exception realms.';
   else if (browserDocument.has(path)) reason = 'Synchronous authored propagation fixture; npm Window identity is not yet modeled.';
   else if (chromeDocument.has(path)) reason = 'Fixture requires host-specific MessageChannel or single-test handling.';
   else if (unsafeSources.has(path)) reason = 'Reviewed fixture requires a frame or substituted cross-origin host; unsupported engines cannot model that context.';
