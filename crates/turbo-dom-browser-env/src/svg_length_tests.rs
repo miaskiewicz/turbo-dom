@@ -59,3 +59,42 @@ fn invalid_relative_and_readonly_lengths_match_chrome158() {
         include_str!("svg_length_extra_chrome158.json"),
     );
 }
+
+#[test]
+fn borrowed_cross_realm_length_members_match_chrome158() {
+    matches_chrome(
+        include_str!("svg_length_realms_probe.js"),
+        include_str!("svg_length_realms_chrome158.json"),
+    );
+}
+
+#[test]
+fn private_creation_factory_keeps_identity_and_fails_closed_when_missing() {
+    tests::init_v8();
+    crate_surface::EXPOSE_TEST_NAMESPACE.with(|flag| flag.set(true));
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const factory = __testNs.svgLengthFactory;
+      const first = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+      if (factory(first, 'width') !== factory(first, 'width')) throw new Error('factory identity');
+      const descriptor = Object.getOwnPropertyDescriptor(__testNs, 'svgLengthFactory');
+      delete __testNs.svgLengthFactory;
+      let error;
+      try { document.createElementNS('http://www.w3.org/2000/svg', 'rect').width; }
+      catch (e) { error = e.name; }
+      finally { Object.defineProperty(__testNs, 'svgLengthFactory', descriptor); }
+      return error === 'TypeError';
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}

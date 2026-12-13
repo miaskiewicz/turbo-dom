@@ -11754,6 +11754,8 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
     run_js(scope, include_str!("element_tokens.js"));
     run_js(scope, include_str!("element_relations.js"));
+    // Capture isolate-shared private records before document_basics retires them.
+    run_js(scope, include_str!("svg_lengths.js"));
     // HTMLImageElement image-state accessors + the document record's `imageHost` (needs the
     // collection-record helpers, which document_basics.js retires).
     run_js(scope, include_str!("html_image.js"));
@@ -11879,7 +11881,6 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     document_stream::install(scope);
     run_js(scope, include_str!("check_visibility.js"));
     svg_geometry::install(scope);
-    run_js(scope, include_str!("svg_lengths.js"));
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]

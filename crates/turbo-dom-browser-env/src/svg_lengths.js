@@ -3,12 +3,14 @@
 (() => {
   'use strict';
   const ns = __tsNs, make = ns.makeNativeFunction;
-  const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;
+  const getRecord = globalThis.__getCollectionRecord, setRecord = globalThis.__setCollectionRecord;
+  const creationService = globalThis.__getSVGLengthCreationService;
+  delete globalThis.__getSVGLengthCreationService;
+  const apply = Reflect.apply, define = Object.defineProperty, create = Object.create, own = Object.hasOwn;
   const getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
   const brand = ns.domAccessor('nodeType', false, 'SVGElement');
   const local = ns.domAccessor('localName', false, 'Element');
-  const weakGet = WeakMap.prototype.get, weakSet = WeakMap.prototype.set;
-  const cache = new WeakMap(), animated = new WeakMap(), lengths = new WeakMap();
+  const animated = 'SVGAnimatedLength', lengths = 'SVGLength';
   const finite = Number.isFinite, fround = Math.fround, trunc = Math.trunc;
   const max = Math.max, min = Math.min, abs = Math.abs;
   const stringValue = String, lower = String.prototype.toLowerCase;
@@ -18,8 +20,8 @@
   const factors = [0, 1, 0, 0, 0, 1, 96 / 2.54, 96 / 25.4, 96, 96 / 72, 16];
   const re = /^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(%|em|ex|px|cm|mm|in|pt|pc)?\s*$/i;
   function state(map, value) {
-    const result = apply(weakGet, map, [value]);
-    if (!result) throw new ErrorType('Illegal invocation');
+    const result = getRecord(value);
+    if (!result || !own(result,'kind') || result.kind !== map) throw new ErrorType('Illegal invocation');
     return result;
   }
   function parse(text) {
@@ -103,6 +105,20 @@
     const s=state(lengths,this); if(arguments.length<2)throw new ErrorType('2 arguments required');
     const u=unit(type), n=input(value); writable(s); validateUnit(u); write(s,u,n);
   });
+  // Private element records preserve SameObject across borrowed getters and adoption.
+  // The factory runs in the wrapper's creation realm, so new values get its prototypes.
+  define(ns,'svgLengthFactory',{configurable:true,value:function(owner,name){
+    let record=getRecord(owner);
+    if(!record){record=create(null);setRecord(owner,record);}
+    let values=own(record,'svgLengthValues') ? record.svgLengthValues : null;
+    if(!values){values=create(null);define(record,'svgLengthValues',{__proto__:null,value:values,writable:true,configurable:true});}
+    if(values[name])return values[name];
+    const value=create(ap), base=create(lp), anim=create(lp);
+    setRecord(base,{__proto__:null,kind:lengths,owner,name,readonly:false});
+    setRecord(anim,{__proto__:null,kind:lengths,owner,name,readonly:true});
+    setRecord(value,{__proto__:null,kind:animated,base,anim});
+    values[name]=value; return value;
+  }});
   const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2']};
   for (const [type, spec] of Object.entries(attrMap)) {
     const proto=globalThis[type].prototype, tag=spec[0];
@@ -110,12 +126,11 @@
       const name=spec[i];
       accessor(proto,name,function(){
         apply(brand,this,[]); if(apply(local,this,[])!==tag)throw new ErrorType('Illegal invocation');
-        let values=apply(weakGet,cache,[this]); if(!values){values=create(null);apply(weakSet,cache,[this,values]);}
-        if(values[name])return values[name];
-        const value=create(ap), base=create(lp), anim=create(lp);
-        apply(weakSet,lengths,[base,{owner:this,name,readonly:false}]);
-        apply(weakSet,lengths,[anim,{owner:this,name,readonly:true}]);
-        apply(weakSet,animated,[value,{base,anim}]); values[name]=value; return value;
+        const record=getRecord(this), values=record && own(record,'svgLengthValues') ? record.svgLengthValues : null;
+        if(values && values[name]) return values[name];
+        const factory=creationService(this);
+        if(typeof factory!=='function') throw new ErrorType('SVG length owner realm unavailable');
+        return apply(factory,undefined,[this,name]);
       });
     }
   }
