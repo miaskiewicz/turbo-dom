@@ -40,7 +40,17 @@
     for (let i = 2; i < suffix.length; i++) if (unit === suffix[i]) { type = i; break; }
     return [type, number];
   }
-  function current(s) { return parse(apply(getAttr, s.owner, [s.name])) || [1, 0]; }
+  const defaults = {
+    linearGradient: {x1:'0%',y1:'0%',x2:'100%',y2:'0%'},
+    radialGradient: {cx:'50%',cy:'50%',r:'50%',fx:'50%',fy:'50%',fr:'0%'},
+    marker: {markerWidth:'3',markerHeight:'3'},
+    mask: {x:'-10%',y:'-10%',width:'120%',height:'120%'},
+  };
+  function current(s) {
+    const value=apply(getAttr,s.owner,[s.name]), tag=apply(local,s.owner,[]);
+    const fallback=own(defaults,tag) && own(defaults[tag],s.name) ? defaults[tag][s.name] : null;
+    return (value === null ? null : parse(value)) || parse(fallback);
+  }
   function text(number) {
     if (number === 0) return '0';
     if (abs(number) >= 1e21) return stringValue(+apply(precision, number, [6]));
@@ -71,7 +81,7 @@
         node=apply(parent,node,[]);
       }
       if(node) throw new Exception('Length requires a bounded style context.', 'NotSupportedError');
-      const axis=s.name==='r' ? 'r' : (s.name==='y' || s.name==='cy' || s.name==='y1' || s.name==='y2' || s.name==='height' || s.name==='ry') ? 'y' : 'x';
+      const axis=(s.name==='r' || s.name==='fr') ? 'r' : (s.name==='y' || s.name==='cy' || s.name==='fy' || s.name==='y1' || s.name==='y2' || s.name==='height' || s.name==='ry' || s.name==='refY' || s.name==='markerHeight') ? 'y' : 'x';
       const basis=typeof ns.svgViewportBasis==='function' ? ns.svgViewportBasis(s.owner,axis) : null;
       if(typeof basis==='number' && finite(basis) && basis>=0) return basis/100;
     } else if (type === 3) {
@@ -154,7 +164,7 @@
   };
   define(factory,'resolve',{value:localRelativeFactor});
   define(ns,'svgLengthFactory',{configurable:true,value:factory});
-  const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2'],SVGUseElement:['use','x','y','width','height'],SVGImageElement:['image','x','y','width','height']};
+  const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2'],SVGUseElement:['use','x','y','width','height'],SVGImageElement:['image','x','y','width','height'],SVGLinearGradientElement:['linearGradient','x1','y1','x2','y2'],SVGRadialGradientElement:['radialGradient','cx','cy','r','fx','fy','fr'],SVGMarkerElement:['marker','refX','refY','markerWidth','markerHeight'],SVGMaskElement:['mask','x','y','width','height'],SVGPatternElement:['pattern','x','y','width','height']};
   for (const [type, spec] of Object.entries(attrMap)) {
     const proto=globalThis[type].prototype, tag=spec[0];
     for (let i=1;i<spec.length;i++) {

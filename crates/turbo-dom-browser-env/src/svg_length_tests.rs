@@ -283,3 +283,12 @@ fn relative_length_deep_style_context_fails_closed() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn gradient_marker_mask_and_pattern_lengths_match_chrome158() {
+    matches_chrome_with_host(
+        include_str!("svg_length_paint_probe.js"),
+        include_str!("svg_length_paint_chrome158.json"),
+        "__tsNs.svgViewportBasis=(_,axis)=>axis==='y'?100:axis==='r'?Math.sqrt((400*400+100*100)/2):400;",
+    );
+}
