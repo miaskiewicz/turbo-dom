@@ -22,7 +22,7 @@ export function validateDeviations(rootArg, registry) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id ?? '') || ids.has(row.id)) throw new Error('missing or duplicate deviation id');
     ids.add(row.id);
     if (!/^https:\/\/(?:dom\.spec\.whatwg\.org|html\.spec\.whatwg\.org|www\.w3\.org)\/.*#.+/.test(row.specUrl ?? '')) throw new Error(`${row.id}: expected a specific DOM-related standard URL`);
-    if (!row.test?.source || !row.test?.variant || !row.test?.subtest) throw new Error(`${row.id}: exact WPT source, variant and subtest required`);
+    if (!row.test?.source || !row.test?.variant || !row.test?.subtest || row.test.revision !== 'e4262470e942d456c363f674c6b5eec749845aca' || !/^[0-9a-f]{64}$/.test(row.test.sourceSha256 ?? '')) throw new Error(`${row.id}: exact WPT revision, source hash, variant and subtest required`);
     const testId = JSON.stringify(row.test);
     if (cases.has(testId)) throw new Error(`${row.id}: duplicate test identity`);
     cases.add(testId);
