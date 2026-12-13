@@ -6,11 +6,65 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
-import { makeGeneratedProbe } from './browser-env-generated.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { CASES } from './cohorts/nodes.mjs';
 
-export const NODE_DOCUMENT_CASES = Object.freeze(CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path));
+// These selector-cohort cases use a static document or build nodes inside
+// synchronous test() callbacks, or use one synchronous single-page test.
+export const SELECTOR_NODE_DOCUMENT_CASES = Object.freeze([
+  'dom/nodes/DocumentFragment-querySelectorAll-after-modification.html',
+  'dom/nodes/ParentNode-querySelectors-exclusive.html',
+  'dom/nodes/Element-getElementsByTagName.html',
+  'dom/nodes/Element-getElementsByTagNameNS.html',
+  'dom/nodes/Element-matches-complex-nth-last-of-type.html',
+  'dom/nodes/Element-matches-namespaced-elements.html',
+  'dom/nodes/ParentNode-querySelector-dupe-id.html',
+  'dom/nodes/ParentNode-querySelector-escapes.html',
+  'dom/nodes/ParentNode-querySelector-external-siblings.html',
+  'dom/nodes/ParentNode-querySelector-innerHTML.html',
+  'dom/nodes/ParentNode-querySelector-invalid-comment-like.html',
+  'dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html',
+  'dom/nodes/ParentNode-querySelector-orphan-scope.html',
+  'dom/nodes/ParentNode-querySelectorAll-namespace.html',
+  'dom/nodes/ParentNode-querySelectorAll-scope-change.html',
+]);
+export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
+  ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path),
+  ...SELECTOR_NODE_DOCUMENT_CASES,
+])]);
+// Surface a script exception through the global error event, as browser script
+// execution does. WPT decides whether it is a single-test failure or a harness
+// error. The testharness script itself must still initialize successfully.
+export function makeDocumentProbe(scripts) {
+  return `(async()=>{
+    globalThis.__wptTasks=[];
+    globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
+    globalThis.clearTimeout=()=>{};
+    globalThis.__wptResults=[];globalThis.__wptComplete=null;
+    const scripts=${JSON.stringify(scripts)};
+    let topLevelError=false;
+    for(let i=0;i<scripts.length;i++){
+      try { (0,eval)(scripts[i]); }
+      catch(error){
+        if(i===0) throw error;
+        topLevelError=true;
+        dispatchEvent(new ErrorEvent('error', {message:String(error), error:error}));
+        break;
+      }
+      if(i===0){
+        setup({explicit_done:true});
+        add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
+        add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+      }
+    }
+    if(!topLevelError) done();
+    dispatchEvent(new Event('load'));
+    for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
+    await Promise.resolve();
+    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+  })()`;
+}
+
 const allowed = new Set(NODE_DOCUMENT_CASES);
 function within(root, item) {
   const path = realpathSync(resolve(root, item));
@@ -42,7 +96,7 @@ function cli([rootArg, file, executable]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeGeneratedProbe(scripts));
+    writeFileSync(probe, makeDocumentProbe(scripts));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
