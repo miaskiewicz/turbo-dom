@@ -1,0 +1,30 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { failureOracle } from './failure-oracle.mjs';
+const hash='61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
+function pair() {
+  const row={file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{'dom/a.html':'a'.repeat(64)},results:[{name:'test',status:1,message:'failure'}]};
+  const base=structuredClone(row);base.results[0].status=0;base.browserVersion='158.0.8127.88';
+  return [{engine:'browserEnv',revision:'r',scope:'dom',totals:{fail:1},reports:[row]},{engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:hash},reports:[base]}];
+}
+test('maps each exact candidate failure to pinned Chrome evidence', () => {
+  const [a,b]=pair();const result=failureOracle(a,b);assert.equal(result.failures[0].controlState,'chrome-passes');assert.equal(result.failures[0].chrome.executableSha256,hash);
+});
+test('both engines failing needs a direct probe; missing evidence stays explicit', () => {
+  let [a,b]=pair();b.reports[0].results[0].status=1;assert.equal(failureOracle(a,b).failures[0].controlState,'both-fail-needs-direct-probe');
+  [a,b]=pair();b.reports[0].resources['dom/a.html']='different';assert.equal(failureOracle(a,b).failures[0].controlState,'incomplete-or-mismatched-control');
+  [a,b]=pair();b.reports=[];assert.equal(failureOracle(a,b).failures[0].controlState,'missing');
+});
+test('rejects wrong Chrome binary and duplicate failure identities', () => {
+  let [a,b]=pair();b.binaryHashes.chrome='wrong';assert.throws(()=>failureOracle(a,b));
+  [a,b]=pair();a.reports[0].results.push({...a.reports[0].results[0]});assert.throws(()=>failureOracle(a,b));
+});
+
+test('missing source hashes and incomplete candidate cases are not attributed', () => {
+  let [a,b]=pair();a.reports[0].resources={};b.reports[0].resources={};assert.equal(failureOracle(a,b).failures[0].controlState,'incomplete-or-mismatched-control');
+  [a,b]=pair();a.reports[0].outcome='harness-error';assert.equal(failureOracle(a,b).failures[0].controlState,'candidate-incomplete');
+});
+
+test('rejects a report whose declared failure count omits results', () => {
+  const [a,b]=pair();a.totals.fail=0;assert.throws(()=>failureOracle(a,b));
+});

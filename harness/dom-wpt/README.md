@@ -210,3 +210,35 @@ The variant battery lists every official variant in the chosen scope, including
 crash, reference, manual and visual cases. Those test types currently have no
 adapter and are reported unsupported. `testharnessVariants` and `otherVariants`
 remain separate; no type is silently removed from the total.
+
+## Chrome failure oracles and standard deviations
+
+After the full battery, run pinned Chrome for every Rust browser-env and npm
+WPT failure. Save both full reports and build a static per-failure artifact:
+
+```sh
+node harness/dom-wpt/failure-oracle.mjs browser-env-battery.json chrome-battery.json > browser-env-failure-oracle.json
+node harness/dom-wpt/failure-oracle.mjs npm-battery.json chrome-battery.json > npm-failure-oracle.json
+```
+
+Each record identifies the WPT source, exact variant and subtest, source and
+resource hashes, candidate output, Chrome 158 version and executable hash. The
+artifact binds to both report hashes. Missing or incomplete controls remain
+explicit; its command exits 2 until each failure has a passing Chrome control.
+If both engines fail, their failure statuses do not prove equal behavior: record
+a direct, pinned Chrome behavior probe before deciding whether Chrome differs
+from the standard. The native Rust API probe needs its own paired Chrome oracle;
+it is not a WPT JavaScript run. Keep artifacts in versioned repository files.
+
+The DOM Standard is the default. Where a direct, reproducible Chrome control
+proves a different observable behavior, follow Chrome and record the precise
+deviation in `deviations.json`. The empty registry is a starting point, not an
+audit claim that no deviations exist. Run `node harness/dom-wpt/deviations.mjs`
+to validate records. Each record requires a specific standard fragment URL,
+exact WPT source/variant/subtest, a detailed rationale, dedicated docs linking the exact standard/test/oracle, and an exact code line
+bearing `DOM-DEVIATION:<id>`. It must also link a checked-in direct control JSON
+under `oracles/`, its SHA-256, the pinned Chrome version and binary hash, the
+control collector's path and SHA-256, and different `standardExpected` and
+`chromeObserved` values for that exact test. Blanket labels and two engines'
+matching failure statuses are not evidence of a deviation. Update code comments
+and explanatory docs with the same rationale when adding a real record.

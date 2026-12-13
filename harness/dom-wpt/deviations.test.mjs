@@ -1,0 +1,29 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { validateDeviations } from './deviations.mjs';
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+
+test('requires exact code marker, pinned direct control and different observations', () => {
+  const root=mkdtempSync(join(tmpdir(),'dom-deviation-'));
+  try {
+    mkdirSync(join(root,'src')); mkdirSync(join(root,'docs')); mkdirSync(join(root,'harness/dom-wpt/oracles'),{recursive:true});
+    writeFileSync(join(root,'src/code.mjs'),'// DOM-DEVIATION:sample-case\n');
+    const collector='// control collector\n';writeFileSync(join(root,'harness/dom-wpt/oracles/collector.mjs'),collector);
+    const identity={source:'dom/a.html',variant:'/dom/a.html',subtest:'one'};
+    const oracle=JSON.stringify({schema:1,chromeVersion:'158.0.8127.88',chromeExecutableSha256:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97',collector:{path:'harness/dom-wpt/oracles/collector.mjs',sha256:sha(collector)},controls:[{id:'one',test:identity,standardExpected:'a',chromeObserved:'b'}]});
+    writeFileSync(join(root,'harness/dom-wpt/oracles/control.json'),oracle);
+    writeFileSync(join(root,'docs/deviation.md'), 'sample-case https://dom.spec.whatwg.org/#example dom/a.html /dom/a.html one harness/dom-wpt/oracles/control.json');
+    const row={documentation:{path:'docs/deviation.md'},id:'sample-case',specUrl:'https://dom.spec.whatwg.org/#example',test:identity,code:{path:'src/code.mjs',line:1},rationale:'Chrome has a verified different observable result in this exact situation, and the difference is retained for compatibility.',oracle:{path:'harness/dom-wpt/oracles/control.json',sha256:sha(oracle),controlId:'one'}};
+    assert.equal(validateDeviations(root,{schema:1,records:[row]}),1);
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[row,row]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,code:{path:'src/code.mjs',line:2}}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,oracle:{...row.oracle,sha256:'bad'}}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,rationale:'short'}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,documentation:{path:'src/code.mjs'}}]}));
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});
+test('empty registry makes no deviation claims',()=>assert.equal(validateDeviations(process.cwd(),{schema:1,records:[]}),0));
