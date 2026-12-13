@@ -24,6 +24,8 @@
 (function () {
   'use strict';
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
+  // The host owns any decoder it installs before this module.
+  const hostDecoder = Object.getOwnPropertyDescriptor(g, 'TextDecoder');
   const urlNative = g.__urlNative;
   try { delete g.__urlNative; } catch (e) { /* always configurable here */ }
   if (typeof make !== 'function' || typeof urlNative !== 'function') return;
@@ -604,5 +606,5 @@
     return out;
   }, 0);
   tag(TD, 'TextDecoder');
-  iface(TextDecoderImpl, 'TextDecoder', 0);
+  if (!hostDecoder || typeof hostDecoder.value !== 'function') iface(TextDecoderImpl, 'TextDecoder', 0);
 })();
