@@ -1,7 +1,8 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
-    collect_presentational, expand_quad_candidates, inherit, is_border_property,
-    mark_author_border, origin_rank, pick_winners, resolve_paragraph_style, Attrs, Cand, Subject,
+    collect_presentational, expand_logical_candidates, expand_quad_candidates, inherit,
+    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_paragraph_style,
+    sync_logical_box_values, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -112,13 +113,13 @@ fn resolve_matched_style_impl(
             && is_border_property(&matched.declaration.property)
     });
     let candidates = matched_candidates(declarations);
-    let candidates = expand_quad_candidates(candidates, parent);
+    let candidates = expand_logical_candidates(expand_quad_candidates(candidates, parent), parent);
     let style = if paragraph {
         resolve_paragraph_style(candidates, parent)
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_author_border(style, author_border);
+    let style = mark_author_border(sync_logical_box_values(style), author_border);
     if declarations.iter().any(presented_context) {
         style.with_stacking_context()
     } else {
@@ -174,6 +175,14 @@ fn matched_candidates(declarations: &[MatchedDeclaration]) -> Vec<Cand> {
                 order,
                 0,
             ),
+            flow_origin: match matched.origin {
+                CascadeOrigin::UserAgent => 0,
+                CascadeOrigin::User => 1,
+                CascadeOrigin::Author => 2,
+                CascadeOrigin::Animation => 3,
+                CascadeOrigin::Transition => 4,
+            },
+            flow_inline: matched.inline,
             property: matched.declaration.property.clone(),
             value: matched.declaration.value.clone(),
         })
@@ -341,6 +350,184 @@ mod paragraph_origin_tests {
         assert_eq!(margin_mask(&paragraph) & 1 != 0, ua);
         paragraph.remove(UA_QUIRKY_MARGIN_START);
         assert_eq!(paragraph, resolve_matched_style(&parent, &declarations));
+    }
+
+    #[test]
+    fn logical_box_properties_follow_cascade_and_flow() {
+        use CascadeOrigin::Author;
+        let parent = ComputedStyle::default();
+        for (css, property, expected) in [
+            (
+                "writing-mode:VERTICAL-RL;inline-size:52px",
+                "height",
+                "52px",
+            ),
+            (
+                "writing-mode:vertical-rl;writing-mode:bogus;inline-size:52px",
+                "height",
+                "52px",
+            ),
+            (
+                "direction:rtl;direction:bogus;inset-inline-start:8px",
+                "right",
+                "8px",
+            ),
+            ("inline-size:52px;block-size:20px", "width", "52px"),
+            ("inline-size:52px;block-size:20px", "height", "20px"),
+            ("width:40px;inline-size:invalid", "width", "40px"),
+            ("inline-size:52px;width:invalid", "width", "52px"),
+            ("inline-size:52px;width:40px", "width", "40px"),
+            ("width:40px;inline-size:52px", "width", "52px"),
+            ("width:40px!important;inline-size:52px", "width", "40px"),
+            ("direction:rtl;inset-inline-start:7px", "right", "7px"),
+            (
+                "writing-mode:vertical-rl;inline-size:52px;block-size:20px",
+                "height",
+                "52px",
+            ),
+            (
+                "writing-mode:vertical-rl;inline-size:52px;block-size:20px",
+                "width",
+                "20px",
+            ),
+            (
+                "writing-mode:vertical-rl;inset-block-start:5px",
+                "right",
+                "5px",
+            ),
+            (
+                "writing-mode:vertical-lr;direction:rtl;inset-inline-start:8px",
+                "bottom",
+                "8px",
+            ),
+            (
+                "writing-mode:vertical-lr;min-inline-size:4px;max-block-size:9px",
+                "min-height",
+                "4px",
+            ),
+            (
+                "writing-mode:vertical-lr;min-inline-size:4px;max-block-size:9px",
+                "max-width",
+                "9px",
+            ),
+            ("inset-inline:3px 4px;left:8px", "left", "8px"),
+            ("inset-inline:3px 4px;left:8px", "right", "4px"),
+            (
+                "--flow:vertical-rl;writing-mode:var(--flow);block-size:30px",
+                "width",
+                "30px",
+            ),
+        ] {
+            let style = resolve_matched_style(&parent, &declarations(Author, css));
+            assert_eq!(style.get(property), Some(expected), "{css}: {property}");
+        }
+        let style = resolve_matched_style(
+            &parent,
+            &declarations(Author, "inline-size:52px;width:40px"),
+        );
+        assert_eq!(style.get("inline-size"), Some("40px"));
+        let parent = resolve_matched_style(&parent, &declarations(Author, "inline-size:17px"));
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(Author, "writing-mode:vertical-rl;inline-size:inherit"),
+        );
+        assert_eq!(child.get("height"), Some("17px"));
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(Author, "writing-mode:vertical-rl;direction:rtl"),
+        );
+        let child = resolve_matched_style(&parent, &declarations(Author, "writing-mode:var(--missing);direction:var(--missing);inline-size:52px;inset-inline-start:8px"));
+        assert_eq!(child.get("height"), Some("52px"));
+        assert_eq!(child.get("bottom"), Some("8px"));
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(
+                Author,
+                "writing-mode:INITIAL;direction:INITIAL;inline-size:52px;inset-inline-start:8px",
+            ),
+        );
+        assert_eq!(child.get("width"), Some("52px"));
+        assert_eq!(child.get("left"), Some("8px"));
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(
+                Author,
+                "writing-mode:InHeRiT;direction:UnSeT;inline-size:52px;inset-inline-start:8px",
+            ),
+        );
+        assert_eq!(child.get("height"), Some("52px"));
+        assert_eq!(child.get("bottom"), Some("8px"));
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(Author, "font-size:10px;inline-size:10em"),
+        );
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(Author, "font-size:20px;inline-size:inherit"),
+        );
+        assert_eq!(child.get("width"), Some("100px"));
+    }
+
+    #[test]
+    fn logical_box_and_flow_revert_to_lower_origin() {
+        use CascadeOrigin::{Author, User};
+        let parent =
+            ComputedStyle::from_pairs([("direction", "rtl"), ("writing-mode", "vertical-rl")]);
+        let mut decls = declarations(User, "width:80px;right:13px");
+        decls.extend(declarations(
+            Author,
+            "inline-size:revert;inset-inline-start:revert;direction:revert;writing-mode:revert",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("direction"), Some("rtl"));
+        assert_eq!(style.get("writing-mode"), Some("vertical-rl"));
+        // In vertical RTL, block-size maps to width and inline-start maps to bottom.
+        let mut decls = declarations(User, "width:80px;bottom:13px");
+        decls.extend(declarations(
+            Author,
+            "block-size:ReVeRt;inset-inline-start:REVERT;direction:ReVeRt;writing-mode:REVERT",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("80px"));
+        assert_eq!(style.get("bottom"), Some("13px"));
+        let mut sheet = declarations(Author, "direction:ltr;width:80px");
+        for declaration in &mut sheet {
+            declaration.inline = false;
+        }
+        sheet.extend(declarations(
+            Author,
+            "direction:revert-layer;inline-size:revert-layer",
+        ));
+        let style = resolve_matched_style(&parent, &sheet);
+        assert_eq!(style.get("direction"), Some("ltr"));
+        // vertical inherited flow maps block size to width
+        let mut sheet = declarations(Author, "direction:ltr;width:80px");
+        for declaration in &mut sheet {
+            declaration.inline = false;
+        }
+        sheet.extend(declarations(
+            Author,
+            "direction:ReVeRt-LaYeR;block-size:REVERT-LAYER",
+        ));
+        let style = resolve_matched_style(&parent, &sheet);
+        assert_eq!(style.get("width"), Some("80px"));
+        let mut decls = declarations(CascadeOrigin::UserAgent, "width:35px;direction:ltr");
+        decls.extend(declarations(Author, "width:70px;direction:ltr"));
+        decls.extend(declarations(
+            User,
+            "width:revert!important;direction:revert!important",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("35px"));
+        assert_eq!(style.get("direction"), Some("ltr"));
+        let mut decls = declarations(Author, "width:70px;direction:ltr");
+        decls.extend(declarations(
+            CascadeOrigin::UserAgent,
+            "width:revert!important;direction:revert!important",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), None);
+        assert_eq!(style.get("direction"), Some("rtl"));
     }
 
     #[test]

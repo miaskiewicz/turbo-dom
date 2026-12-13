@@ -361,6 +361,8 @@ fn origin_rank(important: bool, level: u8) -> u16 {
 
 struct Cand {
     key: Key,
+    flow_origin: u8,
+    flow_inline: bool,
     property: String,
     value: String,
 }
@@ -378,6 +380,8 @@ fn push_decls(
         let key = (d.important, origin_rank(d.important, level), spec, order, i);
         out.push(Cand {
             key,
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
             property: d.property.clone(),
             value: d.value.clone(),
         });
@@ -394,6 +398,8 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
                 0,
                 i,
             ),
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
             property: d.property,
             value: d.value,
         });
@@ -745,6 +751,288 @@ fn paragraph_margin_mask(mut origins: [Option<Key>; 8], style: &ComputedStyle) -
         })
 }
 
+/// Map logical box declarations at their original cascade rank after resolving
+/// the inherited writing mode and direction. Physical declarations remain in
+/// the same competition, including specificity and importance.
+fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
+    let has_logical = cands.iter().any(|cand| {
+        matches!(cand.property.as_str(), "inset-block" | "inset-inline")
+            || logical_box_property(&cand.property, parent).is_some()
+            || (physical_box_property(&cand.property)
+                && (cand.value.contains("var(")
+                    || matches!(
+                        cand.value.trim().to_ascii_lowercase().as_str(),
+                        "revert" | "revert-layer"
+                    )))
+    });
+    let has_flow = cands
+        .iter()
+        .any(|cand| matches!(cand.property.as_str(), "writing-mode" | "direction"));
+    if !has_logical && !has_flow {
+        return cands;
+    }
+    let variables = quad_variable_context(&cands, parent);
+    // Flow properties inherit. Reject invalid specified values before the
+    // cascade, but turn invalid substitutions into unset at computed time.
+    cands.retain_mut(|cand| {
+        let property = cand.property.as_str();
+        if !matches!(property, "writing-mode" | "direction") {
+            return true;
+        }
+        let value = substitute_vars(&cand.value, &variables, 0, &[])
+            .trim()
+            .to_ascii_lowercase();
+        let valid = matches!(
+            value.as_str(),
+            "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        ) || match property {
+            "direction" => matches!(value.as_str(), "ltr" | "rtl"),
+            _ => matches!(
+                value.as_str(),
+                "horizontal-tb"
+                    | "vertical-rl"
+                    | "vertical-lr"
+                    | "sideways-rl"
+                    | "sideways-lr"
+                    | "lr"
+                    | "lr-tb"
+                    | "rl"
+                    | "rl-tb"
+                    | "tb"
+                    | "tb-rl"
+            ),
+        };
+        if valid {
+            cand.value = value;
+            true
+        } else if cand.value.contains("var(") {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    resolve_reverts(&mut cands, &["writing-mode", "direction"]);
+    if !has_logical {
+        return cands;
+    }
+    let context = cands
+        .iter()
+        .filter(|c| {
+            matches!(c.property.as_str(), "writing-mode" | "direction")
+                || c.property.starts_with("--")
+        })
+        .map(|c| Cand {
+            key: c.key,
+            flow_origin: c.flow_origin,
+            flow_inline: c.flow_inline,
+            property: c.property.clone(),
+            value: c.value.clone(),
+        })
+        .collect();
+    let flow = inherit(pick_winners(context), parent);
+    let mut expanded = Vec::new();
+    for cand in &cands {
+        if matches!(cand.property.as_str(), "inset-block" | "inset-inline") {
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            expanded.extend(shorthand_longhands(cand, "unset", &value));
+        }
+    }
+    cands.extend(expanded);
+    // Reject malformed specified longhands before ranking. Invalid var()
+    // substitutions unset the winning property instead of reviving an older one.
+    cands.retain_mut(|cand| {
+        let is_box = logical_box_property(&cand.property, &flow).is_some()
+            || physical_box_property(&cand.property);
+        if !is_box {
+            return true;
+        }
+        let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
+        let invalid = matches!(
+            turbo_dom::rtdom::css_shorthand::longhand_value(&cand.property, &resolved),
+            turbo_dom::rtdom::css_shorthand::Spelled::Invalid
+        );
+        if !invalid {
+            if matches!(
+                resolved.trim().to_ascii_lowercase().as_str(),
+                "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+            ) {
+                cand.value = resolved.trim().to_ascii_lowercase();
+            }
+            return true;
+        }
+        if cand.value.contains("var(") {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    let mut physical = Vec::new();
+    for cand in &cands {
+        if let Some(property) = logical_box_property(&cand.property, &flow) {
+            let value = if substitute_vars(&cand.value, &variables, 0, &[])
+                .trim()
+                .eq_ignore_ascii_case("inherit")
+            {
+                let parent_property = logical_box_property(&cand.property, parent).unwrap();
+                inherited_logical_value(parent, parent_property, &cand.property)
+            } else {
+                cand.value.clone()
+            };
+            physical.push(Cand {
+                key: cand.key,
+                flow_origin: cand.flow_origin,
+                flow_inline: cand.flow_inline,
+                property: property.into(),
+                value,
+            });
+        }
+    }
+    cands.extend(physical);
+    resolve_reverts(
+        &mut cands,
+        &[
+            "width",
+            "height",
+            "min-width",
+            "min-height",
+            "max-width",
+            "max-height",
+            "top",
+            "right",
+            "bottom",
+            "left",
+        ],
+    );
+    cands
+}
+
+/// No layered rules reach this cascade. Unlayered `revert-layer` rolls back
+/// the current origin; on an inline declaration it rolls back only inline CSS.
+fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
+    for &property in properties {
+        loop {
+            let Some(winner) = cands
+                .iter()
+                .filter(|c| c.property == property)
+                .max_by_key(|c| c.key)
+            else {
+                break;
+            };
+            if !matches!(winner.value.as_str(), "revert" | "revert-layer") {
+                break;
+            }
+            let origin = winner.flow_origin;
+            let inline_only = winner.value == "revert-layer" && winner.flow_inline;
+            cands.retain(|c| {
+                if c.property != property {
+                    return true;
+                }
+                if inline_only {
+                    c.flow_origin != origin || !c.flow_inline
+                } else {
+                    c.flow_origin < origin
+                }
+            });
+        }
+    }
+}
+
+fn inherited_logical_value(parent: &ComputedStyle, physical: &str, logical: &str) -> String {
+    use crate::layout::value::{parse_length_pct, LengthPct};
+    let raw = parent
+        .get(physical)
+        .unwrap_or_else(|| logical_initial(logical));
+    match parse_length_pct(raw, computed_font_px(parent)) {
+        Some(LengthPct::Px(px)) => format!("{px}px"),
+        Some(LengthPct::Calc { pct, px }) => format!("calc({pct}% + {px}px)"),
+        _ => raw.to_string(),
+    }
+}
+
+/// Computed logical longhands expose the same winner as their physical axis.
+fn sync_logical_box_values(mut style: ComputedStyle) -> ComputedStyle {
+    for property in [
+        "inline-size",
+        "block-size",
+        "min-inline-size",
+        "min-block-size",
+        "max-inline-size",
+        "max-block-size",
+        "inset-block-start",
+        "inset-block-end",
+        "inset-inline-start",
+        "inset-inline-end",
+    ] {
+        if !style.map.contains_key(property) {
+            continue;
+        }
+        let physical = logical_box_property(property, &style).unwrap();
+        let value = style
+            .get(physical)
+            .unwrap_or_else(|| logical_initial(property))
+            .to_string();
+        style.set(property, value);
+    }
+    style
+}
+
+fn logical_initial(property: &str) -> &'static str {
+    if property.starts_with("max-") {
+        "none"
+    } else {
+        "auto"
+    }
+}
+
+fn physical_box_property(property: &str) -> bool {
+    matches!(
+        property,
+        "width"
+            | "height"
+            | "min-width"
+            | "min-height"
+            | "max-width"
+            | "max-height"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+    )
+}
+
+fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'static str> {
+    use crate::layout::writing::WritingMode;
+    let vertical = WritingMode::of(style).vertical();
+    let sizes = match property {
+        "inline-size" => ("width", "height"),
+        "block-size" => ("height", "width"),
+        "min-inline-size" => ("min-width", "min-height"),
+        "min-block-size" => ("min-height", "min-width"),
+        "max-inline-size" => ("max-width", "max-height"),
+        "max-block-size" => ("max-height", "max-width"),
+        _ => {
+            let logical = match property {
+                "inset-block-start" => 0,
+                "inset-block-end" => 1,
+                "inset-inline-start" => 2,
+                "inset-inline-end" => 3,
+                _ => return None,
+            };
+            let mut sides = logical_margin_sides(style);
+            if style
+                .get("writing-mode")
+                .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"))
+            {
+                sides.swap(2, 3);
+            }
+            return Some(["top", "right", "bottom", "left"][sides[logical]]);
+        }
+    };
+    Some(if vertical { sizes.1 } else { sizes.0 })
+}
+
 fn pick_winners(cands: Vec<Cand>) -> BTreeMap<String, String> {
     let mut best: BTreeMap<String, (Key, String)> = BTreeMap::new();
     for cand in cands {
@@ -1070,6 +1358,8 @@ fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<Str
         .filter(|cand| cand.property.starts_with("--"))
         .map(|cand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: cand.property.clone(),
             value: cand.value.clone(),
         })
@@ -1160,6 +1450,8 @@ fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec
         .join(", ");
     longhands.push(Cand {
         key: cand.key,
+        flow_origin: cand.flow_origin,
+        flow_inline: cand.flow_inline,
         property: "background-position".into(),
         value,
     });
@@ -1233,6 +1525,8 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
         .filter(|longhand| longhand.pending.is_none())
         .map(|longhand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: longhand.name.into(),
             value: longhand.value,
         })
@@ -1247,6 +1541,8 @@ fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[C
     resolved_quad(&cand.property, &cand.value, &value).map(|longhands| {
         longhands.map(|(property, value)| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: property.into(),
             value: value.into(),
         })
@@ -1286,13 +1582,13 @@ fn resolve_style(
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
     });
-    let cands = expand_quad_candidates(cands, parent);
+    let cands = expand_logical_candidates(expand_quad_candidates(cands, parent), parent);
     let style = if element.tag == Some("p") {
         resolve_paragraph_style(cands, parent)
     } else {
         inherit(pick_winners(cands), parent)
     };
-    mark_author_border(style, author_border)
+    mark_author_border(sync_logical_box_values(style), author_border)
 }
 
 /// The internal property the cascade sets on an element with an author (non-UA) border

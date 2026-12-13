@@ -915,3 +915,114 @@ fn aspect_ratio_percentage_descendants_match_chrome_156() {
         }
     }
 }
+
+#[test]
+fn logical_box_properties_reach_live_geometry() {
+    let html = "<style>body{margin:0}.box{inline-size:52px;block-size:52px}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px}</style><div class=box data-cid=box></div><div class=placed data-cid=placed></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (cid, expected) in [
+        ("box", [0.0, 0.0, 52.0, 52.0]),
+        ("placed", [90.0, 110.0, 20.0, 20.0]),
+    ] {
+        let handle = tree
+            .query_selector(&format!("[data-cid=\"{cid}\"]"))
+            .unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!([rect.x, rect.y, rect.width, rect.height], expected);
+    }
+}
+
+#[test]
+fn logical_box_flow_matches_chrome_158() {
+    use sha2::{Digest, Sha256};
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/logical_box_chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(fixture["browser"], "158.0.8127.88");
+    assert_eq!(
+        fixture["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/logical-box-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in fixture["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let css = case["css"].as_str().unwrap();
+        let (tree, snapshot, styles) = layout_with_fonts(
+            html,
+            css,
+            (400.0, 220.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let handle = tree.query_selector("#c").unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.01,
+                "{}: {rect:?}",
+                case["id"]
+            );
+        }
+    }
+}
+
+#[test]
+fn logical_box_revert_matches_chrome_158() {
+    use sha2::{Digest, Sha256};
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/logical_revert_chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(fixture["browser"], "158.0.8127.88");
+    assert_eq!(
+        fixture["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/logical-revert-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in fixture["cases"].as_array().unwrap() {
+        let html = case["html"].as_str().unwrap();
+        let css = case["css"].as_str().unwrap();
+        let (tree, snapshot, styles) = layout_with_fonts(
+            html,
+            css,
+            (400.0, 220.0),
+            Some(1.0),
+            |_| {},
+            &crate::FontRegistry::new(),
+        );
+        let handle = tree.query_selector("#c").unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        let expected = case["rect"].as_array().unwrap();
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!(
+                (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.01,
+                "{}: {rect:?}",
+                case["id"]
+            );
+        }
+    }
+}

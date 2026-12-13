@@ -122,3 +122,23 @@ fn nested_absolute_anchors_to_absolute_ancestor() {
         label[0]
     );
 }
+
+#[test]
+fn logical_sizes_and_insets_reach_static_layout() {
+    let f = lay(
+        r#"<style>body{margin:0}.box{inline-size:52px;block-size:52px;background:red}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px;background:#00ff00}</style><div class=box></div><div class=placed></div>"#,
+        400.0,
+    );
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 52.0, 52.0]));
+    assert_eq!(rect(&f, GREEN), Some([90.0, 110.0, 20.0, 20.0]));
+}
+
+#[test]
+fn logical_size_controls_image_box() {
+    let f = lay(
+        r#"<style>body{margin:0}img{inline-size:52px;block-size:52px;background:red}</style><img src="missing.png" width="300" height="150">"#,
+        400.0,
+    );
+    let bounds = rect(&f, RED).expect("image box");
+    assert_eq!(&bounds[2..], &[52.0, 52.0]);
+}
