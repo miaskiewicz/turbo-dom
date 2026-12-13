@@ -14,9 +14,14 @@ These checks do not prove complete behavior, async stream semantics or cross-fra
 coverage for those interfaces.
 
 The new `window-crawl.mjs probe --specimens` mode compares explicit constructed
-CompositionEvent, ClipboardEvent and ImageData objects plus simple behavior values.
-A depth-five production run had 22 raw graph differences and 48 unmeasured paths;
-both graphs were incomplete. Raw paths can be repeated effects of one defect.
+CompositionEvent, ClipboardEvent, StorageEvent, DOMMatrix, WritableStream and
+ImageData objects plus simple behavior values.
+An initial depth-five production run of the event and ImageData specimens had
+22 raw graph differences and 48 unmeasured paths;
+both graphs were incomplete. The expanded six-specimen run had 22 raw paths
+and 51 unmeasured paths, with no new differences under the three added host
+specimens. Both runs used the build before the ImageData getter fix; they must
+not be presented as a post-fix scan. Raw paths can be repeated effects of one defect.
 
 ## Remaining surf host finding
 

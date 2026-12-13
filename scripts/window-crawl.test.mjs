@@ -506,3 +506,40 @@ test("standalone specimen probe reports its selection", async () => {
 		await rm(dir, { recursive: true, force: true });
 	}
 });
+
+test("host specimens measure state and geometry", () => {
+	class StorageEvent {
+		constructor(_type, init) {
+			Object.assign(this, init);
+		}
+	}
+	class DOMMatrix {
+		constructor() {
+			this.is2D = true;
+		}
+		transformPoint({ x, y }) {
+			return { x: x + 7, y: y + 9 };
+		}
+	}
+	class WritableStream {
+		constructor() {
+			this.locked = false;
+		}
+		getWriter() {}
+	}
+	const value = constructWindowSpecimens({
+		StorageEvent,
+		DOMMatrix,
+		WritableStream,
+	});
+	assert.deepEqual(value.storageEvent.behavior.value, {
+		key: "key",
+		oldValue: "old",
+		newValue: "new",
+	});
+	assert.deepEqual(value.domMatrix.behavior.value, { x: 9, y: 12, is2D: true });
+	assert.deepEqual(value.writableStream.behavior.value, {
+		locked: false,
+		getWriter: "function",
+	});
+});

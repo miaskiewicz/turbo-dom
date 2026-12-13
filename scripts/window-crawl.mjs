@@ -471,6 +471,36 @@ export function constructWindowSpecimens(g = globalThis) {
 			(event) => ({ clipboardDataIsNull: event.clipboardData === null }),
 		],
 		[
+			"storageEvent",
+			() =>
+				new g.StorageEvent("storage", {
+					key: "key",
+					oldValue: "old",
+					newValue: "new",
+				}),
+			(event) => ({
+				key: event.key,
+				oldValue: event.oldValue,
+				newValue: event.newValue,
+			}),
+		],
+		[
+			"domMatrix",
+			() => new g.DOMMatrix([1, 0, 0, 1, 7, 9]),
+			(matrix) => {
+				const point = matrix.transformPoint({ x: 2, y: 3 });
+				return { x: point.x, y: point.y, is2D: matrix.is2D };
+			},
+		],
+		[
+			"writableStream",
+			() => new g.WritableStream(),
+			(stream) => ({
+				locked: stream.locked,
+				getWriter: typeof stream.getWriter,
+			}),
+		],
+		[
 			"imageData",
 			() => new g.ImageData(2, 2),
 			(image) => ({

@@ -134,8 +134,8 @@ defect to a different path after one interface is fixed.
 
 ## Constructed specimens
 
-Pass `--specimens` to `probe` to inspect a bounded set of constructed event and
-ImageData instances along with simple behavior results. Construction failures are
+Pass `--specimens` to `probe` to inspect a bounded set of constructed events, ImageData, DOMMatrix and
+WritableStream instances along with simple behavior results. Construction failures are
 retained as errors. This is a starting set, not a full inventory; use
 `--root-expression` for additional specimens. The two options cannot be combined.
 Run the same generated probe in Chrome and the production host before treating
