@@ -16,6 +16,11 @@
 #[cfg(test)]
 mod caret_inline_provenance_tests;
 mod fixed_containing;
+mod frame_layers;
+pub use frame_layers::{
+    coordinate_frame_layers, FrameAccess, FrameAncestor, FrameLayerContent, FrameLayerError,
+    FrameLayerRecord, FrameLayerScope, FrameLayerSnapshot, FrameUnavailable,
+};
 mod geometry;
 mod hit_geometry;
 mod layer_stack;

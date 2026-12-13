@@ -469,3 +469,61 @@ fn layer_stack_serializes_capability_gaps() {
     );
     assert_eq!(json["items_truncated"], true);
 }
+
+#[test]
+fn frame_coordinator_joins_real_native_layer_captures() {
+    use turbo_dom_layout::layout_snapshot::{
+        coordinate_frame_layers, FrameAccess, FrameLayerContent, FrameLayerRecord, FrameLayerScope,
+        LayerCaptureIdentity,
+    };
+    let snapshot = paint_capture(
+        &[node(&[])],
+        &[SourceIdentity {
+            id: SourceId(42),
+            path: vec![0],
+        }],
+    );
+    let capture = |frame_id, document_id, max_items| {
+        snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id,
+                document_id,
+                revision: 4,
+            },
+            max_items,
+        )
+    };
+    let root = FrameLayerRecord {
+        frame_id: 2,
+        parent_frame_id: None,
+        embedding_source_id: None,
+        document_id: Some(3),
+        revision: Some(4),
+        access: FrameAccess::SameOrigin,
+        content: FrameLayerContent::Captured(capture(2, 3, usize::MAX)),
+    };
+    let child = FrameLayerRecord {
+        frame_id: 5,
+        parent_frame_id: Some(2),
+        embedding_source_id: Some(42),
+        document_id: Some(6),
+        revision: Some(4),
+        access: FrameAccess::SameOrigin,
+        content: FrameLayerContent::Captured(capture(5, 6, 1)),
+    };
+    let joined =
+        coordinate_frame_layers(1, vec![child, root], FrameLayerScope::RootWithFrames).unwrap();
+    assert_eq!(
+        joined
+            .frames
+            .iter()
+            .map(|frame| frame.frame_id)
+            .collect::<Vec<_>>(),
+        [2, 5]
+    );
+    assert!(
+        matches!(&joined.frames[1].content, FrameLayerContent::Captured(layer) if layer.items_truncated)
+    );
+    assert!(!joined.root_coordinate_mapping_available);
+}

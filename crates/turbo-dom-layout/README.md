@@ -248,3 +248,20 @@ are explicit in the output. Native paint order is evidence of this engine's pain
 schedule, not browser pixel parity or a compositor-layer inventory. The optional
 `serde` feature enables serialization. A host must capture coherent frames and
 validate revisions before constructing cross-frame results.
+
+### Coordinating host frame evidence
+
+`layout_snapshot::coordinate_frame_layers` joins bounded `FrameLayerRecord` values
+from a trusted host for one capture ID. `RootWithFrames` includes the full supplied
+tree. `Frame { frame_id, include_descendants }` returns that frame, optionally its
+children, plus ancestor metadata without ancestor content. Inaccessible frames
+must be supplied as `FrameLayerContent::Unavailable` with a reason; absence does
+not mean an empty or visible document.
+
+The coordinator checks snapshot, frame, document and revision labels for internal
+agreement, rejects duplicate IDs and malformed frame trees, and orders siblings by
+frame ID. Labels are supplied by the host: this does not verify live freshness,
+access policy, source ownership, or a coherent capture epoch. The host must do
+those checks. Geometry stays in each document's local coordinates; embedding
+transforms, frame clips, scrolling and root coordinate mapping are unavailable.
+The output owns its records and is serializable with the `serde` feature.
