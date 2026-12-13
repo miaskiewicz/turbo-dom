@@ -84,6 +84,12 @@ fn layer_statements_do_not_swallow_following_rules() {
     assert_eq!(sheet.at_rules.len(), 1);
     assert_eq!(sheet.at_rules[0].name, "import");
     assert_eq!(sheet.rules[0].selectors.prelude(), ".c");
+    let sheet = parse_stylesheet(r#"@import url('a\'b;c'); #next { width:6px }"#);
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.rules[0].selectors.prelude(), "#next");
+    let sheet = parse_stylesheet("@import url(data:text/css;abc); [data-x='a;b'] { width:7px }");
+    assert_eq!(sheet.at_rules.len(), 1);
+    assert_eq!(sheet.rules[0].selectors.prelude(), "[data-x='a;b']");
 }
 
 #[test]
