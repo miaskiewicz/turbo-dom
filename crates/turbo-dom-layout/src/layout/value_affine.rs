@@ -89,6 +89,9 @@ fn angle(args: &[&str]) -> f64 {
     let Some(value) = args.first() else {
         return 0.0;
     };
+    if let Some(degrees) = parse_calculated_angle(value) {
+        return degrees.to_radians();
+    }
     let units = [
         ("deg", std::f64::consts::PI / 180.0),
         ("grad", std::f64::consts::PI / 200.0),

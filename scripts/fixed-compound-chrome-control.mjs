@@ -29,6 +29,16 @@ const transforms = [
 	"translate(calc(10% + 3px),calc(5% + 2px))",
 	"rotate(90deg) translate(calc(2px + 3px),10px)",
 	"translateX(calc(2px + calc(3px + 4px)))",
+	"rotate(calc(45deg + 45deg))",
+	"rotate(calc(0.25turn + 50grad)) translateX(10px)",
+	"skewX(calc(10deg * 2))",
+	"rotate(calc(1rad - 10deg))",
+	"rotate(calc(100000000deg + 1deg))",
+	"rotate(calc(1000000turn + 45deg))",
+	"rotate(calc(1e20deg + 1deg))",
+	"rotate(calc(999999000deg + 1deg))",
+	"rotate(calc(1000000000deg * 1000 - 1000000000deg * 1000 + 1deg))",
+	"skewX(calc(89deg))",
 ];
 const launchArgs = ["--use-mock-keychain", "--password-store=basic"];
 const browser = await chromium.launch({
