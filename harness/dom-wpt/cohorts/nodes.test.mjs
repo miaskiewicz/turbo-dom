@@ -48,7 +48,7 @@ test('reviewed synchronous window tests admit all three adapters', () => {
 });
 
 
-test('reviewed XML fixtures remain Chrome-only', () => {
+test('reviewed XML fixtures use native XML hosts', () => {
   for (const name of [
     'Document-getElementsByTagName-xhtml.xhtml',
     'ParentNode-querySelector-multiple-attributes-xml.xhtml',
@@ -59,7 +59,7 @@ test('reviewed XML fixtures remain Chrome-only', () => {
   ]) {
     const row = CASES.find(item => item.path === `dom/nodes/${name}`);
     assert.ok(row, name);
-    assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+    assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
   }
 });
 

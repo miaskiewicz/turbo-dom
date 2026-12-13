@@ -1,0 +1,5 @@
+# XML processing-instruction WPT control
+
+Pinned Chrome for Testing 158.0.8127.88 ran the original WPT XML fixture. Its result has 49 subtests, 14 failures, and a complete harness result. The WPT expects a U+FFFD processing-instruction target to be accepted; Chrome throws `InvalidCharacterError`. The browser-env implementation retains Chrome's behavior, so its WPT report records that subtest as a failure. The two engines differ on other name characters; this observation does not establish full parity.
+
+The `chrome-158.json` SHA-256 is `47d12629cca1c210401f2c05a69f2d3fd5434f65722f1bad441d27bbdbc61d17`. The WPT revision is `e4262470e942d456c363f674c6b5eec749845aca`. Fixture `dom/nodes/Document-createProcessingInstruction-xhtml.xhtml` SHA-256: `54c319ffad173ad863b5be7497b20437b83d826d3e9f35ca384f821de61bb394`; helper `dom/nodes/Document-createProcessingInstruction.js` SHA-256: `6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65`. Runner `harness/dom-wpt/xml-chrome-worker.mjs` SHA-256: `e883b3d4089386c66dd9c773d431b7f1b27146c3cb86d579b331010c646d7b49`. Chrome executable SHA-256: `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`.
