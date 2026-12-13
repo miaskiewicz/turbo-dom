@@ -1467,3 +1467,69 @@ fn inline_fixed_descendant_uses_transformed_block() {
         }
     );
 }
+
+#[test]
+fn fixed_transform_admission_matches_chrome158_controls() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-containing-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-containing-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 8);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (index, case) in cases.iter().enumerate() {
+        let transform = case["transform"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:{transform};transform-origin:0 0"), vec![fixed])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if index < 3 {
+            let snapshot = result.unwrap();
+            let got = border(&snapshot, 2).transformed_bounds;
+            let expected = case["rect"].as_array().unwrap();
+            for (actual, want) in [got.x, got.y, got.width, got.height]
+                .into_iter()
+                .zip(expected)
+            {
+                assert!(
+                    (f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001,
+                    "{transform}"
+                );
+            }
+        } else {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{transform}"
+            );
+        }
+    }
+}

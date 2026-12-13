@@ -1,0 +1,89 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "6dcdba5bc3ff53f904cf0aba6fa31c1a444469ce4512a6155bd9fc893d5bb27e",
+  "cases": [
+    {
+      "transform": "translate(10px,20px)",
+      "rect": [
+        55,
+        57,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "scale(2)",
+      "rect": [
+        50,
+        44,
+        40,
+        20
+      ]
+    },
+    {
+      "transform": "translateX(5px)",
+      "rect": [
+        50,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "rotate(90deg) translate(10px,20px)",
+      "rect": [
+        3,
+        45,
+        10,
+        20
+      ]
+    },
+    {
+      "transform": "translate(1px,2px) translate(3px,4px)",
+      "rect": [
+        49,
+        43,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "skew(30deg)",
+      "rect": [
+        49.04145050048828,
+        37,
+        25.77350616455078,
+        10
+      ]
+    },
+    {
+      "transform": "translate(10PX,0px)",
+      "rect": [
+        55,
+        37,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "translate(calc(2px + 3px),10px)",
+      "rect": [
+        50,
+        47,
+        20,
+        10
+      ]
+    }
+  ]
+}

@@ -775,12 +775,20 @@ fn has_value(style: &ComputedStyle, property: &str, value: &str) -> bool {
 // A transform establishes the fixed containing block; such descendants scroll
 // with that block rather than staying attached to the viewport.
 fn transformed_fixed_container(styles: &SourceStyles, ancestors: &[SourceId]) -> Option<usize> {
-    ancestors.iter().rposition(|ancestor| {
-        styles.get(ancestor).is_some_and(|entry| {
-            !has_value(&entry.style, "display", "contents")
-                && crate::layout_snapshot::fixed_containing::establishes_transform(&entry.style)
-        })
-    })
+    for (index, ancestor) in ancestors.iter().enumerate().rev() {
+        let Some(entry) = styles.get(ancestor) else {
+            continue;
+        };
+        if !has_value(&entry.style, "display", "contents")
+            && crate::layout_snapshot::fixed_containing::establishes_transform(&entry.style)
+        {
+            return Some(index);
+        }
+        if entry.style.get("-internal-top-layer").is_some() {
+            return None;
+        }
+    }
+    None
 }
 
 fn fixed_ancestor(styles: &SourceStyles, ancestors: &[SourceId], own: SourceId) -> bool {

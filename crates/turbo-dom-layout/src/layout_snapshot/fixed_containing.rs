@@ -152,32 +152,18 @@ fn supported_2d(style: &ComputedStyle) -> bool {
     if display_of(style) != Display::Block {
         return false;
     }
-    let mut remaining = value.trim();
-    while !remaining.is_empty() {
-        let Some((name, _, tail)) = function(remaining) else {
-            return false;
-        };
-        if ![
-            "translate",
-            "translatex",
-            "translatey",
-            "scale",
-            "scalex",
-            "scaley",
-            "rotate",
-            "skew",
-            "skewx",
-            "skewy",
-            "matrix",
-        ]
-        .iter()
-        .any(|allowed| name.eq_ignore_ascii_case(allowed))
-        {
-            return false;
-        }
-        remaining = tail.trim();
-    }
-    true
+    let Some((name, args, tail)) = function(value.trim()) else {
+        return false;
+    };
+    // The generic painter approximates composed translations and does not parse
+    // nested functions or the skew shorthand. Keep those cases explicit errors.
+    tail.trim().is_empty()
+        && args == args.to_ascii_lowercase()
+        && !args.contains(['(', ')'])
+        && matches!(
+            name.to_ascii_lowercase().as_str(),
+            "translate" | "translatex" | "translatey" | "scale" | "scalex" | "scaley"
+        )
 }
 
 // The block flow pass can defer direct fixed children until auto height is known.
