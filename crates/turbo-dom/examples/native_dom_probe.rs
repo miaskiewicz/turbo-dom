@@ -31,7 +31,45 @@ fn main() {
 
     tree.remove_child(main, a);
     let removed = tree.parent(a).is_none() && tree.children(main) == [second, b, first];
+    let sibling_links = tree.previous_sibling(b) == Some(second)
+        && tree.next_sibling(b) == Some(first)
+        && tree.previous_sibling(second).is_none()
+        && tree.next_sibling(first).is_none();
+    tree.insert_before(main, b, Some(b));
+    let self_insert = tree.children(main) == [second, b, first];
+    tree.append_child(main, second);
+    let moved_to_end = tree.children(main) == [b, first, second];
+    let other = tree.create_element("aside");
+    tree.append_child(other, b);
+    let moved_parent = tree.children(main) == [first, second]
+        && tree.children(other) == [b]
+        && tree.parent(b) == Some(other);
+    tree.set_attribute(other, "data-x", "one");
+    tree.set_attribute(other, "data-x", "two");
+    let attribute_update = tree.get_attribute(other, "data-x") == Some("two");
+    tree.remove_attribute(other, "data-x");
+    let attribute_remove = tree.get_attribute(other, "data-x").is_none();
+    tree.set_text_content(other, "new text");
+    let text_replacement = tree.text_content(other) == "new text" && tree.parent(b).is_none();
+    let fragment2 = tree.create_document_fragment();
+    let c = tree.create_element("i");
+    tree.append_child(fragment2, c);
+    tree.append_child(main, fragment2);
+    let fragment_append = tree.children(fragment2).is_empty()
+        && tree.parent(c) == Some(main)
+        && tree.children(main) == [first, second, c];
     let cases = [
+        ("siblings track tree order", sibling_links),
+        ("insertBefore self preserves order", self_insert),
+        ("append existing child moves to end", moved_to_end),
+        ("append moves child between parents", moved_parent),
+        ("setAttribute replaces value", attribute_update),
+        ("removeAttribute removes value", attribute_remove),
+        (
+            "textContent replaces and detaches children",
+            text_replacement,
+        ),
+        ("append transfers fragment children", fragment_append),
         ("append children preserves order and parents", appended),
         ("insertBefore moves an existing child", reordered),
         (

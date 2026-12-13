@@ -1,7 +1,7 @@
 # DOM WPT measurement
 
 This measures **selected Web Platform Tests**, not overall DOM Standard
-conformance. The initial cohort covers two TreeWalker files. The npm runtime
+conformance. The initial cohort covers ten reviewed synchronous traversal files. The npm runtime
 and browser-env are separate implementations. A limited browser-env adapter
 is described below.
 
@@ -67,7 +67,7 @@ node harness/dom-wpt/run.mjs --wpt /path/to/wpt \
   --browser-env /path/to/target/debug/examples/parity_probe > browser-env-wpt.json
 ```
 
-The adapter **only** admits the two reviewed synchronous TreeWalker files.
+Each adapter **only** admits the ten reviewed synchronous traversal files.
 Other files report unsupported and exit 2. It uses the example's empty HTML
 page, opt-in Chrome 158 surface and a minimal zero-delay task shim to deliver
 WPT's load completion. It does not implement a browser event loop, timers,
@@ -91,9 +91,29 @@ node harness/dom-wpt/native-core.mjs --probe /path/to/target/debug/examples/nati
 node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt --native-core --full > native-inventory.json
 ```
 
-The native checks cover child order and parents after append, moving an existing
-child, fragment insertion, and removal. Chrome executes corresponding cases.
+The native checks cover twelve tree, sibling, fragment, attribute and text mutation cases. Chrome executes corresponding cases.
 The report records the native binary hash but cannot verify which sources built
 it. The WPT inventory explicitly marks candidate WPT files unsupported by this
 native adapter. It does not claim that a four-case probe covers Web IDL,
 exception semantics, events, observers, or the rest of the DOM Standard.
+
+## Compare and extend
+
+Save npm and Chrome reports, then compare identical file hashes, resources and
+subtest names with `node harness/dom-wpt/compare.mjs npm-wpt.json chrome-wpt.json`.
+The comparator rejects incomplete cases, different fixtures and non-passing
+Chrome controls. It labels npm TypeError realm-identity results as
+`adapter-confounded`; validate those in a shared realm before attributing them
+to turbo-dom. Source status, tracked diff hash and root native-addon hashes are
+recorded, but the report cannot prove which sources produced a binary.
+
+Run the inventory to see every tracked DOM file and the files that remain
+unsupported. Add a file to `cohort.mjs` only after checking its scripts,
+resources, execution timing, origin, frame and host needs for each adapter.
+The next broad step is to use the official generated WPT manifest, preserve
+variant and subtest IDs, add a browser-accurate event loop and realm handling,
+then cover events, nodes, mutation observers, shadow DOM, abort, ranges and
+XPath. The native Rust API needs separate spec-mapped probes for the behaviors
+it actually exposes. Its four initial checks have expanded to twelve, but do
+not execute the WPT JavaScript tests. No current percentage measures full DOM
+conformance.

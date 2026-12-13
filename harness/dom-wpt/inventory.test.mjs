@@ -10,11 +10,11 @@ test('inventory counts unrun, unsupported and completed files separately', () =>
     complete: { status: 0 }, results: [{ status: 0 }, { status: 1 }] }] };
   const { counts, files } = inventory(paths, report);
   assert.deepEqual(counts, { tracked: 5, possibleTests: 3, htmlCandidates: 2,
-    unsupportedCandidates: 1, otherFiles: 2, selected: 1, passed: 0, failed: 1,
+    unsupportedCandidates: 1, reviewedCandidates: 0, unreviewedCandidates: 3, otherFiles: 2, selected: 1, passed: 0, failed: 1,
     harnessError: 0, timeout: 0, unsupportedSelected: 0, nativeCoreUnsupported: 0, notRun: 2 });
   assert.equal(files[0].status, 'failed-or-incomplete');
-  assert.equal(files[1].status, 'not-run');
-  assert.equal(files[2].status, 'unsupported-format');
+  assert.equal(files[1].status, 'unsupported-by-adapter');
+  assert.equal(files[2].status, 'unsupported-by-adapter');
   assert.equal(files[3].status, 'not-applicable');
 });
 
