@@ -11,6 +11,16 @@ import { makeGeneratedProbe } from './browser-env-generated.mjs';
 // Manually reviewed: testharness loads before authored DOM, and all test scripts
 // execute after that DOM. No fixture requires parser-time script effects.
 export const DOCUMENT_CASES = Object.freeze([
+  'domxpath/evaluate-non-node-set-result-type.html',
+  'domxpath/evaluator-different-document.tentative.html',
+  'domxpath/expression-different-document.tentative.html',
+  'domxpath/fn-id.html',
+  'domxpath/fn-lang.html',
+  'domxpath/fns-name-related.html',
+  'domxpath/lexical-structure.html',
+  'domxpath/node-sets.html',
+  'domxpath/predicates.html',
+  'domxpath/xpathevaluatorbase-creatensresolver.html',
   'css/selectors/has-matches-to-uninserted-elements.html',
   'css/selectors/query/query-is.html',
   'css/selectors/query/query-where.html',

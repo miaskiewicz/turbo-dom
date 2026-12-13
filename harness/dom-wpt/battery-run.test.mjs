@@ -54,3 +54,9 @@ test('tracked source, variant and inherited response headers are detected', () =
   for(const name of ['dom/x/test.any.js.headers','dom/x/test.any.html.headers','dom/__dir__.headers','__dir__.headers']) assert.equal(hasTrackedServerHeaders(row,new Set([name])),true);
   assert.equal(hasTrackedServerHeaders(row,new Set()),false);
 });
+
+test('reviewed XPath uses authored document probe', () => {
+  const row={source:'domxpath/fn-id.html',url:'/domxpath/fn-id.html',support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'browser-env-document.mjs');
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
+});
