@@ -431,6 +431,7 @@ impl Cascade {
             rules.push(LeveledRule { order, ..r.clone() });
             order += 1;
         }
+        finalize_layer_order(&mut rules);
         Cascade {
             rules,
             tokens: self.tokens.clone(),
@@ -720,15 +721,29 @@ pub fn computed_document_user_agent_css() -> &'static str {
 /// it appears whether or not it is nested (miaskiewicz/turbo-dom#24): a conditional
 /// rule before a plain rule of equal specificity loses to it. Non-matching /
 /// non-`screen` blocks and every other at-rule are dropped.
+/// Add one stylesheet in source order, preserving cascade layer identity.
 fn add_leveled(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, sheet: Stylesheet) {
-    let positions: Vec<usize> = (0..sheet.at_rules.len())
-        .map(|i| sheet.at_rule_position(i))
+    add_layered_sheet(rules, order, level, sheet, &[]);
+}
+
+fn add_layered_sheet(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    sheet: Stylesheet,
+    path: &[layer_order::LayerComponent],
+) {
+    let positions: Vec<_> = (0..sheet.at_rules.len())
+        .map(|i| (sheet.at_rule_position(i), sheet.at_rule_is_statement(i)))
         .collect();
     let mut at_rules = sheet.at_rules.into_iter().zip(positions).peekable();
-    for (index, rule) in sheet.rules.into_iter().enumerate() {
-        while let Some((at, _)) = at_rules.next_if(|(_, position)| *position <= index) {
-            add_conditional(rules, order, level, &at);
+    for (index, mut rule) in sheet.rules.into_iter().enumerate() {
+        while let Some((at, (_, statement))) =
+            at_rules.next_if(|(_, (position, _))| *position <= index)
+        {
+            add_group(rules, order, level, &at, statement, path);
         }
+        rule.selectors.layer_path = path.to_vec();
         rules.push(LeveledRule {
             level,
             order: *order,
@@ -736,21 +751,154 @@ fn add_leveled(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, sheet
         });
         *order += 1;
     }
-    for (at, _) in at_rules {
-        add_conditional(rules, order, level, &at);
+    for (at, (_, statement)) in at_rules {
+        add_group(rules, order, level, &at, statement, path);
     }
 }
 
-/// Add a conditional group rule's contents when its condition holds (see
-/// [`add_leveled`]).
-fn add_conditional(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, at: &AtRule) {
+/// Parse a comma-separated list of dotted CSS layer names.
+fn layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
+    use cssparser::{Parser, ParserInput, Token};
+    let mut input = ParserInput::new(prelude);
+    let mut parser = Parser::new(&mut input);
+    let mut result = Vec::new();
+    let mut path = Vec::new();
+    let mut need_name = true;
+    while let Ok(token) = parser.next() {
+        match token {
+            Token::Ident(name)
+                if need_name
+                    && !matches!(
+                        name.to_ascii_lowercase().as_str(),
+                        "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
+                    ) =>
+            {
+                path.push(name.to_string());
+                need_name = false;
+            }
+            Token::Delim('.') if !need_name => need_name = true,
+            Token::Comma if !need_name => {
+                result.push(std::mem::take(&mut path));
+                need_name = true;
+            }
+            _ => return None,
+        }
+    }
+    if need_name {
+        return None;
+    }
+    result.push(path);
+    Some(result)
+}
+
+fn layer_marker(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    path: Vec<layer_order::LayerComponent>,
+) {
+    let mut selectors = RuleSelectors::parse("");
+    selectors.layer_path = path;
+    rules.push(LeveledRule {
+        level,
+        order: *order,
+        rule: Rule {
+            selectors,
+            declarations: Vec::new(),
+        },
+    });
+    *order += 1;
+}
+
+fn add_group(
+    rules: &mut Vec<LeveledRule>,
+    order: &mut usize,
+    level: u8,
+    at: &AtRule,
+    statement: bool,
+    path: &[layer_order::LayerComponent],
+) {
+    use layer_order::LayerComponent;
+    if at.name == "layer" {
+        let names = if at.prelude.trim().is_empty() && !statement {
+            static NEXT_ANONYMOUS: std::sync::atomic::AtomicU64 =
+                std::sync::atomic::AtomicU64::new(0);
+            vec![vec![LayerComponent::Anonymous(
+                NEXT_ANONYMOUS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            )]]
+        } else {
+            let Some(names) = layer_names(&at.prelude) else {
+                return;
+            };
+            if !statement && names.len() != 1 {
+                return;
+            }
+            names
+                .into_iter()
+                .map(|name| name.into_iter().map(LayerComponent::Named).collect())
+                .collect()
+        };
+        for name in names {
+            if path.len().saturating_add(name.len()) > 256 {
+                continue;
+            }
+            let mut nested = path.to_vec();
+            nested.extend(name);
+            layer_marker(rules, order, level, nested.clone());
+            if !statement {
+                add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), &nested);
+            }
+        }
+        return;
+    }
     let apply = match at.name.as_str() {
         "media" => media_matches(&at.prelude, VIEWPORT_WIDTH.get(), VIEWPORT_HEIGHT.get()),
         "supports" => supports_matches(&at.prelude),
         _ => false,
     };
-    if apply {
-        add_leveled(rules, order, level, parse_stylesheet(&at.body));
+    if apply && !statement {
+        add_layered_sheet(rules, order, level, parse_stylesheet(&at.body), path);
+    }
+}
+
+/// Rebuild layer order after joining document and caller sheets.
+fn finalize_layer_order(rules: &mut [LeveledRule]) {
+    use layer_order::{LayerComponent, LayerId, LayerOrder};
+    use std::collections::HashMap;
+    let mut trees: HashMap<u8, LayerOrder> = HashMap::new();
+    let mut paths: HashMap<(u8, Vec<LayerComponent>), LayerId> = HashMap::new();
+    for rule in rules.iter() {
+        let tree = trees.entry(rule.level).or_default();
+        let mut path = Vec::new();
+        let mut parent = None;
+        for component in &rule.rule.selectors.layer_path {
+            path.push(component.clone());
+            let key = (rule.level, path.clone());
+            parent = Some(if let Some(&id) = paths.get(&key) {
+                id
+            } else {
+                let id = match component {
+                    LayerComponent::Named(name) => {
+                        tree.named(parent, &[name]).expect("nonempty parsed layer")
+                    }
+                    LayerComponent::Anonymous(_) => {
+                        tree.anonymous(parent).expect("valid layer parent")
+                    }
+                };
+                paths.insert(key, id);
+                id
+            });
+        }
+    }
+    let positions: HashMap<_, _> = trees
+        .iter()
+        .map(|(&level, tree)| (level, tree.positions()))
+        .collect();
+    for rule in rules.iter_mut() {
+        if !rule.rule.selectors.layer_path.is_empty() {
+            let key = (rule.level, rule.rule.selectors.layer_path.clone());
+            rule.rule.selectors.layer_position = paths[&key].position(&positions[&rule.level]);
+        }
     }
 }
 
@@ -1132,6 +1280,7 @@ pub fn build_cascade(author_css: &str, node_style_css: &str, tokens: TokenSet) -
     add_leveled(&mut rules, &mut order, 0, UA_SHEET.clone());
     add_leveled(&mut rules, &mut order, 1, parse_stylesheet(author_css));
     add_leveled(&mut rules, &mut order, 3, parse_stylesheet(node_style_css));
+    finalize_layer_order(&mut rules);
     Cascade { rules, tokens }
 }
 

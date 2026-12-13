@@ -33,6 +33,8 @@ pub struct Rule {
 pub struct RuleSelectors {
     prelude: String,
     list: Option<SelectorList>,
+    pub(crate) layer_path: Vec<super::layer_order::LayerComponent>,
+    pub(crate) layer_position: Option<usize>,
 }
 
 impl PartialEq for RuleSelectors {
@@ -50,6 +52,8 @@ impl RuleSelectors {
         RuleSelectors {
             prelude: prelude.to_string(),
             list: parse_for_cascade(prelude).ok(),
+            layer_path: Vec::new(),
+            layer_position: None,
         }
     }
 
@@ -101,9 +105,16 @@ pub struct Stylesheet {
     pub at_rules: Vec<AtRule>,
     /// Per at-rule: how many of `rules` precede it in the source.
     at_rule_positions: Vec<usize>,
+    at_rule_statements: Vec<bool>,
 }
 
 impl Stylesheet {
+    /// Whether this at-rule ended in a semicolon rather than a block.
+    #[must_use]
+    pub fn at_rule_is_statement(&self, index: usize) -> bool {
+        self.at_rule_statements.get(index).copied().unwrap_or(false)
+    }
+
     /// How many of [`Stylesheet::rules`] precede at-rule `index` in the source. An
     /// at-rule pushed by hand (no recorded position) counts as following every rule.
     #[must_use]
@@ -226,9 +237,10 @@ struct Chunk {
     prelude: String,
     body: String,
     is_at_rule: bool,
+    statement: bool,
 }
 
-fn finish_chunk(prelude: &str, body: &str) -> Option<Chunk> {
+fn finish_chunk(prelude: &str, body: &str, statement: bool) -> Option<Chunk> {
     let trimmed = prelude.trim();
     if trimmed.is_empty() {
         return None;
@@ -237,6 +249,7 @@ fn finish_chunk(prelude: &str, body: &str) -> Option<Chunk> {
         prelude: trimmed.to_string(),
         body: body.to_string(),
         is_at_rule: trimmed.starts_with('@'),
+        statement,
     })
 }
 
@@ -290,7 +303,7 @@ impl Scan {
                 '(' | '[' => self.prelude_nesting += 1,
                 ')' | ']' => self.prelude_nesting = self.prelude_nesting.saturating_sub(1),
                 ';' if self.prelude_nesting == 0 && self.prelude.trim_start().starts_with('@') => {
-                    if let Some(chunk) = finish_chunk(&self.prelude, "") {
+                    if let Some(chunk) = finish_chunk(&self.prelude, "", true) {
                         chunks.push(chunk);
                     }
                     self.prelude.clear();
@@ -319,7 +332,7 @@ impl Scan {
     }
 
     fn close(&mut self, chunks: &mut Vec<Chunk>) {
-        if let Some(chunk) = finish_chunk(&self.prelude, &self.body) {
+        if let Some(chunk) = finish_chunk(&self.prelude, &self.body, false) {
             chunks.push(chunk);
         }
         self.prelude.clear();
@@ -358,6 +371,7 @@ fn absorb(sheet: &mut Stylesheet, chunk: &Chunk) {
     if chunk.is_at_rule {
         sheet.at_rules.push(at_rule_from(chunk));
         sheet.at_rule_positions.push(sheet.rules.len());
+        sheet.at_rule_statements.push(chunk.statement);
     } else if let Some(rule) = rule_from(chunk) {
         sheet.rules.push(rule);
     }

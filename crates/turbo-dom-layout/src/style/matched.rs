@@ -126,6 +126,7 @@ pub fn resolve_layered_matched_style(
                 key: (
                     matched.importance(),
                     candidate_origin(matched),
+                    (false, 0),
                     (0, 0, 0),
                     order,
                     0,
@@ -251,6 +252,7 @@ fn matched_candidates(declarations: &[MatchedDeclaration]) -> Vec<Cand> {
             key: (
                 matched.importance(),
                 candidate_origin(matched),
+                (false, 0),
                 (0, 0, 0),
                 order,
                 0,

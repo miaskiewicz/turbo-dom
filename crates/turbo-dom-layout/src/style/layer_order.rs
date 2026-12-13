@@ -2,6 +2,13 @@
 
 use std::collections::HashMap;
 
+/// Internal layer path, including unique anonymous block identities.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub(crate) enum LayerComponent {
+    Named(String),
+    Anonymous(u64),
+}
+
 /// Stable identity of a cascade layer within one origin and tree scope.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct LayerId(usize);

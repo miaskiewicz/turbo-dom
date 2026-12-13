@@ -184,6 +184,43 @@ fn styled_html(html: &str, cascade: &turbo_dom_layout::style::Cascade) -> Vec<St
 }
 
 #[test]
+fn static_layer_order_and_logical_rollback() {
+    let css = "@layer a,b; @layer b { #box { inline-size:30px } } @layer a { #box { width:20px } }";
+    let render = |css: &str| {
+        let cascade = build_cascade(css, "", TokenSet::new());
+        let styled = styled_html("<div id=box></div>", &cascade);
+        prop(&styled, "box", "width").unwrap()
+    };
+    assert_eq!(render(css), "30px");
+    assert_eq!(render("@layer a,b; @layer b { #box { width:30px!important } } @layer a { div { inline-size:20px!important } }"), "20px");
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:30px }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:revert-layer }"),
+        "20px"
+    );
+    assert_eq!(
+        render("@layer a { @layer child { #box { width:20px } } #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(render("@layer a { @layer child { #box { width:20px!important } } #box { inline-size:30px!important } }"), "20px");
+    assert_eq!(
+        render("@layer { #box { width:20px } } @layer { #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } @layer b { #box { inline-size:revert-layer } }"),
+        "20px"
+    );
+    let cascade = build_cascade("@layer a { #box { width:20px } }", "", TokenSet::new())
+        .for_document("@layer a,b; @layer b { #box { width:30px } }");
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("30px"));
+}
+
+#[test]
 fn unlayered_rule_after_layer_statement_still_applies() {
     let cascade = build_cascade(
         "@layer base, theme; #box { width:80px }",

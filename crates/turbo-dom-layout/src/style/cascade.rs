@@ -339,11 +339,11 @@ fn marker_key(kind: crate::tag::MarkerKind) -> String {
 // --------------------------------------------------------------------------
 
 /// A candidate declaration's cascade rank, compared lexicographically (the higher wins):
-/// importance, then origin ([`origin_rank`]), then specificity, then the source order of
+/// importance, then origin ([`origin_rank`]), layer, specificity, source order of
 /// its RULE, then its index inside that rule. Ordering by rule order first is what makes a
 /// later rule of equal specificity win however many declarations an earlier rule has
 /// (miaskiewicz/turbo-dom#21: `p{margin:0;color:red} p{color:green}` is green).
-type Key = (bool, u16, Specificity, usize, usize);
+type Key = (bool, u16, (bool, usize), Specificity, usize, usize);
 
 /// The cascade level of the user-agent sheet ([`super::build_cascade`]).
 const UA_LEVEL: u8 = 0;
@@ -372,6 +372,7 @@ struct Cand {
 
 /// Push `decls` (one rule's declarations, or one inline/hint/token group) at source order
 /// `order` of their level.
+#[cfg(test)]
 fn push_decls(
     decls: &[Declaration],
     level: u8,
@@ -379,14 +380,42 @@ fn push_decls(
     order: usize,
     out: &mut Vec<Cand>,
 ) {
+    push_layered_decls(decls, level, spec, order, None, false, out);
+}
+
+fn layer_rank(important: bool, layer: Option<usize>) -> (bool, usize) {
+    match (important, layer) {
+        (false, Some(position)) => (false, position),
+        (false, None) => (true, 0),
+        (true, Some(position)) => (true, usize::MAX - position),
+        (true, None) => (false, 0),
+    }
+}
+
+fn push_layered_decls(
+    decls: &[Declaration],
+    level: u8,
+    spec: Specificity,
+    order: usize,
+    layer: Option<usize>,
+    layer_aware: bool,
+    out: &mut Vec<Cand>,
+) {
     for (i, d) in decls.iter().enumerate() {
-        let key = (d.important, origin_rank(d.important, level), spec, order, i);
+        let key = (
+            d.important,
+            origin_rank(d.important, level),
+            layer_rank(d.important, layer),
+            spec,
+            order,
+            i,
+        );
         out.push(Cand {
             key,
             flow_origin: u8::from(level != UA_LEVEL) * 2,
             flow_inline: level == 4,
-            flow_layer: None,
-            layer_aware: false,
+            flow_layer: layer,
+            layer_aware,
             flow_scope: 0,
             property: d.property.clone(),
             value: d.value.clone(),
@@ -400,6 +429,7 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
             key: (
                 d.important,
                 origin_rank(d.important, level),
+                layer_rank(d.important, None),
                 (0, 0, 0),
                 0,
                 i,
@@ -418,7 +448,15 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
 fn collect_rules(cascade: &Cascade, nav: &Navigator, h: Handle, out: &mut Vec<Cand>) {
     for lr in &cascade.rules {
         if let Some(spec) = lr.rule.selectors.best_match(nav, h) {
-            push_decls(&lr.rule.declarations, lr.level, spec, lr.order, out);
+            push_layered_decls(
+                &lr.rule.declarations,
+                lr.level,
+                spec,
+                lr.order,
+                lr.rule.selectors.layer_position,
+                true,
+                out,
+            );
         }
     }
 }
@@ -956,7 +994,7 @@ fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
                     if important && c.flow_origin == 3 {
                         return false;
                     }
-                    if c.flow_origin != origin || c.flow_scope != scope {
+                    if c.flow_origin != origin || c.flow_scope != scope || !c.layer_aware {
                         return true;
                     }
                     if c.flow_layer == layer {
@@ -965,12 +1003,12 @@ fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
                     // An important rollback also crosses normal declarations
                     // from later layers, including the unlayered position.
                     if important && !c.key.0 {
-                        let later = match (c.flow_layer, layer) {
+                        let follows = match (c.flow_layer, layer) {
                             (None, Some(_)) => true,
                             (Some(candidate), Some(current)) => candidate > current,
                             _ => false,
                         };
-                        if later {
+                        if follows {
                             return false;
                         }
                     }
