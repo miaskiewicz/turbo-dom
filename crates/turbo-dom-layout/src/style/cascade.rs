@@ -745,6 +745,138 @@ fn paragraph_margin_mask(mut origins: [Option<Key>; 8], style: &ComputedStyle) -
         })
 }
 
+/// Map logical box declarations at their original cascade rank after resolving
+/// the inherited writing mode and direction. Physical declarations remain in
+/// the same competition, including specificity and importance.
+fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
+    if !cands.iter().any(|cand| {
+        matches!(cand.property.as_str(), "inset-block" | "inset-inline")
+            || logical_box_property(&cand.property, parent).is_some()
+    }) {
+        return cands;
+    }
+    let context = cands
+        .iter()
+        .filter(|c| {
+            matches!(c.property.as_str(), "writing-mode" | "direction")
+                || c.property.starts_with("--")
+        })
+        .map(|c| Cand {
+            key: c.key,
+            property: c.property.clone(),
+            value: c.value.clone(),
+        })
+        .collect();
+    let flow = inherit(pick_winners(context), parent);
+    let variables = quad_variable_context(&cands, parent);
+    let mut expanded = Vec::new();
+    for cand in &cands {
+        if matches!(cand.property.as_str(), "inset-block" | "inset-inline") {
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            expanded.extend(shorthand_longhands(cand, "unset", &value));
+        }
+    }
+    cands.extend(expanded);
+    // Reject malformed specified longhands before ranking. Invalid var()
+    // substitutions unset the winning property instead of reviving an older one.
+    cands.retain_mut(|cand| {
+        let is_box = logical_box_property(&cand.property, &flow).is_some()
+            || matches!(
+                cand.property.as_str(),
+                "width"
+                    | "height"
+                    | "min-width"
+                    | "min-height"
+                    | "max-width"
+                    | "max-height"
+                    | "top"
+                    | "right"
+                    | "bottom"
+                    | "left"
+            );
+        if !is_box {
+            return true;
+        }
+        let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
+        let invalid = matches!(
+            turbo_dom::rtdom::css_shorthand::longhand_value(&cand.property, &resolved),
+            turbo_dom::rtdom::css_shorthand::Spelled::Invalid
+        );
+        if !invalid {
+            return true;
+        }
+        if cand.value.contains("var(") {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    let mut physical = Vec::new();
+    for cand in &cands {
+        if let Some(property) = logical_box_property(&cand.property, &flow) {
+            let value = if substitute_vars(&cand.value, &variables, 0, &[])
+                .trim()
+                .eq_ignore_ascii_case("inherit")
+            {
+                let parent_property = logical_box_property(&cand.property, parent).unwrap();
+                parent
+                    .get(parent_property)
+                    .unwrap_or_else(|| logical_initial(&cand.property))
+                    .to_string()
+            } else {
+                cand.value.clone()
+            };
+            physical.push(Cand {
+                key: cand.key,
+                property: property.into(),
+                value,
+            });
+        }
+    }
+    cands.extend(physical);
+    cands
+}
+
+fn logical_initial(property: &str) -> &'static str {
+    if property.starts_with("max-") {
+        "none"
+    } else {
+        "auto"
+    }
+}
+
+fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'static str> {
+    use crate::layout::writing::WritingMode;
+    let vertical = WritingMode::of(style).vertical();
+    let sizes = match property {
+        "inline-size" => ("width", "height"),
+        "block-size" => ("height", "width"),
+        "min-inline-size" => ("min-width", "min-height"),
+        "min-block-size" => ("min-height", "min-width"),
+        "max-inline-size" => ("max-width", "max-height"),
+        "max-block-size" => ("max-height", "max-width"),
+        _ => {
+            let logical = match property {
+                "inset-block-start" => 0,
+                "inset-block-end" => 1,
+                "inset-inline-start" => 2,
+                "inset-inline-end" => 3,
+                _ => return None,
+            };
+            let mut sides = logical_margin_sides(style);
+            if style
+                .get("writing-mode")
+                .is_some_and(|mode| mode.trim().eq_ignore_ascii_case("sideways-lr"))
+            {
+                sides.swap(2, 3);
+            }
+            return Some(["top", "right", "bottom", "left"][sides[logical]]);
+        }
+    };
+    Some(if vertical { sizes.1 } else { sizes.0 })
+}
+
 fn pick_winners(cands: Vec<Cand>) -> BTreeMap<String, String> {
     let mut best: BTreeMap<String, (Key, String)> = BTreeMap::new();
     for cand in cands {
@@ -1286,7 +1418,7 @@ fn resolve_style(
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
     });
-    let cands = expand_quad_candidates(cands, parent);
+    let cands = expand_logical_candidates(expand_quad_candidates(cands, parent), parent);
     let style = if element.tag == Some("p") {
         resolve_paragraph_style(cands, parent)
     } else {
