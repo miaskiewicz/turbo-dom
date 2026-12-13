@@ -259,7 +259,7 @@ fn is_transformed_fixed(style: &ComputedStyle, transformed: bool) -> bool {
 
 // Admit 2D transforms with a definite height or equal pixel min/max clamps.
 // Other auto heights can depend on generated content missing from styled input.
-fn supported_containing_block(style: &ComputedStyle) -> bool {
+pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
     use crate::layout::value::LengthPct;
     let height = style
         .get("height")

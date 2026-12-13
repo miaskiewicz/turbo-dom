@@ -2188,7 +2188,12 @@ fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
         } else {
             fixed
         };
-        let mut owner = element("div", &format!("display:block;position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}", case["owner"].as_str().unwrap()), vec![flow, fixed]);
+        let absolute = element(
+            "div",
+            "display:block;position:absolute;left:5px;top:50%;width:20px;height:50%",
+            Vec::new(),
+        );
+        let mut owner = element("div", &format!("display:block;position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}", case["owner"].as_str().unwrap()), vec![flow, fixed, absolute]);
         if let Node::Element(owner) = &mut owner {
             owner.attrs.push(Attr {
                 name: "id".into(),
@@ -2200,6 +2205,7 @@ fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
             identity(1, &[0]),
             identity(2, &[0, 0]),
             identity(3, if nested { &[0, 1, 0] } else { &[0, 1] }),
+            identity(4, &[0, 2]),
         ];
         let tree = literal::tree(&nodes);
         let cascade = build_cascade(
@@ -2231,12 +2237,17 @@ fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
             assert!(native.is_err());
         } else {
             for snapshot in [generic.unwrap(), native.unwrap()] {
-                let rect = border(&snapshot, 3).transformed_bounds;
-                for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
-                    .into_iter()
-                    .zip(case["rect"].as_array().unwrap())
-                {
-                    assert!((f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001);
+                for (id, field) in [(3, "rect"), (4, "absoluteRect")] {
+                    let rect = border(&snapshot, id).transformed_bounds;
+                    for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
+                        .into_iter()
+                        .zip(case[field].as_array().unwrap())
+                    {
+                        assert!(
+                            (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
+                            "{case} {field}"
+                        );
+                    }
                 }
             }
         }

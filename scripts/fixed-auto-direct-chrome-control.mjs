@@ -45,13 +45,17 @@ try {
 	const cases = [];
 	for (const input of casesInput) {
 		await page.setContent(
-			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{height:80px}#c{position:fixed;left:5px;top:50%;width:20px;height:50%}${input.pseudo}</style><div id=p><div id=flow></div>${input.nested ? "<div><div id=c></div></div>" : "<div id=c></div>"}</div>`,
+			`<style>body{margin:0}#p{position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);${input.owner}}#flow{height:80px}#c,#a{left:5px;top:50%;width:20px;height:50%}#c{position:fixed}#a{position:absolute}${input.pseudo}</style><div id=p><div id=flow></div>${input.nested ? "<div><div id=c></div></div>" : "<div id=c></div>"}<div id=a></div></div>`,
 		);
 		const rect = await page.evaluate(() => {
 			const r = document.querySelector("#c").getBoundingClientRect();
 			return [r.x, r.y, r.width, r.height];
 		});
-		cases.push({ ...input, rect });
+		const absoluteRect = await page.evaluate(() => {
+			const r = document.querySelector("#a").getBoundingClientRect();
+			return [r.x, r.y, r.width, r.height];
+		});
+		cases.push({ ...input, rect, absoluteRect });
 	}
 	const probeSha256 = createHash("sha256")
 		.update(readFileSync(fileURLToPath(import.meta.url)))

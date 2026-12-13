@@ -11,12 +11,18 @@
     "--use-mock-keychain",
     "--password-store=basic"
   ],
-  "probeSha256": "088b7bd4e9ae811925e8f7c2517e915fee203ca51b850ad04b11ec4f4d49cf0f",
+  "probeSha256": "6c482b55ebe31a2dd5470ff45c9a447ef8b56ece0a4dc3d117749e1674c7bb4d",
   "cases": [
     {
       "owner": "",
       "pseudo": "",
       "rect": [
+        46,
+        72,
+        20,
+        40
+      ],
+      "absoluteRect": [
         46,
         72,
         20,
@@ -27,6 +33,12 @@
       "owner": "",
       "pseudo": "#p::before{content:'x';display:block;height:50px}",
       "rect": [
+        46,
+        97,
+        20,
+        65
+      ],
+      "absoluteRect": [
         46,
         97,
         20,
@@ -41,12 +53,24 @@
         97,
         20,
         65
+      ],
+      "absoluteRect": [
+        46,
+        97,
+        20,
+        65
       ]
     },
     {
       "owner": "min-height:80px;max-height:80px",
       "pseudo": "#p::before{content:'x';display:block;height:50px}",
       "rect": [
+        46,
+        72,
+        20,
+        40
+      ],
+      "absoluteRect": [
         46,
         72,
         20,
@@ -58,6 +82,12 @@
       "pseudo": "#p::before{content:'x';display:block;height:50px}",
       "nested": true,
       "rect": [
+        46,
+        72,
+        20,
+        40
+      ],
+      "absoluteRect": [
         46,
         72,
         20,
