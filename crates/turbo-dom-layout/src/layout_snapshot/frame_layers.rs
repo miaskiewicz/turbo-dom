@@ -240,6 +240,31 @@ pub fn coordinate_frame_layers(
                     return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
                 }
             }
+            // Every complete native capture has one shared layout/paint root.
+            // A truncated capture may omit a root, but two distinct visible roots
+            // (or differing visible layout and paint roots) cannot be repaired by
+            // omitted items and must still fail closed.
+            let mut layout_roots = layer
+                .items
+                .iter()
+                .filter(|item| item.layout_parent.is_none());
+            let layout_root = layout_roots.next().map(|item| item.fragment_id);
+            let mut paint_roots = layer
+                .items
+                .iter()
+                .filter(|item| item.paint_parent.is_none());
+            let paint_root = paint_roots.next().map(|item| item.fragment_id);
+            if layout_roots.next().is_some()
+                || paint_roots.next().is_some()
+                || layout_root
+                    .zip(paint_root)
+                    .is_some_and(|(layout, paint)| layout != paint)
+                || (!layer.items_truncated
+                    && !layer.items.is_empty()
+                    && (layout_root.is_none() || paint_root.is_none()))
+            {
+                return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+            }
             for (position, item) in layer.items.iter().enumerate() {
                 if !layer.items_truncated
                     && (!fragments.contains_key(&item.context_id)
@@ -1035,7 +1060,41 @@ mod tests {
             coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
             Err(FrameLayerError::InvalidLayerReferences(1))
         ));
+        // A non-root with no layout parent is disconnected in a complete capture.
         if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[1].layout_parent = None;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        // Two independent layout/paint roots are not a valid single-document tree.
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            let mut other_root = root.clone();
+            other_root.fragment_id = 1;
+            other_root.context_id = 1;
+            layer.items = vec![root.clone(), other_root];
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        // If both roots are visible they must match, even in a truncated capture.
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 3;
+            layer.items_truncated = true;
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[0].layout_parent = Some(2);
+            layer.items[1].layout_parent = None;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 2;
+            layer.items_truncated = false;
             layer.items = vec![root, child];
             layer.items[1].context_reasons = vec![super::super::LayerContextReason::Opacity; 6];
         }
