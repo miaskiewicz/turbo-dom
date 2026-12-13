@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COHORT } from './cohort.mjs';
+import { loadOfficialManifest } from './official-manifest.mjs';
 
 export const WPT_REVISION = 'e4262470e942d456c363f674c6b5eec749845aca';
 const kinds = /\.(?:html?|xhtml|xml|svg)$/i;
@@ -84,9 +85,24 @@ function cli(args) {
   const tree = execFileSync('git', ['-C', root, 'ls-tree', '-r', '-z', '--name-only', 'HEAD', 'dom'], { encoding: 'utf8' });
   const nativeCore = args.includes('--native-core');
   const data = inventory(tree.split('\0').filter(Boolean), report, nativeCore);
+  const official = loadOfficialManifest(fileURLToPath(new URL('./official-dom-manifest.json', import.meta.url)), root);
+  const statuses = new Map(data.files.map(file => [file.path, file.status]));
+  const officialCounts = {};
+  const crossSpecCounts = {};
+  const officialVariants = [];
+  for (const file of official) {
+    const target = file.path.startsWith('dom/') ? officialCounts : (crossSpecCounts[file.path.startsWith('domxpath/') ? 'domxpath' : 'css/selectors'] ??= {});
+    const group = target[file.type] ??= { sources: 0, variants: 0 };
+    group.sources++; group.variants += file.variants.length;
+    for (const variant of file.variants) {
+      const reviewed = COHORT.includes(file.path) && variant.url === `/${file.path}` && file.type === 'testharness';
+      officialVariants.push({ source: file.path, type: file.type, url: variant.url,
+        metadata: variant.metadata, status: nativeCore ? 'unsupported-by-native-core' : reviewed ? statuses.get(file.path) : 'unsupported-by-adapter' });
+    }
+  }
   const output = { revision, engine: nativeCore ? 'Rust native core' : report?.engine ?? null,
-    note: 'Heuristic source-file inventory, not the official WPT manifest or a DOM conformance percentage. HTML support files may be counted as possible tests.',
-    counts: data.counts, sections: data.bySection, ...(args.includes('--full') ? { files: data.files } : {}) };
+    note: 'officialCounts and officialVariants come from the pinned upstream-generated WPT manifest; cross-spec counts are separate. Legacy counts are a file-name heuristic; neither is a DOM conformance percentage.',
+    counts: data.counts, sections: data.bySection, officialCounts, crossSpecCounts, ...(args.includes('--full') ? { files: data.files, officialVariants } : {}) };
   console.log(JSON.stringify(output, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
