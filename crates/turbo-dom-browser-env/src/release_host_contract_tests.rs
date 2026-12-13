@@ -236,3 +236,43 @@ fn surface_fallbacks_handle_failed_host_accessors_and_stale_handlers() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn platform_install_preserves_host_text_decoder() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    run_js(
+        scope,
+        "globalThis.hostDecoder = class TextDecoder {}; globalThis.TextDecoder = hostDecoder;",
+    );
+    install_independent_html(scope, "<!doctype html><body>");
+    assert_script(scope, "TextDecoder === hostDecoder");
+    let global = context.global(scope);
+    bind_method(scope, global, "__urlNative", native_url_dispatch);
+    run_js(scope, include_str!("platform_globals.js"));
+    assert_script(scope, "TextDecoder === hostDecoder");
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn platform_install_keeps_accessor_and_inherited_decoder_providers() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    for setup in [
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(globalThis,'TextDecoder',{configurable:false,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,value:hostDecoder});",
+    ] {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        run_js(scope, setup);
+        install_independent_html(scope, "<!doctype html><body>");
+        assert_script(scope, "TextDecoder===hostDecoder");
+        reset();
+    }
+}

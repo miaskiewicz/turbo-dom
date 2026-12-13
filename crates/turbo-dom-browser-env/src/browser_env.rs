@@ -11,6 +11,9 @@
 //! removeChild, get/setAttribute, id/className/tagName/textContent, querySelector(All)/getElementById.
 //! Events, cssom/style, classList, forms etc. grew in P3.3 and later. Always on (`enabled()`).
 
+#[path = "text_codecs.rs"]
+mod text_codecs;
+
 #[macro_use]
 #[path = "context_rehydrate.rs"]
 mod context_rehydrate;
@@ -11679,6 +11682,8 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // The URL / URLSearchParams WHATWG backend (rust-url) for platform_globals.js. The module
     // captures it off the global and deletes it, so page script never sees `__urlNative`.
     bind_method(scope, global, "__urlNative", native_url_dispatch);
+    bind_method(scope, global, "__textCodecNative", text_codecs::native);
+    run_js(scope, include_str!("text_decoder_host_capture.js"));
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);

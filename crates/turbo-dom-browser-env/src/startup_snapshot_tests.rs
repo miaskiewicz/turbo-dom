@@ -258,3 +258,30 @@ fn record_key_snapshot_data_is_consumed_once_and_local_survives_clear() {
     );
     assert!(collection_records::get(scope, object).is_none());
 }
+
+#[test]
+fn host_text_decoder_survives_snapshot_install() {
+    fn prelude(scope: &mut v8::PinScope) {
+        run_js(
+            scope,
+            "globalThis.hostDecoder = class TextDecoder {}; globalThis.TextDecoder = hostDecoder;",
+        );
+    }
+    crate::browser_env::tests::init_v8();
+    let blob = snapshot_blob_with(prelude).expect("every callback is registered");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let context =
+        v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default()).unwrap();
+    let scope = &mut v8::ContextScope::new(scope, context);
+    set_snapshot_install(true);
+    install_with_html(scope, "<!doctype html><body>");
+    let code = v8::String::new(scope, "TextDecoder === hostDecoder").unwrap();
+    assert!(v8::Script::compile(scope, code, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    set_snapshot_install(false);
+    reset();
+}
