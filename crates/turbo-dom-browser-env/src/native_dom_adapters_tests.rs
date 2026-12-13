@@ -420,3 +420,18 @@ fn cloned_document_uses_source_realm() {
         r#"[[true,true,false],[true,true,false],[true,true,false],[true,true,false]]"#
     );
 }
+
+#[test]
+fn cloned_document_stream_keeps_source_capability_distinct() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const sources=[document.implementation.createHTMLDocument(),new DOMParser().parseFromString('<p>x</p>','text/html')];
+      const states=sources.map(d=>{const clone=d.cloneNode(), html='<div id=h><template shadowrootmode=open>x</template></div>';
+        let error='';try{d.write(html)}catch(e){error=e.name} clone.write(html);
+        return [error,d.getElementById('h')?.shadowRoot===null,clone.getElementById('h').shadowRoot.textContent];});
+      const xml=new Document();let a='',b='';try{xml.write('x')}catch(e){a=e.name}try{xml.cloneNode().write('x')}catch(e){b=e.name}
+      return [states,a,b];})())"#
+        ),
+        r#"[[["NotSupportedError",true,"x"],["NotSupportedError",true,"x"]],"InvalidStateError","InvalidStateError"]"#
+    );
+}
