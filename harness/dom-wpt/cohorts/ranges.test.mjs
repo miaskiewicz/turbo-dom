@@ -11,13 +11,17 @@ test('range, traversal and collection sources have honest adapter status', () =>
   for (const row of CASES) {
     assert.match(row.path, /^dom\/(ranges|traversal|collections)\//);
     assert.ok(row.reason);
-    for (const state of Object.values(row.support)) assert.ok(['reviewed', 'unsupported'].includes(state));
+    for (const state of Object.values(row.support)) assert.ok(['reviewed', 'unsupported', 'unreviewed'].includes(state));
     if (/\.(?:window|any|worker)\.js$/.test(row.path) && row.support.chrome === 'reviewed') assert.equal(row.support.browserEnv, 'reviewed');
   }
   assert.equal(CASES.find(row => row.path.endsWith('/TreeWalker-nextNode-detached-currentNode.window.js')).support.browserEnv, 'reviewed');
   assert.equal(CASES.find(row => row.path.endsWith('/HTMLCollection-live-mutations.window.js')).support.browserEnv, 'reviewed');
   assert.equal(CASES.find(row => row.path.endsWith('/Range-stringifier.html')).support.browserEnv, 'reviewed');
   assert.equal(CASES.find(row => row.path.endsWith('/Range-constructor.html')).support.browserEnv, 'reviewed');
+  assert.equal(CASES.find(row => row.path.endsWith('/Range-cloneRange.html')).support.browserEnv, 'unreviewed');
+  assert.equal(CASES.find(row => row.path.endsWith('/TreeWalker-realm.html')).support.browserEnv, 'unsupported');
+  assert.equal(CASES.find(row => row.path.endsWith('/TreeWalker-realm.html')).support.chrome, 'unreviewed');
+  assert.equal(CASES.find(row => row.path.endsWith('/Range-in-shadow-after-the-shadow-removed.html')).support.chrome, 'unsupported');
 });
 
 

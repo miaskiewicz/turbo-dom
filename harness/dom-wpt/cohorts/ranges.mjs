@@ -151,19 +151,34 @@ const GENERATED_WINDOW = new Set([
   'dom/collections/HTMLCollection-live-mutations.window.js',
 ]);
 
-function reason(path, supported) {
-  if (GENERATED_WINDOW.has(path)) return 'Synchronous default Window variant; All three engines use generated-script adapters; validate realm-sensitive failures against Chrome.';
-  if (supported) return 'Synchronous fixture; document cases need the authored-HTML adapter. Compare with Chrome and validate realm-sensitive failures.';
-  if (/\.(?:window|any|worker)\.js$/.test(path)) return 'Generated WPT source needs manifest variants and the matching worker/window harness.';
-  if (/\/(?:crashtests|unfinished)\//.test(path)) return 'Crash or unfinished fixture requires its own document/runner semantics.';
-  if (/\.(?:xml|xhtml|svg)$/.test(path)) return 'Non-HTML document needs its own parser and WPT support.';
-  if (/cross-realm|realm|iframe|shadow/i.test(path)) return 'Requires frame, shadow or foreign-realm execution not yet reviewed for both adapters.';
-  if (path.startsWith('dom/ranges/')) return 'Needs review of fixture markup, common.js, cross-document setup or long-running generated subtests.';
-  return 'Needs review of parser-time DOM, script resources and realm/lifecycle semantics.';
+function decision(path) {
+  if (GENERATED_WINDOW.has(path)) return {
+    support: { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
+    reason: 'Reviewed synchronous default Window variant; compare engines and validate realm-sensitive failures.',
+  };
+  if (REVIEWED.has(path) || DOCUMENT_CASES.includes(path)) return {
+    support: { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' },
+    reason: 'Reviewed synchronous fixture; document cases need the authored-HTML adapter. Validate realm-sensitive failures.',
+  };
+  if (/\/(?:crashtests|unfinished)\//.test(path) || /-crash\.html$/.test(path) || /\.(?:xml|xhtml|svg)$/.test(path) || path.endsWith('/Range-test-iframe.html')) return {
+    support: { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' },
+    reason: 'Crash, support or non-HTML fixture needs a separate execution model.',
+  };
+  if (path.endsWith('/Range-in-shadow-after-the-shadow-removed.html')) return {
+    support: { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' },
+    reason: 'Both test variants require query-bearing document URLs, which these adapters do not model.',
+  };
+  if (/cross-realm|\/TreeWalker-realm\.html/.test(path)) return {
+    support: { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' },
+    reason: 'The local DOM adapters do not model the required iframe realms; the Chrome path is not yet reviewed.',
+  };
+  return {
+    support: { npm: 'unreviewed', browserEnv: 'unreviewed', chrome: 'unreviewed' },
+    reason: 'Not yet reviewed for fixture, resource, timing or realm requirements.',
+  };
 }
 
 export const CASES = Object.freeze(PATHS.map(path => {
-  const supported = REVIEWED.has(path) || DOCUMENT_CASES.includes(path);
-  const state = supported ? 'reviewed' : 'unsupported';
-  return Object.freeze({ path, support: Object.freeze({ npm: GENERATED_WINDOW.has(path) ? 'reviewed' : state, browserEnv: GENERATED_WINDOW.has(path) ? 'reviewed' : state, chrome: GENERATED_WINDOW.has(path) ? 'reviewed' : state }), reason: reason(path, supported) });
+  const { support, reason } = decision(path);
+  return Object.freeze({ path, support: Object.freeze(support), reason });
 }));
