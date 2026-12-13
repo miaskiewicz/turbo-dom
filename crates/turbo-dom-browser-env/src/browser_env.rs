@@ -6907,7 +6907,9 @@ fn validate_dispatch_event<'s>(
         return None;
     };
     let ty = get_str_prop(scope, record, "type").unwrap_or_default();
-    if ty.is_empty() || get_bool_prop(scope, record, "dispatching") {
+    if get_prop(scope, record, "initialized").is_some_and(|value| value.is_false())
+        || get_bool_prop(scope, record, "dispatching")
+    {
         throw_dom_error(
             scope,
             "InvalidStateError",
