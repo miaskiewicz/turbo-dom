@@ -175,6 +175,14 @@ fn matched_candidates(declarations: &[MatchedDeclaration]) -> Vec<Cand> {
                 order,
                 0,
             ),
+            flow_origin: match matched.origin {
+                CascadeOrigin::UserAgent => 0,
+                CascadeOrigin::User => 1,
+                CascadeOrigin::Author => 2,
+                CascadeOrigin::Animation => 3,
+                CascadeOrigin::Transition => 4,
+            },
+            flow_inline: matched.inline,
             property: matched.declaration.property.clone(),
             value: matched.declaration.value.clone(),
         })
@@ -458,6 +466,51 @@ mod paragraph_origin_tests {
             &declarations(Author, "font-size:20px;inline-size:inherit"),
         );
         assert_eq!(child.get("width"), Some("100px"));
+    }
+
+    #[test]
+    fn logical_box_and_flow_revert_to_lower_origin() {
+        use CascadeOrigin::{Author, User};
+        let parent =
+            ComputedStyle::from_pairs([("direction", "rtl"), ("writing-mode", "vertical-rl")]);
+        let mut decls = declarations(User, "width:80px;right:13px");
+        decls.extend(declarations(
+            Author,
+            "inline-size:revert;inset-inline-start:revert;direction:revert;writing-mode:revert",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("direction"), Some("rtl"));
+        assert_eq!(style.get("writing-mode"), Some("vertical-rl"));
+        // In vertical RTL, block-size maps to width and inline-start maps to bottom.
+        let mut decls = declarations(User, "width:80px;bottom:13px");
+        decls.extend(declarations(
+            Author,
+            "block-size:revert;inset-inline-start:revert;direction:revert;writing-mode:revert",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("80px"));
+        assert_eq!(style.get("bottom"), Some("13px"));
+        let mut sheet = declarations(Author, "direction:ltr;width:80px");
+        for declaration in &mut sheet {
+            declaration.inline = false;
+        }
+        sheet.extend(declarations(
+            Author,
+            "direction:revert-layer;inline-size:revert-layer",
+        ));
+        let style = resolve_matched_style(&parent, &sheet);
+        assert_eq!(style.get("direction"), Some("ltr"));
+        // vertical inherited flow maps block size to width
+        let mut sheet = declarations(Author, "direction:ltr;width:80px");
+        for declaration in &mut sheet {
+            declaration.inline = false;
+        }
+        sheet.extend(declarations(
+            Author,
+            "direction:revert-layer;block-size:revert-layer",
+        ));
+        let style = resolve_matched_style(&parent, &sheet);
+        assert_eq!(style.get("width"), Some("80px"));
     }
 
     #[test]

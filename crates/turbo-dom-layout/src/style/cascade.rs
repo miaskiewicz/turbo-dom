@@ -361,6 +361,8 @@ fn origin_rank(important: bool, level: u8) -> u16 {
 
 struct Cand {
     key: Key,
+    flow_origin: u8,
+    flow_inline: bool,
     property: String,
     value: String,
 }
@@ -378,6 +380,8 @@ fn push_decls(
         let key = (d.important, origin_rank(d.important, level), spec, order, i);
         out.push(Cand {
             key,
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
             property: d.property.clone(),
             value: d.value.clone(),
         });
@@ -394,6 +398,8 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
                 0,
                 i,
             ),
+            flow_origin: u8::from(level != UA_LEVEL) * 2,
+            flow_inline: level == 4,
             property: d.property,
             value: d.value,
         });
@@ -800,6 +806,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             false
         }
     });
+    resolve_reverts(&mut cands, &["writing-mode", "direction"]);
     if !has_logical {
         return cands;
     }
@@ -811,6 +818,8 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         })
         .map(|c| Cand {
             key: c.key,
+            flow_origin: c.flow_origin,
+            flow_inline: c.flow_inline,
             property: c.property.clone(),
             value: c.value.clone(),
         })
@@ -850,6 +859,14 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             turbo_dom::rtdom::css_shorthand::Spelled::Invalid
         );
         if !invalid {
+            if cand.value.contains("var(")
+                && matches!(
+                    resolved.trim().to_ascii_lowercase().as_str(),
+                    "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+                )
+            {
+                cand.value = resolved.trim().to_ascii_lowercase();
+            }
             return true;
         }
         if cand.value.contains("var(") {
@@ -873,13 +890,54 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             };
             physical.push(Cand {
                 key: cand.key,
+                flow_origin: cand.flow_origin,
+                flow_inline: cand.flow_inline,
                 property: property.into(),
                 value,
             });
         }
     }
     cands.extend(physical);
+    resolve_reverts(
+        &mut cands,
+        &[
+            "width",
+            "height",
+            "min-width",
+            "min-height",
+            "max-width",
+            "max-height",
+            "top",
+            "right",
+            "bottom",
+            "left",
+        ],
+    );
     cands
+}
+
+/// No layered rules reach this cascade. Unlayered `revert-layer` rolls back
+/// the current origin; on an inline declaration it rolls back only inline CSS.
+fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
+    for &property in properties {
+        loop {
+            let Some(winner) = cands
+                .iter()
+                .filter(|c| c.property == property)
+                .max_by_key(|c| c.key)
+            else {
+                break;
+            };
+            if !matches!(winner.value.as_str(), "revert" | "revert-layer") {
+                break;
+            }
+            let origin = winner.flow_origin;
+            let inline_only = winner.value == "revert-layer" && winner.flow_inline;
+            cands.retain(|c| {
+                c.property != property || c.flow_origin != origin || (inline_only && !c.flow_inline)
+            });
+        }
+    }
 }
 
 fn inherited_logical_value(parent: &ComputedStyle, physical: &str, logical: &str) -> String {
@@ -1285,6 +1343,8 @@ fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<Str
         .filter(|cand| cand.property.starts_with("--"))
         .map(|cand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: cand.property.clone(),
             value: cand.value.clone(),
         })
@@ -1375,6 +1435,8 @@ fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec
         .join(", ");
     longhands.push(Cand {
         key: cand.key,
+        flow_origin: cand.flow_origin,
+        flow_inline: cand.flow_inline,
         property: "background-position".into(),
         value,
     });
@@ -1448,6 +1510,8 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
         .filter(|longhand| longhand.pending.is_none())
         .map(|longhand| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: longhand.name.into(),
             value: longhand.value,
         })
@@ -1462,6 +1526,8 @@ fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[C
     resolved_quad(&cand.property, &cand.value, &value).map(|longhands| {
         longhands.map(|(property, value)| Cand {
             key: cand.key,
+            flow_origin: cand.flow_origin,
+            flow_inline: cand.flow_inline,
             property: property.into(),
             value: value.into(),
         })
