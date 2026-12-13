@@ -251,3 +251,25 @@ fn containment_scroll_moves_fixed_and_absolute_siblings_together() {
         );
     }
 }
+
+#[test]
+fn composed_transform_fixed_descendant_hits_and_clips_at_used_frame() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:30px;height:30px;overflow:hidden;transform:translate(1px,2px) translate(3px,4px)'><div id='target' style='position:fixed;left:25px;top:7px;width:20px;height:10px'></div></div></body>",
+        "", (200.0, 200.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::new();
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [71.0, 45.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    assert_ne!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [76.0, 45.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+}

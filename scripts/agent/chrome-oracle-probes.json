@@ -42,5 +42,6 @@
   "scripts/svg-dash-units-chrome-control.mjs": "e618997cf7b168de49ba1a172eb83cedb54290e465ff8d2f4be494e1cce958c6",
   "scripts/svg-invalid-viewbox-chrome-control.mjs": "42c6574ccb0b9587cb5ac0aa749866eafece3756b3102efb0dcf0bca4b8a6a16",
   "crates/turbo-dom-browser-env/tests/oracles/input-capabilities-648/collect.mjs": "de152eb26819bbce9f16c3d96bfceb5f5766ac423a304f94d8bc3b3c615bc918",
-  "crates/turbo-dom-browser-env/tests/oracles/ui-capabilities-648/collect.mjs": "6b5c5d1619eedaad0b21a9c2acf32178f277dbe4d37e112fa18d17043e201d04"
+  "crates/turbo-dom-browser-env/tests/oracles/ui-capabilities-648/collect.mjs": "6b5c5d1619eedaad0b21a9c2acf32178f277dbe4d37e112fa18d17043e201d04",
+  "scripts/fixed-compound-chrome-control.mjs": "b540f263715effbdae578adabf2adc998c8ccb3f8d56a01d19192b11bd249dca"
 }

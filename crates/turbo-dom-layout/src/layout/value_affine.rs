@@ -91,8 +91,8 @@ fn angle(args: &[&str]) -> f64 {
     };
     let units = [
         ("deg", std::f64::consts::PI / 180.0),
-        ("rad", 1.0),
         ("grad", std::f64::consts::PI / 200.0),
+        ("rad", 1.0),
         ("turn", std::f64::consts::TAU),
     ];
     for (unit, factor) in units {

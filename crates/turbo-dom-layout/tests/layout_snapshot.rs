@@ -1516,7 +1516,7 @@ fn fixed_transform_admission_matches_chrome158_controls() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if index < 3 {
+        if index < 5 {
             let snapshot = result.unwrap();
             let got = border(&snapshot, 2).transformed_bounds;
             let expected = case["rect"].as_array().unwrap();
@@ -1890,4 +1890,223 @@ fn fixed_only_flex_intrinsic_sizing_keywords_match_chrome158() {
             "{css}"
         );
     }
+}
+
+#[test]
+fn nonfinite_compound_fixed_geometry_is_rejected() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38) scale(3e38)",
+        vec![fixed],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-compound-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-compound-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 6);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (index, case) in cases.iter().enumerate() {
+        let transform = case["transform"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element("div", &format!("position:absolute;left:40px;top:30px;width:100px;height:80px;transform:{transform};transform-origin:0 0"), vec![fixed])];
+        let tree = literal::tree(&nodes);
+        let identities = [identity(1, &[0]), identity(2, &[0, 0])];
+        let generic = snapshot_live_tree(
+            &tree.input(),
+            &identities,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        let native = turbo_dom_layout::layout_snapshot::snapshot_html_live_tree_with_svg_viewports(
+            &tree.input(),
+            &identities,
+            &[],
+            2.0,
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if index == 5 {
+            assert!(
+                matches!(generic, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{transform}"
+            );
+            assert!(native.is_err(), "{transform}");
+            continue;
+        }
+        for snapshot in [generic.unwrap(), native.unwrap()] {
+            let rect = border(&snapshot, 2).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rect"].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{transform}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn live_galley_keeps_composed_translation_for_painting() {
+    fn find(
+        fragment: &turbo_dom_layout::Fragment,
+        id: turbo_dom_layout::NodeId,
+    ) -> Option<&turbo_dom_layout::Fragment> {
+        if fragment.node_id == id {
+            return Some(fragment);
+        }
+        fragment.children.iter().find_map(|child| find(child, id))
+    }
+    let fixed = element("div", "position:fixed;width:10px;height:10px", Vec::new());
+    let parent = element(
+        "div",
+        "width:100px;height:80px;transform:translate(1px,2px) translate(3px,4px)",
+        vec![fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+    let fragment = find(snapshot.galley(), border(&snapshot, 1).layout_node_id).unwrap();
+    let turbo_dom_layout::FragmentContent::Box {
+        transform: Some(matrix),
+        ..
+    } = &fragment.content
+    else {
+        panic!("missing transform")
+    };
+    assert_eq!(matrix.matrix, [1.0, 0.0, 0.0, 1.0, 4.0, 6.0]);
+}
+
+#[test]
+fn nonfinite_nested_fixed_geometry_is_rejected() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let inner = element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38)",
+        vec![fixed],
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;transform:scale(3e38)",
+        vec![inner],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}
+
+#[test]
+fn nonfixed_live_fragment_keeps_static_transform_policy() {
+    fn first_matrix(fragment: &turbo_dom_layout::Fragment) -> Option<[f32; 6]> {
+        if let turbo_dom_layout::FragmentContent::Box {
+            transform: Some(matrix),
+            ..
+        } = &fragment.content
+        {
+            return Some(matrix.matrix);
+        }
+        fragment.children.iter().find_map(first_matrix)
+    }
+    let nodes = vec![element(
+        "div",
+        "width:20px;height:20px;transform:translate(1px,2px) translate(3px,4px)",
+        Vec::new(),
+    )];
+    let live = capture(&nodes, &[identity(1, &[0])]);
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let styled = common::style_nodes(
+        &nodes,
+        &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
+    );
+    let static_galley =
+        layout_with_images(&styled, 200.0, &fonts, &images, &mut Diagnostics::default());
+    assert_eq!(first_matrix(live.galley()), first_matrix(&static_galley));
+    assert!(first_matrix(live.galley()).is_some());
 }
