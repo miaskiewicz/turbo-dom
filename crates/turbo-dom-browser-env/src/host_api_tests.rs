@@ -1159,3 +1159,96 @@ fn document_checkpoint_tracks_open_closed_nested_shadow_and_slot_mutations() {
         );
     }
 }
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn active_view_transition_evidence_is_private_and_fail_closed() {
+    use crate::host_internals as host;
+    with_page("<!doctype html><div id=a></div><div id=b></div>", |scope| {
+        let doc = object(scope, "document");
+        let a = object(scope, "document.getElementById('a')");
+        let b = object(scope, "document.getElementById('b')");
+        let fake = object(scope, "new Proxy(document, {get(){throw Error('trap')}})");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(false));
+        assert_eq!(host::has_active_view_transition(scope, a), Some(false));
+        assert_eq!(host::has_active_view_transition(scope, fake), None);
+        let text = object(scope, "document.createTextNode('x')");
+        assert_eq!(host::has_active_view_transition(scope, text), None);
+        eval(scope, "globalThis.vt=document.getElementById('a').startViewTransition(()=>{}); vt.ready.catch(()=>{}); Object.defineProperty(Element.prototype,'activeViewTransition',{get(){throw Error('guest getter')}}); Object.defineProperty(Document.prototype,'activeViewTransition',{get(){throw Error('guest getter')}})");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(true));
+        assert_eq!(host::has_active_view_transition(scope, a), Some(true));
+        assert_eq!(host::has_active_view_transition(scope, b), Some(false));
+        eval(scope, "document.getElementById('a').remove()");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(true));
+        eval(scope, "vt.skipTransition()");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(false));
+        eval(
+            scope,
+            "globalThis.vt2=document.startViewTransition(()=>{}); vt2.ready.catch(()=>{})",
+        );
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(true));
+        let root = object(scope, "document.documentElement");
+        assert_eq!(host::has_active_view_transition(scope, root), Some(true));
+        eval(
+            scope,
+            "globalThis.vt3=document.startViewTransition(()=>{}); vt3.ready.catch(()=>{})",
+        );
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(true));
+        eval(scope, "vt2.skipTransition()");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(true));
+        eval(scope, "vt3.skipTransition()");
+        assert_eq!(host::has_active_view_transition(scope, doc), Some(false));
+    });
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn active_view_transition_evidence_rejects_foreign_and_retired_documents() {
+    use crate::host_internals as host;
+    with_page("<!doctype html><p>main</p>", |scope| {
+        let main = object(scope, "document");
+        let child = v8::Context::new(scope, Default::default());
+        let held = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><p>child</p>");
+            let document = object(scope, "document");
+            v8::Global::new(scope, document)
+        };
+        let foreign = v8::Local::new(scope, &held);
+        assert_eq!(host::has_active_view_transition(scope, main), Some(false));
+        assert_eq!(host::has_active_view_transition(scope, foreign), None);
+        {
+            let _child = host::enter_document_of(scope, foreign);
+            assert_eq!(
+                host::has_active_view_transition(scope, foreign),
+                Some(false)
+            );
+            assert_eq!(host::has_active_view_transition(scope, main), None);
+        }
+        host::retire_context(child);
+        let _child = host::enter_document_of(scope, foreign);
+        assert_eq!(host::has_active_view_transition(scope, foreign), None);
+    });
+}
+
+#[cfg(feature = "host-internals")]
+#[test]
+fn active_view_transition_evidence_refuses_unavailable_and_termination() {
+    use crate::host_internals as host;
+    with_page("<!doctype html>", |scope| {
+        let doc = object(scope, "document");
+        DOM.with(|dom| dom.borrow_mut().as_mut().unwrap().view_transitions.ready = false);
+        assert_eq!(host::has_active_view_transition(scope, doc), None);
+        DOM.with(|dom| dom.borrow_mut().as_mut().unwrap().view_transitions.ready = true);
+        let code = v8::String::new(scope, "0").unwrap();
+        let script = v8::Script::compile(scope, code, None).unwrap();
+        let tc = std::pin::pin!(v8::TryCatch::new(scope));
+        let tc = &mut tc.init();
+        tc.terminate_execution();
+        assert!(script.run(tc).is_none());
+        assert!(tc.is_execution_terminating());
+        assert_eq!(host::has_active_view_transition(tc, doc), None);
+        tc.cancel_terminate_execution();
+        assert_eq!(host::has_active_view_transition(tc, doc), Some(false));
+    });
+}

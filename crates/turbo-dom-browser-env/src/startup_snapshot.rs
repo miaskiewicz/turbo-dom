@@ -217,6 +217,13 @@ fn prepare(
     forced_failure(scope, BuildFailure::Panic);
     #[cfg(test)]
     forced_failure(scope, BuildFailure::RetainWrapper);
+    if !DOM.with(|dom| {
+        dom.borrow()
+            .as_ref()
+            .is_some_and(|state| state.view_transitions.ready)
+    }) {
+        return Err("view-transition bootstrap did not complete");
+    }
     persist_dom_state(scope)?;
     range_live::persist(scope);
     let stripped = strip_wrappers(scope);
@@ -269,6 +276,8 @@ pub(crate) fn rehydrate(scope: &mut v8::PinScope) -> bool {
     let tree = Tree::parse_with_processing_instructions(SHELL_HTML);
     let root = tree.root();
     let mut state = window_dom_state(tree, Vec::new(), el_template);
+    // Snapshot creation requires the private bootstrap handshake above.
+    state.view_transitions.ready = true;
     state.basics_state = stored::<v8::Object>(scope, context, BASICS_STATE)
         .map(|object| v8::Weak::new(scope, object));
     DOM.with(|d| *d.borrow_mut() = Some(Box::new(state)));
