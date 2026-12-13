@@ -1,0 +1,74 @@
+{
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "engine": "npm runtime",
+  "note": "Heuristic source-file inventory, not the official WPT manifest or a DOM conformance percentage. HTML support files may be counted as possible tests.",
+  "counts": {
+    "tracked": 970,
+    "possibleTests": 887,
+    "htmlCandidates": 720,
+    "unsupportedCandidates": 167,
+    "reviewedCandidates": 10,
+    "unreviewedCandidates": 877,
+    "otherFiles": 83,
+    "selected": 10,
+    "passed": 1,
+    "failed": 9,
+    "harnessError": 0,
+    "timeout": 0,
+    "unsupportedSelected": 0,
+    "nativeCoreUnsupported": 0,
+    "notRun": 877
+  },
+  "sections": {
+    "(root)": {
+      "tracked": 16,
+      "possibleTests": 12,
+      "selected": 0
+    },
+    "abort": {
+      "tracked": 11,
+      "possibleTests": 9,
+      "selected": 0
+    },
+    "collections": {
+      "tracked": 14,
+      "possibleTests": 13,
+      "selected": 0
+    },
+    "crashtests": {
+      "tracked": 4,
+      "possibleTests": 4,
+      "selected": 0
+    },
+    "events": {
+      "tracked": 206,
+      "possibleTests": 191,
+      "selected": 0
+    },
+    "lists": {
+      "tracked": 6,
+      "possibleTests": 5,
+      "selected": 0
+    },
+    "nodes": {
+      "tracked": 570,
+      "possibleTests": 519,
+      "selected": 0
+    },
+    "observable": {
+      "tracked": 36,
+      "possibleTests": 32,
+      "selected": 0
+    },
+    "ranges": {
+      "tracked": 75,
+      "possibleTests": 74,
+      "selected": 0
+    },
+    "traversal": {
+      "tracked": 32,
+      "possibleTests": 28,
+      "selected": 10
+    }
+  }
+}
