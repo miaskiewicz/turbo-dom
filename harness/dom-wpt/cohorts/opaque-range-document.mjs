@@ -1,6 +1,12 @@
 // Synchronous OpaqueRange DOM and form-value fixtures. Geometry, focus,
 // interaction, navigation and frame-dependent cases are not included.
+export const OPAQUE_HEADLESS_OUTPUT_CASES = Object.freeze([
+  'dom/ranges/tentative/OpaqueRange-basic.html',
+  'dom/ranges/tentative/OpaqueRange-range-updates.html',
+  'dom/ranges/tentative/OpaqueRange-supported-elements.html',
+]);
 export const OPAQUE_RANGE_CASES = Object.freeze([
+  ...OPAQUE_HEADLESS_OUTPUT_CASES,
   'dom/ranges/tentative/OpaqueRange-validation.html',
 ]);
 export const CASES = Object.freeze(OPAQUE_RANGE_CASES.map(path => Object.freeze({

@@ -30,7 +30,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts) {
+export function makeGeneratedProbe(scripts, { output = true } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -40,7 +40,7 @@ export function makeGeneratedProbe(scripts) {
     for(let i=0;i<scripts.length;i++){
       (0,eval)(scripts[i]);
       if(i===0){
-        setup({explicit_done:true});
+        setup({explicit_done:true${output ? '' : ',output:false'}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }
