@@ -31,9 +31,9 @@ test('uncaught script errors are harness errors, not passes', async () => {
 });
 
 test('only the reviewed Range fixtures are admitted', () => {
-  assert.equal(RANGE_LOAD_CASES.length, 7);
+  assert.equal(RANGE_LOAD_CASES.length, 10);
   assert.ok(RANGE_LOAD_CASES.includes('dom/ranges/Range-intersectsNode-2.html'));
-  assert.ok(!RANGE_LOAD_CASES.includes('dom/ranges/Range-cloneContents-around-shadow.tentative.html'));
+  assert.ok(!RANGE_LOAD_CASES.includes('dom/ranges/Range-collapse.html'));
 });
 
 test('range worker passes fixture and scripts to the document probe', async () => {

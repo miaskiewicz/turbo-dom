@@ -1,3 +1,4 @@
+import { RANGE_SHADOW_TENTATIVE_CASES } from './cohorts/range-shadow-tentative.mjs';
 // Reviewed Range fixtures whose synchronous tests are registered on window load.
 // This models a load event after scripts and before explicit testharness done();
 // it does not implement timers, network, frames or parser-time script effects.
@@ -10,6 +11,7 @@ import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 
 export const RANGE_LOAD_CASES = Object.freeze([
+  ...RANGE_SHADOW_TENTATIVE_CASES,
   'dom/ranges/Range-cloneContents-in-ShadowRoot.html',
   'dom/ranges/Range-deleteContents-in-ShadowRoot.html',
   'dom/ranges/Range-extractContents-in-ShadowRoot.html',
