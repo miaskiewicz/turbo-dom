@@ -5,7 +5,6 @@
   const ns = __tsNs, make = ns.makeNativeFunction;
   const getRecord = globalThis.__getCollectionRecord, setRecord = globalThis.__setCollectionRecord;
   const creationService = globalThis.__getSVGLengthCreationService;
-  delete globalThis.__getSVGLengthCreationService;
   const apply = Reflect.apply, define = Object.defineProperty, create = Object.create, own = Object.hasOwn;
   const getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
   const brand = ns.domAccessor('nodeType', false, 'SVGElement');

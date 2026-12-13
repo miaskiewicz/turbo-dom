@@ -61,6 +61,8 @@ SVG shape animated-length reflections cover physical units for rect, circle, ell
 line, use and image. Percentages use the shared SVG viewport seam; `em` uses the host-reported
 used font size. Missing host data and `ex` resolution report `NotSupportedError`.
 Animation sampling remains unavailable.
+`SVGMatrix` supports branded affine value operations. Layout-backed CTM and
+screen coordinate calculation remain unavailable in the bare environment.
 The default key-order profile remains Chrome 156; `install_chrome158_surface`
 is opt-in. The independent V8 158 fork and matching archive/bindings must form
 one coherent graph. This crate does not supply page layout, networking or full

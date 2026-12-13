@@ -6918,7 +6918,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       function makeLength(){return freshValue('SVGLength',['unitType',1,'value',0,'valueInSpecifiedUnits',0,'valueAsString','0']);}
       function makeAnimatedLength(){return freshValue('SVGAnimatedLength',['baseVal',makeLength(),'animVal',makeLength()]);}
       function makeRect(){return __ns.makeSVGRect();}
-      function makeMatrix(){return freshValue('SVGMatrix',['a',1,'b',0,'c',0,'d',1,'e',0,'f',0]);}
+      function makeMatrix(){return __ns.makeSVGMatrix();}
       function makePoint(){return __ns.makeSVGPoint();}
       // A thunk that returns a FRESH stub (so identity is fresh per access and writes stay local).
       function fresh(builder){return function(){return builder();};}
