@@ -4,6 +4,7 @@ use super::{length_pct_from_parts, parse_raw, raw_to_px, LengthPct, RawLength};
 
 // Chrome's behavior for extreme angles differs from ordinary f64 reduction.
 // Keep unverified magnitudes out of the supported calculated-angle path.
+// Dimensionless transform calculations use the same conservative bound.
 const MAX_CALCULATED_ANGLE: f64 = 1_000_000_000.0;
 
 #[derive(Clone, Copy)]
@@ -233,6 +234,8 @@ pub(super) fn angle(source: &str) -> Option<f64> {
 }
 
 pub(super) fn number(source: &str) -> Option<f64> {
+    // Wide arithmetic applies the same bounds; the final value must be unitless.
+    // An angle unit may be parsed as an intermediate but cannot form a number.
     parse_value(source, 0.0, true, true).map(|value| value.wide)
 }
 
