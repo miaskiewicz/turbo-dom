@@ -758,6 +758,12 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     let has_logical = cands.iter().any(|cand| {
         matches!(cand.property.as_str(), "inset-block" | "inset-inline")
             || logical_box_property(&cand.property, parent).is_some()
+            || (physical_box_property(&cand.property)
+                && (cand.value.contains("var(")
+                    || matches!(
+                        cand.value.trim().to_ascii_lowercase().as_str(),
+                        "revert" | "revert-layer"
+                    )))
     });
     let has_flow = cands
         .iter()
@@ -837,19 +843,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     // substitutions unset the winning property instead of reviving an older one.
     cands.retain_mut(|cand| {
         let is_box = logical_box_property(&cand.property, &flow).is_some()
-            || matches!(
-                cand.property.as_str(),
-                "width"
-                    | "height"
-                    | "min-width"
-                    | "min-height"
-                    | "max-width"
-                    | "max-height"
-                    | "top"
-                    | "right"
-                    | "bottom"
-                    | "left"
-            );
+            || physical_box_property(&cand.property);
         if !is_box {
             return true;
         }
@@ -859,12 +853,10 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             turbo_dom::rtdom::css_shorthand::Spelled::Invalid
         );
         if !invalid {
-            if cand.value.contains("var(")
-                && matches!(
-                    resolved.trim().to_ascii_lowercase().as_str(),
-                    "inherit" | "initial" | "unset" | "revert" | "revert-layer"
-                )
-            {
+            if matches!(
+                resolved.trim().to_ascii_lowercase().as_str(),
+                "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+            ) {
                 cand.value = resolved.trim().to_ascii_lowercase();
             }
             return true;
@@ -934,7 +926,14 @@ fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
             let origin = winner.flow_origin;
             let inline_only = winner.value == "revert-layer" && winner.flow_inline;
             cands.retain(|c| {
-                c.property != property || c.flow_origin != origin || (inline_only && !c.flow_inline)
+                if c.property != property {
+                    return true;
+                }
+                if inline_only {
+                    c.flow_origin != origin || !c.flow_inline
+                } else {
+                    c.flow_origin < origin
+                }
             });
         }
     }
@@ -985,6 +984,22 @@ fn logical_initial(property: &str) -> &'static str {
     } else {
         "auto"
     }
+}
+
+fn physical_box_property(property: &str) -> bool {
+    matches!(
+        property,
+        "width"
+            | "height"
+            | "min-width"
+            | "min-height"
+            | "max-width"
+            | "max-height"
+            | "top"
+            | "right"
+            | "bottom"
+            | "left"
+    )
 }
 
 fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'static str> {

@@ -485,7 +485,7 @@ mod paragraph_origin_tests {
         let mut decls = declarations(User, "width:80px;bottom:13px");
         decls.extend(declarations(
             Author,
-            "block-size:revert;inset-inline-start:revert;direction:revert;writing-mode:revert",
+            "block-size:ReVeRt;inset-inline-start:REVERT;direction:ReVeRt;writing-mode:REVERT",
         ));
         let style = resolve_matched_style(&parent, &decls);
         assert_eq!(style.get("width"), Some("80px"));
@@ -507,10 +507,27 @@ mod paragraph_origin_tests {
         }
         sheet.extend(declarations(
             Author,
-            "direction:revert-layer;block-size:revert-layer",
+            "direction:ReVeRt-LaYeR;block-size:REVERT-LAYER",
         ));
         let style = resolve_matched_style(&parent, &sheet);
         assert_eq!(style.get("width"), Some("80px"));
+        let mut decls = declarations(CascadeOrigin::UserAgent, "width:35px;direction:ltr");
+        decls.extend(declarations(Author, "width:70px;direction:ltr"));
+        decls.extend(declarations(
+            User,
+            "width:revert!important;direction:revert!important",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("35px"));
+        assert_eq!(style.get("direction"), Some("ltr"));
+        let mut decls = declarations(Author, "width:70px;direction:ltr");
+        decls.extend(declarations(
+            CascadeOrigin::UserAgent,
+            "width:revert!important;direction:revert!important",
+        ));
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), None);
+        assert_eq!(style.get("direction"), Some("rtl"));
     }
 
     #[test]
