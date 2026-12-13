@@ -27,7 +27,8 @@
   const arrayIsArray = Array.isArray;
   const strCharCodeAt = String.prototype.charCodeAt, strSlice = String.prototype.slice;
   const fromCharCode = String.fromCharCode;
-  const mathFloor = Math.floor;
+  const mathFloor = Math.floor, float32Value = Math.fround;
+  const toPrecision = Number.prototype.toPrecision;
   const Exception = ns.DOMException;
   const SetCtor = Set, setProto = Set.prototype;
   const setAdd = setProto.add, setHas = setProto.has, setDelete = setProto.delete, setClear = setProto.clear;
@@ -134,17 +135,53 @@
     return entry;
   };
 
-  // A CSS number string (the part before the unit) → a finite Number, or null when it is not a
-  // valid CSS number. Validated char by char (only 0-9 + - . e E) so `Number()` can never be fed
-  // hex / Infinity / a lone sign, then converted with the captured Number. Empty → null.
-  const isNumChar = (c) => (c >= 48 && c <= 57) || c === 43 || c === 45 || c === 46 || c === 101 || c === 69;
-  const isUnitLetter = (c) => c >= 97 && c <= 122; // on the ASCII-lowercased code
+  // CSS numeric-token grammar, parsed without page-replaceable string methods.
+  const digit = (c) => c >= 48 && c <= 57;
+  const isUnitLetter = (c) => c >= 97 && c <= 122;
   const numberOf = (str) => {
     const len = str.length;
-    if (len === 0) return null;
-    for (let i = 0; i < len; i++) if (!isNumChar(apply(strCharCodeAt, str, [i]))) return null;
-    const n = NumberValue(str);
-    return isFinite(n) ? n : null;
+    let i = 0, c = apply(strCharCodeAt, str, [i]);
+    if (c === 43 || c === 45) i++;
+    let digits = 0;
+    while (i < len && digit(apply(strCharCodeAt, str, [i]))) { i++; digits++; }
+    if (i < len && apply(strCharCodeAt, str, [i]) === 46) {
+      i++;
+      let fraction = 0;
+      while (i < len && digit(apply(strCharCodeAt, str, [i]))) { i++; fraction++; }
+      if (fraction === 0) return null;
+      digits += fraction;
+    }
+    if (digits === 0) return null;
+    c = apply(strCharCodeAt, str, [i]);
+    if (c === 101 || c === 69) {
+      i++;
+      c = apply(strCharCodeAt, str, [i]);
+      if (c === 43 || c === 45) i++;
+      let exponent = 0;
+      while (i < len && digit(apply(strCharCodeAt, str, [i]))) { i++; exponent++; }
+      if (exponent === 0) return null;
+    }
+    return i === len ? NumberValue(str) : null;
+  };
+  const maxFloat = 3.4028234663852886e38;
+  // Blink stores percentages as a float, and serializes six significant digits.
+  const serializePercent = (n) => {
+    n = float32Value(n > maxFloat ? maxFloat : n < -maxFloat ? -maxFloat : n);
+    if (n === 0) return '0';
+    let value = apply(toPrecision, n, [6]);
+    let exponential = false, dot = -1;
+    for (let i = 0; i < value.length; i++) {
+      const c = apply(strCharCodeAt, value, [i]);
+      if (c === 101) exponential = true;
+      if (c === 46) dot = i;
+    }
+    if (!exponential && dot >= 0) {
+      let end = value.length;
+      while (end > dot + 1 && apply(strCharCodeAt, value, [end - 1]) === 48) end--;
+      if (end === dot + 1) end--;
+      value = apply(strSlice, value, [0, end]);
+    }
+    return value;
   };
   // The index where a length token's trailing unit letters begin (= token.length when there are
   // none, i.e. a unit-less token).
@@ -163,7 +200,7 @@
     const len = token.length;
     if (apply(strCharCodeAt, token, [len - 1]) === 37) {
       const n = numberOf(apply(strSlice, token, [0, len - 1]));
-      return n === null ? null : StringValue(n) + '%';
+      return n === null ? null : serializePercent(n) + '%';
     }
     const u = unitStart(token);
     if (u === len) return null;
@@ -172,7 +209,9 @@
     const factor = LENGTH_PX[unit];
     if (factor === undefined) return null;
     const n = numberOf(apply(strSlice, token, [0, u]));
-    return n === null ? null : StringValue(mathFloor(n * factor)) + 'px';
+    if (n === null) return null;
+    const px = float32Value(mathFloor(n * factor));
+    return StringValue(px > 2147483647 ? 2147483647 : px < -2147483648 ? -2147483648 : px) + 'px';
   };
   // rootMargin / scrollMargin: a CSS <length-percentage>{1,4} resolved to device pixels, expanded
   // to four values (top right bottom left), exactly as Chrome serializes them. The value is split

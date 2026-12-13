@@ -760,8 +760,6 @@ fn release_branch_public_contracts_match_chrome158() {
     // #656: exact known gaps; an altered result must fail until its pin is removed.
     let rows = actual["public"].as_array_mut().unwrap();
     for (label, current) in [
-        ("margin 1e999px", serde_json::json!("SyntaxError")),
-        ("margin 1e999%", serde_json::json!("SyntaxError")),
         ("pattern image ()=>{}", serde_json::json!({})),
     ] {
         let at = rows.iter().position(|row| row[0] == label).unwrap();
