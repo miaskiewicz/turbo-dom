@@ -7,10 +7,12 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeGeneratedProbe } from './browser-env-generated.mjs';
+import { XPATH_DOCUMENT_CASES } from './cohorts/xpath-document.mjs';
 
 // Manually reviewed: testharness loads before authored DOM, and all test scripts
 // execute after that DOM. No fixture requires parser-time script effects.
 export const DOCUMENT_CASES = Object.freeze([
+  ...XPATH_DOCUMENT_CASES,
   'domxpath/evaluate-non-node-set-result-type.html',
   'domxpath/evaluator-different-document.tentative.html',
   'domxpath/expression-different-document.tentative.html',
