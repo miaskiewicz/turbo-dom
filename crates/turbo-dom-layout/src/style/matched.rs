@@ -1,8 +1,8 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
     collect_presentational, expand_logical_candidates, expand_quad_candidates, inherit,
-    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_paragraph_style,
-    sync_logical_box_values, Attrs, Cand, Subject,
+    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_computed_reverts,
+    resolve_paragraph_style, sync_logical_box_values, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -54,6 +54,7 @@ struct Rank {
     origin: u16,
     scope: u32,
     inline: bool,
+    layer: (bool, usize),
     specificity: (u32, u32, u32),
     order: usize,
 }
@@ -77,9 +78,109 @@ impl MatchedDeclaration {
                 u32::MAX - self.scope_depth
             },
             inline: self.inline,
+            layer: if important { (false, 0) } else { (true, 0) },
             specificity: self.specificity,
             order: self.order,
         }
+    }
+}
+
+/// A matched declaration with its layer position in normal cascade order.
+/// `None` denotes the implicit unlayered position. Positions are local to the
+/// declaration's origin and tree scope, and must come from the same layer tree.
+#[derive(Debug, Clone)]
+pub struct LayeredMatchedDeclaration {
+    pub matched: MatchedDeclaration,
+    pub layer: Option<usize>,
+}
+
+/// Resolve matched rules in cascade-layer order, including layer rollback.
+#[must_use]
+pub fn resolve_layered_matched_style(
+    parent: &ComputedStyle,
+    declarations: &[LayeredMatchedDeclaration],
+) -> ComputedStyle {
+    resolve_layered_matched_style_impl(parent, declarations, false)
+}
+
+pub(crate) fn resolve_layered_paragraph_style(
+    parent: &ComputedStyle,
+    declarations: &[LayeredMatchedDeclaration],
+) -> ComputedStyle {
+    resolve_layered_matched_style_impl(parent, declarations, true)
+}
+
+fn resolve_layered_matched_style_impl(
+    parent: &ComputedStyle,
+    declarations: &[LayeredMatchedDeclaration],
+    paragraph: bool,
+) -> ComputedStyle {
+    let author_border = declarations.iter().any(|entry| {
+        entry.matched.origin != CascadeOrigin::UserAgent
+            && is_border_property(&entry.matched.declaration.property)
+    });
+    let mut ordered: Vec<_> = declarations.iter().collect();
+    ordered.sort_by_key(|entry| {
+        let mut rank = entry.matched.rank();
+        rank.layer = match (entry.matched.importance(), entry.layer) {
+            (false, Some(position)) => (false, position),
+            (false, None) => (true, 0),
+            (true, Some(position)) => (true, usize::MAX - position),
+            (true, None) => (false, 0),
+        };
+        rank
+    });
+    let candidates = ordered
+        .into_iter()
+        .enumerate()
+        .map(|(order, entry)| {
+            let matched = &entry.matched;
+            Cand {
+                key: (
+                    matched.importance(),
+                    candidate_origin(matched),
+                    (0, 0),
+                    (0, 0, 0),
+                    order,
+                    0,
+                ),
+                flow_origin: flow_origin(matched.origin),
+                flow_inline: matched.inline,
+                flow_layer: entry.layer,
+                layer_aware: true,
+                flow_scope: matched.scope_depth,
+                property: matched.declaration.property.clone(),
+                value: matched.declaration.value.clone(),
+            }
+        })
+        .collect();
+    let candidates = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
+        parent,
+    );
+    let style = if paragraph {
+        resolve_paragraph_style(candidates, parent)
+    } else {
+        inherit(pick_winners(candidates), parent)
+    };
+    let style = mark_author_border(sync_logical_box_values(style), author_border);
+    if declarations
+        .iter()
+        .any(|entry| presented_context(&entry.matched))
+    {
+        style.with_stacking_context()
+    } else {
+        style
+    }
+}
+
+fn flow_origin(origin: CascadeOrigin) -> u8 {
+    match origin {
+        CascadeOrigin::UserAgent => 0,
+        CascadeOrigin::User => 1,
+        CascadeOrigin::Author => 2,
+        CascadeOrigin::Animation => 3,
+        CascadeOrigin::Transition => 4,
     }
 }
 
@@ -113,7 +214,10 @@ fn resolve_matched_style_impl(
             && is_border_property(&matched.declaration.property)
     });
     let candidates = matched_candidates(declarations);
-    let candidates = expand_logical_candidates(expand_quad_candidates(candidates, parent), parent);
+    let candidates = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
+        parent,
+    );
     let style = if paragraph {
         resolve_paragraph_style(candidates, parent)
     } else {
@@ -171,18 +275,16 @@ fn matched_candidates(declarations: &[MatchedDeclaration]) -> Vec<Cand> {
             key: (
                 matched.importance(),
                 candidate_origin(matched),
+                (0, 0),
                 (0, 0, 0),
                 order,
                 0,
             ),
-            flow_origin: match matched.origin {
-                CascadeOrigin::UserAgent => 0,
-                CascadeOrigin::User => 1,
-                CascadeOrigin::Author => 2,
-                CascadeOrigin::Animation => 3,
-                CascadeOrigin::Transition => 4,
-            },
+            flow_origin: flow_origin(matched.origin),
             flow_inline: matched.inline,
+            flow_layer: None,
+            layer_aware: false,
+            flow_scope: matched.scope_depth,
             property: matched.declaration.property.clone(),
             value: matched.declaration.value.clone(),
         })
@@ -620,6 +722,117 @@ mod paragraph_origin_tests {
         assert_provenance(
             &[(UserAgent, "margin:1em 0"), (Author, "margin:inherit")],
             false,
+        );
+    }
+    #[test]
+    fn many_layer_rollbacks_reach_lower_origin() {
+        let mut ua = declarations(CascadeOrigin::UserAgent, "width:3px").remove(0);
+        ua.inline = false;
+        let mut entries = vec![LayeredMatchedDeclaration {
+            matched: ua,
+            layer: None,
+        }];
+        let mut author = declarations(CascadeOrigin::Author, "width:revert-layer").remove(0);
+        author.inline = false;
+        for layer in 0..10_000 {
+            entries.push(LayeredMatchedDeclaration {
+                matched: author.clone(),
+                layer: Some(layer),
+            });
+        }
+        let result = resolve_layered_matched_style(&ComputedStyle::default(), &entries);
+        assert_eq!(result.get("width"), Some("3px"));
+    }
+
+    #[test]
+    fn layered_matched_order_and_logical_rollback() {
+        fn entry(css: &str, layer: Option<usize>, order: usize) -> LayeredMatchedDeclaration {
+            let mut matched = declarations(CascadeOrigin::Author, css).remove(0);
+            matched.inline = false;
+            matched.order = order;
+            LayeredMatchedDeclaration { matched, layer }
+        }
+        fn width(entries: Vec<LayeredMatchedDeclaration>) -> String {
+            resolve_layered_matched_style(&ComputedStyle::default(), &entries)
+                .get("width")
+                .unwrap()
+                .to_owned()
+        }
+        assert_eq!(
+            width(vec![
+                entry("width:10px", Some(1), 0),
+                entry("width:20px", Some(0), 1)
+            ]),
+            "10px"
+        );
+        assert_eq!(
+            width(vec![
+                entry("width:10px!important", Some(1), 0),
+                entry("width:20px!important", Some(0), 1)
+            ]),
+            "20px"
+        );
+        assert_eq!(
+            width(vec![
+                entry("width:10px", Some(0), 0),
+                entry("inline-size:20px", Some(1), 1),
+                entry("inline-size:revert-layer", Some(1), 2)
+            ]),
+            "10px"
+        );
+        assert_eq!(
+            width(vec![
+                entry("width:10px", Some(0), 0),
+                entry("inline-size:revert-layer", None, 1)
+            ]),
+            "10px"
+        );
+        assert_eq!(
+            width(vec![
+                entry("width:10px!important", Some(1), 0),
+                entry("inline-size:revert-layer!important", Some(0), 1)
+            ]),
+            "10px"
+        );
+        let mut inline = entry("width:42px!important", None, 1);
+        inline.matched.inline = true;
+        assert_eq!(
+            width(vec![entry("width:10px!important", Some(0), 0), inline]),
+            "42px"
+        );
+        let mut animation = entry("width:90px", None, 0);
+        animation.matched.origin = CascadeOrigin::Animation;
+        let mut ua_for_animation = entry("width:3px", None, 0);
+        ua_for_animation.matched.origin = CascadeOrigin::UserAgent;
+        assert_eq!(
+            width(vec![
+                ua_for_animation,
+                animation,
+                entry("inline-size:revert-layer!important", Some(0), 1)
+            ]),
+            "3px"
+        );
+        let mut user_revert = entry("width:revert-layer!important", Some(0), 0);
+        user_revert.matched.origin = CascadeOrigin::User;
+        let mut user_agent = entry("width:3px", None, 0);
+        user_agent.matched.origin = CascadeOrigin::UserAgent;
+        assert_eq!(
+            width(vec![
+                user_agent,
+                entry("width:20px!important", Some(0), 0),
+                user_revert
+            ]),
+            "3px"
+        );
+        let mut ua = entry("width:3px", None, 0);
+        ua.matched.origin = CascadeOrigin::UserAgent;
+        assert_eq!(
+            width(vec![
+                ua,
+                entry("width:10px", Some(1), 0),
+                entry("inline-size:revert-layer!important", Some(0), 1)
+            ]),
+            "3px"
         );
     }
 }

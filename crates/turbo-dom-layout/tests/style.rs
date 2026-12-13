@@ -184,6 +184,80 @@ fn styled_html(html: &str, cascade: &turbo_dom_layout::style::Cascade) -> Vec<St
 }
 
 #[test]
+fn static_layer_order_and_logical_rollback() {
+    let css = "@layer a,b; @layer b { #box { inline-size:30px } } @layer a { #box { width:20px } }";
+    let render = |css: &str| {
+        let cascade = build_cascade(css, "", TokenSet::new());
+        let styled = styled_html("<div id=box></div>", &cascade);
+        prop(&styled, "box", "width").unwrap()
+    };
+    assert_eq!(render(css), "30px");
+    assert_eq!(render("@layer a,b; @layer b { #box { width:30px!important } } @layer a { div { inline-size:20px!important } }"), "20px");
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:30px }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } #box { inline-size:revert-layer }"),
+        "20px"
+    );
+    assert_eq!(
+        render("@layer a { @layer child { #box { width:20px } } #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(render("@layer a { @layer child { #box { width:20px!important } } #box { inline-size:30px!important } }"), "20px");
+    assert_eq!(
+        render("@layer { #box { width:20px } } @layer { #box { inline-size:30px } }"),
+        "30px"
+    );
+    assert_eq!(
+        render("@layer a { #box { width:20px } } @layer b { #box { inline-size:revert-layer } }"),
+        "20px"
+    );
+    let cascade = build_cascade("@layer a { #box { width:20px } }", "", TokenSet::new())
+        .for_document("@layer a,b; @layer b { #box { width:30px } }");
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("30px"));
+}
+
+#[test]
+fn layer_names_reject_whitespace_around_dots() {
+    use turbo_dom_layout::style::parse_layer_names;
+    assert!(parse_layer_names("a .b").is_none());
+    assert!(parse_layer_names("a. b").is_none());
+    assert_eq!(
+        parse_layer_names("a , b"),
+        Some(vec![vec!["a".into()], vec!["b".into()]])
+    );
+    assert_eq!(
+        parse_layer_names(r"\61 .b"),
+        Some(vec![vec!["a".into(), "b".into()]])
+    );
+}
+
+#[test]
+fn layers_in_container_rules_still_set_global_order() {
+    let css = "@container (min-width:10000px) { @layer b { #box { width:99px } } } @layer a,b; @layer a { #box { width:10px } } @layer b { #box { width:20px } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=box></div>", &cascade);
+    assert_eq!(prop(&styled, "box", "width").as_deref(), Some("10px"));
+}
+
+#[test]
+fn layered_rules_beat_presentational_hints_and_roll_back_all_properties() {
+    let css = "@layer a,b; @layer a { #x { width:20px; color:red; --tone:green } } @layer b { #x { color:revert-layer; --tone:revert-layer } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<table id=x width=50></table>", &cascade);
+    assert_eq!(prop(&styled, "x", "width").as_deref(), Some("20px"));
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+    assert_eq!(prop(&styled, "x", "--tone").as_deref(), Some("green"));
+    let css = "@layer a { #x { color:red } } @layer b { #x { color:var(--missing,revert-layer) } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=x></div>", &cascade);
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+}
+
+#[test]
 fn unlayered_rule_after_layer_statement_still_applies() {
     let cascade = build_cascade(
         "@layer base, theme; #box { width:80px }",

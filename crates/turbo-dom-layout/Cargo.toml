@@ -64,6 +64,7 @@ serde = ["dep:serde"]
 test-support = []
 
 [dependencies]
+cssparser = "0.37"
 # The DOM the cascade styles and lays out directly (`style::TreeView`).
 turbo-dom = { path = "../turbo-dom", version = "0.8.11" }
 thiserror = "2"

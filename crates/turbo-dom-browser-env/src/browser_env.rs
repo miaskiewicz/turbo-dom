@@ -9135,6 +9135,22 @@ fn parse_css_string_mode(
     rv: &mut v8::ReturnValue,
 ) -> bool {
     match mode {
+        "layer-path" => {
+            if let Some(paths) = turbo_dom_layout::style::parse_layer_names(source) {
+                if let [components] = paths.as_slice() {
+                    let values: Option<Vec<_>> = components
+                        .iter()
+                        .map(|name| {
+                            v8::String::new(scope, name).map(Into::<v8::Local<v8::Value>>::into)
+                        })
+                        .collect();
+                    if let Some(values) = values {
+                        rv.set(v8::Array::new_with_elements(scope, &values).into());
+                    }
+                }
+            }
+            true
+        }
         "specificity" => {
             // turbo-dom#275: the selector list's complex selectors with their Selectors 4
             // specificity, flat as [text, a, b, c, ...]; undefined for an invalid list.

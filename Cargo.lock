@@ -2828,6 +2828,7 @@ version = "0.8.11"
 dependencies = [
  "core-foundation",
  "core-text",
+ "cssparser",
  "encoding_rs",
  "hyphenation",
  "jpeg-decoder",
