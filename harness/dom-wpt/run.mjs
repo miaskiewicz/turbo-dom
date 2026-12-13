@@ -1,0 +1,63 @@
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const PIN = 'e4262470e942d456c363f674c6b5eec749845aca';
+const DEFAULT_FILES = ['dom/traversal/TreeWalker-traversal-reject.html', 'dom/traversal/TreeWalker-basic.html'];
+const args = process.argv.slice(2);
+const rootArg = args.indexOf('--wpt');
+const chromeArg = args.indexOf('--chrome');
+const playwrightArg = args.indexOf('--playwright');
+if ((chromeArg < 0) !== (playwrightArg < 0)) throw new Error('--chrome and --playwright must be supplied together');
+const chrome = chromeArg >= 0 ? realpathSync(args[chromeArg + 1]) : null;
+const playwright = playwrightArg >= 0 ? realpathSync(args[playwrightArg + 1]) : null;
+if (chrome && createHash('sha256').update(readFileSync(chrome)).digest('hex') !== '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97') throw new Error('Chrome executable does not match the repository 158 pin');
+if (rootArg < 0 || !args[rootArg + 1]) throw new Error('Usage: node harness/dom-wpt/run.mjs --wpt /path/to/pinned/wpt [test-file ...]');
+const root = realpathSync(args[rootArg + 1]);
+const consumed = new Set([rootArg, rootArg + 1]);
+for (const index of [chromeArg, playwrightArg]) if (index >= 0) { consumed.add(index); consumed.add(index + 1); }
+const files = args.filter((_, i) => !consumed.has(i));
+if (!files.length) files.push(...DEFAULT_FILES);
+const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+if (head !== PIN) throw new Error(`WPT revision ${head} differs from pinned ${PIN}`);
+const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' });
+if (dirty) throw new Error('WPT checkout has tracked changes');
+const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const worker = resolve(repo, chrome ? 'harness/dom-wpt/chrome-worker.mjs' : 'harness/dom-wpt/worker.mjs');
+const reports = [];
+for (const file of files) {
+  if (!/^dom\/[A-Za-z0-9_./-]+\.html$/.test(file) || file.split('/').includes('..')) throw new Error(`Unsupported WPT path: ${file}`);
+  let hash;
+  try {
+    execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', file], { stdio: 'ignore' });
+    const path = realpathSync(resolve(root, file));
+    if (!path.startsWith(root + '/')) throw new Error('test outside WPT root');
+    hash = createHash('sha256').update(readFileSync(path)).digest('hex');
+  } catch (error) {
+    reports.push({ file, outcome: 'harness-error', error: `Cannot read tracked WPT file: ${error.message}`, results: [] });
+    continue;
+  }
+  const run = spawnSync(process.execPath, [worker, root, file, ...(chrome ? [chrome, playwright] : [])], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+  try {
+    if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+    const result = JSON.parse(run.stdout);
+    reports.push({ file, hash, ...result, outcome: result.complete?.status === 0 && result.results.length ? 'complete' : 'harness-error' });
+  } catch (error) {
+    reports.push({ file, hash, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
+  }
+}
+const totals = { files: reports.length, completed: 0, harnessErrors: 0, timeouts: 0, pass: 0, fail: 0, other: 0 };
+for (const report of reports) {
+  if (report.outcome === 'complete') totals.completed++;
+  else if (report.outcome === 'timeout') totals.timeouts++;
+  else totals.harnessErrors++;
+  for (const result of report.results) {
+    if (result.status === 0) totals.pass++;
+    else if (result.status === 1) totals.fail++;
+    else totals.other++;
+  }
+}
+console.log(JSON.stringify({ suite: 'WPT DOM selected files', revision: PIN, engine: chrome ? 'Chrome 158' : 'npm runtime', node: process.version, implementation: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), totals, reports }, null, 2));
+if (totals.harnessErrors || totals.timeouts) process.exitCode = 2;
