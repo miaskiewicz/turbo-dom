@@ -1,0 +1,1361 @@
+//! Bounded host-fed frame coordination for owned layer evidence.
+//!
+//! This joins host-supplied records; it does not inspect a live frame tree, execute
+//! guest script, verify host revision labels, or derive cross-frame transforms.
+use super::{LayerContextReason, LayerStackSnapshot};
+use std::collections::{BTreeMap, BTreeSet};
+
+const MAX_FRAMES: usize = 1024;
+const MAX_FRAME_DEPTH: usize = 64;
+const MAX_ITEMS: usize = 100_000;
+
+/// The host's access classification, not a page-script access grant.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum FrameAccess {
+    SameOrigin,
+    CrossOrigin,
+    Unknown,
+}
+
+/// Why the host could not capture a frame. A placeholder is not an empty document.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum FrameUnavailable {
+    AccessDenied,
+    Detached,
+    Navigating,
+    ProducerUnsupported,
+    /// A capturable frame outside the requested content scope.
+    NotCapturedForScope,
+}
+
+/// Owned frame content supplied by the host.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum FrameLayerContent {
+    Captured(LayerStackSnapshot),
+    Unavailable(FrameUnavailable),
+}
+
+/// Host-provided frame record. IDs and revisions must come from the same capture epoch.
+/// `embedding_source_id` identifies a source in the parent document; its existence,
+/// ancestry, origin classification and live freshness cannot be checked by this seam.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct FrameLayerRecord {
+    pub frame_id: u64,
+    pub parent_frame_id: Option<u64>,
+    pub embedding_source_id: Option<u64>,
+    pub document_id: Option<u64>,
+    pub revision: Option<u64>,
+    pub access: FrameAccess,
+    pub content: FrameLayerContent,
+}
+
+/// Select all frames, or one frame with optional descendants.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum FrameLayerScope {
+    RootWithFrames,
+    Frame {
+        frame_id: u64,
+        include_descendants: bool,
+    },
+}
+
+/// Metadata for an ancestor excluded from the selected frame's content.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct FrameAncestor {
+    pub frame_id: u64,
+    pub parent_frame_id: Option<u64>,
+    pub embedding_source_id: Option<u64>,
+    pub document_id: Option<u64>,
+    pub revision: Option<u64>,
+    pub access: FrameAccess,
+    pub unavailable_reason: Option<FrameUnavailable>,
+}
+
+/// Frame tree assembled from host inputs. Ordering is parent-before-child, with
+/// siblings sorted by frame ID. Local quads remain in each document's coordinates.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct FrameLayerSnapshot {
+    pub schema_version: u32,
+    pub snapshot_id: u64,
+    pub root_frame_id: u64,
+    pub selected_frame_id: u64,
+    pub ancestors: Vec<FrameAncestor>,
+    pub frames: Vec<FrameLayerRecord>,
+    /// A host must still validate capture freshness against its live revision authority.
+    pub live_revision_validation_available: bool,
+    /// Frame embedding transforms, clips, and root coordinate mapping are not supplied.
+    pub root_coordinate_mapping_available: bool,
+}
+
+/// A malformed, incoherent, or over-budget host input.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum FrameLayerError {
+    #[error("frame input is empty or exceeds the frame budget")]
+    FrameBudget,
+    #[error("duplicate frame ID {0}")]
+    DuplicateFrame(u64),
+    #[error("duplicate document ID {0}")]
+    DuplicateDocument(u64),
+    #[error("frame tree must have exactly one root")]
+    InvalidRoot,
+    #[error("frame {0} has invalid parent or embedding metadata")]
+    InvalidParent(u64),
+    #[error("two frames use the same parent embedding source")]
+    DuplicateEmbedding,
+    #[error("frame tree is cyclic or exceeds the depth budget")]
+    InvalidTree,
+    #[error("frame {0} has incomplete or inconsistent capture identity")]
+    IdentityMismatch(u64),
+    #[error("frame {0} contains invalid fragment references")]
+    InvalidLayerReferences(u64),
+    #[error("frame {0} is not in this capture")]
+    MissingFrame(u64),
+    #[error("layer items exceed the capture budget")]
+    ItemBudget,
+}
+
+/// Join bounded host frame records after validating their supplied identities.
+///
+/// The snapshot ID, frame ID, document ID, and revision of every captured layer
+/// must match its frame record. This checks internal consistency only: the host
+/// must separately obtain a coherent frame tree and reject stale live revisions.
+/// Unavailable frames remain explicit. No network, page JS, or live DOM is read.
+pub fn coordinate_frame_layers(
+    snapshot_id: u64,
+    records: Vec<FrameLayerRecord>,
+    scope: FrameLayerScope,
+) -> Result<FrameLayerSnapshot, FrameLayerError> {
+    if records.is_empty() || records.len() > MAX_FRAMES {
+        return Err(FrameLayerError::FrameBudget);
+    }
+    let mut frames = BTreeMap::new();
+    let mut documents = BTreeSet::new();
+    let mut embeddings = BTreeSet::new();
+    let mut roots = Vec::new();
+    let mut item_count = 0usize;
+    for frame in records {
+        if frames.contains_key(&frame.frame_id) {
+            return Err(FrameLayerError::DuplicateFrame(frame.frame_id));
+        }
+        if let Some(document) = frame.document_id {
+            if !documents.insert(document) {
+                return Err(FrameLayerError::DuplicateDocument(document));
+            }
+        }
+        match (frame.parent_frame_id, frame.embedding_source_id) {
+            (None, None) => roots.push(frame.frame_id),
+            (Some(parent), Some(embedding)) => {
+                if parent == frame.frame_id {
+                    return Err(FrameLayerError::InvalidParent(frame.frame_id));
+                }
+                if !embeddings.insert((parent, embedding)) {
+                    return Err(FrameLayerError::DuplicateEmbedding);
+                }
+            }
+            _ => return Err(FrameLayerError::InvalidParent(frame.frame_id)),
+        }
+        if let FrameLayerContent::Captured(ref layer) = frame.content {
+            if layer.schema_version != 1
+                || layer.identity.snapshot_id != snapshot_id
+                || layer.identity.frame_id != frame.frame_id
+                || Some(layer.identity.document_id) != frame.document_id
+                || Some(layer.identity.revision) != frame.revision
+            {
+                return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+            }
+            if layer.items.len() > 10_000
+                || layer.items.iter().any(|item| {
+                    item.source_ancestors.len() > 64
+                        || item.replayed_clip_fragments.len() > 64
+                        || item.context_reasons.len() > 5
+                })
+            {
+                return Err(FrameLayerError::ItemBudget);
+            }
+            if layer.total_items < layer.items.len()
+                || layer.items_truncated != (layer.total_items > layer.items.len())
+                || (layer.work_budget_exceeded && !layer.items.is_empty())
+            {
+                return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+            }
+            let mut fragments = BTreeMap::new();
+            for (position, item) in layer.items.iter().enumerate() {
+                let valid = |id: usize| id < layer.total_items;
+                if !valid(item.fragment_id)
+                    || fragments
+                        .insert(item.fragment_id, (position, item))
+                        .is_some()
+                    || !valid(item.context_id)
+                    || !item.own_opacity.is_finite()
+                    || !item.effective_group_opacity.is_finite()
+                    || item.world_transform.iter().any(|value| !value.is_finite())
+                    || item
+                        .document_quad
+                        .iter()
+                        .flatten()
+                        .any(|value| !value.is_finite())
+                    || item.document_bounds.iter().any(|value| !value.is_finite())
+                    || item
+                        .border_or_fragment_rect
+                        .iter()
+                        .any(|value| !value.is_finite())
+                    || item
+                        .content_rect
+                        .is_some_and(|rect| rect.iter().any(|value| !value.is_finite()))
+                    || item
+                        .layout_parent
+                        .is_some_and(|id| !valid(id) || id == item.fragment_id)
+                    || item
+                        .paint_parent
+                        .is_some_and(|id| !valid(id) || id == item.fragment_id)
+                    || item.replayed_clip_fragments.iter().any(|id| !valid(*id))
+                    || (item.creates_context != (item.context_id == item.fragment_id))
+                    || (item.creates_context == item.context_reasons.is_empty())
+                    || (item.paint_parent.is_none()
+                        != item.context_reasons.contains(&LayerContextReason::Root))
+                    || (item
+                        .context_reasons
+                        .contains(&LayerContextReason::PositionedZIndex)
+                        != (item.native_positioned && item.native_z_index.is_some()))
+                    || (item.context_reasons.contains(&LayerContextReason::Opacity)
+                        != (item.own_opacity < 1.0))
+                    || (!item.creates_context && item.paint_parent.is_none())
+                    || item
+                        .context_reasons
+                        .iter()
+                        .enumerate()
+                        .any(|(i, reason)| item.context_reasons[..i].contains(reason))
+                {
+                    return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+                }
+            }
+            // Every complete native capture has one shared layout/paint root.
+            // A truncated capture may omit a root, but two distinct visible roots
+            // (or differing visible layout and paint roots) cannot be repaired by
+            // omitted items and must still fail closed.
+            let mut layout_roots = layer
+                .items
+                .iter()
+                .filter(|item| item.layout_parent.is_none());
+            let layout_root = layout_roots.next().map(|item| item.fragment_id);
+            let mut paint_roots = layer
+                .items
+                .iter()
+                .filter(|item| item.paint_parent.is_none());
+            let paint_root = paint_roots.next().map(|item| item.fragment_id);
+            if layout_roots.next().is_some()
+                || paint_roots.next().is_some()
+                || layout_root
+                    .zip(paint_root)
+                    .is_some_and(|(layout, paint)| layout != paint)
+                || (!layer.items_truncated
+                    && !layer.items.is_empty()
+                    && (layout_root.is_none() || paint_root.is_none()))
+            {
+                return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+            }
+            for (position, item) in layer.items.iter().enumerate() {
+                if !layer.items_truncated
+                    && (!fragments.contains_key(&item.context_id)
+                        || item
+                            .layout_parent
+                            .is_some_and(|id| !fragments.contains_key(&id))
+                        || item
+                            .paint_parent
+                            .is_some_and(|id| !fragments.contains_key(&id))
+                        || item
+                            .replayed_clip_fragments
+                            .iter()
+                            .any(|id| !fragments.contains_key(id)))
+                {
+                    return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+                }
+                if let Some((_, context)) = fragments.get(&item.context_id) {
+                    if !context.creates_context {
+                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+                    }
+                }
+                if let Some((parent_position, parent)) =
+                    item.paint_parent.and_then(|id| fragments.get(&id))
+                {
+                    if *parent_position >= position
+                        || (!item.creates_context && item.context_id != parent.context_id)
+                    {
+                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+                    }
+                }
+            }
+            // Layout parents need not precede children in paint order. Walk each
+            // present chain once and tolerate omitted parents in truncated output.
+            let mut resolved = BTreeSet::new();
+            for item in &layer.items {
+                let mut path = BTreeSet::new();
+                let mut current = Some(item.fragment_id);
+                while let Some(id) = current {
+                    if resolved.contains(&id) {
+                        break;
+                    }
+                    let Some((_, fragment)) = fragments.get(&id) else {
+                        break;
+                    };
+                    if !path.insert(id) {
+                        return Err(FrameLayerError::InvalidLayerReferences(frame.frame_id));
+                    }
+                    current = fragment.layout_parent;
+                }
+                resolved.extend(path);
+            }
+            item_count = item_count
+                .checked_add(layer.items.len())
+                .ok_or(FrameLayerError::ItemBudget)?;
+            if item_count > MAX_ITEMS {
+                return Err(FrameLayerError::ItemBudget);
+            }
+        } else if frame.document_id.is_some() != frame.revision.is_some() {
+            return Err(FrameLayerError::IdentityMismatch(frame.frame_id));
+        }
+        frames.insert(frame.frame_id, frame);
+    }
+    if roots.len() != 1 {
+        return Err(FrameLayerError::InvalidRoot);
+    }
+    let root = roots[0];
+    for frame in frames.values() {
+        let mut current = frame.frame_id;
+        let mut seen = BTreeSet::new();
+        while current != root {
+            if seen.len() >= MAX_FRAME_DEPTH || !seen.insert(current) {
+                return Err(FrameLayerError::InvalidTree);
+            }
+            let item = frames
+                .get(&current)
+                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
+            current = item
+                .parent_frame_id
+                .ok_or(FrameLayerError::InvalidParent(frame.frame_id))?;
+        }
+    }
+    let (selected, include_descendants) = match scope {
+        FrameLayerScope::RootWithFrames => (root, true),
+        FrameLayerScope::Frame {
+            frame_id,
+            include_descendants,
+        } => (frame_id, include_descendants),
+    };
+    if !frames.contains_key(&selected) {
+        return Err(FrameLayerError::MissingFrame(selected));
+    }
+    let mut ancestors = Vec::new();
+    let mut parent = frames[&selected].parent_frame_id;
+    while let Some(id) = parent {
+        let frame = &frames[&id];
+        ancestors.push(FrameAncestor {
+            frame_id: id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            unavailable_reason: match &frame.content {
+                FrameLayerContent::Captured(_) => None,
+                FrameLayerContent::Unavailable(reason) => Some(*reason),
+            },
+        });
+        parent = frame.parent_frame_id;
+    }
+    ancestors.reverse();
+    let mut children = BTreeMap::<u64, Vec<u64>>::new();
+    if include_descendants {
+        for (&child, frame) in &frames {
+            if let Some(parent) = frame.parent_frame_id {
+                children.entry(parent).or_default().push(child);
+            }
+        }
+    }
+    let mut ordered = Vec::new();
+    let mut pending = vec![selected];
+    while let Some(id) = pending.pop() {
+        if let Some(list) = children.get(&id) {
+            pending.extend(list.iter().rev().copied());
+        }
+        ordered.push(frames.remove(&id).expect("validated frame tree"));
+    }
+    Ok(FrameLayerSnapshot {
+        schema_version: 1,
+        snapshot_id,
+        root_frame_id: root,
+        selected_frame_id: selected,
+        ancestors,
+        frames: ordered,
+        live_revision_validation_available: false,
+        root_coordinate_mapping_available: false,
+    })
+}
+
+/// Host enumeration entry. Available frames must supply document and revision IDs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostFrameDescriptor {
+    pub frame_id: u64,
+    pub parent_frame_id: Option<u64>,
+    pub embedding_source_id: Option<u64>,
+    pub document_id: Option<u64>,
+    pub revision: Option<u64>,
+    pub access: FrameAccess,
+    /// `None` requests a native capture; `Some` emits an explicit placeholder.
+    pub unavailable: Option<FrameUnavailable>,
+}
+
+/// Trusted host boundary for capture; implementations must not run guest callbacks.
+///
+/// `epoch` must change monotonically for every change that can affect the frame tree,
+/// access, document identity, styles, layout, scroll, or capture-relevant content.
+/// It must not be reused after navigation, wraparound or a reset. Equality checks
+/// cannot compensate for a host that omits state changes or returns forged records.
+pub trait FrameLayerHost {
+    type Error;
+
+    fn epoch(&mut self) -> Result<u64, Self::Error>;
+    fn frame_tree(&mut self) -> Result<Vec<HostFrameDescriptor>, Self::Error>;
+    fn capture_frame(
+        &mut self,
+        snapshot_id: u64,
+        frame: &HostFrameDescriptor,
+        max_items: usize,
+    ) -> Result<LayerStackSnapshot, Self::Error>;
+}
+
+/// An error from the host, a malformed capture, or a changing host epoch.
+#[derive(Debug)]
+pub enum HostFrameCaptureError<E> {
+    Host(E),
+    Invalid(FrameLayerError),
+    StaleEpoch { before: u64, after: u64 },
+}
+
+/// Layer evidence with the host's epoch observed before and after the capture.
+/// It remains immutable evidence, not a promise that the host has not since changed.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameLayerSnapshot {
+    pub host_epoch: u64,
+    pub layers: FrameLayerSnapshot,
+}
+
+/// Capture a host frame tree without guest script execution.
+///
+/// The trusted host supplies frame authority and real native snapshots. The
+/// adapter validates the topology before capture, captures only the requested
+/// scope, and compares a host-owned epoch around enumeration and capture. It
+/// rejects host identity mismatches and never turns a host error into an empty
+/// frame. A stable epoch is useful only if the host implements the full epoch
+/// contract; cross-frame mapping and live post-return freshness remain unavailable.
+pub fn capture_host_frame_layers<H: FrameLayerHost>(
+    host: &mut H,
+    snapshot_id: u64,
+    scope: FrameLayerScope,
+    max_items_per_frame: usize,
+) -> Result<HostFrameLayerSnapshot, HostFrameCaptureError<H::Error>> {
+    let before = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    let descriptors = host.frame_tree().map_err(HostFrameCaptureError::Host)?;
+    let after_tree = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    if before != after_tree {
+        return Err(HostFrameCaptureError::StaleEpoch {
+            before,
+            after: after_tree,
+        });
+    }
+    if descriptors.is_empty() || descriptors.len() > MAX_FRAMES {
+        return Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget));
+    }
+    let mut planned = Vec::with_capacity(descriptors.len());
+    for frame in &descriptors {
+        if frame.unavailable.is_none() && (frame.document_id.is_none() || frame.revision.is_none())
+        {
+            return Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::IdentityMismatch(frame.frame_id),
+            ));
+        }
+        planned.push(FrameLayerRecord {
+            frame_id: frame.frame_id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            content: FrameLayerContent::Unavailable(
+                frame
+                    .unavailable
+                    .unwrap_or(FrameUnavailable::NotCapturedForScope),
+            ),
+        });
+    }
+    let plan = coordinate_frame_layers(snapshot_id, planned.clone(), scope)
+        .map_err(HostFrameCaptureError::Invalid)?;
+    let indices: BTreeMap<_, _> = descriptors
+        .iter()
+        .enumerate()
+        .map(|(index, frame)| (frame.frame_id, index))
+        .collect();
+    let mut remaining = MAX_ITEMS;
+    for frame in &plan.frames {
+        let index = indices[&frame.frame_id];
+        let descriptor = &descriptors[index];
+        if descriptor.unavailable.is_some() {
+            continue;
+        }
+        let budget = remaining.min(max_items_per_frame).min(10_000);
+        let capture = host
+            .capture_frame(snapshot_id, descriptor, budget)
+            .map_err(HostFrameCaptureError::Host)?;
+        if capture.items.len() > budget {
+            return Err(HostFrameCaptureError::Invalid(FrameLayerError::ItemBudget));
+        }
+        remaining -= capture.items.len();
+        planned[index].content = FrameLayerContent::Captured(capture);
+    }
+    let after = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    if before != after {
+        return Err(HostFrameCaptureError::StaleEpoch { before, after });
+    }
+    let layers = coordinate_frame_layers(snapshot_id, planned, scope)
+        .map_err(HostFrameCaptureError::Invalid)?;
+    Ok(HostFrameLayerSnapshot {
+        host_epoch: before,
+        layers,
+    })
+}
+
+/// Host-certified mapping of one child document into its parent document.
+/// The matrix is CSS affine order `[a,b,c,d,e,f]`. It must include the host's
+/// embedding border, transform and scroll offsets; this API cannot verify them.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameTransform {
+    pub snapshot_id: u64,
+    pub host_epoch: u64,
+    pub child_frame_id: u64,
+    pub child_document_id: u64,
+    pub child_revision: u64,
+    pub parent_frame_id: u64,
+    pub parent_document_id: u64,
+    pub parent_revision: u64,
+    pub embedding_source_id: u64,
+    pub child_document_to_parent_document: [f64; 6],
+}
+
+/// Geometry derived from host transforms, without clip or visibility evidence.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameProjection {
+    pub frame_id: u64,
+    pub root_document_quad: [[f64; 2]; 4],
+    /// Values are mathematical results of host inputs, not verified browser geometry.
+    pub host_transforms_verified: bool,
+    /// A projected quad does not prove which pixels survive clips or occlusion.
+    pub clipping_and_visibility_available: bool,
+}
+
+/// A projection cannot be produced without a complete, matching finite frame chain.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum FrameProjectionError {
+    #[error("frame {0} does not have captured layer evidence")]
+    FrameNotCaptured(u64),
+    #[error("frame {0} lacks document identity or revision")]
+    MissingIdentity(u64),
+    #[error("frame {0} is missing from the selected frame chain")]
+    IncompleteChain(u64),
+    #[error("frame {0} has no supplied transform")]
+    MissingTransform(u64),
+    #[error("frame {0} has duplicate supplied transforms")]
+    DuplicateTransform(u64),
+    #[error("frame {0} has stale or foreign transform identity")]
+    TransformIdentity(u64),
+    #[error("a supplied transform is outside the projected frame chain")]
+    UnexpectedTransform,
+    #[error("non-finite coordinates or transform")]
+    NonFinite,
+    #[error("transform input exceeds the frame budget")]
+    TransformBudget,
+}
+
+impl HostFrameLayerSnapshot {
+    /// Project a captured frame's document quad into root-document coordinates.
+    ///
+    /// Every supplied child-to-parent transform is checked against this capture's
+    /// snapshot, host epoch, frame/document/revision and embedding IDs. Equality
+    /// checks only join host-provided labels: the caller remains responsible for
+    /// correct matrices and current native state. This does not apply clips,
+    /// derive viewport coordinates, or establish visibility or pixel coverage.
+    pub fn project_document_quad_to_root(
+        &self,
+        frame_id: u64,
+        mut quad: [[f64; 2]; 4],
+        transforms: &[HostFrameTransform],
+    ) -> Result<HostFrameProjection, FrameProjectionError> {
+        if transforms.len() > MAX_FRAMES {
+            return Err(FrameProjectionError::TransformBudget);
+        }
+        if quad.iter().flatten().any(|value| !value.is_finite()) {
+            return Err(FrameProjectionError::NonFinite);
+        }
+        if !self.layers.frames.iter().any(|frame| {
+            frame.frame_id == frame_id && matches!(frame.content, FrameLayerContent::Captured(_))
+        }) {
+            return Err(FrameProjectionError::FrameNotCaptured(frame_id));
+        }
+        // Include selected-frame ancestors without exposing their document content.
+        let mut metadata = BTreeMap::new();
+        for frame in &self.layers.ancestors {
+            metadata.insert(
+                frame.frame_id,
+                (
+                    frame.parent_frame_id,
+                    frame.embedding_source_id,
+                    frame.document_id,
+                    frame.revision,
+                ),
+            );
+        }
+        for frame in &self.layers.frames {
+            metadata.insert(
+                frame.frame_id,
+                (
+                    frame.parent_frame_id,
+                    frame.embedding_source_id,
+                    frame.document_id,
+                    frame.revision,
+                ),
+            );
+        }
+        let mut supplied = BTreeMap::new();
+        for transform in transforms {
+            if supplied
+                .insert(transform.child_frame_id, transform)
+                .is_some()
+            {
+                return Err(FrameProjectionError::DuplicateTransform(
+                    transform.child_frame_id,
+                ));
+            }
+            if transform
+                .child_document_to_parent_document
+                .iter()
+                .any(|value| !value.is_finite())
+            {
+                return Err(FrameProjectionError::NonFinite);
+            }
+        }
+        let mut current = frame_id;
+        let mut depth = 0;
+        while current != self.layers.root_frame_id {
+            if depth >= MAX_FRAME_DEPTH {
+                return Err(FrameProjectionError::IncompleteChain(current));
+            }
+            let &(parent, embedding, document, revision) = metadata
+                .get(&current)
+                .ok_or(FrameProjectionError::IncompleteChain(current))?;
+            let parent = parent.ok_or(FrameProjectionError::IncompleteChain(current))?;
+            let &(_, _, parent_document, parent_revision) = metadata
+                .get(&parent)
+                .ok_or(FrameProjectionError::IncompleteChain(parent))?;
+            let (document, revision) = document
+                .zip(revision)
+                .ok_or(FrameProjectionError::MissingIdentity(current))?;
+            let (parent_document, parent_revision) = parent_document
+                .zip(parent_revision)
+                .ok_or(FrameProjectionError::MissingIdentity(parent))?;
+            let transform = supplied
+                .get(&current)
+                .ok_or(FrameProjectionError::MissingTransform(current))?;
+            if transform.snapshot_id != self.layers.snapshot_id
+                || transform.host_epoch != self.host_epoch
+                || transform.child_frame_id != current
+                || transform.child_document_id != document
+                || transform.child_revision != revision
+                || transform.parent_frame_id != parent
+                || transform.parent_document_id != parent_document
+                || transform.parent_revision != parent_revision
+                || Some(transform.embedding_source_id) != embedding
+            {
+                return Err(FrameProjectionError::TransformIdentity(current));
+            }
+            let [a, b, c, d, e, f] = transform.child_document_to_parent_document;
+            for point in &mut quad {
+                let [x, y] = *point;
+                *point = [a * x + c * y + e, b * x + d * y + f];
+                if point.iter().any(|value| !value.is_finite()) {
+                    return Err(FrameProjectionError::NonFinite);
+                }
+            }
+            current = parent;
+            depth += 1;
+        }
+        if supplied.len() != depth {
+            return Err(FrameProjectionError::UnexpectedTransform);
+        }
+        Ok(HostFrameProjection {
+            frame_id,
+            root_document_quad: quad,
+            host_transforms_verified: false,
+            clipping_and_visibility_available: false,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::layout_snapshot::{LayerCapabilities, LayerCaptureIdentity, LayerUnavailable};
+
+    fn captured(frame_id: u64, parent: Option<(u64, u64)>) -> FrameLayerRecord {
+        let identity = LayerCaptureIdentity {
+            snapshot_id: 7,
+            frame_id,
+            document_id: frame_id + 100,
+            revision: 3,
+        };
+        let capabilities = LayerCapabilities {
+            frame_tree: LayerUnavailable::HostFrameTreeRequired,
+            revision_validation: LayerUnavailable::HostRevisionValidationRequired,
+            content: LayerUnavailable::ContentNotCaptured,
+            visibility: LayerUnavailable::VisibilityNotEstablished,
+            hit_testing: LayerUnavailable::HitTestingNotCaptured,
+            top_layer: LayerUnavailable::TopLayerNotCaptured,
+            browser_paint_parity: LayerUnavailable::BrowserPaintParityNotEstablished,
+            clip_geometry: LayerUnavailable::ClipGeometryNotCaptured,
+        };
+        FrameLayerRecord {
+            frame_id,
+            parent_frame_id: parent.map(|p| p.0),
+            embedding_source_id: parent.map(|p| p.1),
+            document_id: Some(frame_id + 100),
+            revision: Some(3),
+            access: FrameAccess::SameOrigin,
+            content: FrameLayerContent::Captured(LayerStackSnapshot {
+                schema_version: 1,
+                identity,
+                viewport_css_px: [400.0, 220.0],
+                capabilities,
+                total_items: 0,
+                items_truncated: false,
+                work_budget_exceeded: false,
+                items: Vec::new(),
+            }),
+        }
+    }
+
+    fn unavailable(id: u64, parent: u64, source: u64) -> FrameLayerRecord {
+        FrameLayerRecord {
+            frame_id: id,
+            parent_frame_id: Some(parent),
+            embedding_source_id: Some(source),
+            document_id: None,
+            revision: None,
+            access: FrameAccess::CrossOrigin,
+            content: FrameLayerContent::Unavailable(FrameUnavailable::AccessDenied),
+        }
+    }
+
+    #[test]
+    fn full_and_selected_tree_keep_placeholders_and_ancestor_metadata() {
+        let frames = vec![
+            captured(3, Some((2, 20))),
+            unavailable(4, 1, 11),
+            captured(1, None),
+            captured(2, Some((1, 10))),
+        ];
+        let all =
+            coordinate_frame_layers(7, frames.clone(), FrameLayerScope::RootWithFrames).unwrap();
+        assert_eq!(
+            all.frames.iter().map(|f| f.frame_id).collect::<Vec<_>>(),
+            [1, 2, 3, 4]
+        );
+        assert!(matches!(
+            all.frames[3].content,
+            FrameLayerContent::Unavailable(FrameUnavailable::AccessDenied)
+        ));
+        assert!(!all.root_coordinate_mapping_available && !all.live_revision_validation_available);
+        let nested = coordinate_frame_layers(
+            7,
+            frames.clone(),
+            FrameLayerScope::Frame {
+                frame_id: 2,
+                include_descendants: false,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            nested.frames.iter().map(|f| f.frame_id).collect::<Vec<_>>(),
+            [2]
+        );
+        assert_eq!(
+            nested
+                .ancestors
+                .iter()
+                .map(|f| f.frame_id)
+                .collect::<Vec<_>>(),
+            [1]
+        );
+        let nested = coordinate_frame_layers(
+            7,
+            frames,
+            FrameLayerScope::Frame {
+                frame_id: 2,
+                include_descendants: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            nested.frames.iter().map(|f| f.frame_id).collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert_eq!(nested.frames[0].embedding_source_id, Some(10));
+        let mut blocked_root = unavailable(1, 0, 0);
+        blocked_root.parent_frame_id = None;
+        blocked_root.embedding_source_id = None;
+        let nested = coordinate_frame_layers(
+            7,
+            vec![blocked_root, captured(2, Some((1, 10)))],
+            FrameLayerScope::Frame {
+                frame_id: 2,
+                include_descendants: false,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            nested.ancestors[0].unavailable_reason,
+            Some(FrameUnavailable::AccessDenied)
+        );
+    }
+
+    #[test]
+    fn rejects_foreign_stale_or_malformed_frame_records() {
+        let root = captured(1, None);
+        let mut stale = captured(2, Some((1, 10)));
+        stale.revision = Some(4);
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![root.clone(), stale],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::IdentityMismatch(2))
+        ));
+        let foreign = captured(2, Some((1, 10)));
+        assert!(matches!(
+            coordinate_frame_layers(
+                8,
+                vec![root.clone(), foreign],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::IdentityMismatch(1))
+        ));
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![root.clone(), root.clone()],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::DuplicateFrame(1))
+        ));
+        let mut duplicate_doc = captured(2, Some((1, 10)));
+        duplicate_doc.document_id = root.document_id;
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![root.clone(), duplicate_doc],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::DuplicateDocument(101))
+        ));
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![
+                    root.clone(),
+                    captured(2, Some((1, 10))),
+                    captured(3, Some((1, 10)))
+                ],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::DuplicateEmbedding)
+        ));
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![root.clone(), captured(2, Some((9, 10)))],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidParent(2))
+        ));
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![
+                    root.clone(),
+                    captured(2, Some((3, 10))),
+                    captured(3, Some((2, 11)))
+                ],
+                FrameLayerScope::RootWithFrames
+            ),
+            Err(FrameLayerError::InvalidTree)
+        ));
+        assert!(matches!(
+            coordinate_frame_layers(
+                7,
+                vec![root],
+                FrameLayerScope::Frame {
+                    frame_id: 9,
+                    include_descendants: false
+                }
+            ),
+            Err(FrameLayerError::MissingFrame(9))
+        ));
+    }
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serialization_preserves_unavailable_frames_and_scope() {
+        let output = coordinate_frame_layers(
+            7,
+            vec![captured(1, None), unavailable(2, 1, 10)],
+            FrameLayerScope::RootWithFrames,
+        )
+        .unwrap();
+        let value = serde_json::to_value(output).unwrap();
+        assert_eq!(value["schema_version"], 1);
+        assert_eq!(value["frames"][1]["access"], "cross_origin");
+        assert_eq!(
+            value["frames"][1]["content"]["unavailable"],
+            "access_denied"
+        );
+        assert_eq!(value["root_coordinate_mapping_available"], false);
+    }
+    #[test]
+    fn bounds_and_inconsistent_item_counts_fail_closed() {
+        let mut records = vec![captured(1, None)];
+        records.extend((2..=1025).map(|id| unavailable(id, 1, id)));
+        assert!(matches!(
+            coordinate_frame_layers(7, records, FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::FrameBudget)
+        ));
+        let mut frame = captured(1, None);
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 1;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::IdentityMismatch(1))
+        ));
+    }
+    #[test]
+    fn rejects_invalid_fragment_joins_and_accepts_truncated_references() {
+        use crate::layout_snapshot::{LayerFragmentKind, LayerItem};
+        let item = LayerItem {
+            fragment_id: 0,
+            layout_node_id: 0,
+            source_id: None,
+            source_ancestors: vec![],
+            source_ancestors_truncated: false,
+            layout_parent: None,
+            paint_parent: Some(1),
+            context_id: 1,
+            creates_context: false,
+            context_reasons: vec![],
+            native_positioned: false,
+            own_opacity: 1.0,
+            effective_group_opacity: 1.0,
+            native_z_index: None,
+            kind: LayerFragmentKind::BorderBox,
+            border_or_fragment_rect: [0.0; 4],
+            content_rect: None,
+            document_quad: [[0.0; 2]; 4],
+            document_bounds: [0.0; 4],
+            world_transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            replayed_clip_fragments: vec![],
+            replayed_clips_truncated: false,
+        };
+        let mut frame = captured(1, None);
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 2;
+            layer.items_truncated = true;
+            layer.items.push(item.clone());
+        }
+        assert!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames)
+                .is_ok()
+        );
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items[0].context_id = 2;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items[0].context_id = 0;
+            layer.items.push(item.clone());
+            layer.items_truncated = false;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        let mut root = item.clone();
+        root.fragment_id = 0;
+        root.context_id = 0;
+        root.creates_context = true;
+        root.context_reasons = vec![LayerContextReason::Root];
+        root.paint_parent = None;
+        let mut child = item;
+        child.fragment_id = 1;
+        child.context_id = 0;
+        child.paint_parent = Some(0);
+        child.layout_parent = Some(0);
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+        }
+        assert!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames)
+                .is_ok()
+        );
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items[1].paint_parent = Some(1);
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[0].layout_parent = Some(1);
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[1].context_id = 1;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[0].paint_parent = Some(1);
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        // A non-root with no layout parent is disconnected in a complete capture.
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[1].layout_parent = None;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        // Two independent layout/paint roots are not a valid single-document tree.
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            let mut other_root = root.clone();
+            other_root.fragment_id = 1;
+            other_root.context_id = 1;
+            layer.items = vec![root.clone(), other_root];
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        // If both roots are visible they must match, even in a truncated capture.
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 3;
+            layer.items_truncated = true;
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[0].layout_parent = Some(2);
+            layer.items[1].layout_parent = None;
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
+            layer.total_items = 2;
+            layer.items_truncated = false;
+            layer.items = vec![root, child];
+            layer.items[1].context_reasons = vec![super::super::LayerContextReason::Opacity; 6];
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::ItemBudget)
+        ));
+    }
+    #[derive(Default)]
+    struct TestHost {
+        descriptors: Vec<HostFrameDescriptor>,
+        calls: Vec<(u64, usize)>,
+        generation: u64,
+        mutate_tree: bool,
+        mutate_capture: bool,
+        bad_identity: bool,
+        fail_capture: bool,
+    }
+    impl FrameLayerHost for TestHost {
+        type Error = &'static str;
+        fn epoch(&mut self) -> Result<u64, Self::Error> {
+            Ok(self.generation)
+        }
+        fn frame_tree(&mut self) -> Result<Vec<HostFrameDescriptor>, Self::Error> {
+            if self.mutate_tree {
+                self.generation += 1;
+            }
+            Ok(self.descriptors.clone())
+        }
+        fn capture_frame(
+            &mut self,
+            snapshot_id: u64,
+            frame: &HostFrameDescriptor,
+            max_items: usize,
+        ) -> Result<LayerStackSnapshot, Self::Error> {
+            self.calls.push((frame.frame_id, max_items));
+            if self.mutate_capture {
+                self.generation += 1;
+            }
+            if self.fail_capture {
+                return Err("capture failed");
+            }
+            let FrameLayerContent::Captured(mut capture) = captured(
+                frame.frame_id,
+                frame.parent_frame_id.zip(frame.embedding_source_id),
+            )
+            .content
+            else {
+                unreachable!()
+            };
+            capture.identity.snapshot_id = snapshot_id;
+            if self.bad_identity {
+                capture.identity.revision += 1;
+            }
+            Ok(capture)
+        }
+    }
+    fn descriptor(frame: FrameLayerRecord) -> HostFrameDescriptor {
+        HostFrameDescriptor {
+            frame_id: frame.frame_id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            unavailable: match frame.content {
+                FrameLayerContent::Captured(_) => None,
+                FrameLayerContent::Unavailable(reason) => Some(reason),
+            },
+        }
+    }
+    #[test]
+    fn host_adapter_captures_only_selected_frames_in_tree_order() {
+        let mut host = TestHost {
+            generation: 9,
+            descriptors: vec![
+                descriptor(captured(3, Some((2, 20)))),
+                descriptor(unavailable(4, 1, 11)),
+                descriptor(captured(1, None)),
+                descriptor(captured(2, Some((1, 10)))),
+            ],
+            ..Default::default()
+        };
+        let result = capture_host_frame_layers(
+            &mut host,
+            7,
+            FrameLayerScope::Frame {
+                frame_id: 2,
+                include_descendants: true,
+            },
+            12,
+        )
+        .unwrap();
+        assert_eq!(host.calls, [(2, 12), (3, 12)]);
+        assert_eq!(result.host_epoch, 9);
+        assert_eq!(
+            result.layers.ancestors[0].unavailable_reason,
+            Some(FrameUnavailable::NotCapturedForScope)
+        );
+        assert_eq!(
+            result
+                .layers
+                .frames
+                .iter()
+                .map(|frame| frame.frame_id)
+                .collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert!(
+            !result.layers.root_coordinate_mapping_available
+                && !result.layers.live_revision_validation_available
+        );
+        host.calls.clear();
+        let all =
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, usize::MAX)
+                .unwrap();
+        assert_eq!(host.calls, [(1, 10_000), (2, 10_000), (3, 10_000)]);
+        assert!(matches!(
+            all.layers.frames[3].content,
+            FrameLayerContent::Unavailable(FrameUnavailable::AccessDenied)
+        ));
+    }
+    #[test]
+    fn host_adapter_rejects_stale_epoch_bad_identities_and_host_errors() {
+        let root = descriptor(captured(1, None));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            mutate_tree: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::StaleEpoch { .. })
+        ));
+        assert!(host.calls.is_empty());
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            mutate_capture: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::StaleEpoch { .. })
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            bad_identity: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::IdentityMismatch(1)
+            ))
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            fail_capture: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Host("capture failed"))
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone(), root],
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::DuplicateFrame(1)
+            ))
+        ));
+        assert!(host.calls.is_empty());
+    }
+    #[test]
+    fn frame_projection_checks_chain_and_preserves_quad() {
+        let mut host = TestHost {
+            generation: 9,
+            descriptors: vec![
+                descriptor(captured(3, Some((2, 20)))),
+                descriptor(captured(1, None)),
+                descriptor(captured(2, Some((1, 10)))),
+            ],
+            ..Default::default()
+        };
+        let result = capture_host_frame_layers(
+            &mut host,
+            7,
+            FrameLayerScope::Frame {
+                frame_id: 3,
+                include_descendants: false,
+            },
+            12,
+        )
+        .unwrap();
+        let child = HostFrameTransform {
+            snapshot_id: 7,
+            host_epoch: 9,
+            child_frame_id: 3,
+            child_document_id: 103,
+            child_revision: 3,
+            parent_frame_id: 2,
+            parent_document_id: 102,
+            parent_revision: 3,
+            embedding_source_id: 20,
+            child_document_to_parent_document: [2.0, 0.0, 0.0, 2.0, 10.0, 20.0],
+        };
+        let parent = HostFrameTransform {
+            snapshot_id: 7,
+            host_epoch: 9,
+            child_frame_id: 2,
+            child_document_id: 102,
+            child_revision: 3,
+            parent_frame_id: 1,
+            parent_document_id: 101,
+            parent_revision: 3,
+            embedding_source_id: 10,
+            child_document_to_parent_document: [0.0, 1.0, -1.0, 0.0, 100.0, 200.0],
+        };
+        let quad = [[0.0, 0.0], [1.0, 0.0], [1.0, 2.0], [0.0, 2.0]];
+        let projected = result
+            .project_document_quad_to_root(3, quad, &[parent.clone(), child.clone()])
+            .unwrap();
+        assert_eq!(
+            projected.root_document_quad,
+            [[80.0, 210.0], [80.0, 212.0], [76.0, 212.0], [76.0, 210.0]]
+        );
+        assert!(
+            !projected.host_transforms_verified && !projected.clipping_and_visibility_available
+        );
+        assert_eq!(
+            result.project_document_quad_to_root(3, quad, &[child.clone()]),
+            Err(FrameProjectionError::MissingTransform(2))
+        );
+        let mut stale = child.clone();
+        stale.child_revision = 4;
+        assert_eq!(
+            result.project_document_quad_to_root(3, quad, &[stale, parent.clone()]),
+            Err(FrameProjectionError::TransformIdentity(3))
+        );
+        assert_eq!(
+            result.project_document_quad_to_root(3, quad, &[child.clone(), child.clone()]),
+            Err(FrameProjectionError::DuplicateTransform(3))
+        );
+        let mut extra = child.clone();
+        extra.child_frame_id = 999;
+        assert_eq!(
+            result.project_document_quad_to_root(3, quad, &[parent.clone(), child, extra]),
+            Err(FrameProjectionError::UnexpectedTransform)
+        );
+        let mut bad = parent;
+        bad.child_document_to_parent_document[0] = f64::NAN;
+        assert_eq!(
+            result.project_document_quad_to_root(3, quad, &[bad]),
+            Err(FrameProjectionError::NonFinite)
+        );
+        assert_eq!(
+            result.project_document_quad_to_root(1, quad, &[]),
+            Err(FrameProjectionError::FrameNotCaptured(1))
+        );
+    }
+}

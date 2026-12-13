@@ -229,3 +229,64 @@ python3 scripts/check-baseline-red.py scripts/baseline-red/turbo-dom-layout-no-d
 [assets/fonts/NOTICE.md](assets/fonts/NOTICE.md)
 
 License: MIT (bundled fonts: OFL 1.1, see NOTICE).
+
+### Owned native layer evidence
+
+`LayoutSnapshot::capture_layer_stack(identity, max_items)` copies a bounded,
+versioned back-to-front native paint schedule. IDs join the capture's source
+and fragment records; geometry is in document CSS pixels, with an affine matrix
+and quad. The capture is immutable and may outlive the snapshot. Its supplied
+frame, document, snapshot and revision IDs are caller labels: the layout producer
+cannot validate them. IDs scoped to one capture must not be used after navigation
+or mutation without host validation. At most 10,000 participants and 64 ancestors
+per participant are returned; truncation is explicit. Parent or context IDs can
+refer to omitted records.
+
+The producer does not collect frame trees, HTML/text, root-frame mappings, clips,
+hit tests, top-layer state, or visibility/occlusion proof. These capability gaps
+are explicit in the output. Native paint order is evidence of this engine's paint
+schedule, not browser pixel parity or a compositor-layer inventory. The optional
+`serde` feature enables serialization. A host must capture coherent frames and
+validate revisions before constructing cross-frame results.
+
+### Coordinating host frame evidence
+
+`layout_snapshot::coordinate_frame_layers` joins bounded `FrameLayerRecord` values
+from a trusted host for one capture ID. `RootWithFrames` includes the full supplied
+tree. `Frame { frame_id, include_descendants }` returns that frame, optionally its
+children, plus ancestor metadata without ancestor content. Inaccessible frames
+must be supplied as `FrameLayerContent::Unavailable` with a reason; absence does
+not mean an empty or visible document.
+
+The coordinator checks snapshot, frame, document and revision labels for internal
+agreement, rejects duplicate IDs and malformed frame trees, and orders siblings by
+frame ID. Labels are supplied by the host: this does not verify live freshness,
+access policy, source ownership, or a coherent capture epoch. The host must do
+those checks. Complete nonempty captures must have one matching layout and paint
+root. Truncated captures may omit roots; conflicting visible roots are rejected.
+Geometry stays in each document's local coordinates; embedding transforms, frame
+clips, scrolling and root coordinate mapping are unavailable.
+The output owns its records and is serializable with the `serde` feature.
+
+A native embedder can implement `FrameLayerHost` and call
+`capture_host_frame_layers(&mut host, snapshot_id, scope, max_items_per_frame)`.
+The adapter validates the enumerated tree before requesting native captures,
+captures only the selected scope in parent-first order, keeps explicit blocked
+frames, and fails if the host's epoch changes. The host must provide a monotonic
+epoch covering every relevant frame, document, style, layout and scroll change;
+otherwise matching epoch values do not prove consistency. The callback must use
+trusted native state and avoid guest script. The returned host epoch is a record
+of this check, not a guarantee of freshness after return.
+
+`HostFrameLayerSnapshot::project_document_quad_to_root` composes host-supplied
+child-document-to-parent-document affine matrices after checking capture, epoch,
+document, revision and embedding IDs. The host supplies border, transform and
+scroll effects in those matrices. This is projection of the supplied inputs; the
+adapter cannot independently verify them. It does not apply clips or prove
+visibility, and it does not produce root-viewport coordinates.
+
+Layer output limits do not bound construction of the underlying layout snapshot.
+Before building an additional paint schedule, layer capture rejects snapshots
+with more than 10,000 native fragments or depth above 64 and sets
+`work_budget_exceeded`; it returns no items in that case. `max_items` limits
+copied output within that separate work ceiling.
