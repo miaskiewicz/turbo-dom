@@ -211,6 +211,7 @@ const common = new Set([
   'dom/events/Event-constants.html',
   'dom/events/Event-defaultPrevented.html',
   'dom/events/Event-initEvent.html',
+  'dom/events/Event-type.html',
 ]);
 // These fixtures use in-page elements parsed before the test script. The
 // browser-env script adapter currently starts with a blank document instead.
@@ -219,9 +220,45 @@ const npmRealmSensitive = new Set([
   'dom/events/Event-initEvent.html',
 ]);
 const npmDocument = new Set([
+  'dom/events/Event-defaultPrevented-after-dispatch.html',
   'dom/events/Event-cancelBubble.html',
   'dom/events/Event-returnValue.html',
   'dom/events/EventTarget-dispatchEvent-returnvalue.html',
+]);
+
+// Synchronous propagation fixtures need the WPT-authored tree and real Window.
+// The current npm adapter aliases Window to its VM context, and the browser-env
+// adapter does not load the authored tree; only Chrome can measure these yet.
+const chromeDocument = new Set([
+  'dom/events/Event-dispatch-bubble-canceled.html',
+  'dom/events/Event-dispatch-bubbles-false.html',
+  'dom/events/Event-dispatch-bubbles-true.html',
+  'dom/events/Event-dispatch-handlers-changed.html',
+  'dom/events/Event-dispatch-multiple-cancelBubble.html',
+  'dom/events/Event-dispatch-multiple-stopPropagation.html',
+  'dom/events/Event-dispatch-omitted-capture.html',
+  'dom/events/Event-dispatch-order-at-target.html',
+  'dom/events/Event-dispatch-propagation-stopped.html',
+  'dom/events/Event-dispatch-reenter.html',
+  'dom/events/Event-dispatch-target-moved.html',
+  'dom/events/Event-dispatch-target-removed.html',
+  'dom/events/Event-stopImmediatePropagation.html',
+]);
+
+// A source can have Window and worker variants. Admit only the exact Window
+// URL after reviewing the source, rather than inheriting support to workers.
+const generatedWindow = new Map([
+  ['dom/events/AddEventListenerOptions-once.any.js', { npm: true, note: 'Synchronous once-listener, nested dispatch and removal cases.' }],
+  ['dom/events/AddEventListenerOptions-signal.any.js', { npm: false, note: 'Signal listener checks include TypeError assertions across npm VM and host realms.' }],
+  ['dom/events/EventTarget-removeEventListener.any.js', { npm: true, note: 'Synchronous null-listener removal on the global event target.' }],
+  ['dom/events/Event-dispatch-listener-order.window.js', { npm: true, note: 'Synchronous detached tree and closed-shadow event ordering.' }],
+  ['dom/events/event-global-set-before-handleEvent-lookup.window.js', { npm: false, note: 'Requires the actual Window event getter; npm VM uses a separate context.' }],
+  ['dom/abort/event.any.js', { npm: false, note: 'AbortSignal uses host DOMException in npm; the VM lacks the matching global.' }],
+  ['dom/events/Event-constructors.any.js', { npm: false, note: 'Constructor exception assertions cross npm VM and host realms.' }],
+  ['dom/events/Event-isTrusted.any.js', { npm: true, note: 'Synchronous Event own-descriptor checks.' }],
+  ['dom/events/EventTarget-addEventListener.any.js', { npm: true, note: 'Synchronous EventTarget null-listener checks.' }],
+  ['dom/events/EventTarget-add-remove-listener.any.js', { npm: true, note: 'Synchronous EventTarget listener removal and dispatch.' }],
+  ['dom/events/EventTarget-constructible.any.js', { npm: true, note: 'Synchronous detached EventTarget dispatch and subclassing.' }],
 ]);
 
 function classify(path) {
@@ -230,12 +267,13 @@ function classify(path) {
   const support = Object.freeze({
     npm: npm ? 'reviewed' : 'unsupported',
     browserEnv: shared ? 'reviewed' : 'unsupported',
-    chrome: shared || npmDocument.has(path) ? 'reviewed' : 'unsupported',
+    chrome: shared || npmDocument.has(path) || chromeDocument.has(path) ? 'reviewed' : 'unsupported',
   });
   let reason;
   if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
   else if (npm) reason = 'Synchronous document fixture; browser-env adapter does not load test markup.';
+  else if (chromeDocument.has(path)) reason = 'Synchronous propagation fixture; runtime adapters lack authored markup or Window identity.';
   else if (/\.(?:any|window|worker|sharedworker|serviceworker)\.js$/.test(path)) {
     reason = 'Generated WPT variants, metadata and global types need a reviewed adapter.';
   } else if (path.includes('/crashtests/')) {
@@ -243,7 +281,13 @@ function classify(path) {
   } else {
     reason = 'Fixture and its parsing, resources, origin, frames and event-loop needs are not reviewed.';
   }
-  return Object.freeze({path, support, reason});
+  const generated = generatedWindow.get(path);
+  const variants = generated ? Object.freeze([Object.freeze({
+    url: `/${path.replace(/\.js$/, '.html')}`,
+    support: Object.freeze({ npm: generated.npm ? 'reviewed' : 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' }),
+    reason: generated.note,
+  })]) : undefined;
+  return Object.freeze({path, support, reason, ...(variants ? { variants } : {})});
 }
 
 export const CASES = Object.freeze(PATHS.map(classify));
