@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { makeAsyncProbe } from './browser-env-async.mjs';
+
+const harness = `
+let result, complete, pending=0, ended=false;
+function setup() {}
+function add_result_callback(fn){result=fn}
+function add_completion_callback(fn){complete=fn}
+function finish(){if(ended && !pending)complete([],{status:0})}
+function test(fn,name){try{fn();result({name,status:0})}catch(e){result({name,status:1,message:String(e)})}}
+function async_test(fn,name){pending++;fn({done(){pending--;result({name,status:0});finish()}})}
+function done(){ended=true;finish()}
+`;
+
+test('native scheduler preserves timer order, cancellation and nested microtasks', {skip:!process.env.WPT_ASYNC_PROBE}, () => {
+  const root=mkdtempSync(join(tmpdir(),'wpt-async-native-'));
+  try {
+    const source=`
+      async_test(t=>{
+        const log=[];
+        const cancelled=setTimeout(()=>log.push('cancelled'),1);clearTimeout(cancelled);
+        setTimeout(()=>{log.push('timer1');Promise.resolve().then(()=>{log.push('micro1');Promise.resolve().then(()=>log.push('micro2'))})},2);
+        setTimeout(()=>{if(log.join(',')!=='timer1,micro1,micro2')throw Error(log.join(','));t.done()},3);
+      },'task ordering');
+    `;
+    const path=join(root,'probe.js');writeFileSync(path,makeAsyncProbe([harness,source]));
+    const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:15000});
+    assert.equal(run.status,0,run.stderr);
+    const data=JSON.parse(run.stdout);
+    assert.deepEqual(data.results.map(({name,status})=>[name,status]),[['task ordering',0]]);
+    assert.equal(data.complete.status,0);
+  } finally {rmSync(root,{recursive:true,force:true})}
+});
+
+test('native scheduler refuses incomplete virtual timers', {skip:!process.env.WPT_ASYNC_PROBE}, () => {
+  const root=mkdtempSync(join(tmpdir(),'wpt-async-limit-'));
+  try {
+    const path=join(root,'probe.js');writeFileSync(path,makeAsyncProbe([harness,`async_test(t=>setTimeout(()=>t.done(),6000),'late')`]));
+    const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:15000});
+    assert.notEqual(run.status,0);
+    assert.match(run.stderr,/incomplete|budget/);
+  } finally {rmSync(root,{recursive:true,force:true})}
+});
+
+test('synthetic AbortSignal timer completes in the real WPT harness', {skip:!process.env.WPT_ASYNC_PROBE || !process.env.WPT_ROOT}, () => {
+  const root=mkdtempSync(join(tmpdir(),'wpt-async-harness-'));
+  try {
+    const wptHarness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');
+    const source=`async_test(t=>{const signal=AbortSignal.timeout(5);signal.onabort=t.step_func_done(()=>{assert_true(signal.aborted);assert_equals(signal.reason.name,'TimeoutError')})},'synthetic timeout')`;
+    const path=join(root,'probe.js');writeFileSync(path,makeAsyncProbe([wptHarness,source]));
+    const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:15000});
+    assert.equal(run.status,0,run.stderr);
+    const data=JSON.parse(run.stdout);
+    assert.deepEqual(data.results.map(({name,status})=>[name,status]),[['synthetic timeout',0]]);
+    assert.equal(data.complete.status,0);
+  } finally {rmSync(root,{recursive:true,force:true})}
+});
