@@ -1,0 +1,25 @@
+// Reviewed synchronous authored-document Range cases using dom/common.js.
+// This helper needs true classic-script globals and cannot run in indirect eval.
+export const RANGE_CLASSIC_CASES = Object.freeze([
+  'dom/ranges/Range-collapse.html',
+  'dom/ranges/Range-cloneRange.html',
+  'dom/ranges/Range-commonAncestorContainer.html',
+  'dom/ranges/Range-compareBoundaryPoints.html',
+  'dom/ranges/Range-comparePoint.html',
+  'dom/ranges/Range-intersectsNode.html',
+  'dom/ranges/Range-isPointInRange.html',
+  'dom/ranges/Range-set.html',
+
+  'dom/ranges/Range-mutations-appendChild.html',
+  'dom/ranges/Range-mutations-insertBefore.html',
+  'dom/ranges/Range-mutations-removeChild.html',
+  'dom/ranges/Range-mutations-replaceChild.html',
+  'dom/ranges/Range-mutations-splitText.html',
+
+
+]);
+export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
+  path,
+  support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+  reason:'Synchronous Range fixture with common.js; needs separate classic scripts and does not test global error delivery.',
+})));

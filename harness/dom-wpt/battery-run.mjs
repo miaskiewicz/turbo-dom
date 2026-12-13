@@ -131,7 +131,7 @@ async function cli(args) {
   const get = key => { const i = args.indexOf(key); return i < 0 ? null : args[i + 1]; };
   if (!args.includes('--execute')) throw new Error('Pass --execute to run the battery. Use battery-plan.mjs to list variants without running.');
   const rootArg = get('--wpt'), engine = get('--engine');
-  if (!rootArg || !['npm', 'chrome', 'browserEnv', 'native'].includes(engine)) throw new Error('Usage: battery-run.mjs --execute --wpt PATH --engine npm|chrome|browserEnv|native [--chrome PATH --playwright PATH --probe PATH --document-probe PATH --native-probe PATH]');
+  if (!rootArg || !['npm', 'chrome', 'browserEnv', 'native'].includes(engine)) throw new Error('Usage: battery-run.mjs --execute --wpt PATH --engine npm|chrome|browserEnv|native [--chrome PATH --playwright PATH --probe PATH --document-probe PATH --classic-probe PATH --native-probe PATH]');
   const root = realpathSync(rootArg);
   const local = fileURLToPath(new URL('.', import.meta.url));
   const files = loadOfficialManifest(join(local, 'official-dom-manifest.json'), root);
@@ -145,7 +145,7 @@ async function cli(args) {
     const only = get('--only');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
-  for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe'],['asyncProbe','--async-probe']]) {
+  for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe'],['asyncProbe','--async-probe'],['classicProbe','--classic-probe']]) {
     const val = get(flag); if (val) tools[key] = realpathSync(val);
   }
   if (engine === 'browserEnv' && !tools.probe) throw new Error('browserEnv requires --probe');
@@ -154,7 +154,7 @@ async function cli(args) {
     const hash = createHash('sha256').update(readFileSync(tools.chrome)).digest('hex');
     if (hash !== '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97') throw new Error('Chrome executable does not match pin');
   }
-  const binaryHashes = Object.fromEntries(['chrome','probe','documentProbe','nativeProbe','asyncProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
+  const binaryHashes = Object.fromEntries(['chrome','probe','documentProbe','nativeProbe','asyncProbe','classicProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
   const repo = resolve(local, '../..');
   const status = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
   const diff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
