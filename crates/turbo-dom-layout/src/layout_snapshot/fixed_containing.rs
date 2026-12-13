@@ -2,29 +2,94 @@ use super::SnapshotError;
 use crate::layout::value::{display_of, parse_length_pct, Display, DEFAULT_FONT_SIZE};
 use crate::{ComputedStyle, StyledNode};
 
+#[derive(Clone, Copy, Default)]
+struct Scope {
+    transformed: bool,
+    unsupported: bool,
+    complex_context: bool,
+}
+
 pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), SnapshotError> {
+    validate_nodes(
+        nodes,
+        Scope {
+            transformed,
+            unsupported: transformed,
+            complex_context: false,
+        },
+    )
+}
+
+fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotError> {
     for node in nodes {
-        validate_node(node, transformed)?;
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        let display = display_of(&element.style);
+        if display == Display::None {
+            continue;
+        }
+        let complex_context = scope.complex_context || complex_layout(&element.style, display);
+        if is_transformed_fixed(&element.style, scope.transformed)
+            && (scope.unsupported || complex_context)
+        {
+            return Err(SnapshotError::UnsupportedFixedContainingBlock);
+        }
+        let transform = establishes_transform(&element.style);
+        validate_nodes(
+            &element.children,
+            Scope {
+                transformed: scope.transformed || transform,
+                unsupported: scope.unsupported
+                    || (transform && !supported_containing_block(&element.style)),
+                complex_context,
+            },
+        )?;
     }
     Ok(())
 }
 
-fn validate_node(node: &StyledNode, transformed: bool) -> Result<(), SnapshotError> {
-    let StyledNode::Element(element) = node else {
-        return Ok(());
-    };
-    if display_of(&element.style) == Display::None {
-        return Ok(());
-    }
-    if is_transformed_fixed(&element.style, transformed) {
-        return Err(SnapshotError::UnsupportedFixedContainingBlock);
-    }
-    validate(
-        &element.children,
-        transformed
-            || (establishes_transform(&element.style)
-                && !supported_containing_block(&element.style)),
-    )
+// The current positioning pass cannot yet map fixed scopes through orthogonal
+// layout or through container types which can alter a box's used height.
+fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
+    let vertical = style.get("writing-mode").is_some_and(|mode| {
+        !matches!(
+            mode.trim().to_ascii_lowercase().as_str(),
+            "horizontal-tb" | "initial" | "unset"
+        )
+    });
+    let complex_display = matches!(
+        display,
+        Display::Flex
+            | Display::InlineFlex
+            | Display::Grid
+            | Display::InlineGrid
+            | Display::Table
+            | Display::InlineTable
+            | Display::TableRow
+            | Display::TableCell
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup
+            | Display::TableColumnGroup
+            | Display::TableColumn
+    );
+    let extra_containment = [
+        ("contain", "none"),
+        ("container-type", "normal"),
+        ("filter", "none"),
+        ("backdrop-filter", "none"),
+        ("perspective", "none"),
+        ("will-change", "auto"),
+        ("content-visibility", "visible"),
+    ]
+    .into_iter()
+    .any(|(property, initial)| {
+        style
+            .get(property)
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case(initial))
+    });
+    vertical || complex_display || extra_containment
 }
 
 /// A fixed box under a transformed ancestor (whose containing block that ancestor would
@@ -48,7 +113,7 @@ fn supported_containing_block(style: &ComputedStyle) -> bool {
     let Some(value) = style.get("transform") else {
         return false;
     };
-    if !matches!(height, Some(LengthPct::Px(_))) {
+    if !matches!(height, Some(LengthPct::Px(_))) || display_of(style) != Display::Block {
         return false;
     }
     let mut remaining = value.trim();

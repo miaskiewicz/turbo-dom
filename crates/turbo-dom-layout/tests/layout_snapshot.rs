@@ -1292,3 +1292,64 @@ fn fixed_descendant_uses_nearest_transformed_ancestor() {
         }
     );
 }
+
+#[test]
+fn unsupported_transformed_fixed_layouts_keep_explicit_errors() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (ancestor, parent) in [
+        ("writing-mode:vertical-rl", "height:80px"),
+        ("display:flex", "height:80px"),
+        ("content-visibility:auto", "height:80px"),
+        ("", "height:auto"),
+    ] {
+        let fixed = element("div", "position:fixed;top:50%;height:50%", Vec::new());
+        let transformed = element(
+            "div",
+            &format!("transform:translateX(1px);{parent}"),
+            vec![fixed],
+        );
+        let nodes = vec![element("div", ancestor, vec![transformed])];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "ancestor={ancestor}, parent={parent}"
+        );
+    }
+}
+
+#[test]
+fn transformed_fixed_percentage_basis_honors_min_and_max_height() {
+    for (limit, expected) in [("max-height:40px", 20.0), ("min-height:100px", 50.0)] {
+        let fixed = element(
+            "div",
+            "position:fixed;top:50%;height:50%;width:10px",
+            Vec::new(),
+        );
+        let parent = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(0px,0px);{limit}"),
+            vec![fixed],
+        );
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        let rect = border(&snapshot, 2).transformed_bounds;
+        assert_eq!(rect.y, expected, "{limit}");
+        assert_eq!(rect.height, expected, "{limit}");
+    }
+}

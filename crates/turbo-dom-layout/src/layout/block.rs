@@ -148,10 +148,8 @@ pub(crate) struct FloatRect {
 /// insets against: the page for `fixed`, else the nearest positioned ancestor.
 fn containing_block(bs: &BoxStyle, ctx: &Ctx) -> (f32, f32, f32) {
     if bs.position == Position::Fixed {
-        if !bs.top_layer {
-            if let Some((x, y, width, _)) = ctx.fixed_cb {
-                return (x, y, width);
-            }
+        if let Some((x, y, width, _)) = ctx.fixed_cb {
+            return (x, y, width);
         }
         (0.0, 0.0, ctx.root_w)
     } else {
@@ -581,7 +579,7 @@ fn out_of_flow_width(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 }
 
 fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
-    if bs.position == Position::Fixed && !bs.top_layer {
+    if bs.position == Position::Fixed {
         if let Some((_, _, _, height)) = ctx.fixed_cb {
             return height;
         }
@@ -602,7 +600,7 @@ fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
     ctx.icb_h > 0.0
         && match bs.position {
-            Position::Fixed => bs.top_layer || ctx.fixed_cb.is_none(),
+            Position::Fixed => ctx.fixed_cb.is_none(),
             Position::Absolute => ctx.abs_cb_icb,
             _ => false,
         }
@@ -611,10 +609,7 @@ fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
 fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
     match bs.position {
         Position::Absolute => ctx.abs_cb_h,
-        Position::Fixed => ctx
-            .fixed_cb
-            .filter(|_| !bs.top_layer)
-            .map_or(ctx.root_h, |cb| cb.3),
+        Position::Fixed => ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3),
         _ => ctx.cb_h,
     }
 }
@@ -626,12 +621,7 @@ fn native_height_basis(bs: &BoxStyle, ctx: &Ctx) -> Option<f32> {
     }
     let (height, known) = match bs.position {
         Position::Absolute => (ctx.abs_cb_h, ctx.abs_cb_h_known),
-        Position::Fixed => (
-            ctx.fixed_cb
-                .filter(|_| !bs.top_layer)
-                .map_or(ctx.root_h, |cb| cb.3),
-            true,
-        ),
+        Position::Fixed => (ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3), true),
         _ => (ctx.cb_h, ctx.cb_h_known),
     };
     known.then_some(height)
@@ -1615,6 +1605,18 @@ fn central_lift(face: &crate::FontFace, font_size: f32, scale: f32) -> f32 {
     ascent - inline::central_metrics(ascent, descent, scale).0
 }
 
+// A top-layer box and its subtree start in viewport scope even when its DOM
+// ancestors have transforms. A transformed box inside it establishes a new scope.
+fn with_fixed_scope<T>(kid: &LayoutBox, ctx: &mut Ctx, f: impl FnOnce(&mut Ctx) -> T) -> T {
+    let saved = ctx.fixed_cb;
+    if kid.style.get("-internal-top-layer").is_some() {
+        ctx.fixed_cb = None;
+    }
+    let result = f(ctx);
+    ctx.fixed_cb = saved;
+    result
+}
+
 /// Lay out an absolutely positioned box from an inline run at its static position
 /// `static_pos` (the line top at its place in the line), as [`place_special_kid`]
 /// does for one between blocks.
@@ -1625,14 +1627,16 @@ fn place_inline_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cw, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
-    let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-    let height = out_of_flow_height(&kbs, ctx);
-    if height > 0.0 {
-        anchor_bottom(&mut frag, &kbs, height, ctx);
-    }
-    frag
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cw, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
+        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+        let height = out_of_flow_height(&kbs, ctx);
+        if height > 0.0 {
+            anchor_bottom(&mut frag, &kbs, height, ctx);
+        }
+        frag
+    })
 }
 
 /// Pre-lay the inline sequence in document order, returning `(pieces, atoms,
@@ -2320,21 +2324,23 @@ fn place_special_kid(
     ctx: &mut Ctx,
 ) -> Option<Fragment> {
     if kbs.position.is_out_of_flow() {
-        let static_pos = block_static_position(cx, flow);
-        let kbs = &positioned_style(kid, cw, fs, ctx);
-        let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
-        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-        place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
-        // A `bottom`-anchored (auto `top`) box left at its static y by
-        // `out_of_flow_origin` — because its height wasn't known there — is pulled
-        // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
-        // CB defers its absolute children instead, via `place_deferred_abs`, so the
-        // `> 0` guard keeps this off that path.)
-        let height = out_of_flow_height(kbs, ctx);
-        if height > 0.0 {
-            anchor_bottom(&mut frag, kbs, height, ctx);
-        }
-        return Some(frag);
+        return Some(with_fixed_scope(kid, ctx, |ctx| {
+            let static_pos = block_static_position(cx, flow);
+            let kbs = &positioned_style(kid, cw, fs, ctx);
+            let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
+            let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+            place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
+            // A `bottom`-anchored (auto `top`) box left at its static y by
+            // `out_of_flow_origin` — because its height wasn't known there — is pulled
+            // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
+            // CB defers its absolute children instead, via `place_deferred_abs`, so the
+            // `> 0` guard keeps this off that path.)
+            let height = out_of_flow_height(kbs, ctx);
+            if height > 0.0 {
+                anchor_bottom(&mut frag, kbs, height, ctx);
+            }
+            frag
+        }));
     }
     if kbs.float != Float::None {
         return Some(place_float(
@@ -3156,9 +3162,11 @@ pub(crate) fn layout_multicol_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cb_width, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
-    layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cb_width, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
+        layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    })
 }
 
 /// [`layout_box_sized`] for a box that ALWAYS establishes a block formatting
@@ -3284,7 +3292,11 @@ fn layout_box_sized_impl(
     let own_fixed_cb = (ctx.live_geometry
         && bs.transform.is_some()
         && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
-    .then(|| positioned_child_block(bs, (bx, by, bbw), ctx));
+    .then(|| {
+        let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
+        cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();
+        cb
+    });
     if contains_positioned(bs) {
         (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) =
             positioned_child_block(bs, (bx, by, bbw), ctx);
