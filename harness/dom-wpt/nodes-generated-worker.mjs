@@ -1,0 +1,110 @@
+// Synchronous WPT generated-window scripts. A manifest review must admit each
+// source: metadata validation cannot prove parser, realm or event-loop needs.
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { createEnvironment } from '../../src/runtime/index.mjs';
+import { CASES } from './cohorts/nodes.mjs';
+
+const approved = new Set(CASES.filter(row => row.support.npm === 'reviewed').map(row => row.path));
+const generated = /\.(?:window|any)\.js$/;
+export class UnsupportedGenerated extends Error {}
+
+function localFile(root, path) {
+  const real = realpathSync(resolve(root, path));
+  if (!real.startsWith(root + sep)) throw new Error('resource outside WPT root');
+  return real;
+}
+
+// Only the window global and an empty variant are modeled. Metadata is
+// evaluated before any test code, and unsupported cases fail closed.
+export function validateGeneratedUrl(file, url) {
+  if (!generated.test(file) || !url || url !== `/${file.replace(/\.js$/, '.html')}`)
+    throw new UnsupportedGenerated('generated test URL or variant is unsupported');
+}
+
+export function generatedPlan(rootArg, file, variant) {
+  if (!approved.has(file) || !generated.test(file) || file.split('/').includes('..'))
+    throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
+  validateGeneratedUrl(file, variant);
+  const root = realpathSync(rootArg);
+  const path = localFile(root, file);
+  const source = readFileSync(path, 'utf8');
+  const scripts = [];
+  for (const match of source.matchAll(/^\/\/\s*META:\s*([^=\s]+)\s*=\s*(.*?)\s*$/gm)) {
+    const [, name, value] = match;
+    if (name === 'script') {
+      if (!value || /[?#]/.test(value) || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value))
+        throw new UnsupportedGenerated('unsupported META script URL');
+      const relative = value.startsWith('/') ? value.slice(1) : join(dirname(file), value);
+      scripts.push({ name: value, source: readFileSync(localFile(root, relative), 'utf8') });
+    } else if (name === 'global') {
+      const globals = value.split(',').map(item => item.trim());
+      if (!globals.includes('window') || globals.some(item => !item)) throw new UnsupportedGenerated('window global unavailable');
+    } else if (name === 'title') {
+      // A descriptive title has no runtime effect.
+    } else {
+      throw new UnsupportedGenerated(`unsupported META ${name}`);
+    }
+  }
+  return { file, source, scripts, harness: readFileSync(localFile(root, 'resources/testharness.js'), 'utf8') };
+}
+
+export async function executeGenerated(plan, create = createEnvironment) {
+  const env = create('<!doctype html><html><head></head><body></body></html>');
+  try {
+    const sandbox = {};
+    for (const key of env.globalKeys) if (typeof key === 'string') {
+      try { sandbox[key] = env.window[key]; } catch {}
+    }
+    const context = vm.createContext(sandbox);
+    context.self = context.window = context.parent = context.top = context.globalThis = context;
+    context.setTimeout = setTimeout;
+    context.clearTimeout = clearTimeout;
+    context.setInterval = setInterval;
+    context.clearInterval = clearInterval;
+    const results = [];
+    let complete = null;
+    vm.runInContext(plan.harness, context, { filename: 'resources/testharness.js', timeout: 5000 });
+    if (typeof context.setup !== 'function' || typeof context.done !== 'function' ||
+        typeof context.add_result_callback !== 'function' || typeof context.add_completion_callback !== 'function')
+      throw new Error('invalid WPT testharness');
+    context.setup({ explicit_done: true });
+    context.add_result_callback(test => results.push({ name: test.name, status: test.status, message: test.message }));
+    context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; });
+    // If a script calls an async WPT API, do not misreport a caught exception as
+    // a DOM failure. The harness must report this source unsupported instead.
+    let asyncRequested = false;
+    for (const name of ['async_test', 'promise_test', 'promise_setup']) if (typeof context[name] === 'function') {
+      context[name] = () => { asyncRequested = true; throw new Error('async WPT unsupported'); };
+    }
+    try {
+      for (const script of plan.scripts) vm.runInContext(script.source, context, { filename: script.name, timeout: 5000 });
+      vm.runInContext(plan.source, context, { filename: plan.file, timeout: 5000 });
+    } catch (error) {
+      if (asyncRequested) throw new UnsupportedGenerated('async WPT unsupported');
+      throw error;
+    }
+    if (asyncRequested) throw new UnsupportedGenerated('async WPT unsupported');
+    context.done();
+    env.window.dispatchEvent(new env.window.Event('load'));
+    // Allow synchronous harness completion scheduled through the event loop.
+    for (let i = 0; i < 10 && !complete; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    return { file: plan.file, results, complete };
+  } finally { env.reset?.(); }
+}
+
+async function main() {
+  const [root, file, variant] = process.argv.slice(2);
+  if (!root || !file || !variant) throw new Error('Usage: nodes-generated-worker.mjs WPT_ROOT PATH WPT_URL');
+  const result = await executeGenerated(generatedPlan(root, file, variant));
+  process.stdout.write(JSON.stringify(result));
+}
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => {
+    if (error instanceof UnsupportedGenerated) {
+      process.stdout.write(JSON.stringify({ file: process.argv[3], outcome: 'unsupported', reason: error.message, results: [], complete: null }));
+    } else { console.error(error.message); process.exitCode = 2; }
+  });
+}
