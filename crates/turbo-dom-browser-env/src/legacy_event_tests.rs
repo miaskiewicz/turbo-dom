@@ -76,14 +76,23 @@ fn legacy_event_brands_work_across_realms() {
       const cg = Object.getOwnPropertyDescriptor(CompositionEvent.prototype,'data').get;
       const eg = Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get;
       CompositionEvent.prototype.initCompositionEvent.call(c,'new',false,false,null,'changed');
-      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t, c.type, c.view===null, c.detail]);
+      const which=Object.getOwnPropertyDescriptor(UIEvent.prototype,'which').get;
+      const keyboard=new child.KeyboardEvent('keydown',{keyCode:42});
+      const mouse=new child.MouseEvent('click',{button:2});
+      const foreignView = new CompositionEvent('view',{view:child}).view===child;
+      Object.defineProperty(Window,Symbol.hasInstance,{configurable:true,value(){return true}});
+      let spoof=false;try {new CompositionEvent('view',{view:{}});} catch (error) {spoof=error.name==='TypeError';}
+      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t, c.type, c.view===null, c.detail,which.call(keyboard),which.call(mouse),foreignView,spoof]);
     })()"#).unwrap();
     let actual = v8::Script::compile(scope, js, None)
         .unwrap()
         .run(scope)
         .unwrap()
         .to_rust_string_lossy(scope);
-    assert_eq!(actual, r#"["changed",true,true,"new",true,0]"#);
+    assert_eq!(
+        actual,
+        r#"["changed",true,true,"new",true,0,42,3,true,true]"#
+    );
     reset();
 }
 
@@ -107,6 +116,20 @@ fn image_data_getters_match_chrome158() {
     let probe = include_str!("image_data_getter_probe.js");
     let oracle: serde_json::Value =
         serde_json::from_str(include_str!("image_data_getter_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn composition_dictionary_order_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("composition_dictionary_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("composition_dictionary_chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],

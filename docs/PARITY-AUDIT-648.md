@@ -57,6 +57,9 @@ its getter function shape, receiver brands and nonconstructibility.
 
 ## Still unmeasured
 
+CompositionEvent rejects non-null `sourceCapabilities`: the binding does not yet
+provide genuine InputDeviceCapabilities records. Chrome accepts a genuine instance.
+
 Run a wider production crawl for StorageEvent, DOMMatrix and WritableStream,
 including constructed instances, actual stream write/close/error behavior,
 foreign realms, polluted intrinsics, and getters with invalid receivers. Audit

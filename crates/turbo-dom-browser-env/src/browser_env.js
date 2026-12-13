@@ -2708,6 +2708,7 @@
     for (var index=0; index<path.length; index++) eventDefineProperty(result,index,{__proto__:null,value:path[index],writable:true,configurable:true,enumerable:true});
     return eventObjectFreeze(result);
   }
+  var isWindowNative=g.__isWindowNative;delete g.__isWindowNative;
   var nativeEventRecord = g.__nativeEventRecord;
   delete g.__nativeEventRecord;
   function eventRecord(event) {
@@ -2790,17 +2791,17 @@
     function readonly(prototype,states,names){names.forEach(function(name){member(prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return stateOf(states,this)[name];}},name).get});});}
     function tagEvent(Constructor,name){Object.defineProperty(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});}
     function uiState(event){var state=eventRecord(event).uiState;if(!state)state=$call($wmGet,uiStates,event);if(!state)throw new TypeError('Illegal invocation');return state;}
-    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
+    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
     class UIEvent extends Event {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);initializeUI(this,init||{});}
     }
     ['view','detail','sourceCapabilities','pseudoTarget'].forEach(function(name){member(UIEvent.prototype,name,{get:function(){return uiState(this)[name];}});});
-    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){uiState(this);var keys=$call($wmGet,keyStates,this);if(keys)return keys.charCode||keys.keyCode;var mouse=$call($wmGet,mouseStates,this);if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
+    member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){uiState(this);var record=eventRecord(this),keys=record.keyboardState;if(keys)return keys.charCode||keys.keyCode;var mouse=record.mouseState;if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
     var initUIEvent=function initUIEvent(type,bubbles=false,cancelable=false,view=null,detail=0){uiState(this);if(!arguments.length)throw new TypeError('A type is required');if(eventRecord(this).dispatching)return;$call(methods.initEvent,this,type,bubbles,cancelable);initializeUI(this,{view:view,detail:detail});};member(UIEvent.prototype,'initUIEvent',{value:initUIEvent});
     tagEvent(UIEvent,'UIEvent');g.UIEvent=UIEvent;
     function mouseState(init){var state=modifiers(init);var axes=['screenX','screenY','clientX','clientY','movementX','movementY'];for(var index=0;index<axes.length;index++)state[axes[index]]=numberValue(init[axes[index]]);state.button=shortValue(init.button);state.buttons=intValue(init.buttons)&65535;state.relatedTarget=init.relatedTarget||null;if(state.relatedTarget!==null&&!(state.relatedTarget instanceof g.EventTarget))throw new TypeError('relatedTarget must be an EventTarget');return state;}
     class MouseEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);$call($wmSet,mouseStates,this,mouseState(init||{}));relatedRecord(this,$call($wmGet,mouseStates,this).relatedTarget);}
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);var state=mouseState(init||{});$call($wmSet,mouseStates,this,state);eventRecord(this).mouseState=state;relatedRecord(this,state.relatedTarget);}
     }
     // MouseEvent coordinates are WebIDL `long`s that Chrome converts from the stored double, and
     // the conversion differs by member (measured against Chrome 158, mouse_coordinates_chrome158.json):
@@ -2880,12 +2881,12 @@
     ['fromElement','toElement'].forEach(function(name){member(MouseEvent.prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){var state=stateOf(mouseStates,this),event=eventRecord(this);return (name==='fromElement')===(event.type==='mouseover'||event.type==='mouseenter')?state.relatedTarget:event.target;}},name).get});});
     function modifier(states,receiver,key){var state=stateOf(states,receiver);return !!state[modifierNames[eventString(key)]];}
     member(MouseEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(mouseStates,this,key);}});
-    var initMouseEventImpl=function(self,args){stateOf(mouseStates,self);if(eventRecord(self).dispatching)return;$call(initUIEvent,self,args.type,args.bubbles,args.cancelable,args.view,args.detail);$call($wmSet,mouseStates,self,mouseState(args));relatedRecord(self,$call($wmGet,mouseStates,self).relatedTarget);};
+    var initMouseEventImpl=function(self,args){stateOf(mouseStates,self);if(eventRecord(self).dispatching)return;$call(initUIEvent,self,args.type,args.bubbles,args.cancelable,args.view,args.detail);var mouse=mouseState(args);$call($wmSet,mouseStates,self,mouse);eventRecord(self).mouseState=mouse;relatedRecord(self,mouse.relatedTarget);};
     var initMouseEventDefaults={bubbles:false,cancelable:false,view:null,detail:0,screenX:0,screenY:0,clientX:0,clientY:0,ctrlKey:false,altKey:false,shiftKey:false,metaKey:false,button:0,relatedTarget:null};
     member(MouseEvent.prototype,'initMouseEvent',{value:function initMouseEvent(type){stateOf(mouseStates,this);if(!arguments.length)throw new TypeError('A type is required');var args=$O.assign({__proto__:null,type:type},initMouseEventDefaults);var names=['bubbles','cancelable','view','detail','screenX','screenY','clientX','clientY','ctrlKey','altKey','shiftKey','metaKey','button','relatedTarget'];for(var i=0;i<names.length;i++)if(i+1<arguments.length)args[names[i]]=arguments[i+1];initMouseEventImpl(this,args);}});
     tagEvent(MouseEvent,'MouseEvent');g.MouseEvent=MouseEvent;
     class KeyboardEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state=modifiers(init);state.key=stringValue(init.key);state.code=stringValue(init.code);state.location=intValue(init.location)>>>0;state.repeat=!!init.repeat;state.isComposing=!!init.isComposing;state.charCode=intValue(init.charCode)>>>0;state.keyCode=intValue(init.keyCode)>>>0;$call($wmSet,keyStates,this,state);}
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var state=modifiers(init);state.key=stringValue(init.key);state.code=stringValue(init.code);state.location=intValue(init.location)>>>0;state.repeat=!!init.repeat;state.isComposing=!!init.isComposing;state.charCode=intValue(init.charCode)>>>0;state.keyCode=intValue(init.keyCode)>>>0;$call($wmSet,keyStates,this,state);eventRecord(this).keyboardState=state;}
     }
     readonly(KeyboardEvent.prototype,keyStates,['key','code','location','ctrlKey','shiftKey','altKey','metaKey','repeat','isComposing','charCode','keyCode']);
     member(KeyboardEvent.prototype,'getModifierState',{value:function getModifierState(key){if(!arguments.length)throw new TypeError('A modifier is required');return modifier(keyStates,this,key);}});
@@ -3088,12 +3089,27 @@
     }
     member(ClipboardEvent.prototype,'clipboardData',{get:function(){return legacyEventState(this,'ClipboardEvent').clipboardData;}});tagEvent(ClipboardEvent,'ClipboardEvent');
     class CompositionEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};collectionSet(this,{kind:'CompositionEvent',data:stringValue(init.data)});}
+      constructor(type,init={}){
+        if(!arguments.length)throw new TypeError('A type is required');
+        var convertedType=eventString(type);
+        if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('CompositionEventInit must be a dictionary');
+        init=init||{};
+        // Web IDL reads inherited dictionary members in declaration order, once.
+        var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
+        var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
+        // This binding does not yet expose genuine InputDeviceCapabilities records.
+        if(sourceCapabilities!=null)throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        var view=init.view;if(view===undefined)view=null;
+        if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
+        var data=stringValue(init.data);
+        super(convertedType,{__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,view:view});
+        collectionSet(this,{kind:'CompositionEvent',data:data});
+      }
     }
     member(CompositionEvent.prototype,'data',{get:function(){return legacyEventState(this,'CompositionEvent').data;}});
     member(CompositionEvent.prototype,'initCompositionEvent',{value:function initCompositionEvent(type,bubbles=false,cancelable=false,view=null,data=''){
       var state=legacyEventState(this,'CompositionEvent');if(!arguments.length)throw new TypeError('A type is required');
-      var eventType=eventString(type);if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');
+      var eventType=eventString(type);if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
       var eventData=eventString(data);if(eventRecord(this).dispatching)return;
       $call(initUIEvent,this,eventType,bubbles,cancelable,view,0);state.data=eventData;
     }});

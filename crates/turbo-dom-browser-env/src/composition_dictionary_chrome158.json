@@ -1,0 +1,49 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "3ea73fa33ca62d0aa7b99e8d36d20d36aaa7fdc50cf57f25c6e548ed702786ee",
+  "result": [
+    {
+      "reads": [
+        "type",
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view",
+        "data"
+      ],
+      "data": "",
+      "detail": 0,
+      "sourceIsNull": true
+    },
+    {
+      "reads": [
+        "type",
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities"
+      ],
+      "error": "TypeError"
+    },
+    {
+      "reads": [
+        "type",
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view",
+        "data"
+      ],
+      "data": "d",
+      "detail": 4,
+      "sourceIsNull": true
+    }
+  ]
+}
