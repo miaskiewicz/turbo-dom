@@ -67,3 +67,20 @@ Event constructor source and call/newTarget/subclass semantics before changing
 its function shape. Confirm active host branches, navigation and startup snapshot
 rehydration. Extend specimen coverage incrementally with explicit control and
 failure cases; do not treat diagnostic stand-ins as production defects.
+
+## Deeper release-branch follow-up
+
+A depth-eight run of the same six selected specimens used the release-based
+0.8.11 DOM, the ImageData constructor bridge, and the candidate surf parent fix
+in a clean temporary copy. Each graph recorded 298 objects and 848 properties.
+Both were complete under that crawl policy, with zero unmeasured paths. The only
+raw difference was the default Chrome-156 UIEvent key order noted above. This
+is not a full Window or behavioral conformance claim; unsupported feature inputs,
+other specimens and async error paths remain outside the selected cohort.
+
+The ImageData constructor control separately checks call-without-new, missing
+arguments, subclassing, `Reflect.construct` with a different newTarget, function
+metadata and prototype attributes. A two-context startup-snapshot test checks
+subclass and newTarget behavior after rehydration. Surf's current runtime creates
+its own V8 context and does not configure a startup snapshot, so this is DOM
+snapshot evidence rather than a surf startup-snapshot claim.
