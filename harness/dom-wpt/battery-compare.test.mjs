@@ -40,3 +40,16 @@ test('staged-frame failures need separate confirmation', () => {
   chrome.binaryHashes.chrome='wrong';
   assert.throws(() => compareBattery(candidate,chrome), /identity mismatch/);
 });
+
+test('classic traversal outcomes stay provisional with required host evidence', () => {
+  const [candidate,chrome]=pair();candidate.engine='browserEnv';
+  const file='dom/traversal/NodeIterator.html',variant='/'+file;
+  candidate.reports[0].file=chrome.reports[0].file=file;
+  candidate.reports[0].variant=chrome.reports[0].variant=variant;
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');
+  candidate.reports[0].results[0].status=1;
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');
+  delete candidate.reports[0].classicHost;
+  assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+});

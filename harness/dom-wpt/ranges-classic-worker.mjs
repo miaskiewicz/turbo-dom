@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
-import { RANGE_CLASSIC_CASES } from './cohorts/range-classic.mjs';
+import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
 
 function within(root, item) {
   const path = realpathSync(resolve(root, item));
@@ -41,7 +41,7 @@ function cli([rootArg, file, executable]) {
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, outcome:'timeout', reason:'native probe timed out', results:[], complete:null})); return; }
     if (run.error || run.status !== 0) { process.stdout.write(JSON.stringify({file, outcome:'harness-error', reason:run.error?.message || run.stderr || `exit ${run.status}`, results:[], complete:null})); return; }
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({file, host:run.stderr.trim(), ...data}));
+    process.stdout.write(JSON.stringify({file, host:run.stderr.trim(), ...(CLASSIC_ADAPTED_CASES.includes(file) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data}));
   } finally { rmSync(dir, {recursive:true, force:true}); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

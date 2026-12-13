@@ -44,3 +44,13 @@ test('staged-frame failures keep host evidence and need confirmation', () => {
   assert.equal(missing.attribution,'staged-frame-evidence-missing');
   assert.equal(missing.controlState,'candidate-incomplete');
 });
+test('classic traversal failure needs host evidence and confirmation', () => {
+  const [a,b]=pair(), file='dom/traversal/NodeIterator.html';
+  a.reports[0].file=b.reports[0].file=file;
+  a.reports[0].resources=b.reports[0].resources={[file]:'a'.repeat(64)};
+  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
+  delete a.reports[0].classicHost;
+  assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');
+  assert.equal(failureOracle(a,b).failures[0].controlState,'candidate-incomplete');
+});
