@@ -4,7 +4,7 @@ import { CASES, OBSERVABLE_WINDOW_CASES } from './observable-window.mjs';
 import { collectApprovals, isReviewed } from '../battery-plan.mjs';
 
 test('Observable review covers only exact generated Window variants', () => {
-  assert.equal(OBSERVABLE_WINDOW_CASES.length, 6);
+  assert.equal(OBSERVABLE_WINDOW_CASES.length, 7);
   assert.equal(new Set(OBSERVABLE_WINDOW_CASES).size, OBSERVABLE_WINDOW_CASES.length);
   const approvals = collectApprovals(CASES);
   for (const path of OBSERVABLE_WINDOW_CASES) for (const engine of ['npm','browserEnv','chrome']) {

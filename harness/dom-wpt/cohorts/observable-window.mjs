@@ -4,6 +4,7 @@
 export const OBSERVABLE_WINDOW_CASES = Object.freeze([
   'dom/observable/tentative/observable-drop.any.js',
   'dom/observable/tentative/observable-event-target.any.js',
+  'dom/observable/tentative/observable-event-target.window.js',
   'dom/observable/tentative/observable-filter.any.js',
   'dom/observable/tentative/observable-flatMap.any.js',
   'dom/observable/tentative/observable-map.any.js',
