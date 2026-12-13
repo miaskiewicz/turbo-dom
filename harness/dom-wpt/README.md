@@ -199,3 +199,9 @@ can be captured and replayed faithfully.
 The planner shows `reviewed` separately from `routeAvailable`: the latter means
 an adapter module could be selected assuming its binaries are configured. It is
 not a claim that resource preflight will admit the fixture or that it passes.
+
+Cohort support values distinguish `reviewed` (independently audited),
+`unreviewed` (no opinion) and `unsupported` (a known unsafe capability). A
+second unreviewed inventory entry does not veto an audited case. A conflicting
+explicit unsupported assessment does veto it. Without any reviewed entry, the
+result remains unsupported. Exact-variant reviews are evaluated separately.

@@ -11,7 +11,8 @@ export function collectApprovals(cohorts) {
   function record(map, key, support) {
     const prior = map.get(key) ?? {};
     for (const engine of ENGINES) {
-      if (!['reviewed', 'unsupported'].includes(support?.[engine])) throw new Error(`invalid ${engine} support for ${key}`);
+      if (!['reviewed', 'unreviewed', 'unsupported'].includes(support?.[engine])) throw new Error(`invalid ${engine} support for ${key}`);
+      if (support[engine] === 'unreviewed') continue;
       const yes = support[engine] === 'reviewed';
       prior[engine] = prior[engine] === undefined ? yes : prior[engine] && yes;
     }

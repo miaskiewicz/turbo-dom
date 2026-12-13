@@ -35,3 +35,13 @@ test('loads cross-spec reviews without mixing their paths into DOM', async () =>
     assert.deepEqual((await readCohorts(dir)).map(row=>row.path), ['dom/a','css/selectors/b']);
   } finally { rmSync(dir,{recursive:true,force:true}); }
 });
+
+test('unreviewed duplicate is no opinion but explicit unsafe still vetoes', () => {
+  const file={path:'dom/a.html',type:'testharness',variants:[{url:'/dom/a.html',metadata:[]}]};
+  const good={path:file.path,support:{npm:'reviewed',browserEnv:'unreviewed',chrome:'reviewed'},reason:'audited'};
+  const neutral={path:file.path,support:{npm:'unreviewed',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'not audited'};
+  assert.equal(plan([file],[good,neutral])[0].support.npm,'reviewed');
+  assert.equal(plan([file],[good,neutral])[0].support.browserEnv,'unsupported');
+  neutral.support.npm='unsupported';
+  assert.equal(plan([file],[good,neutral])[0].support.npm,'unsupported');
+});
