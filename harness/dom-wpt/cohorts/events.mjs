@@ -256,6 +256,10 @@ const browserDocument = new Set([
 // Synchronous fixtures read only the already-parsed document or create their
 // own detached nodes. These do not observe the npm adapter's Window alias.
 const sharedDocument = new Set([
+  'dom/events/Event-dispatch-click.tentative.html',
+  'dom/events/EventTarget-this-of-listener.html',
+  'dom/events/KeyEvent-initKeyEvent.html',
+  'dom/events/label-default-action.html',
   'dom/events/Event-dispatch-other-document.html',
   'dom/events/Event-dispatch-detached-input-and-change.html',
   'dom/events/remove-all-listeners.html',
@@ -266,6 +270,8 @@ const sharedDocument = new Set([
 // These fixtures exercise real Window identity or host exception brands, so
 // the npm VM adapter cannot yet attribute their result to the implementation.
 const browserOnlyDocument = new Set([
+  'dom/events/Body-FrameSet-Event-Handlers.html',
+  'dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html',
   'dom/events/event-handler-attribute-replace-preserves-passive.html',
   'dom/events/passive-by-default.html',
   'dom/events/Event-subclasses-constructors.html',
@@ -277,6 +283,7 @@ const browserOnlyDocument = new Set([
 // A source can have Window and worker variants. Admit only the exact Window
 // URL after reviewing the source, rather than inheriting support to workers.
 const generatedWindow = new Map([
+  ['dom/events/legacy-pre-activation-behavior.window.js', { npm: true, note: 'Synchronous constructed radio event; no parser-time or Window identity dependency.' }],
   ['dom/abort/AbortSignal.any.js', { npm: false, note: 'Chrome uses a real 2-second timer; browser-env uses bounded virtual time.' }],
   ['dom/abort/timeout.any.js', { npm: false, note: 'Chrome tests real timeout ordering and DOMException; browser-env uses bounded virtual time.' }],
   ['dom/events/AddEventListenerOptions-passive.any.js', { npm: false, note: 'The async_test completes synchronously; npm async support remains unreviewed.' }],
