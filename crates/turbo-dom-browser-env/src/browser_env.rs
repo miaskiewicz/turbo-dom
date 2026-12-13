@@ -11879,6 +11879,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     document_stream::install(scope);
     run_js(scope, include_str!("check_visibility.js"));
     svg_geometry::install(scope);
+    run_js(scope, include_str!("svg_lengths.js"));
     // Last: reorder every interface's own keys to Chrome's order.
     key_order::installed(scope);
     #[cfg(test)]
@@ -14552,6 +14553,10 @@ mod interface_parity_tests;
 #[cfg(test)]
 #[path = "shadow_events_tests.rs"]
 mod shadow_events_tests;
+#[cfg(test)]
+#[path = "svg_length_tests.rs"]
+mod svg_length_tests;
+
 #[cfg(test)]
 #[path = "svg_interfaces_tests.rs"]
 mod svg_interfaces_tests;

@@ -57,6 +57,9 @@ The current API includes host editing/drag/focus, private geometry seams,
 document/effect checkpoints, native DOMParser/History and content replacement
 from earlier releases. Version 0.8.10 hardens existing guest document streams and adds nested Window
 contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
+SVG shape animated-length reflections cover physical units for rect, circle, ellipse,
+and line; relative units need host geometry and report `NotSupportedError` when
+resolved to pixels. Animation sampling remains unavailable.
 The default key-order profile remains Chrome 156; `install_chrome158_surface`
 is opt-in. The independent V8 158 fork and matching archive/bindings must form
 one coherent graph. This crate does not supply page layout, networking or full

@@ -560,6 +560,7 @@ OWNED="$OWNED css_atrules_probe.js css_atrules_chrome158.json css_atrules_tests.
 OWNED="$OWNED chrome158_surface.js chrome158_surface.rs chrome158_surface_probe.js chrome158_surface_chrome158.json chrome158_surface_tests.rs key_order_chrome158.json"
 OWNED="$OWNED fragment_stream.rs parity_backfill_probe.js parity_backfill_chrome158.json"
 OWNED="$OWNED svg_geometry_tests.rs svg_geometry.rs svg_geometry.js svg_geometry_probe.js svg_geometry_chrome158.json branch_coverage.rs window_release_probe.js window_release_chrome158.json"
+OWNED="$OWNED svg_lengths.js svg_length_tests.rs svg_length_probe.js svg_length_chrome158.json svg_length_edges_probe.js svg_length_edges_chrome158.json svg_length_extra_probe.js svg_length_extra_chrome158.json"
 OWNED="$OWNED css_noop_mutations_probe.js css_noop_mutations_chrome158.json css_value_equality_tests.rs"
 OWNED="$OWNED cssom_view_fallback.js layout_fallback_probe.js layout_fallback_chrome158.json"
 OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs html_tables.js key_order_chrome158_probe.js fast_read_lifecycle.rs"

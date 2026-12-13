@@ -1,0 +1,122 @@
+// SVGAnimatedLength attribute reflection for physical units. Viewport/font units
+// need host layout and report NotSupportedError rather than guessed pixel values.
+(() => {
+  'use strict';
+  const ns = __tsNs, make = ns.makeNativeFunction;
+  const apply = Reflect.apply, define = Object.defineProperty, create = Object.create;
+  const getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
+  const brand = ns.domAccessor('nodeType', false, 'SVGElement');
+  const local = ns.domAccessor('localName', false, 'Element');
+  const weakGet = WeakMap.prototype.get, weakSet = WeakMap.prototype.set;
+  const cache = new WeakMap(), animated = new WeakMap(), lengths = new WeakMap();
+  const finite = Number.isFinite, fround = Math.fround, trunc = Math.trunc;
+  const max = Math.max, min = Math.min, abs = Math.abs;
+  const stringValue = String, lower = String.prototype.toLowerCase;
+  const regexExec = RegExp.prototype.exec, precision = Number.prototype.toPrecision;
+  const Exception = ns.DOMException, ErrorType = TypeError;
+  const suffix = ['', '', '%', 'em', 'ex', 'px', 'cm', 'mm', 'in', 'pt', 'pc'];
+  const factors = [0, 1, 0, 0, 0, 1, 96 / 2.54, 96 / 25.4, 96, 96 / 72, 16];
+  const re = /^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(%|em|ex|px|cm|mm|in|pt|pc)?\s*$/i;
+  function state(map, value) {
+    const result = apply(weakGet, map, [value]);
+    if (!result) throw new ErrorType('Illegal invocation');
+    return result;
+  }
+  function parse(text) {
+    if (text === null) return [1, 0];
+    const match = apply(regexExec, re, [text]);
+    if (!match) return null;
+    const raw = +match[1];
+    const number = fround(max(-3.4028234663852886e38, min(3.4028234663852886e38, raw)));
+    // The numeric grammar excludes NaN; saturation makes all parsed values finite.
+    const unit = apply(lower, match[2] || '', []);
+    let type = 1;
+    for (let i = 2; i < suffix.length; i++) if (unit === suffix[i]) { type = i; break; }
+    return [type, number];
+  }
+  function current(s) { return parse(apply(getAttr, s.owner, [s.name])) || [1, 0]; }
+  function text(number) {
+    if (number === 0) return '0';
+    if (abs(number) >= 1e21) return stringValue(+apply(precision, number, [6]));
+    for (let digits = 1; digits <= 9; digits++) {
+      const value = apply(precision, number, [digits]);
+      if (fround(+value) === number) return stringValue(+value);
+    }
+    return stringValue(number);
+  }
+  function input(value) {
+    const number = fround(+value);
+    if (!finite(number)) throw new ErrorType('The provided float value is non-finite');
+    return number;
+  }
+  function writable(s) { if (s.readonly) throw new Exception('The object is read-only.', 'NoModificationAllowedError'); }
+  function write(s, type, value) {
+    writable(s);
+    apply(setAttr, s.owner, [s.name, text(value) + suffix[type]]);
+  }
+  function pixels(type, value) {
+    if (!factors[type]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
+    const result = fround(value * factors[type]);
+    return max(-33554428, min(33554428, result));
+  }
+  function unit(value) {
+    const converted = +value;
+    const number = !finite(converted) || converted === 0 ? 0 : (trunc(converted) % 65536 + 65536) % 65536;
+    return number;
+  }
+  function validateUnit(number) { if (number < 1 || number > 10) throw new Exception('Invalid length unit.', 'NotSupportedError'); }
+  function accessor(proto, name, getter, setter) {
+    const d = {configurable:true, enumerable:true, get:make(getter,'get '+name,0)};
+    if (setter) d.set = make(setter,'set '+name,1);
+    define(proto,name,d);
+  }
+  function method(proto, name, count, fn) { define(proto,name,{configurable:true,enumerable:true,writable:true,value:make(fn,name,count)}); }
+  const ap = SVGAnimatedLength.prototype, lp = SVGLength.prototype;
+  accessor(ap,'baseVal',function(){ return state(animated,this).base; });
+  accessor(ap,'animVal',function(){ return state(animated,this).anim; });
+  accessor(lp,'unitType',function(){ return current(state(lengths,this))[0]; });
+  accessor(lp,'value',function(){ const v = current(state(lengths,this)); return pixels(v[0],v[1]); },function(value){
+    const s = state(lengths,this), n = input(value), u = current(s)[0];
+    writable(s);
+    if (!factors[u]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
+    write(s,u,fround(n/factors[u]));
+  });
+  accessor(lp,'valueInSpecifiedUnits',function(){ return current(state(lengths,this))[1]; },function(value){ const s=state(lengths,this), n=input(value), u=current(s)[0]; write(s,u,n); });
+  accessor(lp,'valueAsString',function(){ const v=current(state(lengths,this)); return text(v[1])+suffix[v[0]]; },function(value){
+    const s=state(lengths,this); if(typeof value==='symbol') throw new ErrorType('Cannot convert a Symbol value to a string');
+    const textValue=stringValue(value); writable(s);
+    const parsed=parse(textValue); if(!parsed) throw new Exception('Invalid SVG length.', 'SyntaxError'); write(s,parsed[0],parsed[1]);
+  });
+  for (let i=0;i<suffix.length;i++) {
+    const names=['UNKNOWN','NUMBER','PERCENTAGE','EMS','EXS','PX','CM','MM','IN','PT','PC'];
+    const key='SVG_LENGTHTYPE_'+names[i], desc={value:i,enumerable:true,writable:false,configurable:true};
+    define(SVGLength,key,desc); define(lp,key,desc);
+  }
+  method(lp,'convertToSpecifiedUnits',1,function(value){
+    const s=state(lengths,this); if(arguments.length<1)throw new ErrorType('1 argument required');
+    const target=unit(value); writable(s); validateUnit(target);
+    const old=current(s), px=pixels(old[0],old[1]);
+    if (!factors[target]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
+    write(s,target,fround(px/factors[target]));
+  });
+  method(lp,'newValueSpecifiedUnits',2,function(type,value){
+    const s=state(lengths,this); if(arguments.length<2)throw new ErrorType('2 arguments required');
+    const u=unit(type), n=input(value); writable(s); validateUnit(u); write(s,u,n);
+  });
+  const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2']};
+  for (const [type, spec] of Object.entries(attrMap)) {
+    const proto=globalThis[type].prototype, tag=spec[0];
+    for (let i=1;i<spec.length;i++) {
+      const name=spec[i];
+      accessor(proto,name,function(){
+        apply(brand,this,[]); if(apply(local,this,[])!==tag)throw new ErrorType('Illegal invocation');
+        let values=apply(weakGet,cache,[this]); if(!values){values=create(null);apply(weakSet,cache,[this,values]);}
+        if(values[name])return values[name];
+        const value=create(ap), base=create(lp), anim=create(lp);
+        apply(weakSet,lengths,[base,{owner:this,name,readonly:false}]);
+        apply(weakSet,lengths,[anim,{owner:this,name,readonly:true}]);
+        apply(weakSet,animated,[value,{base,anim}]); values[name]=value; return value;
+      });
+    }
+  }
+})();

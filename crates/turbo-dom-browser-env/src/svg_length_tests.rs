@@ -1,0 +1,61 @@
+use super::*;
+use sha2::{Digest, Sha256};
+
+fn matches_chrome(probe: &str, control: &str) {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, probe).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| {
+            panic!(
+                "{}",
+                crate::browser_env::crate_surface::harness_tests::thrown(scope.exception(), scope)
+            )
+        });
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    let control: serde_json::Value = serde_json::from_str(control).unwrap();
+    assert_eq!(control["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(control["realmsVerified"].as_array().unwrap().len(), 3);
+    assert_eq!(actual, control["result"]);
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn reflected_physical_lengths_match_chrome158() {
+    matches_chrome(
+        include_str!("svg_length_probe.js"),
+        include_str!("svg_length_chrome158.json"),
+    );
+}
+
+#[test]
+fn animated_length_brands_adoption_and_poison_match_chrome158() {
+    matches_chrome(
+        include_str!("svg_length_edges_probe.js"),
+        include_str!("svg_length_edges_chrome158.json"),
+    );
+}
+
+#[test]
+fn invalid_relative_and_readonly_lengths_match_chrome158() {
+    matches_chrome(
+        include_str!("svg_length_extra_probe.js"),
+        include_str!("svg_length_extra_chrome158.json"),
+    );
+}
