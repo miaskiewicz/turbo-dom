@@ -10,6 +10,9 @@ const args = process.argv.slice(2);
 const rootArg = args.indexOf('--wpt');
 const chromeArg = args.indexOf('--chrome');
 const playwrightArg = args.indexOf('--playwright');
+const browserEnvArg = args.indexOf('--browser-env');
+if (browserEnvArg >= 0 && chromeArg >= 0) throw new Error('select one engine');
+const browserEnv = browserEnvArg >= 0 ? realpathSync(args[browserEnvArg + 1]) : null;
 if ((chromeArg < 0) !== (playwrightArg < 0)) throw new Error('--chrome and --playwright must be supplied together');
 const chrome = chromeArg >= 0 ? realpathSync(args[chromeArg + 1]) : null;
 const playwright = playwrightArg >= 0 ? realpathSync(args[playwrightArg + 1]) : null;
@@ -17,7 +20,7 @@ if (chrome && createHash('sha256').update(readFileSync(chrome)).digest('hex') !=
 if (rootArg < 0 || !args[rootArg + 1]) throw new Error('Usage: node harness/dom-wpt/run.mjs --wpt /path/to/pinned/wpt [test-file ...]');
 const root = realpathSync(args[rootArg + 1]);
 const consumed = new Set([rootArg, rootArg + 1]);
-for (const index of [chromeArg, playwrightArg]) if (index >= 0) { consumed.add(index); consumed.add(index + 1); }
+for (const index of [chromeArg, playwrightArg, browserEnvArg]) if (index >= 0) { consumed.add(index); consumed.add(index + 1); }
 const files = args.filter((_, i) => !consumed.has(i));
 if (!files.length) files.push(...DEFAULT_FILES);
 const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -25,10 +28,14 @@ if (head !== PIN) throw new Error(`WPT revision ${head} differs from pinned ${PI
 const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' });
 if (dirty) throw new Error('WPT checkout has tracked changes');
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const worker = resolve(repo, chrome ? 'harness/dom-wpt/chrome-worker.mjs' : 'harness/dom-wpt/worker.mjs');
+const worker = resolve(repo, chrome ? 'harness/dom-wpt/chrome-worker.mjs' : browserEnv ? 'harness/dom-wpt/browser-env-worker.mjs' : 'harness/dom-wpt/worker.mjs');
 const reports = [];
 for (const file of files) {
   if (!/^dom\/[A-Za-z0-9_./-]+\.html$/.test(file) || file.split('/').includes('..')) throw new Error(`Unsupported WPT path: ${file}`);
+  if (browserEnv && !DEFAULT_FILES.includes(file)) {
+    reports.push({ file, outcome: 'unsupported', reason: 'browser-env adapter supports only the two reviewed synchronous fixtures', results: [] });
+    continue;
+  }
   let hash;
   try {
     execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', file], { stdio: 'ignore' });
@@ -39,7 +46,7 @@ for (const file of files) {
     reports.push({ file, outcome: 'harness-error', error: `Cannot read tracked WPT file: ${error.message}`, results: [] });
     continue;
   }
-  const run = spawnSync(process.execPath, [worker, root, file, ...(chrome ? [chrome, playwright] : [])], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+  const run = spawnSync(process.execPath, [worker, root, file, ...(chrome ? [chrome, playwright] : browserEnv ? [browserEnv] : [])], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
   try {
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const result = JSON.parse(run.stdout);
@@ -48,10 +55,11 @@ for (const file of files) {
     reports.push({ file, hash, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
   }
 }
-const totals = { files: reports.length, completed: 0, harnessErrors: 0, timeouts: 0, pass: 0, fail: 0, other: 0 };
+const totals = { files: reports.length, completed: 0, harnessErrors: 0, timeouts: 0, unsupported: 0, pass: 0, fail: 0, other: 0 };
 for (const report of reports) {
   if (report.outcome === 'complete') totals.completed++;
   else if (report.outcome === 'timeout') totals.timeouts++;
+  else if (report.outcome === 'unsupported') totals.unsupported++;
   else totals.harnessErrors++;
   for (const result of report.results) {
     if (result.status === 0) totals.pass++;
@@ -59,5 +67,5 @@ for (const report of reports) {
     else totals.other++;
   }
 }
-console.log(JSON.stringify({ suite: 'WPT DOM selected files', revision: PIN, engine: chrome ? 'Chrome 158' : 'npm runtime', node: process.version, implementation: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), totals, reports }, null, 2));
-if (totals.harnessErrors || totals.timeouts) process.exitCode = 2;
+console.log(JSON.stringify({ suite: 'WPT DOM selected files', revision: PIN, engine: chrome ? 'Chrome 158' : browserEnv ? 'browser-env synchronous adapter' : 'npm runtime', node: process.version, implementation: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), ...(browserEnv ? { probeSha256: createHash('sha256').update(readFileSync(browserEnv)).digest('hex'), probeNote: 'Build source identity must be verified separately.' } : {}), totals, reports }, null, 2));
+if (totals.harnessErrors || totals.timeouts || totals.unsupported) process.exitCode = 2;
