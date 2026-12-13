@@ -8,6 +8,7 @@ import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
 import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -47,6 +48,9 @@ export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   return ['chrome', 'browserEnv'].includes(engine) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
+export function isReviewedSynchronousEvent(row, bytes) {
+  return row.url === `/${row.source}` && reviewedEventSource(row.source, bytes.toString('utf8'));
+}
 export function unsupportedServerFeatures(source, hasHeaders) {
   return /\.(?:https|h2|sub)\./i.test(source) || hasHeaders;
 }
@@ -60,7 +64,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   const authored = bytes.toString('utf8');
-  const danger = unsupportedCapability(authored, { allowAsync: isReviewedAsync(row, engine, bytes) });
+  const danger = unsupportedCapability(authored, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);
   const resources = { [name]: hash };
