@@ -101,6 +101,15 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
   return resources;
 }
 
+export function preflightResource(root, row, engine, trackedFiles) {
+  try {
+    resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles));
+    return { status: 'ready' };
+  } catch (error) {
+    return { status: error instanceof UnsupportedCapability ? 'unsupported' : 'error', reason: error.message };
+  }
+}
+
 async function cli(args) {
   const get = key => { const i = args.indexOf(key); return i < 0 ? null : args[i + 1]; };
   if (!args.includes('--execute')) throw new Error('Pass --execute to run the battery. Use battery-plan.mjs to list variants without running.');

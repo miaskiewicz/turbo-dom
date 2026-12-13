@@ -270,3 +270,9 @@ The issue URL is optional until a tracking issue exists. Both files describe
 per-engine plan coverage, not execution or passing results. The JSON includes
 source status, revision and tracked diff hash; regenerate after changes.
 
+
+Use `battery-plan.mjs --wpt /path/to/wpt --preflight --full` to check the
+tracked resources and known host limitations for each routed variant without
+executing WPT. It reports ready, unsupported and error counts. Binaries are
+assumed configured and readiness is not proof of execution. The uncovered
+report runs the same preflight and records its rejections as uncovered.

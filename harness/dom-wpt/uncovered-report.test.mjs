@@ -15,3 +15,11 @@ test('reports exact per-engine variants without claiming execution', () => {
   assert.ok(report.records.some(r => r.category === 'unsupported-test-type'));
   assert.match(markdownReport(report), /plan, not a test result/);
 });
+
+test('preflight rejections stay in the uncovered report', () => {
+  const row = { source:'dom/a.html', url:'/dom/a.html', type:'testharness', metadata:[], support:{browserEnv:'reviewed', npm:'reviewed', chrome:'reviewed'} };
+  const report = uncoveredReport([row], [], (_row, engine) => engine === 'browserEnv' ? {status:'unsupported', reason:'frame required'} : {status:'ready'});
+  assert.equal(report.records.length, 1);
+  assert.equal(report.records[0].category, 'preflight-unsupported');
+  assert.ok(report.records[0].reasons.includes('frame required'));
+});

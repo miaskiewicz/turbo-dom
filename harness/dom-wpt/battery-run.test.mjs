@@ -112,3 +112,11 @@ test('only exact reviewed synchronous event sources permit async_test', async ()
     assert.equal(isReviewedSynchronousEvent(row, Buffer.concat([source, Buffer.from(' ')])), false);
   }
 });
+
+test('preflight reports missing tracked sources without executing a fixture', async () => {
+  const { preflightResource } = await import('./battery-run.mjs');
+  const row = { source:'dom/nonexistent.html', url:'/dom/nonexistent.html' };
+  const result = preflightResource('/nonexistent', row, 'chrome', new Set());
+  assert.equal(result.status, 'error');
+  assert.ok(result.reason);
+});
