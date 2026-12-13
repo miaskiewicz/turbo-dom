@@ -5,9 +5,9 @@ import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
-import { CASES } from './cohorts/nodes.mjs';
+import { collectApprovals, isReviewed, readCohorts } from './battery-plan.mjs';
 
-const approved = new Set(CASES.filter(row => row.support.npm === 'reviewed').map(row => row.path));
+const approvals = collectApprovals(await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));
 const generated = /\.(?:window|any)\.js$/;
 export class UnsupportedGenerated extends Error {}
 
@@ -25,7 +25,7 @@ export function validateGeneratedUrl(file, url) {
 }
 
 export function generatedPlan(rootArg, file, variant) {
-  if (!approved.has(file) || !generated.test(file) || file.split('/').includes('..'))
+  if (!isReviewed(approvals, file, variant, 'npm') || !generated.test(file) || file.split('/').includes('..'))
     throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
   validateGeneratedUrl(file, variant);
   const root = realpathSync(rootArg);

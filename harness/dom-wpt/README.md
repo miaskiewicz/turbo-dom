@@ -175,3 +175,11 @@ battery is a separate Rust API report; its results are never WPT subtests.
 A browser-env probe needs its matching document probe for authored-DOM cases.
 The report records binary hashes and source status; they alone do not prove
 binary build provenance. TypeError realm attribution remains a heuristic.
+
+The shared cohort policy fails closed when overlapping source reviews conflict;
+an explicit reviewed variant can authorize that exact URL. Resource preflight
+rejects asynchronous tests, dynamic or nested resources, and unsupported script
+scheduling that the lightweight hosts cannot trace. This conservative scan can
+also reject harmless text; such files stay unsupported until a fuller host is
+available. Battery totals distinguish timed-out subtests, not-run subtests,
+failed preconditions and incomplete variants. They are excluded from comparisons.

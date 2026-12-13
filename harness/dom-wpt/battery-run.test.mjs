@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatch } from './battery-run.mjs';
+import { batteryOutcome, dispatch, unsupportedCapability } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
@@ -16,4 +16,15 @@ test('dispatch keeps engines, formats and unsupported rows separate', () => {
   assert.equal(dispatch({...html,support:{...support,npm:'unsupported'}},'npm',tools), null);
   assert.equal(dispatch({...html,url:'/dom/example.html?q=1'},'npm',tools), null);
   assert.equal(dispatch(html,'chrome',{}), null);
+});
+
+test('preflight rejects dynamic and async resource dependencies', () => {
+  for (const source of ["<iframe src='x'>", "fetch('/x')", "promise_test(()=>{})", "document.write('x')", "document.createElement('script')", "<link rel=stylesheet href=x>"]) assert.ok(unsupportedCapability(source), source);
+  assert.equal(unsupportedCapability('<script>test(()=>{}, \"ordinary\")</script>'), null);
+});
+
+test('timeouts, not-run tests and failed preconditions remain incomplete', () => {
+  for (const status of [2,3,4]) assert.equal(batteryOutcome({complete:{status:0},results:[{status}]}),'incomplete');
+  assert.equal(batteryOutcome({complete:{status:0},results:[{status:0}]}),'complete');
+  assert.equal(batteryOutcome({outcome:'unsupported',results:[]}),'unsupported');
 });

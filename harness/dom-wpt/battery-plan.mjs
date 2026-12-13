@@ -5,21 +5,36 @@ import { COHORT } from './cohort.mjs';
 import { loadOfficialManifest } from './official-manifest.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
-export function plan(files, cohorts) {
-  const approvals = new Map();
-  for (const path of COHORT) approvals.set(path, new Set(ENGINES));
+export function collectApprovals(cohorts) {
+  const sources = new Map(), precise = new Map();
+  function record(map, key, support) {
+    const prior = map.get(key) ?? {};
+    for (const engine of ENGINES) {
+      if (!['reviewed', 'unsupported'].includes(support?.[engine])) throw new Error(`invalid ${engine} support for ${key}`);
+      const yes = support[engine] === 'reviewed';
+      prior[engine] = prior[engine] === undefined ? yes : prior[engine] && yes;
+    }
+    map.set(key, prior);
+  }
+  for (const path of COHORT) record(sources, path, { npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed' });
   for (const row of cohorts) {
     if (typeof row.path !== 'string' || !row.support || typeof row.reason !== 'string') throw new Error('invalid cohort record');
-    const engines = approvals.get(row.path) ?? new Set();
-    for (const engine of ENGINES) {
-      if (!['reviewed', 'unsupported'].includes(row.support[engine])) throw new Error(`invalid ${engine} support for ${row.path}`);
-      if (row.support[engine] === 'reviewed') engines.add(engine);
+    record(sources, row.path, row.support);
+    for (const variant of row.variants ?? []) {
+      if (typeof variant.url !== 'string' || typeof variant.reason !== 'string') throw new Error('invalid cohort variant');
+      record(precise, `${row.path}\0${variant.url}`, variant.support);
     }
-    approvals.set(row.path, engines);
   }
+  return { sources, precise };
+}
+export function isReviewed(approvals, source, url, engine) {
+  const specific = approvals.precise.get(`${source}\0${url}`);
+  return Boolean((specific ?? approvals.sources.get(source))?.[engine]);
+}
+export function plan(files, cohorts) {
+  const approvals = collectApprovals(cohorts);
   const variants = [];
   for (const file of files) for (const variant of file.variants) {
-    const allowed = approvals.get(file.path) ?? new Set();
     const standardUrl = variant.url === `/${file.path}`;
     // Generated window wrapper paths may be dispatched once a matching worker
     // is integrated. Worker, service worker, query and fragment variants stay
@@ -28,7 +43,7 @@ export function plan(files, cohorts) {
       variant.url === `/${file.path.replace(/\.js$/, '.html')}`;
     const supportedFormat = file.type === 'testharness' && (standardUrl || generatedWindow);
     const support = {};
-    for (const engine of ENGINES) support[engine] = supportedFormat && allowed.has(engine) ? 'reviewed' : 'unsupported';
+    for (const engine of ENGINES) support[engine] = supportedFormat && isReviewed(approvals, file.path, variant.url, engine) ? 'reviewed' : 'unsupported';
     variants.push({ source: file.path, type: file.type, url: variant.url, metadata: variant.metadata, support });
   }
   return variants;

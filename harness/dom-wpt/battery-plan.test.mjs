@@ -15,3 +15,12 @@ test('plan preserves variants and refuses workers, queries and non-testharness f
 test('invalid cohort support fails closed', () => {
   assert.throws(() => plan([], [{path:'dom/a', support:{ npm:'yes', browserEnv:'unsupported', chrome:'unsupported'}, reason:'bad'}]));
 });
+
+test('conflicting cohort reviews are denied; exact variants need explicit review', () => {
+  const file = {path:'dom/a.any.js',type:'testharness',variants:[{url:'/dom/a.any.html',metadata:[]}]};
+  const good = {path:file.path,support:{npm:'reviewed',browserEnv:'unsupported',chrome:'reviewed'},reason:'reviewed'};
+  const deny = {path:file.path,support:{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'},reason:'not reviewed'};
+  assert.equal(plan([file],[good,deny])[0].support.npm,'unsupported');
+  deny.variants=[{url:'/dom/a.any.html',support:{npm:'reviewed',browserEnv:'unsupported',chrome:'reviewed'},reason:'window reviewed'}];
+  assert.equal(plan([file],[good,deny])[0].support.npm,'reviewed');
+});
