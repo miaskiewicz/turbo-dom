@@ -298,6 +298,8 @@ pub fn snapshot_with_layer_positions<T>(
 /// CSSOM-mutated stylesheets. Unknown or incomplete stylesheet evidence is not proof.
 /// The proof applies only to this exact captured presentation. This entry point may
 /// admit auto-height fixed containing blocks that the ordinary API rejects.
+/// `post_cascade` must preserve the proof and must not reenter guest code or mutate
+/// the captured DOM, stylesheets, or generated content before layout completes.
 ///
 /// # Errors
 /// The ordinary snapshot errors, or a foreign/stale/non-element context source.
