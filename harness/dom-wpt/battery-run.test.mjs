@@ -60,3 +60,8 @@ test('reviewed XPath uses authored document probe', () => {
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'browser-env-document.mjs');
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
 });
+
+test('expanded XPath authored fixtures select the document worker', () => {
+  const row={source:'domxpath/booleans.html',url:'/domxpath/booleans.html',support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'browser-env-document.mjs');
+});
