@@ -26,7 +26,7 @@ test('unmodeled generated and frame tests never become reviewed', () => {
   }
   assert.deepEqual(find('dom/events/CustomEvent.html').support,
     { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
-  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'reviewed');
 });
 
 
@@ -51,4 +51,6 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.chrome, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/Event-dispatch-order-at-target.html').support.browserEnv, 'unsupported');
 });

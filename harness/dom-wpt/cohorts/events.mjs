@@ -245,6 +245,14 @@ const chromeDocument = new Set([
   'dom/events/Event-stopImmediatePropagation.html',
 ]);
 
+// Authored DOM is loaded into the independent browser-env document before
+// synchronous event scripts run. Exclude MessageChannel and single-test cases.
+const browserDocument = new Set([
+  ...npmDocument,
+  ...[...chromeDocument].filter(path => !path.endsWith('Event-dispatch-order-at-target.html') &&
+    !path.endsWith('Event-stopImmediatePropagation.html')),
+]);
+
 // A source can have Window and worker variants. Admit only the exact Window
 // URL after reviewing the source, rather than inheriting support to workers.
 const generatedWindow = new Map([
@@ -278,14 +286,15 @@ function classify(path) {
   const absent = decided ? 'unsupported' : 'unreviewed';
   const support = Object.freeze(unsafeSources.get(path) ?? {
     npm: npm ? 'reviewed' : absent,
-    browserEnv: shared ? 'reviewed' : absent,
+    browserEnv: shared || browserDocument.has(path) ? 'reviewed' : absent,
     chrome: shared || npmDocument.has(path) || chromeDocument.has(path) ? 'reviewed' : absent,
   });
   let reason;
   if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
-  else if (npm) reason = 'Synchronous document fixture; browser-env adapter does not load test markup.';
-  else if (chromeDocument.has(path)) reason = 'Synchronous propagation fixture; runtime adapters lack authored markup or Window identity.';
+  else if (npm) reason = 'Synchronous event fixture; authored markup precedes test scripts.';
+  else if (browserDocument.has(path)) reason = 'Synchronous authored propagation fixture; npm Window identity is not yet modeled.';
+  else if (chromeDocument.has(path)) reason = 'Fixture requires host-specific MessageChannel or single-test handling.';
   else if (unsafeSources.has(path)) reason = 'Reviewed fixture requires a frame or substituted cross-origin host; unsupported engines cannot model that context.';
   else if (/\.(?:any|window|worker|sharedworker|serviceworker)\.js$/.test(path)) {
     reason = 'Generated WPT variants, metadata and global types need a reviewed adapter.';
