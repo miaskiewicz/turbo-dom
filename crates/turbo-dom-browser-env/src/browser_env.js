@@ -6467,6 +6467,22 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         __hostPixelRecord(source,{width:width,height:height,rgba:rgba,owner:d});
         return true;
       };
+      // Private source snapshot for embedder-owned ImageBitmap providers.
+      var snapshotImageSource = function(source){
+        var imageData=imageDataRecordNative(source);
+        if (imageData) {
+          if (imageData.pixelFormat!=='rgba-unorm8' || imageData.colorSpace!=='srgb') return null;
+          var length=imageData.width*imageData.height*4;
+          if (!length || length>4194304 || $apply(__idLength,imageData.data,[])!==length) return null;
+          var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,imageData.data[i]);
+          return {width:imageData.width,height:imageData.height,rgba:rgba};
+        }
+        var kind=isImageSource(source),state=__hostImageBrand(source),record;
+        if (kind==='canvas') record=__capturePatternSource(source);
+        else if (kind==='img' && __imageReadiness(source)!==1) return null;
+        else if (kind==='img' || $c.includes([2,4,6,8],state)) record=__hostPixelRecord(source);
+        return record&&record.owner===d?record:null;
+      };
       var canvasDocumentRecord = collectionGet(d);
       canvasDocumentRecord.canvasHost = { __proto__:null,
         readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
@@ -6474,6 +6490,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         setImageSourceState:__hostSetImageState,
         setImageSourcePixels:setImageSourcePixels,
         snapshotPatternSource:snapshotPatternSource,
+        snapshotImageSource:snapshotImageSource,
+        isImageSource:function(source){return !!imageDataRecordNative(source)||!!isImageSource(source)||!!__hostImageBrand(source);},
+        imageSourceState:function(source){return __hostImageBrand(source);},
+        bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
         size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}

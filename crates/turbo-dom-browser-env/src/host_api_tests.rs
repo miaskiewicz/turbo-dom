@@ -1644,3 +1644,18 @@ fn canvas_pattern_checks_destination_document_at_draw_time() {
     );
     assert_eq!(answer, "true");
 }
+
+#[test]
+fn canvas_bitmap_source_snapshot_checks_brands_and_document() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,frame=document.createElement('iframe');document.body.append(frame);
+      const data=new frame.contentWindow.ImageData(new frame.contentWindow.Uint8ClampedArray([3,4,5,255]),1,1);
+      const own=document.createElement('canvas'),other=frame.contentDocument.createElement('canvas');own.width=own.height=other.width=other.height=1;
+      const first=host.snapshotImageSource(data);data.data[0]=100;
+      const second=host.snapshotImageSource(own),denied=host.snapshotImageSource(other)===null;
+      return [host.isImageSource(data),host.isImageSource(Object.create(ImageData.prototype)),first.rgba,second.rgba,denied];
+    })()"#,
+    );
+    assert_eq!(answer, r#"[true,false,[3,4,5,255],[0,0,0,0],true]"#);
+}
