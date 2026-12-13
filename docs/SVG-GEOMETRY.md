@@ -18,8 +18,10 @@ of an explicit, valid SVG viewBox or the host layout's outer SVG content box.
 A percentage without that basis, including nested SVG without a viewBox, or a
 unit that cannot be resolved, throws `NotSupportedError` for stroke hit queries.
 Nested SVG viewport sizes still need a user-space host seam. CSS path
-`d:path(...)` is supported for local queries; unresolved custom properties and
-full stylesheet layer rollback remain open.
+`d:path(...)` supports bounded custom-property substitution, including inherited
+values, fallbacks and cycles. Registered properties or animated custom properties
+that cannot be resolved safely throw `NotSupportedError`; full stylesheet layer
+rollback remains open.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
@@ -54,7 +56,7 @@ cover real shapes, conversion, inherited paint, detached/hidden cases, malformed
 paths and overflow. Native geometry tests also cover bounded parsing and empty
 or zero-length paths. The [dash control](../crates/turbo-dom-browser-env/src/svg_dash_units_chrome158.json)
 covers font and percentage lengths, offsets and path-length calibration. The
-[viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158_v2.json)
+[viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158_v3.json)
 records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158.json)
 covers outer SVGs without a valid viewBox. The collector is
 `crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs`;

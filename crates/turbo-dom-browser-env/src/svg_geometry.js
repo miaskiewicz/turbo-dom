@@ -25,8 +25,10 @@
 	const connected = ns.domAccessor("isConnected", false, "Node");
 	const styles = getComputedStyle,
 		property = CSSStyleDeclaration.prototype.getPropertyValue;
-	const native = globalThis.__svgGeometryNative;
+	const native = globalThis.__svgGeometryNative,
+		viewportProvider = globalThis.__svgViewportProviderNative;
 	delete globalThis.__svgGeometryNative;
+	delete globalThis.__svgViewportProviderNative;
 	const TypeErrorValue = TypeError,
 		Exception = ns.DOMException;
 	const geometry = {
@@ -137,9 +139,18 @@
 			[viewBox],
 		);
 		if (match) {
-			const width = +match[3],
-				height = +match[4];
-			if (finite(width) && finite(height) && width >= 0 && height >= 0) {
+			const x = fround(+match[1]),
+				y = fround(+match[2]),
+				width = fround(+match[3]),
+				height = fround(+match[4]);
+			if (
+				finite(x) &&
+				finite(y) &&
+				finite(width) &&
+				finite(height) &&
+				width >= 0 &&
+				height >= 0
+			) {
 				if (width === 0 || height === 0) return null;
 				return viewportAxis(width, height, axis);
 			}
@@ -148,7 +159,7 @@
 		// unzoomed CSS pixels. A nested SVG may use a different user-space
 		// scale, so its viewport needs a dedicated host seam.
 		if (svgRoot(root)) return null;
-		const provider = ns.layoutUsedSize;
+		const provider = viewportProvider(root);
 		if (typeof provider !== "function") return null;
 		try {
 			const box = provider(root);
@@ -181,10 +192,47 @@
 	// Shared with SVGLength. An SVG element's own percentages use its parent
 	// viewport; svgRoot intentionally starts with the parent element.
 	ns.svgViewportBasis = viewportBasis;
-	function resolvedDashLength(token, style, basis) {
+	function inheritedGeometryValue(element, style, name, initial) {
+		let node = element,
+			snapshot = style;
+		for (let depth = 0; depth < 512; depth++) {
+			let value = apply(property, snapshot, [name]);
+			if (!value) return initial;
+			if (value.length > 1_000_000)
+				throw new Exception(
+					"SVG geometry exceeds the query budget",
+					"NotSupportedError",
+				);
+			value = ns.svgResolveVariables(snapshot, value);
+			if (value === undefined || value === null)
+				throw new Exception(
+					"SVG CSS variables cannot be resolved",
+					"NotSupportedError",
+				);
+			if (value === false) value = "unset";
+			const keyword = apply(lower, apply(trim, value, []), []);
+			if (keyword === "initial") return initial;
+			if (keyword === "revert" || keyword === "revert-layer")
+				throw new Exception(
+					"SVG CSS cascade rollback cannot be resolved",
+					"NotSupportedError",
+				);
+			if (keyword !== "inherit" && keyword !== "unset") return value;
+			node = apply(parent, node, []);
+			if (!node) return initial;
+			snapshot = styles(node);
+		}
+		throw new Exception(
+			"SVG geometry exceeds the query budget",
+			"NotSupportedError",
+		);
+	}
+
+	function resolvedDashLength(token, style, getBasis) {
 		const parts = ns.svgLengthParts(token, style);
 		if (!parts) return null;
-		if (parts["%"] && basis === null)
+		const basis = parts["%"] ? getBasis() : 0;
+		if (basis === null)
 			throw new Exception(
 				"SVG dash percentages require a viewport basis",
 				"NotSupportedError",
@@ -242,7 +290,7 @@
 		}
 		return depth ? null : out;
 	}
-	function resolvedDashes(text, style, basis) {
+	function resolvedDashes(text, style, getBasis) {
 		if (!text || apply(lower, apply(trim, text, []), []) === "none")
 			return { text: "", active: false };
 		const tokens = dashTokens(text);
@@ -255,7 +303,7 @@
 		values.length = 0;
 		let active = false;
 		for (let i = 0; i < tokens.length; i++) {
-			const value = resolvedDashLength(tokens[i], style, basis);
+			const value = resolvedDashLength(tokens[i], style, getBasis);
 			if (value === null || value < 0)
 				throw new Exception(
 					"SVG dash lengths cannot be resolved",
@@ -298,25 +346,40 @@
 			cssPath = false;
 		if (tag === "path") {
 			let node = element,
+				pathStyle = style,
 				value = css("d");
-			// The host facade does not resolve var() or layer rollback. Preserve
-			// the prior attribute behavior for those until the cascade supplies it.
-			const keyword = apply(lower, apply(trim, value, []), []);
-			if (
-				value &&
-				keyword !== "revert-layer" &&
-				!apply(exec, /^var\(/i, [value])
-			) {
-				while (apply(lower, apply(trim, value, []), []) === "inherit") {
+			if (value) {
+				for (;;) {
+					if (value.length > 1_000_000)
+						throw new Exception(
+							"SVG geometry exceeds the query budget",
+							"NotSupportedError",
+						);
+					const resolved = ns.svgResolveVariables(pathStyle, value);
+					if (resolved === undefined || resolved === null)
+						throw new Exception(
+							"SVG path CSS variables cannot be resolved",
+							"NotSupportedError",
+						);
+					value = resolved === false ? "none" : resolved;
+					const keyword = apply(lower, apply(trim, value, []), []);
+					if (keyword === "revert-layer") {
+						value = "";
+						break;
+					}
+					if (keyword !== "inherit") break;
 					node = apply(parent, node, []);
 					if (!node) {
 						value = "none";
 						break;
 					}
-					value = apply(property, styles(node), ["d"]) || "none";
+					pathStyle = styles(node);
+					value = apply(property, pathStyle, ["d"]) || "none";
 				}
-				d = value;
-				cssPath = true;
+				if (value) {
+					d = value;
+					cssPath = true;
+				} else d = read(element, "d");
 			} else d = read(element, "d");
 		} else if (tag === "line")
 			d = `M${number("x1")} ${number("y1", "y")}L${number("x2")} ${number("y2", "y")}`;
@@ -382,20 +445,32 @@
 		return finite(result) ? result : 0;
 	}
 	function query(element, tag, operation, x = 0, y = 0) {
+		let basis;
+		const getBasis = () => {
+			if (basis === undefined) basis = viewportBasis(element, "r");
+			return basis;
+		};
 		const data = shape(element, tag),
 			css = data.css,
 			calibration = pathLength(element),
-			basis =
-				operation === 3 && calibration !== 0
-					? viewportBasis(element, "r")
-					: null,
 			dashes =
 				operation === 3 && calibration !== 0
-					? resolvedDashes(css("stroke-dasharray"), data.style, basis)
+					? resolvedDashes(
+							inheritedGeometryValue(
+								element,
+								data.style,
+								"stroke-dasharray",
+								"none",
+							),
+							data.style,
+							getBasis,
+						)
 					: { text: "", active: false },
-			offsetText = dashes.active ? css("stroke-dashoffset") : "",
+			offsetText = dashes.active
+				? inheritedGeometryValue(element, data.style, "stroke-dashoffset", "0")
+				: "",
 			offset = offsetText
-				? resolvedDashLength(offsetText, data.style, basis)
+				? resolvedDashLength(offsetText, data.style, getBasis)
 				: 0;
 		if (offset === null)
 			throw new Exception(

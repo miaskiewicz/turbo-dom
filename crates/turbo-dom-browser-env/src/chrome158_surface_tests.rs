@@ -991,7 +991,7 @@ fn counter_initial_descriptors_ignore_invalid_duplicates() {
 fn svg_css_path_queries_match_supported_chrome158_cases() {
     use sha2::Digest;
     let expected: serde_json::Value =
-        serde_json::from_str(include_str!("svg_css_path_chrome158_v3.json")).unwrap();
+        serde_json::from_str(include_str!("svg_css_path_chrome158_v4.json")).unwrap();
     assert_eq!(expected["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1005,12 +1005,7 @@ fn svg_css_path_queries_match_supported_chrome158_cases() {
     let chrome = expected["result"].as_array().unwrap();
     assert_eq!(rows.len(), chrome.len());
     for (got, want) in rows.iter().zip(chrome) {
-        match want["name"].as_str().unwrap() {
-            // Live computed style currently exposes unresolved var() text.
-            // These controls stay out of the pass comparison until fixed.
-            "variable" | "missing-variable" => {}
-            _ => assert_eq!(got, want, "{}", want["name"]),
-        }
+        assert_eq!(got, want, "{}", want["name"]);
     }
 }
 
@@ -1036,7 +1031,7 @@ fn svg_css_path_query_uses_captured_intrinsics() {
 fn svg_dash_units_with_viewbox_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =
-        serde_json::from_str(include_str!("svg_dash_units_chrome158.json")).unwrap();
+        serde_json::from_str(include_str!("svg_dash_units_chrome158_v2.json")).unwrap();
     assert_eq!(expected["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1134,7 +1129,7 @@ fn svg_unresolved_dash_units_fail_without_guessing() {
     );
     assert_eq!(
         actual,
-        serde_json::json!(["NotSupportedError", "NotSupportedError", true, true])
+        serde_json::json!(["NotSupportedError", true, true, true])
     );
 }
 
@@ -1164,7 +1159,7 @@ fn svg_dash_query_ignores_array_prototype_index_setters() {
 fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
     use sha2::Digest;
     let control: serde_json::Value =
-        serde_json::from_str(include_str!("svg_invalid_viewbox_chrome158_v2.json")).unwrap();
+        serde_json::from_str(include_str!("svg_invalid_viewbox_chrome158_v3.json")).unwrap();
     assert_eq!(control["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1180,6 +1175,10 @@ fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
     assert_eq!(rows[3]["box"], serde_json::json!([0, 0, 0, 0]));
     assert_eq!(rows[4]["box"], serde_json::json!([0, 0, 0, 0]));
     assert_eq!(rows[5]["box"], serde_json::json!([0, 0, 200, 100]));
+    assert_eq!(rows[6]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[7]["box"], serde_json::json!([0, 0, 0, 100]));
+    assert_eq!(rows[8]["box"], serde_json::json!([0, 0, 16777216, 100]));
+    assert_eq!(rows[9]["box"], serde_json::json!([0, 0, 0, 0]));
 }
 
 #[test]
@@ -1248,7 +1247,10 @@ fn svg_viewport_seam_reports_axes_for_geometry_and_lengths() {
       const viewBox=[__basis(rect,'x'),__basis(rect,'y'),__basis(rect,'r')];
       const nested=document.createElementNS(outer.namespaceURI,'svg');outer.appendChild(nested);
       const nestedWidthBasis=__basis(nested,'x');
-      return JSON.stringify({host,viewBox,nestedWidthBasis,invalidAxis:__basis(rect,'bad')});
+      outer.setAttribute('viewBox','0 0 16777217 100');const rounded=__basis(rect,'x');
+      outer.setAttribute('viewBox','1e39 0 200 100');const overflow=__basis(rect,'x');
+      outer.setAttribute('viewBox','0 0 1e-50 100');const underflow=__basis(rect,'x');
+      return JSON.stringify({host,viewBox,nestedWidthBasis,rounded,overflow,underflow,invalidAxis:__basis(rect,'bad')});
     })()"#, "__tsNs.layoutUsedSize=()=>[400,100,400,100];globalThis.__basis=(el,axis)=>__tsNs.svgViewportBasis(el,axis);");
     assert_eq!(actual["host"][0], 400);
     assert_eq!(actual["host"][1], 100);
@@ -1257,5 +1259,81 @@ fn svg_viewport_seam_reports_axes_for_geometry_and_lengths() {
     assert_eq!(actual["viewBox"][1], 100);
     assert!((actual["viewBox"][2].as_f64().unwrap() - (25000.0_f64).sqrt()).abs() < 1e-9);
     assert_eq!(actual["nestedWidthBasis"], 200);
+    assert_eq!(actual["rounded"], 16777216);
+    assert_eq!(actual["overflow"], 400);
+    assert!(actual["underflow"].is_null());
     assert!(actual["invalidAxis"].is_null());
+}
+
+#[test]
+fn svg_host_viewport_is_lazy_and_tracks_adoption() {
+    let actual = surface_probe_with_engine(r#"(async()=>{
+      const a=document.createElementNS('http://www.w3.org/2000/svg','svg');a.id='wide';document.body.appendChild(a);
+      const b=document.createElementNS(a.namespaceURI,'svg');b.id='narrow';document.body.appendChild(b);
+      const other=document.implementation.createHTMLDocument('');
+      const p=other.createElementNS(a.namespaceURI,'path');p.setAttribute('d','M0 10 H200');
+      a.appendChild(p); const hit=SVGGeometryElement.prototype.isPointInStroke;
+      p.setAttribute('style','stroke:black;stroke-width:4;stroke-dasharray:10px 10px');
+      hit.call(p,{x:5,y:10});globalThis.__viewportCalls=0;
+      const pixel=hit.call(p,{x:5,y:10}); const pixelCalls=globalThis.__viewportCalls;
+      p.setAttribute('style','stroke:black;stroke-width:4;stroke-dasharray:10% 10%');
+      const wide=hit.call(p,{x:25,y:10}); b.appendChild(p);
+      const narrow=hit.call(p,{x:25,y:10});
+      return JSON.stringify({pixel,pixelCalls,wide,narrow,owner:p.ownerDocument===document});
+    })()"#, "globalThis.__viewportCalls=0;__tsNs.layoutUsedSize=(el)=>{__viewportCalls++;return el.id==='wide'?[400,100,400,100]:[200,100,200,100]};");
+    assert_eq!(
+        actual,
+        serde_json::json!({"pixel":true,"pixelCalls":0,"wide":true,"narrow":false,"owner":true})
+    );
+}
+
+#[test]
+fn svg_host_viewport_supports_cross_realm_borrowed_method() {
+    let actual = surface_probe_with_engine(
+        r#"(async()=>{
+      const frame=document.createElement('iframe');document.body.appendChild(frame);
+      const foreign=frame.contentDocument, method=frame.contentWindow.SVGGeometryElement.prototype.isPointInStroke;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(svg);
+      const p=foreign.createElementNS(svg.namespaceURI,'path');p.setAttribute('d','M0 10 H200');
+      p.setAttribute('style','stroke:black;stroke-width:4;stroke-dasharray:10% 10%');svg.appendChild(p);
+      return JSON.stringify([method.call(p,{x:20,y:10}),p.ownerDocument===document]);
+    })()"#,
+        "__tsNs.layoutUsedSize=()=>[400,100,400,100];",
+    );
+    assert_eq!(actual, serde_json::json!([true, true]));
+}
+
+#[test]
+fn svg_css_path_variables_ignore_poisoned_intrinsics() {
+    let actual = surface_probe_result(
+        r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(svg);
+      const p=document.createElementNS(svg.namespaceURI,'path');svg.appendChild(p);p.setAttribute('d','M0 0 H10');
+      p.setAttribute('style','--a:path("M0 0 H40");d:var(--a)');
+      const prior=Object.getOwnPropertyDescriptor(Array.prototype,'0'), exec=RegExp.prototype.exec;
+      let value;try {
+        Object.defineProperty(Array.prototype,'0',{configurable:true,set(){throw Error('poison index');}});
+        RegExp.prototype.exec=()=>{throw Error('poison exec');}; value=p.getTotalLength();
+      } catch(e) { value=e.name+': '+e.message; }
+      finally {if(prior)Object.defineProperty(Array.prototype,'0',prior);else delete Array.prototype[0];RegExp.prototype.exec=exec;}
+      return JSON.stringify(value);
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!(40));
+}
+
+#[test]
+fn svg_css_path_variables_follow_adoption_and_borrowed_realm() {
+    let actual = surface_probe_result(
+        r#"(async()=>{
+      const frame=document.createElement('iframe');document.body.appendChild(frame);
+      const foreign=frame.contentDocument, length=frame.contentWindow.SVGGeometryElement.prototype.getTotalLength;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(svg);
+      svg.setAttribute('style','--p:path("M0 0 H40")');
+      const p=foreign.createElementNS(svg.namespaceURI,'path');p.setAttribute('d','M0 0 H10');p.setAttribute('style','d:var(--p)');svg.appendChild(p);
+      let result;try {result=length.call(p)}catch(e){result=e.name}
+      return JSON.stringify([result,p.ownerDocument===document]);
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!([40, true]));
 }
