@@ -76,3 +76,24 @@ WPT harness and file scripts, not a substitute assertion library. The probe
 binary hash and version output are recorded; independently verify its build
 source before tying results to a commit. These results do not prove complete
 browser-env conformance.
+
+## Rust native-core checks
+
+The pure Rust `Tree` API is a third surface. It has no JavaScript execution
+host, so the WPT scripts cannot run directly against it. Its independent
+spec-derived checks are **not WPT passes**. Build and run them with:
+
+```sh
+cargo build -p turbo-dom --example native_dom_probe
+node harness/dom-wpt/native-core.mjs --probe /path/to/target/debug/examples/native_dom_probe \
+  --chrome /path/to/Google\ Chrome\ for\ Testing \
+  --playwright /path/to/node_modules/playwright-core
+node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt --native-core --full > native-inventory.json
+```
+
+The native checks cover child order and parents after append, moving an existing
+child, fragment insertion, and removal. Chrome executes corresponding cases.
+The report records the native binary hash but cannot verify which sources built
+it. The WPT inventory explicitly marks candidate WPT files unsupported by this
+native adapter. It does not claim that a four-case probe covers Web IDL,
+exception semantics, events, observers, or the rest of the DOM Standard.

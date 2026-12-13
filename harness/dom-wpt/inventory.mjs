@@ -8,7 +8,8 @@ const generated = /\.(?:any|window|worker|sharedworker|serviceworker)\.js$/i;
 
 // This is an inventory of possible test source files, not an official WPT
 // MANIFEST: HTML resources outside support directories can be mistaken for tests.
-export function inventory(paths, report = null) {
+export function inventory(paths, report = null, nativeCore = false) {
+  if (nativeCore && report) throw new Error('native core cannot consume WPT execution results');
   const runs = new Map();
   if (report) {
     if (report.revision !== WPT_REVISION || !Array.isArray(report.reports)) throw new Error('incompatible WPT report');
@@ -18,7 +19,7 @@ export function inventory(paths, report = null) {
     }
   }
   const counts = { tracked: 0, possibleTests: 0, htmlCandidates: 0, unsupportedCandidates: 0,
-    otherFiles: 0, selected: 0, passed: 0, failed: 0, harnessError: 0, timeout: 0, unsupportedSelected: 0, notRun: 0 };
+    otherFiles: 0, selected: 0, passed: 0, failed: 0, harnessError: 0, timeout: 0, unsupportedSelected: 0, nativeCoreUnsupported: 0, notRun: 0 };
   const bySection = {};
   const files = [];
   for (const path of paths) {
@@ -54,7 +55,10 @@ export function inventory(paths, report = null) {
           else { status = 'passed'; counts.passed++; }
         }
         runs.delete(path);
-      } else counts.notRun++;
+      } else {
+        counts.notRun++;
+        if (nativeCore) { status = 'unsupported-by-native-core'; counts.nativeCoreUnsupported++; }
+      }
     } else counts.otherFiles++;
     const group = bySection[section] ??= { tracked: 0, possibleTests: 0, selected: 0 };
     group.tracked++;
@@ -68,15 +72,16 @@ export function inventory(paths, report = null) {
 
 function cli(args) {
   const index = args.indexOf('--wpt');
-  if (index < 0 || !args[index + 1]) throw new Error('Usage: node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt [--report report.json] [--full]');
+  if (index < 0 || !args[index + 1]) throw new Error('Usage: node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt [--report report.json | --native-core] [--full]');
   const root = realpathSync(args[index + 1]);
   const revision = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (revision !== WPT_REVISION) throw new Error(`WPT revision ${revision} differs from pinned ${WPT_REVISION}`);
   const reportIndex = args.indexOf('--report');
   const report = reportIndex >= 0 ? JSON.parse(readFileSync(args[reportIndex + 1], 'utf8')) : null;
   const tree = execFileSync('git', ['-C', root, 'ls-tree', '-r', '-z', '--name-only', 'HEAD', 'dom'], { encoding: 'utf8' });
-  const data = inventory(tree.split('\0').filter(Boolean), report);
-  const output = { revision, engine: report?.engine ?? null,
+  const nativeCore = args.includes('--native-core');
+  const data = inventory(tree.split('\0').filter(Boolean), report, nativeCore);
+  const output = { revision, engine: nativeCore ? 'Rust native core' : report?.engine ?? null,
     note: 'Heuristic source-file inventory, not the official WPT manifest or a DOM conformance percentage. HTML support files may be counted as possible tests.',
     counts: data.counts, sections: data.bySection, ...(args.includes('--full') ? { files: data.files } : {}) };
   console.log(JSON.stringify(output, null, 2));

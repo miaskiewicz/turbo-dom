@@ -11,7 +11,7 @@ test('inventory counts unrun, unsupported and completed files separately', () =>
   const { counts, files } = inventory(paths, report);
   assert.deepEqual(counts, { tracked: 5, possibleTests: 3, htmlCandidates: 2,
     unsupportedCandidates: 1, otherFiles: 2, selected: 1, passed: 0, failed: 1,
-    harnessError: 0, timeout: 0, unsupportedSelected: 0, notRun: 2 });
+    harnessError: 0, timeout: 0, unsupportedSelected: 0, nativeCoreUnsupported: 0, notRun: 2 });
   assert.equal(files[0].status, 'failed-or-incomplete');
   assert.equal(files[1].status, 'not-run');
   assert.equal(files[2].status, 'unsupported-format');
@@ -40,4 +40,12 @@ test('selected unsupported files remain explicit', () => {
   assert.equal(counts.unsupportedSelected, 1);
   assert.equal(files[1].status, 'unsupported-by-adapter');
   assert.equal(counts.harnessError, 0);
+});
+
+test('native core marks all WPT candidates unsupported', () => {
+  const { counts, files } = inventory(paths, null, true);
+  assert.equal(counts.nativeCoreUnsupported, 3);
+  assert.equal(counts.notRun, 3);
+  assert.equal(files[0].status, 'unsupported-by-native-core');
+  assert.throws(() => inventory(paths, { revision: WPT_REVISION, reports: [] }, true));
 });
