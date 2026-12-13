@@ -30,7 +30,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [ ] Fix #661: transformed fixed containing blocks.
 - [x] Fix #660: prefers-color-scheme media queries.
 - [ ] Assess #659, #658, #656, #650, #648 and #640 for V8 fork needs.
-- [ ] Fix eligible issues. #658, #659, #656, #648 and #640 moved to v0.8.11; #658 and #659 are fixed. #650 remains open.
+- [ ] Fix eligible issues. #658, #659, #656, #650, #648 and #640 moved to v0.8.11; #658 and #659 are fixed.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.
