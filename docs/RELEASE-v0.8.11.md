@@ -39,6 +39,8 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Build an initial DOM WPT measurement harness.
 - [ ] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [ ] Run the completed DOM battery against Rust and npm.
+- [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
+- [ ] Prefer DOM conformance unless pinned Chrome disagrees; then match Chrome.
 - [ ] Fix all Rust DOM gaps found by the battery.
 - [ ] Fix practical npm DOM gaps after Rust; file deferred npm gaps under v0.9.0.
 
