@@ -254,3 +254,16 @@ virtual clock and microtask checkpoints, not wall-clock timing. Its report says
 `clock: virtual`, records the async binary hash, and labels any resulting failure
 `virtual-clock-needs-confirmation` until a suitable host-clock control verifies
 it. Other async, navigation, network, and worker cases remain unsupported.
+
+After the cohort is finalized, generate the uncovered variant inventory with:
+
+```sh
+node harness/dom-wpt/uncovered-report.mjs --wpt /path/to/wpt \
+  --json /path/to/uncovered.json --markdown /path/to/uncovered.md \
+  --issue-url https://github.com/miaskiewicz/turbo-dom/issues/123
+```
+
+The issue URL is optional until a tracking issue exists. Both files describe
+per-engine plan coverage, not execution or passing results. The JSON includes
+source status, revision and tracked diff hash; regenerate after changes.
+
