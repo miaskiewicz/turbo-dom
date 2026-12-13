@@ -1,0 +1,48 @@
+# Constructed Window specimen audit (#648)
+
+The local audit compared Chrome for Testing **158.0.8127.88** (executable
+SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`)
+with a clean archive of turbo-surf `0a05c021`, locally built with this branch's
+0.8.11 DOM-family crates and the existing V8 158 SDK. It used the same empty
+HTML document in each runtime. This is a bounded sample, not a full Window audit.
+
+Constructed `StorageEvent` fields, prototype parent name and own keys matched.
+A translated `DOMMatrix` mapped `(2,3)` to `(9,12)` in both. `WritableStream`
+construction, `locked`, and the existence of `getWriter` matched. The sampled
+CompositionEvent, ClipboardEvent and ImageData fields/own keys also matched.
+These checks do not prove complete behavior, async stream semantics or cross-frame
+coverage for those interfaces.
+
+The new `window-crawl.mjs probe --specimens` mode compares explicit constructed
+CompositionEvent, ClipboardEvent and ImageData objects plus simple behavior values.
+A depth-five production run had 22 raw graph differences and 48 unmeasured paths;
+both graphs were incomplete. Raw paths can be repeated effects of one defect.
+
+## Remaining surf host finding
+
+In the clean surf host, `Object.getPrototypeOf(ClipboardEvent) === Event` was
+false, while the instance prototype did inherit `Event.prototype`. The inherited
+old constructor's event constants remained configurable; the current global
+`Event` constants were non-configurable. The expected constructor parent is the
+realm's `Event`. Surf's host bootstrap replaces global constructors and reparents
+`UIEvent`, `StorageEvent`, `SubmitEvent` and `FormDataEvent`, but not
+`ClipboardEvent`; see turbo-surf `rust/crates/turbo-surf-render/src/runtime.rs`
+around the constructor replacement loop. This is a host integration gap. Do not
+change DOM constructor behavior or the user's surf checkout to conceal it.
+Other native subclasses should be audited for the same stale parent.
+
+The crawl's UIEvent own-key order difference matches the deliberately selected
+Chrome-156 base profile versus Chrome 158; it is not evidence that the default
+profile should be overwritten. ImageData instance descriptors for both supported
+pixel formats match the pinned Chrome 158 control. Separate Chrome controls cover
+its getter function shape, receiver brands and nonconstructibility.
+
+## Still unmeasured
+
+Run a wider production crawl for StorageEvent, DOMMatrix and WritableStream,
+including constructed instances, actual stream write/close/error behavior,
+foreign realms, polluted intrinsics, and getters with invalid receivers. Audit
+Event constructor source and call/newTarget/subclass semantics before changing
+its function shape. Confirm active host branches, navigation and startup snapshot
+rehydration. Extend specimen coverage incrementally with explicit control and
+failure cases; do not treat diagnostic stand-ins as production defects.
