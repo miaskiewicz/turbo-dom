@@ -949,10 +949,10 @@ pub struct MediaEnvironment {
 }
 
 thread_local! {
-    static MEDIA_ENVIRONMENT: std::cell::Cell<MediaEnvironment> = std::cell::Cell::new(MediaEnvironment {
+    static MEDIA_ENVIRONMENT: std::cell::Cell<MediaEnvironment> = const { std::cell::Cell::new(MediaEnvironment {
         color_scheme: ColorScheme::Light,
         forced_colors: false,
-    });
+    }) };
 }
 
 /// Run a cascade with these media preferences, restoring the previous preferences
