@@ -138,6 +138,13 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 before,
                 "{page}"
             );
+            assert_eq!(
+                eval(
+                    scope,
+                    r#"JSON.stringify([new Document(),document.implementation.createHTMLDocument(),new DOMParser().parseFromString('<p>x</p>','text/html')].map(doc=>{const d=Object.getOwnPropertyDescriptor(doc,'location');let error;try{d.set.call(doc,'/test')}catch(e){error=e.name}return [doc.location,d.enumerable,d.configurable,d.get.name,d.set.name,error]}))"#
+                ),
+                r#"[[null,true,false,"get location","set location","TypeError"],[null,true,false,"get location","set location","TypeError"],[null,true,false,"get location","set location","TypeError"]]"#
+            );
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),
