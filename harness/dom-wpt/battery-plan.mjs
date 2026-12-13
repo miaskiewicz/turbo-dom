@@ -113,6 +113,6 @@ async function cli(args) {
       }
     }
   }
-  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Preflight checks tracked resources and known host limitations; configured binaries are assumed and execution is not proven.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
+  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Resource preflight checks tracked resources and known host limitations; adapter-specific admission, configured binaries and execution are not proven.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

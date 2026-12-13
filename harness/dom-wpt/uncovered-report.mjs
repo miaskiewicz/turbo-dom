@@ -34,12 +34,12 @@ export function uncoveredReport(rows, cohorts, routeAvailable) {
     }
   }
   return { schema:1, revision:WPT_REVISION, scope:'dom', kind:'uncovered WPT plan; not execution results',
-    note:'Resource preflight is checked with configured binaries assumed; actual execution is not proven. Reasons reflect source reviews and known host limitations.', records };
+    note:'Resource preflight is checked with configured binaries assumed. Adapter-specific admission and actual execution are not proven, so this list is not a complete runtime unsupported report. Reasons reflect source reviews and known host limitations.', records };
 }
 export function markdownReport(report) {
   const counts = Object.fromEntries(engines.map(engine => [engine, report.records.filter(row => row.engine === engine).length]));
   const lines = ['# Uncovered DOM WPT variants', '', `Pinned WPT revision: \`${report.revision}\`.`, '',
-    'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but binaries are assumed and actual execution is not proven.', '',
+    'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but adapter admission, binaries and execution are not proven. Runtime unsupported cases can be missing.', '',
     `Uncovered engine-variant records: browser-env ${counts.browserEnv}, npm ${counts.npm}, Chrome ${counts.chrome}.`, '',
     ...(report.issue ? [`Tracking issue: [${report.issue}](${report.issue}).`, ''] : []),
     '| Engine | Variant | Type | Category | Reason |', '| --- | --- | --- | --- | --- |'];
