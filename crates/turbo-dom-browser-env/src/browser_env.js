@@ -4334,10 +4334,35 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     else fillStyleRule(rule,head,body,sheet);
     $c.push(cssItems(out),finishCssRule(rule));
   }
+  // Skip one import modifier, respecting nested functions and escaped strings.
+  function cssImportModifierEnd(text,wordLength,requiresFunction){
+    var i=wordLength;while(i<text.length&&$c.test(/\s/,text[i]))i++;
+    if(text[i]!=='(')return requiresFunction?-1:i;
+    var depth=0,state={quote:'',escaped:false,comment:false};
+    for(;i<text.length;i++){
+      var c=text[i],next=i+1<text.length?text[i+1]:undefined;
+      if(state.comment){if(c==='*'&&next==='/'){state.comment=false;i++;}continue;}
+      if(state.quote){cssPartsQuoteStep(state,c);continue;}
+      if(c==='\\'){i++;continue;}
+      var enter=cssPartsEnterState(state,c,next);if(enter>=0){i+=enter;continue;}
+      if(c==='(')depth++;else if(c===')'&&--depth===0)return i+1;
+    }
+    return -1;
+  }
+  function cssImportMedia(text){
+    var rest=$c.trim(text),end;
+    if($c.test(/^layer(?=\s|\(|$)/i,rest)){
+      end=cssImportModifierEnd(rest,5,false);if(end<0)return rest;rest=$c.trim($c.slice(rest,end));
+    }
+    if($c.test(/^supports(?=\s|\()/i,rest)){
+      end=cssImportModifierEnd(rest,8,true);if(end<0)return rest;rest=$c.trim($c.slice(rest,end));
+    }
+    return rest;
+  }
   // A top-level `;` statement: @import or an @layer statement.
   function cssPushStatementRule(out,statement,sheet,parent){
     var imported=$c.exec(/^@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*(.*)$/i,statement);
-    if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(imported[2]||'');rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
+    if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(cssImportMedia(imported[2]||''));rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
     else if($c.test(/^@layer\s/i,statement)){var layer={};layer.type=0;layer.kind='layer-statement';layer.prelude=statement;layer.parentStyleSheet=sheet;layer.parentRule=parent||null;layer.cssText=statement+';';$c.push(cssItems(out),finishCssRule(layer));}
     else if($c.test(/^@namespace\b/i,statement)){var ns=cssNamespaceRule(statement,sheet,parent);if(ns)$c.push(cssItems(out),ns);}
   }

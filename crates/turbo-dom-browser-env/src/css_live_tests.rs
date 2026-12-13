@@ -2455,3 +2455,29 @@ fn computed_font_shared_host_override_rejections_keep_the_original_native_contex
         serde_json::json!(["monospace", "18px", "undefined"])
     );
 }
+
+#[test]
+fn import_layer_and_supports_modifiers_are_not_media_queries() {
+    let value = run(
+        "<style id=s></style>",
+        r#"(() => {
+      const cases=['layer(foo)','layer(foo) supports(display: block) screen','layer supports(selector(:is(.a, .b))) print'];
+      return JSON.stringify(cases.map(suffix => {
+        const style=document.getElementById('s');
+        style.textContent=`@import url('child.css') ${suffix};`;
+        const sheet=style.sheet, rule=sheet.cssRules[0];
+        const before=[rule.media.mediaText,__cssTestHost.exportSheet(sheet).rules[0].media];
+        rule.media.mediaText='print';
+        return [before,__cssTestHost.exportSheet(sheet).rules[0].media];
+      }));
+    })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!([
+            [["", ""], "print"],
+            [["screen", "screen"], "print"],
+            [["print", "print"], "print"]
+        ])
+    );
+}
