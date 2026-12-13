@@ -1,8 +1,8 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
     collect_presentational, expand_logical_candidates, expand_quad_candidates, inherit,
-    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_paragraph_style,
-    sync_logical_box_values, Attrs, Cand, Subject,
+    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_computed_reverts,
+    resolve_paragraph_style, sync_logical_box_values, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -94,13 +94,26 @@ pub struct LayeredMatchedDeclaration {
     pub layer: Option<usize>,
 }
 
-/// Resolve matched rules in cascade-layer order. Layer rollback is resolved for
-/// writing mode, direction, logical size and inset properties; other properties
-/// retain the existing resolver's CSS-wide keyword behavior.
+/// Resolve matched rules in cascade-layer order, including layer rollback.
 #[must_use]
 pub fn resolve_layered_matched_style(
     parent: &ComputedStyle,
     declarations: &[LayeredMatchedDeclaration],
+) -> ComputedStyle {
+    resolve_layered_matched_style_impl(parent, declarations, false)
+}
+
+pub(crate) fn resolve_layered_paragraph_style(
+    parent: &ComputedStyle,
+    declarations: &[LayeredMatchedDeclaration],
+) -> ComputedStyle {
+    resolve_layered_matched_style_impl(parent, declarations, true)
+}
+
+fn resolve_layered_matched_style_impl(
+    parent: &ComputedStyle,
+    declarations: &[LayeredMatchedDeclaration],
+    paragraph: bool,
 ) -> ComputedStyle {
     let author_border = declarations.iter().any(|entry| {
         entry.matched.origin != CascadeOrigin::UserAgent
@@ -126,7 +139,7 @@ pub fn resolve_layered_matched_style(
                 key: (
                     matched.importance(),
                     candidate_origin(matched),
-                    (false, 0),
+                    (0, 0),
                     (0, 0, 0),
                     order,
                     0,
@@ -141,8 +154,15 @@ pub fn resolve_layered_matched_style(
             }
         })
         .collect();
-    let candidates = expand_logical_candidates(expand_quad_candidates(candidates, parent), parent);
-    let style = inherit(pick_winners(candidates), parent);
+    let candidates = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
+        parent,
+    );
+    let style = if paragraph {
+        resolve_paragraph_style(candidates, parent)
+    } else {
+        inherit(pick_winners(candidates), parent)
+    };
     let style = mark_author_border(sync_logical_box_values(style), author_border);
     if declarations
         .iter()
@@ -194,7 +214,10 @@ fn resolve_matched_style_impl(
             && is_border_property(&matched.declaration.property)
     });
     let candidates = matched_candidates(declarations);
-    let candidates = expand_logical_candidates(expand_quad_candidates(candidates, parent), parent);
+    let candidates = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
+        parent,
+    );
     let style = if paragraph {
         resolve_paragraph_style(candidates, parent)
     } else {
@@ -252,7 +275,7 @@ fn matched_candidates(declarations: &[MatchedDeclaration]) -> Vec<Cand> {
             key: (
                 matched.importance(),
                 candidate_origin(matched),
-                (false, 0),
+                (0, 0),
                 (0, 0, 0),
                 order,
                 0,
@@ -702,6 +725,26 @@ mod paragraph_origin_tests {
         );
     }
     #[test]
+    fn many_layer_rollbacks_reach_lower_origin() {
+        let mut ua = declarations(CascadeOrigin::UserAgent, "width:3px").remove(0);
+        ua.inline = false;
+        let mut entries = vec![LayeredMatchedDeclaration {
+            matched: ua,
+            layer: None,
+        }];
+        let mut author = declarations(CascadeOrigin::Author, "width:revert-layer").remove(0);
+        author.inline = false;
+        for layer in 0..10_000 {
+            entries.push(LayeredMatchedDeclaration {
+                matched: author.clone(),
+                layer: Some(layer),
+            });
+        }
+        let result = resolve_layered_matched_style(&ComputedStyle::default(), &entries);
+        assert_eq!(result.get("width"), Some("3px"));
+    }
+
+    #[test]
     fn layered_matched_order_and_logical_rollback() {
         fn entry(css: &str, layer: Option<usize>, order: usize) -> LayeredMatchedDeclaration {
             let mut matched = declarations(CascadeOrigin::Author, css).remove(0);
@@ -766,6 +809,18 @@ mod paragraph_origin_tests {
                 ua_for_animation,
                 animation,
                 entry("inline-size:revert-layer!important", Some(0), 1)
+            ]),
+            "3px"
+        );
+        let mut user_revert = entry("width:revert-layer!important", Some(0), 0);
+        user_revert.matched.origin = CascadeOrigin::User;
+        let mut user_agent = entry("width:3px", None, 0);
+        user_agent.matched.origin = CascadeOrigin::UserAgent;
+        assert_eq!(
+            width(vec![
+                user_agent,
+                entry("width:20px!important", Some(0), 0),
+                user_revert
             ]),
             "3px"
         );

@@ -970,3 +970,54 @@ fn hidden_presentation_in_live_style_respects_html_state_and_author_origin() {
         ]
     );
 }
+
+#[test]
+fn host_layer_positions_rank_rules_and_preserve_hints() {
+    let tree = Tree::parse("<table id=x width=50></table>");
+    let target = tree.get_element_by_id("x").unwrap();
+    let children = light_children(&tree);
+    let capture = capture_light(&tree, &children);
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let make_rule = |css: &str| PreMatched {
+        depth: 0,
+        declarations: parse_declarations(css),
+        targets: vec![MatchedTarget {
+            source: source_id(DOCUMENT, target),
+            specificity: (1, 0, 0),
+        }],
+    };
+    let first = make_rule("width:20px; color:red");
+    let second = make_rule("width:30px; color:revert-layer");
+    let origins = [OriginRules {
+        origin: crate::style::CascadeOrigin::Author,
+        rules: vec![Some(&first), Some(&second)],
+    }];
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let styled =
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(1)]])).unwrap();
+    let styles = super::testing::collect(&styled);
+    let resolved = &styles[&source_id(DOCUMENT, target)].style;
+    assert_eq!(resolved.get("width"), Some("30px"));
+    assert_eq!(resolved.get("color"), Some("red"));
+    let styled =
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(0), Some(0)]])).unwrap();
+    let styles = super::testing::collect(&styled);
+    assert_eq!(
+        styles[&source_id(DOCUMENT, target)].style.get("width"),
+        Some("30px")
+    );
+    assert!(matches!(
+        super::style::style_with_layers(&style, &capture, Some(&[])),
+        Err(LiveError::Embedder(_))
+    ));
+    assert!(matches!(
+        super::style::style_with_layers(&style, &capture, Some(&[vec![Some(usize::MAX), None]])),
+        Err(LiveError::Embedder(_))
+    ));
+}

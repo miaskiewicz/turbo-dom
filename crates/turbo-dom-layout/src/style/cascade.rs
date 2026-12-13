@@ -343,7 +343,7 @@ fn marker_key(kind: crate::tag::MarkerKind) -> String {
 /// its RULE, then its index inside that rule. Ordering by rule order first is what makes a
 /// later rule of equal specificity win however many declarations an earlier rule has
 /// (miaskiewicz/turbo-dom#21: `p{margin:0;color:red} p{color:green}` is green).
-type Key = (bool, u16, (bool, usize), Specificity, usize, usize);
+type Key = (bool, u16, (u8, usize), Specificity, usize, usize);
 
 /// The cascade level of the user-agent sheet ([`super::build_cascade`]).
 const UA_LEVEL: u8 = 0;
@@ -383,12 +383,12 @@ fn push_decls(
     push_layered_decls(decls, level, spec, order, None, false, out);
 }
 
-fn layer_rank(important: bool, layer: Option<usize>) -> (bool, usize) {
+fn layer_rank(important: bool, layer: Option<usize>) -> (u8, usize) {
     match (important, layer) {
-        (false, Some(position)) => (false, position),
-        (false, None) => (true, 0),
-        (true, Some(position)) => (true, usize::MAX - position),
-        (true, None) => (false, 0),
+        (false, Some(position)) => (1, position),
+        (false, None) => (2, 0),
+        (true, Some(position)) => (2, usize::MAX - position),
+        (true, None) => (1, 0),
     }
 }
 
@@ -429,7 +429,11 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
             key: (
                 d.important,
                 origin_rank(d.important, level),
-                layer_rank(d.important, None),
+                if level == 1 {
+                    (0, 0)
+                } else {
+                    layer_rank(d.important, None)
+                },
                 (0, 0, 0),
                 0,
                 i,
@@ -961,64 +965,101 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     cands
 }
 
-/// Roll back the winning flow or box keyword, retaining layer identity when
-/// the caller supplied it. Inline rollback excludes the inline declarations.
+/// Roll back winning CSS-wide keywords, retaining layer identity when supplied.
 fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
-    for &property in properties {
-        while let Some(winner) = cands
-            .iter()
-            .filter(|c| c.property == property)
-            .max_by_key(|c| c.key)
-        {
-            if !matches!(winner.value.as_str(), "revert" | "revert-layer") {
-                break;
+    use std::collections::{HashMap, HashSet};
+
+    #[derive(Default)]
+    struct Removed {
+        origin_limit: Option<u8>,
+        origins: HashSet<u8>,
+        inline: HashSet<u8>,
+        layers: HashSet<(u8, u32, Option<usize>)>,
+        normal_after: HashMap<(u8, u32), usize>,
+    }
+    impl Removed {
+        fn contains(&self, cand: &Cand) -> bool {
+            let origin = cand.flow_origin;
+            if self.origin_limit.is_some_and(|limit| origin >= limit)
+                || self.origins.contains(&origin)
+                || (cand.flow_inline && self.inline.contains(&origin))
+            {
+                return true;
             }
-            let origin = winner.flow_origin;
-            let inline_only = winner.value == "revert-layer" && winner.flow_inline;
-            let layer = winner.flow_layer;
-            let scope = winner.flow_scope;
-            let important = winner.key.0;
-            let layer_aware = winner.layer_aware;
-            let layer_only =
-                winner.value == "revert-layer" && winner.layer_aware && !winner.flow_inline;
-            cands.retain(|c| {
-                if c.property != property {
-                    return true;
+            if !cand.layer_aware {
+                return false;
+            }
+            if self
+                .layers
+                .contains(&(origin, cand.flow_scope, cand.flow_layer))
+            {
+                return true;
+            }
+            if !cand.key.0 {
+                if let Some(&cutoff) = self.normal_after.get(&(origin, cand.flow_scope)) {
+                    return cand.flow_layer.is_none_or(|position| position > cutoff);
                 }
-                if inline_only {
-                    if layer_aware && important && c.flow_origin == 3 {
-                        return false;
+            }
+            false
+        }
+        fn add(&mut self, cand: &Cand) {
+            let origin = cand.flow_origin;
+            let layer_rollback = cand.value == "revert-layer";
+            if layer_rollback && cand.flow_inline {
+                self.inline.insert(origin);
+            } else if layer_rollback && cand.layer_aware {
+                self.layers
+                    .insert((origin, cand.flow_scope, cand.flow_layer));
+                if cand.key.0 {
+                    if let Some(position) = cand.flow_layer {
+                        self.normal_after
+                            .entry((origin, cand.flow_scope))
+                            .and_modify(|cutoff| *cutoff = (*cutoff).min(position))
+                            .or_insert(position);
                     }
-                    c.flow_origin != origin || !c.flow_inline
-                } else if layer_only {
-                    if important && c.flow_origin == 3 {
-                        return false;
-                    }
-                    if c.flow_origin != origin || c.flow_scope != scope || !c.layer_aware {
-                        return true;
-                    }
-                    if c.flow_layer == layer {
-                        return false;
-                    }
-                    // An important rollback also crosses normal declarations
-                    // from later layers, including the unlayered position.
-                    if important && !c.key.0 {
-                        let follows = match (c.flow_layer, layer) {
-                            (None, Some(_)) => true,
-                            (Some(candidate), Some(current)) => candidate > current,
-                            _ => false,
-                        };
-                        if follows {
-                            return false;
-                        }
-                    }
-                    true
-                } else {
-                    c.flow_origin < origin
                 }
-            });
+            } else {
+                self.origin_limit =
+                    Some(self.origin_limit.map_or(origin, |limit| limit.min(origin)));
+                return;
+            }
+            if cand.layer_aware && cand.key.0 {
+                self.origins.extend((origin + 1)..4);
+            }
         }
     }
+
+    let mut groups: HashMap<&str, Vec<usize>> =
+        properties.iter().map(|&name| (name, Vec::new())).collect();
+    for (index, cand) in cands.iter().enumerate() {
+        if let Some(group) = groups.get_mut(cand.property.as_str()) {
+            group.push(index);
+        }
+    }
+    let mut discard = vec![false; cands.len()];
+    for mut indices in groups.into_values() {
+        indices.sort_unstable_by_key(|&index| std::cmp::Reverse((cands[index].key, index)));
+        let mut removed = Removed::default();
+        for &index in &indices {
+            let cand = &cands[index];
+            if removed.contains(cand) {
+                continue;
+            }
+            if !matches!(cand.value.as_str(), "revert" | "revert-layer") {
+                break;
+            }
+            removed.add(cand);
+        }
+        for index in indices {
+            discard[index] = removed.contains(&cands[index]);
+        }
+    }
+    let mut index = 0;
+    cands.retain(|_| {
+        let keep = !discard[index];
+        index += 1;
+        keep
+    });
 }
 
 fn inherited_logical_value(parent: &ComputedStyle, physical: &str, logical: &str) -> String {
@@ -1115,7 +1156,58 @@ fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'stati
     Some(if vertical { sizes.1 } else { sizes.0 })
 }
 
-fn pick_winners(cands: Vec<Cand>) -> BTreeMap<String, String> {
+fn resolve_all_reverts(cands: &mut Vec<Cand>) {
+    let properties: std::collections::BTreeSet<_> = cands
+        .iter()
+        .filter(|cand| {
+            matches!(
+                cand.value.trim().to_ascii_lowercase().as_str(),
+                "revert" | "revert-layer"
+            )
+        })
+        .map(|cand| cand.property.clone())
+        .collect();
+    if properties.is_empty() {
+        return;
+    }
+    for cand in cands.iter_mut() {
+        if properties.contains(&cand.property)
+            && matches!(
+                cand.value.trim().to_ascii_lowercase().as_str(),
+                "revert" | "revert-layer"
+            )
+        {
+            cand.value = cand.value.trim().to_ascii_lowercase();
+        }
+    }
+    let refs: Vec<_> = properties.iter().map(String::as_str).collect();
+    resolve_reverts(cands, &refs);
+}
+
+/// Resolve CSS-wide rollback keywords produced by `var()` before choosing winners.
+fn resolve_computed_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
+    if cands
+        .iter()
+        .any(|cand| !cand.property.starts_with("--") && cand.value.contains("var("))
+    {
+        let variables = quad_variable_context(&cands, parent);
+        for cand in &mut cands {
+            if cand.property.starts_with("--") || !cand.value.contains("var(") {
+                continue;
+            }
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            let keyword = value.trim().to_ascii_lowercase();
+            if matches!(keyword.as_str(), "revert" | "revert-layer") {
+                cand.value = keyword;
+            }
+        }
+    }
+    resolve_all_reverts(&mut cands);
+    cands
+}
+
+fn pick_winners(mut cands: Vec<Cand>) -> BTreeMap<String, String> {
+    resolve_all_reverts(&mut cands);
     let mut best: BTreeMap<String, (Key, String)> = BTreeMap::new();
     for cand in cands {
         match best.entry(cand.property) {
@@ -1676,7 +1768,10 @@ fn resolve_style(
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
     });
-    let cands = expand_logical_candidates(expand_quad_candidates(cands, parent), parent);
+    let cands = resolve_computed_reverts(
+        expand_logical_candidates(expand_quad_candidates(cands, parent), parent),
+        parent,
+    );
     let style = if element.tag == Some("p") {
         resolve_paragraph_style(cands, parent)
     } else {
@@ -1715,7 +1810,10 @@ pub use matched::{
     resolve_layered_matched_style, resolve_matched_style, CascadeOrigin, LayeredMatchedDeclaration,
     MatchedDeclaration,
 };
-pub(crate) use matched::{presentational_declarations_of, resolve_matched_paragraph_style};
+pub(crate) use matched::{
+    presentational_declarations_of, resolve_layered_paragraph_style,
+    resolve_matched_paragraph_style,
+};
 pub use tree_view::{
     style_input, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions, TreeView,
 };

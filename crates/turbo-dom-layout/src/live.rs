@@ -243,8 +243,70 @@ pub fn snapshot_with_stacking_contexts<T>(
     inputs: &SnapshotInputs,
     diagnostics: &mut Diagnostics,
 ) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        context_sources,
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+    )
+}
+
+/// Layer ranks aligned with `LiveStyle::origins` and each origin's rule vector.
+/// Each rank is the normal-order position within the rule's origin and scope;
+/// `None` represents unlayered rules. Positions must come from the same layer
+/// tree within each origin and scope. No position may equal `usize::MAX`.
+pub struct LiveLayerPositions<'a> {
+    pub origins: &'a [Vec<Option<usize>>],
+    pub context_sources: &'a [SourceId],
+}
+
+/// Lay out a live tree with host-supplied cascade layer positions.
+///
+/// # Errors
+/// Returns an error when positions do not match the origin/rule arrays, when
+/// a source is invalid, or when styling, the post-cascade hook, or layout fails.
+pub fn snapshot_with_layer_positions<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    layers: &LiveLayerPositions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        layers.context_sources,
+        Some(layers.origins),
+        post_cascade,
+        inputs,
+        diagnostics,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn snapshot_with_optional_layers<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    context_sources: &[SourceId],
+    layers: Option<&[Vec<Option<usize>>]>,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
     let contexts = validated_contexts(style, capture, context_sources)?;
-    let mut styled = style::style(style, capture)?;
+    let mut styled = if let Some(layers) = layers {
+        style::style_with_layers(style, capture, Some(layers))?
+    } else {
+        style::style(style, capture)?
+    };
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
     mark_contexts(&mut styled, capture.document, &contexts);
     let original: Vec<_> = capture

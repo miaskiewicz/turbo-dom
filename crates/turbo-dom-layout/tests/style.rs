@@ -221,6 +221,20 @@ fn static_layer_order_and_logical_rollback() {
 }
 
 #[test]
+fn layered_rules_beat_presentational_hints_and_roll_back_all_properties() {
+    let css = "@layer a,b; @layer a { #x { width:20px; color:red; --tone:green } } @layer b { #x { color:revert-layer; --tone:revert-layer } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<table id=x width=50></table>", &cascade);
+    assert_eq!(prop(&styled, "x", "width").as_deref(), Some("20px"));
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+    assert_eq!(prop(&styled, "x", "--tone").as_deref(), Some("green"));
+    let css = "@layer a { #x { color:red } } @layer b { #x { color:var(--missing,revert-layer) } }";
+    let cascade = build_cascade(css, "", TokenSet::new());
+    let styled = styled_html("<div id=x></div>", &cascade);
+    assert_eq!(prop(&styled, "x", "color").as_deref(), Some("red"));
+}
+
+#[test]
 fn unlayered_rule_after_layer_statement_still_applies() {
     let cascade = build_cascade(
         "@layer base, theme; #box { width:80px }",
