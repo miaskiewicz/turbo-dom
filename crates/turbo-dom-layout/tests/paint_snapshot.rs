@@ -362,3 +362,110 @@ fn partial_source_maps_do_not_infer_shadow_ownership_from_an_ancestor() {
     assert!(!unowned.paint_metadata().unwrap().supports_component_paint());
     assert!(unowned.paint_metadata().unwrap().shadow_layers().is_empty());
 }
+
+#[test]
+fn bounded_layer_stack_owns_geometry_and_marks_unavailable_capabilities() {
+    use turbo_dom_layout::layout_snapshot::{LayerCaptureIdentity, LayerUnavailable};
+    let mut parent = node(&[
+        ("position", "relative"),
+        ("transform", "translate(10px,20px)"),
+        ("opacity", "0.5"),
+    ]);
+    if let StyledNode::Element(element) = &mut parent {
+        element
+            .children
+            .push(node(&[("position", "absolute"), ("z-index", "2")]));
+    }
+    let identities = [
+        SourceIdentity {
+            id: SourceId(3),
+            path: vec![0],
+        },
+        SourceIdentity {
+            id: SourceId(4),
+            path: vec![0, 0],
+        },
+    ];
+    let snapshot = paint_capture(&[parent], &identities);
+    let label = LayerCaptureIdentity {
+        snapshot_id: 1,
+        frame_id: 2,
+        document_id: 3,
+        revision: 4,
+    };
+    let capture = snapshot.capture_layer_stack(label.clone(), usize::MAX);
+    assert_eq!(capture.identity, label);
+    assert_eq!(capture.schema_version, 1);
+    assert_eq!(capture.viewport_css_px, [100.0, 100.0]);
+    assert_eq!(capture.total_items, snapshot.paint_order().len());
+    assert!(!capture.items_truncated);
+    assert_eq!(
+        capture
+            .items
+            .iter()
+            .map(|item| item.fragment_id)
+            .collect::<Vec<_>>(),
+        snapshot.paint_order()
+    );
+    let parent = capture
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(3))
+        .unwrap();
+    assert_eq!(parent.document_quad[0], [10.0, 20.0]);
+    assert_eq!(parent.border_or_fragment_rect, [0.0, 0.0, 20.0, 10.0]);
+    assert!(parent.content_rect.is_some());
+    assert!(parent.creates_context);
+    assert_eq!(parent.own_opacity, 0.5);
+    assert!(parent
+        .context_reasons
+        .contains(&turbo_dom_layout::layout_snapshot::LayerContextReason::Opacity));
+    assert_eq!(
+        capture.capabilities.frame_tree,
+        LayerUnavailable::HostFrameTreeRequired
+    );
+    assert_eq!(
+        capture.capabilities.revision_validation,
+        LayerUnavailable::HostRevisionValidationRequired
+    );
+    assert_eq!(
+        capture.capabilities.visibility,
+        LayerUnavailable::VisibilityNotEstablished
+    );
+    let short = snapshot.capture_layer_stack(label, 1);
+    assert_eq!(short.items.len(), 1);
+    assert!(short.items_truncated);
+    assert_eq!(short.total_items, capture.total_items);
+    drop(snapshot);
+    assert_eq!(capture.identity.document_id, 3);
+}
+
+#[cfg(feature = "serde")]
+#[test]
+fn layer_stack_serializes_capability_gaps() {
+    use turbo_dom_layout::layout_snapshot::LayerCaptureIdentity;
+    let snapshot = paint_capture(
+        &[node(&[])],
+        &[SourceIdentity {
+            id: SourceId(42),
+            path: vec![0],
+        }],
+    );
+    let capture = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        0,
+    );
+    let json = serde_json::to_value(capture).unwrap();
+    assert_eq!(json["schema_version"], 1);
+    assert_eq!(json["identity"]["frame_id"], 2);
+    assert_eq!(
+        json["capabilities"]["frame_tree"],
+        "host_frame_tree_required"
+    );
+    assert_eq!(json["items_truncated"], true);
+}

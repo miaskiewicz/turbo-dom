@@ -229,3 +229,22 @@ python3 scripts/check-baseline-red.py scripts/baseline-red/turbo-dom-layout-no-d
 [assets/fonts/NOTICE.md](assets/fonts/NOTICE.md)
 
 License: MIT (bundled fonts: OFL 1.1, see NOTICE).
+
+### Owned native layer evidence
+
+`LayoutSnapshot::capture_layer_stack(identity, max_items)` copies a bounded,
+versioned back-to-front native paint schedule. IDs join the capture's source
+and fragment records; geometry is in document CSS pixels, with an affine matrix
+and quad. The capture is immutable and may outlive the snapshot. Its supplied
+frame, document, snapshot and revision IDs are caller labels: the layout producer
+cannot validate them. IDs scoped to one capture must not be used after navigation
+or mutation without host validation. At most 10,000 participants and 64 ancestors
+per participant are returned; truncation is explicit. Parent or context IDs can
+refer to omitted records.
+
+The producer does not collect frame trees, HTML/text, root-frame mappings, clips,
+hit tests, top-layer state, or visibility/occlusion proof. These capability gaps
+are explicit in the output. Native paint order is evidence of this engine's paint
+schedule, not browser pixel parity or a compositor-layer inventory. The optional
+`serde` feature enables serialization. A host must capture coherent frames and
+validate revisions before constructing cross-frame results.

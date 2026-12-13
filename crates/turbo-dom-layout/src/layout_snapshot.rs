@@ -18,6 +18,11 @@ mod caret_inline_provenance_tests;
 mod fixed_containing;
 mod geometry;
 mod hit_geometry;
+mod layer_stack;
+pub use layer_stack::{
+    LayerCapabilities, LayerCaptureIdentity, LayerContextReason, LayerFragmentKind, LayerItem,
+    LayerStackSnapshot, LayerUnavailable,
+};
 mod metrics;
 mod paint_metadata;
 mod paint_stack;
