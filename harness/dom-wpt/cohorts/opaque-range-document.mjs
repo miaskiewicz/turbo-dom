@@ -1,6 +1,7 @@
 // Synchronous OpaqueRange DOM and form-value fixtures. Geometry, focus,
 // interaction, navigation and frame-dependent cases are not included.
 export const OPAQUE_HEADLESS_OUTPUT_CASES = Object.freeze([
+  'dom/ranges/tentative/OpaqueRange-auto-disconnect.html',
   'dom/ranges/tentative/OpaqueRange-basic.html',
   'dom/ranges/tentative/OpaqueRange-range-updates.html',
   'dom/ranges/tentative/OpaqueRange-supported-elements.html',
