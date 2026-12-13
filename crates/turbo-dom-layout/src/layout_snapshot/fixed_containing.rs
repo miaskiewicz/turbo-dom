@@ -2,27 +2,254 @@ use super::SnapshotError;
 use crate::layout::value::{display_of, parse_length_pct, Display, DEFAULT_FONT_SIZE};
 use crate::{ComputedStyle, StyledNode};
 
+#[derive(Clone, Copy, Default)]
+struct Scope {
+    transformed: bool,
+    unsupported: bool,
+    complex_context: bool,
+    auto_direct_only: bool,
+    parent_flex_or_grid: bool,
+    parent_simple_row: bool,
+}
+
 pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), SnapshotError> {
+    validate_nodes(
+        nodes,
+        Scope {
+            transformed,
+            unsupported: transformed,
+            complex_context: false,
+            auto_direct_only: false,
+            parent_flex_or_grid: false,
+            parent_simple_row: false,
+        },
+    )
+}
+
+fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotError> {
     for node in nodes {
-        validate_node(node, transformed)?;
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        let display = display_of(&element.style);
+        if display == Display::None {
+            continue;
+        }
+        // Top-layer boxes are hoisted out of their DOM ancestors' containing blocks.
+        let scope = if element.style.get("-internal-top-layer").is_some() {
+            Scope::default()
+        } else {
+            scope
+        };
+        let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
+        let safe_flex = scope.parent_simple_row && simple_flex_item(element);
+        let contained = supported_containment_owner(&element.style, display, safe_flex)
+            && (!scope.parent_flex_or_grid || safe_flex);
+        let flex_here = matches!(
+            display,
+            Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+        );
+        let complex_context = scope.complex_context
+            || complex_layout(&element.style, display)
+            || (flex_here && scope.transformed)
+            || (other_owner && !contained);
+        if is_transformed_fixed(&element.style, scope.transformed)
+            && (scope.unsupported || complex_context)
+        {
+            return Err(SnapshotError::UnsupportedFixedContainingBlock);
+        }
+        let unsupported_owner =
+            has_individual_transform(&element.style) || (other_owner && !contained);
+        let css_transform = establishes_transform(&element.style);
+        let transform = css_transform || other_owner || unsupported_owner;
+        let auto_direct =
+            css_transform && !other_owner && !unsupported_owner && supported_auto_direct(element);
+        let supported_transform = !unsupported_owner
+            && (contained || css_transform)
+            && (!css_transform || supported_containing_block(&element.style));
+        validate_nodes(
+            &element.children,
+            Scope {
+                transformed: scope.transformed || transform,
+                unsupported: scope.unsupported
+                    || scope.auto_direct_only
+                    || (scope.parent_flex_or_grid && !safe_flex)
+                    || (transform && !supported_transform && !auto_direct),
+                complex_context,
+                auto_direct_only: auto_direct,
+                parent_flex_or_grid: flex_here,
+                parent_simple_row: simple_row_flex_parent(element, display),
+            },
+        )?;
     }
     Ok(())
 }
 
-fn validate_node(node: &StyledNode, transformed: bool) -> Result<(), SnapshotError> {
-    let StyledNode::Element(element) = node else {
-        return Ok(());
+// The current positioning pass cannot yet map fixed scopes through orthogonal
+// layout or through container types which can alter a box's used height.
+fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
+    let vertical = style.get("writing-mode").is_some_and(|mode| {
+        !matches!(
+            mode.trim().to_ascii_lowercase().as_str(),
+            "horizontal-tb" | "initial" | "unset"
+        )
+    });
+    let complex_display = matches!(
+        display,
+        Display::Table
+            | Display::InlineTable
+            | Display::TableRow
+            | Display::TableCell
+            | Display::TableRowGroup
+            | Display::TableHeaderGroup
+            | Display::TableFooterGroup
+            | Display::TableColumnGroup
+            | Display::TableColumn
+    );
+    vertical || complex_display
+}
+
+// A single row item with only out-of-flow content has a zero content minimum.
+// Other flex and grid layouts retain the explicit unsupported error.
+fn simple_row_flex_parent(element: &crate::style::StyledElement, display: Display) -> bool {
+    if display != Display::Flex {
+        return false;
+    }
+    let direction = element.style.get("flex-direction").unwrap_or("row").trim();
+    let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
+    matches!(direction, "row" | "row-reverse")
+        && wrap == "nowrap"
+        && matches!(element.children.as_slice(), [StyledNode::Element(_)])
+}
+
+fn simple_flex_item(element: &crate::style::StyledElement) -> bool {
+    let fixed_px = |property| {
+        element
+            .style
+            .get(property)
+            .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+            .is_some_and(|v| matches!(v, crate::layout::value::LengthPct::Px(_)))
     };
-    if display_of(&element.style) == Display::None {
-        return Ok(());
+    if !fixed_px("width")
+        || !fixed_px("height")
+        || element.style.get("aspect-ratio").is_some()
+        || element.style.iter().any(|(name, _)| {
+            name.starts_with("padding") || name.starts_with("border") || name.starts_with("margin")
+        })
+    {
+        return false;
     }
-    if is_transformed_fixed(&element.style, transformed) {
-        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    !element.children.is_empty() && element.children.iter().all(|node| {
+        matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|v| matches!(v.trim(), "fixed" | "absolute")))
+    })
+}
+
+// Keep unsupported owners explicit; some values are conservatively rejected
+// because this path does not yet have a full CSS containment grammar.
+fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: bool) -> bool {
+    if style
+        .get("display")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("contents"))
+    {
+        return false;
     }
-    validate(
-        &element.children,
-        transformed || establishes_transform(&element.style),
-    )
+    let non_initial = |property, initial: &str| {
+        style
+            .get(property)
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case(initial))
+    };
+    let non_inline_box = display != Display::Inline
+        || parent_flex
+        || style
+            .get("position")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))
+        || style
+            .get("float")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+    let containment = non_inline_box
+        && style.get("contain").is_some_and(|value| {
+            value.split_ascii_whitespace().any(|word| {
+                ["layout", "paint", "content", "strict"]
+                    .iter()
+                    .any(|v| word.eq_ignore_ascii_case(v))
+            })
+        });
+    let visibility = non_inline_box && non_initial("content-visibility", "visible");
+    let will_change = style.get("will-change").is_some_and(|value| {
+        value.split(',').map(str::trim).any(|word| {
+            [
+                "transform",
+                "translate",
+                "rotate",
+                "scale",
+                "filter",
+                "backdrop-filter",
+                "perspective",
+                "contain",
+                "content-visibility",
+            ]
+            .iter()
+            .any(|v| word.eq_ignore_ascii_case(v))
+        })
+    });
+    containment
+        || visibility
+        || will_change
+        || non_initial("filter", "none")
+        || non_initial("backdrop-filter", "none")
+        || non_initial("perspective", "none")
+}
+
+// A definite containment box has a known padding-box frame. Other owner types
+// and mixed unsupported effects remain explicit errors.
+pub(crate) fn supported_containment_owner(
+    style: &ComputedStyle,
+    display: Display,
+    parent_flex: bool,
+) -> bool {
+    if style
+        .get("display")
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("contents"))
+    {
+        return false;
+    }
+    let non_inline = display != Display::Inline
+        || parent_flex
+        || style
+            .get("position")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("static"))
+        || style
+            .get("float")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+    let containment = non_inline
+        && style.get("contain").is_some_and(|value| {
+            ["layout", "paint", "content", "strict"]
+                .iter()
+                .any(|word| value.trim().eq_ignore_ascii_case(word))
+        });
+    let visibility_auto = non_inline
+        && style.get("content-visibility").is_some_and(|value| {
+            ["auto", "hidden"]
+                .iter()
+                .any(|keyword| value.trim().eq_ignore_ascii_case(keyword))
+        });
+    let definite = style
+        .get("height")
+        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))
+        .is_some_and(|v| matches!(v, crate::layout::value::LengthPct::Px(_)));
+    let other = [
+        ("filter", "none"),
+        ("backdrop-filter", "none"),
+        ("perspective", "none"),
+        ("will-change", "auto"),
+    ]
+    .into_iter()
+    .any(|(name, initial)| {
+        style
+            .get(name)
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case(initial))
+    });
+    (containment || visibility_auto) && definite && !other
 }
 
 /// A fixed box under a transformed ancestor (whose containing block that ancestor would
@@ -36,8 +263,139 @@ fn is_transformed_fixed(style: &ComputedStyle, transformed: bool) -> bool {
         && style.get("-internal-top-layer").is_none()
 }
 
-fn establishes_transform(style: &ComputedStyle) -> bool {
-    style.get("transform").is_some_and(valid_transform)
+// Admit 2D transforms with a definite pixel height. Auto-height containing
+// blocks need a second layout pass before descendant percentages can resolve.
+fn supported_containing_block(style: &ComputedStyle) -> bool {
+    use crate::layout::value::LengthPct;
+    let height = style
+        .get("height")
+        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE));
+    matches!(height, Some(LengthPct::Px(_))) && supported_2d(style)
+}
+
+fn supported_2d(style: &ComputedStyle) -> bool {
+    let Some(value) = style.get("transform") else {
+        return false;
+    };
+    if display_of(style) != Display::Block {
+        return false;
+    }
+    let Some((name, args, tail)) = function(value.trim()) else {
+        return false;
+    };
+    // The generic painter approximates composed translations and does not parse
+    // nested functions or the skew shorthand. Keep those cases explicit errors.
+    tail.trim().is_empty()
+        && args == args.to_ascii_lowercase()
+        && !args.contains(['(', ')'])
+        && matches!(
+            name.to_ascii_lowercase().as_str(),
+            "translate" | "translatex" | "translatey" | "scale" | "scalex" | "scaley"
+        )
+}
+
+// The block flow pass can defer direct fixed children until auto height is known.
+// Restrict admission to block-only content: inline runs use a different placement path.
+fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
+    let auto = element
+        .style
+        .get("height")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"));
+    let fixed_limits = ["min-height", "max-height"].into_iter().all(|property| {
+        element.style.get(property).is_none_or(|value| {
+            matches!(value.trim(), "auto" | "none")
+                || matches!(
+                    parse_length_pct(value, DEFAULT_FONT_SIZE),
+                    Some(crate::layout::value::LengthPct::Px(_))
+                )
+        })
+    });
+    if !auto || !fixed_limits || !supported_2d(&element.style) {
+        return false;
+    }
+    let mut in_flow_block = false;
+    let mut saw_fixed = false;
+    for child in &element.children {
+        let StyledNode::Element(child) = child else {
+            return false;
+        };
+        let display = display_of(&child.style);
+        if display == Display::None {
+            continue;
+        }
+        if display != Display::Block {
+            return false;
+        }
+        if child
+            .style
+            .get("float")
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"))
+        {
+            return false;
+        }
+        let position = child.style.get("position").unwrap_or("static").trim();
+        if position.eq_ignore_ascii_case("fixed") {
+            saw_fixed = true;
+            continue;
+        }
+        if saw_fixed || position.eq_ignore_ascii_case("absolute") {
+            return false;
+        }
+        let height = child
+            .style
+            .get("height")
+            .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE));
+        if !child.children.is_empty()
+            || !matches!(height, Some(crate::layout::value::LengthPct::Px(_)))
+        {
+            return false;
+        }
+        in_flow_block = true;
+    }
+    in_flow_block
+}
+
+pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
+    style
+        .get("transform")
+        .is_some_and(|value| valid_transform(value) || unparsed_transform_math(value))
+}
+
+// Individual transform properties establish a fixed containing block even for
+// identity values. Their geometry is not yet implemented in this layout path.
+fn has_individual_transform(style: &ComputedStyle) -> bool {
+    ["translate", "rotate", "scale"]
+        .into_iter()
+        .any(|property| {
+            style.get(property).is_some_and(|value| {
+                !matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "" | "none" | "initial" | "unset"
+                )
+            })
+        })
+}
+
+// The grammar below does not evaluate arbitrary CSS math. A recognized transform
+// containing a nested function may still establish a containing block. Keep an
+// explicit unsupported error instead of silently treating it as `none`.
+fn unparsed_transform_math(value: &str) -> bool {
+    let mut remaining = value.trim();
+    let mut nested = false;
+    while !remaining.is_empty() {
+        let Some((name, args, tail)) = function(remaining) else {
+            return false;
+        };
+        if !FUNCTIONS
+            .iter()
+            .any(|entry| entry.0.eq_ignore_ascii_case(name))
+        {
+            return false;
+        }
+        nested |= args.contains('(');
+        remaining = tail.trim();
+    }
+    nested
 }
 
 // Validate the supported transform grammar rather than treating malformed CSS as

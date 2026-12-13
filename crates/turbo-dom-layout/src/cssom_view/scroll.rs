@@ -537,7 +537,16 @@ pub fn scroll_translation(
     let position = fragment
         .used_box
         .map_or(Position::Static, |used| used.position);
-    if position == Position::Fixed {
+    let fixed_cb = if position == Position::Fixed
+        && !styles
+            .get(&id)
+            .is_some_and(|entry| entry.style.get("-internal-top-layer").is_some())
+    {
+        transformed_fixed_container(styles, &fragment.source_ancestors)
+    } else {
+        None
+    };
+    if position == Position::Fixed && fixed_cb.is_none() {
         return Ok([0.0; 2]);
     }
     let viewport = if fixed_ancestor(styles, &fragment.source_ancestors, id) {
@@ -545,14 +554,27 @@ pub fn scroll_translation(
     } else {
         offsets.get(&VIEWPORT).copied().unwrap_or([0.0; 2])
     };
-    let containing = if position == Position::Absolute {
+    let containing = if position == Position::Fixed {
+        fixed_cb
+    } else if position == Position::Absolute {
         fragment.source_ancestors.iter().rposition(|ancestor| {
             styles.get(ancestor).is_some_and(|style| {
                 style.style.get("display") != Some("contents")
-                    && style
+                    && (style
                         .style
                         .get("position")
                         .is_some_and(|value| value != "static")
+                        || crate::layout_snapshot::fixed_containing::establishes_transform(
+                            &style.style,
+                        )
+                        || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                            &style.style,
+                            crate::layout::value::display_of(&style.style),
+                            style
+                                .parent
+                                .and_then(|id| styles.get(&id))
+                                .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
+                        ))
             })
         })
     } else {
@@ -761,13 +783,41 @@ fn has_value(style: &ComputedStyle, property: &str, value: &str) -> bool {
         .is_some_and(|actual| actual.trim().eq_ignore_ascii_case(value))
 }
 
-// A fixed box (and everything it contains) stays attached to the viewport.
+// A transform establishes the fixed containing block; such descendants scroll
+// with that block rather than staying attached to the viewport.
+fn transformed_fixed_container(styles: &SourceStyles, ancestors: &[SourceId]) -> Option<usize> {
+    for (index, ancestor) in ancestors.iter().enumerate().rev() {
+        let Some(entry) = styles.get(ancestor) else {
+            continue;
+        };
+        if !has_value(&entry.style, "display", "contents")
+            && (crate::layout_snapshot::fixed_containing::establishes_transform(&entry.style)
+                || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                    &entry.style,
+                    crate::layout::value::display_of(&entry.style),
+                    entry
+                        .parent
+                        .and_then(|id| styles.get(&id))
+                        .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
+                ))
+        {
+            return Some(index);
+        }
+        if entry.style.get("-internal-top-layer").is_some() {
+            return None;
+        }
+    }
+    None
+}
+
 fn fixed_ancestor(styles: &SourceStyles, ancestors: &[SourceId], own: SourceId) -> bool {
-    ancestors.iter().any(|ancestor| {
+    ancestors.iter().enumerate().any(|(index, ancestor)| {
         *ancestor != own
             && styles.get(ancestor).is_some_and(|entry| {
                 !has_value(&entry.style, "display", "contents")
                     && has_value(&entry.style, "position", "fixed")
+                    && (entry.style.get("-internal-top-layer").is_some()
+                        || transformed_fixed_container(styles, &ancestors[..index]).is_none())
             })
     })
 }
@@ -868,7 +918,12 @@ fn extend_viewport_bounds(
     }
     let own = fragment.source_id.unwrap_or(root);
     let position = fragment.used_box.map(|used| used.position);
-    if position == Some(Position::Fixed) || fixed_ancestor(styles, &fragment.source_ancestors, own)
+    if (position == Some(Position::Fixed)
+        && (styles
+            .get(&own)
+            .is_some_and(|entry| entry.style.get("-internal-top-layer").is_some())
+            || transformed_fixed_container(styles, &fragment.source_ancestors).is_none()))
+        || fixed_ancestor(styles, &fragment.source_ancestors, own)
     {
         return;
     }

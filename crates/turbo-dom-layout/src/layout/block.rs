@@ -85,6 +85,8 @@ pub(crate) struct Ctx<'a> {
     /// Whether the containing block of `absolute` descendants is the initial containing
     /// block (no positioned ancestor yet); saved/restored with `abs_cb_*`.
     pub(crate) abs_cb_icb: bool,
+    /// Padding-box containing block of the nearest transformed ancestor.
+    pub(crate) fixed_cb: Option<(f32, f32, f32, f32)>,
     /// Live snapshots use viewport geometry rather than pagination image caps.
     pub(crate) live_geometry: bool,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
@@ -146,6 +148,9 @@ pub(crate) struct FloatRect {
 /// insets against: the page for `fixed`, else the nearest positioned ancestor.
 fn containing_block(bs: &BoxStyle, ctx: &Ctx) -> (f32, f32, f32) {
     if bs.position == Position::Fixed {
+        if let Some((x, y, width, _)) = ctx.fixed_cb {
+            return (x, y, width);
+        }
         (0.0, 0.0, ctx.root_w)
     } else {
         (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w)
@@ -574,6 +579,11 @@ fn out_of_flow_width(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 }
 
 fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
+    if bs.position == Position::Fixed {
+        if let Some((_, _, _, height)) = ctx.fixed_cb {
+            return height;
+        }
+    }
     if ctx.live_geometry {
         live_height_basis(bs, ctx)
     } else if in_known_icb(bs, ctx) {
@@ -590,7 +600,7 @@ fn out_of_flow_height(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
     ctx.icb_h > 0.0
         && match bs.position {
-            Position::Fixed => true,
+            Position::Fixed => ctx.fixed_cb.is_none(),
             Position::Absolute => ctx.abs_cb_icb,
             _ => false,
         }
@@ -599,7 +609,7 @@ fn in_known_icb(bs: &BoxStyle, ctx: &Ctx) -> bool {
 fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
     match bs.position {
         Position::Absolute => ctx.abs_cb_h,
-        Position::Fixed => ctx.root_h,
+        Position::Fixed => ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3),
         _ => ctx.cb_h,
     }
 }
@@ -607,11 +617,17 @@ fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn native_height_basis(bs: &BoxStyle, ctx: &Ctx) -> Option<f32> {
     if !ctx.html_font_metrics && !super::geometry_policy::fractional() {
         let height = live_height_basis(bs, ctx);
-        return (height > 0.0).then_some(height);
+        let known_zero = ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some(),
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            };
+        return (height > 0.0 || known_zero).then_some(height);
     }
     let (height, known) = match bs.position {
         Position::Absolute => (ctx.abs_cb_h, ctx.abs_cb_h_known),
-        Position::Fixed => (ctx.root_h, true),
+        Position::Fixed => (ctx.fixed_cb.map_or(ctx.root_h, |cb| cb.3), true),
         _ => (ctx.cb_h, ctx.cb_h_known),
     };
     known.then_some(height)
@@ -1595,6 +1611,18 @@ fn central_lift(face: &crate::FontFace, font_size: f32, scale: f32) -> f32 {
     ascent - inline::central_metrics(ascent, descent, scale).0
 }
 
+// A top-layer box and its subtree start in viewport scope even when its DOM
+// ancestors have transforms. A transformed box inside it establishes a new scope.
+fn with_fixed_scope<T>(kid: &LayoutBox, ctx: &mut Ctx, f: impl FnOnce(&mut Ctx) -> T) -> T {
+    let saved = ctx.fixed_cb;
+    if kid.style.get("-internal-top-layer").is_some() {
+        ctx.fixed_cb = None;
+    }
+    let result = f(ctx);
+    ctx.fixed_cb = saved;
+    result
+}
+
 /// Lay out an absolutely positioned box from an inline run at its static position
 /// `static_pos` (the line top at its place in the line), as [`place_special_kid`]
 /// does for one between blocks.
@@ -1605,14 +1633,16 @@ fn place_inline_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cw, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
-    let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-    let height = out_of_flow_height(&kbs, ctx);
-    if height > 0.0 {
-        anchor_bottom(&mut frag, &kbs, height, ctx);
-    }
-    frag
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cw, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
+        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+        let height = out_of_flow_height(&kbs, ctx);
+        if can_anchor_bottom(&kbs, ctx, height) {
+            anchor_bottom(&mut frag, &kbs, height, ctx);
+        }
+        frag
+    })
 }
 
 /// Pre-lay the inline sequence in document order, returning `(pieces, atoms,
@@ -2232,10 +2262,15 @@ fn layout_flow_child(
 /// IS its containing block (positioned) but that block's height is still
 /// indefinite (`abs_cb_h == 0`), so a `%`-height / `bottom` inset can't resolve.
 fn defer_this_kid(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
-    kbs.position == Position::Absolute
+    let absolute = kbs.position == Position::Absolute
         && contains_positioned(parent)
         && ctx.abs_cb_h == 0.0
-        && !(ctx.html_font_metrics && ctx.abs_cb_h_known)
+        && !(ctx.html_font_metrics && ctx.abs_cb_h_known);
+    let transformed_fixed = kbs.position == Position::Fixed
+        && parent.transform.is_some()
+        && parent.height == LengthPct::Auto
+        && ctx.fixed_cb.is_some();
+    absolute || transformed_fixed
 }
 
 /// Second pass for a positioned CB's own `absolute` children, now that its in-flow
@@ -2255,6 +2290,16 @@ fn place_deferred_abs(
     }
     ctx.abs_cb_h = content_h;
     ctx.abs_cb_h_known = true;
+    let saved_fixed_cb = ctx.fixed_cb;
+    if deferred.iter().any(|(kid, _, _)| {
+        kid.style
+            .get("position")
+            .is_some_and(|position| position.trim().eq_ignore_ascii_case("fixed"))
+    }) {
+        if let Some(cb) = &mut ctx.fixed_cb {
+            cb.3 = content_h;
+        }
+    }
     for (kid, static_pos, rtl_right) in deferred {
         let kbs = positioned_style(kid, cw, fs, ctx);
         let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, *static_pos);
@@ -2263,6 +2308,18 @@ fn place_deferred_abs(
         anchor_bottom(&mut frag, &kbs, content_h, ctx);
         frags.push(frag);
     }
+    ctx.fixed_cb = saved_fixed_cb;
+}
+
+// A definite zero-height containing block still anchors bottom insets.
+fn can_anchor_bottom(bs: &BoxStyle, ctx: &Ctx, height: f32) -> bool {
+    height > 0.0
+        || (ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some() || ctx.root_h > 0.0,
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            })
 }
 
 /// Pull a `bottom`-anchored absolute box (auto `top`) to the CB's bottom edge now
@@ -2300,21 +2357,23 @@ fn place_special_kid(
     ctx: &mut Ctx,
 ) -> Option<Fragment> {
     if kbs.position.is_out_of_flow() {
-        let static_pos = block_static_position(cx, flow);
-        let kbs = &positioned_style(kid, cw, fs, ctx);
-        let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
-        let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
-        place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
-        // A `bottom`-anchored (auto `top`) box left at its static y by
-        // `out_of_flow_origin` — because its height wasn't known there — is pulled
-        // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
-        // CB defers its absolute children instead, via `place_deferred_abs`, so the
-        // `> 0` guard keeps this off that path.)
-        let height = out_of_flow_height(kbs, ctx);
-        if height > 0.0 {
-            anchor_bottom(&mut frag, kbs, height, ctx);
-        }
-        return Some(frag);
+        return Some(with_fixed_scope(kid, ctx, |ctx| {
+            let static_pos = block_static_position(cx, flow);
+            let kbs = &positioned_style(kid, cw, fs, ctx);
+            let (bx, by) = out_of_flow_origin(kid, kbs, cw, ctx, static_pos);
+            let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
+            place_rtl_static(&mut frag, kbs, rtl_static_right(cx, cw, flow));
+            // A `bottom`-anchored (auto `top`) box left at its static y by
+            // `out_of_flow_origin` — because its height wasn't known there — is pulled
+            // to the CB bottom now, when the CB height is DEFINITE. (An indefinite-height
+            // CB defers its absolute children instead, via `place_deferred_abs`, so the
+            // `> 0` guard keeps this off that path.)
+            let height = out_of_flow_height(kbs, ctx);
+            if can_anchor_bottom(kbs, ctx, height) {
+                anchor_bottom(&mut frag, kbs, height, ctx);
+            }
+            frag
+        }));
     }
     if kbs.float != Float::None {
         return Some(place_float(
@@ -3136,9 +3195,11 @@ pub(crate) fn layout_multicol_out_of_flow(
     fs: f32,
     ctx: &mut Ctx,
 ) -> Fragment {
-    let kbs = positioned_style(kid, cb_width, fs, ctx);
-    let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
-    layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    with_fixed_scope(kid, ctx, |ctx| {
+        let kbs = positioned_style(kid, cb_width, fs, ctx);
+        let (bx, by) = out_of_flow_origin(kid, &kbs, cb_width, ctx, static_pos);
+        layout_positioned(kid, (bx, by), cb_width, fs, ctx)
+    })
 }
 
 /// [`layout_box_sized`] for a box that ALWAYS establishes a block formatting
@@ -3253,6 +3314,7 @@ fn layout_box_sized_impl(
     let child_quirks = quirks::child_basis(lb, bs, ctx);
     let saved_cb = (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h);
     let saved_abs_known = (ctx.abs_cb_h_known, ctx.abs_cb_icb);
+    let saved_fixed_cb = ctx.fixed_cb;
     let own_height = resolved_live_height(bs.height, native_height_basis(bs, ctx), 0.0);
     // The bottom of a scroll container's content box, for sticky `bottom` insets: a
     // definite height is known now (its content height, whatever the `box-sizing`); an
@@ -3260,11 +3322,30 @@ fn layout_box_sized_impl(
     let view_bottom = own_height.map_or(f32::INFINITY, |_| {
         content_y + resolved_content_height(bs, 0.0, ctx)
     });
-    if contains_positioned(bs) {
-        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) =
-            positioned_child_block(bs, (bx, by, bbw), ctx);
+    let containment_owner = ctx.live_geometry
+        && crate::layout_snapshot::fixed_containing::supported_containment_owner(
+            &lb.style, lb.display, force_bfc,
+        );
+    let own_fixed_cb = (ctx.live_geometry
+        && ((bs.transform.is_some()
+            && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
+            || containment_owner))
+        .then(|| {
+            let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
+            cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();
+            cb
+        });
+    if contains_positioned(bs) || containment_owner {
+        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) = if containment_owner {
+            own_fixed_cb.expect("a supported containment owner has a fixed frame")
+        } else {
+            positioned_child_block(bs, (bx, by, bbw), ctx)
+        };
         ctx.abs_cb_h_known = own_height.is_some();
         ctx.abs_cb_icb = false;
+    }
+    if own_fixed_cb.is_some() {
+        ctx.fixed_cb = own_fixed_cb;
     }
     // In-flow `%`-height CB: expose this box's own definite content height to its
     // children (any box, not just positioned) so a `height:100%`/`max-height:100%`
@@ -3313,6 +3394,7 @@ fn layout_box_sized_impl(
     ctx.cb_h = saved_cb_h;
     ctx.cb_h_known = saved_cb_known;
     (ctx.abs_cb_h_known, ctx.abs_cb_icb) = saved_abs_known;
+    ctx.fixed_cb = saved_fixed_cb;
     // The content-box height honoring an explicit/min/max `height` — a `background`
     // or `mask` image fills the box even when it has no flow content (an empty icon
     // span sized only by `height`, whose measured `content_h` is 0).
@@ -4189,6 +4271,7 @@ fn layout_tree_policy(
         },
         icb_h,
         abs_cb_icb: true,
+        fixed_cb: None,
         live_geometry,
         used_metrics: live_geometry.then(HashMap::new),
         html_font_metrics: text_start.is_some_and(|value| value.1),

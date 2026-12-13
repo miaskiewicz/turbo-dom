@@ -1,0 +1,102 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "1b8789b84a05c1d174110b21316ff8fd59d6958415272c882595e66fbd5d0293",
+  "cases": [
+    {
+      "declaration": "contain:layout",
+      "rects": [
+        [
+          56,
+          58,
+          20,
+          10
+        ],
+        [
+          56,
+          58,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "declaration": "contain:paint",
+      "rects": [
+        [
+          56,
+          58,
+          20,
+          10
+        ],
+        [
+          56,
+          58,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "declaration": "content-visibility:auto",
+      "rects": [
+        [
+          56,
+          58,
+          20,
+          10
+        ],
+        [
+          56,
+          58,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "declaration": "content-visibility:hidden",
+      "rects": [
+        [
+          56,
+          58,
+          20,
+          10
+        ],
+        [
+          56,
+          58,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "declaration": "contain:size",
+      "rects": [
+        [
+          5,
+          7,
+          20,
+          10
+        ],
+        [
+          45,
+          37,
+          20,
+          10
+        ]
+      ]
+    }
+  ]
+}

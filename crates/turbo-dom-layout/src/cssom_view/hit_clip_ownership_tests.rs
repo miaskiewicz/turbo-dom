@@ -146,3 +146,108 @@ fn stale_foreign_containment_provenance_is_an_error() {
         "native hit containment source missing"
     );
 }
+
+#[test]
+fn transformed_fixed_descendant_scrolls_and_is_clipped() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div id='owner' style='position:absolute;top:60px;width:50px;height:50px;overflow:hidden;transform:translate(0px,0px)'><div id='target' style='position:fixed;left:40px;top:7px;width:20px;height:10px'></div></div></body>",
+        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 20.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [45.0, 50.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    assert_ne!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [55.0, 50.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 3.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 23.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [45.0, 45.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+}
+
+#[test]
+fn fullscreen_boundary_resets_fixed_scroll_ownership() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='height:100px;transform:translate(1px,0px)'><div id='modal'><div id='inside' style='height:100px;overflow:hidden'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></div></body>",
+        "", (400.0, 300.0), Some(1.0),
+        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 0.0]
+    );
+}
+
+#[test]
+fn transform_inside_fullscreen_establishes_new_fixed_scope() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='height:100px;transform:translate(1px,0px)'><div id='modal'><div id='inside' style='height:100px;overflow:hidden;transform:translate(1px,0px)'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></div></body>",
+        "", (400.0, 300.0), Some(1.0),
+        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let inside = source_id(testing::DOCUMENT, tree.get_element_by_id("inside").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (inside, [0.0, 3.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 3.0]
+    );
+}
+
+#[test]
+fn fullscreen_clears_unsupported_outer_fixed_owners() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='height:100px;filter:blur(0px)'><div id='modal'><div id='target' style='position:fixed;top:10px;width:20px;height:20px'></div></div></div></body>",
+        "", (400.0, 300.0), Some(1.0),
+        |tree| { let modal = tree.get_element_by_id("modal").unwrap(); assert!(tree.set_fullscreen_stack(&[modal])); },
+        &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 0.0]
+    );
+}
+
+#[test]
+fn containment_scroll_moves_fixed_and_absolute_siblings_together() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px'><div id='owner' style='width:100px;height:80px;overflow:hidden;contain:paint'><div id='fixed' style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div><div id='absolute' style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div></div></div></body>",
+        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
+    for id in ["fixed", "absolute"] {
+        let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
+        assert_eq!(
+            scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap(),
+            [0.0, 30.0],
+            "{id}"
+        );
+    }
+}
