@@ -278,7 +278,7 @@ fn supported_2d(style: &ComputedStyle) -> bool {
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
-// understand; nested CSS math and the skew shorthand remain unsupported.
+// understand; nested CSS math remains unsupported.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     let mut remaining = style.get("transform")?.trim();
     let mut count = 0;
@@ -295,6 +295,7 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
                     | "scalex"
                     | "scaley"
                     | "rotate"
+                    | "skew"
                     | "skewx"
                     | "skewy"
                     | "matrix"

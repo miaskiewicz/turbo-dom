@@ -47,7 +47,7 @@ fn function(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 
         }
         "scale" | "scale3d" | "scalex" | "scaley" => Some(scale(name, args)),
         "rotate" | "rotatez" => Some(rotation(args)),
-        "skewx" | "skewy" => Some(skew(name, args)),
+        "skew" | "skewx" | "skewy" => Some(skew(name, args)),
         "matrix" => matrix(args),
         _ => None,
     }
@@ -108,7 +108,14 @@ fn rotation(args: &[&str]) -> [f64; 6] {
 }
 fn skew(name: &str, args: &[&str]) -> [f64; 6] {
     let mut out = IDENTITY;
-    out[if name == "skewx" { 2 } else { 1 }] = angle(args).tan();
+    if name != "skewy" {
+        out[2] = angle(args).tan();
+    }
+    if name == "skewy" {
+        out[1] = angle(args).tan();
+    } else if name == "skew" && args.len() > 1 {
+        out[1] = angle(&args[1..]).tan();
+    }
     out
 }
 fn matrix(args: &[&str]) -> Option<[f64; 6]> {
