@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "browserEnv",
+  "candidateImplementation": "a9447c4a1271668f7f2b8465596de34b9e91f5fc",
+  "chromeImplementation": "a9447c4a1271668f7f2b8465596de34b9e91f5fc",
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "policy": "DOM Standard by default; verified Chrome behavior wins. Both-fail and missing controls need direct probes.",
+  "failures": [
+    {
+      "source": "dom/nodes/Document-constructor.html",
+      "variant": "/dom/nodes/Document-constructor.html",
+      "subtest": "new Document(): metadata",
+      "candidateStatus": 1,
+      "candidateOutcome": "complete",
+      "candidateMessage": "assert_equals: expected (object) null but got (undefined) undefined",
+      "candidateClock": "host",
+      "candidateResources": {
+        "dom/nodes/Document-constructor.html": "01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "attribution": "unclassified",
+      "controlState": "chrome-passes",
+      "chrome": {
+        "status": 0,
+        "message": null,
+        "version": "158.0.8127.88",
+        "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+        "resources": {
+          "dom/nodes/Document-constructor.html": "01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        }
+      }
+    }
+  ],
+  "inputSha256": {
+    "candidate": "529f6f54c01161c88d9854b4d8cbf61049b65b1f6fd8e46b24eff0bd919e527a",
+    "chrome": "496b0175b744c1bd0ca24e09d867f0c96326cbccb4a3497c854bd3f6e9d97bf6"
+  }
+}

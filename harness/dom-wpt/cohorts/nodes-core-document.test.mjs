@@ -4,7 +4,7 @@ import { CASES, NODE_CORE_DOCUMENT_CASES } from './nodes-core-document.mjs';
 import { NODE_DOCUMENT_CASES } from '../nodes-document-worker.mjs';
 
 test('node document review is unique and has routes', () => {
-  assert.equal(new Set(NODE_CORE_DOCUMENT_CASES).size,17);
+  assert.equal(new Set(NODE_CORE_DOCUMENT_CASES).size,38);
   for (const row of CASES) {
     assert.ok(NODE_DOCUMENT_CASES.includes(row.path),row.path);
     assert.equal(row.support.browserEnv,'reviewed');
