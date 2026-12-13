@@ -1565,3 +1565,15 @@ fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
         assert_eq!(actual, r#"[true,true,true,[9,8,7,255],true]"#);
     });
 }
+
+#[test]
+fn canvas_pattern_without_video_frames_is_transparent() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const c=document.createElement('canvas').getContext('2d'),v=document.createElement('video');
+      c.fillStyle=c.createPattern(v,'repeat');c.fillRect(0,0,1,1);
+      return JSON.parse(__canvasRestoreHost.snapshotJSON(c))[0][2].__canvasPattern.rgba;
+    })()"#,
+    );
+    assert_eq!(answer, "[0,0,0,0]");
+}

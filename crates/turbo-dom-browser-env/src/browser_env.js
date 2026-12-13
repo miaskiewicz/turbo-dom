@@ -6082,7 +6082,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
           if (readiness === 0) return null;
         }
-        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : null);
+        // The media binding has no decoded video frames; Chrome paints its
+        // HAVE_NOTHING video pattern transparent.
+        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null);
       };
       var lineDash = [], stack = [];
       var ctx = {
