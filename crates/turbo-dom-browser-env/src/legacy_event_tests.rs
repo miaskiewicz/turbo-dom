@@ -50,3 +50,38 @@ fn clipboard_event_matches_chrome158() {
     );
     assert_eq!(evaluate(probe), oracle["result"]);
 }
+
+#[test]
+fn legacy_event_brands_work_across_realms() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install(scope);
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, "<!doctype html><body>");
+    }
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let js = v8::String::new(scope, r#"(() => {
+      const c = new child.CompositionEvent('x',{data:'foreign'});
+      const t = new child.DataTransfer();
+      const e = new child.ClipboardEvent('x',{clipboardData:t});
+      const cg = Object.getOwnPropertyDescriptor(CompositionEvent.prototype,'data').get;
+      const eg = Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get;
+      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t]);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, js, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(actual, r#"["foreign",true,true]"#);
+    reset();
+}

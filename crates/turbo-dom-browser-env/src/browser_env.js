@@ -3078,21 +3078,20 @@
     }
     function touchEventGetter(name){member(TouchEvent.prototype,name,{get:function(){return touchRecord(this,'TouchEvent')[name];}});}
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
-    var clipboardStates=new WeakMap();
+    function legacyEventState(receiver,kind){var state=collectionGet(receiver);if(!state||state.kind!==kind)throw new TypeError('Illegal invocation');return state;}
     class ClipboardEvent extends Event {
       constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var value=init.clipboardData;
         if(value===undefined||value===null)value=null;else {var record=collectionGet(value);if(!record||record.kind!=='DataTransfer')throw new TypeError('clipboardData must be a DataTransfer');}
-        $call($wmSet,clipboardStates,this,{clipboardData:value});
+        collectionSet(this,{kind:'ClipboardEvent',clipboardData:value});
       }
     }
-    readonly(ClipboardEvent.prototype,clipboardStates,['clipboardData']);tagEvent(ClipboardEvent,'ClipboardEvent');
-    var compositionStates=new WeakMap();
+    member(ClipboardEvent.prototype,'clipboardData',{get:function(){return legacyEventState(this,'ClipboardEvent').clipboardData;}});tagEvent(ClipboardEvent,'ClipboardEvent');
     class CompositionEvent extends UIEvent {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};$call($wmSet,compositionStates,this,{data:stringValue(init.data)});}
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};collectionSet(this,{kind:'CompositionEvent',data:stringValue(init.data)});}
     }
-    readonly(CompositionEvent.prototype,compositionStates,['data']);
+    member(CompositionEvent.prototype,'data',{get:function(){return legacyEventState(this,'CompositionEvent').data;}});
     member(CompositionEvent.prototype,'initCompositionEvent',{value:function initCompositionEvent(type,bubbles=false,cancelable=false,view=null,data=''){
-      var state=stateOf(compositionStates,this);if(!arguments.length)throw new TypeError('A type is required');
+      var state=legacyEventState(this,'CompositionEvent');if(!arguments.length)throw new TypeError('A type is required');
       var eventType=eventString(type);if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');
       var eventData=eventString(data);if(eventRecord(this).dispatching)return;
       $call(initUIEvent,this,eventType,bubbles,cancelable,view,0);state.data=eventData;
