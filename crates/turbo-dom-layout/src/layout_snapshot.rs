@@ -20,7 +20,9 @@ mod geometry;
 mod hit_geometry;
 mod metrics;
 mod paint_metadata;
+mod paint_stack;
 pub use paint_metadata::{SnapshotPaintMetadata, UnsupportedPaintEffect};
+pub use paint_stack::{PaintStack, PaintStackItem};
 mod range_projection;
 #[cfg(test)]
 mod scroll_provenance_tests;
@@ -355,6 +357,13 @@ impl LayoutSnapshot {
     pub fn galley(&self) -> &Fragment {
         &self.galley
     }
+    /// An owned view of the native paint tree for this single snapshot.
+    /// It does not provide frame capture, visibility, or browser-parity evidence.
+    #[must_use]
+    pub fn paint_stack(&self) -> PaintStack {
+        paint_stack::capture(&self.galley)
+    }
+
     /// Context-owned back-to-front order, separate from fragment ancestry.
     #[must_use]
     pub fn paint_order(&self) -> &[usize] {

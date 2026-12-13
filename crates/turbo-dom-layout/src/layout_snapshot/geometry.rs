@@ -258,7 +258,7 @@ pub(crate) fn paint_order(galley: &Fragment) -> Vec<usize> {
     order
 }
 
-fn index_storage(fragment: &Fragment, indices: &mut HashMap<*const Fragment, usize>) {
+pub(super) fn index_storage(fragment: &Fragment, indices: &mut HashMap<*const Fragment, usize>) {
     indices.insert(std::ptr::from_ref(fragment), indices.len());
     for index in fragment.paint_order() {
         index_storage(&fragment.children[index], indices);

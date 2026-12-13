@@ -56,6 +56,13 @@ fn paint_evidence_is_opt_in_without_changing_native_geometry() {
     assert!(painted.paint_metadata().unwrap().supports_component_paint());
     assert_eq!(ordinary.fragments(), painted.fragments());
     assert_eq!(ordinary.paint_order(), painted.paint_order());
+    let stack = painted.paint_stack();
+    let order: Vec<_> = stack.items.iter().map(|item| item.fragment_index).collect();
+    assert_eq!(order, painted.paint_order());
+    assert!(stack
+        .items
+        .iter()
+        .all(|item| item.fragment_index < painted.fragments().len()));
 }
 
 #[test]
