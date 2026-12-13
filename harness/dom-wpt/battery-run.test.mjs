@@ -9,7 +9,8 @@ test('dispatch keeps engines, formats and unsupported rows separate', () => {
   assert.equal(dispatch(html,'chrome',tools).script, 'chrome-worker.mjs');
   assert.equal(dispatch(html,'browserEnv',tools), null);
   const blank = { source:'dom/events/CustomEvent.html',url:'/dom/events/CustomEvent.html',support };
-  assert.equal(dispatch(blank,'browserEnv',tools).script, 'browser-env-worker.mjs');
+  assert.equal(dispatch(blank,'browserEnv',tools).script, 'events-document-worker.mjs');
+  assert.equal(dispatch(blank,'browserEnv',{probe:'/probe'}).script, 'browser-env-worker.mjs');
   assert.equal(dispatch(html,'browserEnv',tools,['dom/example.html']).script, 'nodes-document-worker.mjs');
   const js = { source:'dom/example.window.js',url:'/dom/example.window.html',support };
   assert.equal(dispatch(js,'npm',tools).script, 'nodes-generated-worker.mjs');
@@ -64,4 +65,10 @@ test('reviewed XPath uses authored document probe', () => {
 test('expanded XPath authored fixtures select the document worker', () => {
   const row={source:'domxpath/booleans.html',url:'/domxpath/booleans.html',support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}};
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'browser-env-document.mjs');
+});
+
+test('reviewed authored event fixtures select the event document worker', () => {
+  const row={source:'dom/events/Event-type.html',url:'/dom/events/Event-type.html',support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'events-document-worker.mjs');
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
 });
