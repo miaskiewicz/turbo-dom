@@ -41,6 +41,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [ ] Run the completed DOM battery against Rust and npm.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
 - [ ] Prefer DOM conformance unless pinned Chrome disagrees; then match Chrome.
+- [ ] Document every intentional Chrome-over-standard deviation in code and docs with evidence.
 - [ ] Fix all Rust DOM gaps found by the battery.
 - [ ] Fix practical npm DOM gaps after Rust; file deferred npm gaps under v0.9.0.
 
