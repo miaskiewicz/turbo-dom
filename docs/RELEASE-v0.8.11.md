@@ -8,6 +8,8 @@ Status: unreleased.
 - Resolve screenshot root heights against the viewport (#664).
 - Evaluate screenshot color scheme and forced colors media queries (#660, #663).
 - Fix Path2D copy brands and constructor conversion (#658).
+- Add streaming TextDecoder support for WHATWG encodings and preserve host codecs (#659).
+- Improve logical box properties (#662), observer margins and counter descriptors (#656); both issues remain open.
 - Add a scoped DOM conformance harness for npm, browser-env, and Rust core.
 - Calibrate SVG dashed-stroke queries using pathLength (partial #650).
 
@@ -28,7 +30,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [ ] Fix #661: transformed fixed containing blocks.
 - [x] Fix #660: prefers-color-scheme media queries.
 - [ ] Assess #659, #658, #656, #650, #648 and #640 for V8 fork needs.
-- [ ] Fix eligible issues. #658, #659, #656, #648 and #640 moved to v0.8.11; #658 is fixed. #650 remains open.
+- [ ] Fix eligible issues. #658, #659, #656, #648 and #640 moved to v0.8.11; #658 and #659 are fixed. #650 remains open.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.
