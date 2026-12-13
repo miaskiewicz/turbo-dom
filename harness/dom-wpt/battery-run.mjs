@@ -11,6 +11,7 @@ import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest } from './generated-wind
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
+import { BLOBS as FRAME_BLOBS, framePlan, validFrameEvidence } from './frame-realm-document.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -33,8 +34,11 @@ export function unsupportedCapability(source, { allowAsync = false } = {}) {
 }
 class UnsupportedCapability extends Error {}
 
+export { validFrameEvidence } from './frame-realm-document.mjs';
+
 export function batteryOutcome(result) {
   if (result.outcome === 'unsupported' || result.outcome === 'timeout') return result.outcome;
+  if (Object.hasOwn(FRAME_BLOBS, result.file) && result.frameHost !== undefined && (result.frameHost?.model !== 'native-same-origin-blank-frame' || !Array.isArray(result.frameHost.frames) || !Array.isArray(result.frameHost.namedGlobals))) return 'harness-error';
   if (result.complete?.status !== 0 || !Array.isArray(result.results) || !result.results.length) return 'harness-error';
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
   return resultOutcome(result);
@@ -71,7 +75,13 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
   const authored = bytes.toString('utf8');
-  const danger = unsupportedCapability(authored, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  let exactFrame = false;
+  if (Object.hasOwn(FRAME_BLOBS, row.source) && ['browserEnv','chrome'].includes(engine)) {
+    try { framePlan(root, row.source, row.url); exactFrame = true; }
+    catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
+  }
+  const checkedSource = exactFrame ? authored.replace(/<\/?iframe\b[^>]*>/gi, '') : authored;
+  const danger = unsupportedCapability(checkedSource, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);
   const resources = { [name]: hash };
@@ -182,6 +192,7 @@ async function cli(args) {
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
+      if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
       const outcome = batteryOutcome(result);
       reports.push({ ...result, file: row.source, variant: row.url, type: row.type, resources, outcome });
     } catch (error) {

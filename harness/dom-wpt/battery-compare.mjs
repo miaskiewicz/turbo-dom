@@ -1,12 +1,16 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
+import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
+
+const CHROME_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
+const CHROME_VERSION = '158.0.8127.88';
 
 // Unsupported or incomplete cases remain excluded with an explicit reason.
 // A completed pair needs identical resources and subtest names and a passing
 // Chrome baseline before it can establish a product difference.
 export function compareBattery(candidate, chrome) {
-  if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome') throw new Error('battery or Chrome identity mismatch');
+  if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome' || chrome.binaryHashes?.chrome !== CHROME_SHA256) throw new Error('battery or Chrome identity mismatch');
   const baseline = new Map();
   for (const row of chrome.reports) {
     if (baseline.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);
@@ -22,6 +26,9 @@ export function compareBattery(candidate, chrome) {
       variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
       continue;
     }
+    if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
+    const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
+    if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
     const controls = new Map();
     let invalid = null;
@@ -34,8 +41,9 @@ export function compareBattery(candidate, chrome) {
     if (!invalid) for (const test of row.results) {
       if (!controls.has(test.name) || ![0, 1].includes(test.status)) { invalid = 'different, duplicate or incomplete subtest'; break; }
       controls.delete(test.name);
+      const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
-      checked.push({ variant: row.variant, name: test.name, outcome: test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'fail', message: test.message });
+      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: staged ? 'staged-frame-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'fail', message: test.message });
     }
     if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
     variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });
@@ -47,10 +55,11 @@ function cli(args) {
   if (args.length !== 2) throw new Error('Usage: battery-compare.mjs candidate.json chrome.json');
   const candidate = JSON.parse(readFileSync(args[0], 'utf8')), chrome = JSON.parse(readFileSync(args[1], 'utf8'));
   const data = compareBattery(candidate, chrome);
-  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0 };
+  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0, stagedFrameNeedsConfirmation: 0 };
   for (const row of data.variants) counts[row.outcome]++;
   for (const row of data.subtests) {
     if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
+    else if (row.outcome === 'staged-frame-needs-confirmation') counts.stagedFrameNeedsConfirmation++;
     else if (row.outcome === 'virtual-clock-needs-confirmation') counts.virtualClockNeedsConfirmation++;
     else counts[row.outcome]++;
   }

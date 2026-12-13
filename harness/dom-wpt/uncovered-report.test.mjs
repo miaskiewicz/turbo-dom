@@ -51,3 +51,19 @@ test('runtime inventory counts failures as covered and missing cases as unrun', 
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:{...make('npm',[]), implementation:'different'}, chrome:make('chrome',[item])}, expected), /different implementations/);
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:make('npm',[item]), chrome:{...make('chrome',[item]), binaryHashes:{chrome:'bad'}}}, expected), /pinned binary/);
 });
+
+test('staged frames remain uncovered and evidence is required', async () => {
+  const { applyRuntimeReports } = await import('./uncovered-report.mjs');
+  const { WPT_REVISION } = await import('./official-manifest.mjs');
+  const source='dom/nodes/node-creation-realm.html', url='/'+source;
+  const resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const host={model:'native-same-origin-blank-frame',frames:[{id:null,replaced:true}],namedGlobals:[]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  const rows=[{source,url,type:'testharness'}];
+  let report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[{...item,frameHost:host}]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
+  assert.equal(report.records[0].category,'runtime-staged-frame-needs-confirmation');
+  report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
+  assert.equal(report.records[0].category,'runtime-unverified');
+});

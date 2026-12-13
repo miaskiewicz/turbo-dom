@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
+import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 
 const CHROME_VERSION = '158.0.8127.88';
 const CHROME_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
@@ -31,11 +32,13 @@ export function failureOracle(candidate, chrome) {
     seen.add(id);
     const match = controls.get(row.variant);
     if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
+    const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
+    const invalidFrame = frame && !validFrameEvidence(row.frameHost, frame);
     const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,
-      candidateMessage: test.message ?? null, candidateClock: row.clock ?? 'host', candidateResources: row.resources ?? null,
-      attribution: candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
+      candidateMessage: test.message ?? null, candidateClock: row.clock ?? 'host', candidateFrameHost: row.frameHost ?? null, candidateResources: row.resources ?? null,
+      attribution: invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
       controlState: 'missing', chrome: null };
-    if (row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
+    if (invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
     else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
         match.browserVersion === CHROME_VERSION && sameResources(row.resources, match.resources, row.file)) {
       const rows = (match.results ?? []).filter(control => control.name === test.name);

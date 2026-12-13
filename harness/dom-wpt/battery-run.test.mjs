@@ -140,3 +140,26 @@ test('special async routes remain exact and engine scoped', async () => {
     assert.ok(result.resources['dom/abort/resources/abort-signal-any-tests.js']);
   }
 });
+
+test('staged frame evidence must match the reviewed fixture', async () => {
+  const { validFrameEvidence } = await import('./battery-run.mjs');
+  const plan = { ids:[null,'a'], named:['a'] };
+  const host = { model:'native-same-origin-blank-frame', frames:[{id:null,replaced:true},{id:'a',replaced:false}], namedGlobals:['a'] };
+  assert.equal(validFrameEvidence(host, plan), true);
+  assert.equal(validFrameEvidence(undefined, plan), false);
+  assert.equal(validFrameEvidence({...host, namedGlobals:[]}, plan), false);
+  assert.equal(validFrameEvidence({...host, frames:[{id:null,replaced:'yes'}]}, plan), false);
+});
+
+test('only exact reviewed inert frames pass frame preflight', {skip:!process.env.WPT_ROOT}, async () => {
+  const { preflightResource } = await import('./battery-run.mjs');
+  const { BLOBS } = await import('./frame-realm-document.mjs');
+  const tools = {documentProbe:'/probe'};
+  for (const source of Object.keys(BLOBS)) {
+    const row = {source, url:'/'+source, support:{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'}};
+    assert.equal(dispatch(row,'browserEnv',tools).script,'frame-realm-document.mjs');
+    assert.equal(preflightResource(process.env.WPT_ROOT,row,'browserEnv',new Set()).status,'ready');
+    assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},'browserEnv',new Set()).status,'ready');
+  }
+  assert.equal(unsupportedCapability('<iframe src="https://example.test"></iframe>'), 'external, base or nested browsing resource');
+});

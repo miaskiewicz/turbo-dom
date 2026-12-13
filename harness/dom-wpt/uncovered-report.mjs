@@ -8,6 +8,7 @@ import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { batteryOutcome, preflightResource } from './battery-run.mjs';
+import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 
 const engines = ['browserEnv', 'npm', 'chrome'];
 const CHROME_158_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
@@ -67,6 +68,8 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
   }
   function valid(engine, key, item) {
     if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
+    const frame = engine === 'browserEnv' ? frameRequirements(item.file) : null;
+    if (frame && !validFrameEvidence(item.frameHost, frame)) return false;
     const wanted = expectedResources.get(`${engine}\0${key}`);
     if (!wanted || !item.resources) return false;
     const actualKeys = Object.keys(item.resources).sort(), wantedKeys = Object.keys(wanted).sort();
@@ -84,14 +87,15 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
       const chromeNames = control.results.map(result => result.name).sort();
       complete = JSON.stringify(names) === JSON.stringify(chromeNames);
     }
-    if (complete) continue;
-    const outcome = item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
+    const staged = engine === 'browserEnv' && (item?.frameHost?.frames?.some(frame => frame.replaced) || item?.frameHost?.namedGlobals?.length);
+    if (complete && !staged) continue;
+    const outcome = staged && complete ? 'staged-frame-needs-confirmation' : item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
     records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
-      category:`runtime-${outcome}`, resources:item?.resources ?? {}, reasons:[item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
+      category:`runtime-${outcome}`, frameHost:item?.frameHost ?? null, resources:item?.resources ?? {}, reasons:[staged && complete ? 'Staged frame replacement or named-global shim requires confirmation.' : item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
       note:'The actual battery did not verify coverage for this exact variant and engine.' });
   }
   report.kind = 'uncovered WPT variants from actual battery reports';
-  report.note = 'A complete file with pinned resources and the exact Chrome subtest identities counts as covered even when it contains failures. Missing, unsupported, timed-out, incomplete, unverified and harness-error files remain uncovered. Untracked source content and binary-to-source identity are not proven by these hashes.';
+  report.note = 'A complete file with pinned resources and the exact Chrome subtest identities counts as covered even when it contains failures. Missing, unsupported, timed-out, incomplete, staged, unverified and harness-error files remain uncovered. Untracked source content and binary-to-source identity are not proven by these hashes.';
   report.records = records;
   report.runtimeEvidence = evidence;
   return report;
