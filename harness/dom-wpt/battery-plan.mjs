@@ -31,7 +31,8 @@ export function collectApprovals(cohorts) {
 }
 export function isReviewed(approvals, source, url, engine) {
   const specific = approvals.precise.get(`${source}\0${url}`);
-  return Boolean((specific ?? approvals.sources.get(source))?.[engine]);
+  if (specific?.[engine] !== undefined) return specific[engine];
+  return Boolean(approvals.sources.get(source)?.[engine]);
 }
 export function plan(files, cohorts) {
   const approvals = collectApprovals(cohorts);

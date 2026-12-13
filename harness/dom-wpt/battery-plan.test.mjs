@@ -45,3 +45,10 @@ test('unreviewed duplicate is no opinion but explicit unsafe still vetoes', () =
   neutral.support.npm='unsupported';
   assert.equal(plan([file],[good,neutral])[0].support.npm,'unsupported');
 });
+
+test('an unreviewed exact variant leaves the source review intact', () => {
+  const file={path:'dom/a.any.js',type:'testharness',variants:[{url:'/dom/a.any.html',metadata:[]}]};
+  const row={path:file.path,support:{npm:'reviewed',browserEnv:'unreviewed',chrome:'reviewed'},reason:'source',variants:[{url:'/dom/a.any.html',support:{npm:'unreviewed',browserEnv:'unreviewed',chrome:'unsupported'},reason:'variant'}]};
+  const support=plan([file],[row])[0].support;
+  assert.equal(support.npm,'reviewed'); assert.equal(support.chrome,'unsupported');
+});
