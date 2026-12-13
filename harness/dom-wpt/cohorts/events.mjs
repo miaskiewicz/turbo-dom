@@ -248,6 +248,9 @@ const chromeDocument = new Set([
 // A source can have Window and worker variants. Admit only the exact Window
 // URL after reviewing the source, rather than inheriting support to workers.
 const generatedWindow = new Map([
+  ['dom/abort/AbortSignal.any.js', { npm: false, browser: false, note: 'Chrome uses a real 2-second timer; runtime adapters lack matching realm and timer support.' }],
+  ['dom/abort/timeout.any.js', { npm: false, browser: false, note: 'Chrome tests real timeout ordering and DOMException; runtime adapters lack matching realm and timer support.' }],
+  ['dom/events/AddEventListenerOptions-passive.any.js', { npm: false, browser: false, note: 'WPT async_test completes synchronously; async runtime adapters remain unreviewed.' }],
   ['dom/events/AddEventListenerOptions-once.any.js', { npm: true, note: 'Synchronous once-listener, nested dispatch and removal cases.' }],
   ['dom/events/AddEventListenerOptions-signal.any.js', { npm: false, note: 'Signal listener checks include TypeError assertions across npm VM and host realms.' }],
   ['dom/events/EventTarget-removeEventListener.any.js', { npm: true, note: 'Synchronous null-listener removal on the global event target.' }],
@@ -284,7 +287,7 @@ function classify(path) {
   const generated = generatedWindow.get(path);
   const variants = generated ? Object.freeze([Object.freeze({
     url: `/${path.replace(/\.js$/, '.html')}`,
-    support: Object.freeze({ npm: generated.npm ? 'reviewed' : 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' }),
+    support: Object.freeze({ npm: generated.npm ? 'reviewed' : 'unsupported', browserEnv: generated.browser === false ? 'unsupported' : 'reviewed', chrome: 'reviewed' }),
     reason: generated.note,
   })]) : undefined;
   return Object.freeze({path, support, reason, ...(variants ? { variants } : {})});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
+import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 test('generated window resolves META scripts before the test source', () => {
   const result = generatedWindow('dom/abort/event.any.js', '/dom/abort/event.any.html', '// META: global=window,dedicatedworker\n// META: script=../resources/helper.js\ntest(()=>{}, "a");');
@@ -24,6 +24,18 @@ test('generated window rejects unsupported capabilities explicitly', () => {
     ['dom/events/x.any.js', '/dom/events/x.any.html', 'test_driver.click(x);'],
   ];
   for (const args of cases) assert.throws(() => generatedWindow(...args), UnsupportedGeneratedTest, args.join(' '));
+});
+
+test('only exact reviewed blobs can use async WPT APIs', () => {
+  const file = 'dom/abort/synthetic.any.js';
+  const variant = '/dom/abort/synthetic.any.html';
+  const source = 'async_test(t => setTimeout(() => t.done(), 1), "timer");';
+  assert.throws(() => generatedWindow(file, variant, source), UnsupportedGeneratedTest);
+  assert.equal(generatedWindow(file, variant, source, { [file]: gitBlobHash(source) }).allowAsync, true);
+  assert.throws(() => generatedWindow(file, variant, `${source} `, { [file]: gitBlobHash(source) }), UnsupportedGeneratedTest);
+  const network = 'async_test(t => fetch("/x"));';
+  assert.throws(() => generatedWindow(file, variant, network, { [file]: gitBlobHash(network) }), UnsupportedGeneratedTest);
+  assert.throws(() => generatedWindow(file, '/dom/abort/synthetic.any.worker.html', source, { [file]: gitBlobHash(source) }), UnsupportedGeneratedTest);
 });
 
 test('generated adapter executes a synthetic synchronous file in Chrome', { skip: !process.env.WPT_CHROME || !process.env.WPT_PLAYWRIGHT }, async () => {

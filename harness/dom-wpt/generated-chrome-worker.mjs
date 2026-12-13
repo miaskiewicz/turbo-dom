@@ -7,10 +7,14 @@ import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } fr
 
 const [rootArg, file, variant, executable, playwrightPath] = process.argv.slice(2);
 const root = realpathSync(rootArg);
+const frozenSources = new Map();
 function readResource(path) {
+  if (frozenSources.has(path)) return frozenSources.get(path);
   const target = realpathSync(resolve(root, `.${path}`));
   if (!target.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return readFileSync(target);
+  const bytes = readFileSync(target);
+  frozenSources.set(path, bytes);
+  return bytes;
 }
 let entry;
 try {

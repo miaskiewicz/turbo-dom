@@ -1,11 +1,22 @@
-// Build the ordinary-window variant of a synchronous generated WPT source.
+// Build an ordinary-window variant of a reviewed generated WPT source.
 // This is deliberately stricter than WPT's full runner: unsupported metadata,
-// execution hosts and async behavior are reported rather than approximated.
+// execution hosts and unreviewed async behavior are reported rather than approximated.
 import { posix } from 'node:path';
+import { createHash } from 'node:crypto';
 
 export class UnsupportedGeneratedTest extends Error {}
 
-export function generatedWindow(file, variant, source) {
+// Only exact WPT blobs reviewed for ordinary-window timers may use async WPT APIs.
+export const REVIEWED_ASYNC_BLOBS = Object.freeze({
+  'dom/abort/AbortSignal.any.js': 'ab238ebc0cd581f090906c66b1464374f3c4d8bc',
+  'dom/abort/timeout.any.js': '61b595e717c844259b6f75d9bd8b1cbd9b66d8d2',
+  'dom/events/AddEventListenerOptions-passive.any.js': '8e59cf5b379f2e806fa52b82d87dd09f90c212d7',
+});
+export function gitBlobHash(source) {
+  return createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
+}
+
+export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASYNC_BLOBS) {
   if (!/^dom\/[A-Za-z0-9_./-]+\.(?:any|window)\.js$/.test(file) || file.split('/').includes('..')) {
     throw new UnsupportedGeneratedTest('not a supported generated test path');
   }
@@ -45,7 +56,8 @@ export function generatedWindow(file, variant, source) {
       throw new UnsupportedGeneratedTest(`unsupported META: ${key}`);
     }
   }
-  assertSynchronousSource(source);
+  const allowAsync = Object.hasOwn(asyncBlobs, file) && gitBlobHash(source) === asyncBlobs[file];
+  assertSynchronousSource(source, { allowAsync });
   const resources = ['/resources/testharness.js', '/resources/testharnessreport.js', ...scripts, `/${file}`];
   const global = file.endsWith('.any.js')
     ? '<script>self.GLOBAL={isWindow:function(){return true},isWorker:function(){return false},isShadowRealm:function(){return false}};</script>'
@@ -55,14 +67,16 @@ export function generatedWindow(file, variant, source) {
   // test itself follows it and runs in an ordinary document body.
   const html = '<!doctype html><meta charset="utf-8">' + titles.map(title => `<title>${title}</title>`).join('') + global +
     resources.slice(0, -1).map(scriptTag).join('') + '<div id="log"></div>' + scriptTag(resources.at(-1));
-  return { file, variant, globals: globals ?? (file.endsWith('.any.js') ? ['window', 'dedicatedworker'] : ['window']), resources, html };
+  return { file, variant, allowAsync, globals: globals ?? (file.endsWith('.any.js') ? ['window', 'dedicatedworker'] : ['window']), resources, html };
 }
 
 // False positives intentionally reject tests requiring closer review. This scan
-// is not proof of synchronous execution; callers must retain a timeout and
-// separately review selected source files and their helper closure.
-export function assertSynchronousSource(source) {
-  if (/\b(?:async_test|promise_test|promise_setup|fetch|XMLHttpRequest|setTimeout|setInterval|test_driver|importScripts|Worker|SharedWorker|ServiceWorker|postMessage|MessageChannel)\b|\basync\s+(?:function|\()/.test(source)) {
+// does not prove execution is safe; callers must retain a timeout and review
+// selected source files and their helper closure.
+export function assertSynchronousSource(source, { allowAsync = false } = {}) {
+  const host = /\b(?:fetch|XMLHttpRequest|setInterval|test_driver|importScripts|Worker|SharedWorker|ServiceWorker|postMessage|MessageChannel)\b/;
+  const async = /\b(?:async_test|promise_test|promise_setup|setTimeout)\b|\basync\s+(?:function|\()/;
+  if (host.test(source) || (!allowAsync && async.test(source))) {
     throw new UnsupportedGeneratedTest('asynchronous or host-dependent test');
   }
 }
