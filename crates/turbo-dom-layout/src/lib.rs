@@ -26,6 +26,7 @@ pub mod layout_snapshot;
 pub mod live;
 pub mod perf;
 pub mod style;
+pub mod svg_text_sources;
 #[cfg(feature = "svg-rasterize")]
 pub mod svg;
 pub mod tag;
