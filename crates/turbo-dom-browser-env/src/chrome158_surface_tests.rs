@@ -770,14 +770,6 @@ fn release_branch_public_contracts_match_chrome158() {
         );
         rows[at] = expected["result"]["public"][at].clone();
     }
-    for (at, current) in [(80, ""), (81, "numeric"), (82, "")] {
-        assert_eq!(rows[at][1], current, "#656 counter-system pin changed");
-        assert_ne!(
-            rows[at], expected["result"]["public"][at],
-            "remove repaired #656 pin"
-        );
-        rows[at] = expected["result"]["public"][at].clone();
-    }
     let differences =
         super::interface_parity_tests::mismatches("releaseBranch", &actual, &expected["result"]);
     assert!(differences.is_empty(), "{}", differences.join("\n"));
@@ -800,4 +792,94 @@ fn parentless_html_insertions_match_chrome158() {
     );
     let actual = surface_probe_result(include_str!("parentless_html_probe.js"));
     assert_eq!(actual, expected["result"]);
+}
+
+#[test]
+fn counter_system_setter_keeps_the_algorithm() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const sheetStyle = document.createElement('style');
+      document.head.append(sheetStyle);
+      sheetStyle.textContent = '@counter-style a {system:cyclic; symbols:"a" "b"} @counter-style b {system:fixed 1; symbols:"a"} @counter-style c {system:extends decimal}';
+      const [a,b,c] = sheetStyle.sheet.cssRules;
+      for (const candidate of ['', 'numeric', 'fixed', 'bogus']) { a.system = candidate; if (a.system !== 'cyclic') throw Error(candidate); }
+      a.system = 'c\\79 clic'; if (a.system !== 'cyclic') throw Error('escaped ident');
+      b.system = 'fixed -2'; if (b.system !== 'fixed -2') throw Error('fixed offset');
+      b.system = 'fixed'; if (b.system !== 'fixed 1') throw Error('fixed default');
+      c.system = 'extends foo'; if (c.system !== 'extends foo') throw Error('extends');
+      c.system = 'extends none'; if (c.system !== 'extends foo') throw Error('reserved');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_symbols_setter_validates_grammar_and_system() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:numeric; symbols:"a" "b"} @counter-style b {system:cyclic; symbols:"a"} @counter-style c {system:extends decimal}';
+      const [a,b,c] = style.sheet.cssRules;
+      for (const candidate of ['', 'a', '"x"', 'url(a.svg)', 'inherit', '1', 'var(--x)']) {
+        a.symbols = candidate; if (a.symbols !== '"a" "b"') throw Error(candidate);
+      }
+      a.symbols = "'x' 'y'"; if (a.symbols !== '"x" "y"') throw Error('valid numeric');
+      b.symbols = 'none'; if (b.symbols !== 'none') throw Error('identifier');
+      b.symbols = '"x"'; if (b.symbols !== '"x"') throw Error('cyclic single');
+      c.symbols = '"x"'; if (c.symbols !== '') throw Error('extends');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_descriptors_validate_css_grammar() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:cyclic; symbols:"a"}';
+      const rule = style.sheet.cssRules[0];
+      for (const [name, good, expected, bad] of [
+        ['negative', '"a" "b"', '"a" "b"', '"a" "b" "c"'],
+        ['prefix', '"x"', '"x"', '1'], ['suffix', 'none', 'none', 'inherit'],
+        ['range', '-1 5, 6 infinite', '-1 5, 6 infinite', '2 1'],
+        ['pad', '"0" 2', '2 "0"', '-1 "0"'],
+        ['fallback', 'decimal', 'decimal', 'none'],
+        ['speakAs', 'spell-out', 'spell-out', 'inherit'],
+        ['additiveSymbols', '"a" 2, "b" 1', '2 "a", 1 "b"', '2 "a", 3 "b"']
+      ]) {
+        rule[name] = good; if (rule[name] !== expected) throw Error(name + ': ' + rule[name]);
+        rule[name] = bad; if (rule[name] !== expected) throw Error(name + ': accepted invalid');
+        rule[name] = ''; if (rule[name] !== expected) throw Error(name + ': accepted empty');
+      }
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
 }

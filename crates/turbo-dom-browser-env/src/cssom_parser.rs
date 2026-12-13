@@ -1356,3 +1356,197 @@ mod tests {
         assert_eq!(parse_media("???"), "not all");
     }
 }
+
+/// Parse a `system` descriptor using CSS tokenization. Return its algorithm and serialization.
+pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
+    use cssparser::{serialize_identifier, Parser, ParserInput};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let ident = parser.expect_ident_cloned().ok()?.to_ascii_lowercase();
+    let serialized = match ident.as_str() {
+        "cyclic" | "numeric" | "alphabetic" | "symbolic" | "additive" => ident.clone(),
+        "fixed" => {
+            let integer = if parser.is_exhausted() {
+                1
+            } else {
+                parser.expect_integer().ok()?
+            };
+            format!("fixed {integer}")
+        }
+        "extends" => {
+            let name = parser.expect_ident_cloned().ok()?;
+            if [
+                "none",
+                "inherit",
+                "initial",
+                "unset",
+                "default",
+                "revert",
+                "revert-layer",
+            ]
+            .iter()
+            .any(|reserved| name.eq_ignore_ascii_case(reserved))
+            {
+                return None;
+            }
+            let mut serialized_name = String::new();
+            serialize_identifier(&name, &mut serialized_name).ok()?;
+            format!("extends {serialized_name}")
+        }
+        _ => return None,
+    };
+    if !parser.is_exhausted() {
+        return None;
+    }
+    Some((ident, serialized))
+}
+
+/// Parse the string and identifier symbols supported by Chrome 158.
+pub(crate) fn parse_counter_symbols(source: &str) -> Option<(usize, String)> {
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let mut values = Vec::new();
+    while !parser.is_exhausted() {
+        let token = parser.next().ok()?.clone();
+        let mut serialized = String::new();
+        match token {
+            Token::Ident(ref name) => {
+                if [
+                    "inherit",
+                    "initial",
+                    "unset",
+                    "default",
+                    "revert",
+                    "revert-layer",
+                ]
+                .iter()
+                .any(|reserved| name.eq_ignore_ascii_case(reserved))
+                {
+                    return None;
+                }
+                serialize_identifier(name, &mut serialized).ok()?;
+            }
+            Token::QuotedString(ref value) => serialize_string(value, &mut serialized).ok()?,
+            _ => return None,
+        }
+        values.push(serialized);
+    }
+    if values.is_empty() {
+        return None;
+    }
+    Some((values.len(), values.join(" ")))
+}
+
+/// Parse and serialize a counter-style descriptor with Chrome 158's supported symbols.
+pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<String> {
+    use cssparser::{serialize_identifier, serialize_string, Parser, ParserInput, Token};
+    #[derive(Debug)]
+    enum Part {
+        Ident(String),
+        String(String),
+        Integer(i32),
+        Comma,
+    }
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    let mut parts = Vec::new();
+    while !parser.is_exhausted() {
+        parts.push(match parser.next().ok()?.clone() {
+            Token::Ident(s) => Part::Ident(s.to_string()),
+            Token::QuotedString(s) => Part::String(s.to_string()),
+            Token::Number {
+                int_value: Some(n), ..
+            } => Part::Integer(n),
+            Token::Comma => Part::Comma,
+            _ => return None,
+        });
+    }
+    fn ident_allowed(s: &str, allow_none: bool) -> bool {
+        ![
+            "inherit",
+            "initial",
+            "unset",
+            "default",
+            "revert",
+            "revert-layer",
+        ]
+        .iter()
+        .any(|reserved| s.eq_ignore_ascii_case(reserved))
+            && (allow_none || !s.eq_ignore_ascii_case("none"))
+    }
+    fn symbol(p: &Part) -> Option<String> {
+        let mut out = String::new();
+        match p {
+            Part::Ident(s) if ident_allowed(s, true) => serialize_identifier(s, &mut out).ok()?,
+            Part::String(s) => serialize_string(s, &mut out).ok()?,
+            _ => return None,
+        }
+        Some(out)
+    }
+    fn pair(parts: &[Part]) -> Option<(i32, String)> {
+        match parts {
+            [Part::Integer(n), s] | [s, Part::Integer(n)] if *n >= 0 => Some((*n, symbol(s)?)),
+            _ => None,
+        }
+    }
+    match name {
+        "negative" if (1..=2).contains(&parts.len()) => parts
+            .iter()
+            .map(symbol)
+            .collect::<Option<Vec<_>>>()
+            .map(|v| v.join(" ")),
+        "prefix" | "suffix" if parts.len() == 1 => symbol(&parts[0]),
+        "fallback" | "speak-as" => match parts.as_slice() {
+            [Part::Ident(s)] if ident_allowed(s, false) => {
+                let mut out = String::new();
+                serialize_identifier(s, &mut out).ok()?;
+                Some(out)
+            }
+            _ => None,
+        },
+        "pad" => {
+            let (n, s) = pair(&parts)?;
+            Some(format!("{n} {s}"))
+        }
+        "additive-symbols" => {
+            let mut out = Vec::new();
+            let mut last = None;
+            for group in parts.split(|p| matches!(p, Part::Comma)) {
+                let (n, s) = pair(group)?;
+                if last.is_some_and(|prev| n >= prev) {
+                    return None;
+                }
+                last = Some(n);
+                out.push(format!("{n} {s}"));
+            }
+            Some(out.join(", "))
+        }
+        "range" => {
+            if let [Part::Ident(s)] = parts.as_slice() {
+                return s.eq_ignore_ascii_case("auto").then(|| "auto".to_string());
+            }
+            let mut out = Vec::new();
+            for group in parts.split(|p| matches!(p, Part::Comma)) {
+                let bound = |part: &Part, lower: bool| match part {
+                    Part::Integer(n) => Some((i64::from(*n), n.to_string())),
+                    Part::Ident(s) if s.eq_ignore_ascii_case("infinite") => {
+                        Some((if lower { i64::MIN } else { i64::MAX }, "infinite".into()))
+                    }
+                    _ => None,
+                };
+                let [lo, hi] = group else {
+                    return None;
+                };
+                let (a, a_text) = bound(lo, true)?;
+                let (b, b_text) = bound(hi, false)?;
+                if a > b {
+                    return None;
+                }
+                out.push(format!("{a_text} {b_text}"));
+            }
+            Some(out.join(", "))
+        }
+        _ => None,
+    }
+}
