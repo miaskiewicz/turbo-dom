@@ -264,6 +264,12 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   // `window.x = y` assignment writes to base, shadowing STATIC_BASE per-env.
   const base = {
     document,
+    // Each constructor keeps the document of its own window.
+    DocumentFragment: new Proxy(DocumentFragment, {
+      construct(target, _args, newTarget) {
+        return Reflect.construct(target, [document], newTarget);
+      },
+    }),
     name: '',
     closed: false,
     // origin is lazy (per-env, captures url) — window.origin is rarely read, so the
@@ -599,7 +605,7 @@ function cssSupports(a, b) {
 const STATIC_BASE = {
   NodeFilter, DOMRect, DOMRectReadOnly,
   // DOM + event constructors (cheap class refs)
-  Node, Element, Text, Comment, Document, DocumentFragment, DocumentType, EventTarget,
+  Node, Element, Text, Comment, Document, DocumentType, EventTarget,
   ShadowRoot,
   Event, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,
