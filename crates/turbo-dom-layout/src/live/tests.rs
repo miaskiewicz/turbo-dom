@@ -1012,6 +1012,38 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
         styles[&source_id(DOCUMENT, target)].style.get("width"),
         Some("30px")
     );
+    let ranks = [vec![Some(1), Some(0)]];
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (_, layered_styles) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 2.0 },
+        &layers,
+        |styled| Ok(super::testing::collect(styled)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        layered_styles[&source_id(DOCUMENT, target)]
+            .style
+            .get("width"),
+        Some("20px")
+    );
     assert!(matches!(
         super::style::style_with_layers(&style, &capture, Some(&[])),
         Err(LiveError::Embedder(_))
@@ -1087,6 +1119,34 @@ fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
         [rect.x, rect.y, rect.width, rect.height],
         [46.0, 72.0, 20.0, 40.0]
     );
+    let ranks: Vec<_> = origins
+        .iter()
+        .map(|origin| vec![None; origin.rules.len()])
+        .collect();
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let (layered, ()) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &layers,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let layered_rect = layered
+        .source(id)
+        .unwrap()
+        .fragment_indices
+        .iter()
+        .map(|&i| &layered.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(layered_rect, rect);
 }
 
 #[test]

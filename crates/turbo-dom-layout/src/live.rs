@@ -292,6 +292,36 @@ pub fn snapshot_with_layer_positions<T>(
     )
 }
 
+/// Lay out with host-supplied layer positions and proven absence of generated content.
+///
+/// The proof and callback requirements are the same as for
+/// [`snapshot_with_stacking_contexts_no_generated_content`]. Layer positions must
+/// satisfy the contract of [`snapshot_with_layer_positions`].
+///
+/// # Errors
+/// The ordinary snapshot errors, invalid layer positions, or invalid context sources.
+pub fn snapshot_with_layer_positions_no_generated_content<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    layers: &LiveLayerPositions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        layers.context_sources,
+        Some(layers.origins),
+        post_cascade,
+        inputs,
+        diagnostics,
+        true,
+    )
+}
+
 /// Lay out a capture whose host has proven that no generated content can affect it.
 ///
 /// The host must inspect all applicable UA, author, shadow, imported, adopted and
