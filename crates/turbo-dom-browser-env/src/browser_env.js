@@ -5780,6 +5780,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
     var __pathRecord = g.__nativePathRecord;
     var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
+    var __hostSetImageState = g.__nativeCanvasHostSetSourceState;
+    delete g.__nativeCanvasHostSetSourceState;
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
@@ -6028,7 +6030,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var rep = repetition === null ? 'repeat' : '' + repetition;
         if (rep === '') rep = 'repeat';
         if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
-        if (kind === 'svg') return null;
+        if (hostState === 9 || kind === 'svg') return null;
+        if (hostState === 10) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
         if (kind === 'img') {
           var readiness = __imageReadiness(image);
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
@@ -6379,6 +6382,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       canvasDocumentRecord.canvasHost = { __proto__:null,
         readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
         readCanvas:readCanvas,
+        setImageSourceState:__hostSetImageState,
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){if(!readCanvas(context))return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0));},
         size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}

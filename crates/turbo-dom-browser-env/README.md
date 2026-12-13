@@ -456,6 +456,17 @@ These read canonical records and native dimensions, ignoring overwritten diagnos
 objects return `null`; snapshots are nondraining JSON. The seam is never a guest global
 or a document property.
 
+`canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
+It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
+`empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,
+`loading-svg-image` and `broken-svg-image`. The host must register only genuine
+objects it owns and update state when the source loads, closes or resizes. SVG
+states require a genuine SVG `<image>`; unknown states and non-SVG impostors are
+refused. The private brand survives closure. These state updates convey no image
+pixels, origin-clean proof or lifetime management. The binding does not load SVG
+images on its own: without host state they remain unready. `createPattern` state
+and brand checks alone do not provide pattern pixel replay or raster parity.
+
 `restoreJSON(canvas, text)` accepts one complete, unpositioned RGBA8/sRGB
 `putImageData` seed matching the canvas's native dimensions. A host must flatten old
 render operations into that bitmap first. Validation and pixel allocation complete

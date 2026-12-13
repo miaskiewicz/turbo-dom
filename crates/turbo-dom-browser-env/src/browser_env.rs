@@ -9750,6 +9750,12 @@ pub enum CanvasImageSourceState {
     EmptyOffscreenCanvas = 5,
     VideoFrame = 6,
     ClosedVideoFrame = 7,
+    /// A host-loaded SVG image with usable content.
+    SvgImage = 8,
+    /// An SVG image for which loading is not complete.
+    LoadingSvgImage = 9,
+    /// An SVG image whose resource could not be decoded.
+    BrokenSvgImage = 10,
 }
 
 /// Set private identity and state on a genuine embedder-owned image source.
@@ -9765,32 +9771,98 @@ pub fn set_canvas_image_source_state(
     source.set_private(scope, key, value.into());
 }
 
+// Captured only in the document-private canvas host record. Page script never
+// receives this setter; it is for embedders that own and validate the source.
+fn native_canvas_host_set_source_state<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !args.get(1).is_string() {
+        return;
+    }
+    let state = match args.get(1).to_rust_string_lossy(scope).as_str() {
+        "image-bitmap" => CanvasImageSourceState::ImageBitmap,
+        "detached-image-bitmap" => CanvasImageSourceState::DetachedImageBitmap,
+        "offscreen-canvas" => CanvasImageSourceState::OffscreenCanvas,
+        "empty-offscreen-canvas" => CanvasImageSourceState::EmptyOffscreenCanvas,
+        "video-frame" => CanvasImageSourceState::VideoFrame,
+        "closed-video-frame" => CanvasImageSourceState::ClosedVideoFrame,
+        "svg-image" => CanvasImageSourceState::SvgImage,
+        "loading-svg-image" => CanvasImageSourceState::LoadingSvgImage,
+        "broken-svg-image" => CanvasImageSourceState::BrokenSvgImage,
+        _ => return,
+    };
+    if matches!(
+        state,
+        CanvasImageSourceState::SvgImage
+            | CanvasImageSourceState::LoadingSvgImage
+            | CanvasImageSourceState::BrokenSvgImage
+    ) {
+        let (_dom, handle) = enter_node(scope, source);
+        let valid = handle
+            .and_then(|id| {
+                with_tree(|tree| {
+                    tree.node_type_id(id) == 1
+                        && tree.namespace_id(id) == 1
+                        && tree.local_name(id) == Some("image")
+                })
+            })
+            .unwrap_or(false);
+        if !valid {
+            return;
+        }
+    }
+    set_canvas_image_source_state(scope, source, state);
+    rv.set_bool(true);
+}
+
 // Host image state is copied into a private, null-prototype record by html_image.js.
 fn native_canvas_image_readiness<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0)).ok()
+    let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
         .and_then(|image| collection_records::get(scope, image))
         .and_then(|record| v8::Local::<v8::Object>::try_from(record).ok())
         .and_then(|record| {
             let key = v8::String::new(scope, "imageState")?;
             record.get(scope, key.into())
         })
-        .and_then(|state| v8::Local::<v8::Object>::try_from(state).ok()) else {
+        .and_then(|state| v8::Local::<v8::Object>::try_from(state).ok())
+    else {
         rv.set_int32(0);
         return;
     };
-    fn read<'s>(scope: &mut v8::PinScope<'s, '_>, state: v8::Local<'s, v8::Object>, name: &str) -> Option<v8::Local<'s, v8::Value>> {
+    fn read<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        state: v8::Local<'s, v8::Object>,
+        name: &str,
+    ) -> Option<v8::Local<'s, v8::Value>> {
         let key = v8::String::new(scope, name).unwrap();
         state.get(scope, key.into())
     }
     let complete = read(scope, state, "complete").is_some_and(|v| v.is_true());
-    let width = read(scope, state, "naturalWidth").and_then(|v| v.uint32_value(scope)).unwrap_or(0);
-    let height = read(scope, state, "naturalHeight").and_then(|v| v.uint32_value(scope)).unwrap_or(0);
-    let source = read(scope, state, "currentSrc").is_some_and(|v| !v.to_rust_string_lossy(scope).is_empty());
-    rv.set_int32(if complete && width > 0 && height > 0 { 1 } else if complete && source { 2 } else { 0 });
+    let width = read(scope, state, "naturalWidth")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let height = read(scope, state, "naturalHeight")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let source =
+        read(scope, state, "currentSrc").is_some_and(|v| !v.to_rust_string_lossy(scope).is_empty());
+    rv.set_int32(if complete && width > 0 && height > 0 {
+        1
+    } else if complete && source {
+        2
+    } else {
+        0
+    });
 }
 
 fn native_canvas_image_source_brand(
@@ -9804,7 +9876,10 @@ fn native_canvas_image_source_brand(
     };
     let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
     let key = v8::Private::for_api(scope, Some(name));
-    let state = source.get_private(scope, key).and_then(|value| value.int32_value(scope)).unwrap_or(0);
+    let state = source
+        .get_private(scope, key)
+        .and_then(|value| value.int32_value(scope))
+        .unwrap_or(0);
     rv.set_int32(state);
 }
 
@@ -11988,8 +12063,24 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
-    bind_method(scope, global, "__nativeCanvasImageSourceBrand", native_canvas_image_source_brand);
-    bind_method(scope, global, "__nativeCanvasImageReadiness", native_canvas_image_readiness);
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageSourceBrand",
+        native_canvas_image_source_brand,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageReadiness",
+        native_canvas_image_readiness,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostSetSourceState",
+        native_canvas_host_set_source_state,
+    );
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);

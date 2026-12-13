@@ -1370,6 +1370,20 @@ fn canvas_pattern_host_lifecycle_keeps_private_brand() {
             "{closed}"
         );
         assert_eq!(closed.matches("InvalidStateError:").count(), 2);
+        let svg = object(scope, "globalThis.hostSvgImage = document.createElementNS('http://www.w3.org/2000/svg','image'); hostSvgImage");
+        let svg_probe = |scope: &mut v8::PinScope| {
+            json(
+                scope,
+                r#"(() => {const c=document.createElement('canvas').getContext('2d');const run=rep=>{try {const p=c.createPattern(hostSvgImage,rep);return p===null?'null':'pattern'}catch(e){return e.name}};return [run('repeat'),run('bad')]})()"#,
+            )
+        };
+        assert_eq!(svg_probe(scope), r#"["null","SyntaxError"]"#);
+        set_canvas_image_source_state(scope, svg, CanvasImageSourceState::LoadingSvgImage);
+        assert_eq!(svg_probe(scope), r#"["null","SyntaxError"]"#);
+        set_canvas_image_source_state(scope, svg, CanvasImageSourceState::SvgImage);
+        assert_eq!(svg_probe(scope), r#"["pattern","SyntaxError"]"#);
+        set_canvas_image_source_state(scope, svg, CanvasImageSourceState::BrokenSvgImage);
+        assert_eq!(svg_probe(scope), r#"["InvalidStateError","SyntaxError"]"#);
         set_canvas_image_source_state(scope, source, CanvasImageSourceState::OffscreenCanvas);
         assert!(probe(scope).starts_with(r#"["pattern","SyntaxError:"#));
         set_canvas_image_source_state(scope, source, CanvasImageSourceState::EmptyOffscreenCanvas);
@@ -1387,4 +1401,31 @@ fn canvas_pattern_host_lifecycle_keeps_private_brand() {
             "true"
         );
     });
+}
+
+#[test]
+fn canvas_host_private_source_updates_validate_svg_and_lifecycle() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost, ctx=document.createElement('canvas').getContext('2d');
+      const frame=document.createElement('iframe');document.body.append(frame);
+      const svg=frame.contentDocument.createElementNS('http://www.w3.org/2000/svg','image');
+      const fake=Object.create(SVGImageElement.prototype);
+      let reads=0;Object.defineProperty(fake,'localName',{get(){reads++;throw Error('guest')}});
+      const source={};
+      const pattern=(v,rep='repeat')=>{try {const result=ctx.createPattern(v,rep);return result===null?'null':'pattern'}catch(e){return e.name}};
+      const initial=pattern(svg);
+      const invalid=[host.setImageSourceState(fake,'svg-image'),host.setImageSourceState(svg,'not-a-state'),host.setImageSourceState(null,'svg-image')];
+      host.setImageSourceState(svg,'loading-svg-image');const loading=pattern(svg);
+      host.setImageSourceState(svg,'svg-image');const loaded=pattern(svg);
+      host.setImageSourceState(svg,'broken-svg-image');const broken=pattern(svg),badRep=pattern(svg,'bad');
+      host.setImageSourceState(source,'video-frame');const open=pattern(source);
+      host.setImageSourceState(source,'closed-video-frame');const closed=pattern(source),forged=pattern(Object.create(source));
+      return [initial,invalid.map(x=>x===undefined),loading,loaded,broken,badRep,open,closed,forged,reads,!('__nativeCanvasHostSetSourceState' in globalThis)];
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"["null",[true,true,true],"null","pattern","InvalidStateError","SyntaxError","pattern","InvalidStateError","TypeError",0,true]"#
+    );
 }

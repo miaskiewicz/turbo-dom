@@ -168,6 +168,21 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 CanvasImageSourceState::ClosedVideoFrame,
             );
             assert_eq!(eval(scope, "(() => {try{document.createElement('canvas').getContext('2d').createPattern(snapshotHostImage,'bad')}catch(e){return e.name}})()"), "InvalidStateError");
+            let document_key = v8::String::new(scope, "document").unwrap();
+            let document = global
+                .get(scope, document_key.into())
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let host_key = v8::String::new(scope, "canvasHost").unwrap();
+            let canvas_host = record.get(scope, host_key.into()).unwrap();
+            let test_key = v8::String::new(scope, "snapshotCanvasHost").unwrap();
+            global.set(scope, test_key.into(), canvas_host);
+            assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');return document.createElement('canvas').getContext('2d').createPattern(svg,'repeat') instanceof CanvasPattern})()"), "true");
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),
