@@ -471,6 +471,53 @@ fn screen_ctm_provider<'s>(
     }
 }
 
+fn text_geometry_provider<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(node) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !node_has_window_owner(scope, node) {
+        return;
+    }
+    let _dom = DomScope::for_object(scope, node);
+    let Some(root) = with_tree(Tree::root) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let Some(context) = document.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "layoutSVGTextQuery") else {
+        return;
+    };
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, name.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let Some(value) = v8::String::new(scope, "value") else {
+        return;
+    };
+    if descriptor.has_own_property(scope, value.into()) != Some(true) {
+        return;
+    }
+    if let Some(provider) = descriptor.get(scope, value.into()) {
+        if provider.is_function() {
+            rv.set(provider);
+        }
+    }
+}
+
 fn transform_matrix(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -548,6 +595,12 @@ pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__svgGeometryNative", query);
     bind_method(scope, global, "__svgTransformNative", transform_matrix);
+    bind_method(
+        scope,
+        global,
+        "__svgTextGeometryProviderNative",
+        text_geometry_provider,
+    );
     bind_method(
         scope,
         global,

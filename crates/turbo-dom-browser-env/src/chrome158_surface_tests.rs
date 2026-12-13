@@ -1505,3 +1505,78 @@ fn svg_ctm_aspect_ratio_attribute_grammar() {
     })()"#, "__tsNs.layoutUsedSize=()=>[200,100,200,100];");
     assert_eq!(actual,serde_json::json!([[5,5,0,-100],[5,5,0,-100],[2.5,2.5,50,0],[5,2.5,0,0],[5,2.5,0,0]]));
 }
+
+#[test]
+fn svg_text_geometry_host_query_routes_typed_results() {
+    let actual=surface_probe_with_engine(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),text=document.createElementNS(svg.namespaceURI,'text');document.body.appendChild(svg);svg.appendChild(text);
+      const a=text.getStartPositionOfChar(1), b=text.getExtentOfChar(2), box=text.getBBox();let missing;try{text.getSubStringLength(1)}catch(e){missing=e.name}
+      text.selectSubString(1,2);
+      return JSON.stringify([text.getNumberOfChars(),text.getComputedTextLength(),text.getSubStringLength(1,2),[a.x,a.y],[b.x,b.y,b.width,b.height],[box.x,box.y,box.width,box.height],text.getCharNumAtPosition({x:3,y:4}),missing,globalThis.__selection]);
+    })()"#, r#"__tsNs.layoutSVGTextQuery=(el,op,args)=>{switch(op){case 'getNumberOfChars':return 3;case 'getComputedTextLength':return 20;case 'getSubStringLength':return args[0]+args[1];case 'getStartPositionOfChar':return [args[0],4];case 'getExtentOfChar':return [args[0],3,4,5];case 'getBBox':return [7,8,9,10];case 'getCharNumAtPosition':return args[0]+args[1];case 'selectSubString':globalThis.__selection=[args[0],args[1]];return;}};"#);
+    assert_eq!(actual,serde_json::json!([3,20,3,[1,4],[2,3,4,5],[7,8,9,10],7,"TypeError",[1,2]]));
+}
+
+#[test]
+fn svg_text_host_uses_adopted_document_and_preserves_coercion_order() {
+    let actual=surface_probe_with_engine(r#"(async()=>{
+      const frame=document.createElement('iframe');document.body.appendChild(frame);const foreign=frame.contentDocument, method=frame.contentWindow.SVGTextContentElement.prototype.getSubStringLength;
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),text=foreign.createElementNS(svg.namespaceURI,'text');document.body.appendChild(svg);svg.appendChild(text);const log=[];
+      const value=method.call(text,{valueOf(){log.push('start');return -1}},{valueOf(){log.push('count');return 2}});
+      let wrong;try{method.call(document.createElement('text'),0,1)}catch(e){wrong=e.name}
+      return JSON.stringify([value,log,wrong,text.ownerDocument===document]);
+    })()"#, "__tsNs.layoutSVGTextQuery=(el,op,args)=>args[0]+args[1];");
+    assert_eq!(actual,serde_json::json!([4294967296_u64,["start","count"],"TypeError",true]));
+}
+
+#[test]
+fn svg_text_host_results_are_validated_without_inherited_indices() {
+    let actual=surface_probe_with_engine(r#"(async()=>{
+      const text=document.createElementNS('http://www.w3.org/2000/svg','text'),old=Object.getOwnPropertyDescriptor(Array.prototype,'0');
+      try{Object.defineProperty(Array.prototype,'0',{configurable:true,get(){throw Error('polluted')}});try{text.getExtentOfChar(0);return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}}finally{if(old)Object.defineProperty(Array.prototype,'0',old);else delete Array.prototype[0]}
+    })()"#, "__tsNs.layoutSVGTextQuery=()=>new Array(4);");
+    assert_eq!(actual,serde_json::json!("NotSupportedError"));
+}
+
+#[test]
+fn svg_empty_text_indices_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),text=document.createElementNS(svg.namespaceURI,'text');document.body.appendChild(svg);svg.appendChild(text);
+      const out={};for(const [name,args] of [['getNumberOfChars',[]],['getComputedTextLength',[]],['getSubStringLength',[0,0]],['getStartPositionOfChar',[0]],['getExtentOfChar',[0]],['getRotationOfChar',[0]],['getCharNumAtPosition',[{x:0,y:0}]],['selectSubString',[0,0]]]){try{out[name]=text[name](...args)??null}catch(e){out[name]=e.name}}return JSON.stringify(out);
+    })()"#);
+    assert_eq!(actual,serde_json::json!({"getNumberOfChars":0,"getComputedTextLength":0,"getSubStringLength":"IndexSizeError","getStartPositionOfChar":"IndexSizeError","getExtentOfChar":"IndexSizeError","getRotationOfChar":"IndexSizeError","getCharNumAtPosition":-1,"selectSubString":"IndexSizeError"}));
+}
+
+#[test]
+fn svg_text_host_does_not_read_inherited_descriptor_values() {
+    let actual=surface_probe_with_engine(r#"(async()=>{
+      const text=document.createElementNS('http://www.w3.org/2000/svg','text'),old=Object.getOwnPropertyDescriptor(Object.prototype,'value');let calls=0;
+      try{Object.defineProperty(Object.prototype,'value',{configurable:true,get(){calls++;throw Error('polluted')}});try{text.getExtentOfChar(0)}catch(e){return JSON.stringify([e.name,calls])}}
+      finally{if(old)Object.defineProperty(Object.prototype,'value',old);else delete Object.prototype.value}
+    })()"#, "const response=[];Object.defineProperty(response,'0',{get(){throw Error('guest')}});__tsNs.layoutSVGTextQuery=()=>response;");
+    assert_eq!(actual,serde_json::json!(["NotSupportedError",0]));
+}
+
+#[test]
+fn svg_unrendered_text_indices_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),text=document.createElementNS(ns,'text');svg.appendChild(g);g.appendChild(text);text.textContent='abc';const read=()=>{try{text.getStartPositionOfChar(0);return 'ok'}catch(e){return e.name}};const out=[read()];document.body.appendChild(svg);text.style.display='none';out.push(read());text.style.display='';text.style.contentVisibility='hidden';out.push(read());text.style.contentVisibility='';svg.style.display='none';out.push(read());return JSON.stringify(out);
+    })()"#);
+    assert_eq!(actual,serde_json::json!(["IndexSizeError","IndexSizeError","IndexSizeError","IndexSizeError"]));
+}
+
+#[test]
+fn svg_simple_text_character_count_matches_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(g);g.appendChild(text);text.textContent='office123';const out=[];for(const style of ['','text-transform:uppercase','display:contents','visibility:hidden']){text.setAttribute('style',style);out.push(text.getNumberOfChars())}text.removeAttribute('style');g.style.display='none';out.push(text.getNumberOfChars());g.style.display='';text.style.contentVisibility='hidden';out.push(text.getNumberOfChars());text.style.contentVisibility='';svg.style.display='contents';out.push(text.getNumberOfChars());return JSON.stringify(out);
+    })()"#);
+    assert_eq!(actual,serde_json::json!([9,9,0,9,9,0,0]));
+}
+
+#[test]
+fn svg_simple_text_count_fails_closed_for_foreign_object() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',outer=document.createElementNS(ns,'svg'),foreign=document.createElementNS(ns,'foreignObject'),div=document.createElement('div'),svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(outer);outer.appendChild(foreign);foreign.appendChild(div);div.appendChild(svg);svg.appendChild(text);text.textContent='abc123';foreign.style.display='none';return JSON.stringify(text.getNumberOfChars());
+    })()"#);
+    assert_eq!(actual,serde_json::json!(0));
+}

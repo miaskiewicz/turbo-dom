@@ -4,9 +4,12 @@
 	const ns = __tsNs,
 		make = ns.makeNativeFunction;
 	const apply = Reflect.apply,
-		define = Object.defineProperty;
+		define = Object.defineProperty,
+		descriptor = Object.getOwnPropertyDescriptor,
+		hasOwn = Object.hasOwn;
 	const create = Object.create,
-		finite = Number.isFinite;
+		finite = Number.isFinite,
+		integer = Number.isInteger;
 	const sqrt = Math.sqrt,
 		max = Math.max,
 		min = Math.min,
@@ -23,16 +26,22 @@
 	const namespaceOf = ns.domAccessor("namespaceURI", false, "Element");
 	const parent = ns.domAccessor("parentElement", false, "Node");
 	const connected = ns.domAccessor("isConnected", false, "Node");
+	const ownerDocument = ns.domAccessor("ownerDocument", false, "Node"),
+		rootNode = Node.prototype.getRootNode;
+	const textContent = ns.domAccessor("textContent", false, "Node");
+	const firstElement = ns.domAccessor("firstElementChild", false, "Element");
 	const styles = getComputedStyle,
 		property = CSSStyleDeclaration.prototype.getPropertyValue;
 	const native = globalThis.__svgGeometryNative,
 		viewportProvider = globalThis.__svgViewportProviderNative,
 		transformNative = globalThis.__svgTransformNative,
-		screenCTMProvider = globalThis.__svgScreenCTMProviderNative;
+		screenCTMProvider = globalThis.__svgScreenCTMProviderNative,
+		textGeometryProvider = globalThis.__svgTextGeometryProviderNative;
 	delete globalThis.__svgGeometryNative;
 	delete globalThis.__svgViewportProviderNative;
 	delete globalThis.__svgTransformNative;
 	delete globalThis.__svgScreenCTMProviderNative;
+	delete globalThis.__svgTextGeometryProviderNative;
 	const TypeErrorValue = TypeError,
 		Exception = ns.DOMException;
 	const geometry = {
@@ -560,12 +569,206 @@
 			configurable: true,
 		});
 	}
+
+	const textPrototype = SVGTextContentElement.prototype;
+	function textReceiver(element) {
+		apply(brand, element, []);
+		const tag = apply(localName, element, []);
+		if (tag !== "text" && tag !== "tspan" && tag !== "textPath")
+			throw new TypeErrorValue("Illegal invocation");
+	}
+	function simpleTextContext(element) {
+		if (apply(localName, element, []) !== "text") return false;
+		let node = element,
+			depth = 0,
+			sawSvg = false;
+		while (node && ++depth <= 512) {
+			const style = styles(node),
+				visibility = apply(property, style, ["content-visibility"]);
+			if (visibility !== "visible") return false;
+			const name = apply(localName, node, []),
+				namespace = apply(namespaceOf, node, []);
+			if (
+				namespace === "http://www.w3.org/2000/svg" &&
+				name === "foreignObject"
+			)
+				return false;
+			if (
+				namespace === "http://www.w3.org/2000/svg" &&
+				name === "svg" &&
+				apply(property, style, ["display"]) === "contents"
+			)
+				return false;
+			if (!sawSvg && node !== element) {
+				if (namespace !== "http://www.w3.org/2000/svg") return false;
+				if (name === "svg") {
+					if (apply(property, style, ["display"]) === "contents") return false;
+					if (apply(rootNode, node, []) !== apply(ownerDocument, node, []))
+						return false;
+					sawSvg = true;
+				} else if (name !== "g") return false;
+			}
+			node = apply(parent, node, []);
+		}
+		return sawSvg && node === null;
+	}
+	function textQuery(element, operation, args) {
+		const provider = textGeometryProvider(element);
+		if (typeof provider !== "function") return undefined;
+		return { value: apply(provider, undefined, [element, operation, args]) };
+	}
+	function textNumber(value) {
+		if (typeof value !== "number" || !finite(value))
+			throw new Exception("SVG text geometry unavailable", "NotSupportedError");
+		return value;
+	}
+	function textPoint(value, rect) {
+		const count = rect ? 4 : 2;
+		if (!value || typeof value !== "object")
+			throw new Exception("SVG text geometry unavailable", "NotSupportedError");
+		const values = [];
+		for (let i = 0; i < count; i++) {
+			const entry = descriptor(value, i);
+			if (!entry || !hasOwn(entry, "value"))
+				throw new Exception(
+					"SVG text geometry unavailable",
+					"NotSupportedError",
+				);
+			const n = fround(textNumber(entry.value));
+			if (!finite(n))
+				throw new Exception(
+					"SVG text geometry unavailable",
+					"NotSupportedError",
+				);
+			define(values, i, {
+				value: n,
+				writable: true,
+				enumerable: true,
+				configurable: true,
+			});
+		}
+		return svgValue(rect ? rectPrototype : pointPrototype, values);
+	}
+	for (const spec of [
+		["getNumberOfChars", 0, "unsigned"],
+		["getComputedTextLength", 0, "float"],
+		["getSubStringLength", 2, "float"],
+		["getStartPositionOfChar", 1, "point"],
+		["getEndPositionOfChar", 1, "point"],
+		["getExtentOfChar", 1, "rect"],
+		["getRotationOfChar", 1, "float"],
+		["getCharNumAtPosition", 1, "signed"],
+		["selectSubString", 2, "void"],
+	]) {
+		const name = spec[0],
+			required = spec[1],
+			kind = spec[2],
+			old = textPrototype[name];
+		define(textPrototype, name, {
+			configurable: true,
+			enumerable: true,
+			writable: true,
+			value: make(
+				function () {
+					textReceiver(this);
+					if (arguments.length < required)
+						throw new TypeErrorValue(
+							name + " requires " + required + " argument(s)",
+						);
+					let args = [];
+					if (name === "getCharNumAtPosition") {
+						const p = pointInit(arguments[0]);
+						args = [p[0], p[1]];
+					} else
+						for (let i = 0; i < required; i++)
+							define(args, i, {
+								value: +arguments[i] >>> 0,
+								writable: true,
+								enumerable: true,
+								configurable: true,
+							});
+					const result = textQuery(this, name, args);
+					if (result === undefined) {
+						if (
+							name === "getNumberOfChars" &&
+							ctmHasBox(this) &&
+							simpleTextContext(this) &&
+							!apply(firstElement, this, [])
+						) {
+							const source = apply(textContent, this, []);
+							const display = apply(property, styles(this), ["display"]);
+							if (
+								display !== "contents" &&
+								source.length <= 1_000_000 &&
+								apply(exec, /^[A-Za-z0-9]+$/, [source])
+							)
+								return source.length;
+						}
+						if (
+							required &&
+							name !== "getCharNumAtPosition" &&
+							(apply(textContent, this, []) === "" ||
+								apply(property, styles(this), ["content-visibility"]) ===
+									"hidden" ||
+								!ctmHasBox(this) ||
+								!svgRoot(this))
+						)
+							throw new Exception(
+								"The character index is out of range",
+								"IndexSizeError",
+							);
+						if (name === "getCharNumAtPosition")
+							return apply(old, this, [
+								{ __proto__: null, x: args[0], y: args[1] },
+							]);
+						return apply(old, this, args);
+					}
+					if (kind === "void") return undefined;
+					if (kind === "point" || kind === "rect")
+						return textPoint(result.value, kind === "rect");
+					const value = textNumber(result.value);
+					if (
+						kind === "unsigned" &&
+						(!integer(value) || value < 0 || value > 4294967295)
+					)
+						throw new Exception(
+							"SVG text geometry unavailable",
+							"NotSupportedError",
+						);
+					if (
+						kind === "signed" &&
+						(!integer(value) || value < -2147483648 || value > 2147483647)
+					)
+						throw new Exception(
+							"SVG text geometry unavailable",
+							"NotSupportedError",
+						);
+					if (kind === "float") {
+						const n = fround(value);
+						if (!finite(n))
+							throw new Exception(
+								"SVG text geometry unavailable",
+								"NotSupportedError",
+							);
+						return n;
+					}
+					return value;
+				},
+				name,
+				required,
+			),
+		});
+	}
 	const originalBBox = SVGGraphicsElement.prototype.getBBox;
 	define(SVGGraphicsElement.prototype, "getBBox", {
 		value: make(
 			function () {
 				apply(brand, this, []);
 				const tag = apply(localName, this, []);
+				if (tag === "text" || tag === "tspan" || tag === "textPath") {
+					const result = textQuery(this, "getBBox", []);
+					if (result !== undefined) return textPoint(result.value, true);
+				}
 				if (!geometry[tag]) return apply(originalBBox, this, arguments);
 				if (!rendered(this)) return ns.makeSVGRect();
 				const values = query(this, tag, 4);

@@ -31,6 +31,17 @@ namespace to return `[a, b, c, d, e, f]` in screen coordinates. The host
 must account for display state and hidden viewport ancestors. Without that seam
 `getScreenCTM` retains the identity fallback.
 
+An embedder may set `layoutSVGTextQuery(element, operation, arguments)` on the
+engine namespace. It returns a number for count, length, rotation and hit-index
+queries; `[x, y]` for character positions; `[x, y, width, height]` for character
+extents and `getBBox`; and performs `selectSubString` for that operation. Index
+arguments are already converted to unsigned 32-bit integers; `getCharNumAtPosition`
+receives `[x, y]`. The host must apply SVG text shaping, layout, selection and
+range errors. Without this seam text methods
+retain the existing no-layout stubs, with out-of-range errors for empty or
+unrendered text. Simple rendered alphanumeric text without child elements also
+reports its character count. The current Surf host does not supply the seam.
+
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
 SVG ancestor. Detached paths can calculate length; detached non-path shapes
