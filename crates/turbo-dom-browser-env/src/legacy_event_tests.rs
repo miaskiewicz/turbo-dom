@@ -190,3 +190,55 @@ fn host_input_capabilities_is_preserved_and_brands_composition_values() {
     assert_eq!(result, "[true,true,true]");
     reset();
 }
+
+#[test]
+fn shared_ui_constructors_preserve_capability_and_read_order() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("ui_capabilities_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("ui_capabilities_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn fallback_realm_accepts_genuine_foreign_host_capability() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install_with_html(scope, "<!doctype html><body>");
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        run_js(
+            scope,
+            r#"(() => {const states=new WeakMap();globalThis.hostReads=0;class HostCapabilities {constructor(){states.set(this,true)}get firesTouchEvents(){hostReads++;if(!states.has(this))throw new TypeError('brand');return states.get(this)}};globalThis.InputDeviceCapabilities=HostCapabilities})()"#,
+        );
+        install_independent_html(scope, "<!doctype html><body>");
+    }
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let source = v8::String::new(scope, r#"(() => {
+      const cap=new child.InputDeviceCapabilities();Object.setPrototypeOf(cap,null);
+      function LocalTarget(){} const cross=Reflect.construct(child.InputDeviceCapabilities,[],LocalTarget);
+      Object.defineProperty(child.InputDeviceCapabilities.prototype,'firesTouchEvents',{configurable:true,get(){throw new Error('poison')}});
+      let rejected=false;try{new UIEvent('x',{sourceCapabilities:{}})}catch(e){rejected=e.name==='TypeError'}
+      child.hostReads=0;const same=new CompositionEvent('x',{sourceCapabilities:cap}).sourceCapabilities===cap;const calls=child.hostReads;return JSON.stringify([same,new UIEvent('x',{sourceCapabilities:cap}).sourceCapabilities===cap,rejected,new UIEvent('x',{sourceCapabilities:cross}).sourceCapabilities===cross,calls]);
+    })()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(result, "[true,true,true,true,1]");
+    reset();
+}

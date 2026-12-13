@@ -1,0 +1,80 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "30b0a90d462d5d8f313d1d6ef5c01b060c16b465ed4a0e2063d54370f7f00297",
+  "result": [
+    [
+      "UIEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ],
+    [
+      "MouseEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ],
+    [
+      "KeyboardEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ],
+    [
+      "InputEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ],
+    [
+      "FocusEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ],
+    [
+      "CompositionEvent",
+      true,
+      [
+        "bubbles",
+        "cancelable",
+        "composed",
+        "detail",
+        "sourceCapabilities",
+        "view"
+      ]
+    ]
+  ]
+}
