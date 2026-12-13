@@ -70,3 +70,22 @@ fn path_length_calibration_keeps_dash_work_bounded() {
     query.path_length = 0.0;
     assert_eq!(measure("M0 0 H10", query), [1.0]);
 }
+
+#[test]
+fn css_path_decodes_css_strings_and_rejects_non_path_values() {
+    assert_eq!(css_path("path(\"M0 0 H50\")").as_deref(), Some("M0 0 H50"));
+    assert_eq!(
+        css_path(r#"PATH('M0 0 H\35 0')"#).as_deref(),
+        Some("M0 0 H50")
+    );
+    for value in [
+        "none",
+        "initial",
+        "path()",
+        "path(42)",
+        "path('M0 0') extra",
+        "path('a' 'b')",
+    ] {
+        assert_eq!(css_path(value), None, "{value}");
+    }
+}

@@ -130,6 +130,27 @@ fn parse(source: &str) -> BezPath {
     path
 }
 
+/// Decode the CSS `d: path("...")` string using CSS Syntax, including CSS
+/// escapes. Invalid values and the CSS initial value have no path.
+fn css_path(source: &str) -> Option<String> {
+    use cssparser::{Parser, ParserInput, Token};
+    let mut input = ParserInput::new(source);
+    let mut parser = Parser::new(&mut input);
+    match parser.next().ok()? {
+        Token::Function(name) if name.eq_ignore_ascii_case("path") => {}
+        _ => return None,
+    }
+    let decoded: Result<String, cssparser::ParseError<'_, ()>> =
+        parser.parse_nested_block(|nested| {
+            let value = nested.expect_string_cloned()?.to_string();
+            nested.expect_exhausted()?;
+            Ok(value)
+        });
+    let value = decoded.ok()?;
+    parser.expect_exhausted().ok()?;
+    Some(value)
+}
+
 fn closed(path: &BezPath) -> BezPath {
     let mut result = BezPath::new();
     for element in path.iter() {
@@ -323,8 +344,13 @@ pub(super) fn query(
     let miter = args.get(8).number_value(scope).unwrap();
     let offset = args.get(10).number_value(scope).unwrap();
     let path_length = args.get(11).number_value(scope).unwrap();
+    let css_source = args.get(12).is_true();
+    // Check the encoded input before decoding to keep CSS inputs within the
+    // same work budget as attribute paths.
+    let decoded =
+        (css_source && source.len() <= 1_000_000).then(|| css_path(&source).unwrap_or_default());
     let values = measure(
-        &source,
+        decoded.as_deref().unwrap_or(&source),
         Query {
             op,
             x,
