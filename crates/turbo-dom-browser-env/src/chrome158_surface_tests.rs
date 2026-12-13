@@ -919,3 +919,32 @@ fn counter_calculated_integers_match_chrome158() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn counter_symbol_descriptors_respect_rule_validity() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:numeric; symbols:"a"} @counter-style b {system:additive} @counter-style c {system:cyclic}';
+      const [a,b,c] = style.sheet.cssRules;
+      a.prefix = '"ok"'; if (a.prefix !== '"ok"') throw Error('unrelated');
+      a.additiveSymbols = '2 a, 1 b'; if (a.additiveSymbols !== '') throw Error('numeric invalid');
+      a.symbols = '"a" "b"'; if (a.symbols !== '"a" "b"') throw Error('numeric fix');
+      a.additiveSymbols = '2 a, 1 b'; if (a.additiveSymbols !== '2 a, 1 b') throw Error('numeric valid');
+      b.symbols = '"a"'; if (b.symbols !== '') throw Error('additive invalid');
+      b.additiveSymbols = '2 a, 1 b'; if (b.additiveSymbols !== '2 a, 1 b') throw Error('additive fix');
+      b.symbols = '"a"'; if (b.symbols !== '"a"') throw Error('additive valid');
+      c.additiveSymbols = '2 a, 1 b'; if (c.additiveSymbols !== '') throw Error('cyclic invalid');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
