@@ -98,3 +98,11 @@ fn private_creation_factory_keeps_identity_and_fails_closed_when_missing() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn svg_length_grammar_matches_chrome158() {
+    matches_chrome(
+        include_str!("svg_length_grammar_probe.js"),
+        include_str!("svg_length_grammar_chrome158.json"),
+    );
+}

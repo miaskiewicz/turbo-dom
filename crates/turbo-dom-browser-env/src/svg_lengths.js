@@ -18,7 +18,7 @@
   const Exception = ns.DOMException, ErrorType = TypeError;
   const suffix = ['', '', '%', 'em', 'ex', 'px', 'cm', 'mm', 'in', 'pt', 'pc'];
   const factors = [0, 1, 0, 0, 0, 1, 96 / 2.54, 96 / 25.4, 96, 96 / 72, 16];
-  const re = /^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)(%|em|ex|px|cm|mm|in|pt|pc)?\s*$/i;
+  const re = /^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(%|em|ex|px|cm|mm|in|pt|pc)?[\t\n\f\r ]*$/i;
   function state(map, value) {
     const result = getRecord(value);
     if (!result || !own(result,'kind') || result.kind !== map) throw new ErrorType('Illegal invocation');
