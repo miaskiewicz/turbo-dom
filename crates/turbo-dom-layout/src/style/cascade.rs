@@ -1156,27 +1156,22 @@ fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'stati
     Some(if vertical { sizes.1 } else { sizes.0 })
 }
 
+fn is_revert_keyword(value: &str) -> bool {
+    let value = value.trim();
+    value.eq_ignore_ascii_case("revert") || value.eq_ignore_ascii_case("revert-layer")
+}
+
 fn resolve_all_reverts(cands: &mut Vec<Cand>) {
     let properties: std::collections::BTreeSet<_> = cands
         .iter()
-        .filter(|cand| {
-            matches!(
-                cand.value.trim().to_ascii_lowercase().as_str(),
-                "revert" | "revert-layer"
-            )
-        })
+        .filter(|cand| is_revert_keyword(&cand.value))
         .map(|cand| cand.property.clone())
         .collect();
     if properties.is_empty() {
         return;
     }
     for cand in cands.iter_mut() {
-        if properties.contains(&cand.property)
-            && matches!(
-                cand.value.trim().to_ascii_lowercase().as_str(),
-                "revert" | "revert-layer"
-            )
-        {
+        if properties.contains(&cand.property) && is_revert_keyword(&cand.value) {
             cand.value = cand.value.trim().to_ascii_lowercase();
         }
     }
