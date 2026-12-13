@@ -1182,6 +1182,7 @@ fn measure_item(
                 icb_h: 0.0,
                 abs_cb_icb: false,
                 fixed_cb: None,
+                fixed_heights: None,
                 live_geometry,
                 used_metrics: None,
                 text_capture: None,

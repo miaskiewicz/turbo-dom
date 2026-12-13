@@ -76,6 +76,12 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             && !other_owner
             && !unsupported_owner
             && supported_auto_direct(element);
+        let auto_nested = scope.allow_auto
+            && css_transform
+            && !scope.transformed
+            && !other_owner
+            && !unsupported_owner
+            && supported_auto_nested(element);
         let supported_transform = !unsupported_owner
             && (contained || css_transform)
             && (!css_transform || supported_containing_block(&element.style));
@@ -86,9 +92,9 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
                     || (scope.parent_flex_or_grid && !safe_flex)
-                    || (transform && !supported_transform && !auto_direct),
+                    || (transform && !supported_transform && !auto_direct && !auto_nested),
                 complex_context,
-                auto_direct_only: auto_direct,
+                auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
                 parent_flex_or_grid: flex_here,
                 parent_simple_row: simple_row_flex_parent(element, display),
@@ -365,6 +371,28 @@ pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) 
     })
 }
 
+fn finite_nonnegative_px(value: &str) -> bool {
+    matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.is_finite() && v >= 0.0)
+}
+
+fn finite_nonnegative_size(value: &str) -> bool {
+    matches!(value.trim(), "auto" | "none")
+        || matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite() && v >= 0.0)
+}
+
+fn valid_dimensions(style: &ComputedStyle) -> bool {
+    [
+        "width",
+        "min-width",
+        "max-width",
+        "height",
+        "min-height",
+        "max-height",
+    ]
+    .into_iter()
+    .all(|name| style.get(name).is_none_or(finite_nonnegative_size))
+}
+
 // The block flow pass can defer direct fixed children until auto height is known.
 // Restrict admission to block-only content: inline runs use a different placement path.
 fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
@@ -374,14 +402,11 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"));
     let fixed_limits = ["min-height", "max-height"].into_iter().all(|property| {
         element.style.get(property).is_none_or(|value| {
-            matches!(value.trim(), "auto" | "none")
-                || matches!(
-                    parse_length_pct(value, DEFAULT_FONT_SIZE),
-                    Some(crate::layout::value::LengthPct::Px(_))
-                )
+            matches!(value.trim(), "auto" | "none") || finite_nonnegative_px(value)
         })
     });
-    if !auto || !fixed_limits || !supported_2d(&element.style) {
+    if !auto || !fixed_limits || !valid_dimensions(&element.style) || !supported_2d(&element.style)
+    {
         return false;
     }
     let mut in_flow_block = false;
@@ -394,7 +419,7 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         if display == Display::None {
             continue;
         }
-        if display != Display::Block {
+        if display != Display::Block || !valid_dimensions(&child.style) {
             return false;
         }
         if child
@@ -412,18 +437,80 @@ fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
         if saw_fixed || position.eq_ignore_ascii_case("absolute") {
             return false;
         }
-        let height = child
-            .style
-            .get("height")
-            .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE));
-        if !child.children.is_empty()
-            || !matches!(height, Some(crate::layout::value::LengthPct::Px(_)))
-        {
+        let height = child.style.get("height").is_some_and(finite_nonnegative_px);
+        if !child.children.is_empty() || !height {
             return false;
         }
         in_flow_block = true;
     }
     in_flow_block
+}
+
+// Only block descendants without competing containing blocks are admitted.
+// Leaf fixed boxes cannot alter their owner's in-flow height.
+fn supported_auto_nested(element: &crate::style::StyledElement) -> bool {
+    fn walk(nodes: &[StyledNode], depth: usize, found: &mut bool) -> bool {
+        nodes.iter().all(|node| match node {
+            StyledNode::Text(_) => true,
+            StyledNode::Element(child) => {
+                let display = display_of(&child.style);
+                if display == Display::None {
+                    return true;
+                }
+                if display != Display::Block
+                    || establishes_transform(&child.style)
+                    || has_individual_transform(&child.style)
+                    || has_other_fixed_owner(&child.style, display, false)
+                    || !valid_dimensions(&child.style)
+                    || child
+                        .style
+                        .get("float")
+                        .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"))
+                {
+                    return false;
+                }
+                match child.style.get("position").unwrap_or("static").trim() {
+                    "fixed" => {
+                        *found |= depth > 1;
+                        child.children.is_empty()
+                    }
+                    "static" => walk(&child.children, depth + 1, found),
+                    _ => false,
+                }
+            }
+        })
+    }
+    if !supported_2d(&element.style)
+        || !valid_dimensions(&element.style)
+        || element
+            .style
+            .get("height")
+            .is_some_and(|h| !h.trim().eq_ignore_ascii_case("auto"))
+        || ["min-height", "max-height"].into_iter().any(|name| {
+            element
+                .style
+                .get(name)
+                .is_some_and(|v| !matches!(v.trim(), "auto" | "none") && !finite_nonnegative_px(v))
+        })
+    {
+        return false;
+    }
+    let mut found = false;
+    walk(&element.children, 1, &mut found) && found
+}
+
+pub(super) fn auto_refinement_keys(
+    nodes: &[StyledNode],
+    out: &mut std::collections::HashSet<usize>,
+) {
+    for node in nodes {
+        if let StyledNode::Element(element) = node {
+            if !supported_containing_block(&element.style) && supported_auto_nested(element) {
+                out.insert(std::ptr::from_ref(element) as usize);
+            }
+            auto_refinement_keys(&element.children, out);
+        }
+    }
 }
 
 pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {

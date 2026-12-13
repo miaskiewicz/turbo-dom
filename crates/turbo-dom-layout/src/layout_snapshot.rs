@@ -712,25 +712,43 @@ fn capture_styled_with_plan(
         html_text_metrics == Some(true),
     )?;
     build_sources.inline_borders = html_text_metrics == Some(true);
+    if no_generated_content {
+        fixed_containing::auto_refinement_keys(styled, &mut build_sources.auto_refinement_keys);
+    }
     let unsupported_inline_sources =
         unsupported_inline_sources(styled, &build_sources, html_text_metrics);
     let (font_layout_scale, unsupported_svg_sources) = apply_native_plan(&mut build_sources, plan);
     let text_sources = std::mem::take(&mut build_sources.text_sources);
     let original_text_units = text_units::prepare(&text_sources, original_text)?;
-    let (tree, mut records, next_id) = boxgen::build_sourced_tree(styled, build_sources);
+    let (tree, mut records, next_id, auto_refinement_nodes) =
+        boxgen::build_sourced_tree(styled, build_sources);
     let native_units =
         text_units::native_nodes(&records, &original_text_units, !original_text.is_empty());
-    let (galley, metrics, text, transforms, sticky) = block::layout_tree_live(
-        &tree,
-        (inputs.width, inputs.height),
-        inputs.fonts,
-        inputs.images,
-        diags,
-        block::TextLayoutPolicy {
-            start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
-            original_units: native_units,
-        },
-    );
+    let policy = block::TextLayoutPolicy {
+        start: html_text_metrics.map(|html| (next_id, html, font_layout_scale)),
+        original_units: native_units,
+    };
+    let (galley, metrics, text, transforms, sticky) = if auto_refinement_nodes.is_empty() {
+        block::layout_tree_live(
+            &tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+        )
+    } else {
+        block::layout_tree_live_refined(
+            &tree,
+            (inputs.width, inputs.height),
+            inputs.fonts,
+            inputs.images,
+            diags,
+            policy,
+            &auto_refinement_nodes,
+        )
+        .ok_or(SnapshotError::UnsupportedFixedContainingBlock)?
+    };
     text::alias_sources(text.as_ref(), &mut records);
     let collapsed_text_sources = text
         .as_ref()

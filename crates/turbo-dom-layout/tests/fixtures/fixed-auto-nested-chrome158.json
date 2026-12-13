@@ -1,0 +1,78 @@
+{
+  "browser": "158.0.8127.88",
+  "platform": "darwin",
+  "architecture": "arm64",
+  "viewport": [
+    200,
+    200
+  ],
+  "deviceScaleFactor": 1,
+  "launchArgs": [
+    "--use-mock-keychain",
+    "--password-store=basic"
+  ],
+  "probeSha256": "23e1908c26f944dee6cfb892e8bedee6206acd0b57d183295a2b1deb5c74767c",
+  "cases": [
+    {
+      "owner": "",
+      "flow": "height:80px",
+      "wrapper": "",
+      "fixed": "top:50%;height:50%",
+      "rect": [
+        46,
+        72,
+        20,
+        40
+      ]
+    },
+    {
+      "owner": "padding:10px;min-height:120px",
+      "flow": "height:30px",
+      "wrapper": "",
+      "fixed": "bottom:10%;height:25%",
+      "rect": [
+        46,
+        123,
+        20,
+        35
+      ]
+    },
+    {
+      "owner": "max-height:60px",
+      "flow": "height:100px",
+      "wrapper": "",
+      "fixed": "top:50%;height:50%",
+      "rect": [
+        46,
+        62,
+        20,
+        30
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "height:35px;margin-bottom:15px",
+      "wrapper": "height:20px",
+      "fixed": "bottom:0;height:50%",
+      "rect": [
+        46,
+        67,
+        20,
+        35
+      ]
+    },
+    {
+      "owner": "",
+      "flow": "font-size:10px;line-height:20px",
+      "wrapper": "",
+      "fixed": "top:50%;height:50%",
+      "text": "hello",
+      "rect": [
+        46,
+        42,
+        20,
+        10
+      ]
+    }
+  ]
+}

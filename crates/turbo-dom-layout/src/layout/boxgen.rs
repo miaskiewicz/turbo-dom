@@ -2411,14 +2411,17 @@ pub(crate) fn build_sourced_tree(
     LayoutBox,
     std::collections::HashMap<NodeId, SourceRecord>,
     u32,
+    std::collections::HashSet<NodeId>,
 ) {
     let mut ids = Ids::new(Some(sources), BuildOptions::default());
     ids.document_roots = html_document_roots(styled);
     let root = build_root(styled, &mut ids);
+    let sources = ids.sources.expect("source mode installed");
     (
         root,
-        ids.sources.expect("source mode installed").records,
+        sources.records,
         ids.next,
+        sources.auto_refinement_nodes,
     )
 }
 
