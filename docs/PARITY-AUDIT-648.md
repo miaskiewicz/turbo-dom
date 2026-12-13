@@ -90,3 +90,16 @@ metadata and prototype attributes. A two-context startup-snapshot test checks
 subclass and newTarget behavior after rehydration. Surf's current runtime creates
 its own V8 context and does not configure a startup snapshot, so this is DOM
 snapshot evidence rather than a surf startup-snapshot claim.
+
+A later depth-eight comparison added InputDeviceCapabilities as a seventh
+specimen, including its CompositionEvent identity. With the local surf parent
+repair and release DOM fixes, each engine yielded 305 objects, 864 properties,
+zero unmeasured paths and one raw difference: the deliberate Chrome-156 UIEvent
+key order. This remains a bounded specimen graph, not a full Window audit.
+
+A pinned Chrome control and clean surf integration test also cover StorageEvent
+string conversion, `initStorageEvent` and bad receivers; DOMMatrix inverse,
+multiplication, bad receivers, invalid input and subclassing; and WritableStream
+write failure, `closed` rejection, failed close and lock release. These checks
+are recorded in the local surf consumer feature branch; they are not yet a
+published or merged surf release.
