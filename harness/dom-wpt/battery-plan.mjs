@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { COHORT } from './cohort.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest } from './official-manifest.mjs';
+import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 export function collectApprovals(cohorts) {
@@ -82,6 +84,11 @@ async function cli(args) {
   const path = fileURLToPath(new URL('./official-dom-manifest.json', import.meta.url));
   const files = loadOfficialManifest(path, root);
   const variants = plan(files, await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));
+  const preflight = args.includes('--preflight');
+  if (preflight && execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=no'], { encoding:'utf8' }).trim()) throw new Error('WPT checkout has tracked changes');
+  const trackedFiles = new Set(files.map(file => file.path));
+  const runPreflight = preflight ? preflightResource : null;
+  const preflightResults = [];
   const counts = {};
   const local = fileURLToPath(new URL('.', import.meta.url));
   const nodeDocPath = join(local, 'nodes-document-worker.mjs');
@@ -99,8 +106,13 @@ async function cli(args) {
       const reviewed = testharness.filter(row => row.support[engine] === 'reviewed');
       const routed = reviewed.filter(row => { const route = dispatch(row, engine, availableTools, nodeDocs); return route && existsSync(join(local, route.script)); });
       counts[suite][engine] = { reviewed: reviewed.length, routeAvailable: routed.length, unsupported: testharness.length - reviewed.length };
+      if (runPreflight) {
+        const results = routed.map(row => ({ source:row.source, variant:row.url, engine, ...runPreflight(root, row, engine, trackedFiles) }));
+        preflightResults.push(...results);
+        counts[suite][engine].preflight = { ready:results.filter(x => x.status === 'ready').length, unsupported:results.filter(x => x.status === 'unsupported').length, error:results.filter(x => x.status === 'error').length };
+      }
     }
   }
-  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants } : {}) }, null, 2));
+  console.log(JSON.stringify({ kind: 'WPT execution plan; no tests executed', note: preflight ? 'Preflight checks tracked resources and known host limitations; configured binaries are assumed and execution is not proven.' : 'routeAvailable assumes configured binaries and does not guarantee preflight or execution.', counts, ...(args.includes('--full') ? { variants, ...(preflight ? { preflightResults } : {}) } : {}) }, null, 2));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));
