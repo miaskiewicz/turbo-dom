@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
+
+const worker = fileURLToPath(new URL('./events-document-worker.mjs', import.meta.url));
+const file = 'dom/events/Event-dispatch-target-moved.html';
+function fixture(html, fn) {
+  const root = mkdtempSync(join(tmpdir(), 'wpt-event-document-'));
+  try {
+    mkdirSync(join(root, 'resources'));
+    mkdirSync(join(root, 'dom/events'), { recursive: true });
+    writeFileSync(join(root, 'resources/testharness.js'), 'function harnessMarker() {}');
+    writeFileSync(join(root, file), html);
+    const probe = join(root, 'probe');
+    writeFileSync(probe, `#!/usr/bin/env node
+const fs=require('node:fs');
+if (!fs.readFileSync(process.argv[3],'utf8').includes('id="target"'))process.exit(3);
+if (!fs.readFileSync(process.argv[2],'utf8').includes('eventFixture'))process.exit(4);
+process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complete:{status:0}}));`);
+    chmodSync(probe, 0o755);
+    return fn(root, probe);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('event document adapter supplies authored tree and scripts', () => {
+  fixture('<script src="/resources/testharness.js"></script><div id="target"></div><script>function eventFixture() {}</script>', (root, probe) => {
+    const run = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(run.stdout).results[0].name, 'fixture');
+  });
+});
+
+test('event adapter rejects unreviewed and asynchronous fixtures', () => {
+  fixture('<script src="/resources/testharness.js"></script><script>promise_test(async () => {});</script>', (root, probe) => {
+    const asyncRun = spawnSync(process.execPath, [worker, root, file, probe], { encoding: 'utf8' });
+    assert.equal(asyncRun.status, 0);
+    assert.equal(JSON.parse(asyncRun.stdout).outcome, 'unsupported');
+    const unreviewed = spawnSync(process.execPath, [worker, root, 'dom/events/Event-dispatch-redispatch.html', probe], { encoding: 'utf8' });
+    assert.equal(unreviewed.status, 0);
+    assert.equal(JSON.parse(unreviewed.stdout).outcome, 'unsupported');
+  });
+});
+
+test('event fixture list keeps host-dependent cases excluded', () => {
+  assert.ok(EVENT_DOCUMENT_CASES.includes('dom/events/Event-type.html'));
+  assert.ok(EVENT_DOCUMENT_CASES.includes(file));
+  assert.ok(!EVENT_DOCUMENT_CASES.includes('dom/events/Event-dispatch-order-at-target.html'));
+  assert.ok(!EVENT_DOCUMENT_CASES.includes('dom/events/Event-stopImmediatePropagation.html'));
+});
+
+test('synthetic event dispatch runs in native authored document', { skip: !process.env.WPT_DOCUMENT_PROBE }, () => {
+  const root = mkdtempSync(join(tmpdir(), 'wpt-event-native-'));
+  try {
+    mkdirSync(join(root, 'resources'));
+    mkdirSync(join(root, 'dom/events'), { recursive: true });
+    writeFileSync(join(root, 'resources/testharness.js'), `
+      let onResult, onComplete;
+      function setup() {}
+      function add_result_callback(fn) { onResult = fn; }
+      function add_completion_callback(fn) { onComplete = fn; }
+      function test(fn, name) { try { fn(); onResult({name,status:0}); }
+        catch(e) { onResult({name,status:1,message:String(e)}); } }
+      function done() { onComplete([], {status:0}); }
+    `);
+    writeFileSync(join(root, file), `<script src="/resources/testharness.js"></script>
+      <div id="parent"><button id="target"></button></div><script>
+      test(() => { const parent=document.getElementById('parent'), target=document.getElementById('target');
+        let count=0; parent.addEventListener('custom', () => count++);
+        target.dispatchEvent(new Event('custom', {bubbles:true}));
+        if(count!==1)throw Error('missing event'); }, 'event dispatch');</script>`);
+    const run = spawnSync(process.execPath, [worker, root, file, process.env.WPT_DOCUMENT_PROBE], { encoding:'utf8', timeout:15000 });
+    assert.equal(run.status, 0, run.stderr);
+    const output = JSON.parse(run.stdout);
+    assert.deepEqual(output.results.map(({name, status}) => [name, status]), [['event dispatch', 0]]);
+    assert.equal(output.complete.status, 0);
+  } finally { rmSync(root, { recursive:true, force:true }); }
+});
