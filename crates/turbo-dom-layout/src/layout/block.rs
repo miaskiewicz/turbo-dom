@@ -2256,10 +2256,15 @@ fn layout_flow_child(
 /// IS its containing block (positioned) but that block's height is still
 /// indefinite (`abs_cb_h == 0`), so a `%`-height / `bottom` inset can't resolve.
 fn defer_this_kid(parent: &BoxStyle, kbs: &BoxStyle, ctx: &Ctx) -> bool {
-    kbs.position == Position::Absolute
+    let absolute = kbs.position == Position::Absolute
         && contains_positioned(parent)
         && ctx.abs_cb_h == 0.0
-        && !(ctx.html_font_metrics && ctx.abs_cb_h_known)
+        && !(ctx.html_font_metrics && ctx.abs_cb_h_known);
+    let transformed_fixed = kbs.position == Position::Fixed
+        && parent.transform.is_some()
+        && parent.height == LengthPct::Auto
+        && ctx.fixed_cb.is_some();
+    absolute || transformed_fixed
 }
 
 /// Second pass for a positioned CB's own `absolute` children, now that its in-flow
@@ -2279,6 +2284,16 @@ fn place_deferred_abs(
     }
     ctx.abs_cb_h = content_h;
     ctx.abs_cb_h_known = true;
+    let saved_fixed_cb = ctx.fixed_cb;
+    if deferred.iter().any(|(kid, _, _)| {
+        kid.style
+            .get("position")
+            .is_some_and(|position| position.trim().eq_ignore_ascii_case("fixed"))
+    }) {
+        if let Some(cb) = &mut ctx.fixed_cb {
+            cb.3 = content_h;
+        }
+    }
     for (kid, static_pos, rtl_right) in deferred {
         let kbs = positioned_style(kid, cw, fs, ctx);
         let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, *static_pos);
@@ -2287,6 +2302,7 @@ fn place_deferred_abs(
         anchor_bottom(&mut frag, &kbs, content_h, ctx);
         frags.push(frag);
     }
+    ctx.fixed_cb = saved_fixed_cb;
 }
 
 /// Pull a `bottom`-anchored absolute box (auto `top`) to the CB's bottom edge now

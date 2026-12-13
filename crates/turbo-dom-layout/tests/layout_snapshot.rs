@@ -1353,3 +1353,54 @@ fn transformed_fixed_percentage_basis_honors_min_and_max_height() {
         assert_eq!(rect.height, expected, "{limit}");
     }
 }
+
+#[test]
+fn direct_fixed_child_uses_auto_height_transformed_block() {
+    let content = element("div", "height:80px", Vec::new());
+    let fixed = element(
+        "div",
+        "position:fixed;top:50%;height:50%;width:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;overflow:hidden;transform:translate(5px,10px)",
+        vec![content, fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    let rect = border(&snapshot, 2).transformed_bounds;
+    assert_eq!(
+        rect,
+        Rect {
+            x: 5.0,
+            y: 50.0,
+            width: 10.0,
+            height: 40.0
+        }
+    );
+}
+
+#[test]
+fn direct_fixed_bottom_uses_auto_height_padding_box() {
+    let content = element("div", "height:80px", Vec::new());
+    let fixed = element(
+        "div",
+        "position:fixed;left:0;bottom:5px;height:10px;width:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;padding:10px;overflow:hidden;transform:translate(5px,10px)",
+        vec![content, fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 5.0,
+            y: 95.0,
+            width: 10.0,
+            height: 10.0
+        }
+    );
+}
