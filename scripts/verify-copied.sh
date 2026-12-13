@@ -565,6 +565,20 @@ OWNED="$OWNED cssom_view_fallback.js layout_fallback_probe.js layout_fallback_ch
 OWNED="$OWNED fragment_projection.rs fragment_projection_tests.rs html_tables.js key_order_chrome158_probe.js fast_read_lifecycle.rs"
 OWNED="$OWNED key_order_deep_chrome158.json key_order_deep_chrome158_probe.js"
 
+# 0.8.11 crate-authored event and CSSOM controls (#648 and setter forwarding).
+# Added here after the original turbo-test move: d43c2b8f, f17b1262,
+# d899b7a5 and b27f2715, respectively.
+OWNED="$OWNED clipboard_event_chrome158.json clipboard_event_probe.js legacy_event_tests.rs"
+OWNED="$OWNED composition_dictionary_chrome158.json composition_dictionary_probe.js composition_event_chrome158_v2.json composition_event_probe.js"
+OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js"
+# Crate-authored ImageData shape and specimen controls (#656); 68e9f619,
+# 52825d16 and 69c62c5d.
+OWNED="$OWNED image_data_constructor_chrome158.json image_data_constructor_probe.js image_data_getter_chrome158.json image_data_getter_probe.js image_data_specimen_chrome158.json image_data_specimen_probe.js"
+# Crate-authored SVG CSS path and pathLength controls (#650); 89db40c0, c733fffc.
+OWNED="$OWNED svg_css_path_chrome158_v3.json svg_css_path_probe.js svg_path_length_chrome158.json svg_path_length_probe.js"
+# Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
+OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
+
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 turbo_test=${TURBO_TEST_REPO:-$repo_root/../turbo-test}
 if [ "${1:-}" = "--turbo-test" ]; then
