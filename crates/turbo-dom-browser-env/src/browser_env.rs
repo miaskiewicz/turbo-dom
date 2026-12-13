@@ -121,6 +121,7 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
     for context in contexts {
         if let Some(context) = context.to_local(scope) {
             context.remove_slot::<EventRecordAccessor>();
+            context.remove_slot::<InputCapabilityBrand>();
             context.remove_slot::<HostEventDispatcher>();
             context.remove_slot::<FocusEventFactory>();
             context.remove_slot::<InlineHandlerSetter>();
@@ -784,6 +785,7 @@ fn_slots!([
     FormDataEventDispatcher,
     FocusEventFactory,
     EventRecordAccessor,
+    InputCapabilityBrand,
     HostEventDispatcher,
     InlineHandlerSetter,
     EngineTaskScope,
@@ -6620,6 +6622,7 @@ fn el_remove_event_listener(
 }
 
 struct EventRecordAccessor(v8::Weak<v8::Function>);
+struct InputCapabilityBrand(v8::Weak<v8::Function>);
 struct HostEventDispatcher(v8::Weak<v8::Function>);
 /// Sets an `on*` IDL attribute through the setter installed at bootstrap, never a
 /// page-replaced one (turbo-dom#172).
@@ -6646,6 +6649,30 @@ fn lookup_event_record(
     };
     if let Some(record) = event_record(scope, event) {
         rv.set(record.into());
+    }
+}
+
+/// Ask the value's creation realm to check its captured host capability brand.
+fn native_input_capability_brand(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let Some(context) = object.get_creation_context(scope) else {
+        return;
+    };
+    let Some(accessor) = context.get_slot::<InputCapabilityBrand>() else {
+        return;
+    };
+    let Some(function) = accessor.0.to_local(scope) else {
+        return;
+    };
+    let receiver = v8::undefined(scope).into();
+    if let Some(value) = function.call(scope, receiver, &[object.into()]) {
+        rv.set(value);
     }
 }
 
@@ -11714,6 +11741,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     global.set(scope, factory_key.into(), factory.into());
     bind_method(scope, global, "__nativeEventRecord", lookup_event_record);
     bind_method(scope, global, "__isWindowNative", is_window_native);
+    bind_method(
+        scope,
+        global,
+        "__nativeInputCapabilityBrand",
+        native_input_capability_brand,
+    );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
     range_contents::capture(scope);
@@ -11824,6 +11857,11 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     view_transitions::install(scope);
     selection::install(scope);
     editing::install(scope);
+    capture_bootstrap_callback::<InputCapabilityBrand>(
+        scope,
+        global,
+        "__captureInputCapabilityBrand",
+    );
     capture_bootstrap_callback::<FormDataEventDispatcher>(scope, global, "__captureFormDataEvent");
     capture_bootstrap_callback::<FocusEventFactory>(scope, global, "__captureFocusEvent");
     capture_bootstrap_callback::<FormEntryListReader>(scope, global, "__captureFormEntries");

@@ -363,15 +363,17 @@ fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
       const key=new child.KeyboardEvent('keydown',{keyCode:42});
       Object.defineProperty(Window,Symbol.hasInstance,{configurable:true,value(){return true}});
       let spoof=false;try{new CompositionEvent('compose',{view:{}});}catch(e){spoof=e.name==='TypeError';}
+      const cap=new child.InputDeviceCapabilities({firesTouchEvents:true});Object.setPrototypeOf(cap,null);
+      const capability=new CompositionEvent('cap',{sourceCapabilities:cap}).sourceCapabilities===cap;
       class Sub extends ImageData {} const image=new Sub(2,3);
       function Target(){} const foreign=Reflect.construct(ImageData,[3,2],Target);
       const width=Object.getOwnPropertyDescriptor(ImageData.prototype,'width').get;
-      return JSON.stringify([value===transfer,event.view===child,event.data,which.call(key),spoof,!('__isWindowNative' in window),image instanceof Sub,image.width,Object.getPrototypeOf(foreign)===Target.prototype,width.call(foreign),Function.prototype.toString.call(ImageData)]);
+      return JSON.stringify([value===transfer,event.view===child,event.data,which.call(key),spoof,!('__isWindowNative' in window),capability,image instanceof Sub,image.width,Object.getPrototypeOf(foreign)===Target.prototype,width.call(foreign),Function.prototype.toString.call(ImageData)]);
     })()"#,
     );
     assert_eq!(
         result,
-        r#"[true,true,"text",42,true,true,true,2,true,3,"function ImageData() { [native code] }"]"#
+        r#"[true,true,"text",42,true,true,true,true,2,true,3,"function ImageData() { [native code] }"]"#
     );
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();

@@ -285,3 +285,49 @@ fn host_text_decoder_survives_snapshot_install() {
     set_snapshot_install(false);
     reset();
 }
+
+#[test]
+fn host_capability_brand_survives_snapshot_and_crosses_into_fallback_realm() {
+    fn prelude(scope: &mut v8::PinScope) {
+        let source = v8::String::new(scope, r#"(() => {const states=new WeakMap();class HostBase {constructor(){states.set(this,true)}get firesTouchEvents(){if(!states.has(this))throw new TypeError('brand');return states.get(this)}};class HostCapabilities extends HostBase {};globalThis.InputDeviceCapabilities=HostCapabilities})()"#).unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+    }
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob_with(prelude).expect("the snapshot builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope,isolate);
+    let host =
+        v8::Context::from_snapshot(scope, SNAPSHOT_WINDOW_CONTEXT, Default::default()).unwrap();
+    {
+        let scope = &mut v8::ContextScope::new(scope, host);
+        install_with_html(scope, "<!doctype html><body>");
+    }
+    let fallback = v8::Context::new(scope, Default::default());
+    fallback.set_security_token(host.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, fallback);
+        let source = v8::String::new(scope, "delete globalThis.InputDeviceCapabilities").unwrap();
+        v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        install_independent_html(scope, "<!doctype html><body>");
+        let key = v8::String::new(scope, "host").unwrap();
+        fallback
+            .global(scope)
+            .set(scope, key.into(), host.global(scope).into());
+        let source=v8::String::new(scope,r#"(() => {const cap=new host.InputDeviceCapabilities();Object.setPrototypeOf(cap,null);return JSON.stringify([new CompositionEvent('x',{sourceCapabilities:cap}).sourceCapabilities===cap,new UIEvent('x',{sourceCapabilities:cap}).sourceCapabilities===cap,!('__nativeInputCapabilityBrand' in window),!('__captureInputCapabilityBrand' in window)])})()"#).unwrap();
+        let result = v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
+        assert_eq!(result, "[true,true,true,true]");
+    }
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}

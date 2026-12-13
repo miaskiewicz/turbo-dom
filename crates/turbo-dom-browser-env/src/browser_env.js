@@ -2709,6 +2709,7 @@
     return eventObjectFreeze(result);
   }
   var isWindowNative=g.__isWindowNative;delete g.__isWindowNative;
+  var nativeInputCapabilityBrand=g.__nativeInputCapabilityBrand;delete g.__nativeInputCapabilityBrand;
   var nativeEventRecord = g.__nativeEventRecord;
   delete g.__nativeEventRecord;
   function eventRecord(event) {
@@ -2774,7 +2775,7 @@
     sub('MessageEvent',function(self,init){self.data=init.data===undefined?null:init.data;self.origin=init.origin===undefined?'':eventString(init.origin);self.lastEventId=init.lastEventId===undefined?'':eventString(init.lastEventId);self.source=init.source||null;self.ports=init.ports||[];});
     // UI input interfaces keep Web-IDL state private; arbitrary dictionary keys
     // never become instance properties and inherited getters retain their brand.
-    var uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();
+    var preparedUIInitializers=new WeakMap(), uiStates=new WeakMap(), mouseStates=new WeakMap(), keyStates=new WeakMap(), inputStates=new WeakMap(), focusStates=new WeakMap(), pointerStates=new WeakMap(), wheelStates=new WeakMap();
     var numberValue=function(value,fallback=0){if(value===undefined)return fallback;if(typeof value==='bigint')throw new TypeError('Cannot convert a BigInt to a number');return Number(value);};
     var intValue=function(value){return numberValue(value)>>0;};
     var shortValue=function(value){return (intValue(value)<<16)>>16;};
@@ -2791,9 +2792,21 @@
     function readonly(prototype,states,names){names.forEach(function(name){member(prototype,name,{get:Object.getOwnPropertyDescriptor({get [name](){return stateOf(states,this)[name];}},name).get});});}
     function tagEvent(Constructor,name){Object.defineProperty(Constructor.prototype,Symbol.toStringTag,{value:name,configurable:true});}
     function uiState(event){var state=eventRecord(event).uiState;if(!state)state=$call($wmGet,uiStates,event);if(!state)throw new TypeError('Illegal invocation');return state;}
-    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:null,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
+    function initializeUI(event,init){var view=init.view===undefined?null:init.view;if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');var state={view:view,detail:intValue(init.detail),sourceCapabilities:init.sourceCapabilities==null?null:init.sourceCapabilities,pseudoTarget:null};$call($wmSet,uiStates,event,state);eventRecord(event).uiState=state;}
     class UIEvent extends Event {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);initializeUI(this,init||{});}
+      constructor(type,init={}){
+        if(!arguments.length)throw new TypeError('A type is required');
+        var convertedType=eventString(type);
+        if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('UIEventInit must be a dictionary');
+        init=init||{};
+        var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
+        var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
+        if(sourceCapabilities!=null&&!$call($wmGet,preparedUIInitializers,init)&&!validInputCapabilities(sourceCapabilities))throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        var view=init.view;if(view===undefined)view=null;
+        if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
+        var normalized={__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,sourceCapabilities:sourceCapabilities,view:view};
+        super(convertedType,normalized);initializeUI(this,normalized);
+      }
     }
     ['view','detail','sourceCapabilities','pseudoTarget'].forEach(function(name){member(UIEvent.prototype,name,{get:function(){return uiState(this)[name];}});});
     member(UIEvent.prototype,'which',{get:Object.getOwnPropertyDescriptor({get which(){uiState(this);var record=eventRecord(this),keys=record.keyboardState;if(keys)return keys.charCode||keys.keyCode;var mouse=record.mouseState;if(mouse)return mouse.button===2?3:mouse.button===1?2:mouse.button===0?1:0;return 0;}},'which').get});
@@ -3088,6 +3101,37 @@
       }
     }
     member(ClipboardEvent.prototype,'clipboardData',{get:function(){return legacyEventState(this,'ClipboardEvent').clipboardData;}});tagEvent(ClipboardEvent,'ClipboardEvent');
+    var inputCapabilityHostGetter=null;
+    if(typeof g.InputDeviceCapabilities!=='function'){
+      class InputDeviceCapabilities {
+        constructor(init={}){if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('InputDeviceCapabilitiesInit must be a dictionary');init=init||{};collectionSet(this,{kind:'InputDeviceCapabilities',firesTouchEvents:!!init.firesTouchEvents});}
+      }
+      member(InputDeviceCapabilities.prototype,'firesTouchEvents',{get:function(){return legacyEventState(this,'InputDeviceCapabilities').firesTouchEvents;}});
+      tagEvent(InputDeviceCapabilities,'InputDeviceCapabilities');
+      var capabilityConstructor=__ns.makeNativeFunction(InputDeviceCapabilities,'InputDeviceCapabilities',0,true,true);
+      capabilityConstructor.prototype=InputDeviceCapabilities.prototype;
+      Object.defineProperty(capabilityConstructor.prototype,'constructor',{value:capabilityConstructor,writable:true,configurable:true});
+      Object.defineProperty(capabilityConstructor,'prototype',{writable:false});
+      Object.defineProperty(g,'InputDeviceCapabilities',{value:capabilityConstructor,writable:true,configurable:true});
+    }else{
+      // A host may expose a subclass. Honor the nearest descriptor while bounding
+      // hostile prototype chains; a shadowing non-getter must not be bypassed.
+      try{
+        var capabilityPrototype=g.InputDeviceCapabilities.prototype;
+        for(var capabilityDepth=0;capabilityPrototype!=null&&capabilityDepth<256;capabilityDepth++){
+          var capabilityDescriptor=$gopd(capabilityPrototype,'firesTouchEvents');
+          if(capabilityDescriptor){if(typeof capabilityDescriptor.get==='function')inputCapabilityHostGetter=capabilityDescriptor.get;break;}
+          capabilityPrototype=$O.getPrototypeOf(capabilityPrototype);
+        }
+      }catch(error){inputCapabilityHostGetter=null;}
+    }
+    function localInputCapabilityBrand(value){
+      var record=collectionGet(value);if(record&&record.kind==='InputDeviceCapabilities')return true;
+      if(inputCapabilityHostGetter){try{$call(inputCapabilityHostGetter,value);return true;}catch(error){return false;}}
+      return false;
+    }
+    function validInputCapabilities(value){var record=collectionGet(value);return !!(record&&record.kind==='InputDeviceCapabilities')||!!nativeInputCapabilityBrand(value);}
+    g.__captureInputCapabilityBrand=localInputCapabilityBrand;
     class CompositionEvent extends UIEvent {
       constructor(type,init={}){
         if(!arguments.length)throw new TypeError('A type is required');
@@ -3097,12 +3141,13 @@
         // Web IDL reads inherited dictionary members in declaration order, once.
         var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
         var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
-        // This binding does not yet expose genuine InputDeviceCapabilities records.
-        if(sourceCapabilities!=null)throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        if(sourceCapabilities!=null&&!validInputCapabilities(sourceCapabilities))throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
         var view=init.view;if(view===undefined)view=null;
         if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
         var data=stringValue(init.data);
-        super(convertedType,{__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,view:view});
+        var normalized={__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,sourceCapabilities:sourceCapabilities,view:view};
+        $call($wmSet,preparedUIInitializers,normalized,true);
+        super(convertedType,normalized);
         collectionSet(this,{kind:'CompositionEvent',data:data});
       }
     }

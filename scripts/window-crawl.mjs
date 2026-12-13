@@ -466,6 +466,16 @@ export function constructWindowSpecimens(g = globalThis) {
 			(event) => ({ data: event.data, detail: event.detail }),
 		],
 		[
+			"inputCapabilities",
+			() => new g.InputDeviceCapabilities({ firesTouchEvents: true }),
+			(value) => ({
+				firesTouchEvents: value.firesTouchEvents,
+				compositionIdentity:
+					new g.CompositionEvent("composition", { sourceCapabilities: value })
+						.sourceCapabilities === value,
+			}),
+		],
+		[
 			"clipboardEvent",
 			() => new g.ClipboardEvent("copy"),
 			(event) => ({ clipboardDataIsNull: event.clipboardData === null }),
