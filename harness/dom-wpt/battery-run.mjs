@@ -115,9 +115,9 @@ async function cli(args) {
   const trackedFiles = new Set(files.map(file => file.path));
   const scope = get('--scope') ?? 'dom';
   if (!['dom', 'domxpath', 'css/selectors'].includes(scope)) throw new Error('unsupported suite scope');
-  let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/') && row.type === 'testharness');
-  const only = get('--only');
-  if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official testharness manifest'); }
+  let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/'));
+    const only = get('--only');
+  if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
   for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe']]) {
     const val = get(flag); if (val) tools[key] = realpathSync(val);
@@ -142,7 +142,7 @@ async function cli(args) {
     const data = JSON.parse(native.stdout);
     if (!Array.isArray(data.cases) || typeof data.failed !== 'number' || (native.status !== 0 && data.failed === 0)) throw new Error('invalid native probe result');
     console.log(JSON.stringify({ kind: 'Rust native core probes; no WPT execution', revision: WPT_REVISION, scope, implementation, sourceState, binaryHashes, native: data,
-      wpt: { unsupported: variants.length, reason: 'native core has no WPT JavaScript host', variants: variants.map(row => ({source: row.source, url: row.url, outcome: 'unsupported'})) } }, null, 2));
+      wpt: { unsupported: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, reason: 'native core has no WPT JavaScript host', variants: variants.map(row => ({source: row.source, url: row.url, type: row.type, outcome: 'unsupported'})) } }, null, 2));
     if (data.failed) process.exitCode = 1;
     return;
   }
@@ -156,23 +156,23 @@ async function cli(args) {
   for (const row of variants) {
     const worker = dispatch(row, engine, tools, nodesDocuments);
     if (!worker || !existsSync(join(local, worker.script))) {
-      reports.push({ file: row.source, variant: row.url, outcome: 'unsupported', reason: 'fixture or required adapter is not reviewed/available', results: [] });
+      reports.push({ file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: row.type !== 'testharness' ? 'WPT test type has no adapter' : 'fixture or required adapter is not reviewed/available', results: [] });
       continue;
     }
     let resources;
     try { resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles)); }
-    catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
+    catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
       const outcome = batteryOutcome(result);
-      reports.push({ ...result, file: row.source, variant: row.url, resources, outcome });
+      reports.push({ ...result, file: row.source, variant: row.url, type: row.type, resources, outcome });
     } catch (error) {
-      reports.push({ file: row.source, variant: row.url, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
+      reports.push({ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
     }
   }
-  const totals = { variants: variants.length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
+  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
     if (report.outcome === 'complete') totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
@@ -188,7 +188,7 @@ async function cli(args) {
       else totals.unknownSubtests++;
     }
   }
-  console.log(JSON.stringify({ sourceState, kind: 'WPT testharness battery', revision: WPT_REVISION, scope, engine,
+  console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
     binaryHashes, binaryNote: 'Build source identity must be verified separately.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;

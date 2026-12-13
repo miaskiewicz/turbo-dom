@@ -205,3 +205,8 @@ Cohort support values distinguish `reviewed` (independently audited),
 second unreviewed inventory entry does not veto an audited case. A conflicting
 explicit unsupported assessment does veto it. Without any reviewed entry, the
 result remains unsupported. Exact-variant reviews are evaluated separately.
+
+The variant battery lists every official variant in the chosen scope, including
+crash, reference, manual and visual cases. Those test types currently have no
+adapter and are reported unsupported. `testharnessVariants` and `otherVariants`
+remain separate; no type is silently removed from the total.
