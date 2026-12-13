@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeGeneratedProbe } from './browser-env-generated.mjs';
 import { XPATH_DOCUMENT_CASES } from './cohorts/xpath-document.mjs';
-import { OPAQUE_RANGE_CASES } from './cohorts/opaque-range-document.mjs';
+import { OPAQUE_RANGE_CASES, OPAQUE_HEADLESS_OUTPUT_CASES } from './cohorts/opaque-range-document.mjs';
 
 // Manually reviewed: testharness loads before authored DOM, and all test scripts
 // execute after that DOM. No fixture requires parser-time script effects.
@@ -91,7 +91,7 @@ function cli([rootArg, file, executable]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-document-'));
   try {
     const probeFile = join(dir, 'probe.js'), htmlFile = join(dir, 'fixture.html');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts));
+    writeFileSync(probeFile, makeGeneratedProbe(scripts, { output: !OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) }));
     writeFileSync(htmlFile, html);
     const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);

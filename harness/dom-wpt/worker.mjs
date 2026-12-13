@@ -1,3 +1,4 @@
+import { OPAQUE_HEADLESS_OUTPUT_CASES } from './cohorts/opaque-range-document.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import vm from 'node:vm';
@@ -45,6 +46,7 @@ for (const [, attrs, inline] of scripts) {
   }
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
+    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file)) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
