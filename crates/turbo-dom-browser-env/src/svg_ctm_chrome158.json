@@ -1,0 +1,102 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-13",
+  "errors": [],
+  "probeSha256": "a5a83055a19b19c7d149ca7536176e19d6170c346e2cb69a47f8ee1465c4bb91",
+  "result": {
+    "nested": [
+      [
+        "svg",
+        1,
+        0,
+        0,
+        1,
+        50,
+        0
+      ],
+      [
+        "g",
+        1,
+        0,
+        0,
+        1,
+        55,
+        8
+      ],
+      [
+        "svg",
+        1,
+        0,
+        0,
+        1,
+        75,
+        28
+      ],
+      [
+        "rect",
+        1,
+        0,
+        0,
+        1,
+        20,
+        20
+      ]
+    ],
+    "attr": [
+      "rect",
+      2,
+      0,
+      0,
+      3,
+      0,
+      0
+    ],
+    "css": [
+      "rect",
+      1,
+      0,
+      0,
+      1,
+      7,
+      9
+    ],
+    "none": [
+      "rect",
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "origin": [
+      "rect",
+      2,
+      0,
+      0,
+      2,
+      -10,
+      -20
+    ]
+  }
+}

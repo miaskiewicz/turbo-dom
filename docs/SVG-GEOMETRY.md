@@ -24,6 +24,13 @@ values, fallbacks and cycles. Registered properties or animated custom propertie
 that cannot be resolved safely throw `NotSupportedError`; full stylesheet layer
 rollback remains open.
 
+`getCTM` composes supported SVG transform attributes, CSS matrices and viewport
+mappings. Some CSS transform origins and relative viewport lengths remain
+unsupported. An embedder may set `layoutSVGScreenCTM(element)` on the engine
+namespace to return `[a, b, c, d, e, f]` in screen coordinates. The host
+must account for display state and hidden viewport ancestors. Without that seam
+`getScreenCTM` retains the identity fallback.
+
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
 SVG ancestor. Detached paths can calculate length; detached non-path shapes
@@ -64,7 +71,7 @@ covers outer and nested SVG viewport sizes. The collector is
 pass explicit `--chrome`, `--probe` and `--out` paths.
 
 [Issue #650](https://github.com/miaskiewicz/turbo-dom/issues/650) tracks
-text/group boxes, CTM/screen transforms, SVGMatrix and animated lengths, exact
+text/group boxes, remaining CTM/screen transforms, SVGMatrix and animated lengths, exact
 curve contracts and remaining units/CSS path/dash support. Layout, screen
 coordinates and iframe transforms still need the embedder's geometry pipeline.
 This work does not establish a cause or fix for the earlier unrecorded turbo-surf

@@ -121,13 +121,9 @@ fn element_identity_matches_chrome158() {
     reset();
 }
 
-/// The one documented stub divergence: reading a percentage-default length attribute's
-/// `baseVal.value` throws `NotSupportedError` in Chrome (no viewport to resolve against), while
-/// the honest stub — which has no layout and no percentage model — returns a plain `number`.
-/// Non-percentage defaults read as `number` in both. The binding is internally consistent: its
-/// stub never throws.
+/// Detached percentage-default lengths match Chrome's unavailable viewport result.
 #[test]
-fn svg_interface_geometry_value_divergence() {
+fn svg_interface_geometry_value_matches_chrome158() {
     tests::init_v8();
     let isolate = &mut tests::new_isolate();
     v8::scope!(let scope, isolate);
@@ -136,48 +132,14 @@ fn svg_interface_geometry_value_divergence() {
     install_independent_html(scope, "<!doctype html><body></body>");
     let actual = run_probe(scope);
     let expected = &control()["result"];
-    let mut divergent = Vec::new();
-    let mut agreed = Vec::new();
-    for (tag, expected_element) in expected["elements"].as_object().unwrap() {
-        // Only the elements with a length attribute carry this field; the probe omits it for the
-        // rest (path, g, text, …), so `get` returns None and they are skipped.
-        let Some(want) = expected_element.get(STUB_VALUE_FIELD) else {
-            continue;
-        };
-        let got = &actual["elements"][tag][STUB_VALUE_FIELD];
-        // The honest stub always yields a resolvable numeric value, never a thrown error.
-        assert_eq!(
-            got.as_str(),
-            Some("number"),
-            "<{tag}> stub baseVal.value type"
-        );
-        if want.as_str() == Some("number") {
-            agreed.push(tag.clone());
-        } else {
-            // Chrome refuses the percentage default; the stub returns a number.
+    for (tag, element) in expected["elements"].as_object().unwrap() {
+        if let Some(want) = element.get(STUB_VALUE_FIELD) {
             assert_eq!(
-                want.as_str(),
-                Some("NotSupportedError"),
-                "<{tag}> expected Chrome divergence is the percentage NotSupportedError"
+                &actual["elements"][tag][STUB_VALUE_FIELD], want,
+                "<{tag}> baseVal.value type"
             );
-            divergent.push(tag.clone());
         }
     }
-    assert!(
-        !agreed.is_empty(),
-        "non-percentage length defaults should agree with Chrome as `number`"
-    );
-    // Exactly the percentage-default elements diverge: gradients and mask.
-    divergent.sort();
-    assert_eq!(
-        divergent,
-        vec![
-            "linearGradient".to_owned(),
-            "mask".to_owned(),
-            "radialGradient".to_owned()
-        ],
-        "only the percentage-default length elements diverge"
-    );
     branch_coverage::save(scope);
     reset();
 }
