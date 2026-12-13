@@ -352,10 +352,10 @@ fn percentage_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
     }
 }
 
-fn live_child_height(lb: &LayoutBox, bs: &BoxStyle, outer_height: f32, live: bool) -> f32 {
+fn live_child_height(lb: &LayoutBox, bs: &BoxStyle, outer_height: f32, known: bool) -> f32 {
     // The anonymous galley root represents the initial containing block, not
     // an auto-height DOM element whose children lose the viewport basis.
-    if live && lb.node_id == NodeId(0) {
+    if known && lb.node_id == NodeId(0) {
         return outer_height;
     }
     definite_content_height(bs, outer_height)
@@ -3272,7 +3272,7 @@ fn layout_box_sized_impl(
     let saved_cb_h = ctx.cb_h;
     let saved_cb_known = ctx.cb_h_known;
     ctx.cb_h_known = child_height_known(lb, own_height, saved_cb_known);
-    ctx.cb_h = live_child_height(lb, bs, saved_cb_h, ctx.live_geometry);
+    ctx.cb_h = live_child_height(lb, bs, saved_cb_h, saved_cb_known);
     expose_aspect_child_height(bs, content_w, ctx);
     apply_content_height_basis(ctx, height_basis);
     // A box that establishes a block formatting context isolates floats: its
@@ -4050,7 +4050,27 @@ pub(crate) fn layout_tree_in_viewport(
         root,
         cb_width,
         (0.0, icb_height),
-        (false, TextLayoutPolicy::default(), false),
+        (false, TextLayoutPolicy::default(), false, false),
+        fonts,
+        images,
+        diags,
+    )
+    .frag
+}
+
+/// Screenshot layout gives the anonymous root a definite viewport height.
+pub(crate) fn layout_tree_capture(
+    root: &LayoutBox,
+    (cb_width, icb_height): (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    diags: &mut Diagnostics,
+) -> Fragment {
+    layout_tree_policy(
+        root,
+        cb_width,
+        (0.0, icb_height),
+        (false, TextLayoutPolicy::default(), false, true),
         fonts,
         images,
         diags,
@@ -4061,6 +4081,7 @@ pub(crate) fn layout_tree_in_viewport(
 /// [`layout_tree_with_images`] that also returns the boxes laid out as table rows
 /// (source-recording mode; the galley is identical).
 pub(crate) fn layout_tree_recorded(
+    viewport_flow: bool,
     root: &LayoutBox,
     (cb_width, icb_height): (f32, f32),
     fonts: &FontRegistry,
@@ -4071,7 +4092,7 @@ pub(crate) fn layout_tree_recorded(
         root,
         cb_width,
         (0.0, icb_height),
-        (false, TextLayoutPolicy::default(), true),
+        (false, TextLayoutPolicy::default(), true, viewport_flow),
         fonts,
         images,
         diags,
@@ -4101,7 +4122,7 @@ pub(crate) fn layout_tree_live(
         root,
         viewport.0,
         (viewport.1, 0.0),
-        (true, text_start, false),
+        (true, text_start, false, false),
         fonts,
         images,
         diags,
@@ -4129,7 +4150,7 @@ fn layout_tree_policy(
     root: &LayoutBox,
     cb_width: f32,
     (viewport_height, icb_h): (f32, f32),
-    policy: (bool, TextLayoutPolicy, bool),
+    policy: (bool, TextLayoutPolicy, bool, bool),
     fonts: &FontRegistry,
     images: &ImageCtx,
     diags: &mut Diagnostics,
@@ -4141,6 +4162,7 @@ fn layout_tree_policy(
             original_units,
         },
         record_rows,
+        viewport_flow,
     ) = policy;
     let mut ctx = Ctx {
         fonts,
@@ -4152,11 +4174,19 @@ fn layout_tree_policy(
         abs_cb_w: cb_width,
         abs_cb_h: viewport_height,
         abs_cb_h_known: live_geometry,
-        cb_h: viewport_height,
-        cb_h_known: live_geometry,
+        cb_h: if viewport_flow {
+            icb_h
+        } else {
+            viewport_height
+        },
+        cb_h_known: live_geometry || (viewport_flow && icb_h > 0.0),
         quirks_parent: None,
         root_w: cb_width,
-        root_h: viewport_height,
+        root_h: if viewport_flow {
+            icb_h
+        } else {
+            viewport_height
+        },
         icb_h,
         abs_cb_icb: true,
         live_geometry,

@@ -262,11 +262,22 @@ fn lay_out_document(
     images: &ImageCtx,
     options: LayoutOptions,
     keep_clipped_boxes: bool,
+    viewport_flow: bool,
     diags: &mut Diagnostics,
 ) -> Fragment {
     let canvas = propagate_canvas_background(&mut styled);
     let _root_font = root_font_scope(document_root_font_px(&styled));
-    let mut galley = if keep_clipped_boxes {
+    let mut galley = if viewport_flow {
+        crate::layout::layout_capture(
+            &styled,
+            viewport,
+            fonts,
+            images,
+            &options,
+            keep_clipped_boxes,
+            diags,
+        )
+    } else if keep_clipped_boxes {
         crate::layout::layout_geometry(&styled, viewport, fonts, images, &options, diags)
     } else {
         crate::layout::layout_in_viewport(&styled, viewport, fonts, images, &options, diags)
@@ -417,13 +428,14 @@ pub fn layout_html_tree_in_viewport_with(
         images,
         options.layout(),
         false,
+        false,
         diags,
     )
 }
 
 /// HTML viewport layout retaining zero-area CSS-clipped boxes for capture scroll bounds.
-/// The clip remains on the galley and still suppresses ink; render-only callers can use
-/// [`layout_html_tree_in_viewport_with`] to omit these pixel-inert subtrees entirely.
+/// The clip remains on the galley and still suppresses ink. Root percentage heights
+/// resolve against the viewport, while the galley can grow beyond it.
 #[allow(clippy::too_many_arguments)]
 pub fn layout_html_tree_capture_in_viewport_with(
     tree: &Tree,
@@ -443,6 +455,7 @@ pub fn layout_html_tree_capture_in_viewport_with(
         fonts,
         images,
         options.layout(),
+        true,
         true,
         diags,
     )
@@ -509,6 +522,7 @@ pub fn layout_html_tree_in_viewport_with_optional_sources(
                 images,
                 options.layout(),
                 keep_zero_area_clips,
+                true,
                 diags,
             ),
             None,
@@ -522,6 +536,7 @@ pub fn layout_html_tree_in_viewport_with_optional_sources(
         images,
         options.layout(),
         keep_zero_area_clips,
+        true,
         diags,
     );
     if let FragmentContent::Box { background, .. } = &mut output.galley.content {
