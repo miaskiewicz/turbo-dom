@@ -1,13 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dispatch } from './battery-run.mjs';
+import { batteryOutcome, dispatch, unsupportedCapability } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
   const html = { source:'dom/example.html',url:'/dom/example.html',support };
   assert.equal(dispatch(html,'npm',tools).script, 'worker.mjs');
   assert.equal(dispatch(html,'chrome',tools).script, 'chrome-worker.mjs');
-  assert.equal(dispatch(html,'browserEnv',tools).script, 'browser-env-worker.mjs');
+  assert.equal(dispatch(html,'browserEnv',tools), null);
+  const blank = { source:'dom/events/CustomEvent.html',url:'/dom/events/CustomEvent.html',support };
+  assert.equal(dispatch(blank,'browserEnv',tools).script, 'browser-env-worker.mjs');
   assert.equal(dispatch(html,'browserEnv',tools,['dom/example.html']).script, 'nodes-document-worker.mjs');
   const js = { source:'dom/example.window.js',url:'/dom/example.window.html',support };
   assert.equal(dispatch(js,'npm',tools).script, 'nodes-generated-worker.mjs');
@@ -16,4 +18,18 @@ test('dispatch keeps engines, formats and unsupported rows separate', () => {
   assert.equal(dispatch({...html,support:{...support,npm:'unsupported'}},'npm',tools), null);
   assert.equal(dispatch({...html,url:'/dom/example.html?q=1'},'npm',tools), null);
   assert.equal(dispatch(html,'chrome',{}), null);
+  const xml = { source:'dom/example.xhtml',url:'/dom/example.xhtml',support };
+  assert.equal(dispatch(xml,'chrome',tools).script, 'xml-chrome-worker.mjs');
+  assert.equal(dispatch(xml,'npm',tools), null);
+});
+
+test('preflight rejects dynamic and async resource dependencies', () => {
+  for (const source of ["<iframe src='x'>", "fetch('/x')", "promise_test(()=>{})", "document.write('x')", "document.createElement('script')", "<link rel=stylesheet href=x>", "<?xml-stylesheet href='x'?>"]) assert.ok(unsupportedCapability(source), source);
+  assert.equal(unsupportedCapability('<script>test(()=>{}, \"ordinary\")</script>'), null);
+});
+
+test('timeouts, not-run tests and failed preconditions remain incomplete', () => {
+  for (const status of [2,3,4]) assert.equal(batteryOutcome({complete:{status:0},results:[{status}]}),'incomplete');
+  assert.equal(batteryOutcome({complete:{status:0},results:[{status:0}]}),'complete');
+  assert.equal(batteryOutcome({outcome:'unsupported',results:[]}),'unsupported');
 });

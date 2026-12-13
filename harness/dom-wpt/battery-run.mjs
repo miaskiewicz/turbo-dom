@@ -9,6 +9,11 @@ import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
 
+const BLANK_DOCUMENT_CASES = new Set([...COHORT,
+  'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
+  'dom/events/Event-defaultPrevented.html', 'dom/events/Event-initEvent.html',
+]);
+
 // Kept pure for self-tests. Unknown document adapters and generated formats
 // return unsupported; a cohort review never silently enables another worker.
 export function dispatch(row, engine, tools, nodesDocuments = []) {
@@ -20,15 +25,42 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
     return null;
   }
+  if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    return null;
+  }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
   if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && DOCUMENT_CASES.includes(row.source)) return { script: 'browser-env-document.mjs', args: [row.source, tools.documentProbe] };
-  if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
+  if (engine === 'browserEnv' && tools.probe && BLANK_DOCUMENT_CASES.has(row.source)) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
   return null;
 }
 
+// These hosts do not capture arbitrary resource fetches, browsing contexts or
+// asynchronous task semantics. Reject such fixtures before executing a worker.
+export function unsupportedCapability(source) {
+  const checks = [
+    [/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/i, 'asynchronous or worker behavior'],
+    [/<\s*(?:iframe|frame|img|video|audio|object|embed)\b/i, 'external or nested browsing resource'],
+    [/<\?xml-stylesheet\b/i, 'XML stylesheet resource'],
+    [/<\s*link\b[^>]*\brel\s*=\s*["']?(?:stylesheet|preload|modulepreload)/i, 'stylesheet or preload resource'],
+    [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/i, 'parser-time document write'],
+    [/\b(?:import\s*\(|import\s+[^;]+\s+from\s+|new\s+XMLHttpRequest\s*\()/i, 'dynamic or network resource'],
+    [/\bcreateElement\s*\(\s*["'](?:script|iframe|img|link)["']/i, 'dynamic resource element'],
+    [/<script\b[^>]*\b(?:async|defer|nomodule|type\s*=\s*["']?module)\b/i, 'unsupported script scheduling'],
+  ];
+  return checks.find(([pattern]) => pattern.test(source))?.[1] ?? null;
+}
+class UnsupportedCapability extends Error {}
+
+export function batteryOutcome(result) {
+  if (result.outcome === 'unsupported') return 'unsupported';
+  if (result.complete?.status !== 0 || !Array.isArray(result.results) || !result.results.length) return 'harness-error';
+  if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
+  return resultOutcome(result);
+}
 function trackedResource(root, name) {
   const path = realpathSync(resolve(root, name));
   if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
@@ -37,6 +69,9 @@ function trackedResource(root, name) {
   return [key, createHash('sha256').update(readFileSync(path)).digest('hex')];
 }
 function resourcesFor(root, row) {
+  const authored = readFileSync(resolve(root, row.source), 'utf8');
+  const danger = unsupportedCapability(authored);
+  if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);
   const resources = { [name]: hash };
   if (/\.(?:any|window)\.js$/.test(row.source)) {
@@ -48,17 +83,25 @@ function resourcesFor(root, row) {
       const src = match[1];
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported META resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
-      const [key, value] = trackedResource(root, item); resources[key] = value;
+      const [key, value] = trackedResource(root, item);
+      const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'));
+      if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
+      resources[key] = value;
     }
-  } else if (/\.html?$/.test(row.source)) {
+  } else if (/\.(?:html?|xml|xhtml|xht)$/.test(row.source)) {
     const source = readFileSync(resolve(root, row.source), 'utf8');
-    for (const [, attrs] of source.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)) {
+    for (const [, attrs] of source.matchAll(/<script\b([^>]*?)(?:\/\s*>|>[\s\S]*?<\/script\s*>)/gi)) {
       const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       if (!match) continue;
       const src = match[1] ?? match[2] ?? match[3];
       if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported script resource URL');
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
-      const [key, value] = trackedResource(root, item); resources[key] = value;
+      const [key, value] = trackedResource(root, item);
+      if (!key.startsWith('resources/testharness')) {
+        const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'));
+        if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
+      }
+      resources[key] = value;
     }
   }
   return resources;
@@ -99,7 +142,7 @@ async function cli(args) {
   const implementation = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
   if (engine === 'native') {
     if (!tools.nativeProbe) throw new Error('native requires --native-probe');
-    const native = spawnSync(tools.nativeProbe, [], { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
+    const native = spawnSync(tools.nativeProbe, args.includes('--native-self-test') ? ['--self-test'] : [], { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
     if (native.error) throw new Error(native.error.message);
     const data = JSON.parse(native.stdout);
     if (!Array.isArray(data.cases) || typeof data.failed !== 'number' || (native.status !== 0 && data.failed === 0)) throw new Error('invalid native probe result');
@@ -123,32 +166,36 @@ async function cli(args) {
     }
     let resources;
     try { resources = resourcesFor(root, row); }
-    catch (error) { reports.push({ file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
+    catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
-      const outcome = result.outcome === 'unsupported' ? 'unsupported' : resultOutcome(result);
+      const outcome = batteryOutcome(result);
       reports.push({ ...result, file: row.source, variant: row.url, resources, outcome });
     } catch (error) {
       reports.push({ file: row.source, variant: row.url, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
     }
   }
-  const totals = { variants: variants.length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, pass: 0, fail: 0, incomplete: 0 };
+  const totals = { variants: variants.length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
     if (report.outcome === 'complete') totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
     else if (report.outcome === 'timeout') totals.timeout++;
+    else if (report.outcome === 'incomplete') totals.incompleteVariants++;
     else totals.harnessError++;
     for (const result of report.results) {
       if (result.status === 0) totals.pass++;
       else if (result.status === 1) totals.fail++;
-      else totals.incomplete++;
+      else if (result.status === 2) totals.timeoutSubtests++;
+      else if (result.status === 3) totals.notRunSubtests++;
+      else if (result.status === 4) totals.preconditionSkipped++;
+      else totals.unknownSubtests++;
     }
   }
   console.log(JSON.stringify({ sourceState, kind: 'WPT testharness battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
     binaryHashes, binaryNote: 'Build source identity must be verified separately.', totals, reports }, null, 2));
-  if (totals.harnessError || totals.timeout) process.exitCode = 2;
+  if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

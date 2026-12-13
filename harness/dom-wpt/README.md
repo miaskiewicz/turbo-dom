@@ -175,3 +175,18 @@ battery is a separate Rust API report; its results are never WPT subtests.
 A browser-env probe needs its matching document probe for authored-DOM cases.
 The report records binary hashes and source status; they alone do not prove
 binary build provenance. TypeError realm attribution remains a heuristic.
+
+The shared cohort policy fails closed when overlapping source reviews conflict;
+an explicit reviewed variant can authorize that exact URL. Resource preflight
+rejects asynchronous tests, dynamic or nested resources, and unsupported script
+scheduling that the lightweight hosts cannot trace. This conservative scan can
+also reject harmless text; such files stay unsupported until a fuller host is
+available. Battery totals distinguish timed-out subtests, not-run subtests,
+failed preconditions and incomplete variants. They are excluded from comparisons.
+
+Reviewed XML/XHTML fixtures use the Chrome XML worker with XML MIME and tracked
+script hashes. The npm and browser-env adapters still report those XML documents
+unsupported. Browser-env's blank-document worker is limited to fixtures with
+explicitly reviewed blank-document behavior; other authored markup requires a
+document worker and its matching probe binary. Saved reports are independently
+checked for completion and nonempty subtests before comparison.

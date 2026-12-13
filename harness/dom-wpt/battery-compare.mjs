@@ -1,5 +1,6 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { resultOutcome } from './result-status.mjs';
 
 // Unsupported or incomplete cases remain excluded with an explicit reason.
 // A completed pair needs identical resources and subtest names and a passing
@@ -17,7 +18,7 @@ export function compareBattery(candidate, chrome) {
     const other = baseline.get(row.variant);
     if (!other || row.file !== other.file) throw new Error(`missing or duplicate variant: ${row.variant}`);
     baseline.delete(row.variant);
-    if (row.outcome !== 'complete' || other.outcome !== 'complete') {
+    if (row.outcome !== 'complete' || other.outcome !== 'complete' || resultOutcome(row) !== 'complete' || resultOutcome(other) !== 'complete') {
       variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
       continue;
     }

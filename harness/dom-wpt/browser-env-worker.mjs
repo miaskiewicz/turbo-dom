@@ -4,13 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { COHORT } from './cohort.mjs';
-import { readCohorts } from './battery-plan.mjs';
-import { fileURLToPath } from 'node:url';
+
 
 const [rootArg, file, executable] = process.argv.slice(2);
 const root = realpathSync(rootArg);
-const reviewed = await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url)));
-const allowed = new Set([...COHORT, ...reviewed.filter(row => row.support.browserEnv === 'reviewed').map(row => row.path)]);
+const allowed = new Set([...COHORT, 'dom/events/CustomEvent.html', 'dom/events/Event-constants.html', 'dom/events/Event-defaultPrevented.html', 'dom/events/Event-initEvent.html']);
 if (!allowed.has(file)) throw new Error('browser-env adapter only supports the reviewed synchronous fixtures');
 const html = readFileSync(resolve(root, file), 'utf8');
 const scripts = [];
