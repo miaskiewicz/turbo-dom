@@ -72,3 +72,9 @@ test('reviewed authored event fixtures select the event document worker', () => 
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'events-document-worker.mjs');
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
 });
+
+test('load-driven Range cases select load-aware worker', () => {
+  const row={source:'dom/ranges/Range-intersectsNode-2.html',url:'/dom/ranges/Range-intersectsNode-2.html',support:{npm:'unreviewed',browserEnv:'reviewed',chrome:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'ranges-load-worker.mjs');
+  assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
+});

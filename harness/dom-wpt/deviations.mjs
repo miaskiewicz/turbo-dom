@@ -1,0 +1,54 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, realpathSync } from 'node:fs';
+import { dirname, isAbsolute, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
+
+const CHROME_VERSION = '158.0.8127.88';
+const CHROME_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
+function digest(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
+function readWithin(root, path) {
+  if (typeof path !== 'string' || isAbsolute(path) || path.split('/').includes('..')) throw new Error('invalid repository path');
+  const target = realpathSync(resolve(root, path));
+  if (!target.startsWith(root + sep)) throw new Error('path outside repository');
+  return readFileSync(target);
+}
+export function validateDeviations(rootArg, registry) {
+  const root = realpathSync(rootArg);
+  if (registry.schema !== 1 || !Array.isArray(registry.records)) throw new Error('invalid deviation registry');
+  const ids = new Set(), cases = new Set();
+  for (const row of registry.records) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id ?? '') || ids.has(row.id)) throw new Error('missing or duplicate deviation id');
+    ids.add(row.id);
+    if (!/^https:\/\/(?:dom\.spec\.whatwg\.org|html\.spec\.whatwg\.org|www\.w3\.org)\/.*#.+/.test(row.specUrl ?? '')) throw new Error(`${row.id}: expected a specific DOM-related standard URL`);
+    if (!row.test?.source || !row.test?.variant || !row.test?.subtest) throw new Error(`${row.id}: exact WPT source, variant and subtest required`);
+    const testId = JSON.stringify(row.test);
+    if (cases.has(testId)) throw new Error(`${row.id}: duplicate test identity`);
+    cases.add(testId);
+    if (typeof row.rationale !== 'string' || row.rationale.trim().length < 80) throw new Error(`${row.id}: detailed rationale required`);
+    if (!row.code?.path || !Number.isInteger(row.code.line) || row.code.line < 1) throw new Error(`${row.id}: exact code path and line required`);
+    const lines = readWithin(root, row.code.path).toString('utf8').split('\n');
+    if (!lines[row.code.line - 1]?.includes(`DOM-DEVIATION:${row.id}`)) throw new Error(`${row.id}: code line must contain its deviation marker`);
+    if (!row.documentation?.path?.startsWith('docs/')) throw new Error(`${row.id}: dedicated documentation required`);
+    const documentation = readWithin(root, row.documentation.path).toString('utf8');
+    if (![row.id, row.specUrl, row.test.source, row.test.variant, row.test.subtest, row.oracle?.path].every(value => value && documentation.includes(value))) throw new Error(`${row.id}: documentation must link the exact standard, test and oracle`);
+    if (!row.oracle?.path?.startsWith('harness/dom-wpt/oracles/') || !row.oracle?.sha256 || !row.oracle?.controlId) throw new Error(`${row.id}: pinned direct Chrome oracle required`);
+    const bytes = readWithin(root, row.oracle.path);
+    if (digest(bytes) !== row.oracle.sha256) throw new Error(`${row.id}: oracle hash mismatch`);
+    const oracle = JSON.parse(bytes);
+    if (oracle.schema !== 1 || oracle.chromeVersion !== CHROME_VERSION || oracle.chromeExecutableSha256 !== CHROME_SHA256 || !Array.isArray(oracle.controls)) throw new Error(`${row.id}: invalid pinned Chrome oracle`);
+    if (!oracle.collector?.path || !oracle.collector?.sha256 || digest(readWithin(root, oracle.collector.path)) !== oracle.collector.sha256) throw new Error(`${row.id}: collector hash mismatch`);
+    const found = oracle.controls.filter(control => control.id === row.oracle.controlId);
+    if (found.length !== 1 || !isDeepStrictEqual(found[0].test, row.test) ||
+        !Object.hasOwn(found[0], 'standardExpected') || !Object.hasOwn(found[0], 'chromeObserved') ||
+        isDeepStrictEqual(found[0].standardExpected, found[0].chromeObserved)) throw new Error(`${row.id}: direct control must prove this exact test differs from the standard`);
+  }
+  return registry.records.length;
+}
+function cli(args) {
+  const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  const path = args[0] ?? 'harness/dom-wpt/deviations.json';
+  const count = validateDeviations(root, JSON.parse(readWithin(root, path)));
+  console.log(`Validated ${count} explicit DOM standard deviations`);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

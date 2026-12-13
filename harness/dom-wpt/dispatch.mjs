@@ -1,6 +1,7 @@
 import { COHORT } from './cohort.mjs';
 import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
+import { RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
 
 const BLANK_DOCUMENT_CASES = new Set([...COHORT,
   'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
@@ -25,6 +26,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
+  if (engine === 'browserEnv' && tools.documentProbe && RANGE_LOAD_CASES.includes(row.source)) return { script: 'ranges-load-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && EVENT_DOCUMENT_CASES.includes(row.source)) return { script: 'events-document-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && DOCUMENT_CASES.includes(row.source)) return { script: 'browser-env-document.mjs', args: [row.source, tools.documentProbe] };
