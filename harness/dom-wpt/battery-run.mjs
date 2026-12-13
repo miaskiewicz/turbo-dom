@@ -82,8 +82,8 @@ export function isReviewedChromeAsync(row, engine, bytes) {
 export function unsupportedServerFeatures(source, hasHeaders) {
   return /\.(?:https|h2|sub)\./i.test(source) || hasHeaders;
 }
-function resourcesFor(root, row, engine) {
-  if (unsupportedServerFeatures(row.source, existsSync(resolve(root, `${row.source}.headers`)))) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
+function resourcesFor(root, row, engine, hasTrackedHeaders) {
+  if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   const authored = bytes.toString('utf8');
   const danger = unsupportedCapability(authored, { allowAsync: isReviewedChromeAsync(row, engine, bytes) });
@@ -134,6 +134,7 @@ async function cli(args) {
   const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' });
   if (dirty) throw new Error('WPT checkout has tracked changes');
   const cohorts = await readCohorts(join(local, 'cohorts'));
+  const trackedFiles = new Set(files.map(file => file.path));
   const scope = get('--scope') ?? 'dom';
   if (!['dom', 'domxpath', 'css/selectors'].includes(scope)) throw new Error('unsupported suite scope');
   let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/') && row.type === 'testharness');
@@ -149,7 +150,7 @@ async function cli(args) {
     const hash = createHash('sha256').update(readFileSync(tools.chrome)).digest('hex');
     if (hash !== '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97') throw new Error('Chrome executable does not match pin');
   }
-  const binaryHashes = Object.fromEntries(['probe','documentProbe','nativeProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
+  const binaryHashes = Object.fromEntries(['chrome','probe','documentProbe','nativeProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
   const repo = resolve(local, '../..');
   const status = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
   const diff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -181,7 +182,7 @@ async function cli(args) {
       continue;
     }
     let resources;
-    try { resources = resourcesFor(root, row, engine); }
+    try { resources = resourcesFor(root, row, engine, trackedFiles.has(`${row.source}.headers`)); }
     catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {
