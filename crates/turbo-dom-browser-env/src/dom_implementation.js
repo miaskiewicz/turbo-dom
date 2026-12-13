@@ -51,6 +51,7 @@
     if(name)name=qualified(namespace,name);
     const document=native('xml',this,namespace,name,doctype==null?null:doctype);
     setPrototype(document,XMLDocument.prototype);
+    native('clonePrototype',document,XMLDocument.prototype);
     return document;
   });
   method('createHTMLDocument',0,function(title){
@@ -79,6 +80,7 @@
     const implementation=native('implementation',contextDocument,prototype);
     const document=native('xml',implementation,null,'',null),target=new.target.prototype;
     setPrototype(document,target!==null&&(typeof target==='object'||typeof target==='function')?target:documentPrototype);
+    native('clonePrototype',document,documentPrototype);
     return document;
   },'Document',0,true,true);
   DocumentConstructor.prototype=documentPrototype;setPrototype(DocumentConstructor,Node);

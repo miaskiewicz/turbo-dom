@@ -5640,7 +5640,10 @@ fn clone_document<'s>(
     source: v8::Local<'s, v8::Object>,
     deep: bool,
 ) -> Option<v8::Local<'s, v8::Object>> {
+    let context = source.get_creation_context(scope)?;
+    let scope = &mut v8::ContextScope::new(scope, context);
     let (content_type, url) = dom_implementation::clone_metadata(scope, source)?;
+    let prototype = dom_implementation::clone_prototype(scope, source);
     let (standards, children) = {
         let _owner = DomScope::for_object(scope, source);
         let root = handle_of(scope, source)?;
@@ -5680,8 +5683,11 @@ fn clone_document<'s>(
         let _owner = DomScope::for_object(scope, clone);
         event_handlers::set_document_url(&url);
     }
-    if let Some(proto) = source.get_prototype(scope) {
-        clone.set_prototype(scope, proto)?;
+    if let Some(proto) = prototype {
+        if clone.set_prototype(scope, proto) != Some(true) {
+            return None;
+        }
+        dom_implementation::seed_clone_prototype(scope, clone, proto)?;
     }
     for child in children {
         let copy = import_document_node_with_construction(scope, clone, child, true, false).ok()?;

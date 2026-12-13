@@ -1052,6 +1052,7 @@ pub fn parse_xml_document_units<'s>(
     let key = prototype_key(scope);
     if let Some(prototype) = global.get_private(scope, key) {
         doc.set_prototype(scope, prototype);
+        dom_implementation::seed_clone_prototype(scope, doc, prototype);
     }
     ParsedXmlDocument {
         document: doc,

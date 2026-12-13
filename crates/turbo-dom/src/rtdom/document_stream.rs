@@ -499,7 +499,22 @@ impl Builder {
 }
 impl TokenSink for Builder {
     type Handle = Rc<Node>;
-    fn process_token(&self, token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
+    fn process_token(&self, mut token: Token, line: u64) -> TokenSinkResult<Rc<Node>> {
+        if !self.fragment && self.inner.sink.declarative {
+            if let Token::TagToken(tag) = &mut token {
+                if tag.kind == html5ever::tokenizer::StartTag && tag.name.as_ref() == "template" {
+                    for attr in &mut tag.attrs {
+                        if attr.name.local.as_ref() == "shadowrootmode" {
+                            if attr.value.eq_ignore_ascii_case("open") {
+                                attr.value = "open".into();
+                            } else if attr.value.eq_ignore_ascii_case("closed") {
+                                attr.value = "closed".into();
+                            }
+                        }
+                    }
+                }
+            }
+        }
         if let Some(reason) = self.unsupported_token(&token) {
             *self.unsupported.borrow_mut() = Some(reason);
             return TokenSinkResult::Script(self.inner.sink.document.clone());
