@@ -1616,10 +1616,31 @@ fn canvas_pattern_pixels_do_not_follow_adopted_image_to_another_document() {
           __adoptCanvas.setImageSourcePixels(img,1,1,new Uint8Array([9,8,7,255]));
           const foreignDoc=ownerFrame.contentDocument,ctx=foreignDoc.createElement('canvas').getContext('2d');
           const check=()=>{ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,1,1);try{__foreignCanvas.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}};
-          const before=check();foreignDoc.adoptNode(img);const after=check();
-          return [before,after,__adoptCanvas.setImageSourcePixels(img,1,1,new Uint8Array([1,2,3,255]))===false];
+          const before=check();
+          const original=document.createElement('canvas').getContext('2d'),shared=original.createPattern(img,'repeat');
+          const other=foreignDoc.createElement('canvas').getContext('2d');other.fillStyle=shared;other.fillRect(0,0,1,1);
+          let sharingBlocked=false;try{const ops=JSON.parse(__foreignCanvas.snapshotJSON(other));sharingBlocked=!(ops[0][2]&&ops[0][2].__canvasPattern)}catch(e){sharingBlocked=e.name==='NotSupportedError'}
+          foreignDoc.adoptNode(img);const after=check();
+          return [before,sharingBlocked,after,__adoptCanvas.setImageSourcePixels(img,1,1,new Uint8Array([1,2,3,255]))===false];
         })()"#,
         );
-        assert_eq!(actual, "[true,true,true]");
+        assert_eq!(actual, "[true,true,true,true]");
     });
+}
+
+#[test]
+fn canvas_pattern_checks_destination_document_at_draw_time() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const img=document.createElement('canvas');img.width=img.height=1;
+      img.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const target=document.createElement('canvas'),ctx=target.getContext('2d');
+      const pat=ctx.createPattern(img,'repeat');ctx.fillStyle=pat;
+      const frame=document.createElement('iframe');document.body.append(frame);
+      frame.contentDocument.adoptNode(target);ctx.fillRect(0,0,1,1);
+      document.adoptNode(target);
+      try{__canvasRestoreHost.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}
+    })()"#,
+    );
+    assert_eq!(answer, "true");
 }
