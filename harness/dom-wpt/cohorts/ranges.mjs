@@ -140,13 +140,19 @@ const REVIEWED = new Set([
   "dom/ranges/Range-commonAncestorContainer-2.html",
   "dom/ranges/Range-comparePoint-2.html",
   "dom/ranges/Range-intersectsNode-binding.html",
+  "dom/ranges/Range-adopt-test.html",
+  "dom/ranges/Range-attribute-nodes.html",
+  "dom/ranges/Range-mutations-normalize.html",
   "dom/collections/HTMLCollection-own-props.html"
 ]);
 
-const GENERATED_WINDOW = new Set(['dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js']);
+const GENERATED_WINDOW = new Set([
+  'dom/traversal/TreeWalker-nextNode-detached-currentNode.window.js',
+  'dom/collections/HTMLCollection-live-mutations.window.js',
+]);
 
 function reason(path, supported) {
-  if (GENERATED_WINDOW.has(path)) return 'Synchronous default Window variant; browser-env uses the generated-script adapter. Other adapters need explicit integration.';
+  if (GENERATED_WINDOW.has(path)) return 'Synchronous default Window variant; browser-env and Chrome use generated-script adapters. The npm adapter needs explicit integration.';
   if (supported) return 'Synchronous fixture; document cases need the authored-HTML adapter. Compare with Chrome and validate realm-sensitive failures.';
   if (/\.(?:window|any|worker)\.js$/.test(path)) return 'Generated WPT source needs manifest variants and the matching worker/window harness.';
   if (/\/(?:crashtests|unfinished)\//.test(path)) return 'Crash or unfinished fixture requires its own document/runner semantics.';
@@ -159,5 +165,5 @@ function reason(path, supported) {
 export const CASES = Object.freeze(PATHS.map(path => {
   const supported = REVIEWED.has(path) || DOCUMENT_CASES.includes(path);
   const state = supported ? 'reviewed' : 'unsupported';
-  return Object.freeze({ path, support: Object.freeze({ npm: state, browserEnv: GENERATED_WINDOW.has(path) ? 'reviewed' : state, chrome: state }), reason: reason(path, supported) });
+  return Object.freeze({ path, support: Object.freeze({ npm: state, browserEnv: GENERATED_WINDOW.has(path) ? 'reviewed' : state, chrome: GENERATED_WINDOW.has(path) ? 'reviewed' : state }), reason: reason(path, supported) });
 }));
