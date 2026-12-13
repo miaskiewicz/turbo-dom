@@ -23,6 +23,9 @@ const transforms = [
 	"scale(3e38) scale(3e38)",
 	"skew(30deg, 20deg)",
 	"skew(20grad, -10grad) translate(5px,6px)",
+	"rotate(100GRAD) translateX(1E1PX)",
+	"skew(30DEG,20DEG) translate(2PX,3PX)",
+	"translate(2E0PX,3PX) translate(4PX,5PX)",
 ];
 const launchArgs = ["--use-mock-keychain", "--password-store=basic"];
 const browser = await chromium.launch({

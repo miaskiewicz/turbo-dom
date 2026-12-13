@@ -16,13 +16,13 @@ pub(crate) fn native_transform(
     width: f32,
     height: f32,
 ) -> Option<NativeTransform> {
-    let value = style.get("transform")?;
-    if is_none_keyword(value) {
+    let value = normalized_transform(style.get("transform")?);
+    if is_none_keyword(&value) {
         return None;
     }
     let mut matrix = IDENTITY;
     let mut any = false;
-    for (name, args) in transform_functions(value) {
+    for (name, args) in transform_functions(&value) {
         let next = function(&name, &args, bs.font_size, [width, height])?;
         matrix = multiply(matrix, next);
         any = true;

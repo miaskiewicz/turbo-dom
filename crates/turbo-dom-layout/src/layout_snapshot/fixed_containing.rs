@@ -318,8 +318,7 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     let mut count = 0;
     while !remaining.is_empty() {
         let (name, args, tail) = function(remaining)?;
-        if args != args.to_ascii_lowercase()
-            || args.contains(['(', ')'])
+        if args.contains(['(', ')'])
             || !matches!(
                 name.to_ascii_lowercase().as_str(),
                 "translate"

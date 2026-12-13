@@ -787,3 +787,24 @@ fn inline_svg_uses_screenshot_media_preferences() {
     let pixel = pixmap.pixel(10, 10).unwrap();
     assert!(pixel.blue() > 200 && pixel.red() < 30, "{pixel:?}");
 }
+
+#[test]
+fn uppercase_transform_units_paint_at_the_used_position() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ff0000;transform:translate(20PX,10PX)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 80,
+            height: 80,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let inside = pixels.pixel(35, 25).unwrap();
+    let old = pixels.pixel(15, 15).unwrap();
+    assert!(inside.red() > 200 && inside.green() < 80);
+    assert!(old.red() > 200 && old.green() > 200 && old.blue() > 200);
+}

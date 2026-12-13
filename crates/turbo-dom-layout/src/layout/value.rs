@@ -1874,6 +1874,14 @@ fn transform_origin_of(s: &ComputedStyle, fs: f32) -> (LengthPct, LengthPct) {
     (x, y)
 }
 
+fn normalized_transform(value: &str) -> std::borrow::Cow<'_, str> {
+    if value.bytes().any(|byte| byte.is_ascii_uppercase()) {
+        value.to_ascii_lowercase().into()
+    } else {
+        value.into()
+    }
+}
+
 /// Parse a CSS 2D `transform` list into a [`RawTransform`]: the non-translate
 /// functions (`scale`/`rotate`/`matrix`/`skew`) multiply into the linear part, and
 /// a leading `translate*` keeps its `<length-percentage>` offsets for layout to
@@ -1881,8 +1889,8 @@ fn transform_origin_of(s: &ComputedStyle, fs: f32) -> (LengthPct, LengthPct) {
 /// (Exact when the translate leads the list — the dominant real-world form,
 /// `translate(...) scale(...)`; a translate BEHIND a rotate is approximated.)
 fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
-    let value = s.get("transform")?.trim();
-    if is_none_keyword(value) {
+    let value = normalized_transform(s.get("transform")?.trim());
+    if is_none_keyword(&value) {
         return None;
     }
     let mut acc = TransformAcc {
@@ -1891,7 +1899,7 @@ fn transform_of(s: &ComputedStyle, fs: f32) -> Option<RawTransform> {
         ty: LengthPct::Px(0.0),
     };
     let mut any = false;
-    for (name, args) in transform_functions(value) {
+    for (name, args) in transform_functions(&value) {
         any |= apply_transform_fn(&mut acc, &name, &args, fs);
     }
     any.then_some(RawTransform {

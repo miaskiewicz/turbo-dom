@@ -1516,8 +1516,8 @@ fn fixed_transform_admission_matches_chrome158_controls() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if index < 6 {
-            let snapshot = result.unwrap();
+        if index < 7 {
+            let snapshot = result.unwrap_or_else(|error| panic!("{transform}: {error:?}"));
             let got = border(&snapshot, 2).transformed_bounds;
             let expected = case["rect"].as_array().unwrap();
             for (actual, want) in [got.x, got.y, got.width, got.height]
@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 8);
+    assert_eq!(cases.len(), 11);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
