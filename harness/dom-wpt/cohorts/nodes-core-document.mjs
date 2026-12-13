@@ -80,6 +80,8 @@ export const NODE_CORE_DOCUMENT_CASES = Object.freeze([
   'dom/nodes/Attr-prefix.html',
   'dom/nodes/CharacterData-remove.html',
   'dom/nodes/Document-constructor.html',
+  'dom/nodes/Document-contentType/contentType/createDocument.html',
+  'dom/nodes/Document-contentType/contentType/createHTMLDocument.html',
   'dom/nodes/getElementsByClassName-32.html',
   'dom/nodes/insert-adjacent.html',
   'dom/nodes/Element-matches-disabled-pseudo-class.html',
