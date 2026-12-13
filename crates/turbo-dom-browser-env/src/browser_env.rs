@@ -9105,6 +9105,35 @@ fn parse_css_string_mode(
             }
             true
         }
+        "counter-descriptor" => {
+            // Source is `name\0value`, with the name supplied by trusted JS.
+            if let Some((name, value)) = source.split_once('\0') {
+                if let Some(text) = cssom_parser::parse_counter_descriptor(name, value) {
+                    if let Some(text) = v8::String::new(scope, &text) {
+                        rv.set(text.into());
+                    }
+                }
+            }
+            true
+        }
+        "counter-symbols" | "counter-symbol-count" => {
+            if let Some((count, text)) = cssom_parser::parse_counter_symbols(source) {
+                if mode == "counter-symbol-count" {
+                    rv.set(v8::Number::new(scope, count as f64).into());
+                } else if let Some(text) = v8::String::new(scope, &text) {
+                    rv.set(text.into());
+                }
+            }
+            true
+        }
+        "counter-system" => {
+            if let Some((_, text)) = cssom_parser::parse_counter_system(source) {
+                if let Some(text) = v8::String::new(scope, &text) {
+                    rv.set(text.into());
+                }
+            }
+            true
+        }
         "media" => {
             if let Some(text) = v8::String::new(scope, &cssom_parser::parse_media(source)) {
                 rv.set(text.into());

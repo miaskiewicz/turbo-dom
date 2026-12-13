@@ -4025,7 +4025,36 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=cssString(value);});
   // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
   var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
-  function counterStyleSet(record,name,value){var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);if(!value){if(index>=0){$c.splice(d.order,index,1);delete d.map[name];}return;}if(index<0)$c.push(d.order,name);d.map[name]=value;}
+  function counterStyleSet(record,name,value){
+    var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);
+    var current=cssNativeParse(d.map.system||'symbolic','counter-system');
+    if(typeof current!=='string')return;
+    var system=$c.split(current,' ')[0];
+    if(name==='system'){
+      var parsed=cssNativeParse(value,'counter-system');
+      if(typeof parsed!=='string'||$c.split(parsed,' ')[0]!==system)return;
+      value=parsed;
+    }else if(name==='symbols'){
+      var symbols=cssNativeParse(value,'counter-symbols');
+      if(typeof symbols!=='string'||system==='extends')return;
+      var count=cssNativeParse(value,'counter-symbol-count');
+      if((system==='numeric'||system==='alphabetic')&&count<2)return;
+      value=symbols;
+    }else{
+      var descriptor=cssNativeParse(name+'\u0000'+value,'counter-descriptor');
+      if(typeof descriptor!=='string'||(name==='additive-symbols'&&system==='extends'))return;
+      value=descriptor;
+    }
+    if(name==='symbols'||name==='additive-symbols'){
+      var symbolText=name==='symbols'?value:d.map.symbols;
+      var symbolCount=typeof symbolText==='string'?cssNativeParse(symbolText,'counter-symbol-count'):undefined;
+      var additiveText=name==='additive-symbols'?value:d.map['additive-symbols'];
+      if(system==='additive'&&typeof cssNativeParse('additive-symbols\u0000'+(additiveText||''),'counter-descriptor')!=='string')return;
+      if((system==='numeric'||system==='alphabetic')&&!(symbolCount>=2))return;
+      if((system==='cyclic'||system==='fixed'||system==='symbolic')&&!(symbolCount>=1))return;
+    }
+    if(index<0)$c.push(d.order,name);d.map[name]=value;
+  }
   cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){atRuleRecord(this,'counter-style').counterName=cssString(value);});
   $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};

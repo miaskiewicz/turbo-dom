@@ -760,20 +760,10 @@ fn release_branch_public_contracts_match_chrome158() {
     // #656: exact known gaps; an altered result must fail until its pin is removed.
     let rows = actual["public"].as_array_mut().unwrap();
     for (label, current) in [
-        ("margin 1e999px", serde_json::json!("SyntaxError")),
-        ("margin 1e999%", serde_json::json!("SyntaxError")),
         ("pattern image ()=>{}", serde_json::json!({})),
     ] {
         let at = rows.iter().position(|row| row[0] == label).unwrap();
         assert_eq!(rows[at][1], current, "#656 pin changed: {label}");
-        assert_ne!(
-            rows[at], expected["result"]["public"][at],
-            "remove repaired #656 pin"
-        );
-        rows[at] = expected["result"]["public"][at].clone();
-    }
-    for (at, current) in [(80, ""), (81, "numeric"), (82, "")] {
-        assert_eq!(rows[at][1], current, "#656 counter-system pin changed");
         assert_ne!(
             rows[at], expected["result"]["public"][at],
             "remove repaired #656 pin"
@@ -802,4 +792,192 @@ fn parentless_html_insertions_match_chrome158() {
     );
     let actual = surface_probe_result(include_str!("parentless_html_probe.js"));
     assert_eq!(actual, expected["result"]);
+}
+
+#[test]
+fn counter_system_setter_keeps_the_algorithm() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const sheetStyle = document.createElement('style');
+      document.head.append(sheetStyle);
+      sheetStyle.textContent = '@counter-style a {system:cyclic; symbols:"a" "b"} @counter-style b {system:fixed 1; symbols:"a"} @counter-style c {system:extends decimal}';
+      const [a,b,c] = sheetStyle.sheet.cssRules;
+      for (const candidate of ['', 'numeric', 'fixed', 'bogus']) { a.system = candidate; if (a.system !== 'cyclic') throw Error(candidate); }
+      a.system = 'c\\79 clic'; if (a.system !== 'cyclic') throw Error('escaped ident');
+      b.system = 'fixed -2'; if (b.system !== 'fixed -2') throw Error('fixed offset');
+      b.system = 'fixed'; if (b.system !== 'fixed 1') throw Error('fixed default');
+      c.system = 'extends DECIMAL'; if (c.system !== 'extends decimal') throw Error('predefined');
+      c.system = 'extends foo'; if (c.system !== 'extends foo') throw Error('extends');
+      c.system = 'extends none'; if (c.system !== 'extends foo') throw Error('reserved');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_symbols_setter_validates_grammar_and_system() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:numeric; symbols:"a" "b"} @counter-style b {system:cyclic; symbols:"a"} @counter-style c {system:extends decimal}';
+      const [a,b,c] = style.sheet.cssRules;
+      for (const candidate of ['', 'a', '"x"', 'url(a.svg)', 'inherit', '1', 'var(--x)']) {
+        a.symbols = candidate; if (a.symbols !== '"a" "b"') throw Error(candidate);
+      }
+      a.symbols = "'x' 'y'"; if (a.symbols !== '"x" "y"') throw Error('valid numeric');
+      b.symbols = 'none'; if (b.symbols !== 'none') throw Error('identifier');
+      b.symbols = '"x"'; if (b.symbols !== '"x"') throw Error('cyclic single');
+      c.symbols = '"x"'; if (c.symbols !== '') throw Error('extends');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_descriptors_validate_css_grammar() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:cyclic; symbols:"a"}';
+      const rule = style.sheet.cssRules[0];
+      for (const [name, good, expected, bad] of [
+        ['negative', '"a" "b"', '"a" "b"', '"a" "b" "c"'],
+        ['prefix', '"x"', '"x"', '1'], ['suffix', 'none', 'none', 'inherit'],
+        ['range', '-1 5, 6 infinite', '-1 5, 6 infinite', '2 1'],
+        ['pad', '"0" 2', '2 "0"', '-1 "0"'],
+        ['fallback', 'decimal', 'decimal', 'none'],
+        ['speakAs', 'spell-out', 'spell-out', 'inherit'],
+        ['additiveSymbols', '"a" 2, "b" 1', '2 "a", 1 "b"', '2 "a", 3 "b"']
+      ]) {
+        rule[name] = good; if (rule[name] !== expected) throw Error(name + ': ' + rule[name]);
+        rule[name] = bad; if (rule[name] !== expected) throw Error(name + ': accepted invalid');
+        rule[name] = ''; if (rule[name] !== expected) throw Error(name + ': accepted empty');
+      }
+      rule.fallback = 'DECIMAL'; if (rule.fallback !== 'decimal') throw Error('fallback case');
+      rule.speakAs = 'NUMBERS'; if (rule.speakAs !== 'numbers') throw Error('speech case');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_calculated_integers_match_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:fixed 1; symbols:"a"}';
+      const rule = style.sheet.cssRules[0];
+      rule.system = 'fixed calc(1 + 1)'; if (rule.system !== 'fixed calc(2)') throw Error('system');
+      for (const [input, expected] of [['calc(1 + 1) "0"', 'calc(2) "0"'], ['calc(2.4) "0"', 'calc(2.4) "0"'], ['calc(-1) "0"', 'calc(-1) "0"'], ['max(1, 2) "0"', 'calc(2) "0"']]) {
+        rule.pad = input; if (rule.pad !== expected) throw Error(input + ': ' + rule.pad);
+      }
+      for (const [input, expected] of [['calc(.5)', 'calc(0.5)'], ['calc(0.123456789)', 'calc(0.123457)'], ['calc(1e-8)', 'calc(1e-08)'], ['calc(1e6)', 'calc(1e+06)']]) {
+        rule.pad = input + ' "0"'; if (rule.pad !== expected + ' "0"') throw Error(input + ': ' + rule.pad);
+      }
+      rule.pad = 'calc(1 / 0) "0"'; if (rule.pad !== 'calc(infinity) "0"') throw Error('infinity');
+      rule.pad = 'calc(0 / 0) "0"'; if (rule.pad !== 'calc(NaN) "0"') throw Error('NaN');
+      rule.pad = 'calc(1px) "0"'; if (rule.pad !== 'calc(NaN) "0"') throw Error('unit');
+      rule.additiveSymbols = 'calc(2.4) a, calc(1.5) b'; if (rule.additiveSymbols !== '') throw Error('rounding');
+      rule.range = 'calc(2.4) 1'; if (rule.range !== '') throw Error('range');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_symbol_descriptors_respect_rule_validity() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:numeric; symbols:"a"} @counter-style b {system:additive} @counter-style c {system:cyclic}';
+      const [a,b,c] = style.sheet.cssRules;
+      a.prefix = '"ok"'; if (a.prefix !== '"ok"') throw Error('unrelated');
+      a.additiveSymbols = '2 a, 1 b'; if (a.additiveSymbols !== '') throw Error('numeric invalid');
+      a.symbols = '"a" "b"'; if (a.symbols !== '"a" "b"') throw Error('numeric fix');
+      a.additiveSymbols = '2 a, 1 b'; if (a.additiveSymbols !== '2 a, 1 b') throw Error('numeric valid');
+      b.symbols = '"a"'; if (b.symbols !== '') throw Error('additive invalid');
+      b.additiveSymbols = '2 a, 1 b'; if (b.additiveSymbols !== '2 a, 1 b') throw Error('additive fix');
+      b.symbols = '"a"'; if (b.symbols !== '"a"') throw Error('additive valid');
+      c.additiveSymbols = '2 a, 1 b'; if (c.additiveSymbols !== '') throw Error('cyclic invalid');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_initial_descriptors_ignore_invalid_duplicates() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      for (const [body, system, symbols, prefix] of [
+        ['system:bogus;symbols:"a"', '', '"a"', ''],
+        ['system:cyclic;system:bogus;symbols:"a"', 'cyclic', '"a"', ''],
+        ['system:bogus;system:cyclic;symbols:"a"', 'cyclic', '"a"', ''],
+        ['symbols:"a";symbols:1;system:cyclic', 'cyclic', '"a"', ''],
+        ['symbols:1;symbols:"a";system:cyclic', 'cyclic', '"a"', ''],
+        ['prefix:"a";prefix:1;symbols:"a"', '', '"a"', '"a"']
+      ]) {
+        const style = document.createElement('style'); document.head.append(style);
+        style.textContent = '@counter-style example {' + body + '}';
+        const rule = style.sheet.cssRules[0];
+        if (rule.system !== system || rule.symbols !== symbols || rule.prefix !== prefix) throw Error(body + ': ' + rule.cssText);
+        rule.prefix = 'x'; if (rule.prefix !== 'x') throw Error('setter ' + body);
+        style.remove();
+      }
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
 }

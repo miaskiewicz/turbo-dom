@@ -143,10 +143,10 @@ fn private_css_helpers_reject_malformed_records_and_keep_fallbacks() {
       const frames=exportFrames(document.body).k;
       if(frames.length!==1||frames[0].selector!=='0%'||frames[0].values[0][0]!=='opacity')return false;
       const counter={descriptors:{order:[],map:{}}};
-      h.counterStyleSet(counter,'system','cyclic');h.counterStyleSet(counter,'system','numeric');
-      if(counter.descriptors.map.system!=='numeric')return false;
+      h.counterStyleSet(counter,'system','symbolic');h.counterStyleSet(counter,'system','numeric');
+      if(counter.descriptors.map.system!=='symbolic')return false;
       h.counterStyleSet(counter,'system','');h.counterStyleSet(counter,'system','');
-      if(counter.descriptors.order.length!==0)return false;
+      if(counter.descriptors.order.length!==1)return false;
       const frame={};h.fillKeyframesRule(frame,'@keyframes test','opacity:0; bad{opacity:0}',sheet);
       if(frame.cssRules.length!==0)return false;
       const page={};h.fillPageRule(page,'@page','margin:1px;@top-left{content:"x"}color:red;',sheet);
