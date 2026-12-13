@@ -195,3 +195,7 @@ Tests needing WPT-specific HTTPS/H2 origins, URL substitution or companion
 `.headers` responses remain unsupported by the local lightweight server. The
 preflight also rejects CSS resource references and `<base>` until those inputs
 can be captured and replayed faithfully.
+
+The planner shows `reviewed` separately from `routeAvailable`: the latter means
+an adapter module could be selected assuming its binaries are configured. It is
+not a claim that resource preflight will admit the fixture or that it passes.
