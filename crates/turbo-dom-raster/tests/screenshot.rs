@@ -829,3 +829,30 @@ fn calculated_translate_paints_at_the_used_position() {
     assert!(inside.red() > 200 && inside.green() < 80);
     assert!(old.red() > 200 && old.green() > 200 && old.blue() > 200);
 }
+
+#[test]
+fn calculated_translate_after_rotation_paints_in_rotated_axis() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotate(90deg) translate(calc(10px + 10px),0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let expected = pixels.pixel(35, 55).unwrap();
+    let wrong = pixels.pixel(55, 35).unwrap();
+    assert!(
+        expected.red() > 200 && expected.green() < 80,
+        "{expected:?}"
+    );
+    assert!(
+        wrong.red() > 200 && wrong.green() > 200 && wrong.blue() > 200,
+        "{wrong:?}"
+    );
+}

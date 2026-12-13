@@ -345,6 +345,15 @@ pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
 }
 
+pub(crate) fn exact_calculated_compound(style: &ComputedStyle) -> bool {
+    style.get("transform").is_some_and(|value| {
+        value
+            .as_bytes()
+            .windows(5)
+            .any(|part| part.eq_ignore_ascii_case(b"calc("))
+    }) && exact_compound_2d(style)
+}
+
 pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) -> bool {
     nodes.iter().any(|node| {
         let StyledNode::Element(element) = node else {
