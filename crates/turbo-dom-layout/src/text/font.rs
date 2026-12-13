@@ -517,7 +517,13 @@ impl FontFace {
     /// family instead of emitting `.notdef`.
     #[must_use]
     pub fn has_glyph(&self, ch: char) -> bool {
-        super::unicode_range::covers(&self.unicode_range, ch) && self.glyph_index(ch).is_some()
+        self.covers_unicode_range(ch) && self.glyph_index(ch).is_some()
+    }
+
+    /// Whether a character is admitted by this face's CSS unicode range.
+    #[must_use]
+    pub fn covers_unicode_range(&self, ch: char) -> bool {
+        super::unicode_range::covers(&self.unicode_range, ch)
     }
 
     /// The `unicode-range`s declared on this face by its `@font-face` rule. Empty
