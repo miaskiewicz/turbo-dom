@@ -20,7 +20,7 @@ test('selector manifests use unique paths and explicit adapter status', () => {
 test('reviewed and unavailable examples remain clearly distinguished', () => {
   const get = path => CASES.find(entry => entry.path === path);
   assert.equal(get('dom/nodes/DocumentFragment-querySelectorAll-after-modification.html').support.browserEnv, 'reviewed');
-  assert.equal(get('dom/collections/HTMLCollection-empty-name.html').support.browserEnv, 'unsupported');
+  assert.equal(get('dom/collections/HTMLCollection-empty-name.html').support.browserEnv, 'reviewed');
   assert.equal(get('dom/xpath-result-single-node-value-nullable.html').support.npm, 'reviewed');
   assert.equal(get('dom/nodes/NodeList-live-mutations.window.js').support.chrome, 'reviewed');
   assert.ok(CROSS_SPEC_CASES.length > CASES.length);
@@ -30,4 +30,19 @@ test('reviewed and unavailable examples remain clearly distinguished', () => {
 test('XML controls require the XML Chrome worker', () => {
   const row = CASES.find(entry => entry.path === 'dom/nodes/getElementsByClassName-10.xml');
   assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+});
+
+
+test('reviewed collection fixtures have document-probe routes', async () => {
+  const { DOCUMENT_CASES } = await import('../browser-env-document.mjs');
+  for (const name of [
+    'HTMLCollection-as-prototype', 'HTMLCollection-delete', 'HTMLCollection-empty-name',
+    'HTMLCollection-iterator', 'HTMLCollection-live-item-removal', 'HTMLCollection-own-props',
+    'HTMLCollection-supported-property-indices', 'HTMLCollection-supported-property-names',
+    'domstringmap-supported-property-names', 'namednodemap-supported-property-names',
+  ]) {
+    const path = `dom/collections/${name}.html`;
+    assert.equal(CASES.find(row => row.path === path).support.browserEnv, 'reviewed');
+    assert.ok(DOCUMENT_CASES.includes(path), path);
+  }
 });

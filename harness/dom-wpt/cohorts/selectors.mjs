@@ -1089,13 +1089,13 @@ const REVIEWED = Object.freeze(
   },
   "dom/collections/HTMLCollection-delete.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture; JS exception identity can be adapter-confounded."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/HTMLCollection-iterator.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/nodes/ParentNode-querySelector-invalid-comment-like.html": {
     "npm": "reviewed",
@@ -1119,8 +1119,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/collections/HTMLCollection-empty-name.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/nodes/NodeList-Iterable.html": {
     "npm": "reviewed",
@@ -1129,13 +1129,13 @@ const REVIEWED = Object.freeze(
   },
   "dom/collections/HTMLCollection-as-prototype.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/HTMLCollection-live-item-removal.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/HTMLCollection-live-mutations.window.js": {
     "npm": "reviewed",
@@ -1144,28 +1144,28 @@ const REVIEWED = Object.freeze(
   },
   "dom/collections/HTMLCollection-own-props.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/HTMLCollection-supported-property-indices.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/HTMLCollection-supported-property-names.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/domstringmap-supported-property-names.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/collections/namednodemap-supported-property-names.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous fixture uses authored DOM; browser-env requires the document probe. JS exception identities may require realm checks."
   },
   "dom/nodes/Document-getElementsByClassName.html": {
     "npm": "reviewed",

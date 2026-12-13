@@ -18,6 +18,7 @@ export const DOCUMENT_CASES = Object.freeze([
   'dom/collections/HTMLCollection-as-prototype.html',
   'dom/collections/HTMLCollection-delete.html',
   'dom/collections/HTMLCollection-empty-name.html',
+  'dom/collections/HTMLCollection-own-props.html',
   'dom/collections/HTMLCollection-live-item-removal.html',
   'dom/collections/HTMLCollection-supported-property-names.html',
   'dom/collections/domstringmap-supported-property-names.html',
