@@ -35,7 +35,7 @@ use super::value::{
 use super::ImageCtx;
 
 /// Shared layout inputs threaded through the recursion. Shared with `flex.rs`.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(crate) struct TextLayoutPolicy {
     pub(crate) start: Option<(u32, bool, Option<f32>)>,
     pub(crate) original_units:
@@ -87,6 +87,7 @@ pub(crate) struct Ctx<'a> {
     pub(crate) abs_cb_icb: bool,
     /// Padding-box containing block of the nearest transformed ancestor.
     pub(crate) fixed_cb: Option<(f32, f32, f32, f32)>,
+    pub(crate) fixed_heights: Option<&'a HashMap<NodeId, f32>>,
     /// Live snapshots use viewport geometry rather than pagination image caps.
     pub(crate) live_geometry: bool,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
@@ -3386,7 +3387,11 @@ fn layout_box_sized_impl(
             || containment_owner))
         .then(|| {
             let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
-            cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();
+            cb.3 = ctx
+                .fixed_heights
+                .and_then(|heights| heights.get(&lb.node_id).copied())
+                .filter(|_| bs.height == LengthPct::Auto)
+                .unwrap_or_else(|| resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical());
             cb
         });
     if contains_positioned(bs) || containment_owner {
@@ -4201,7 +4206,7 @@ pub(crate) fn layout_tree_in_viewport(
         (false, TextLayoutPolicy::default(), false, false),
         fonts,
         images,
-        diags,
+        (diags, None),
     )
     .frag
 }
@@ -4221,7 +4226,7 @@ pub(crate) fn layout_tree_capture(
         (false, TextLayoutPolicy::default(), false, true),
         fonts,
         images,
-        diags,
+        (diags, None),
     )
     .frag
 }
@@ -4243,7 +4248,7 @@ pub(crate) fn layout_tree_recorded(
         (false, TextLayoutPolicy::default(), true, viewport_flow),
         fonts,
         images,
-        diags,
+        (diags, None),
     );
     (laid.frag, laid.table_rows.unwrap_or_default())
 }
@@ -4273,7 +4278,7 @@ pub(crate) fn layout_tree_live(
         (true, text_start, false, false),
         fonts,
         images,
-        diags,
+        (diags, None),
     );
     (
         laid.frag,
@@ -4282,6 +4287,80 @@ pub(crate) fn layout_tree_live(
         laid.transforms,
         laid.sticky,
     )
+}
+
+/// Re-run live layout with measured auto-height fixed containing blocks.
+/// The result is accepted only when those owners keep their measured size.
+pub(crate) fn layout_tree_live_refined(
+    root: &LayoutBox,
+    viewport: (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    diags: &mut Diagnostics,
+    text_start: TextLayoutPolicy,
+    owners: &HashSet<NodeId>,
+) -> Option<LiveLayout> {
+    struct CachedImages<'a> {
+        source: &'a dyn crate::image::ImageResolver,
+        sizes: std::cell::RefCell<HashMap<String, Option<crate::image::Intrinsic>>>,
+    }
+    impl crate::image::ImageResolver for CachedImages<'_> {
+        fn resolve(&self, name: &str) -> Option<&[u8]> {
+            self.source.resolve(name)
+        }
+        fn intrinsic(&self, name: &str) -> Option<crate::image::Intrinsic> {
+            if let Some(size) = self.sizes.borrow().get(name) {
+                return *size;
+            }
+            let size = self.source.intrinsic(name);
+            self.sizes.borrow_mut().insert(name.to_owned(), size);
+            size
+        }
+    }
+    let cached = CachedImages {
+        source: images.resolver,
+        sizes: std::cell::RefCell::default(),
+    };
+    let images = &ImageCtx {
+        resolver: &cached,
+        body_height: images.body_height,
+    };
+    let mut scratch_diags = Diagnostics::default();
+    let first = layout_tree_policy(
+        root,
+        viewport.0,
+        (viewport.1, 0.0),
+        (true, text_start.clone(), false, false),
+        fonts,
+        images,
+        (&mut scratch_diags, None),
+    );
+    let heights: HashMap<_, _> = first
+        .metrics
+        .iter()
+        .filter(|(node, _)| owners.contains(node))
+        .map(|(node, metrics)| (*node, metrics.content_height + metrics.padding.vertical()))
+        .collect();
+    let second = layout_tree_policy(
+        root,
+        viewport.0,
+        (viewport.1, 0.0),
+        (true, text_start, false, false),
+        fonts,
+        images,
+        (diags, Some(&heights)),
+    );
+    if owners.iter().any(|node| !matches!((first.metrics.get(node), second.metrics.get(node)),
+        (Some(a), Some(b)) if a.content_height == b.content_height && a.content_width == b.content_width && a.padding == b.padding)) {
+        return None;
+    }
+    Some((
+        second.frag,
+        second.metrics,
+        second.text_capture,
+        second.transforms,
+        second.sticky,
+    ))
 }
 
 /// Everything one [`layout_tree_policy`] run produces.
@@ -4301,7 +4380,7 @@ fn layout_tree_policy(
     policy: (bool, TextLayoutPolicy, bool, bool),
     fonts: &FontRegistry,
     images: &ImageCtx,
-    diags: &mut Diagnostics,
+    (diags, fixed_heights): (&mut Diagnostics, Option<&HashMap<NodeId, f32>>),
 ) -> PolicyLayout {
     let (
         live_geometry,
@@ -4338,6 +4417,7 @@ fn layout_tree_policy(
         icb_h,
         abs_cb_icb: true,
         fixed_cb: None,
+        fixed_heights,
         live_geometry,
         used_metrics: live_geometry.then(HashMap::new),
         html_font_metrics: text_start.is_some_and(|value| value.1),

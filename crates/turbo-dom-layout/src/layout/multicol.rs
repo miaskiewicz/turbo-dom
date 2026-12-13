@@ -1884,6 +1884,7 @@ mod tests {
             icb_h: 0.0,
             abs_cb_icb: true,
             fixed_cb: None,
+            fixed_heights: None,
             live_geometry: false,
             used_metrics: None,
             html_font_metrics: false,

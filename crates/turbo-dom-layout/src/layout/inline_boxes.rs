@@ -1079,6 +1079,7 @@ mod defensive_contract_tests {
             icb_h: 0.0,
             abs_cb_icb: true,
             fixed_cb: None,
+            fixed_heights: None,
             live_geometry: true,
             used_metrics: Some(HashMap::new()),
             text_capture: None,

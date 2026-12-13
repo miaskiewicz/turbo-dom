@@ -252,6 +252,7 @@ pub fn snapshot_with_stacking_contexts<T>(
         post_cascade,
         inputs,
         diagnostics,
+        false,
     )
 }
 
@@ -287,6 +288,70 @@ pub fn snapshot_with_layer_positions<T>(
         post_cascade,
         inputs,
         diagnostics,
+        false,
+    )
+}
+
+/// Lay out with host-supplied layer positions and proven absence of generated content.
+///
+/// The proof and callback requirements are the same as for
+/// [`snapshot_with_stacking_contexts_no_generated_content`]. Layer positions must
+/// satisfy the contract of [`snapshot_with_layer_positions`].
+///
+/// # Errors
+/// The ordinary snapshot errors, invalid layer positions, or invalid context sources.
+pub fn snapshot_with_layer_positions_no_generated_content<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    layers: &LiveLayerPositions,
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        layers.context_sources,
+        Some(layers.origins),
+        post_cascade,
+        inputs,
+        diagnostics,
+        true,
+    )
+}
+
+/// Lay out a capture whose host has proven that no generated content can affect it.
+///
+/// The host must inspect all applicable UA, author, shadow, imported, adopted and
+/// CSSOM-mutated stylesheets. Unknown or incomplete stylesheet evidence is not proof.
+/// The proof applies only to this exact captured presentation. This entry point may
+/// admit auto-height fixed containing blocks that the ordinary API rejects.
+/// `post_cascade` must preserve the proof and must not reenter guest code or mutate
+/// the captured DOM, stylesheets, or generated content before layout completes.
+///
+/// # Errors
+/// The ordinary snapshot errors, or a foreign/stale/non-element context source.
+pub fn snapshot_with_stacking_contexts_no_generated_content<T>(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    options: &LiveOptions,
+    context_sources: &[SourceId],
+    post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
+    inputs: &SnapshotInputs,
+    diagnostics: &mut Diagnostics,
+) -> Result<(LayoutSnapshot, T), LiveError> {
+    snapshot_with_optional_layers(
+        style,
+        capture,
+        options,
+        context_sources,
+        None,
+        post_cascade,
+        inputs,
+        diagnostics,
+        true,
     )
 }
 
@@ -300,6 +365,7 @@ fn snapshot_with_optional_layers<T>(
     post_cascade: impl FnOnce(&mut [StyledNode]) -> Result<T, String>,
     inputs: &SnapshotInputs,
     diagnostics: &mut Diagnostics,
+    no_generated_content: bool,
 ) -> Result<(LayoutSnapshot, T), LiveError> {
     let contexts = validated_contexts(style, capture, context_sources)?;
     let mut styled = if let Some(layers) = layers {
@@ -319,12 +385,13 @@ fn snapshot_with_optional_layers<T>(
         svg_viewports: &capture.svg_viewports,
         layout_scale: options.layout_scale,
     };
-    let mut snapshot = crate::layout_snapshot::snapshot_html_styled_tree_with_native_text(
+    let mut snapshot = crate::layout_snapshot::snapshot_html_styled_tree_with_native_text_evidence(
         &styled,
         &capture.identities,
         &options,
         inputs,
         diagnostics,
+        no_generated_content,
     )?;
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
     Ok((snapshot, collected))

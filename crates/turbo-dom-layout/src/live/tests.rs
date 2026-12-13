@@ -1012,6 +1012,38 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
         styles[&source_id(DOCUMENT, target)].style.get("width"),
         Some("30px")
     );
+    let ranks = [vec![Some(1), Some(0)]];
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (_, layered_styles) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 2.0 },
+        &layers,
+        |styled| Ok(super::testing::collect(styled)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        layered_styles[&source_id(DOCUMENT, target)]
+            .style
+            .get("width"),
+        Some("20px")
+    );
     assert!(matches!(
         super::style::style_with_layers(&style, &capture, Some(&[])),
         Err(LiveError::Embedder(_))
@@ -1020,4 +1052,290 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
         super::style::style_with_layers(&style, &capture, Some(&[vec![Some(usize::MAX), None]])),
         Err(LiveError::Embedder(_))
     ));
+}
+
+#[test]
+fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
+    let tree = Tree::parse("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px)'><div style='height:80px'></div><div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let options = LiveOptions { layout_scale: 2.0 };
+    let default = snapshot(
+        &style,
+        &captured,
+        &options,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(default.is_err());
+    let (result, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = source_id(DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let source = result.source(id).unwrap();
+    let rect = source
+        .fragment_indices
+        .iter()
+        .map(|&i| &result.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [46.0, 72.0, 20.0, 40.0]
+    );
+    let ranks: Vec<_> = origins
+        .iter()
+        .map(|origin| vec![None; origin.rules.len()])
+        .collect();
+    let layers = LiveLayerPositions {
+        origins: &ranks,
+        context_sources: &[],
+    };
+    let (layered, ()) = snapshot_with_layer_positions_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &layers,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let layered_rect = layered
+        .source(id)
+        .unwrap()
+        .fragment_indices
+        .iter()
+        .map(|&i| &layered.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(layered_rect, rect);
+}
+
+#[test]
+fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
+    use sha2::{Digest, Sha256};
+    struct CountingImages(std::cell::Cell<usize>);
+    impl crate::ImageResolver for CountingImages {
+        fn resolve(&self, _: &str) -> Option<&[u8]> {
+            None
+        }
+        fn intrinsic(&self, _: &str) -> Option<crate::image::Intrinsic> {
+            self.0.set(self.0.get() + 1);
+            Some(crate::image::Intrinsic::new(10, 10, false))
+        }
+    }
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-auto-nested-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-auto-nested-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        let val = |key| case[key].as_str().unwrap();
+        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px);{}'><div style='{}'>{}</div><div style='{}'><div id='target' style='position:fixed;left:5px;width:20px;{}'></div></div></div><img src='test.png'></body>", val("owner"), val("flow"), case["text"].as_str().unwrap_or(""), val("wrapper"), val("fixed"));
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let captured = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let resolver = CountingImages(std::cell::Cell::new(0));
+        let images = ImageCtx {
+            resolver: &resolver,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let options = LiveOptions { layout_scale: 2.0 };
+        assert!(snapshot(
+            &style,
+            &captured,
+            &options,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &options,
+            &[],
+            |styled| Ok(super::testing::collect(styled)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        assert_eq!(resolver.0.get(), 1);
+        let target = source_id(DOCUMENT, tree.get_element_by_id("target").unwrap());
+        let rect = snapshot
+            .source(target)
+            .unwrap()
+            .fragment_indices
+            .iter()
+            .map(|&i| &snapshot.fragments()[i])
+            .find(|f| f.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .transformed_bounds;
+        for (got, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{case}"
+            );
+        }
+        if case["flow"] == "height:80px" {
+            let offsets = std::collections::BTreeMap::new();
+            assert_eq!(
+                crate::cssom_view::hit::elements_at_point(
+                    &snapshot,
+                    &styles,
+                    &offsets,
+                    [50.0, 75.0]
+                )
+                .unwrap()
+                .first(),
+                Some(&target)
+            );
+            let offsets = std::collections::BTreeMap::from([(
+                crate::cssom_view::scroll::VIEWPORT,
+                [0.0, 20.0],
+            )]);
+            assert_eq!(
+                crate::cssom_view::scroll::scroll_translation(&snapshot, &styles, target, &offsets)
+                    .unwrap(),
+                [0.0, 20.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn host_content_evidence_rejects_negative_dimensions() {
+    for (owner, flow, nested) in [
+        ("max-height:-1px", "height:80px", false),
+        ("max-height:-1px", "height:80px", true),
+        ("", "height:80px;max-height:-1px", true),
+        ("width:-1px", "height:80px", false),
+        ("", "height:80px;max-width:-1px", false),
+        ("", "height:80px;max-width:-1px", true),
+    ] {
+        let target =
+            "<div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div>";
+        let fixed = if nested {
+            format!("<div>{target}</div>")
+        } else {
+            target.to_owned()
+        };
+        let html = format!("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;{owner};transform:translate(1px,2px)'><div style='{flow}'></div>{fixed}</div></body>");
+        let tree = Tree::parse(&html);
+        let children = light_children(&tree);
+        let captured = capture_light(&tree, &children);
+        let matched = super::testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: live(&tree, &provider),
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &captured,
+            &LiveOptions { layout_scale: 2.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            result.is_err(),
+            "owner={owner}, flow={flow}, nested={nested}"
+        );
+    }
 }
