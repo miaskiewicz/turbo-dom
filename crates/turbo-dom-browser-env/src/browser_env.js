@@ -6091,6 +6091,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         // A record is scoped to the document that published it. This remains
         // valid after adoption and does not rely on document.domain relaxation.
         if (pixels && pixels.owner && pixels.owner!==$apply($N.ownerDocument,canvas,[])) pixels=null;
+        if (pixels && hostState===4 && pixels.canvas) pixels=__capturePatternSource(pixels.canvas);
         return __mkPattern(rep,pixels);
       };
       var lineDash = [], stack = [];
@@ -6482,6 +6483,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (kind==='canvas') record=__capturePatternSource(source);
         else if (kind==='img' && __imageReadiness(source)!==1) return null;
         else if (kind==='img' || $c.includes([2,4,6,8],state)) record=__hostPixelRecord(source);
+        if (record&&record.owner===d&&state===4&&record.canvas) record=__capturePatternSource(record.canvas);
         return record&&record.owner===d?record:null;
       };
       var canvasDocumentRecord = collectionGet(d);
@@ -6496,6 +6498,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         isImageData:function(source){return !!imageDataRecordNative(source);},
         imageSourceState:function(source){return __hostImageBrand(source);},
         bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
+        bindOffscreen:function(source,canvas){var state=__hostImageBrand(source);if((state!==4&&state!==5)||isImageSource(canvas)!=='canvas'||$apply($N.ownerDocument,canvas,[])!==d)return false;__hostPixelRecord(source,{canvas:canvas,owner:d});return true;},
+        offscreenBacking:function(source){var state=__hostImageBrand(source);if(state!==4&&state!==5)return null;var record=__hostPixelRecord(source);return record&&record.canvas?record.canvas:null;},
         frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
