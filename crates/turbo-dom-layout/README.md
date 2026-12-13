@@ -290,3 +290,11 @@ Before building an additional paint schedule, layer capture rejects snapshots
 with more than 10,000 native fragments or depth above 64 and sets
 `work_budget_exceeded`; it returns no items in that case. `max_items` limits
 copied output within that separate work ceiling.
+
+Layer items expose native `self_clip` and `descendant_overflow_clip` rounded
+rectangles when those clips exist. Rectangles are relative to the fragment's
+untransformed border-box origin; radius pairs follow top-left, top-right,
+bottom-right, bottom-left order. Overflow clips affect descendants, while self
+clips affect the box and subtree. These shapes are native paint inputs, not a
+complete clip chain or proof of clipped pixels; the capability remains marked
+unavailable for full clip geometry and visibility.
