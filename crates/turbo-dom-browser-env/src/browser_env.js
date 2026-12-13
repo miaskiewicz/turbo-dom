@@ -4864,7 +4864,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function cssHostRule(rule,seen,budget){
     if(--budget.rules<0)throw new RangeError('Live stylesheet rule budget exceeded');
     var record=cssRuleRecord(rule),output={__proto__:null,type:record.type,id:cssHostRuleId(rule)};
-    if(record.cssRules&&cssItems(record.cssRules).length&&record.prelude!==undefined){output.prelude=cssHostText(record.prelude,budget);output.rules=cssHostRules(record.cssRules,seen,budget);output.cssText=record.prelude+' {';for(var index=0;index<output.rules.length;index++)output.cssText+=' '+output.rules[index].cssText;output.cssText+=' }';}else output.cssText=cssRuleText(record);
+    if(record.cssRules&&cssItems(record.cssRules).length&&record.prelude!==undefined){var currentPrelude=record.kind?groupPrelude(record):record.prelude;output.prelude=cssHostText(currentPrelude,budget);output.rules=cssHostRules(record.cssRules,seen,budget);output.cssText=currentPrelude+' {';for(var index=0;index<output.rules.length;index++)output.cssText+=' '+output.rules[index].cssText;output.cssText+=' }';}else output.cssText=cssRuleText(record);
     output.cssText=cssHostText(output.cssText,budget);
     if(record.type===3){output.href=cssHostText(record.href,budget);output.media=cssHostText(cssHostMedia(record.media),budget);output.styleSheet=record.styleSheet?cssHostSheet(record.styleSheet,seen,budget):null;}
     return output;

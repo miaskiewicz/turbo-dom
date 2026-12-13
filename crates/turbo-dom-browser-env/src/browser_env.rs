@@ -14002,8 +14002,10 @@ mod tests {
         Array.prototype[Symbol.iterator]=arrayIterator;Array.prototype.slice=arraySlice;const exported=hostCSSForTest.exportSheet(parsed.sheet);const oldId=info.id;const hostReads=Array.isArray(snapshot)&&info.type===3&&info.href==='actual.css'&&oldId===exported.rules[0].id&&oldId===hostCSSForTest.readRule(snapshot[0]).id;
         parsed.sheet.deleteRule(0);parsed.sheet.insertRule('@import \"actual.css\";',0);const replacementId=hostCSSForTest.readRule(hostCSSForTest.readRules(parsed.sheet)[0]).id;const stableIds=oldId!==replacementId;
         snapshot.length=0;const snapshotIsolated=hostCSSForTest.readRules(parsed.sheet).length===1;
+        const mediaStyle=document.createElement('style');mediaStyle.textContent='@media screen{p{color:red}}';document.head.appendChild(mediaStyle);
+        mediaStyle.sheet.cssRules[0].media.mediaText='print';const currentMedia=hostCSSForTest.exportSheet(mediaStyle.sheet).rules[0].prelude==='@media print';
         let branded=false;try{Object.getOwnPropertyDescriptor(CSSStyleSheet.prototype,'cssRules').get.call({});}catch(error){branded=error instanceof TypeError;}
-        return JSON.stringify({crossRealm,security:errors.length===4&&errors.every(name=>name==='SecurityError'),internal,hostReads,snapshotIsolated,stableIds,branded});})()"#).unwrap();
+        return JSON.stringify({crossRealm,security:errors.length===4&&errors.every(name=>name==='SecurityError'),internal,hostReads,snapshotIsolated,currentMedia,stableIds,branded});})()"#).unwrap();
         let result = v8::Script::compile(scope, source, None)
             .unwrap()
             .run(scope)
@@ -14016,6 +14018,7 @@ mod tests {
             "internal",
             "hostReads",
             "snapshotIsolated",
+            "currentMedia",
             "stableIds",
             "branded",
         ] {

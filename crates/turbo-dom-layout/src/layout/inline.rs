@@ -712,7 +712,7 @@ fn character_face(
     fonts: &FontRegistry,
     coverage: &[(usize, bool)],
 ) -> (FontFace, bool) {
-    if primary_covers(coverage, byte) {
+    if primary_covers(coverage, byte) && run.face.covers_unicode_range(ch) {
         (run.face.clone(), false)
     } else {
         resolve_face(ch, run, fonts)
