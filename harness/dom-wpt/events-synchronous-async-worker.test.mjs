@@ -4,7 +4,7 @@ import { CASES, EVENT_SYNC_BLOBS } from './cohorts/events-synchronous-async.mjs'
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 
 test('only the exact pinned event sources are admitted', () => {
-  assert.equal(Object.keys(EVENT_SYNC_BLOBS).length, 5);
+  assert.equal(Object.keys(EVENT_SYNC_BLOBS).length, 6);
   for (const row of CASES) {
     assert.equal(row.variants[0].url, '/' + row.path);
     assert.equal(row.variants[0].support.browserEnv, 'reviewed');
