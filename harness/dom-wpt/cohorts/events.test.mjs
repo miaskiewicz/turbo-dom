@@ -41,6 +41,8 @@ test('only reviewed generated Window variants are admitted', () => {
       assert.doesNotMatch(variant.url, /\.(?:worker|sharedworker|serviceworker)\.html$/);
     }
   }
+  assert.equal(find('dom/abort/timeout.any.js').variants[0].support.chrome, 'reviewed');
+  assert.equal(find('dom/abort/timeout.any.js').variants[0].support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/AddEventListenerOptions-once.any.js').variants[0].support.npm, 'reviewed');
   assert.equal(find('dom/events/event-global-set-before-handleEvent-lookup.window.js').variants[0].support.npm, 'unsupported');
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
