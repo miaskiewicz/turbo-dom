@@ -5374,10 +5374,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // a framework falls back to its own checked path.
       el._valueTracker = { getValue: function(){ return current; }, setValue: function(v){ current = '' + v; }, stopTracking: function(){ el._valueTracker = null; try { Object.defineProperty(el, field, protoDesc); } catch(e){} } };
     };
-    var controlTagName=__ns.domAccessor('tagName',false,'Element');
     var applyControlProto = function(el){
       try {
-        var t = $call($lower, String($call(controlTagName, el) || ''));
+        if ($call(computedStyleNativeNamespace, el) !== 'http://www.w3.org/1999/xhtml') return;
+        var t = String($call(createdLocalName, el) || '');
         if (CTRL[t]) {
           Object.setPrototypeOf(el, protoFor[CTRL[t]]);
           // value uses a spec internal dirty-value slot (valDesc, distinct from the content attribute);
@@ -6284,11 +6284,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       collectionSet(d, canvasDocumentRecord);
     })();
     d.createElement = ({ createElement(tag){
-      var el = $apply(orig,this,arguments); var t = $call($lower, String($call(createdLocalName, el)));
+      var el = $apply(orig,this,arguments); var t = String($call(createdLocalName, el));
       applyControlProto(el);
       // canvas: drop the own native getBoundingClientRect so it resolves to the (mockable)
       // HTMLCanvasElement.prototype version; getContext/toDataURL/toBlob are on the proto too.
-      if (t === 'canvas') { try { if (Object.prototype.hasOwnProperty.call(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
+      if (t === 'canvas' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml') { try { if (Object.prototype.hasOwnProperty.call(el, 'getBoundingClientRect')) delete el.getBoundingClientRect; } catch(e){} }
       return el;
     } }).createElement;
     // NOTE: cloneNode re-applies the control prototype natively (el_clone_node copies the source's
@@ -6818,7 +6818,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var origCreateEl = d.createElement;
     d.createElement = ({ createElement(tag){
       var el = $apply(origCreateEl,this,arguments);
-      if (el && $call($lower, String($call(createdLocalName, el))) === 'iframe' && !el.__iframeWired) {
+      if (el && $call(createdLocalName, el) === 'iframe' && $call(computedStyleNativeNamespace, el) === 'http://www.w3.org/1999/xhtml' && !el.__iframeWired) {
         el.__iframeWired = true;
         try {
           $def(el, 'contentWindow', { __proto__: null, configurable: true,

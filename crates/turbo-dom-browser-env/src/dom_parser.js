@@ -8,16 +8,6 @@
   const factory=g.trustedTypes,isHTML=TrustedTypePolicyFactory.prototype.isHTML;
   const types=['text/html','text/xml','application/xml','application/xhtml+xml','image/svg+xml'];
   const includes=Array.prototype.includes;
-  const own=Object.prototype.hasOwnProperty;
-  const view=Object.getOwnPropertyDescriptor(Document.prototype,'defaultView').get;
-  const locationGet=make(function(){
-    const window=apply(view,this,[]);
-    return window===null?null:window.location;
-  },'get location',0);
-  const locationSet=make(function(value){
-    const location=apply(locationGet,this,[]);
-    if(location!==null)location.href=string(value);
-  },'set location',1);
   const prefix="Failed to execute 'parseFromString' on 'DOMParser': ";
   function string(value) {
     if(typeof value==='symbol')throw new TypeErrorValue('Cannot convert a Symbol value to a string');
@@ -35,7 +25,6 @@
     type=string(type);
     if(!apply(includes,types,[type]))throw new TypeErrorValue(prefix+"The provided value '"+type+"' is not a valid enum value of type SupportedType.");
     const parsed=native(input,type);
-    if(!apply(own,parsed,['location']))define(parsed,'location',{__proto__:null,get:locationGet,set:locationSet,enumerable:true,configurable:false});
     return parsed;
   },'parseFromString',2),writable:true,enumerable:true,configurable:true});
   delete prototype.constructor;
