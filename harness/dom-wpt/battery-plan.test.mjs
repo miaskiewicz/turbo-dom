@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { plan } from './battery-plan.mjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { plan, readCohorts } from './battery-plan.mjs';
 
 test('plan preserves variants and refuses workers, queries and non-testharness files', () => {
   const files = [
@@ -23,4 +26,12 @@ test('conflicting cohort reviews are denied; exact variants need explicit review
   assert.equal(plan([file],[good,deny])[0].support.npm,'unsupported');
   deny.variants=[{url:'/dom/a.any.html',support:{npm:'reviewed',browserEnv:'unsupported',chrome:'reviewed'},reason:'window reviewed'}];
   assert.equal(plan([file],[good,deny])[0].support.npm,'reviewed');
+});
+
+test('loads cross-spec reviews without mixing their paths into DOM', async () => {
+  const dir=mkdtempSync(join(tmpdir(),'wpt-cohorts-'));
+  try {
+    writeFileSync(join(dir,'fixture.mjs'),`export const CASES=[{path:'dom/a'}]; export const CROSS_SPEC_CASES=[{path:'css/selectors/b'}];`);
+    assert.deepEqual((await readCohorts(dir)).map(row=>row.path), ['dom/a','css/selectors/b']);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });

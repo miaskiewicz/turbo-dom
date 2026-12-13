@@ -58,6 +58,10 @@ export async function readCohorts(directory) {
     const module = await import(pathToFileURL(join(directory, name)).href);
     if (!Array.isArray(module.CASES)) throw new Error(`cohort missing CASES: ${name}`);
     cases.push(...module.CASES);
+    if (module.CROSS_SPEC_CASES !== undefined) {
+      if (!Array.isArray(module.CROSS_SPEC_CASES)) throw new Error(`invalid CROSS_SPEC_CASES: ${name}`);
+      cases.push(...module.CROSS_SPEC_CASES);
+    }
   }
   return cases;
 }
