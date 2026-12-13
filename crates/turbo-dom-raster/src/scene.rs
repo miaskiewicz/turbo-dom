@@ -281,8 +281,9 @@ impl PreparedPaintScene {
             uncapped_images: true,
             ..Default::default()
         };
-        let mut styled =
-            turbo_dom_layout::style_html_tree(&tree, "", viewport.width as f32, &html_options);
+        let mut styled = turbo_dom_layout::with_media_environment(options.media, || {
+            turbo_dom_layout::style_html_tree(&tree, "", viewport.width as f32, &html_options)
+        });
         crate::apply_idl_states(&mut styled, options.idl_states);
         let mut identities = Vec::new();
         capture_identities(&styled, &mut Vec::new(), &mut identities);

@@ -929,49 +929,151 @@ pub fn document_root_font_px(styled: &[StyledNode]) -> f32 {
 }
 static VIEWPORT_HEIGHT: viewport::ViewportHeight = viewport::ViewportHeight;
 
-/// Whether a `@media` query's condition matches `width` (px). Supports a comma
-/// list (any clause matches), the `screen`/`all` types (`print` never matches;
-/// no/other type is treated as applicable), and `min-width`/`max-width` features
-/// in `px`/`em`/`rem` (`em`/`rem` against a 16px root). Other features are ignored
-/// (a clause with only unknown features still matches if its type does).
-fn media_matches(query: &str, width: f32, height: f32) -> bool {
-    let q = query.to_ascii_lowercase();
-    q.split(',')
-        .any(|clause| clause_matches(clause.trim(), width, height))
+/// Color preference supplied by the embedding renderer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ColorScheme {
+    /// The default light appearance.
+    #[default]
+    Light,
+    /// A dark appearance.
+    Dark,
 }
 
-fn clause_matches(clause: &str, width: f32, height: f32) -> bool {
-    if clause.contains("print") {
-        return false;
+/// Media preferences supplied by the embedding renderer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MediaEnvironment {
+    /// Preferred color scheme.
+    pub color_scheme: ColorScheme,
+    /// Whether forced colors are active.
+    pub forced_colors: bool,
+}
+
+thread_local! {
+    static MEDIA_ENVIRONMENT: std::cell::Cell<MediaEnvironment> = std::cell::Cell::new(MediaEnvironment {
+        color_scheme: ColorScheme::Light,
+        forced_colors: false,
+    });
+}
+
+/// Run a cascade with these media preferences, restoring the previous preferences
+/// even when the closure unwinds. Nested renders may choose different settings.
+pub fn with_media_environment<T>(environment: MediaEnvironment, f: impl FnOnce() -> T) -> T {
+    struct Restore(MediaEnvironment);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            MEDIA_ENVIRONMENT.with(|current| current.set(self.0));
+        }
     }
-    // A clause matches unless one of its `and`-joined length features excludes the
-    // viewport. Height features (Google hides its tall search box below
-    // `max-height:575px`) matter as much as width — evaluate both.
-    !clause
-        .split("and")
-        .any(|feat| feature_excludes(feat.trim(), width, height))
+    let _restore = Restore(MEDIA_ENVIRONMENT.with(|current| current.replace(environment)));
+    f()
 }
 
-/// Whether a single media feature's `(min|max)-(width|height)` bound excludes the
-/// viewport (so its clause must NOT match). Unknown features never exclude.
-fn feature_excludes(feat: &str, width: f32, height: f32) -> bool {
-    // (feature name, is-min bound, is-width axis).
-    const CHECKS: [(&str, bool, bool); 4] = [
-        ("min-width", true, true),
-        ("max-width", false, true),
-        ("min-height", true, false),
-        ("max-height", false, false),
-    ];
-    CHECKS.iter().any(|&(name, is_min, is_width)| {
-        feature_len(feat, name).is_some_and(|bound| {
-            let v = if is_width { width } else { height };
-            if is_min {
-                v < bound
-            } else {
-                v > bound
-            }
-        })
+/// Evaluate a media query list. Unknown features yield unknown, including under
+/// negation, so unsupported conditions do not accidentally apply.
+fn media_matches(query: &str, width: f32, height: f32) -> bool {
+    let query = query.to_ascii_lowercase();
+    MEDIA_ENVIRONMENT.with(|environment| {
+        split_media(&query, ",")
+            .iter()
+            .any(|part| media_clause(part.trim(), width, height, environment.get()) == Some(true))
     })
+}
+
+fn split_media<'a>(input: &'a str, separator: &str) -> Vec<&'a str> {
+    let mut parts = Vec::new();
+    let mut depth = 0i32;
+    let mut start = 0;
+    for (i, ch) in input.char_indices() {
+        match ch {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            _ => {}
+        }
+        if depth == 0 && i >= start && input[i..].starts_with(separator) {
+            parts.push(&input[start..i]);
+            start = i + separator.len();
+        }
+    }
+    parts.push(&input[start..]);
+    parts
+}
+
+fn media_clause(input: &str, width: f32, height: f32, env: MediaEnvironment) -> Option<bool> {
+    let input = input.trim();
+    // The modifier on a media type negates the entire clause.
+    if let Some(rest) = input.strip_prefix("not ") {
+        return media_clause(rest, width, height, env).map(|value| !value);
+    }
+    let input = input.strip_prefix("only ").unwrap_or(input);
+    let alternatives = split_media(input, " or ");
+    if alternatives.len() > 1 {
+        let values: Vec<_> = alternatives
+            .iter()
+            .map(|part| media_clause(part, width, height, env))
+            .collect();
+        return if values.contains(&Some(true)) {
+            Some(true)
+        } else if values.contains(&None) {
+            None
+        } else {
+            Some(false)
+        };
+    }
+    let terms = split_media(input, " and ");
+    if terms.len() > 1 {
+        let values: Vec<_> = terms
+            .iter()
+            .map(|part| media_clause(part, width, height, env))
+            .collect();
+        return if values.contains(&Some(false)) {
+            Some(false)
+        } else if values.contains(&None) {
+            None
+        } else {
+            Some(true)
+        };
+    }
+    match input {
+        "all" | "screen" => return Some(true),
+        "print" => return Some(false),
+        _ => {}
+    }
+    let inner = input.strip_prefix('(')?.strip_suffix(')')?.trim();
+    let parts = split_media(inner, ":");
+    let [name, value] = parts.as_slice() else {
+        return match inner {
+            "forced-colors" => Some(env.forced_colors),
+            "prefers-color-scheme" => Some(true),
+            _ => media_clause(inner, width, height, env),
+        };
+    };
+    let (name, value) = (name.trim(), value.trim());
+    match name {
+        "prefers-color-scheme" => match value {
+            "light" => Some(env.color_scheme == ColorScheme::Light),
+            "dark" => Some(env.color_scheme == ColorScheme::Dark),
+            _ => None,
+        },
+        "forced-colors" => match value {
+            "active" => Some(env.forced_colors),
+            "none" => Some(!env.forced_colors),
+            _ => None,
+        },
+        "min-width" | "max-width" | "min-height" | "max-height" => {
+            let bound = feature_len(input, name)?;
+            let axis = if name.ends_with("width") {
+                width
+            } else {
+                height
+            };
+            Some(if name.starts_with("min-") {
+                axis >= bound
+            } else {
+                axis <= bound
+            })
+        }
+        _ => None,
+    }
 }
 
 /// The px value of a `(min-width: …)` / `(max-width: …)` feature in `clause`.
