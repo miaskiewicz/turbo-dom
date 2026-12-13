@@ -330,12 +330,16 @@
 						: parts[""]
 					: parts.px;
 			if (parts["%"] !== undefined) {
+				const known = viewportBasis(element, axis);
 				const extent =
-					axis === "r"
-						? sqrt(
-								(viewport(element, "x") ** 2 + viewport(element, "y") ** 2) / 2,
-							)
-						: viewport(element, axis);
+					known === null
+						? axis === "r"
+							? sqrt(
+									(viewport(element, "x") ** 2 + viewport(element, "y") ** 2) /
+										2,
+								)
+							: viewport(element, axis)
+						: known;
 				value += (parts["%"] * extent) / 100;
 			}
 			// Blink's finite SVG used-length range (pinned by overflow controls).
