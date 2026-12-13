@@ -221,6 +221,7 @@ pub(crate) fn layout_geometry(
 }
 
 /// Screenshot layout with a definite root viewport and optional retained clips.
+#[allow(clippy::trivially_copy_pass_by_ref)] // Mirrors the other layout option readers.
 pub(crate) fn layout_capture(
     styled: &[StyledNode],
     viewport: (f32, f32),
@@ -292,6 +293,7 @@ pub fn layout_recorded_in_viewport(
     )
 }
 
+#[allow(clippy::too_many_arguments)] // Keeps the recorded layout inputs explicit.
 pub(crate) fn layout_recorded_with_clips(
     styled: &[StyledNode],
     (cb_width, viewport_height): (f32, f32),

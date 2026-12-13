@@ -255,6 +255,7 @@ pub fn propagate_canvas_background(styled: &mut [StyledNode]) -> Option<Rgba> {
 /// Lay a styled document out in a `(width, height)` viewport (`rem` against its root
 /// font size; height 0 = unknown, see [`crate::layout_in_viewport`]) and paint its
 /// propagated canvas colour as the galley root's background.
+#[allow(clippy::too_many_arguments)] // Keeps the existing document layout inputs explicit.
 fn lay_out_document(
     mut styled: Vec<StyledNode>,
     viewport: (f32, f32),

@@ -126,7 +126,7 @@ fn nested_absolute_anchors_to_absolute_ancestor() {
 #[test]
 fn logical_sizes_and_insets_reach_static_layout() {
     let f = lay(
-        r#"<style>body{margin:0}.box{inline-size:52px;block-size:52px;background:red}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px;background:#00ff00}</style><div class=box></div><div class=placed></div>"#,
+        r"<style>body{margin:0}.box{inline-size:52px;block-size:52px;background:red}.placed{position:absolute;inset-inline-start:90px;top:110px;inline-size:20px;block-size:20px;background:#00ff00}</style><div class=box></div><div class=placed></div>",
         400.0,
     );
     assert_eq!(rect(&f, RED), Some([0.0, 0.0, 52.0, 52.0]));

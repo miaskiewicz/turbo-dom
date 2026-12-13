@@ -912,14 +912,11 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
 /// the current origin; on an inline declaration it rolls back only inline CSS.
 fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
     for &property in properties {
-        loop {
-            let Some(winner) = cands
-                .iter()
-                .filter(|c| c.property == property)
-                .max_by_key(|c| c.key)
-            else {
-                break;
-            };
+        while let Some(winner) = cands
+            .iter()
+            .filter(|c| c.property == property)
+            .max_by_key(|c| c.key)
+        {
             if !matches!(winner.value.as_str(), "revert" | "revert-layer") {
                 break;
             }
