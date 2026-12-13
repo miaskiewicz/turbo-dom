@@ -25,3 +25,9 @@ test('reviewed and unavailable examples remain clearly distinguished', () => {
   assert.equal(get('dom/nodes/NodeList-live-mutations.window.js').support.chrome, 'reviewed');
   assert.ok(CROSS_SPEC_CASES.length > CASES.length);
 });
+
+
+test('XML controls require the XML Chrome worker', () => {
+  const row = CASES.find(entry => entry.path === 'dom/nodes/getElementsByClassName-10.xml');
+  assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' });
+});
