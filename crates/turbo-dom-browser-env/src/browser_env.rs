@@ -9738,6 +9738,34 @@ fn native_dom_function_dispatch(
     }
 }
 
+/// Mark an embedder-owned CanvasImageSource for `createPattern`.
+/// Only genuine host objects should be marked. Clear the mark when retired.
+pub fn set_canvas_image_source_brand(
+    scope: &mut v8::PinScope,
+    source: v8::Local<v8::Object>,
+    branded: bool,
+) {
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let value = v8::Boolean::new(scope, branded);
+    source.set_private(scope, key, value.into());
+}
+
+fn native_canvas_image_source_brand(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        rv.set_bool(false);
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let branded = source.get_private(scope, key).is_some_and(|value| value.is_true());
+    rv.set_bool(branded);
+}
+
 // A V8 private slot carries the path across same-isolate realms without exposing
 // the operation list to script or relying on its prototype.
 fn native_path_record(
@@ -11918,6 +11946,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
+    bind_method(scope, global, "__nativeCanvasImageSourceBrand", native_canvas_image_source_brand);
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);

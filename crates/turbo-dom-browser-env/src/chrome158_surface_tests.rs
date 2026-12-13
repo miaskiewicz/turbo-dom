@@ -763,18 +763,7 @@ fn release_branch_public_contracts_match_chrome158() {
         ),
         expected["probeSha256"]
     );
-    let mut actual = surface_probe_result(include_str!("release_branch_probe.js"));
-    // #656: exact known gaps; an altered result must fail until its pin is removed.
-    let rows = actual["public"].as_array_mut().unwrap();
-    for (label, current) in [("pattern image ()=>{}", serde_json::json!({}))] {
-        let at = rows.iter().position(|row| row[0] == label).unwrap();
-        assert_eq!(rows[at][1], current, "#656 pin changed: {label}");
-        assert_ne!(
-            rows[at], expected["result"]["public"][at],
-            "remove repaired #656 pin"
-        );
-        rows[at] = expected["result"]["public"][at].clone();
-    }
+    let actual = surface_probe_result(include_str!("release_branch_probe.js"));
     let differences =
         super::interface_parity_tests::mismatches("releaseBranch", &actual, &expected["result"]);
     assert!(differences.is_empty(), "{}", differences.join("\n"));

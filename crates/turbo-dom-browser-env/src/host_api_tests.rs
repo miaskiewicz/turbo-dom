@@ -1252,3 +1252,41 @@ fn active_view_transition_evidence_refuses_unavailable_and_termination() {
         assert_eq!(host::has_active_view_transition(tc, doc), Some(false));
     });
 }
+
+#[test]
+fn canvas_pattern_checks_image_source_brands_across_realms() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let source = v8::Object::new(scope);
+        set_canvas_image_source_brand(scope, source, true);
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "hostImageSource").unwrap();
+        global.set(scope, key.into(), source.into());
+        let answer = json(
+            scope,
+            r#"(() => {
+          const ctx=document.createElement('canvas').getContext('2d');
+          const frame=document.createElement('iframe');document.body.append(frame);
+          const foreign=frame.contentDocument.createElement('canvas');Object.setPrototypeOf(foreign,null);
+          const spoof=Object.create(HTMLCanvasElement.prototype);let reads=0;
+          Object.defineProperty(spoof,'localName',{get(){reads++;throw Error('spoof')}});
+          const css=CSSStyleValue.parse('background-image','url("test.png")');
+          const values=[()=>{},{},spoof,document.createElement('div'),document.createElement('canvas'),foreign,
+            document.createElement('img'),document.createElement('video'),document.createElementNS('http://www.w3.org/2000/svg','image'),css,hostImageSource];
+          const result=values.map(value=>{try{ctx.createPattern(value,'bad');return 'ok'}catch(e){return e.name}});
+          return [result,reads,!('__nativeCanvasImageSourceBrand' in globalThis),!('__typedOmNative' in globalThis)];
+        })()"#,
+        );
+        assert_eq!(
+            answer,
+            r#"[["TypeError","TypeError","TypeError","TypeError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError"],0,true,true]"#
+        );
+        set_canvas_image_source_brand(scope, source, false);
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => { try { document.createElement('canvas').getContext('2d').createPattern(hostImageSource,'bad') } catch(e) { return e.name } })()"#
+            ),
+            r#""TypeError""#
+        );
+    });
+}

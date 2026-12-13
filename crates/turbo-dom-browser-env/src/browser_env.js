@@ -5779,6 +5779,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
     var __pathRecord = g.__nativePathRecord;
+    var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
+    delete g.__nativeCanvasImageSourceBrand;
     delete g.__nativePathRecord;
     var __gradStops = new WeakMap(), __patState = new WeakMap();
     var __wmHas = WeakMap.prototype.has;
@@ -5997,8 +5999,18 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         __cvFinite('CanvasRenderingContext2D', 'createConicGradient', x); __cvFinite('CanvasRenderingContext2D', 'createConicGradient', y);
         return __mkGradient();
       };
+      var isImageSource = function(image){
+        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
+        if (__hostImageBrand(image)) return true;
+        try {
+          var local = $apply(createdLocalName, image, []);
+          var namespace = $apply(computedStyleNativeNamespace, image, []);
+          return namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video') ||
+            namespace === 'http://www.w3.org/2000/svg' && local === 'image';
+        } catch (e) { return false; }
+      };
       var createPattern = function(image, repetition){
-        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) {
+        if (!isImageSource(image)) {
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
         }
         var rep = repetition === null ? 'repeat' : '' + repetition;
