@@ -5,6 +5,7 @@
 //! live-DOM input is [`crate::live`]).
 
 mod cascade;
+mod layer_order;
 mod parser;
 mod quad_shorthand;
 
@@ -20,13 +21,14 @@ mod token;
 
 pub use cascade::{
     cascade_matched_tokens, ordered_matched_declarations, presentational_declarations,
-    resolve_matched_style, style_input, Cascade, CascadeOrigin, ComputedStyle, LeveledRule,
-    MatchedDeclaration, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions, StyledElement,
-    StyledNode, StyledText, TreeView,
+    resolve_layered_matched_style, resolve_matched_style, style_input, Cascade, CascadeOrigin,
+    ComputedStyle, LayeredMatchedDeclaration, LeveledRule, MatchedDeclaration, Navigator, Roots,
+    SiblingPosition, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
 };
 pub(crate) use cascade::{
     presentational_declarations_of, resolve_matched_paragraph_style, AUTHOR_BORDER,
 };
+pub use layer_order::{LayerId, LayerOrder};
 pub use parser::{
     parse_declarations, parse_stylesheet, AtRule, Declaration, Rule, RuleSelectors, Stylesheet,
 };

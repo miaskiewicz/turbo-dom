@@ -363,6 +363,9 @@ struct Cand {
     key: Key,
     flow_origin: u8,
     flow_inline: bool,
+    flow_layer: Option<usize>,
+    layer_aware: bool,
+    flow_scope: u32,
     property: String,
     value: String,
 }
@@ -382,6 +385,9 @@ fn push_decls(
             key,
             flow_origin: u8::from(level != UA_LEVEL) * 2,
             flow_inline: level == 4,
+            flow_layer: None,
+            layer_aware: false,
+            flow_scope: 0,
             property: d.property.clone(),
             value: d.value.clone(),
         });
@@ -400,6 +406,9 @@ fn push_owned_decls(decls: impl IntoIterator<Item = Declaration>, level: u8, out
             ),
             flow_origin: u8::from(level != UA_LEVEL) * 2,
             flow_inline: level == 4,
+            flow_layer: None,
+            layer_aware: false,
+            flow_scope: 0,
             property: d.property,
             value: d.value,
         });
@@ -826,6 +835,9 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             key: c.key,
             flow_origin: c.flow_origin,
             flow_inline: c.flow_inline,
+            flow_layer: c.flow_layer,
+            layer_aware: c.layer_aware,
+            flow_scope: c.flow_scope,
             property: c.property.clone(),
             value: c.value.clone(),
         })
@@ -884,6 +896,9 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
                 key: cand.key,
                 flow_origin: cand.flow_origin,
                 flow_inline: cand.flow_inline,
+                flow_layer: cand.flow_layer,
+                layer_aware: cand.layer_aware,
+                flow_scope: cand.flow_scope,
                 property: property.into(),
                 value,
             });
@@ -908,8 +923,8 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     cands
 }
 
-/// No layered rules reach this cascade. Unlayered `revert-layer` rolls back
-/// the current origin; on an inline declaration it rolls back only inline CSS.
+/// Roll back the winning flow or box keyword, retaining layer identity when
+/// the caller supplied it. Inline rollback excludes the inline declarations.
 fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
     for &property in properties {
         while let Some(winner) = cands
@@ -922,12 +937,44 @@ fn resolve_reverts(cands: &mut Vec<Cand>, properties: &[&str]) {
             }
             let origin = winner.flow_origin;
             let inline_only = winner.value == "revert-layer" && winner.flow_inline;
+            let layer = winner.flow_layer;
+            let scope = winner.flow_scope;
+            let important = winner.key.0;
+            let layer_aware = winner.layer_aware;
+            let layer_only =
+                winner.value == "revert-layer" && winner.layer_aware && !winner.flow_inline;
             cands.retain(|c| {
                 if c.property != property {
                     return true;
                 }
                 if inline_only {
+                    if layer_aware && important && c.flow_origin == 3 {
+                        return false;
+                    }
                     c.flow_origin != origin || !c.flow_inline
+                } else if layer_only {
+                    if important && c.flow_origin == 3 {
+                        return false;
+                    }
+                    if c.flow_origin != origin || c.flow_scope != scope {
+                        return true;
+                    }
+                    if c.flow_layer == layer {
+                        return false;
+                    }
+                    // An important rollback also crosses normal declarations
+                    // from later layers, including the unlayered position.
+                    if important && !c.key.0 {
+                        let later = match (c.flow_layer, layer) {
+                            (None, Some(_)) => true,
+                            (Some(candidate), Some(current)) => candidate > current,
+                            _ => false,
+                        };
+                        if later {
+                            return false;
+                        }
+                    }
+                    true
                 } else {
                     c.flow_origin < origin
                 }
@@ -1357,6 +1404,9 @@ fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<Str
             key: cand.key,
             flow_origin: cand.flow_origin,
             flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: cand.property.clone(),
             value: cand.value.clone(),
         })
@@ -1449,6 +1499,9 @@ fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec
         key: cand.key,
         flow_origin: cand.flow_origin,
         flow_inline: cand.flow_inline,
+        flow_layer: cand.flow_layer,
+        layer_aware: cand.layer_aware,
+        flow_scope: cand.flow_scope,
         property: "background-position".into(),
         value,
     });
@@ -1524,6 +1577,9 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
             key: cand.key,
             flow_origin: cand.flow_origin,
             flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: longhand.name.into(),
             value: longhand.value,
         })
@@ -1540,6 +1596,9 @@ fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[C
             key: cand.key,
             flow_origin: cand.flow_origin,
             flow_inline: cand.flow_inline,
+            flow_layer: cand.flow_layer,
+            layer_aware: cand.layer_aware,
+            flow_scope: cand.flow_scope,
             property: property.into(),
             value: value.into(),
         })
@@ -1615,7 +1674,8 @@ mod matched;
 mod tree_view;
 pub use matched::{
     cascade_matched_tokens, ordered_matched_declarations, presentational_declarations,
-    resolve_matched_style, CascadeOrigin, MatchedDeclaration,
+    resolve_layered_matched_style, resolve_matched_style, CascadeOrigin, LayeredMatchedDeclaration,
+    MatchedDeclaration,
 };
 pub(crate) use matched::{presentational_declarations_of, resolve_matched_paragraph_style};
 pub use tree_view::{
