@@ -3114,8 +3114,16 @@
       Object.defineProperty(capabilityConstructor,'prototype',{writable:false});
       Object.defineProperty(g,'InputDeviceCapabilities',{value:capabilityConstructor,writable:true,configurable:true});
     }else{
-      var capabilityDescriptor=Object.getOwnPropertyDescriptor(g.InputDeviceCapabilities.prototype,'firesTouchEvents');
-      if(capabilityDescriptor&&typeof capabilityDescriptor.get==='function')inputCapabilityHostGetter=capabilityDescriptor.get;
+      // A host may expose a subclass. Honor the nearest descriptor while bounding
+      // hostile prototype chains; a shadowing non-getter must not be bypassed.
+      try{
+        var capabilityPrototype=g.InputDeviceCapabilities.prototype;
+        for(var capabilityDepth=0;capabilityPrototype!=null&&capabilityDepth<256;capabilityDepth++){
+          var capabilityDescriptor=$gopd(capabilityPrototype,'firesTouchEvents');
+          if(capabilityDescriptor){if(typeof capabilityDescriptor.get==='function')inputCapabilityHostGetter=capabilityDescriptor.get;break;}
+          capabilityPrototype=$O.getPrototypeOf(capabilityPrototype);
+        }
+      }catch(error){inputCapabilityHostGetter=null;}
     }
     function localInputCapabilityBrand(value){
       var record=collectionGet(value);if(record&&record.kind==='InputDeviceCapabilities')return true;

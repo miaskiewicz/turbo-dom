@@ -289,7 +289,7 @@ fn host_text_decoder_survives_snapshot_install() {
 #[test]
 fn host_capability_brand_survives_snapshot_and_crosses_into_fallback_realm() {
     fn prelude(scope: &mut v8::PinScope) {
-        let source = v8::String::new(scope, r#"(() => {const states=new WeakMap();class HostCapabilities {constructor(){states.set(this,true)}get firesTouchEvents(){if(!states.has(this))throw new TypeError('brand');return states.get(this)}};globalThis.InputDeviceCapabilities=HostCapabilities})()"#).unwrap();
+        let source = v8::String::new(scope, r#"(() => {const states=new WeakMap();class HostBase {constructor(){states.set(this,true)}get firesTouchEvents(){if(!states.has(this))throw new TypeError('brand');return states.get(this)}};class HostCapabilities extends HostBase {};globalThis.InputDeviceCapabilities=HostCapabilities})()"#).unwrap();
         v8::Script::compile(scope, source, None)
             .unwrap()
             .run(scope)

@@ -219,7 +219,7 @@ fn fallback_realm_accepts_genuine_foreign_host_capability() {
         let scope = &mut v8::ContextScope::new(scope, child);
         run_js(
             scope,
-            r#"(() => {const states=new WeakMap();globalThis.hostReads=0;class HostCapabilities {constructor(){states.set(this,true)}get firesTouchEvents(){hostReads++;if(!states.has(this))throw new TypeError('brand');return states.get(this)}};globalThis.InputDeviceCapabilities=HostCapabilities})()"#,
+            r#"(() => {const states=new WeakMap();globalThis.hostReads=0;class HostBase {constructor(){states.set(this,true)}get firesTouchEvents(){hostReads++;if(!states.has(this))throw new TypeError('brand');return states.get(this)}};class HostCapabilities extends HostBase {};globalThis.InputDeviceCapabilities=HostCapabilities})()"#,
         );
         install_independent_html(scope, "<!doctype html><body>");
     }
@@ -240,5 +240,49 @@ fn fallback_realm_accepts_genuine_foreign_host_capability() {
         .unwrap()
         .to_rust_string_lossy(scope);
     assert_eq!(result, "[true,true,true,true,1]");
+    reset();
+}
+
+#[test]
+fn invalid_host_capability_prototype_walk_fails_closed() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    run_js(
+        scope,
+        r#"(() => {function Host(){};Host.prototype=new Proxy({}, {getPrototypeOf(){throw new Error('hostile prototype')}});globalThis.InputDeviceCapabilities=Host})()"#,
+    );
+    install_with_html(scope, "<!doctype html><body>");
+    let source = v8::String::new(scope, r#"(() => {try{new UIEvent('x',{sourceCapabilities:new InputDeviceCapabilities()});return 'accepted'}catch(e){return e.name}})()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(result, "TypeError");
+    reset();
+}
+
+#[test]
+fn host_capability_non_getter_shadow_is_not_bypassed() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    run_js(
+        scope,
+        r#"(() => {class Base {get firesTouchEvents(){return true}};class Host extends Base {};Object.defineProperty(Host.prototype,'firesTouchEvents',{value:true});globalThis.InputDeviceCapabilities=Host})()"#,
+    );
+    install_with_html(scope, "<!doctype html><body>");
+    let source = v8::String::new(scope, r#"(() => {try{new UIEvent('x',{sourceCapabilities:new InputDeviceCapabilities()});return 'accepted'}catch(e){return e.name}})()"#).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(result, "TypeError");
     reset();
 }
