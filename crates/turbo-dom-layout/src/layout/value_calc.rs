@@ -229,7 +229,7 @@ pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
 
 pub(super) fn angle(source: &str) -> Option<f64> {
     let value = parse_value(source, 0.0, true)?.wide;
-    value.is_finite().then_some(value.rem_euclid(360.0))
+    value.is_finite().then_some(value)
 }
 
 fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {

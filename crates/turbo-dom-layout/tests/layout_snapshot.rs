@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 24);
+    assert_eq!(cases.len(), 26);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -1998,8 +1998,10 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
                 .into_iter()
                 .zip(case["rect"].as_array().unwrap())
             {
+                let expected = expected.as_f64().unwrap();
+                let tolerance = 0.001_f64.max(expected.abs() * 1e-6);
                 assert!(
-                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    (f64::from(actual) - expected).abs() < tolerance,
                     "{transform}"
                 );
             }

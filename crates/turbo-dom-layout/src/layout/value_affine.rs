@@ -85,12 +85,17 @@ fn scale(name: &str, args: &[&str]) -> [f64; 6] {
     };
     [a, 0.0, 0.0, d, 0.0, 0.0]
 }
-fn angle(args: &[&str]) -> f64 {
+fn angle(args: &[&str], normalize: bool) -> f64 {
     let Some(value) = args.first() else {
         return 0.0;
     };
     if let Some(degrees) = parse_calculated_angle(value) {
-        return degrees.to_radians();
+        return if normalize {
+            degrees.rem_euclid(360.0)
+        } else {
+            degrees
+        }
+        .to_radians();
     }
     let units = [
         ("deg", std::f64::consts::PI / 180.0),
@@ -106,18 +111,18 @@ fn angle(args: &[&str]) -> f64 {
     value.parse::<f64>().unwrap_or(0.0).to_radians()
 }
 fn rotation(args: &[&str]) -> [f64; 6] {
-    let (s, c) = angle(args).sin_cos();
+    let (s, c) = angle(args, true).sin_cos();
     [c, s, -s, c, 0.0, 0.0]
 }
 fn skew(name: &str, args: &[&str]) -> [f64; 6] {
     let mut out = IDENTITY;
     if name != "skewy" {
-        out[2] = angle(args).tan();
+        out[2] = angle(args, false).tan();
     }
     if name == "skewy" {
-        out[1] = angle(args).tan();
+        out[1] = angle(args, false).tan();
     } else if name == "skew" && args.len() > 1 {
-        out[1] = angle(&args[1..]).tan();
+        out[1] = angle(&args[1..], false).tan();
     }
     out
 }
@@ -204,7 +209,7 @@ mod tests {
         ] {
             assert!(capture(value).is_none(), "{value}");
         }
-        assert_eq!(angle(&[]), 0.0);
+        assert_eq!(angle(&[], true), 0.0);
         let style = ComputedStyle::from_pairs([("font-size", "16px")]);
         let bs = resolve_box_style(
             &style,
