@@ -48,6 +48,12 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/abort/timeout.any.js').variants[0].support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/AddEventListenerOptions-once.any.js').variants[0].support.npm, 'reviewed');
   assert.equal(find('dom/events/event-global-set-before-handleEvent-lookup.window.js').variants[0].support.npm, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
+  assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');
+  assert.equal(find('dom/events/passive-by-default.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/passive-by-default.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/event-handler-attribute-replace-preserves-passive.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-propagation.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/window-composed-path.html').support.npm, 'unsupported');

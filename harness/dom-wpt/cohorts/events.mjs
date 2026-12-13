@@ -256,6 +256,9 @@ const browserDocument = new Set([
 // Synchronous fixtures read only the already-parsed document or create their
 // own detached nodes. These do not observe the npm adapter's Window alias.
 const sharedDocument = new Set([
+  'dom/events/Event-dispatch-other-document.html',
+  'dom/events/Event-dispatch-detached-input-and-change.html',
+  'dom/events/remove-all-listeners.html',
   'dom/events/Event-propagation.html',
   'dom/events/EventListenerOptions-capture.html',
   'dom/events/event-src-element-nullable.html',
@@ -263,6 +266,8 @@ const sharedDocument = new Set([
 // These fixtures exercise real Window identity or host exception brands, so
 // the npm VM adapter cannot yet attribute their result to the implementation.
 const browserOnlyDocument = new Set([
+  'dom/events/event-handler-attribute-replace-preserves-passive.html',
+  'dom/events/passive-by-default.html',
   'dom/events/Event-subclasses-constructors.html',
   'dom/events/EventTarget-window-constructor.html',
   'dom/events/window-composed-path.html',
