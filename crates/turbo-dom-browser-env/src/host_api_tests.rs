@@ -1429,3 +1429,56 @@ fn canvas_host_private_source_updates_validate_svg_and_lifecycle() {
         r#"["null",[true,true,true],"null","pattern","InvalidStateError","SyntaxError","pattern","InvalidStateError","TypeError",0,true]"#
     );
 }
+
+#[test]
+fn canvas_pattern_log_captures_pixels_and_transforms_at_each_draw() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,src=document.createElement('canvas'),out=document.createElement('canvas');
+      src.width=1;src.height=1;const a=src.getContext('2d'),b=out.getContext('2d');
+      const image=new ImageData(new Uint8ClampedArray([255,0,0,255]),1,1);a.putImageData(image,0,0);
+      const pat=b.createPattern(src,'repeat-x');image.data[0]=0;a.putImageData(new ImageData(new Uint8ClampedArray([0,0,255,255]),1,1),0,0);
+      pat.setTransform({a:2,d:3,e:4});b.fillStyle=pat;b.fillRect(0,0,2,2);
+      pat.setTransform({m11:1,m22:1,m41:7});b.fillRect(1,1,1,1);
+      const rows=JSON.parse(host.snapshotJSON(b)).filter(x=>x[0]==='fillRect');
+      return rows.map(x=>x[2].__canvasPattern);
+    })()"#,
+    );
+    assert_eq!(
+        answer,
+        r#"[{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[2,0,0,3,4,0]},{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat-x","transform":[1,0,0,1,7,0]}]"#
+    );
+}
+
+#[test]
+fn canvas_pattern_log_refuses_unknown_pixels_and_recovers_after_upload() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,src=document.createElement('canvas'),out=document.createElement('canvas');
+      src.width=1;src.height=1;const a=src.getContext('2d'),b=out.getContext('2d');a.fillRect(0,0,1,1);
+      b.fillStyle=b.createPattern(src,'repeat');b.fillRect(0,0,1,1);let unavailable;
+      try{host.snapshotJSON(b)}catch(e){unavailable=e.name}
+      out.width=2;a.putImageData(new ImageData(new Uint8ClampedArray([2,4,6,255]),1,1),0,0);
+      b.fillStyle=b.createPattern(src,'no-repeat');b.fillRect(0,0,1,1);
+      const rows=JSON.parse(host.snapshotJSON(b));return [unavailable,rows.at(-1)[2].__canvasPattern.rgba];
+    })()"#,
+    );
+    assert_eq!(answer, r#"["NotSupportedError",[2,4,6,255]]"#);
+}
+
+#[test]
+fn canvas_pattern_captures_foreign_canvas_and_checks_transform_aliases() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,frame=document.createElement('iframe');document.body.append(frame);
+      const source=frame.contentDocument.createElement('canvas');source.width=source.height=1;
+      source.getContext('2d').putImageData(new frame.contentWindow.ImageData(new frame.contentWindow.Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),pattern=ctx.createPattern(source,'repeat');
+      let mismatch=false;try{pattern.setTransform({a:2,m11:3})}catch(e){mismatch=e instanceof TypeError}
+      pattern.setTransform({a:4,m11:4});pattern.setTransform({a:NaN,m11:NaN});ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);
+      const record=JSON.parse(host.snapshotJSON(ctx))[0][2].__canvasPattern;
+      return [mismatch,record.rgba,record.transform];
+    })()"#,
+    );
+    assert_eq!(answer, r#"[true,[1,2,3,255],[4,0,0,1,0,0]]"#);
+}

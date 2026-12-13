@@ -467,6 +467,14 @@ pixels, origin-clean proof or lifetime management. The binding does not load SVG
 images on its own: without host state they remain unready. `createPattern` state
 and brand checks alone do not provide pattern pixel replay or raster parity.
 
+For `CanvasPattern` backed by a blank or RGBA8 `putImageData`-only canvas,
+the host draw log carries `__canvasPattern` records with an immutable source
+snapshot, repetition and the transform at each draw. Sources are capped at 4 MiB
+of RGBA and a host log snapshot at 16 MiB of pattern data. If a canvas contains
+other drawing, or another image type has no trusted pixel provider, host snapshot
+fails with `NotSupportedError` instead of silently replaying the previous color.
+This transfer format is not by itself a raster or pixel-parity guarantee.
+
 `restoreJSON(canvas, text)` accepts one complete, unpositioned RGBA8/sRGB
 `putImageData` seed matching the canvas's native dimensions. A host must flatten old
 render operations into that bitmap first. Validation and pixel allocation complete

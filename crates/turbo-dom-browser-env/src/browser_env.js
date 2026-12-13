@@ -5473,9 +5473,19 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // no GPU/font rasterizer here, so the output is synthetic: honest about being computed
     // from the op log, not a specific device's pixels. Covers signature pads/charts too.
     var __cvContexts = new WeakMap(), __cvLogs = new WeakMap(), __cvOwners = new WeakMap(), __cvRestoreMethods = new WeakMap(), __cvParse = JSON.parse, __cvRangeError = RangeError, __cvIsArray = Array.isArray, __cvTypeError = TypeError;
-    var __cvSnapshot = function(value, depth){
+    // Opaque per-draw tokens keep private pixel snapshots out of the guest log.
+    var __patternTokens = new WeakMap();
+    var __cvSnapshot = function(value, depth, budget){
+      if (!budget) budget={ patternBytes:0 };
       if (typeof value === 'bigint') throw new __cvTypeError('Canvas draw state cannot contain BigInt values');
       if (value === null || typeof value !== 'object') return typeof value === 'function' || value === undefined ? null : value;
+      var token = $apply($wmGet, __patternTokens, [value]);
+      if (token) {
+        if (!token.pixels) throw new __ns.DOMException('Canvas pattern source pixels are unavailable', 'NotSupportedError');
+        budget.patternBytes+=token.pixels.rgba.length;
+        if (budget.patternBytes>16777216) throw new __cvRangeError('Canvas pattern snapshots exceed the transfer budget');
+        return __cvSnapshot({ __canvasPattern: { width: token.pixels.width, height: token.pixels.height, rgba: token.pixels.rgba, repetition: token.repetition, transform: token.transform } }, depth + 1, budget);
+      }
       if (depth > 64 || canvasProxyNative(value)) throw new __cvTypeError('Canvas draw state cannot be cyclic, too deep or Proxy-backed');
       var array = __cvIsArray(value), copy = array ? [] : $create(null);
       if (array) $O.setPrototypeOf(copy, null);
@@ -5483,7 +5493,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       for (var i = 0; i < length; i++) {
         var key = array ? i : keys[i], descriptor = $gopd(value, key);
         if (descriptor && !$O.hasOwn(descriptor, 'value')) throw new __cvTypeError('Canvas snapshots do not invoke draw-state accessors');
-        $def(copy, key, { __proto__: null, enumerable: true, configurable: true, writable: true, value: __cvSnapshot(descriptor ? descriptor.value : null, depth + 1) });
+        $def(copy, key, { __proto__: null, enumerable: true, configurable: true, writable: true, value: __cvSnapshot(descriptor ? descriptor.value : null, depth + 1, budget) });
       }
       return copy;
     };
@@ -5695,10 +5705,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return new ImageData(__idAbs(__idInt(width)), __idAbs(__idInt(height)), settings);
     };
     var __idInstallPixels = function(ctx, canvas){
-      $apply($wmSet, __idContexts, [ctx, { canvas: canvas, pixels: null, written: null, size: '' }]);
+      $apply($wmSet, __idContexts, [ctx, { canvas: canvas, pixels: null, written: null, size: '', exact: true }]);
       var log = ctx._ops;
       var context = function(value){ var record = $apply($wmGet, __idContexts, [value]); if (!record) throw new __cvTypeError('Illegal invocation'); return record; };
-      var reset = function(state){ var next = __cvDimension(state.canvas, 'width') + 'x' + __cvDimension(state.canvas, 'height'); if (next !== state.size) { state.pixels = null; state.written = null; state.size = next; } };
+      var reset = function(state){ var next = __cvDimension(state.canvas, 'width') + 'x' + __cvDimension(state.canvas, 'height'); if (next !== state.size) { state.pixels = null; state.written = null; state.size = next; state.exact = true; } };
       $def(ctx, 'createImageData', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function createImageData(width){
         context(this);
         return arguments.length === 1 ? __idCreate(width) : __idCreate(width, arguments[1], arguments[2]);
@@ -5736,6 +5746,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
             state.written[py * cw + px] = 1;
           }
         }
+        // A full upload replaces every previous pixel, even after other drawing.
+        if (left === 0 && top === 0 && right === cw && bottom === ch) state.exact = true;
         // Mixed logs retain paths and drawing state; pure uploads can forget replaced frames.
         if (left === 0 && top === 0 && right === cw && bottom === ch && $c.every(log, function(op){ return op[0] === 'putImageData'; })) log.length = 0;
         $c.push(log, ['putImageData', [snapshot, dx, dy, dirtyX, dirtyY, dirtyW, dirtyH]]);
@@ -5769,7 +5781,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         return image;
       } });
-      return function(){ var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; };
+      return function(){ var stored=context(ctx);stored.pixels = null; stored.written = null; stored.size = ''; stored.exact = true; };
     };
     // Path2D, CanvasGradient and CanvasPattern (canvas_objects_chrome158.json): real typed
     // objects feeding the same op log turbo-dom-raster replays, not opaque stubs. Path2D holds
@@ -5957,11 +5969,38 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     CanvasPattern.prototype = CanvasPatternImpl.prototype;
     $def(CanvasPattern.prototype, 'constructor', { value: CanvasPattern, writable: true, configurable: true });
     var __patProto = CanvasPattern.prototype;
-    var __mkPattern = function(repetition){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, transform: null }]); $c.add(__cvPaints, pat); return pat; };
+    var __mkPattern = function(repetition, pixels){ var pat = $create(__patProto); $apply($wmSet, __patState, [pat, { repetition: repetition, pixels: pixels, transform: [1,0,0,1,0,0] }]); $c.add(__cvPaints, pat); return pat; };
     var __setTransform = function setTransform(matrix){
       var state = $apply($wmGet, __patState, [this]);
       if (!state) throw new __cvTypeError('Illegal invocation');
-      state.transform = matrix == null ? null : matrix;
+      if (matrix != null && typeof matrix !== 'object' && typeof matrix !== 'function') throw new __cvTypeError(__cvDoc('CanvasPattern', 'setTransform', "The provided value is not of type 'DOMMatrix2DInit'."));
+      matrix = matrix == null ? $create(null) : matrix;
+      // Web IDL dictionary members are read in sorted order before alias checks.
+      var names = ['a','b','c','d','e','f','m11','m12','m21','m22','m41','m42'], values = [];
+      for (var i=0;i<names.length;i++) { var v=matrix[names[i]]; $c.push(values,v===undefined?undefined:+v); }
+      var defaults=[1,0,0,1,0,0], result=[];
+      for (i=0;i<6;i++) {
+        var first=values[i], second=values[i+6];
+        if (first!==undefined && second!==undefined && first!==second && !(first!==first && second!==second)) throw new __cvTypeError(__cvDoc('CanvasPattern', 'setTransform', 'Property mismatch on matrix initialization.'));
+        var n=first!==undefined?first:second!==undefined?second:defaults[i];
+        if (!__idFinite(n)) return;
+        $c.push(result,n);
+      }
+      state.transform=result;
+    };
+    var __cvPaintValue = function(value){
+      var state=value && typeof value==='object' ? $apply($wmGet,__patState,[value]) : null;
+      if (!state) return value;
+      var token=$create(null);
+      $apply($wmSet,__patternTokens,[token,{pixels:state.pixels,repetition:state.repetition,transform:$c.slice(state.transform)}]);
+      return token;
+    };
+    var __cvDirtyPixels = function(ctx){var state=$apply($wmGet,__idContexts,[ctx]);if(state)state.exact=false;};
+    var __capturePatternSource = function(image){
+      try {
+        var owner=$apply($N.ownerDocument,image,[]), record=collectionGet(owner), host=record&&record.canvasHost;
+        return host && typeof host.snapshotPatternSource==='function' ? host.snapshotPatternSource(image) : null;
+      } catch (_) { return null; }
     };
     $def(__setTransform, 'length', { value: 0, configurable: true });
     $def(__patProto, 'setTransform', { __proto__: null, configurable: true, enumerable: true, writable: true, value: __setTransform });
@@ -5971,7 +6010,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __patRepetitions = { __proto__: null, repeat: 1, 'repeat-x': 1, 'repeat-y': 1, 'no-repeat': 1 };
     var mkCanvasCtx = function(canvas, unpublished){
       var logTuple = function(ctx, name, a){
-        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, ctx.fillStyle, ctx.strokeStyle, ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
+        $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, __cvPaintValue(ctx.fillStyle), __cvPaintValue(ctx.strokeStyle), ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
       };
       var isPath = function(value){ return !!__pathRecord(value); };
       var flushPath = function(log, path){ $c.push(log, ['beginPath', []]); var ops = __pathRecord(path); for (var i = 0; i < ops.length; i++) $c.push(log, [ops[i][0], $c.slice(ops[i][1])]); };
@@ -6037,7 +6076,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
           if (readiness === 0) return null;
         }
-        return __mkPattern(rep);
+        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : null);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -6082,7 +6121,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       $c.forEach(recorded,function(name){
         $def(ctx, name, { __proto__:null, configurable:true, enumerable:true, writable:true, value:function(){
           var a = Array.prototype.slice.call(arguments).map(function(v){ return (v && typeof v === 'object') ? (v.tagName || v.nodeName || 'obj') : v; });
-          $c.push($apply($wmGet, __cvLogs, [this]), [name, a, this.fillStyle, this.strokeStyle, this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
+          if ($c.includes(['fillRect','clearRect','strokeRect','drawImage','fillText','strokeText','drawFocusIfNeeded'],name)) __cvDirtyPixels(this);
+          $c.push($apply($wmGet, __cvLogs, [this]), [name, a, __cvPaintValue(this.fillStyle), __cvPaintValue(this.strokeStyle), this.font, this.textBaseline, this.textAlign, this.globalAlpha, this.globalCompositeOperation]);
         } });
       });
       // fill / stroke / clip (canvas_objects_chrome158.json): each accepts a Path2D as the first
@@ -6090,8 +6130,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // terminal op (so the raster replay paints the Path2D); without one the current path is used,
       // logged exactly as before. fill / clip also validate their optional CanvasFillRule.
       $def(ctx, 'fill', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function fill(a0, a1){
-        if (isPath(a0)) { fillRule('fill', a1); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
+        if (isPath(a0)) { fillRule('fill', a1); __cvDirtyPixels(this); flushPath($apply($wmGet, __cvLogs, [this]), a0); logTuple(this, 'fill', a1 === undefined ? [] : ['' + a1]); return; }
         var rule = fillRule('fill', a0);
+        __cvDirtyPixels(this);
         logTuple(this, 'fill', rule === undefined ? [] : [rule]);
       } });
       $def(ctx, 'clip', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function clip(a0, a1){
@@ -6100,8 +6141,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         logTuple(this, 'clip', rule === undefined ? [] : [rule]);
       } });
       $def(ctx, 'stroke', { __proto__:null, configurable:true, enumerable:true, writable:true, value:function stroke(a0){
-        if (a0 === undefined) { logTuple(this, 'stroke', []); return; }
+        if (a0 === undefined) { __cvDirtyPixels(this); logTuple(this, 'stroke', []); return; }
         if (!isPath(a0)) throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'stroke', "parameter 1 is not of type 'Path2D'."));
+        __cvDirtyPixels(this);
         flushPath($apply($wmGet, __cvLogs, [this]), a0);
         logTuple(this, 'stroke', []);
       } });
@@ -6378,11 +6420,25 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         existing.reset();$apply($wmSet,__idContexts,[context,pixels]);$c.push($apply($wmGet,__cvLogs,[context]),operation);
         return context;
       };
+      // Exact RGBA is available only for blank or upload-only canvases. Other
+      // draws need a real host rasterizer and are never guessed here.
+      var snapshotPatternSource = function(source){
+        if(!ownsCanvas(source)) return null;
+        var width=__cvDimension(source,'width'),height=__cvDimension(source,'height'),length=width*height*4;
+        if (!width || !height || !__idFinite(length) || length>4194304) return null;
+        var record=$apply($wmGet,__cvContexts,[source]),context=record&&record.two;
+        if (record && !context && (record.gl || record.gl2)) return null;
+        var state=context && $apply($wmGet,__idContexts,[context]);
+        if (state && !state.exact) return null;
+        var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
+        return {width:width,height:height,rgba:rgba};
+      };
       var canvasDocumentRecord = collectionGet(d);
       canvasDocumentRecord.canvasHost = { __proto__:null,
         readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
         readCanvas:readCanvas,
         setImageSourceState:__hostSetImageState,
+        snapshotPatternSource:snapshotPatternSource,
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){if(!readCanvas(context))return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0));},
         size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}
