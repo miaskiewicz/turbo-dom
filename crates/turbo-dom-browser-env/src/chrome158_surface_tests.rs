@@ -1356,3 +1356,15 @@ fn svg_css_path_inheritance_has_depth_budget() {
     );
     assert_eq!(actual, serde_json::json!("NotSupportedError"));
 }
+
+#[test]
+fn svg_percentage_shapes_use_hosted_viewport() {
+    let actual = surface_probe_with_engine(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(svg);
+      svg.setAttribute('viewBox','0,,0,200,100');
+      const rect=document.createElementNS(svg.namespaceURI,'rect');svg.appendChild(rect);
+      rect.setAttribute('width','50%');rect.setAttribute('height','50%');
+      const box=rect.getBBox();return JSON.stringify([box.width,box.height]);
+    })()"#, "__tsNs.layoutUsedSize=(el)=>el.localName==='svg'?[0,0,400,100]:null;");
+    assert_eq!(actual, serde_json::json!([200, 50]));
+}
