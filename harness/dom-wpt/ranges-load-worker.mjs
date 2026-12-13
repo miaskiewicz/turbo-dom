@@ -1,0 +1,92 @@
+// Reviewed Range fixtures whose synchronous tests are registered on window load.
+// This models a load event after scripts and before explicit testharness done();
+// it does not implement timers, network, frames or parser-time script effects.
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve, sep } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { documentScripts } from './browser-env-document.mjs';
+import { assertSynchronousSource } from './generated-window.mjs';
+
+export const RANGE_LOAD_CASES = Object.freeze([
+  'dom/ranges/Range-cloneContents-in-ShadowRoot.html',
+  'dom/ranges/Range-deleteContents-in-ShadowRoot.html',
+  'dom/ranges/Range-extractContents-in-ShadowRoot.html',
+  'dom/ranges/Range-cloneContents-around-shadow.html',
+  'dom/ranges/Range-deleteContents-around-shadow.html',
+  'dom/ranges/Range-extractContents-around-shadow.html',
+  'dom/ranges/Range-intersectsNode-2.html',
+]);
+
+export function makeRangeProbe(scripts) {
+  return `(async()=>{
+    globalThis.__wptTasks=[];
+    globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
+    globalThis.clearTimeout=()=>{};
+    globalThis.__wptResults=[];globalThis.__wptComplete=null;
+    const scripts=${JSON.stringify(scripts)};
+    let topLevelError=false;
+    for(let i=0;i<scripts.length;i++){
+      try { (0,eval)(scripts[i]); }
+      catch(error){
+        if(i===0) throw error;
+        topLevelError=true;
+        dispatchEvent(new ErrorEvent('error',{message:String(error),error:error}));
+        break;
+      }
+      if(i===0){
+        setup({explicit_done:true});
+        add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
+        add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
+      }
+    }
+    dispatchEvent(new Event('load'));
+    if(!topLevelError) done();
+    for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
+    await Promise.resolve();
+    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+  })()`;
+}
+function within(root, item) {
+  const path = realpathSync(resolve(root, item));
+  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
+  return path;
+}
+function unsupported(file, reason) {
+  process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
+}
+function cli([rootArg, file, executable]) {
+  if (!rootArg || !file || !executable) throw new Error('usage: ranges-load-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
+  if (!RANGE_LOAD_CASES.includes(file)) { unsupported(file, 'fixture has not been reviewed for the Range load adapter'); return; }
+  const root = realpathSync(rootArg);
+  const html = readFileSync(within(root, file), 'utf8');
+  let blocks;
+  try { blocks = documentScripts(html); }
+  catch (error) { unsupported(file, error.message); return; }
+  const scripts = [];
+  for (const { source, inline } of blocks) {
+    if (source === '/resources/testharnessreport.js') continue;
+    const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
+    const script = item ? readFileSync(within(root, item), 'utf8') : inline;
+    if (source !== '/resources/testharness.js') {
+      try { assertSynchronousSource(script); }
+      catch (error) { unsupported(file, error.message); return; }
+      if (/\bdocument\.(?:write|writeln|currentScript)\b|\b(?:location|requestAnimationFrame)\b/.test(script)) {
+        unsupported(file, 'parser-time, navigation or frame scheduling is not modeled'); return;
+      }
+    }
+    scripts.push(script);
+  }
+  const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-ranges-'));
+  try {
+    const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
+    writeFileSync(probe, makeRangeProbe(scripts));
+    writeFileSync(document, html);
+    const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+    const data = JSON.parse(run.stdout);
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), ...data }));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
