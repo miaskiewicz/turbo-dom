@@ -97,3 +97,18 @@ test('reviewed dedicated worker routes only to Chrome', () => {
   assert.equal(dispatch(row, 'npm', tools), null);
   assert.equal(dispatch({ ...row, url: row.url + '?x=1' }, 'chrome', tools), null);
 });
+
+test('only exact reviewed synchronous event sources permit async_test', async () => {
+  const { isReviewedSynchronousEvent } = await import('./battery-run.mjs');
+  const { readFileSync } = await import('node:fs');
+  const file = 'dom/events/Event-init-while-dispatching.html';
+  const row = { source:file, url:'/' + file, support:{npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'} };
+  assert.equal(dispatch(row, 'browserEnv', {documentProbe:'/probe'}).script, 'events-synchronous-async-worker.mjs');
+  assert.equal(isReviewedSynchronousEvent(row, Buffer.from('async_test()')), false);
+  if (process.env.WPT_ROOT) {
+    const source = readFileSync(`${process.env.WPT_ROOT}/${file}`);
+    assert.equal(isReviewedSynchronousEvent(row, source), true);
+    assert.equal(isReviewedSynchronousEvent({ ...row, url:row.url + '?x' }, source), false);
+    assert.equal(isReviewedSynchronousEvent(row, Buffer.concat([source, Buffer.from(' ')])), false);
+  }
+});

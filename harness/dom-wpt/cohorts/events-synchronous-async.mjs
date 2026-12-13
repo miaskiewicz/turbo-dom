@@ -1,0 +1,19 @@
+// Exact WPT blobs whose async_test callbacks finish synchronously during event
+// dispatch. These require no task queue, navigation, layout or external host.
+export const EVENT_SYNC_BLOBS = Object.freeze({
+  'dom/events/Event-init-while-dispatching.html': '2aa1f6701c4c4bae28c6308d95bd4c6edbf13026',
+  'dom/events/Event-type-empty.html': '225b85a613a6557c581a5989c7ed54c5641576ab',
+  'dom/events/Event-dispatch-detached-click.html': '76ea3d78ba74e027c7a9148257f437b52b73250a',
+  'dom/events/non-cancelable-when-passive/generic-events-stay-cancelable.html': '961794728d3799a2096bad18dd60e79f619533a4',
+  'dom/events/Event-stopImmediatePropagation.html': 'b75732257a89dd1174d9904239e7899ce7b85fab',
+});
+export const CASES = Object.freeze(Object.keys(EVENT_SYNC_BLOBS).map(path => Object.freeze({
+  path,
+  support: Object.freeze({ npm:'unreviewed', browserEnv:'unreviewed', chrome:'unreviewed' }),
+  reason: 'Exact synchronous event fixture and its authored markup were reviewed.',
+  variants: Object.freeze([Object.freeze({
+    url: `/${path}`,
+    support: Object.freeze({ npm: path.endsWith('Event-stopImmediatePropagation.html') ? 'unsupported' : 'reviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+    reason: 'Pinned source uses synchronous dispatch; npm excludes the single-test case because listener exception forwarding is not faithful.',
+  })]),
+})));

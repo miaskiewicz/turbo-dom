@@ -4,6 +4,7 @@ import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 import { RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
 import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { REVIEWED_WORKERS } from './dedicated-worker.mjs';
+import { EVENT_SYNC_BLOBS } from './cohorts/events-synchronous-async.mjs';
 
 const BLANK_DOCUMENT_CASES = new Set([...COHORT,
   'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
@@ -31,6 +32,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     return null;
   }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
+  if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
   if (engine === 'browserEnv' && tools.documentProbe && RANGE_LOAD_CASES.includes(row.source)) return { script: 'ranges-load-worker.mjs', args: [row.source, tools.documentProbe] };
