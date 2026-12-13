@@ -635,13 +635,10 @@ fn compare_authored_cases(fixture: &serde_json::Value, oracle: &serde_json::Valu
             &inputs,
             &mut Diagnostics::default(),
         );
-        if test["nativeAdmission"] == "unsupported-fixed-containing-block" {
-            assert!(matches!(
-                result,
-                Err(SnapshotError::UnsupportedFixedContainingBlock)
-            ));
-        } else {
-            compare_chrome_boxes(&result.unwrap(), chrome);
+        match result {
+            Err(SnapshotError::UnsupportedFixedContainingBlock)
+                if test["nativeAdmission"] == "unsupported-fixed-containing-block" => {}
+            result => compare_chrome_boxes(&result.unwrap(), chrome),
         }
     }
 }
@@ -1201,4 +1198,97 @@ fn anonymous_items_keep_original_text_identity_and_unboxed_ancestry() {
     let anonymous = &snapshot.fragments()[fragment.parent.unwrap()];
     assert_eq!(anonymous.source_id, None);
     assert_eq!(snapshot.sources().len(), 3);
+}
+
+#[test]
+fn fixed_descendant_uses_definite_transformed_padding_box() {
+    let child = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let parent = element("div", "position:absolute;left:40px;top:30px;width:100px;height:80px;transform:translate(10px,20px)", vec![child]);
+    let sibling = element("div", "width:30px;height:10px", Vec::new());
+    let snapshot = capture(
+        &[parent, sibling],
+        &[identity(1, &[0]), identity(2, &[0, 0]), identity(3, &[1])],
+    );
+    let parent = border(&snapshot, 1).transformed_bounds;
+    let child = border(&snapshot, 2).transformed_bounds;
+    let sibling = border(&snapshot, 3).transformed_bounds;
+    assert_eq!(
+        parent,
+        Rect {
+            x: 50.0,
+            y: 50.0,
+            width: 100.0,
+            height: 80.0
+        }
+    );
+    assert_eq!(
+        child,
+        Rect {
+            x: 55.0,
+            y: 57.0,
+            width: 20.0,
+            height: 10.0
+        }
+    );
+    assert_eq!(
+        sibling,
+        Rect {
+            x: 0.0,
+            y: 0.0,
+            width: 30.0,
+            height: 10.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendant_scales_with_transformed_percentage_basis() {
+    let child = element(
+        "div",
+        "position:fixed;left:50%;top:25%;width:20%;height:50%",
+        Vec::new(),
+    );
+    let parent = element("div", "position:absolute;left:40px;top:30px;width:100px;height:80px;transform:scale(2);transform-origin:0 0", vec![child]);
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 140.0,
+            y: 70.0,
+            width: 40.0,
+            height: 80.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendant_uses_nearest_transformed_ancestor() {
+    let child = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:10px;height:10px",
+        Vec::new(),
+    );
+    let inner = element("div", "position:relative;left:20px;top:10px;width:50px;height:50px;transform:scale(2);transform-origin:0 0", vec![child]);
+    let outer = element("div", "position:absolute;left:10px;top:20px;width:100px;height:100px;transform:translate(5px,5px)", vec![inner]);
+    let snapshot = capture(
+        &[outer],
+        &[
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+        ],
+    );
+    assert_eq!(
+        border(&snapshot, 3).transformed_bounds,
+        Rect {
+            x: 45.0,
+            y: 49.0,
+            width: 20.0,
+            height: 20.0
+        }
+    );
 }

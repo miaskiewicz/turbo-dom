@@ -15,7 +15,7 @@
 
 #[cfg(test)]
 mod caret_inline_provenance_tests;
-mod fixed_containing;
+pub(crate) mod fixed_containing;
 mod geometry;
 mod hit_geometry;
 mod metrics;

@@ -671,6 +671,7 @@ fn measure_orthogonal_extent(lb: &super::boxgen::LayoutBox, fonts: &crate::FontR
         root_h: height,
         icb_h: height,
         abs_cb_icb: false,
+        fixed_cb: None,
         live_geometry: html_font_metrics,
         used_metrics: None,
         text_capture: None,

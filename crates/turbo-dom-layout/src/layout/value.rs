@@ -774,6 +774,8 @@ pub struct BoxStyle {
     pub display: Display,
     /// CSS `position` scheme (was `position_relative: bool`).
     pub position: Position,
+    /// A top-layer box is positioned against the viewport.
+    pub top_layer: bool,
     /// Inset offsets (`top`/`right`/`bottom`/`left`); `Auto` when unset.
     pub inset_top: LengthPct,
     pub inset_right: LengthPct,
@@ -1796,6 +1798,7 @@ fn resolve_box_metrics(s: &ComputedStyle, fs: f32, ctx: ResolveCtx, edges: Typed
     BoxStyle {
         display: display_of(s),
         position: position_of(s),
+        top_layer: s.get("-internal-top-layer").is_some(),
         float: float_of(s),
         inset_top: length_prop(s, "top", fs, LengthPct::Auto),
         inset_right: length_prop(s, "right", fs, LengthPct::Auto),

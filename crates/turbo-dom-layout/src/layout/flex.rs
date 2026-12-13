@@ -1181,6 +1181,7 @@ fn measure_item(
                 root_h: crate::style::viewport_px().1,
                 icb_h: 0.0,
                 abs_cb_icb: false,
+                fixed_cb: None,
                 live_geometry,
                 used_metrics: None,
                 text_capture: None,

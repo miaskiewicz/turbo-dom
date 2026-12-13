@@ -146,3 +146,29 @@ fn stale_foreign_containment_provenance_is_an_error() {
         "native hit containment source missing"
     );
 }
+
+#[test]
+fn transformed_fixed_descendant_scrolls_and_is_clipped() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='position:absolute;top:60px;width:50px;height:50px;overflow:hidden;transform:translate(0px,0px)'><div id='target' style='position:fixed;left:40px;top:7px;width:20px;height:10px'></div></div></body>",
+        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 20.0]
+    );
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [45.0, 50.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    assert_ne!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [55.0, 50.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+}

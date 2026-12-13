@@ -21,7 +21,9 @@ fn validate_node(node: &StyledNode, transformed: bool) -> Result<(), SnapshotErr
     }
     validate(
         &element.children,
-        transformed || establishes_transform(&element.style),
+        transformed
+            || (establishes_transform(&element.style)
+                && !supported_containing_block(&element.style)),
     )
 }
 
@@ -36,7 +38,48 @@ fn is_transformed_fixed(style: &ComputedStyle, transformed: bool) -> bool {
         && style.get("-internal-top-layer").is_none()
 }
 
-fn establishes_transform(style: &ComputedStyle) -> bool {
+// Admit 2D transforms with a definite pixel height. Auto-height containing
+// blocks need a second layout pass before descendant percentages can resolve.
+fn supported_containing_block(style: &ComputedStyle) -> bool {
+    use crate::layout::value::LengthPct;
+    let height = style
+        .get("height")
+        .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE));
+    let Some(value) = style.get("transform") else {
+        return false;
+    };
+    if !matches!(height, Some(LengthPct::Px(_))) {
+        return false;
+    }
+    let mut remaining = value.trim();
+    while !remaining.is_empty() {
+        let Some((name, _, tail)) = function(remaining) else {
+            return false;
+        };
+        if ![
+            "translate",
+            "translatex",
+            "translatey",
+            "scale",
+            "scalex",
+            "scaley",
+            "rotate",
+            "skew",
+            "skewx",
+            "skewy",
+            "matrix",
+        ]
+        .iter()
+        .any(|allowed| name.eq_ignore_ascii_case(allowed))
+        {
+            return false;
+        }
+        remaining = tail.trim();
+    }
+    true
+}
+
+pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
     style.get("transform").is_some_and(valid_transform)
 }
 
