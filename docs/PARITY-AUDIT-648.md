@@ -57,8 +57,10 @@ its getter function shape, receiver brands and nonconstructibility.
 
 ## Still unmeasured
 
-CompositionEvent rejects non-null `sourceCapabilities`: the binding does not yet
-provide genuine InputDeviceCapabilities records. Chrome accepts a genuine instance.
+CompositionEvent accepts genuine InputDeviceCapabilities records, including values
+from another realm. The implementation preserves an existing host provider and
+rejects fake prototypes; a pinned Chrome control checks these behaviors. Other UIEvent-derived constructor dictionaries still need
+separate `sourceCapabilities` conversion and ordering checks.
 
 Run a wider production crawl for StorageEvent, DOMMatrix and WritableStream,
 including constructed instances, actual stream write/close/error behavior,

@@ -3088,6 +3088,27 @@
       }
     }
     member(ClipboardEvent.prototype,'clipboardData',{get:function(){return legacyEventState(this,'ClipboardEvent').clipboardData;}});tagEvent(ClipboardEvent,'ClipboardEvent');
+    var inputCapabilityHostGetter=null;
+    if(typeof g.InputDeviceCapabilities!=='function'){
+      class InputDeviceCapabilities {
+        constructor(init={}){if(init!=null&&typeof init!=='object'&&typeof init!=='function')throw new TypeError('InputDeviceCapabilitiesInit must be a dictionary');init=init||{};collectionSet(this,{kind:'InputDeviceCapabilities',firesTouchEvents:!!init.firesTouchEvents});}
+      }
+      member(InputDeviceCapabilities.prototype,'firesTouchEvents',{get:function(){return legacyEventState(this,'InputDeviceCapabilities').firesTouchEvents;}});
+      tagEvent(InputDeviceCapabilities,'InputDeviceCapabilities');
+      var capabilityConstructor=__ns.makeNativeFunction(InputDeviceCapabilities,'InputDeviceCapabilities',0,true,true);
+      capabilityConstructor.prototype=InputDeviceCapabilities.prototype;
+      Object.defineProperty(capabilityConstructor.prototype,'constructor',{value:capabilityConstructor,writable:true,configurable:true});
+      Object.defineProperty(capabilityConstructor,'prototype',{writable:false});
+      Object.defineProperty(g,'InputDeviceCapabilities',{value:capabilityConstructor,writable:true,configurable:true});
+    }else{
+      var capabilityDescriptor=Object.getOwnPropertyDescriptor(g.InputDeviceCapabilities.prototype,'firesTouchEvents');
+      if(capabilityDescriptor&&typeof capabilityDescriptor.get==='function')inputCapabilityHostGetter=capabilityDescriptor.get;
+    }
+    function validInputCapabilities(value){
+      var record=collectionGet(value);if(record&&record.kind==='InputDeviceCapabilities')return true;
+      if(inputCapabilityHostGetter){try{$call(inputCapabilityHostGetter,value);return true;}catch(error){return false;}}
+      return false;
+    }
     class CompositionEvent extends UIEvent {
       constructor(type,init={}){
         if(!arguments.length)throw new TypeError('A type is required');
@@ -3097,12 +3118,12 @@
         // Web IDL reads inherited dictionary members in declaration order, once.
         var bubbles=!!init.bubbles,cancelable=!!init.cancelable,composed=!!init.composed;
         var detail=intValue(init.detail),sourceCapabilities=init.sourceCapabilities;
-        // This binding does not yet expose genuine InputDeviceCapabilities records.
-        if(sourceCapabilities!=null)throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
+        if(sourceCapabilities!=null&&!validInputCapabilities(sourceCapabilities))throw new TypeError('sourceCapabilities must be an InputDeviceCapabilities');
         var view=init.view;if(view===undefined)view=null;
         if(view!==null&&view!==g&&!isWindowNative(view))throw new TypeError('view must be a Window');
         var data=stringValue(init.data);
         super(convertedType,{__proto__:null,bubbles:bubbles,cancelable:cancelable,composed:composed,detail:detail,view:view});
+        uiState(this).sourceCapabilities=sourceCapabilities==null?null:sourceCapabilities;
         collectionSet(this,{kind:'CompositionEvent',data:data});
       }
     }

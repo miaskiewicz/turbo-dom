@@ -1,0 +1,25 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "d4ab0d671589f2d5e539d9bc258752c315c4b84e4273b14bd4f54fd38cd1c668",
+  "result": {
+    "name": "InputDeviceCapabilities",
+    "length": 0,
+    "source": "function InputDeviceCapabilities() { [native code] }",
+    "ownKeys": [],
+    "protoKeys": [
+      "firesTouchEvents",
+      "constructor",
+      "Symbol(Symbol.toStringTag)"
+    ],
+    "value": true,
+    "default": false,
+    "call": "TypeError",
+    "brand": "TypeError",
+    "prototypeWritable": false,
+    "composition": true,
+    "fake": "TypeError",
+    "changedPrototype": true
+  }
+}
