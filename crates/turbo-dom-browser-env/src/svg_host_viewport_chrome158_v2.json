@@ -1,0 +1,86 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "92c8a5155481b58bb48a754b465771b2f531510d16bbec7c48d510ed5aa6a07d",
+  "result": [
+    {
+      "name": "no-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "invalid-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "valid-viewbox",
+      "hits": [
+        true,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "name": "zero-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "name": "underflow-viewbox",
+      "hits": [
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ]
+    }
+  ]
+}

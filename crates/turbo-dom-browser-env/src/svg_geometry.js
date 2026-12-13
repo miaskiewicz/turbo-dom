@@ -151,8 +151,8 @@
 				width >= 0 &&
 				height >= 0
 			) {
-				if (width === 0 || height === 0) return null;
-				return viewportAxis(width, height, axis);
+				if (width !== 0 && height !== 0)
+					return viewportAxis(width, height, axis);
 			}
 		}
 		// The existing layout seam reports the outer SVG's content box in
@@ -171,8 +171,8 @@
 				typeof height !== "number" ||
 				!finite(width) ||
 				!finite(height) ||
-				width <= 0 ||
-				height <= 0
+				width < 0 ||
+				height < 0
 			)
 				return null;
 			return viewportAxis(width, height, axis);
