@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { xmlMime, validateXmlPath } from './xml-chrome-worker.mjs';
 
 test('XML worker keeps XML and XHTML media types', () => {
-  assert.match(xmlMime('case.xhtml'), /^application\/xhtml\+xml/);
-  assert.match(xmlMime('case.xht'), /^application\/xhtml\+xml/);
-  assert.match(xmlMime('case.xml'), /^application\/xml/);
+  assert.equal(xmlMime('case.xhtml'), 'application/xhtml+xml');
+  assert.equal(xmlMime('case.xht'), 'application/xhtml+xml');
+  assert.equal(xmlMime('case.xml'), 'application/xml');
   assert.match(xmlMime('resources/testharness.js'), /^text\/javascript/);
 });
 

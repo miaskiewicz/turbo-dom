@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 export function xmlMime(path) {
   const ext = extname(path).toLowerCase();
   if (ext === '.js') return 'text/javascript; charset=utf-8';
-  if (ext === '.xhtml' || ext === '.xht') return 'application/xhtml+xml; charset=utf-8';
-  if (ext === '.xml') return 'application/xml; charset=utf-8';
+  if (ext === '.xhtml' || ext === '.xht') return 'application/xhtml+xml';
+  if (ext === '.xml') return 'application/xml';
   if (ext === '.html' || ext === '.htm') return 'text/html; charset=utf-8';
   return 'application/octet-stream';
 }
