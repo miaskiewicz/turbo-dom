@@ -116,16 +116,25 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
             return None;
         }
     }
+    let smoothing = match value.get("smoothing") {
+        None => true,
+        Some(v) => v.as_bool()?,
+    };
+    // tiny-skia has no mipmap filter. Never silently render medium/high as low.
+    let quality = match value.get("smoothingQuality") {
+        None => "low",
+        Some(v) => v.as_str()?,
+    };
+    if !matches!(quality, "low" | "medium" | "high") || (smoothing && quality != "low") {
+        return None;
+    }
     Some(Pattern {
         width,
         height,
         rgba: rgba?.into(),
         repeat_x,
         repeat_y,
-        smoothing: match value.get("smoothing") {
-            None => true,
-            Some(v) => v.as_bool()?,
-        },
+        smoothing,
         transform,
     })
 }

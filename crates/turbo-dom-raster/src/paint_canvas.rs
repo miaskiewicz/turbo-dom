@@ -444,6 +444,15 @@ mod tests {
     }
 
     #[test]
+    fn unsupported_pattern_mipmap_quality_fails_closed() {
+        for quality in ["medium", "high"] {
+            let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[0.25,0,0,0.25,0,0],"smoothing":true,"smoothingQuality":quality}});
+            let log = serde_json::json!([["fillRect", [0, 0, 1, 1], pattern]]).to_string();
+            assert!(crate::canvas_ops_rgba(1, 1, &log).is_err());
+        }
+    }
+
+    #[test]
     fn pattern_scaled_edges_match_chrome158() {
         let source = [255, 0, 0, 255, 0, 0, 255, 255];
         let cases = [
