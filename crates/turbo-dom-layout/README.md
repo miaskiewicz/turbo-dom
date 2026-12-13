@@ -242,8 +242,8 @@ or mutation without host validation. At most 10,000 participants and 64 ancestor
 per participant are returned; truncation is explicit. Parent or context IDs can
 refer to omitted records.
 
-The producer does not collect frame trees, HTML/text, root-frame mappings, clips,
-hit tests, top-layer state, or visibility/occlusion proof. These capability gaps
+The producer does not collect frame trees, HTML/text, root-frame mappings, complete
+clip chains, hit tests, top-layer state, or visibility/occlusion proof. These capability gaps
 are explicit in the output. Native paint order is evidence of this engine's paint
 schedule, not browser pixel parity or a compositor-layer inventory. The optional
 `serde` feature enables serialization. A host must capture coherent frames and
@@ -298,3 +298,10 @@ bottom-right, bottom-left order. Overflow clips affect descendants, while self
 clips affect the box and subtree. These shapes are native paint inputs, not a
 complete clip chain or proof of clipped pixels; the capability remains marked
 unavailable for full clip geometry and visibility.
+
+`LayerStackSnapshot::box_overlap_candidates(fragment_id, max_candidates)` lists
+later captured native paint items whose transformed fragment bounds overlap the
+target's bounds. It scans at most 10,000 captured items and returns at most 512
+candidates in paint order. Bounds are axis-aligned; clips, shadows, outlines and
+other out-of-box paint are not applied. The result explicitly records capture and
+candidate truncation and never claims actual pixel occlusion or complete coverage.

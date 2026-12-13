@@ -701,3 +701,171 @@ fn layer_capture_exposes_native_self_and_overflow_clips() {
         LayerUnavailable::VisibilityNotEstablished
     );
 }
+
+#[test]
+fn later_box_overlap_candidates_preserve_native_order_and_limits() {
+    use turbo_dom_layout::layout_snapshot::{LayerBoxOverlapError, LayerCaptureIdentity};
+    let mut parent = node(&[
+        ("position", "relative"),
+        ("width", "100px"),
+        ("height", "100px"),
+    ]);
+    if let StyledNode::Element(element) = &mut parent {
+        element.children.push(node(&[
+            ("position", "absolute"),
+            ("left", "0px"),
+            ("top", "0px"),
+            ("z-index", "1"),
+        ]));
+        element.children.push(node(&[
+            ("position", "absolute"),
+            ("left", "10px"),
+            ("top", "0px"),
+            ("z-index", "2"),
+        ]));
+        element.children.push(node(&[
+            ("position", "absolute"),
+            ("left", "80px"),
+            ("top", "0px"),
+            ("z-index", "3"),
+        ]));
+    }
+    let identities = [
+        SourceIdentity {
+            id: SourceId(1),
+            path: vec![0],
+        },
+        SourceIdentity {
+            id: SourceId(2),
+            path: vec![0, 0],
+        },
+        SourceIdentity {
+            id: SourceId(3),
+            path: vec![0, 1],
+        },
+        SourceIdentity {
+            id: SourceId(4),
+            path: vec![0, 2],
+        },
+    ];
+    let snapshot = paint_capture(&[parent], &identities);
+    let identity = LayerCaptureIdentity {
+        snapshot_id: 7,
+        frame_id: 8,
+        document_id: 9,
+        revision: 10,
+    };
+    let capture = snapshot.capture_layer_stack(identity, usize::MAX);
+    let target = capture
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(2))
+        .unwrap()
+        .fragment_id;
+    let result = capture.box_overlap_candidates(target, 100).unwrap();
+    assert_eq!(
+        (
+            result.identity.snapshot_id,
+            result.identity.frame_id,
+            result.identity.document_id,
+            result.identity.revision
+        ),
+        (7, 8, 9, 10)
+    );
+    assert_eq!(result.total_captured_candidates, 1);
+    assert_eq!(result.candidates[0].source_id, Some(3));
+    assert_eq!(
+        result.candidates[0].bounds_intersection,
+        [10.0, 0.0, 10.0, 10.0]
+    );
+    #[cfg(feature = "serde")]
+    {
+        use sha2::{Digest, Sha256};
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("fixtures/layer-overlap-chrome158.json")).unwrap();
+        let hash = format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/layer-overlap-chrome-control.mjs"
+            ))
+        );
+        assert_eq!(control["probeSha256"], hash);
+        assert_eq!(control["result"]["hits"][0], "cover");
+        assert_eq!(control["result"]["hits"][1], "target");
+        let json = serde_json::to_value(&result).unwrap();
+        assert_eq!(json["identity"]["document_id"], 9);
+        assert_eq!(json["identity"]["revision"], 10);
+        assert_eq!(json["pixel_occlusion_established"], false);
+        assert_eq!(json["clips_applied"], false);
+        let target_rect: [f32; 4] =
+            serde_json::from_value(control["result"]["target"].clone()).unwrap();
+        let cover_rect: [f32; 4] =
+            serde_json::from_value(control["result"]["cover"].clone()).unwrap();
+        assert_eq!(
+            capture
+                .items
+                .iter()
+                .find(|item| item.source_id == Some(2))
+                .unwrap()
+                .document_bounds,
+            target_rect
+        );
+        assert_eq!(
+            capture
+                .items
+                .iter()
+                .find(|item| item.source_id == Some(3))
+                .unwrap()
+                .document_bounds,
+            cover_rect
+        );
+    }
+    assert!(!result.source_items_truncated);
+    assert!(!result.outside_box_paint_included);
+    assert!(!result.clips_applied);
+    assert!(!result.pixel_occlusion_established);
+    let limited = capture.box_overlap_candidates(target, 0).unwrap();
+    assert!(limited.candidates.is_empty());
+    assert!(limited.candidates_truncated);
+    assert_eq!(limited.total_captured_candidates, 1);
+    assert_eq!(
+        capture.box_overlap_candidates(usize::MAX, 1),
+        Err(LayerBoxOverlapError::TargetUnavailable)
+    );
+    let mut partial = capture.clone();
+    partial.items_truncated = true;
+    assert!(
+        partial
+            .box_overlap_candidates(target, 1)
+            .unwrap()
+            .source_items_truncated
+    );
+    let mut many = capture.clone();
+    let template = many
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(3))
+        .unwrap()
+        .clone();
+    for id in 10_000..10_600 {
+        let mut item = template.clone();
+        item.fragment_id = id;
+        many.items.push(item);
+    }
+    many.total_items = many.items.len();
+    let capped = many.box_overlap_candidates(target, usize::MAX).unwrap();
+    assert_eq!(capped.candidates.len(), 512);
+    assert_eq!(capped.total_captured_candidates, 601);
+    assert!(capped.candidates_truncated);
+    let mut invalid = capture.clone();
+    invalid
+        .items
+        .iter_mut()
+        .find(|item| item.source_id == Some(3))
+        .unwrap()
+        .document_bounds[0] = f32::NAN;
+    assert_eq!(
+        invalid.box_overlap_candidates(target, 1),
+        Err(LayerBoxOverlapError::InvalidBounds)
+    );
+}

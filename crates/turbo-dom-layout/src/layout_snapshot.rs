@@ -25,6 +25,8 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_overlap;
+pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
 mod layer_stack;
 pub use layer_stack::{
     LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
