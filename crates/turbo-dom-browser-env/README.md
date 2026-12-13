@@ -462,8 +462,12 @@ It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
 `loading-svg-image` and `broken-svg-image`. The host must register only genuine
 objects it owns and update state when the source loads, closes or resizes. SVG
 states require a genuine SVG `<image>`; unknown states and non-SVG impostors are
-refused. The private brand survives closure. These state updates convey no image
-pixels, origin-clean proof or lifetime management. The binding does not load SVG
+refused. The private brand survives closure. A ready bitmap, offscreen canvas,
+video frame or SVG image can receive copied RGBA8/sRGB bytes through
+`setImageSourcePixels(source, width, height, bytes)`, with a 4 MiB limit. Every
+state update clears the source's published bytes; publish pixels after the ready
+state. Existing patterns retain their creation-time snapshot. The host owns
+origin-clean checks and source lifetime; neither is inferred from this seam. The binding does not load SVG
 images on its own: without host state they remain unready. `createPattern` state
 and brand checks alone do not provide pattern pixel replay or raster parity.
 

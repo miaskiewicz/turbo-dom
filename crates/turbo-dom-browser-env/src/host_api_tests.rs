@@ -1482,3 +1482,23 @@ fn canvas_pattern_captures_foreign_canvas_and_checks_transform_aliases() {
     );
     assert_eq!(answer, r#"[true,[1,2,3,255],[4,0,0,1,0,0]]"#);
 }
+
+#[test]
+fn canvas_pattern_host_rgba_source_is_copied_and_survives_close() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,frame=document.createElement('iframe');document.body.append(frame);
+      const source=new frame.contentWindow.Object(),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      const raw=new Uint8Array([10,20,30,255]);host.setImageSourceState(source,'video-frame');
+      const stored=host.setImageSourcePixels(source,1,1,raw),pat=ctx.createPattern(source,'repeat');raw[0]=200;
+      host.setImageSourceState(source,'closed-video-frame');const refused=host.setImageSourcePixels(source,1,1,raw)===false;
+      ctx.fillStyle=pat;ctx.fillRect(0,0,1,1);const pattern=JSON.parse(host.snapshotJSON(ctx))[0][2].__canvasPattern;
+      const other={};host.setImageSourceState(other,'image-bitmap');let lengthError=false,kindError=false,budgetError=false;
+      try{host.setImageSourcePixels(other,1,1,new Uint8Array(3))}catch(e){lengthError=e instanceof TypeError}
+      try{host.setImageSourcePixels(other,1,1,{length:4})}catch(e){kindError=e instanceof TypeError}
+      try{host.setImageSourcePixels(other,2048,2048,new Uint8Array(1))}catch(e){budgetError=e instanceof RangeError}
+      return [stored,refused,pattern.rgba,lengthError,kindError,budgetError,!('__nativeCanvasHostPixelRecord' in globalThis)];
+    })()"#,
+    );
+    assert_eq!(answer, r#"[true,true,[10,20,30,255],true,true,true,true]"#);
+}

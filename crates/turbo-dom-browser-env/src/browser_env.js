@@ -5794,6 +5794,8 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
     var __hostSetImageState = g.__nativeCanvasHostSetSourceState;
     delete g.__nativeCanvasHostSetSourceState;
+    var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
+    delete g.__nativeCanvasHostPixelRecord;
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
@@ -6076,7 +6078,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
           if (readiness === 0) return null;
         }
-        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : null);
+        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : kind === 'host' ? __hostPixelRecord(image) : null);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -6433,11 +6435,30 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
         return {width:width,height:height,rgba:rgba};
       };
+      // Host bytes are copied into an isolate-private record, so source edits,
+      // cross-realm use and later close do not mutate an existing pattern.
+      var setImageSourcePixels = function(source,width,height,bytes){
+        var state=__hostImageBrand(source);
+        if (!$c.includes([2,4,6,8],state)) return false;
+        if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
+        var length=width*height*4;
+        if (!__idFinite(length) || length>4194304) throw new __cvRangeError('Canvas source pixels exceed the transfer budget');
+        var kind=__idKind(bytes);
+        if (kind!=='Uint8Array' && kind!=='Uint8ClampedArray') throw new __cvTypeError('Canvas source pixels require a Uint8Array');
+        var buffer=$apply(__idBuffer,bytes,[]);
+        $apply(__idBufferLength,buffer,[]);
+        if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
+        if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
+        var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
+        __hostPixelRecord(source,{width:width,height:height,rgba:rgba});
+        return true;
+      };
       var canvasDocumentRecord = collectionGet(d);
       canvasDocumentRecord.canvasHost = { __proto__:null,
         readContext:function(canvas){if(!ownsCanvas(canvas))return null;return activeCtx(canvas);},
         readCanvas:readCanvas,
         setImageSourceState:__hostSetImageState,
+        setImageSourcePixels:setImageSourcePixels,
         snapshotPatternSource:snapshotPatternSource,
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){if(!readCanvas(context))return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0));},

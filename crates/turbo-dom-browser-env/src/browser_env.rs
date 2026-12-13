@@ -9769,6 +9769,12 @@ pub fn set_canvas_image_source_state(
     let key = v8::Private::for_api(scope, Some(name));
     let value = v8::Integer::new(scope, state as i32);
     source.set_private(scope, key, value.into());
+    // Any lifecycle update invalidates host pixels until the provider publishes
+    // a matching immutable snapshot. Existing patterns retain their old record.
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let pixels_key = v8::Private::for_api(scope, Some(name));
+    let empty = v8::null(scope);
+    source.set_private(scope, pixels_key, empty.into());
 }
 
 // Captured only in the document-private canvas host record. Page script never
@@ -9818,6 +9824,25 @@ fn native_canvas_host_set_source_state<'s>(
     }
     set_canvas_image_source_state(scope, source, state);
     rv.set_bool(true);
+}
+
+// Host-only immutable source snapshots. The JS bridge validates and copies the
+// bytes before setting this slot; callers cannot obtain this function from a page.
+fn native_canvas_host_pixel_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
 }
 
 // Host image state is copied into a private, null-prototype record by html_image.js.
@@ -12080,6 +12105,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         global,
         "__nativeCanvasHostSetSourceState",
         native_canvas_host_set_source_state,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostPixelRecord",
+        native_canvas_host_pixel_record,
     );
     range_contents::capture(scope);
     collection_records::register(scope);
