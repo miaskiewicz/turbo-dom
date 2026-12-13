@@ -94,7 +94,7 @@ node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt --native-core --full > nat
 The native checks cover twelve tree, sibling, fragment, attribute and text mutation cases. Chrome executes corresponding cases.
 The report records the native binary hash but cannot verify which sources built
 it. The WPT inventory explicitly marks candidate WPT files unsupported by this
-native adapter. It does not claim that a four-case probe covers Web IDL,
+native adapter. It does not claim that a twelve-case probe covers Web IDL,
 exception semantics, events, observers, or the rest of the DOM Standard.
 
 ## Compare and extend
@@ -103,8 +103,9 @@ Save npm and Chrome reports, then compare identical file hashes, resources and
 subtest names with `node harness/dom-wpt/compare.mjs npm-wpt.json chrome-wpt.json`.
 The comparator rejects incomplete cases, different fixtures and non-passing
 Chrome controls. It labels npm TypeError realm-identity results as
-`adapter-confounded`; validate those in a shared realm before attributing them
-to turbo-dom. Source status, tracked diff hash and root native-addon hashes are
+`adapter-confounded` using an error-message heuristic. This heuristic may also
+hide a product TypeError identity failure; validate those in a shared realm
+before attributing them to either the adapter or turbo-dom. Source status, tracked diff hash and root native-addon hashes are
 recorded, but the report cannot prove which sources produced a binary.
 
 Run the inventory to see every tracked DOM file and the files that remain

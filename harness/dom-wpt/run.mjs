@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, realpathSync, readdirSync } from 'node:fs';
 import { COHORT } from './cohort.mjs';
+import { resultOutcome } from './result-status.mjs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -64,7 +65,7 @@ for (const file of files) {
   try {
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const result = JSON.parse(run.stdout);
-    reports.push({ file, hash, resources, ...result, outcome: result.complete?.status === 0 && result.results.length && result.results.every(row => row.status === 0 || row.status === 1) ? 'complete' : 'harness-error' });
+    reports.push({ file, hash, resources, ...result, outcome: resultOutcome(result) });
   } catch (error) {
     reports.push({ file, hash, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
   }

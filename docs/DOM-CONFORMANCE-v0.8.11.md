@@ -21,8 +21,9 @@ checkout at the stated commit. The Chrome binary matched the repository pin.
 | Rust `Tree` parser | Existing html5lib full-document suite | 1,591/1,591 pass; 200 fragment/script-on cases skipped |
 
 The two npm cases labeled adapter-confounded compare TypeError constructors
-across the adapter's Node VM and runtime realms. They need a same-realm control
-before they can be classified as product failures. Browser-env's two failing
+across the adapter's Node VM and runtime realms. This label uses an error-message
+heuristic and could also hide a product TypeError identity failure. They need a
+same-realm control before the cause can be classified. Browser-env's two failing
 subtests exercise `NodeIterator` retargeting when a filtered node or its ancestor
 is removed. All WPT subtest sets and referenced script hashes matched Chrome.
 
