@@ -10,6 +10,11 @@
   const getAttr = Element.prototype.getAttribute, setAttr = Element.prototype.setAttribute;
   const brand = ns.domAccessor('nodeType', false, 'SVGElement');
   const local = ns.domAccessor('localName', false, 'Element');
+  const parent = ns.domAccessor('parentElement', false, 'Node');
+  const connected = ns.domAccessor('isConnected', false, 'Node');
+  const ownerDocument = ns.domAccessor('ownerDocument', false, 'Node');
+  const styles = globalThis.getComputedStyle;
+  const styleProperty = CSSStyleDeclaration.prototype.getPropertyValue;
   const animated = 'SVGAnimatedLength', lengths = 'SVGLength';
   const finite = Number.isFinite, fround = Math.fround, trunc = Math.trunc;
   const max = Math.max, min = Math.min, abs = Math.abs;
@@ -56,9 +61,38 @@
     writable(s);
     apply(setAttr, s.owner, [s.name, text(value) + suffix[type]]);
   }
-  function pixels(type, value) {
-    if (!factors[type]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
-    const result = fround(value * factors[type]);
+  // Relative lengths need a connected SVG and trusted host/layout evidence.
+  function localRelativeFactor(s, type) {
+    if (!apply(connected,s.owner,[])) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
+    if (type === 2) {
+      let node=s.owner;
+      while(node){
+        const style=apply(styles,undefined,[node]);
+        if(apply(styleProperty,style,['display'])==='none') return 0;
+        node=apply(parent,node,[]);
+      }
+      const axis=s.name==='r' ? 'r' : (s.name==='y' || s.name==='y1' || s.name==='y2' || s.name==='height' || s.name==='ry') ? 'y' : 'x';
+      const basis=typeof ns.svgViewportBasis==='function' ? ns.svgViewportBasis(s.owner,axis) : null;
+      if(typeof basis==='number' && finite(basis) && basis>=0) return basis/100;
+    } else if (type === 3) {
+      try {
+        const provider=ns.layoutUsedSize;
+        const box=typeof provider==='function' ? provider(s.owner) : null;
+        if(box && typeof box[4]==='number' && finite(box[4]) && box[4]>=0) return box[4];
+      } catch (_) { /* A missing host result cannot prove a font basis. */ }
+    }
+    throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
+  }
+  // The current document, rather than the borrowed method's realm or the
+  // wrapper's creation realm, owns viewport and font inputs after adoption.
+  function factor(s,type) {
+    if (factors[type]) return factors[type];
+    const document=apply(ownerDocument,s.owner,[]), factory=creationService(document);
+    if(typeof factory!=='function') throw new Exception('Length document realm unavailable.', 'NotSupportedError');
+    return apply(factory.resolve,undefined,[s,type]);
+  }
+  function pixels(s, type, value) {
+    const result = fround(value * factor(s,type));
     return max(-33554428, min(33554428, result));
   }
   function unit(value) {
@@ -77,11 +111,11 @@
   accessor(ap,'baseVal',function(){ return state(animated,this).base; });
   accessor(ap,'animVal',function(){ return state(animated,this).anim; });
   accessor(lp,'unitType',function(){ return current(state(lengths,this))[0]; });
-  accessor(lp,'value',function(){ const v = current(state(lengths,this)); return pixels(v[0],v[1]); },function(value){
+  accessor(lp,'value',function(){ const v = current(state(lengths,this)); return pixels(state(lengths,this),v[0],v[1]); },function(value){
     const s = state(lengths,this), n = input(value), u = current(s)[0];
     writable(s);
-    if (!factors[u]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
-    write(s,u,fround(n/factors[u]));
+    const basis=factor(s,u);
+    write(s,u,basis===0 ? 0 : fround(n/basis));
   });
   accessor(lp,'valueInSpecifiedUnits',function(){ return current(state(lengths,this))[1]; },function(value){ const s=state(lengths,this), n=input(value), u=current(s)[0]; write(s,u,n); });
   accessor(lp,'valueAsString',function(){ const v=current(state(lengths,this)); return text(v[1])+suffix[v[0]]; },function(value){
@@ -97,9 +131,8 @@
   method(lp,'convertToSpecifiedUnits',1,function(value){
     const s=state(lengths,this); if(arguments.length<1)throw new ErrorType('1 argument required');
     const target=unit(value); writable(s); validateUnit(target);
-    const old=current(s), px=pixels(old[0],old[1]);
-    if (!factors[target]) throw new Exception('Length requires a viewport or font context.', 'NotSupportedError');
-    write(s,target,fround(px/factors[target]));
+    const old=current(s), px=pixels(s,old[0],old[1]), basis=factor(s,target);
+    write(s,target,basis===0 ? 0 : fround(px/basis));
   });
   method(lp,'newValueSpecifiedUnits',2,function(type,value){
     const s=state(lengths,this); if(arguments.length<2)throw new ErrorType('2 arguments required');
@@ -107,7 +140,7 @@
   });
   // Private element records preserve SameObject across borrowed getters and adoption.
   // The factory runs in the wrapper's creation realm, so new values get its prototypes.
-  define(ns,'svgLengthFactory',{configurable:true,value:function(owner,name){
+  const factory=function(owner,name){
     let record=getRecord(owner);
     if(!record){record=create(null);setRecord(owner,record);}
     let values=own(record,'svgLengthValues') ? record.svgLengthValues : null;
@@ -118,8 +151,10 @@
     setRecord(anim,{__proto__:null,kind:lengths,owner,name,readonly:true});
     setRecord(value,{__proto__:null,kind:animated,base,anim});
     values[name]=value; return value;
-  }});
-  const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2']};
+  };
+  define(factory,'resolve',{value:localRelativeFactor});
+  define(ns,'svgLengthFactory',{configurable:true,value:factory});
+  const attrMap = {SVGRectElement:['rect','x','y','width','height','rx','ry'],SVGCircleElement:['circle','cx','cy','r'],SVGEllipseElement:['ellipse','cx','cy','rx','ry'],SVGLineElement:['line','x1','y1','x2','y2'],SVGUseElement:['use','x','y','width','height'],SVGImageElement:['image','x','y','width','height']};
   for (const [type, spec] of Object.entries(attrMap)) {
     const proto=globalThis[type].prototype, tag=spec[0];
     for (let i=1;i<spec.length;i++) {
