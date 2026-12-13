@@ -10,6 +10,6 @@ test('CSS selector API cohort stays separate and routes authored DOM', () => {
     assert.equal(row.support.chrome, 'reviewed');
     assert.equal(row.support.npm, 'reviewed');
     assert.equal(row.support.browserEnv, 'reviewed');
-    if (!row.path.endsWith('has-matches-to-uninserted-elements.html')) assert.ok(DOCUMENT_CASES.includes(row.path), row.path);
+    assert.ok(DOCUMENT_CASES.includes(row.path), row.path);
   }
 });

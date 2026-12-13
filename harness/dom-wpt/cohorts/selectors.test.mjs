@@ -9,12 +9,12 @@ test('selector manifests use unique paths and explicit adapter status', () => {
     assert.ok(entry.reason);
     assert.deepEqual(Object.keys(entry.support).sort(), ['browserEnv', 'chrome', 'npm']);
     for (const value of Object.values(entry.support)) {
-      assert.ok(['reviewed', 'unsupported'].includes(value));
+      assert.ok(['reviewed', 'unsupported', 'unreviewed'].includes(value));
     }
   }
   assert.ok(CASES.every(({ path }) => path.startsWith('dom/') || path.startsWith('domxpath/')));
   assert.ok(CROSS_SPEC_CASES.every(({ path }) => path.startsWith('css/selectors/')));
-  assert.ok(CROSS_SPEC_CASES.every(({ support }) => Object.values(support).every(value => value === 'unsupported')));
+  assert.ok(CROSS_SPEC_CASES.every(({ support }) => Object.values(support).every(value => value === 'unreviewed')));
 });
 
 test('reviewed and unavailable examples remain clearly distinguished', () => {
@@ -45,4 +45,13 @@ test('reviewed collection fixtures have document-probe routes', async () => {
     assert.equal(CASES.find(row => row.path === path).support.browserEnv, 'reviewed');
     assert.ok(DOCUMENT_CASES.includes(path), path);
   }
+});
+
+
+test('reviewed CSS cases are absent from generic unreviewed inventory', async () => {
+  const { CASES: css } = await import('./css-selector-query.mjs');
+  const generic = new Set(CROSS_SPEC_CASES.map(row => row.path));
+  for (const row of css) assert.ok(!generic.has(row.path), row.path);
+  const missing = CASES.find(row => row.path === 'dom/collections/HTMLCollection-detached-root-gc.html');
+  assert.equal(missing.support.chrome, 'unreviewed');
 });

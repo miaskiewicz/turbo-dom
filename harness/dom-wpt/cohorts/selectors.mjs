@@ -1,3 +1,5 @@
+import { CASES as REVIEWED_CSS_CASES } from './css-selector-query.mjs';
+
 // Pinned WPT selector API, XPath and collection source inventory.
 // Generated from WPT tree e4262470e942d456c363f674c6b5eec749845aca.
 // An unreviewed candidate is explicitly unsupported; a manifest entry alone
@@ -1046,8 +1048,8 @@ const CSS_SELECTOR_PATHS = Object.freeze([
 
 const REVIEWED = Object.freeze(
 {
-  "dom/nodes/Document-getElementsByTagName.html": { "npm": "reviewed", "browserEnv": "unsupported", "reason": "Synchronous local helper; document fixtures depend on authored markup and script nodes." },
-  "dom/nodes/Document-getElementsByTagNameNS.html": { "npm": "reviewed", "browserEnv": "unsupported", "reason": "Synchronous local helper; document fixtures depend on authored markup and script nodes." },
+  "dom/nodes/Document-getElementsByTagName.html": { "npm": "reviewed", "browserEnv": "unreviewed", "reason": "Synchronous local helper; browser-env authored-document execution is not yet reviewed." },
+  "dom/nodes/Document-getElementsByTagNameNS.html": { "npm": "reviewed", "browserEnv": "unreviewed", "reason": "Synchronous local helper; browser-env authored-document execution is not yet reviewed." },
   "dom/nodes/Element-getElementsByTagName.html": { "npm": "reviewed", "browserEnv": "reviewed", "reason": "Synchronous local helper exercises a disconnected element created by the script." },
   "dom/nodes/Element-getElementsByTagNameNS.html": { "npm": "reviewed", "browserEnv": "reviewed", "reason": "Synchronous local helper exercises a disconnected element created by the script." },
   "dom/nodes/Document-getElementsByTagName-xhtml.xhtml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
@@ -1069,23 +1071,23 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelector-class-change.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-attribute-change.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-empty-attribute-value.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-removed-elements.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/collections/HTMLCollection-delete.html": {
     "npm": "reviewed",
@@ -1114,8 +1116,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/xpath-result-single-node-value-nullable.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/collections/HTMLCollection-empty-name.html": {
     "npm": "reviewed",
@@ -1124,8 +1126,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/NodeList-Iterable.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Uses authored markup; browser-env adapter does not parse the fixture."
+    "browserEnv": "unreviewed",
+    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
   },
   "dom/collections/HTMLCollection-as-prototype.html": {
     "npm": "reviewed",
@@ -1169,28 +1171,28 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/Document-getElementsByClassName.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-closest-null-selectors.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-closest.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-getElementsByClassName.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-matches-active-pseudo-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-matches-complex-nth-last-of-type.html": {
     "npm": "reviewed",
@@ -1199,8 +1201,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/Element-matches-disabled-pseudo-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/Element-matches-namespaced-elements.html": {
     "npm": "reviewed",
@@ -1209,8 +1211,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/Element-querySelectorAll-context-element.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/NodeList-live-mutations.window.js": {
     "npm": "reviewed",
@@ -1219,33 +1221,33 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelector-All-comma-selector.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-All-multiple-not.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-All-scope.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-argument-stringification.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-basic-has.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-case-insensitive.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-escapes.html": {
     "npm": "reviewed",
@@ -1259,33 +1261,33 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelector-host-pseudo-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-hyphen-prefix.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-is-nested-pseudo-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-is-not.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-last-child-combinator.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-matches.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-namespace-tagname-attribute.html": {
     "npm": "reviewed",
@@ -1294,18 +1296,18 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelector-nested-nth-child.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-nested.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-nth-of-type-complex.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-orphan-scope.html": {
     "npm": "reviewed",
@@ -1314,33 +1316,33 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelector-parent-context.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-scope-in-not.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-scope.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-shadowroot-nth-child.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-svg-not-root.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-tag-case.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelector-xml-capitalization.window.js": {
     "npm": "reviewed",
@@ -1349,8 +1351,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelectorAll-case-insensitive-attribute-flag.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-namespace.html": {
     "npm": "reviewed",
@@ -1359,28 +1361,28 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelectorAll-nested-not-has.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-not-descendant.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-scope-colon-id-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-svg-append.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectorAll-svg-class.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectors-exclusive.html": {
     "npm": "reviewed",
@@ -1389,13 +1391,13 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelectors-namespaces.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/ParentNode-querySelectors-space-and-dash-attribute-value.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/SameObject-collections.window.js": {
     "npm": "reviewed",
@@ -1404,153 +1406,153 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/getElementsByClassName-01.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-02.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-03.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-04.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-05.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-06.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-07.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-08.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-09.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-12.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-13.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-14.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-15.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-16.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-17.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-18.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-19.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-20.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-21.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-22.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-23.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-24.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-25.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-26.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-27.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-28.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-29.htm": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-32.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-empty-set.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/getElementsByClassName-whitespace-class-names.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/live-collections-batched-mutations.window.js": {
     "npm": "reviewed",
@@ -1559,58 +1561,58 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/moveBefore/moveBefore-selector-matching.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/querySelector-empty-id.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/querySelector-id-nth-child.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/querySelector-mixed-case.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/nodes/svg-template-querySelector.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "dom/xpath-evaluation-detached-nodes.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/absolute-location-path-attribute-context.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/booleans.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/document.tentative.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/elements-are-parents-of-their-attributes.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/evaluate-non-node-set-result-type.html": {
     "npm": "reviewed",
@@ -1619,8 +1621,8 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/evaluator-constructor.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed. Cross-realm exception checks can be adapter-confounded."
   },
   "domxpath/evaluator-different-document.tentative.html": {
     "npm": "reviewed",
@@ -1634,13 +1636,13 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/fn-concat.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-contains.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-id.html": {
     "npm": "reviewed",
@@ -1654,33 +1656,33 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/fn-normalize-space.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-starts-with.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-substring-after.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-substring-before.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-substring.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fn-translate.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/fns-name-related.html": {
     "npm": "reviewed",
@@ -1694,8 +1696,8 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/node-set-tree-order.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/node-sets.html": {
     "npm": "reviewed",
@@ -1704,8 +1706,8 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/numbers.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/predicates.html": {
     "npm": "reviewed",
@@ -1714,23 +1716,23 @@ const REVIEWED = Object.freeze(
   },
   "domxpath/result-iterateNext.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes. Cross-realm exception checks can be adapter-confounded."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed. Cross-realm exception checks can be adapter-confounded."
   },
   "domxpath/text-html-attributes.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/text-html-elements.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/xpath-shadow-dom.html": {
     "npm": "reviewed",
-    "browserEnv": "unsupported",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env omits authored markup and script nodes."
+    "browserEnv": "unreviewed",
+    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
   },
   "domxpath/xpathevaluatorbase-creatensresolver.html": {
     "npm": "reviewed",
@@ -1743,12 +1745,13 @@ const REVIEWED = Object.freeze(
 export const CASES = Object.freeze(DOM_PATHS.map(path => {
   const review = REVIEWED[path];
   return Object.freeze({ path,
-    support: Object.freeze({ npm: review?.npm ?? 'unsupported',
-      browserEnv: review?.browserEnv ?? 'unsupported', chrome: review?.chrome ?? (review ? 'reviewed' : 'unsupported') }),
+    support: Object.freeze({ npm: review?.npm ?? 'unreviewed',
+      browserEnv: review?.browserEnv ?? 'unreviewed', chrome: review?.chrome ?? (review ? 'reviewed' : 'unreviewed') }),
     reason: review?.reason ?? 'Fixture, resources, variants and host requirements not yet reviewed for these adapters.' });
 }));
 
-export const CROSS_SPEC_CASES = Object.freeze(CSS_SELECTOR_PATHS.map(path => Object.freeze({
-  path, support: Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' }),
+const reviewedCssPaths = new Set(REVIEWED_CSS_CASES.map(row => row.path));
+export const CROSS_SPEC_CASES = Object.freeze(CSS_SELECTOR_PATHS.filter(path => !reviewedCssPaths.has(path)).map(path => Object.freeze({
+  path, support: Object.freeze({ npm: 'unreviewed', browserEnv: 'unreviewed', chrome: 'unreviewed' }),
   reason: 'Separate CSS Selectors suite; rendering, reftest, resource and variant requirements are not reviewed.'
 })));
