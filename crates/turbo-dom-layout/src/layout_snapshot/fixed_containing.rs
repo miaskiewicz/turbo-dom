@@ -7,17 +7,25 @@ struct Scope {
     transformed: bool,
     unsupported: bool,
     complex_context: bool,
+    auto_direct_only: bool,
+    allow_auto: bool,
     parent_flex_or_grid: bool,
     parent_simple_row: bool,
 }
 
-pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), SnapshotError> {
+pub(super) fn validate(
+    nodes: &[StyledNode],
+    transformed: bool,
+    allow_auto: bool,
+) -> Result<(), SnapshotError> {
     validate_nodes(
         nodes,
         Scope {
             transformed,
             unsupported: transformed,
             complex_context: false,
+            auto_direct_only: false,
+            allow_auto,
             parent_flex_or_grid: false,
             parent_simple_row: false,
         },
@@ -35,7 +43,10 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
         }
         // Top-layer boxes are hoisted out of their DOM ancestors' containing blocks.
         let scope = if element.style.get("-internal-top-layer").is_some() {
-            Scope::default()
+            Scope {
+                allow_auto: scope.allow_auto,
+                ..Scope::default()
+            }
         } else {
             scope
         };
@@ -60,6 +71,11 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             has_individual_transform(&element.style) || (other_owner && !contained);
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
+        let auto_direct = scope.allow_auto
+            && css_transform
+            && !other_owner
+            && !unsupported_owner
+            && supported_auto_direct(element);
         let supported_transform = !unsupported_owner
             && (contained || css_transform)
             && (!css_transform || supported_containing_block(&element.style));
@@ -68,9 +84,12 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             Scope {
                 transformed: scope.transformed || transform,
                 unsupported: scope.unsupported
+                    || scope.auto_direct_only
                     || (scope.parent_flex_or_grid && !safe_flex)
-                    || (transform && !supported_transform),
+                    || (transform && !supported_transform && !auto_direct),
                 complex_context,
+                auto_direct_only: auto_direct,
+                allow_auto: scope.allow_auto,
                 parent_flex_or_grid: flex_here,
                 parent_simple_row: simple_row_flex_parent(element, display),
             },
@@ -344,6 +363,67 @@ pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) 
             active || establishes_transform(&element.style),
         )
     })
+}
+
+// The block flow pass can defer direct fixed children until auto height is known.
+// Restrict admission to block-only content: inline runs use a different placement path.
+fn supported_auto_direct(element: &crate::style::StyledElement) -> bool {
+    let auto = element
+        .style
+        .get("height")
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("auto"));
+    let fixed_limits = ["min-height", "max-height"].into_iter().all(|property| {
+        element.style.get(property).is_none_or(|value| {
+            matches!(value.trim(), "auto" | "none")
+                || matches!(
+                    parse_length_pct(value, DEFAULT_FONT_SIZE),
+                    Some(crate::layout::value::LengthPct::Px(_))
+                )
+        })
+    });
+    if !auto || !fixed_limits || !supported_2d(&element.style) {
+        return false;
+    }
+    let mut in_flow_block = false;
+    let mut saw_fixed = false;
+    for child in &element.children {
+        let StyledNode::Element(child) = child else {
+            return false;
+        };
+        let display = display_of(&child.style);
+        if display == Display::None {
+            continue;
+        }
+        if display != Display::Block {
+            return false;
+        }
+        if child
+            .style
+            .get("float")
+            .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"))
+        {
+            return false;
+        }
+        let position = child.style.get("position").unwrap_or("static").trim();
+        if position.eq_ignore_ascii_case("fixed") {
+            saw_fixed = true;
+            continue;
+        }
+        if saw_fixed || position.eq_ignore_ascii_case("absolute") {
+            return false;
+        }
+        let height = child
+            .style
+            .get("height")
+            .and_then(|value| parse_length_pct(value, DEFAULT_FONT_SIZE));
+        if !child.children.is_empty()
+            || !matches!(height, Some(crate::layout::value::LengthPct::Px(_)))
+        {
+            return false;
+        }
+        in_flow_block = true;
+    }
+    in_flow_block
 }
 
 pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {

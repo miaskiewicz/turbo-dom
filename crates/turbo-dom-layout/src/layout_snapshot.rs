@@ -556,7 +556,7 @@ pub fn snapshot_html_styled_tree_with_svg_viewports(
         diags,
         Some(true),
         Some(plan),
-        &[],
+        (&[], false),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -568,6 +568,19 @@ pub fn snapshot_html_styled_tree_with_native_text(
     options: &NativeTextOptions<'_>,
     inputs: &SnapshotInputs,
     diags: &mut Diagnostics,
+) -> Result<LayoutSnapshot, SvgSnapshotError> {
+    snapshot_html_styled_tree_with_native_text_evidence(
+        styled, identities, options, inputs, diags, false,
+    )
+}
+
+pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
+    styled: &[StyledNode],
+    identities: &[SourceIdentity],
+    options: &NativeTextOptions<'_>,
+    inputs: &SnapshotInputs,
+    diags: &mut Diagnostics,
+    no_generated_content: bool,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     validate_native_viewport(inputs)?;
     text::validate_source_budget(styled)?;
@@ -584,7 +597,7 @@ pub fn snapshot_html_styled_tree_with_native_text(
         diags,
         Some(true),
         Some(plan),
-        options.original_text,
+        (options.original_text, no_generated_content),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -647,7 +660,7 @@ fn capture_styled(
         diags,
         html_text_metrics,
         None,
-        &[],
+        (&[], false),
     )
 }
 
@@ -687,11 +700,11 @@ fn capture_styled_with_plan(
     diags: &mut Diagnostics,
     html_text_metrics: Option<bool>,
     plan: Option<svg_viewports::Plan>,
-    original_text: &[SourceTextUnits<'_>],
+    (original_text, no_generated_content): (&[SourceTextUnits<'_>], bool),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    fixed_containing::validate(styled, false)?;
+    fixed_containing::validate(styled, false, no_generated_content)?;
     let (mut build_sources, mut sources) = sources::prepare(
         styled,
         identities,

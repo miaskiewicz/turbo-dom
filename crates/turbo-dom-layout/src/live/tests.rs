@@ -1021,3 +1021,70 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
         Err(LiveError::Embedder(_))
     ));
 }
+
+#[test]
+fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
+    let tree = Tree::parse("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px)'><div style='height:80px'></div><div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let options = LiveOptions { layout_scale: 2.0 };
+    let default = snapshot(
+        &style,
+        &captured,
+        &options,
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(default.is_err());
+    let (result, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &options,
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = source_id(DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let source = result.source(id).unwrap();
+    let rect = source
+        .fragment_indices
+        .iter()
+        .map(|&i| &result.fragments()[i])
+        .find(|f| f.kind == GeometryKind::BorderBox)
+        .unwrap()
+        .transformed_bounds;
+    assert_eq!(
+        [rect.x, rect.y, rect.width, rect.height],
+        [46.0, 72.0, 20.0, 40.0]
+    );
+}
