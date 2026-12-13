@@ -7,7 +7,7 @@ import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
-import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest } from './generated-window.mjs';
+import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './generated-window.mjs';
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
@@ -80,7 +80,12 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
     try { framePlan(root, row.source, row.url); exactFrame = true; }
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
-  const checkedSource = exactFrame ? authored.replace(/<\/?iframe\b[^>]*>/gi, '') : authored;
+  let checkedSource = exactFrame ? authored.replace(/<\/?iframe\b[^>]*>/gi, '') : authored;
+  // Four reviewed images in this exact fixture have no src or srcset.
+  // Do not admit any other image-bearing source through this exception.
+  if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
+    checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
+  }
   const danger = unsupportedCapability(checkedSource, { allowAsync: isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);

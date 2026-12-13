@@ -86,6 +86,7 @@ export const NODE_CORE_DOCUMENT_CASES = Object.freeze([
   'dom/nodes/insert-adjacent.html',
   'dom/nodes/Element-matches-disabled-pseudo-class.html',
   'dom/nodes/ParentNode-querySelector-host-pseudo-class.html',
+  'dom/nodes/ParentNode-querySelector-attribute-change.html',
   'dom/nodes/Node-insertBefore.html',
   'dom/nodes/append-on-Document.html',
   'dom/nodes/prepend-on-Document.html',
