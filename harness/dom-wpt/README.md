@@ -147,3 +147,31 @@ shows all official variant counts and per-engine reviewed/unsupported counts;
 `--full` includes each variant and metadata. This is a plan, not a run. Worker,
 service worker, query, and other host-dependent variants remain unsupported
 until adapters model their semantics and the source is reviewed.
+
+## Run the variant-aware battery
+
+After the cohort modules and adapters are in place, build the existing
+`parity_probe`, `wpt_document_probe` and `dom_native_conformance` examples with
+the correct local SDK and independent Cargo target. Run each engine against the
+same pinned checkout. Do not mix DOM, XPath and CSS Selectors totals:
+
+```sh
+node harness/dom-wpt/battery-run.mjs --execute --wpt /path/to/wpt --engine npm > npm-battery.json
+node harness/dom-wpt/battery-run.mjs --execute --wpt /path/to/wpt --engine chrome \
+  --chrome /path/to/Google\ Chrome\ for\ Testing --playwright /path/to/playwright-core > chrome-battery.json
+node harness/dom-wpt/battery-run.mjs --execute --wpt /path/to/wpt --engine browserEnv \
+  --probe /path/to/parity_probe --document-probe /path/to/wpt_document_probe > browser-env-battery.json
+node harness/dom-wpt/battery-run.mjs --execute --wpt /path/to/wpt --engine native \
+  --native-probe /path/to/dom_native_conformance > native-battery.json
+node harness/dom-wpt/battery-compare.mjs npm-battery.json chrome-battery.json > npm-comparison.json
+```
+
+The default scope is `dom`; set `--scope domxpath` or `--scope css/selectors`
+for the separate cross-spec suites. `--only /exact/variant/url` limits a smoke
+run to one manifest variant. Unreviewed cases, unavailable adapters, worker and
+query variants are explicit unsupported results, not passes. Harness failures,
+timeouts and uncomparable Chrome cases retain their own outcomes. The native
+battery is a separate Rust API report; its results are never WPT subtests.
+A browser-env probe needs its matching document probe for authored-DOM cases.
+The report records binary hashes and source status; they alone do not prove
+binary build provenance. TypeError realm attribution remains a heuristic.

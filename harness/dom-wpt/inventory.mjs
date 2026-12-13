@@ -3,6 +3,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COHORT } from './cohort.mjs';
 import { loadOfficialManifest } from './official-manifest.mjs';
+import { plan, readCohorts } from './battery-plan.mjs';
 
 export const WPT_REVISION = 'e4262470e942d456c363f674c6b5eec749845aca';
 const kinds = /\.(?:html?|xhtml|xml|svg)$/i;
@@ -74,7 +75,7 @@ export function inventory(paths, report = null, nativeCore = false) {
   return { counts, bySection, files };
 }
 
-function cli(args) {
+async function cli(args) {
   const index = args.indexOf('--wpt');
   if (index < 0 || !args[index + 1]) throw new Error('Usage: node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt [--report report.json | --native-core] [--full]');
   const root = realpathSync(args[index + 1]);
@@ -87,6 +88,9 @@ function cli(args) {
   const data = inventory(tree.split('\0').filter(Boolean), report, nativeCore);
   const official = loadOfficialManifest(fileURLToPath(new URL('./official-dom-manifest.json', import.meta.url)), root);
   const statuses = new Map(data.files.map(file => [file.path, file.status]));
+  const planned = plan(official, await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));
+  const byVariant = new Map(planned.map(row => [row.url, row]));
+  const reportEngine = report?.engine === 'npm runtime' ? 'npm' : report?.engine === 'Chrome 158' ? 'chrome' : report?.engine === 'browser-env synchronous adapter' ? 'browserEnv' : null;
   const officialCounts = {};
   const crossSpecCounts = {};
   const officialVariants = [];
@@ -95,9 +99,10 @@ function cli(args) {
     const group = target[file.type] ??= { sources: 0, variants: 0 };
     group.sources++; group.variants += file.variants.length;
     for (const variant of file.variants) {
-      const reviewed = COHORT.includes(file.path) && variant.url === `/${file.path}` && file.type === 'testharness';
+      const support = byVariant.get(variant.url)?.support ?? {};
+      const state = reportEngine && support[reportEngine] === 'reviewed' && variant.url === `/${file.path}` ? statuses.get(file.path) : 'not-run';
       officialVariants.push({ source: file.path, type: file.type, url: variant.url,
-        metadata: variant.metadata, status: nativeCore ? 'unsupported-by-native-core' : reviewed ? statuses.get(file.path) : 'unsupported-by-adapter' });
+        metadata: variant.metadata, support, status: nativeCore ? 'unsupported-by-native-core' : state });
     }
   }
   const output = { revision, engine: nativeCore ? 'Rust native core' : report?.engine ?? null,
@@ -105,4 +110,4 @@ function cli(args) {
     counts: data.counts, sections: data.bySection, officialCounts, crossSpecCounts, ...(args.includes('--full') ? { files: data.files, officialVariants } : {}) };
   console.log(JSON.stringify(output, null, 2));
 }
-if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

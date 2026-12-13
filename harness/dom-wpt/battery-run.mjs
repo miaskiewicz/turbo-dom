@@ -1,0 +1,154 @@
+import { createHash } from 'node:crypto';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { plan, readCohorts } from './battery-plan.mjs';
+import { COHORT } from './cohort.mjs';
+import { DOCUMENT_CASES } from './browser-env-document.mjs';
+import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
+import { resultOutcome } from './result-status.mjs';
+
+// Kept pure for self-tests. Unknown document adapters and generated formats
+// return unsupported; a cohort review never silently enables another worker.
+export function dispatch(row, engine, tools, nodesDocuments = []) {
+  if (row.support[engine] !== 'reviewed') return null;
+  const generated = /\.(?:any|window)\.js$/.test(row.source);
+  if (generated) {
+    if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url] };
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'generated-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
+    return null;
+  }
+  if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
+  if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
+  if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
+  if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'browserEnv' && tools.documentProbe && DOCUMENT_CASES.includes(row.source)) return { script: 'browser-env-document.mjs', args: [row.source, tools.documentProbe] };
+  if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
+  return null;
+}
+
+function trackedResource(root, name) {
+  const path = realpathSync(resolve(root, name));
+  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
+  const key = relative(root, path).split(sep).join('/');
+  execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', key], { stdio: 'ignore' });
+  return [key, createHash('sha256').update(readFileSync(path)).digest('hex')];
+}
+function resourcesFor(root, row) {
+  const [name, hash] = trackedResource(root, row.source);
+  const resources = { [name]: hash };
+  if (/\.(?:any|window)\.js$/.test(row.source)) {
+    for (const item of ['resources/testharness.js', 'resources/testharnessreport.js']) {
+      const [key, value] = trackedResource(root, item); resources[key] = value;
+    }
+    const source = readFileSync(resolve(root, row.source), 'utf8');
+    for (const match of source.matchAll(/^\/\/\s*META:\s*script\s*=\s*(.*?)\s*$/gm)) {
+      const src = match[1];
+      if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported META resource URL');
+      const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
+      const [key, value] = trackedResource(root, item); resources[key] = value;
+    }
+  } else if (/\.html?$/.test(row.source)) {
+    const source = readFileSync(resolve(root, row.source), 'utf8');
+    for (const [, attrs] of source.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)) {
+      const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+      if (!match) continue;
+      const src = match[1] ?? match[2] ?? match[3];
+      if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported script resource URL');
+      const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
+      const [key, value] = trackedResource(root, item); resources[key] = value;
+    }
+  }
+  return resources;
+}
+
+async function cli(args) {
+  const get = key => { const i = args.indexOf(key); return i < 0 ? null : args[i + 1]; };
+  if (!args.includes('--execute')) throw new Error('Pass --execute to run the battery. Use battery-plan.mjs to list variants without running.');
+  const rootArg = get('--wpt'), engine = get('--engine');
+  if (!rootArg || !['npm', 'chrome', 'browserEnv', 'native'].includes(engine)) throw new Error('Usage: battery-run.mjs --execute --wpt PATH --engine npm|chrome|browserEnv|native [--chrome PATH --playwright PATH --probe PATH --document-probe PATH --native-probe PATH]');
+  const root = realpathSync(rootArg);
+  const local = fileURLToPath(new URL('.', import.meta.url));
+  const files = loadOfficialManifest(join(local, 'official-dom-manifest.json'), root);
+  const dirty = execFileSync('git', ['-C', root, 'status', '--porcelain', '--untracked-files=no'], { encoding: 'utf8' });
+  if (dirty) throw new Error('WPT checkout has tracked changes');
+  const cohorts = await readCohorts(join(local, 'cohorts'));
+  const scope = get('--scope') ?? 'dom';
+  if (!['dom', 'domxpath', 'css/selectors'].includes(scope)) throw new Error('unsupported suite scope');
+  let variants = plan(files, cohorts).filter(row => row.source.startsWith(scope + '/') && row.type === 'testharness');
+  const only = get('--only');
+  if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official testharness manifest'); }
+  const tools = {};
+  for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe']]) {
+    const val = get(flag); if (val) tools[key] = realpathSync(val);
+  }
+  if (engine === 'browserEnv' && !tools.probe) throw new Error('browserEnv requires --probe');
+  if (engine === 'chrome') {
+    if (!tools.chrome || !tools.playwright) throw new Error('Chrome requires --chrome and --playwright');
+    const hash = createHash('sha256').update(readFileSync(tools.chrome)).digest('hex');
+    if (hash !== '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97') throw new Error('Chrome executable does not match pin');
+  }
+  const binaryHashes = Object.fromEntries(['probe','documentProbe','nativeProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
+  const repo = resolve(local, '../..');
+  const status = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
+  const diff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const addons = readdirSync(repo).filter(name => name.endsWith('.node')).sort().map(name => ({ name, sha256: createHash('sha256').update(readFileSync(join(repo, name))).digest('hex') }));
+  const sourceState = { dirty: Boolean(status), status, trackedDiffSha256: createHash('sha256').update(diff).digest('hex'), addons, note: 'Untracked content and binary-to-source identity are not proven by these hashes.' };
+  const implementation = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  if (engine === 'native') {
+    if (!tools.nativeProbe) throw new Error('native requires --native-probe');
+    const native = spawnSync(tools.nativeProbe, [], { encoding: 'utf8', timeout: 30000, maxBuffer: 8 * 1024 * 1024 });
+    if (native.error) throw new Error(native.error.message);
+    const data = JSON.parse(native.stdout);
+    if (!Array.isArray(data.cases) || typeof data.failed !== 'number' || (native.status !== 0 && data.failed === 0)) throw new Error('invalid native probe result');
+    console.log(JSON.stringify({ kind: 'Rust native core probes; no WPT execution', revision: WPT_REVISION, scope, implementation, sourceState, binaryHashes, native: data,
+      wpt: { unsupported: variants.length, reason: 'native core has no WPT JavaScript host', variants: variants.map(row => ({source: row.source, url: row.url, outcome: 'unsupported'})) } }, null, 2));
+    if (data.failed) process.exitCode = 1;
+    return;
+  }
+  let nodesDocuments = [];
+  const nodeDoc = join(local, 'nodes-document-worker.mjs');
+  if (existsSync(nodeDoc)) {
+    const module = await import(new URL('./nodes-document-worker.mjs', import.meta.url));
+    nodesDocuments = module.DOCUMENT_CASES ?? module.NODE_DOCUMENT_CASES ?? [];
+  }
+  const reports = [];
+  for (const row of variants) {
+    const worker = dispatch(row, engine, tools, nodesDocuments);
+    if (!worker || !existsSync(join(local, worker.script))) {
+      reports.push({ file: row.source, variant: row.url, outcome: 'unsupported', reason: 'fixture or required adapter is not reviewed/available', results: [] });
+      continue;
+    }
+    let resources;
+    try { resources = resourcesFor(root, row); }
+    catch (error) { reports.push({ file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
+    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    try {
+      if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+      const result = JSON.parse(run.stdout);
+      const outcome = result.outcome === 'unsupported' ? 'unsupported' : resultOutcome(result);
+      reports.push({ ...result, file: row.source, variant: row.url, resources, outcome });
+    } catch (error) {
+      reports.push({ file: row.source, variant: row.url, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
+    }
+  }
+  const totals = { variants: variants.length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, pass: 0, fail: 0, incomplete: 0 };
+  for (const report of reports) {
+    if (report.outcome === 'complete') totals.complete++;
+    else if (report.outcome === 'unsupported') totals.unsupported++;
+    else if (report.outcome === 'timeout') totals.timeout++;
+    else totals.harnessError++;
+    for (const result of report.results) {
+      if (result.status === 0) totals.pass++;
+      else if (result.status === 1) totals.fail++;
+      else totals.incomplete++;
+    }
+  }
+  console.log(JSON.stringify({ sourceState, kind: 'WPT testharness battery', revision: WPT_REVISION, scope, engine,
+    implementation, node: process.version,
+    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totals, reports }, null, 2));
+  if (totals.harnessError || totals.timeout) process.exitCode = 2;
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

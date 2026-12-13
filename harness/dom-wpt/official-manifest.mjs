@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+export const WPT_REVISION = 'e4262470e942d456c363f674c6b5eec749845aca';
 export const MANIFEST_SHA256 = '9e6e71988fcc9e52e0792d38d03f90ff16a0caca7ebc6ab793811f12b624e89f';
 // Use one source entry per file, preserving WPT-generated test variant URLs.
 export function parseOfficialManifest(manifest) {
@@ -32,6 +33,8 @@ export function parseOfficialManifest(manifest) {
 }
 
 export function loadOfficialManifest(path, root) {
+  const revision = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+  if (revision !== WPT_REVISION) throw new Error('WPT revision mismatch');
   const bytes = readFileSync(path);
   const digest = createHash('sha256').update(bytes).digest('hex');
   if (digest !== MANIFEST_SHA256) throw new Error('official manifest hash mismatch');
