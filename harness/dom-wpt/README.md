@@ -2,8 +2,8 @@
 
 This measures **selected Web Platform Tests**, not overall DOM Standard
 conformance. The initial cohort covers two TreeWalker files. The npm runtime
-and browser-env are separate implementations; this runner currently measures
-only the npm runtime. A browser-env adapter remains to be built.
+and browser-env are separate implementations. A limited browser-env adapter
+is described below.
 
 The WPT revision is pinned in `run.mjs`. Get that exact revision in a clean WPT
 checkout. It needs `dom/traversal`, `dom/common.js`, and `resources` available.
@@ -41,3 +41,38 @@ The existing `npm run conformance` is a separate html5lib tree-construction
 check. Its percentage and source-code coverage floors are not DOM Standard
 conformance scores. The DOM Standard links to WPT as its test suite:
 https://dom.spec.whatwg.org/.
+
+## Inventory and browser-env
+
+Inventory all files under `dom/` in the pinned Git tree and overlay a saved
+report with:
+
+```sh
+node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt --report npm-wpt.json
+node harness/dom-wpt/inventory.mjs --wpt /path/to/wpt --report npm-wpt.json --full > inventory.json
+```
+
+This works with a sparse checkout because it reads the Git tree. It reports
+tracked files, possible test files, unsupported formats, selections, failures,
+harness errors and not-run files. The file-name classification is a heuristic,
+not the official generated WPT manifest: some HTML support files may be counted
+as possible tests. It does not count WPT variants, subtests in files not run,
+or requirements from the DOM Standard. `--full` provides each file's status.
+
+For browser-env, build the existing `parity_probe` example with the matching
+patched V8 SDK and invoke:
+
+```sh
+node harness/dom-wpt/run.mjs --wpt /path/to/wpt \
+  --browser-env /path/to/target/debug/examples/parity_probe > browser-env-wpt.json
+```
+
+The adapter **only** admits the two reviewed synchronous TreeWalker files.
+Other files report unsupported and exit 2. It uses the example's empty HTML
+page, opt-in Chrome 158 surface and a minimal zero-delay task shim to deliver
+WPT's load completion. It does not implement a browser event loop, timers,
+parser-time scripts, navigation or asynchronous WPT tests. It runs the real
+WPT harness and file scripts, not a substitute assertion library. The probe
+binary hash and version output are recorded; independently verify its build
+source before tying results to a commit. These results do not prove complete
+browser-env conformance.
