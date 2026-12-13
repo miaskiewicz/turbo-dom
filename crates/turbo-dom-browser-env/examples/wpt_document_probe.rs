@@ -3,13 +3,59 @@
 //! conformance test of the embedder's Web Streams implementation.
 use turbo_dom_browser_env::browser_env;
 
+fn decode_xml(bytes: &[u8]) -> Result<(String, &'static str), Box<dyn std::error::Error>> {
+    let bom = encoding_rs::Encoding::for_bom(bytes).map(|(encoding, _)| encoding);
+    let detected = if bytes.starts_with(&[0, b'<', 0, b'?']) {
+        Some(encoding_rs::UTF_16BE)
+    } else if bytes.starts_with(&[b'<', 0, b'?', 0]) {
+        Some(encoding_rs::UTF_16LE)
+    } else {
+        None
+    };
+    let preliminary = bom.or(detected).unwrap_or(encoding_rs::UTF_8);
+    let (head, _, _) = preliminary.decode(bytes);
+    let declared = head
+        .strip_prefix("<?xml")
+        .and_then(|head| head.split_once("?>").map(|v| v.0))
+        .and_then(|head| {
+            let (_, tail) = head.split_once("encoding")?;
+            let tail = tail.trim_start().strip_prefix('=')?.trim_start();
+            let quote = tail.chars().next()?;
+            if quote != '\"' && quote != '\'' {
+                return None;
+            }
+            tail[1..].split_once(quote).map(|v| v.0)
+        });
+    let codec = match (bom.or(detected), declared) {
+        (Some(codec), _) => codec,
+        (None, Some(label)) => {
+            encoding_rs::Encoding::for_label(label.as_bytes()).ok_or("unsupported XML encoding")?
+        }
+        (None, None) => encoding_rs::UTF_8,
+    };
+    let (text, _, errors) = codec.decode(bytes);
+    if errors {
+        return Err("invalid XML encoded bytes".into());
+    }
+    Ok((text.into_owned(), codec.name()))
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args()
         .nth(1)
         .ok_or("pass a JavaScript probe path")?;
     let probe = std::fs::read_to_string(path)?;
     let html_path = std::env::args().nth(2).ok_or("pass an HTML fixture path")?;
-    let html = std::fs::read_to_string(html_path)?;
+    let bytes = std::fs::read(&html_path)?;
+    let mode = std::env::args().nth(3);
+    let xml = mode
+        .as_deref()
+        .is_some_and(|mode| mode == "application/xml" || mode == "application/xhtml+xml");
+    let (document, encoding) = if xml {
+        decode_xml(&bytes)?
+    } else {
+        (String::from_utf8(bytes)?, "UTF-8")
+    };
     let platform = v8::new_default_platform(0, false).make_shared();
     v8::V8::initialize_platform(platform);
     v8::V8::initialize();
@@ -23,7 +69,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         v8::scope!(let scope, isolate);
         let context = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, context);
-        browser_env::install_independent_html(scope, &html);
+        if xml {
+            if !browser_env::install_independent_xml(
+                scope,
+                &document,
+                mode.as_deref().unwrap(),
+                encoding,
+            )? {
+                return Err("ill-formed XML fixture".into());
+            }
+        } else {
+            browser_env::install_independent_html(scope, &document);
+        }
         v8::tc_scope!(let scope, scope);
         let setup = v8::String::new(scope, include_str!("parity_stream_standins.js")).unwrap();
         v8::Script::compile(scope, setup, None)
@@ -62,4 +119,24 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         browser_env::reset();
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_xml;
+    #[test]
+    fn xml_bytes_follow_declared_encoding_and_bom() {
+        let source = b"<?xml version='1.0' encoding='windows-1252'?><x>\x80</x>";
+        let (text, encoding) = decode_xml(source).unwrap();
+        assert_eq!(encoding, "windows-1252");
+        assert!(text.contains('€'));
+        let mut utf16 = vec![0xff, 0xfe];
+        for unit in "<x>é</x>".encode_utf16() {
+            utf16.extend(unit.to_le_bytes());
+        }
+        let (text, encoding) = decode_xml(&utf16).unwrap();
+        assert_eq!((text.as_str(), encoding), ("<x>é</x>", "UTF-16LE"));
+        assert!(decode_xml(b"<?xml version='1.0' encoding='bogus'?><x/>").is_err());
+        assert!(decode_xml(b"<x>\xff</x>").is_err());
+    }
 }

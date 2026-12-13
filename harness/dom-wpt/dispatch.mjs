@@ -34,6 +34,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   }
   if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    if (engine === 'browserEnv' && tools.documentProbe) return { script:'xml-browser-env-worker.mjs', args:[row.source,tools.documentProbe] };
     return null;
   }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;

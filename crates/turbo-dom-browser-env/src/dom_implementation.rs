@@ -276,7 +276,9 @@ fn invoke_document_prop<'s>(
         "contentType" => record(scope, receiver)
             .and_then(|record| field(scope, record, "nativeContentType"))
             .or_else(|| key(scope, "text/html").map(Into::into)),
-        "encoding" => key(scope, "UTF-8").map(Into::into),
+        "encoding" => record(scope, receiver)
+            .and_then(|record| field(scope, record, "nativeEncoding"))
+            .or_else(|| key(scope, "UTF-8").map(Into::into)),
         "url" => record(scope, receiver)
             .and_then(|record| field(scope, record, "nativeUrl"))
             .or_else(|| key(scope, &event_handlers::document_url()).map(Into::into)),
