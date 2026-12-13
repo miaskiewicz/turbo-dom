@@ -28,12 +28,8 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 })));
 
 // Native suppresses harness output and parses the full fixture before scripts.
-// These tests traverse document roots, so host DOM differences matter.
-export const CLASSIC_ADAPTED_CASES = Object.freeze([
-  'dom/traversal/NodeIterator-removal.html',
-  'dom/traversal/NodeIterator.html',
-  'dom/traversal/TreeWalker.html',
-]);
+// common.js includes document-rooted ranges and nodes, so host DOM matters.
+export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
 export function validClassicEvidence(host) {
   return host?.model === 'preparsed-document-output-suppressed';
 }

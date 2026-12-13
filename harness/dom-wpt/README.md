@@ -309,8 +309,8 @@ these cases: its current `Document` lacks `createCDATASection`, required by the
 shared WPT helper. The runner records the classic binary hash alongside the
 other probe hashes; a hash does not prove which sources produced a binary.
 
-The three classic NodeIterator/TreeWalker fixtures include `document` among
-traversal roots. The native host pre-parses the fixture and suppresses WPT
+The classic Range and traversal fixtures include `document` and its ancestors
+among range or traversal roots. The native host pre-parses the fixture and suppresses WPT
 presentation, while Chrome may write status text into `#log`. Their native
 results therefore record `classicHost` and remain
 `classic-host-needs-confirmation` for both passes and failures. They are not

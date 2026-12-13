@@ -53,3 +53,15 @@ test('classic traversal outcomes stay provisional with required host evidence', 
   delete candidate.reports[0].classicHost;
   assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
 });
+
+test('all classic common.js native outcomes are provisional', async () => {
+  const { CLASSIC_ADAPTED_CASES, RANGE_CLASSIC_CASES } = await import('./cohorts/range-classic.mjs');
+  assert.deepEqual(CLASSIC_ADAPTED_CASES, RANGE_CLASSIC_CASES);
+  for (const file of CLASSIC_ADAPTED_CASES) {
+    const [candidate,chrome]=pair();candidate.engine='browserEnv';
+    candidate.reports[0].file=chrome.reports[0].file=file;
+    candidate.reports[0].variant=chrome.reports[0].variant='/'+file;
+    candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+    assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation',file);
+  }
+});
