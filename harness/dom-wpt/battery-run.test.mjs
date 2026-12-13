@@ -163,3 +163,12 @@ test('only exact reviewed inert frames pass frame preflight', {skip:!process.env
   }
   assert.equal(unsupportedCapability('<iframe src="https://example.test"></iframe>'), 'external, base or nested browsing resource');
 });
+
+test('only exact reviewed src-less image fixture passes preflight', {skip:!process.env.WPT_ROOT}, async () => {
+  const { preflightResource } = await import('./battery-run.mjs');
+  const source='dom/nodes/ParentNode-querySelector-attribute-change.html';
+  const row={source,url:'/'+source};
+  for (const engine of ['npm','browserEnv','chrome']) assert.equal(preflightResource(process.env.WPT_ROOT,row,engine,new Set()).status,'ready');
+  assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},'chrome',new Set()).status,'ready');
+  assert.equal(unsupportedCapability('<img src="https://example.test/a">'),'external, base or nested browsing resource');
+});
