@@ -948,3 +948,36 @@ fn counter_symbol_descriptors_respect_rule_validity() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn counter_initial_descriptors_ignore_invalid_duplicates() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      for (const [body, system, symbols, prefix] of [
+        ['system:bogus;symbols:"a"', '', '"a"', ''],
+        ['system:cyclic;system:bogus;symbols:"a"', 'cyclic', '"a"', ''],
+        ['system:bogus;system:cyclic;symbols:"a"', 'cyclic', '"a"', ''],
+        ['symbols:"a";symbols:1;system:cyclic', 'cyclic', '"a"', ''],
+        ['symbols:1;symbols:"a";system:cyclic', 'cyclic', '"a"', ''],
+        ['prefix:"a";prefix:1;symbols:"a"', '', '"a"', '"a"']
+      ]) {
+        const style = document.createElement('style'); document.head.append(style);
+        style.textContent = '@counter-style example {' + body + '}';
+        const rule = style.sheet.cssRules[0];
+        if (rule.system !== system || rule.symbols !== symbols || rule.prefix !== prefix) throw Error(body + ': ' + rule.cssText);
+        rule.prefix = 'x'; if (rule.prefix !== 'x') throw Error('setter ' + body);
+        style.remove();
+      }
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
