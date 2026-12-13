@@ -40,9 +40,11 @@ test('reviewed fixtures avoid parser-time effects and other realms', () => {
   }
 });
 
-test('reviewed generated window test admits only npm and Chrome', () => {
-  const row = CASES.find(item => item.path === 'dom/nodes/NodeList-live-mutations.window.js');
-  assert.deepEqual(row.support, { npm: 'reviewed', browserEnv: 'unsupported', chrome: 'reviewed' });
+test('reviewed synchronous window tests admit all three adapters', () => {
+  for (const name of ['NodeList-live-mutations', 'SameObject-collections', 'live-collections-batched-mutations', 'Document-adoptNode-DocumentFragment-with-host']) {
+    const row = CASES.find(item => item.path === `dom/nodes/${name}.window.js`);
+    assert.deepEqual(row.support, { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
+  }
 });
 
 
@@ -77,4 +79,5 @@ test('planner admits only exact reviewed Chrome URLs', async () => {
   const rows = plan(files, CASES);
   assert.deepEqual(rows.map(row => row.support.chrome), ['reviewed', 'unsupported', 'reviewed', 'unsupported']);
   assert.deepEqual(rows.slice(2).map(row => row.support.npm), ['unsupported', 'unsupported']);
+  assert.deepEqual(rows.slice(0, 2).map(row => row.support.browserEnv), ['reviewed', 'unsupported']);
 });
