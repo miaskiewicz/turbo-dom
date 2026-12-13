@@ -1024,3 +1024,153 @@ fn svg_css_path_query_uses_captured_intrinsics() {
     );
     assert_eq!(actual, serde_json::json!(30));
 }
+
+#[test]
+fn svg_dash_units_with_viewbox_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("svg_dash_units_chrome158.json")).unwrap();
+    assert_eq!(expected["browser"], "158.0.8127.88");
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_dash_units_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    assert_eq!(
+        surface_probe_result(include_str!("svg_dash_units_probe.js")),
+        expected["result"]
+    );
+}
+
+#[test]
+fn svg_dash_units_use_captured_intrinsics() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 200 100'); document.body.appendChild(svg);
+      const path=document.createElementNS(svg.namespaceURI,'path'); svg.appendChild(path);
+      path.setAttribute('d','M0 10 H200');
+      path.setAttribute('style','stroke:black;stroke-width:4;font-size:10px;stroke-dasharray:1em 1em');
+      const slice=String.prototype.slice, push=Array.prototype.push, join=Array.prototype.join, exec=RegExp.prototype.exec;
+      try {
+        String.prototype.slice=Array.prototype.push=Array.prototype.join=RegExp.prototype.exec=()=>{throw Error('poison');};
+        return JSON.stringify([path.isPointInStroke({x:5,y:10}),path.isPointInStroke({x:15,y:10})]);
+      } finally { String.prototype.slice=slice;Array.prototype.push=push;Array.prototype.join=join;RegExp.prototype.exec=exec; }
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!([true, false]));
+}
+
+#[test]
+fn svg_dash_query_budget_does_not_block_length() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      const path=document.createElementNS(svg.namespaceURI,'path'); svg.appendChild(path);
+      path.setAttribute('d','M0 10 H200');
+      path.setAttribute('style','stroke:black;stroke-width:4;stroke-dasharray:'+Array(4098).fill('1').join(' '));
+      let hit; try { hit=path.isPointInStroke({x:5,y:10}); } catch (e) { hit=e.name; }
+      return JSON.stringify([path.getTotalLength(),hit]);
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!([200, "NotSupportedError"]));
+}
+
+#[test]
+fn svg_percentage_dash_requires_known_viewport() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      const path=document.createElementNS(svg.namespaceURI,'path'); svg.appendChild(path);
+      path.setAttribute('d','M0 10 H200');
+      path.setAttribute('style','stroke:black;stroke-width:4;stroke-dasharray:10% 10%');
+      function hit() { try { return path.isPointInStroke({x:5,y:10}); } catch (e) { return e.name; } }
+      const missing=hit(); svg.setAttribute('viewBox','0,,0,200,100'); const malformed=hit();
+      svg.setAttribute('viewBox','0\u00a00 200 100'); const nonAscii=hit();
+      svg.setAttribute('viewBox','0 0 200 100,'); const trailing=hit();
+      svg.setAttribute('viewBox','0,0,200,100'); const valid=hit();
+      svg.setAttribute('viewBox','0 0 200. 100'); const trailingDot=hit();
+      svg.setAttribute('viewBox','0\f0 200 100'); const formFeed=hit();
+      return JSON.stringify([path.getTotalLength(),missing,malformed,nonAscii,trailing,valid,trailingDot,formFeed]);
+    })()"#,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!([
+            200,
+            "NotSupportedError",
+            "NotSupportedError",
+            "NotSupportedError",
+            "NotSupportedError",
+            true,
+            "NotSupportedError",
+            true
+        ])
+    );
+}
+
+#[test]
+fn svg_unresolved_dash_units_fail_without_guessing() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      const path=document.createElementNS(svg.namespaceURI,'path'); svg.appendChild(path);
+      path.setAttribute('d','M0 10 H200');
+      function hit(style) { path.setAttribute('style', 'stroke:black;stroke-width:4;'+style); try { return path.isPointInStroke({x:5,y:10}); } catch (e) { return e.name; } }
+      return JSON.stringify([hit('stroke-dasharray:1vw 1vw'),hit('--a:10px;stroke-dasharray:var(--a)'),hit('stroke-dasharray:none;stroke-dashoffset:5%'),hit('stroke-dasharray:0 0;stroke-dashoffset:5%')]);
+    })()"#,
+    );
+    assert_eq!(
+        actual,
+        serde_json::json!(["NotSupportedError", "NotSupportedError", true, true])
+    );
+}
+
+#[test]
+fn svg_dash_query_ignores_array_prototype_index_setters() {
+    let actual = surface_probe_result(
+        r#"(async () => {
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('viewBox','0 0 200 100'); document.body.appendChild(svg);
+      const path=document.createElementNS(svg.namespaceURI,'path'); svg.appendChild(path);
+      path.setAttribute('d','M0 10 H200');
+      path.setAttribute('style','stroke:black;stroke-width:4;font-size:10px;stroke-dasharray:1em 1em');
+      const prior=Object.getOwnPropertyDescriptor(Array.prototype,'0');
+      let result;
+      try {
+        Object.defineProperty(Array.prototype,'0',{configurable:true,set(){throw Error('poison index');}});
+        result=path.isPointInStroke({x:5,y:10});
+      } catch(e) { result=e.stack; }
+      finally { if(prior)Object.defineProperty(Array.prototype,'0',prior); else delete Array.prototype[0]; }
+      return JSON.stringify(result);
+    })()"#,
+    );
+    assert_eq!(actual, serde_json::json!(true));
+}
+
+#[test]
+fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_invalid_viewbox_chrome158_v2.json")).unwrap();
+    assert_eq!(control["browser"], "158.0.8127.88");
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_invalid_viewbox_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    let rows = control["result"].as_array().unwrap();
+    assert_eq!(rows[0]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[1]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[2]["box"], serde_json::json!([0, 0, 200, 100]));
+    assert_eq!(rows[3]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[4]["box"], serde_json::json!([0, 0, 0, 0]));
+    assert_eq!(rows[5]["box"], serde_json::json!([0, 0, 200, 100]));
+}

@@ -38,5 +38,7 @@
   "scripts/fixed-owner-chrome-control.mjs": "1fe323e44d2c4876899927df05fdb2d8294fc3122ecaaa73891b10519afb2cd9",
   "scripts/fixed-flex-chrome-control.mjs": "55e40cdd3a84b3827baa50c9f1fdf9bf529dabada4723022e186f59e02e7fcb9",
   "scripts/contain-siblings-chrome-control.mjs": "1b8789b84a05c1d174110b21316ff8fd59d6958415272c882595e66fbd5d0293",
-  "scripts/fixed-zero-chrome-control.mjs": "f78ac7a05eec15a4efb7681e289dd3a5fd02dc74656034003142ddae53bc15b7"
+  "scripts/fixed-zero-chrome-control.mjs": "f78ac7a05eec15a4efb7681e289dd3a5fd02dc74656034003142ddae53bc15b7",
+  "scripts/svg-dash-units-chrome-control.mjs": "e618997cf7b168de49ba1a172eb83cedb54290e465ff8d2f4be494e1cce958c6",
+  "scripts/svg-invalid-viewbox-chrome-control.mjs": "42c6574ccb0b9587cb5ac0aa749866eafece3756b3102efb0dcf0bca4b8a6a16"
 }

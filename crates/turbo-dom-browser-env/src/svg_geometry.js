@@ -14,7 +14,9 @@
 	const parseNumber = parseFloat,
 		exec = RegExp.prototype.exec,
 		trim = String.prototype.trim,
-		lower = String.prototype.toLowerCase;
+		lower = String.prototype.toLowerCase,
+		slice = String.prototype.slice,
+		join = Array.prototype.join;
 	const attr = Element.prototype.getAttribute;
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
 	const localName = ns.domAccessor("localName", false, "Element");
@@ -121,6 +123,112 @@
 			(axis === "x" ? 300 : 150)
 		);
 	}
+	// Percentage dash lengths use the normalized diagonal of the SVG viewport.
+	// A viewBox provides that basis without asking the host for live layout.
+	function explicitViewBoxBasis(element) {
+		const root = svgRoot(element);
+		if (!root) return null;
+		const viewBox = read(root, "viewBox");
+		if (viewBox.length > 256) return null;
+		const match = apply(
+			exec,
+			/^[ \t\n\r\f]*([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)[ \t\n\r\f]*$/,
+			[viewBox],
+		);
+		if (!match) return null;
+		const width = +match[3],
+			height = +match[4];
+		if (!finite(width) || !finite(height) || width <= 0 || height <= 0)
+			return null;
+		const basis = sqrt((width * width + height * height) / 2);
+		return finite(basis) ? basis : null;
+	}
+	function resolvedDashLength(token, style, basis) {
+		const parts = ns.svgLengthParts(token, style);
+		if (!parts) return null;
+		if (parts["%"] && basis === null)
+			throw new Exception(
+				"SVG dash percentages require a viewport basis",
+				"NotSupportedError",
+			);
+		const value =
+			(parts[""] === undefined ? 0 : parts[""]) +
+			(parts.px === undefined ? 0 : parts.px) +
+			((parts["%"] === undefined ? 0 : parts["%"]) * (basis || 0)) / 100;
+		return finite(value) ? value : null;
+	}
+	function dashTokens(text) {
+		if (text.length > 1_000_000)
+			throw new Exception(
+				"SVG geometry exceeds the query budget",
+				"NotSupportedError",
+			);
+		const out = create(null);
+		out.length = 0;
+		let start = -1,
+			depth = 0;
+		for (let i = 0; i <= text.length; i++) {
+			const ch = i === text.length ? " " : text[i];
+			if (ch === "(") {
+				depth++;
+				if (depth > 64)
+					throw new Exception(
+						"SVG geometry exceeds the query budget",
+						"NotSupportedError",
+					);
+			} else if (ch === ")") {
+				if (!depth) return null;
+				depth--;
+			}
+			const separator =
+				depth === 0 &&
+				(ch === "," ||
+					ch === " " ||
+					ch === "\t" ||
+					ch === "\n" ||
+					ch === "\r" ||
+					ch === "\f");
+			if (!separator) {
+				if (start < 0) start = i;
+				continue;
+			}
+			if (start >= 0) {
+				if (out.length >= 4096)
+					throw new Exception(
+						"SVG geometry exceeds the query budget",
+						"NotSupportedError",
+					);
+				out[out.length++] = apply(slice, text, [start, i]);
+				start = -1;
+			}
+		}
+		return depth ? null : out;
+	}
+	function resolvedDashes(text, style, basis) {
+		if (!text || apply(lower, apply(trim, text, []), []) === "none")
+			return { text: "", active: false };
+		const tokens = dashTokens(text);
+		if (!tokens || !tokens.length)
+			throw new Exception(
+				"SVG dash lengths cannot be resolved",
+				"NotSupportedError",
+			);
+		const values = create(null);
+		values.length = 0;
+		let active = false;
+		for (let i = 0; i < tokens.length; i++) {
+			const value = resolvedDashLength(tokens[i], style, basis);
+			if (value === null || value < 0)
+				throw new Exception(
+					"SVG dash lengths cannot be resolved",
+					"NotSupportedError",
+				);
+			if (value > 0) active = true;
+			values[values.length++] = value;
+		}
+		return { text: apply(join, values, [" "]), active };
+	}
+
 	function shape(element, tag) {
 		const style = styles(element);
 		const css = (key) => apply(property, style, [key]);
@@ -199,7 +307,7 @@
 					? `M${x + rx} ${y}A${rx} ${ry} 0 0 1 ${x - rx} ${y}A${rx} ${ry} 0 0 1 ${x + rx} ${y}Z`
 					: "";
 		}
-		return { d, css, cssPath };
+		return { d, css, cssPath, style };
 	}
 	function pointInit(value) {
 		if (value === undefined || value === null) return [0, 0];
@@ -237,7 +345,25 @@
 	}
 	function query(element, tag, operation, x = 0, y = 0) {
 		const data = shape(element, tag),
-			css = data.css;
+			css = data.css,
+			calibration = pathLength(element),
+			basis =
+				operation === 3 && calibration !== 0
+					? explicitViewBoxBasis(element)
+					: null,
+			dashes =
+				operation === 3 && calibration !== 0
+					? resolvedDashes(css("stroke-dasharray"), data.style, basis)
+					: { text: "", active: false },
+			offsetText = dashes.active ? css("stroke-dashoffset") : "",
+			offset = offsetText
+				? resolvedDashLength(offsetText, data.style, basis)
+				: 0;
+		if (offset === null)
+			throw new Exception(
+				"SVG dash offset cannot be resolved",
+				"NotSupportedError",
+			);
 		const result = native(
 			data.d,
 			operation,
@@ -248,9 +374,9 @@
 			css("stroke-linecap"),
 			css("stroke-linejoin"),
 			parseNumber(css("stroke-miterlimit")) || 4,
-			css("stroke-dasharray"),
-			parseNumber(css("stroke-dashoffset")) || 0,
-			pathLength(element),
+			dashes.text,
+			offset,
+			calibration,
 			data.cssPath,
 		);
 		if (result.length === 1 && result[0] === -1)
