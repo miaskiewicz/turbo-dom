@@ -264,19 +264,29 @@ const generatedWindow = new Map([
   ['dom/events/EventTarget-constructible.any.js', { npm: true, note: 'Synchronous detached EventTarget dispatch and subclassing.' }],
 ]);
 
+// These exact fixtures were read and need frame or origin support the adapters
+// cannot model. Unlike an unreviewed source, this is an explicit veto.
+const unsafeSources = new Map([
+  ['dom/abort/reason-constructor.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' }],
+  ['dom/events/EventListener-addEventListener.sub.window.js', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' }],
+]);
+
 function classify(path) {
   const shared = common.has(path);
   const npm = (shared && !npmRealmSensitive.has(path)) || npmDocument.has(path);
-  const support = Object.freeze({
-    npm: npm ? 'reviewed' : 'unsupported',
-    browserEnv: shared ? 'reviewed' : 'unsupported',
-    chrome: shared || npmDocument.has(path) || chromeDocument.has(path) ? 'reviewed' : 'unsupported',
+  const decided = shared || npmDocument.has(path) || chromeDocument.has(path) || unsafeSources.has(path) || path.includes('/crashtests/');
+  const absent = decided ? 'unsupported' : 'unreviewed';
+  const support = Object.freeze(unsafeSources.get(path) ?? {
+    npm: npm ? 'reviewed' : absent,
+    browserEnv: shared ? 'reviewed' : absent,
+    chrome: shared || npmDocument.has(path) || chromeDocument.has(path) ? 'reviewed' : absent,
   });
   let reason;
   if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
   else if (npm) reason = 'Synchronous document fixture; browser-env adapter does not load test markup.';
   else if (chromeDocument.has(path)) reason = 'Synchronous propagation fixture; runtime adapters lack authored markup or Window identity.';
+  else if (unsafeSources.has(path)) reason = 'Reviewed fixture requires a frame or substituted cross-origin host; unsupported engines cannot model that context.';
   else if (/\.(?:any|window|worker|sharedworker|serviceworker)\.js$/.test(path)) {
     reason = 'Generated WPT variants, metadata and global types need a reviewed adapter.';
   } else if (path.includes('/crashtests/')) {

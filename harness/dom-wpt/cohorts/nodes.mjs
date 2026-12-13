@@ -592,12 +592,13 @@ const chromeXmlSupport = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupp
 const chromeWindowSupport = Object.freeze({ npm: 'reviewed', browserEnv: 'unsupported', chrome: 'reviewed' });
 const generatedSupport = Object.freeze({ npm: 'reviewed', browserEnv: 'unsupported', chrome: 'unsupported' });
 const supported = Object.freeze({ npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
-const unsupported = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' });
+// A missing review is not an explicit veto against another cohort's approval.
+const unreviewed = Object.freeze({ npm: 'unreviewed', browserEnv: 'unreviewed', chrome: 'unreviewed' });
 export const CASES = Object.freeze(candidates.map(path => Object.freeze({
   path,
   support: reviewed.has(path) ? supported : chromeXml.has(path) ? chromeXmlSupport
     : path === 'dom/nodes/NodeList-live-mutations.window.js' ? chromeWindowSupport
-    : npmGenerated.has(path) ? generatedSupport : unsupported,
+    : npmGenerated.has(path) ? generatedSupport : unreviewed,
   reason: reviewed.has(path)
     ? 'Reviewed synchronous test; authored DOM precedes its test script and only testharness resources are used.'
     : chromeXml.has(path) ? 'Synchronous XML/XHTML fixture reviewed for Chrome with its original MIME type; emulated XML hosts are unsupported.'
