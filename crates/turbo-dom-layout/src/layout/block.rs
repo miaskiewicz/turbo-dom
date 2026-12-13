@@ -3395,7 +3395,14 @@ fn layout_box_sized_impl(
         } else {
             positioned_child_block(bs, (bx, by, bbw), ctx)
         };
-        ctx.abs_cb_h_known = own_height.is_some();
+        let clamped_auto_owner = ctx.live_geometry
+            && own_height.is_none()
+            && own_fixed_cb.is_some()
+            && crate::layout_snapshot::fixed_containing::supported_containing_block(&lb.style);
+        if clamped_auto_owner {
+            ctx.abs_cb_h = own_fixed_cb.expect("a clamped owner has a fixed frame").3;
+        }
+        ctx.abs_cb_h_known = own_height.is_some() || clamped_auto_owner;
         ctx.abs_cb_icb = false;
     }
     if own_fixed_cb.is_some() {
