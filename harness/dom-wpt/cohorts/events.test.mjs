@@ -25,3 +25,25 @@ test('unmodeled generated and frame tests never become reviewed', () => {
     { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' });
   assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'unsupported');
 });
+
+
+test('only reviewed generated Window variants are admitted', () => {
+  const find = path => CASES.find(item => item.path === path);
+  const event = find('dom/abort/event.any.js');
+  assert.deepEqual(event.variants[0], {
+    url: '/dom/abort/event.any.html',
+    support: { npm: 'unsupported', browserEnv: 'reviewed', chrome: 'reviewed' },
+    reason: 'AbortSignal uses host DOMException in npm; the VM lacks the matching global.',
+  });
+  for (const item of CASES) {
+    for (const variant of item.variants ?? []) {
+      assert.equal(variant.url, `/${item.path.replace(/\.js$/, '.html')}`);
+      assert.doesNotMatch(variant.url, /\.(?:worker|sharedworker|serviceworker)\.html$/);
+    }
+  }
+  assert.equal(find('dom/events/AddEventListenerOptions-once.any.js').variants[0].support.npm, 'reviewed');
+  assert.equal(find('dom/events/event-global-set-before-handleEvent-lookup.window.js').variants[0].support.npm, 'unsupported');
+  assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
+  assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.chrome, 'reviewed');
+  assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.npm, 'unsupported');
+});
