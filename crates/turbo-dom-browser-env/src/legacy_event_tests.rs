@@ -1,0 +1,139 @@
+//! Legacy event constructor contracts against pinned Chrome 158 controls.
+use super::*;
+
+fn evaluate(probe: &str) -> serde_json::Value {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html(
+        scope,
+        "<!doctype html><html><head></head><body></body></html>",
+    );
+    let source = v8::String::new(
+        scope,
+        &format!("JSON.stringify({})", probe.trim().trim_end_matches(';')),
+    )
+    .unwrap();
+    let script = v8::Script::compile(scope, source, None).unwrap();
+    let actual = script.run(scope).unwrap().to_rust_string_lossy(scope);
+    branch_coverage::save(scope);
+    reset();
+    serde_json::from_str(&actual).unwrap()
+}
+
+#[test]
+fn composition_event_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("composition_event_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("composition_event_chrome158_v2.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn clipboard_event_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("clipboard_event_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("clipboard_event_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn legacy_event_brands_work_across_realms() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let parent = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, parent);
+    install(scope);
+    let child = v8::Context::new(scope, Default::default());
+    child.set_security_token(parent.get_security_token(scope));
+    {
+        let scope = &mut v8::ContextScope::new(scope, child);
+        install_independent_html(scope, "<!doctype html><body>");
+    }
+    let key = v8::String::new(scope, "child").unwrap();
+    parent
+        .global(scope)
+        .set(scope, key.into(), child.global(scope).into());
+    let js = v8::String::new(scope, r#"(() => {
+      const c = new child.CompositionEvent('x',{data:'foreign'});
+      const t = new child.DataTransfer();
+      const e = new child.ClipboardEvent('x',{clipboardData:t});
+      const cg = Object.getOwnPropertyDescriptor(CompositionEvent.prototype,'data').get;
+      const eg = Object.getOwnPropertyDescriptor(ClipboardEvent.prototype,'clipboardData').get;
+      CompositionEvent.prototype.initCompositionEvent.call(c,'new',false,false,null,'changed');
+      const which=Object.getOwnPropertyDescriptor(UIEvent.prototype,'which').get;
+      const keyboard=new child.KeyboardEvent('keydown',{keyCode:42});
+      const mouse=new child.MouseEvent('click',{button:2});
+      const foreignView = new CompositionEvent('view',{view:child}).view===child;
+      Object.defineProperty(Window,Symbol.hasInstance,{configurable:true,value(){return true}});
+      let spoof=false;try {new CompositionEvent('view',{view:{}});} catch (error) {spoof=error.name==='TypeError';}
+      return JSON.stringify([cg.call(c), eg.call(e)===t, new ClipboardEvent('x',{clipboardData:t}).clipboardData===t, c.type, c.view===null, c.detail,which.call(keyboard),which.call(mouse),foreignView,spoof]);
+    })()"#).unwrap();
+    let actual = v8::Script::compile(scope, js, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .to_rust_string_lossy(scope);
+    assert_eq!(
+        actual,
+        r#"["changed",true,true,"new",true,0,42,3,true,true]"#
+    );
+    reset();
+}
+
+#[test]
+fn image_data_specimens_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_specimen_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_specimen_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn image_data_getters_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("image_data_getter_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("image_data_getter_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn composition_dictionary_order_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("composition_dictionary_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("composition_dictionary_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}

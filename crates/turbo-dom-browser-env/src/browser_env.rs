@@ -6649,6 +6649,25 @@ fn lookup_event_record(
     }
 }
 
+/// Genuine Window globals are tied to an installed DOM context, not guest prototypes.
+fn is_window_native(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let valid = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
+        .and_then(|object| {
+            object
+                .get_creation_context(scope)
+                .map(|context| (object, context))
+        })
+        .is_some_and(|(object, context)| {
+            context.get_slot::<DomContextId>().is_some() && object == context.global(scope)
+        });
+    rv.set(v8::Boolean::new(scope, valid).into());
+}
+
 /// Mark an engine-created event before callbacks inspect it. Script dispatch
 /// always clears trust; host dispatch uses a separate private entry point.
 pub fn mark_event_trusted(
@@ -11689,6 +11708,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     let factory_key = v8::String::new(scope, "__nativeDOMFunction").unwrap();
     global.set(scope, factory_key.into(), factory.into());
     bind_method(scope, global, "__nativeEventRecord", lookup_event_record);
+    bind_method(scope, global, "__isWindowNative", is_window_native);
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
     range_contents::capture(scope);
@@ -14751,6 +14771,9 @@ mod css_atrules_tests;
 #[cfg(test)]
 #[path = "dom_traversal_tests.rs"]
 mod dom_traversal_tests;
+#[cfg(test)]
+#[path = "legacy_event_tests.rs"]
+mod legacy_event_tests;
 #[cfg(test)]
 #[path = "misc_surface_tests.rs"]
 mod misc_surface_tests;

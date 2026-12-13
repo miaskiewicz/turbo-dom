@@ -1,0 +1,115 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "de06029fb0d808317e543c24bf8c8bdeb30705d28f908943764a28cd7958c8a1",
+  "result": {
+    "unorm8": {
+      "keys": [
+        "data"
+      ],
+      "fields": {
+        "data": {
+          "own": {
+            "value": true,
+            "writable": false,
+            "enumerable": true,
+            "configurable": true
+          },
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "width": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "height": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "colorSpace": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "pixelFormat": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        }
+      }
+    },
+    "float16": {
+      "keys": [],
+      "fields": {
+        "data": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "width": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "height": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "colorSpace": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        },
+        "pixelFormat": {
+          "own": null,
+          "prototype": {
+            "getter": "function",
+            "setter": "undefined",
+            "enumerable": true,
+            "configurable": true
+          }
+        }
+      }
+    }
+  }
+}

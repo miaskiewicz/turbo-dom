@@ -1,0 +1,69 @@
+# Constructed Window specimen audit (#648)
+
+The local audit compared Chrome for Testing **158.0.8127.88** (executable
+SHA-256 `61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97`)
+with a clean archive of turbo-surf `0a05c021`, locally built with this branch's
+0.8.11 DOM-family crates and the existing V8 158 SDK. It used the same empty
+HTML document in each runtime. This is a bounded sample, not a full Window audit.
+
+Constructed `StorageEvent` fields, prototype parent name and own keys matched.
+A translated `DOMMatrix` mapped `(2,3)` to `(9,12)` in both. `WritableStream`
+construction, `locked`, and the existence of `getWriter` matched. The sampled
+CompositionEvent, ClipboardEvent and ImageData fields/own keys also matched.
+These checks do not prove complete behavior, async stream semantics or cross-frame
+coverage for those interfaces.
+
+The new `window-crawl.mjs probe --specimens` mode compares explicit constructed
+CompositionEvent, ClipboardEvent, StorageEvent, DOMMatrix, WritableStream and
+ImageData objects plus simple behavior values.
+An initial depth-five production run of the event and ImageData specimens had
+22 raw graph differences and 48 unmeasured paths;
+both graphs were incomplete. The expanded six-specimen run had 22 raw paths
+and 51 unmeasured paths, with no new differences under the three added host
+specimens. Both runs used the build before the ImageData getter fix; they must
+not be presented as a post-fix scan. A rebuild with the ImageData getter fix
+reduced the same six-specimen comparison to 7 raw differences; 51 paths remained
+unmeasured and both graphs incomplete. Remaining measured paths were the UIEvent
+profile order, ImageData constructor source and the stale Event parent/constant
+cascade. Raw paths can be repeated effects of one defect.
+
+A separate async WritableStream specimen observed `start`, `write:x`, `close`,
+a locked writer and an unlocked stream after release in both engines. This
+covers one success path; error and cancellation paths remain unmeasured.
+
+## Remaining surf host finding
+
+In the clean surf host, `Object.getPrototypeOf(ClipboardEvent) === Event` was
+false, while the instance prototype did inherit `Event.prototype`. The inherited
+old constructor's event constants remained configurable; the current global
+`Event` constants were non-configurable. The expected constructor parent is the
+realm's `Event`. Surf's host bootstrap replaces global constructors and reparents
+`UIEvent`, `StorageEvent`, `SubmitEvent` and `FormDataEvent`, but not
+`ClipboardEvent`; see turbo-surf `rust/crates/turbo-surf-render/src/runtime.rs`
+around the constructor replacement loop. This is a host integration gap. Do not
+change DOM constructor behavior or the user's surf checkout to conceal it.
+Other native subclasses should be audited for the same stale parent.
+A candidate adding `ClipboardEvent` to that surf reparent list was tested only
+in the clean temporary surf copy: parent identity became true and inherited
+constant descriptors became non-configurable. The small specimen comparison
+still matched Chrome. This candidate is not a merged surf fix; it needs host
+regression tests, including fresh and rehydrated realms.
+
+The crawl's UIEvent own-key order difference matches the deliberately selected
+Chrome-156 base profile versus Chrome 158; it is not evidence that the default
+profile should be overwritten. ImageData instance descriptors for both supported
+pixel formats match the pinned Chrome 158 control. Separate Chrome controls cover
+its getter function shape, receiver brands and nonconstructibility.
+
+## Still unmeasured
+
+CompositionEvent rejects non-null `sourceCapabilities`: the binding does not yet
+provide genuine InputDeviceCapabilities records. Chrome accepts a genuine instance.
+
+Run a wider production crawl for StorageEvent, DOMMatrix and WritableStream,
+including constructed instances, actual stream write/close/error behavior,
+foreign realms, polluted intrinsics, and getters with invalid receivers. Audit
+Event constructor source and call/newTarget/subclass semantics before changing
+its function shape. Confirm active host branches, navigation and startup snapshot
+rehydration. Extend specimen coverage incrementally with explicit control and
+failure cases; do not treat diagnostic stand-ins as production defects.
