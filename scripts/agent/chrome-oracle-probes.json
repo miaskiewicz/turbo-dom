@@ -47,5 +47,6 @@
   "scripts/svg-host-viewport-chrome-control.mjs": "17e0cf672089b33336dc9d20bd5892bfc6cfd54c3d5e38e7ad4999849dfa6d2a",
   "scripts/fixed-auto-direct-chrome-control.mjs": "6c482b55ebe31a2dd5470ff45c9a447ef8b56ece0a4dc3d117749e1674c7bb4d",
   "scripts/fixed-auto-nested-chrome-control.mjs": "23e1908c26f944dee6cfb892e8bedee6206acd0b57d183295a2b1deb5c74767c",
-  "scripts/layer-overlap-chrome-control.mjs": "7fbfcaeba02a67b03e8b967c87b77315f52c8a43ba32b65cb56c0ffcccd68a62"
+  "scripts/layer-overlap-chrome-control.mjs": "7fbfcaeba02a67b03e8b967c87b77315f52c8a43ba32b65cb56c0ffcccd68a62",
+  "scripts/layer-context-chrome-control.mjs": "7eec346a0f2b67a8e5b23069af0673ffec43f9d3dc01cdba0e128e4036758d0a"
 }
