@@ -2029,7 +2029,16 @@ fn transform_functions(value: &str) -> Vec<(String, Vec<&str>)> {
         let name = value[name_start..i].trim().to_ascii_lowercase();
         i += 1; // past '('
         let args_start = i;
-        i = scan_until(bytes, i, b')');
+        let mut depth = 0usize;
+        while i < bytes.len() {
+            match bytes[i] {
+                b'(' => depth += 1,
+                b')' if depth == 0 => break,
+                b')' => depth -= 1,
+                _ => {}
+            }
+            i += 1;
+        }
         let args: Vec<&str> = value[args_start..i.min(bytes.len())]
             .split(',')
             .map(str::trim)

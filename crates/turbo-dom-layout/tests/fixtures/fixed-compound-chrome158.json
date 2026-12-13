@@ -11,7 +11,7 @@
     "--use-mock-keychain",
     "--password-store=basic"
   ],
-  "probeSha256": "79f0686ab61c783d8dbee5c4695d3dacf2959bc8cf3dbbe38881c09db798fed8",
+  "probeSha256": "75f7100e8a4d7dec9476bd9171459ba3c51db6252665d1217e5f100fd2e96227",
   "cases": [
     {
       "transform": "rotate(100grad) translateX(10px)",
@@ -108,6 +108,33 @@
       "rect": [
         51,
         45,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "translate(calc(10% + 3px),calc(5% + 2px))",
+      "rect": [
+        58,
+        43,
+        20,
+        10
+      ]
+    },
+    {
+      "transform": "rotate(90deg) translate(calc(2px + 3px),10px)",
+      "rect": [
+        13,
+        40,
+        10,
+        20
+      ]
+    },
+    {
+      "transform": "translateX(calc(2px + calc(3px + 4px)))",
+      "rect": [
+        54,
+        37,
         20,
         10
       ]

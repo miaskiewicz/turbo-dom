@@ -312,28 +312,26 @@ fn supported_2d(style: &ComputedStyle) -> bool {
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
-// understand; nested CSS math remains unsupported.
+// understand. The length parser validates supported nested CSS math.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     let mut remaining = style.get("transform")?.trim();
     let mut count = 0;
     while !remaining.is_empty() {
         let (name, args, tail) = function(remaining)?;
-        if args.contains(['(', ')'])
-            || !matches!(
-                name.to_ascii_lowercase().as_str(),
-                "translate"
-                    | "translatex"
-                    | "translatey"
-                    | "scale"
-                    | "scalex"
-                    | "scaley"
-                    | "rotate"
-                    | "skew"
-                    | "skewx"
-                    | "skewy"
-                    | "matrix"
-            )
-            || !valid_function(name, args)
+        if !matches!(
+            name.to_ascii_lowercase().as_str(),
+            "translate"
+                | "translatex"
+                | "translatey"
+                | "scale"
+                | "scalex"
+                | "scaley"
+                | "rotate"
+                | "skew"
+                | "skewx"
+                | "skewy"
+                | "matrix"
+        ) || !valid_function(name, args)
         {
             return None;
         }

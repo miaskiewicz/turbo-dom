@@ -1516,7 +1516,7 @@ fn fixed_transform_admission_matches_chrome158_controls() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if index < 7 {
+        if index < 8 {
             let snapshot = result.unwrap_or_else(|error| panic!("{transform}: {error:?}"));
             let got = border(&snapshot, 2).transformed_bounds;
             let expected = case["rect"].as_array().unwrap();
@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 11);
+    assert_eq!(cases.len(), 14);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -2251,5 +2251,49 @@ fn indefinite_auto_fixed_owners_fail_closed_against_chrome158() {
                 }
             }
         }
+    }
+}
+
+#[test]
+fn unsupported_transform_math_stays_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for transform in [
+        "rotate(calc(45deg + 45deg))",
+        "scale(calc(1 + 1))",
+        "matrix(calc(1 + 1),0,0,1,0,0)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("width:100px;height:80px;transform:{transform}"),
+            vec![fixed],
+        );
+        let tree = literal::tree(&[owner]);
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{transform}"
+        );
     }
 }
