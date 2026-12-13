@@ -5796,6 +5796,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     delete g.__nativeCanvasHostSetSourceState;
     var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
     delete g.__nativeCanvasHostPixelRecord;
+    var __hostFrameRecord=g.__nativeCanvasFrameRecord;delete g.__nativeCanvasFrameRecord;
     __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
@@ -6492,8 +6493,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         snapshotPatternSource:snapshotPatternSource,
         snapshotImageSource:snapshotImageSource,
         isImageSource:function(source){return !!imageDataRecordNative(source)||!!isImageSource(source)||!!__hostImageBrand(source);},
+        isImageData:function(source){return !!imageDataRecordNative(source);},
         imageSourceState:function(source){return __hostImageBrand(source);},
         bitmapSize:function(source){var state=__hostImageBrand(source);if(state===3)return [0,0];if(state!==2)return null;var record=__hostPixelRecord(source);return record?[record.width,record.height]:null;},
+        frameRecord:function(source,record){var state=__hostImageBrand(source);if(state!==6&&state!==7)return null;if(arguments.length>1){__hostFrameRecord(source,record);return record;}return __hostFrameRecord(source)||null;},
         restoreJSON:restoreJSON,
         snapshotJSON:function(context){var canvas=readCanvas(context);if(!canvas)return null;return $jsonStringify(__cvSnapshot($apply($wmGet,__cvLogs,[context]),0,{patternBytes:0,owner:$apply($N.ownerDocument,canvas,[])}));},
         size:function(canvas){if(!ownsCanvas(canvas))return null;var size=[__cvDimension(canvas,'width'),__cvDimension(canvas,'height')];$O.setPrototypeOf(size,null);return size;}

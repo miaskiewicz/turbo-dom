@@ -9845,6 +9845,25 @@ fn native_canvas_host_pixel_record(
     }
 }
 
+// VideoFrame metadata is isolated from mutable page properties and follows the
+// object across same-isolate realms, including after its pixel data is closed.
+fn native_canvas_frame_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.VideoFrame.metadata").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
 // Host image state is copied into a private, null-prototype record by html_image.js.
 fn native_canvas_image_readiness<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -12111,6 +12130,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         global,
         "__nativeCanvasHostPixelRecord",
         native_canvas_host_pixel_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasFrameRecord",
+        native_canvas_frame_record,
     );
     range_contents::capture(scope);
     collection_records::register(scope);

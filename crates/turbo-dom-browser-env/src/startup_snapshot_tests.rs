@@ -189,6 +189,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
             let test_key = v8::String::new(scope, "snapshotImageHost").unwrap();
             global.set(scope, test_key.into(), image_host);
             assert_eq!(eval(scope, "(() => {const image=document.createElement('img');snapshotImageHost.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});snapshotCanvasHost.setImageSourcePixels(image,1,1,new Uint8Array([5,6,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(image,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "5,6,7,255");
+            assert_eq!(eval(scope, "(() => {const source={};snapshotCanvasHost.setImageSourceState(source,'video-frame');snapshotCanvasHost.frameRecord(source,{timestamp:7});snapshotCanvasHost.setImageSourceState(source,'closed-video-frame');return snapshotCanvasHost.frameRecord(source).timestamp})()"), "7");
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),
