@@ -48,6 +48,15 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/abort/timeout.any.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/AddEventListenerOptions-once.any.js').variants[0].support.npm, 'reviewed');
   assert.equal(find('dom/events/event-global-set-before-handleEvent-lookup.window.js').variants[0].support.npm, 'unsupported');
+  assert.equal(find('dom/events/Body-FrameSet-Event-Handlers.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/Body-FrameSet-Event-Handlers.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-click.tentative.html').support.npm, 'reviewed');
+  assert.equal(find('dom/events/EventTarget-this-of-listener.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/KeyEvent-initKeyEvent.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/label-default-action.html').support.npm, 'reviewed');
+  assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.npm, 'unsupported');
+  assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');
