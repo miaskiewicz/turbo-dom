@@ -3305,20 +3305,25 @@ fn layout_box_sized_impl(
     let view_bottom = own_height.map_or(f32::INFINITY, |_| {
         content_y + resolved_content_height(bs, 0.0, ctx)
     });
+    let containment_owner = ctx.live_geometry
+        && crate::layout_snapshot::fixed_containing::supported_containment_owner(
+            &lb.style, lb.display, force_bfc,
+        );
     let own_fixed_cb = (ctx.live_geometry
         && ((bs.transform.is_some()
             && crate::layout_snapshot::fixed_containing::establishes_transform(&lb.style))
-            || crate::layout_snapshot::fixed_containing::supported_containment_owner(
-                &lb.style, lb.display, force_bfc,
-            )))
-    .then(|| {
-        let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
-        cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();
-        cb
-    });
-    if contains_positioned(bs) {
-        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) =
-            positioned_child_block(bs, (bx, by, bbw), ctx);
+            || containment_owner))
+        .then(|| {
+            let mut cb = positioned_child_block(bs, (bx, by, bbw), ctx);
+            cb.3 = resolved_content_height(bs, 0.0, ctx) + bs.padding.vertical();
+            cb
+        });
+    if contains_positioned(bs) || containment_owner {
+        (ctx.abs_cb_x, ctx.abs_cb_y, ctx.abs_cb_w, ctx.abs_cb_h) = if containment_owner {
+            own_fixed_cb.expect("a supported containment owner has a fixed frame")
+        } else {
+            positioned_child_block(bs, (bx, by, bbw), ctx)
+        };
         ctx.abs_cb_h_known = own_height.is_some();
         ctx.abs_cb_icb = false;
     }

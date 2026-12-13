@@ -32,12 +32,7 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             continue;
         };
         let display = display_of(&element.style);
-        if display == Display::None
-            || element
-                .style
-                .get("content-visibility")
-                .is_some_and(|v| v.trim().eq_ignore_ascii_case("hidden"))
-        {
+        if display == Display::None {
             continue;
         }
         // Top-layer boxes are hoisted out of their DOM ancestors' containing blocks.
@@ -233,9 +228,11 @@ pub(crate) fn supported_containment_owner(
                 .any(|word| value.trim().eq_ignore_ascii_case(word))
         });
     let visibility_auto = non_inline
-        && style
-            .get("content-visibility")
-            .is_some_and(|value| value.trim().eq_ignore_ascii_case("auto"));
+        && style.get("content-visibility").is_some_and(|value| {
+            ["auto", "hidden"]
+                .iter()
+                .any(|keyword| value.trim().eq_ignore_ascii_case(keyword))
+        });
     let definite = style
         .get("height")
         .and_then(|v| parse_length_pct(v, DEFAULT_FONT_SIZE))

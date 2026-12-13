@@ -1722,3 +1722,103 @@ fn row_flex_fixed_only_item_honors_content_minimum_like_chrome158() {
         }
     }
 }
+
+#[test]
+fn containment_positions_fixed_and_absolute_siblings_like_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/contain-siblings-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/contain-siblings-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 5);
+    for case in cases {
+        let css = case["declaration"].as_str().unwrap();
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let absolute = element(
+            "div",
+            "position:absolute;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("width:100px;height:80px;margin:20px 0 0 10px;{css}"),
+            vec![fixed, absolute],
+        );
+        let wrapper = element(
+            "div",
+            "position:absolute;left:40px;top:30px;padding:1px",
+            vec![owner],
+        );
+        let snapshot = capture(
+            &[wrapper],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+                identity(4, &[0, 0, 1]),
+            ],
+        );
+        for (id, want) in [3, 4].into_iter().zip(case["rects"].as_array().unwrap()) {
+            let rect = border(&snapshot, id).transformed_bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(want.as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                    "{css}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn hidden_content_does_not_skip_fixed_owner_validation() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    let fixed = element(
+        "div",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let nodes = vec![element(
+        "div",
+        "width:100px;height:80px;content-visibility:hidden;transform:rotate(calc(45deg + 45deg))",
+        vec![fixed],
+    )];
+    let result = snapshot_live_tree(
+        &literal::tree(&nodes).input(),
+        &[],
+        &cascade,
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        result,
+        Err(SnapshotError::UnsupportedFixedContainingBlock)
+    ));
+}

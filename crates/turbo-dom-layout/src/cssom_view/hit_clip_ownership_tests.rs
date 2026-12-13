@@ -233,3 +233,21 @@ fn fullscreen_clears_unsupported_outer_fixed_owners() {
         [0.0, 0.0]
     );
 }
+
+#[test]
+fn containment_scroll_moves_fixed_and_absolute_siblings_together() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px'><div id='owner' style='width:100px;height:80px;overflow:hidden;contain:paint'><div id='fixed' style='position:fixed;left:5px;top:7px;width:20px;height:10px'></div><div id='absolute' style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div></div></div></body>",
+        "", (400.0, 300.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let owner = source_id(testing::DOCUMENT, tree.get_element_by_id("owner").unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
+    for id in ["fixed", "absolute"] {
+        let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
+        assert_eq!(
+            scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap(),
+            [0.0, 30.0],
+            "{id}"
+        );
+    }
+}

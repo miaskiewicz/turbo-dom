@@ -560,10 +560,21 @@ pub fn scroll_translation(
         fragment.source_ancestors.iter().rposition(|ancestor| {
             styles.get(ancestor).is_some_and(|style| {
                 style.style.get("display") != Some("contents")
-                    && style
+                    && (style
                         .style
                         .get("position")
                         .is_some_and(|value| value != "static")
+                        || crate::layout_snapshot::fixed_containing::establishes_transform(
+                            &style.style,
+                        )
+                        || crate::layout_snapshot::fixed_containing::supported_containment_owner(
+                            &style.style,
+                            crate::layout::value::display_of(&style.style),
+                            style
+                                .parent
+                                .and_then(|id| styles.get(&id))
+                                .is_some_and(|parent| has_value(&parent.style, "display", "flex")),
+                        ))
             })
         })
     } else {
