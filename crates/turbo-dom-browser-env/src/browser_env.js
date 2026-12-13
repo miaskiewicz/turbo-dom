@@ -4011,7 +4011,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssMethod(g.CSSKeyframesRule.prototype,'deleteRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'deleteRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key){detachCssRule(list[i]);$c.splice(list,i,1);return;}});
   cssMethod(g.CSSKeyframesRule.prototype,'findRule',1,function(select){var record=atRuleRecord(this,'keyframes');if(!arguments.length)throw new TypeError("Failed to execute 'findRule' on 'CSSKeyframesRule': 1 argument required, but only 0 present.");var key=keyframeKeyText(cssString(select)),list=cssItems(record.cssRules);for(var i=list.length-1;i>=0;i--)if(cssRuleRecord(list[i]).keyText===key)return list[i];return null;});
   cssRuleMember('CSSKeyframeRule','keyText',function(){return atRuleRecord(this,'keyframe').keyText;},function(value){var raw=cssString(value),key=keyframeKeyText(raw);if(key===null)throw new __ns.DOMException("Failed to set the 'keyText' property on 'CSSKeyframeRule': The key '"+raw+"' is invalid and cannot be parsed",'SyntaxError');atRuleRecord(this,'keyframe').keyText=key;});
-  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=cssString(value);});
+  cssRuleMember('CSSKeyframeRule','style',function(){return atRuleRecord(this,'keyframe').style;},function(value){atRuleRecord(this,'keyframe').style.cssText=value;});
   cssRuleMember('CSSFontFaceRule','style',function(){return atRuleRecord(this,'font-face').style;});
   cssRuleMember('CSSNamespaceRule','namespaceURI',function(){return atRuleRecord(this,'namespace').namespaceURI;});
   cssRuleMember('CSSNamespaceRule','prefix',function(){return atRuleRecord(this,'namespace').prefix;});
@@ -4020,9 +4020,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   cssRuleMember('CSSPropertyRule','inherits',function(){return atRuleRecord(this,'property').inherits;});
   cssRuleMember('CSSPropertyRule','initialValue',function(){return atRuleRecord(this,'property').initialValue;});
   cssRuleMember('CSSMarginRule','name',function(){return atRuleRecord(this,'margin').marginName;});
-  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=cssString(value);});
+  cssRuleMember('CSSMarginRule','style',function(){return atRuleRecord(this,'margin').style;},function(value){atRuleRecord(this,'margin').style.cssText=value;});
   cssRuleMember('CSSPageRule','selectorText',function(){return atRuleRecord(this,'page').selectorText;},function(value){atRuleRecord(this,'page').selectorText=cssString(value);});
-  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=cssString(value);});
+  cssRuleMember('CSSPageRule','style',function(){return atRuleRecord(this,'page').style;},function(value){atRuleRecord(this,'page').style.cssText=value;});
   // @counter-style descriptors (Chrome 158: every descriptor is a get/set accessor).
   var counterDescriptors={system:'system',symbols:'symbols',additiveSymbols:'additive-symbols',negative:'negative',prefix:'prefix',suffix:'suffix',range:'range',pad:'pad',speakAs:'speak-as',fallback:'fallback'};
   function counterStyleSet(record,name,value){

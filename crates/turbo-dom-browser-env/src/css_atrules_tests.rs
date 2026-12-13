@@ -65,3 +65,17 @@ fn at_rule_interfaces_match_chrome158_cssom() {
     assert_eq!(actual["keyframes"], expected["keyframes"], "keyframes");
     assert_eq!(&actual, &expected);
 }
+
+#[test]
+fn atrule_forwarding_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("atrule_forwarding_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("atrule_forwarding_chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}

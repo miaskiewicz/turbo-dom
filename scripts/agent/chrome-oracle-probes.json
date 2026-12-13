@@ -25,5 +25,6 @@
   "crates/turbo-dom-browser-env/tests/oracles/stream-event-init-round1/collect.mjs": "67fe646d83c2eebf0384ecb8754caabab2ae660d238120488a2395f8b9c0301e",
   "scripts/logical-box-chrome-control.mjs": "ba70a30f69e21ec37b2de60ad7047d074af0f5e660517acbacce6056ea7b78bf",
   "scripts/logical-revert-chrome-control.mjs": "de70fa619e57ce2a5e90b65e016994cb7413e9fc5f839e6faff2e8bc8253a6be",
-  "scripts/text-decoder-659-chrome-control.mjs": "66d5e3c2266004b3260512e0691e0122c589d76a2c659906b4f1cffc7cb5b50e"
+  "scripts/text-decoder-659-chrome-control.mjs": "66d5e3c2266004b3260512e0691e0122c589d76a2c659906b4f1cffc7cb5b50e",
+  "crates/turbo-dom-browser-env/tests/oracles/atrule-forwarding-648/collect.mjs": "b02af8ed93c4e5a9d36b38ece8988668b12206b4316f0cd49f548ba09e7f17fc"
 }
