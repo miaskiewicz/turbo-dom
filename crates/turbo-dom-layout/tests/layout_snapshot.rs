@@ -1309,7 +1309,7 @@ fn unsupported_transformed_fixed_layouts_keep_explicit_errors() {
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     for (ancestor, parent) in [
         ("writing-mode:vertical-rl", "height:80px"),
-        ("display:flex", "height:80px"),
+        ("display:flex;flex-direction:column", "height:80px"),
         ("content-visibility:auto", "height:80px"),
         ("", "height:auto"),
     ] {
@@ -1400,6 +1400,69 @@ fn direct_fixed_bottom_uses_auto_height_padding_box() {
             x: 5.0,
             y: 95.0,
             width: 10.0,
+            height: 10.0
+        }
+    );
+}
+
+#[test]
+fn fixed_descendant_of_transformed_flex_and_grid_items() {
+    for container in ["display:flex", "display:grid;grid-template-columns:100px"] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let transformed = element(
+            "div",
+            "width:100px;height:80px;transform:translate(10px,20px)",
+            vec![fixed],
+        );
+        let parent = element(
+            "div",
+            &format!("width:300px;height:200px;{container}"),
+            vec![transformed],
+        );
+        let snapshot = capture(
+            &[parent],
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+        );
+        assert_eq!(
+            border(&snapshot, 3).transformed_bounds,
+            Rect {
+                x: 15.0,
+                y: 27.0,
+                width: 20.0,
+                height: 10.0
+            },
+            "{container}"
+        );
+    }
+}
+
+#[test]
+fn inline_fixed_descendant_uses_transformed_block() {
+    let fixed = element(
+        "span",
+        "position:fixed;left:5px;top:7px;width:20px;height:10px",
+        Vec::new(),
+    );
+    let parent = element(
+        "div",
+        "width:100px;height:80px;transform:translate(10px,20px)",
+        vec![Node::Text("text".into()), fixed],
+    );
+    let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 1])]);
+    assert_eq!(
+        border(&snapshot, 2).transformed_bounds,
+        Rect {
+            x: 15.0,
+            y: 27.0,
+            width: 20.0,
             height: 10.0
         }
     );

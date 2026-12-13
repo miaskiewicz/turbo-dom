@@ -8,6 +8,7 @@ struct Scope {
     unsupported: bool,
     complex_context: bool,
     auto_direct_only: bool,
+    flex_or_grid_ancestor: bool,
 }
 
 pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), SnapshotError> {
@@ -18,6 +19,7 @@ pub(super) fn validate(nodes: &[StyledNode], transformed: bool) -> Result<(), Sn
             unsupported: transformed,
             complex_context: false,
             auto_direct_only: false,
+            flex_or_grid_ancestor: false,
         },
     )
 }
@@ -31,23 +33,32 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
         if display == Display::None {
             continue;
         }
-        let complex_context = scope.complex_context || complex_layout(&element.style, display);
+        let complex_context =
+            scope.complex_context || complex_layout(&element.style, display, scope.transformed);
         if is_transformed_fixed(&element.style, scope.transformed)
             && (scope.unsupported || complex_context)
         {
             return Err(SnapshotError::UnsupportedFixedContainingBlock);
         }
         let transform = establishes_transform(&element.style);
-        let auto_direct = transform && supported_auto_direct(element);
+        let auto_direct =
+            transform && !scope.flex_or_grid_ancestor && supported_auto_direct(element);
+        let supported_transform = supported_containing_block(&element.style)
+            && (!scope.flex_or_grid_ancestor || simple_flex_item(&element.style));
         validate_nodes(
             &element.children,
             Scope {
                 transformed: scope.transformed || transform,
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
-                    || (transform && !supported_containing_block(&element.style) && !auto_direct),
+                    || (transform && !supported_transform && !auto_direct),
                 complex_context,
                 auto_direct_only: auto_direct,
+                flex_or_grid_ancestor: scope.flex_or_grid_ancestor
+                    || matches!(
+                        display,
+                        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+                    ),
             },
         )?;
     }
@@ -56,7 +67,7 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
 
 // The current positioning pass cannot yet map fixed scopes through orthogonal
 // layout or through container types which can alter a box's used height.
-fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
+fn complex_layout(style: &ComputedStyle, display: Display, transformed_ancestor: bool) -> bool {
     let vertical = style.get("writing-mode").is_some_and(|mode| {
         !matches!(
             mode.trim().to_ascii_lowercase().as_str(),
@@ -65,11 +76,7 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
     });
     let complex_display = matches!(
         display,
-        Display::Flex
-            | Display::InlineFlex
-            | Display::Grid
-            | Display::InlineGrid
-            | Display::Table
+        Display::Table
             | Display::InlineTable
             | Display::TableRow
             | Display::TableCell
@@ -79,6 +86,14 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
             | Display::TableColumnGroup
             | Display::TableColumn
     );
+    let flex_grid = matches!(
+        display,
+        Display::Flex | Display::InlineFlex | Display::Grid | Display::InlineGrid
+    );
+    let column_flex = matches!(display, Display::Flex | Display::InlineFlex)
+        && style
+            .get("flex-direction")
+            .is_some_and(|value| value.trim().to_ascii_lowercase().starts_with("column"));
     let extra_containment = [
         ("contain", "none"),
         ("container-type", "normal"),
@@ -94,7 +109,19 @@ fn complex_layout(style: &ComputedStyle, display: Display) -> bool {
             .get(property)
             .is_some_and(|value| !value.trim().eq_ignore_ascii_case(initial))
     });
-    vertical || complex_display || extra_containment
+    vertical
+        || complex_display
+        || extra_containment
+        || column_flex
+        || (flex_grid && transformed_ancestor)
+}
+
+// Taffy may rewrite a flex/grid item's used size. Admit only explicit unframed
+// boxes until the positioning pass consumes those metrics directly.
+fn simple_flex_item(style: &ComputedStyle) -> bool {
+    style
+        .iter()
+        .all(|(property, _)| !property.starts_with("padding") && !property.starts_with("border"))
 }
 
 /// A fixed box under a transformed ancestor (whose containing block that ancestor would
