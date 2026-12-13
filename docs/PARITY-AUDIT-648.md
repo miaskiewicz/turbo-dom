@@ -103,3 +103,20 @@ multiplication, bad receivers, invalid input and subclassing; and WritableStream
 write failure, `closed` rejection, failed close and lock release. These checks
 are recorded in the local surf consumer feature branch; they are not yet a
 published or merged surf release.
+
+## Further host controls
+
+On the local surf feature branch, pinned Chrome 158 and surf agree for Event
+constructor source, call-without-new, missing arguments, subclass and alternate
+`newTarget`; cross-realm StorageEvent getters and `initStorageEvent` with Proxy
+rejection; and WritableStream abort, rejected `closed` and subsequent `write`,
+and lock release. Tests retain those controls in the surf consumer branch.
+
+The local surf geometry change adds a private owner-realm state adapter. Pinned
+Chrome controls cover foreign matrix, point and quad receivers, readonly clone,
+Proxy brands, foreign `newTarget`, and a retained matrix after frame removal.
+A forced-GC test also checks that a retained matrix works after frame removal
+and can be collected after release. Thirteen geometry suites passed locally.
+Surf configures no V8 startup snapshot, so this is not snapshot-rehydration
+coverage. These surf changes are local and await independent review; they are
+not a published surf release.
