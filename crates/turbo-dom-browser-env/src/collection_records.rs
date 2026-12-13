@@ -134,6 +134,40 @@ fn image_creation_service_callback<'s>(
     }
 }
 
+// The private SVG length factory belongs to the element wrapper's creation realm.
+// This callback is captured during engine installation and removed before guest code.
+fn svg_length_creation_service_callback<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let Some(context) = object.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let key = v8::String::new(scope, "svgLengthFactory").unwrap();
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, key.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let value = v8::String::new(scope, "value").unwrap();
+    if descriptor.has_own_property(scope, value.into()) == Some(true) {
+        if let Some(service) = descriptor.get(scope, value.into()) {
+            rv.set(service);
+        }
+    }
+}
+
 pub fn clear(isolate: &mut v8::Isolate) {
     isolate.remove_slot::<Rc<Records>>();
 }
@@ -145,6 +179,12 @@ pub fn register(scope: &mut v8::PinScope) {
     bind_method(
         scope,
         global,
+        "__getSVGLengthCreationService",
+        svg_length_creation_service_callback,
+    );
+    bind_method(
+        scope,
+        global,
         "__getImageCreationService",
         image_creation_service_callback,
     );
@@ -153,6 +193,24 @@ pub fn register(scope: &mut v8::PinScope) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn svg_length_creation_service_rejects_non_objects_and_missing_service() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        let callback = v8::Function::new(scope, svg_length_creation_service_callback).unwrap();
+        let receiver = v8::undefined(scope).into();
+        let values = [v8::null(scope).into(), v8::Object::new(scope).into()];
+        for value in values {
+            assert!(callback
+                .call(scope, receiver, &[value])
+                .unwrap()
+                .is_undefined());
+        }
+        assert!(!scope.is_execution_terminating());
+    }
     #[test]
     fn image_creation_service_rejects_non_objects_and_unbranded_objects() {
         super::super::tests::init_v8();

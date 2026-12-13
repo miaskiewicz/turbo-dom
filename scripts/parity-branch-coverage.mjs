@@ -16,6 +16,7 @@ const js = [
 	"cssom_view_fallback.js",
 	"visual_viewport.js",
 	"svg_geometry.js",
+	"svg_lengths.js",
 	"dom_traversal.js",
 	"html_reflections.js",
 	"html_tables.js",
