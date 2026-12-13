@@ -48,4 +48,5 @@ Run after the ticket work is complete:
 - [ ] Run applicable local CI and release validation gates.
 - [ ] Validate turbo-surf against the local v0.8.11 build.
 - [ ] Validate turbo-test against the local v0.8.11 build.
+- [ ] Validate turbo-html2pdf against the local v0.8.11 build.
 - [ ] Push the release branch; do not open a PR.
