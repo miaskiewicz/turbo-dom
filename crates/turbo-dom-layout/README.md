@@ -265,3 +265,13 @@ access policy, source ownership, or a coherent capture epoch. The host must do
 those checks. Geometry stays in each document's local coordinates; embedding
 transforms, frame clips, scrolling and root coordinate mapping are unavailable.
 The output owns its records and is serializable with the `serde` feature.
+
+A native embedder can implement `FrameLayerHost` and call
+`capture_host_frame_layers(&mut host, snapshot_id, scope, max_items_per_frame)`.
+The adapter validates the enumerated tree before requesting native captures,
+captures only the selected scope in parent-first order, keeps explicit blocked
+frames, and fails if the host's epoch changes. The host must provide a monotonic
+epoch covering every relevant frame, document, style, layout and scroll change;
+otherwise matching epoch values do not prove consistency. The callback must use
+trusted native state and avoid guest script. The returned host epoch is a record
+of this check, not a guarantee of freshness after return.

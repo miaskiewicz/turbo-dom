@@ -527,3 +527,86 @@ fn frame_coordinator_joins_real_native_layer_captures() {
     );
     assert!(!joined.root_coordinate_mapping_available);
 }
+
+#[test]
+fn host_frame_capture_adapter_uses_native_snapshots() {
+    use turbo_dom_layout::layout_snapshot::{
+        capture_host_frame_layers, FrameAccess, FrameLayerHost, FrameLayerScope,
+        HostFrameDescriptor, LayerCaptureIdentity, LayerStackSnapshot, LayoutSnapshot,
+    };
+    struct Host<'a> {
+        layout: &'a LayoutSnapshot,
+        calls: Vec<u64>,
+    }
+    impl FrameLayerHost for Host<'_> {
+        type Error = ();
+        fn epoch(&mut self) -> Result<u64, Self::Error> {
+            Ok(7)
+        }
+        fn frame_tree(&mut self) -> Result<Vec<HostFrameDescriptor>, Self::Error> {
+            Ok(vec![
+                HostFrameDescriptor {
+                    frame_id: 2,
+                    parent_frame_id: None,
+                    embedding_source_id: None,
+                    document_id: Some(3),
+                    revision: Some(4),
+                    access: FrameAccess::SameOrigin,
+                    unavailable: None,
+                },
+                HostFrameDescriptor {
+                    frame_id: 5,
+                    parent_frame_id: Some(2),
+                    embedding_source_id: Some(42),
+                    document_id: Some(6),
+                    revision: Some(4),
+                    access: FrameAccess::SameOrigin,
+                    unavailable: None,
+                },
+            ])
+        }
+        fn capture_frame(
+            &mut self,
+            snapshot_id: u64,
+            frame: &HostFrameDescriptor,
+            max_items: usize,
+        ) -> Result<LayerStackSnapshot, Self::Error> {
+            self.calls.push(frame.frame_id);
+            Ok(self.layout.capture_layer_stack(
+                LayerCaptureIdentity {
+                    snapshot_id,
+                    frame_id: frame.frame_id,
+                    document_id: frame.document_id.unwrap(),
+                    revision: frame.revision.unwrap(),
+                },
+                max_items,
+            ))
+        }
+    }
+    let layout = paint_capture(
+        &[node(&[])],
+        &[SourceIdentity {
+            id: SourceId(42),
+            path: vec![0],
+        }],
+    );
+    let mut host = Host {
+        layout: &layout,
+        calls: Vec::new(),
+    };
+    let result = capture_host_frame_layers(
+        &mut host,
+        1,
+        FrameLayerScope::Frame {
+            frame_id: 5,
+            include_descendants: false,
+        },
+        1,
+    )
+    .unwrap();
+    assert_eq!(host.calls, [5]);
+    assert_eq!(result.host_epoch, 7);
+    assert_eq!(result.layers.frames[0].frame_id, 5);
+    assert_eq!(result.layers.ancestors[0].frame_id, 2);
+    assert!(!result.layers.root_coordinate_mapping_available);
+}

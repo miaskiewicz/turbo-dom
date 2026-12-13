@@ -28,6 +28,8 @@ pub enum FrameUnavailable {
     Detached,
     Navigating,
     ProducerUnsupported,
+    /// A capturable frame outside the requested content scope.
+    NotCapturedForScope,
 }
 
 /// Owned frame content supplied by the host.
@@ -281,6 +283,139 @@ pub fn coordinate_frame_layers(
         frames: ordered,
         live_revision_validation_available: false,
         root_coordinate_mapping_available: false,
+    })
+}
+
+/// Host enumeration entry. Available frames must supply document and revision IDs.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostFrameDescriptor {
+    pub frame_id: u64,
+    pub parent_frame_id: Option<u64>,
+    pub embedding_source_id: Option<u64>,
+    pub document_id: Option<u64>,
+    pub revision: Option<u64>,
+    pub access: FrameAccess,
+    /// `None` requests a native capture; `Some` emits an explicit placeholder.
+    pub unavailable: Option<FrameUnavailable>,
+}
+
+/// Trusted host boundary for capture; implementations must not run guest callbacks.
+///
+/// `epoch` must change monotonically for every change that can affect the frame tree,
+/// access, document identity, styles, layout, scroll, or capture-relevant content.
+/// It must not be reused after navigation, wraparound or a reset. Equality checks
+/// cannot compensate for a host that omits state changes or returns forged records.
+pub trait FrameLayerHost {
+    type Error;
+
+    fn epoch(&mut self) -> Result<u64, Self::Error>;
+    fn frame_tree(&mut self) -> Result<Vec<HostFrameDescriptor>, Self::Error>;
+    fn capture_frame(
+        &mut self,
+        snapshot_id: u64,
+        frame: &HostFrameDescriptor,
+        max_items: usize,
+    ) -> Result<LayerStackSnapshot, Self::Error>;
+}
+
+/// An error from the host, a malformed capture, or a changing host epoch.
+#[derive(Debug)]
+pub enum HostFrameCaptureError<E> {
+    Host(E),
+    Invalid(FrameLayerError),
+    StaleEpoch { before: u64, after: u64 },
+}
+
+/// Layer evidence with the host's epoch observed before and after the capture.
+/// It remains immutable evidence, not a promise that the host has not since changed.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct HostFrameLayerSnapshot {
+    pub host_epoch: u64,
+    pub layers: FrameLayerSnapshot,
+}
+
+/// Capture a host frame tree without guest script execution.
+///
+/// The trusted host supplies frame authority and real native snapshots. The
+/// adapter validates the topology before capture, captures only the requested
+/// scope, and compares a host-owned epoch around enumeration and capture. It
+/// rejects host identity mismatches and never turns a host error into an empty
+/// frame. A stable epoch is useful only if the host implements the full epoch
+/// contract; cross-frame mapping and live post-return freshness remain unavailable.
+pub fn capture_host_frame_layers<H: FrameLayerHost>(
+    host: &mut H,
+    snapshot_id: u64,
+    scope: FrameLayerScope,
+    max_items_per_frame: usize,
+) -> Result<HostFrameLayerSnapshot, HostFrameCaptureError<H::Error>> {
+    let before = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    let descriptors = host.frame_tree().map_err(HostFrameCaptureError::Host)?;
+    let after_tree = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    if before != after_tree {
+        return Err(HostFrameCaptureError::StaleEpoch {
+            before,
+            after: after_tree,
+        });
+    }
+    if descriptors.is_empty() || descriptors.len() > MAX_FRAMES {
+        return Err(HostFrameCaptureError::Invalid(FrameLayerError::FrameBudget));
+    }
+    let mut planned = Vec::with_capacity(descriptors.len());
+    for frame in &descriptors {
+        if frame.unavailable.is_none() && (frame.document_id.is_none() || frame.revision.is_none())
+        {
+            return Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::IdentityMismatch(frame.frame_id),
+            ));
+        }
+        planned.push(FrameLayerRecord {
+            frame_id: frame.frame_id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            content: FrameLayerContent::Unavailable(
+                frame
+                    .unavailable
+                    .unwrap_or(FrameUnavailable::NotCapturedForScope),
+            ),
+        });
+    }
+    let plan = coordinate_frame_layers(snapshot_id, planned.clone(), scope)
+        .map_err(HostFrameCaptureError::Invalid)?;
+    let indices: BTreeMap<_, _> = descriptors
+        .iter()
+        .enumerate()
+        .map(|(index, frame)| (frame.frame_id, index))
+        .collect();
+    let mut remaining = MAX_ITEMS;
+    for frame in &plan.frames {
+        let index = indices[&frame.frame_id];
+        let descriptor = &descriptors[index];
+        if descriptor.unavailable.is_some() {
+            continue;
+        }
+        let budget = remaining.min(max_items_per_frame).min(10_000);
+        let capture = host
+            .capture_frame(snapshot_id, descriptor, budget)
+            .map_err(HostFrameCaptureError::Host)?;
+        if capture.items.len() > budget {
+            return Err(HostFrameCaptureError::Invalid(FrameLayerError::ItemBudget));
+        }
+        remaining -= capture.items.len();
+        planned[index].content = FrameLayerContent::Captured(capture);
+    }
+    let after = host.epoch().map_err(HostFrameCaptureError::Host)?;
+    if before != after {
+        return Err(HostFrameCaptureError::StaleEpoch { before, after });
+    }
+    let layers = coordinate_frame_layers(snapshot_id, planned, scope)
+        .map_err(HostFrameCaptureError::Invalid)?;
+    Ok(HostFrameLayerSnapshot {
+        host_epoch: before,
+        layers,
     })
 }
 
@@ -581,5 +716,173 @@ mod tests {
             coordinate_frame_layers(7, vec![frame], FrameLayerScope::RootWithFrames),
             Err(FrameLayerError::InvalidLayerReferences(1))
         ));
+    }
+    #[derive(Default)]
+    struct TestHost {
+        descriptors: Vec<HostFrameDescriptor>,
+        calls: Vec<(u64, usize)>,
+        generation: u64,
+        mutate_tree: bool,
+        mutate_capture: bool,
+        bad_identity: bool,
+        fail_capture: bool,
+    }
+    impl FrameLayerHost for TestHost {
+        type Error = &'static str;
+        fn epoch(&mut self) -> Result<u64, Self::Error> {
+            Ok(self.generation)
+        }
+        fn frame_tree(&mut self) -> Result<Vec<HostFrameDescriptor>, Self::Error> {
+            if self.mutate_tree {
+                self.generation += 1;
+            }
+            Ok(self.descriptors.clone())
+        }
+        fn capture_frame(
+            &mut self,
+            snapshot_id: u64,
+            frame: &HostFrameDescriptor,
+            max_items: usize,
+        ) -> Result<LayerStackSnapshot, Self::Error> {
+            self.calls.push((frame.frame_id, max_items));
+            if self.mutate_capture {
+                self.generation += 1;
+            }
+            if self.fail_capture {
+                return Err("capture failed");
+            }
+            let FrameLayerContent::Captured(mut capture) = captured(
+                frame.frame_id,
+                frame.parent_frame_id.zip(frame.embedding_source_id),
+            )
+            .content
+            else {
+                unreachable!()
+            };
+            capture.identity.snapshot_id = snapshot_id;
+            if self.bad_identity {
+                capture.identity.revision += 1;
+            }
+            Ok(capture)
+        }
+    }
+    fn descriptor(frame: FrameLayerRecord) -> HostFrameDescriptor {
+        HostFrameDescriptor {
+            frame_id: frame.frame_id,
+            parent_frame_id: frame.parent_frame_id,
+            embedding_source_id: frame.embedding_source_id,
+            document_id: frame.document_id,
+            revision: frame.revision,
+            access: frame.access,
+            unavailable: match frame.content {
+                FrameLayerContent::Captured(_) => None,
+                FrameLayerContent::Unavailable(reason) => Some(reason),
+            },
+        }
+    }
+    #[test]
+    fn host_adapter_captures_only_selected_frames_in_tree_order() {
+        let mut host = TestHost {
+            generation: 9,
+            descriptors: vec![
+                descriptor(captured(3, Some((2, 20)))),
+                descriptor(unavailable(4, 1, 11)),
+                descriptor(captured(1, None)),
+                descriptor(captured(2, Some((1, 10)))),
+            ],
+            ..Default::default()
+        };
+        let result = capture_host_frame_layers(
+            &mut host,
+            7,
+            FrameLayerScope::Frame {
+                frame_id: 2,
+                include_descendants: true,
+            },
+            12,
+        )
+        .unwrap();
+        assert_eq!(host.calls, [(2, 12), (3, 12)]);
+        assert_eq!(result.host_epoch, 9);
+        assert_eq!(
+            result.layers.ancestors[0].unavailable_reason,
+            Some(FrameUnavailable::NotCapturedForScope)
+        );
+        assert_eq!(
+            result
+                .layers
+                .frames
+                .iter()
+                .map(|frame| frame.frame_id)
+                .collect::<Vec<_>>(),
+            [2, 3]
+        );
+        assert!(
+            !result.layers.root_coordinate_mapping_available
+                && !result.layers.live_revision_validation_available
+        );
+        host.calls.clear();
+        let all =
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, usize::MAX)
+                .unwrap();
+        assert_eq!(host.calls, [(1, 10_000), (2, 10_000), (3, 10_000)]);
+        assert!(matches!(
+            all.layers.frames[3].content,
+            FrameLayerContent::Unavailable(FrameUnavailable::AccessDenied)
+        ));
+    }
+    #[test]
+    fn host_adapter_rejects_stale_epoch_bad_identities_and_host_errors() {
+        let root = descriptor(captured(1, None));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            mutate_tree: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::StaleEpoch { .. })
+        ));
+        assert!(host.calls.is_empty());
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            mutate_capture: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::StaleEpoch { .. })
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            bad_identity: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::IdentityMismatch(1)
+            ))
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone()],
+            fail_capture: true,
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Host("capture failed"))
+        ));
+        let mut host = TestHost {
+            descriptors: vec![root.clone(), root],
+            ..Default::default()
+        };
+        assert!(matches!(
+            capture_host_frame_layers(&mut host, 7, FrameLayerScope::RootWithFrames, 1),
+            Err(HostFrameCaptureError::Invalid(
+                FrameLayerError::DuplicateFrame(1)
+            ))
+        ));
+        assert!(host.calls.is_empty());
     }
 }

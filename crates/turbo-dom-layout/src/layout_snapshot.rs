@@ -18,8 +18,10 @@ mod caret_inline_provenance_tests;
 mod fixed_containing;
 mod frame_layers;
 pub use frame_layers::{
-    coordinate_frame_layers, FrameAccess, FrameAncestor, FrameLayerContent, FrameLayerError,
-    FrameLayerRecord, FrameLayerScope, FrameLayerSnapshot, FrameUnavailable,
+    capture_host_frame_layers, coordinate_frame_layers, FrameAccess, FrameAncestor,
+    FrameLayerContent, FrameLayerError, FrameLayerHost, FrameLayerRecord, FrameLayerScope,
+    FrameLayerSnapshot, FrameUnavailable, HostFrameCaptureError, HostFrameDescriptor,
+    HostFrameLayerSnapshot,
 };
 mod geometry;
 mod hit_geometry;
