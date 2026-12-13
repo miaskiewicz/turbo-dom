@@ -14,9 +14,10 @@ Stroke queries account for caps, joins, miter limits and dash patterns. Numeric
 `pathLength` calibrates dash lengths and offsets; it does not change the path
 length or point-at-length APIs. Dash lengths and offsets support physical units,
 em/rem and supported calc expressions. Percentages use the normalized diagonal
-of an explicit, valid SVG viewBox. A percentage without that basis, or a unit
-that cannot be resolved, throws `NotSupportedError` for stroke hit queries.
-Resolving percentages against a host-provided viewport remains open. CSS path
+of an explicit, valid SVG viewBox or the host layout's outer SVG content box.
+A percentage without that basis, including nested SVG without a viewBox, or a
+unit that cannot be resolved, throws `NotSupportedError` for stroke hit queries.
+Nested SVG viewport sizes still need a user-space host seam. CSS path
 `d:path(...)` is supported for local queries; unresolved custom properties and
 full stylesheet layer rollback remain open.
 
@@ -54,7 +55,8 @@ paths and overflow. Native geometry tests also cover bounded parsing and empty
 or zero-length paths. The [dash control](../crates/turbo-dom-browser-env/src/svg_dash_units_chrome158.json)
 covers font and percentage lengths, offsets and path-length calibration. The
 [viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158_v2.json)
-records invalid separators and whitespace. The collector is
+records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158.json)
+covers outer SVGs without a valid viewBox. The collector is
 `crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs`;
 pass explicit `--chrome`, `--probe` and `--out` paths.
 

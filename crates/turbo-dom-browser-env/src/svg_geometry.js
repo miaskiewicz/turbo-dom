@@ -125,7 +125,8 @@
 	}
 	// Percentage dash lengths use the normalized diagonal of the SVG viewport.
 	// A viewBox provides that basis without asking the host for live layout.
-	function explicitViewBoxBasis(element) {
+	function viewportBasis(element, axis) {
+		if (axis !== "x" && axis !== "y" && axis !== "r") return null;
 		const root = svgRoot(element);
 		if (!root) return null;
 		const viewBox = read(root, "viewBox");
@@ -135,14 +136,51 @@
 			/^[ \t\n\r\f]*([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)[ \t\n\r\f]*$/,
 			[viewBox],
 		);
-		if (!match) return null;
-		const width = +match[3],
-			height = +match[4];
-		if (!finite(width) || !finite(height) || width <= 0 || height <= 0)
+		if (match) {
+			const width = +match[3],
+				height = +match[4];
+			if (finite(width) && finite(height) && width >= 0 && height >= 0) {
+				if (width === 0 || height === 0) return null;
+				return viewportAxis(width, height, axis);
+			}
+		}
+		// The existing layout seam reports the outer SVG's content box in
+		// unzoomed CSS pixels. A nested SVG may use a different user-space
+		// scale, so its viewport needs a dedicated host seam.
+		if (svgRoot(root)) return null;
+		const provider = ns.layoutUsedSize;
+		if (typeof provider !== "function") return null;
+		try {
+			const box = provider(root);
+			if (!box) return null;
+			const width = box[2],
+				height = box[3];
+			if (
+				typeof width !== "number" ||
+				typeof height !== "number" ||
+				!finite(width) ||
+				!finite(height) ||
+				width <= 0 ||
+				height <= 0
+			)
+				return null;
+			return viewportAxis(width, height, axis);
+		} catch (_) {
 			return null;
-		const basis = sqrt((width * width + height * height) / 2);
+		}
+	}
+	function viewportAxis(width, height, axis) {
+		const basis =
+			axis === "x"
+				? width
+				: axis === "y"
+					? height
+					: sqrt((width * width + height * height) / 2);
 		return finite(basis) ? basis : null;
 	}
+	// Shared with SVGLength. An SVG element's own percentages use its parent
+	// viewport; svgRoot intentionally starts with the parent element.
+	ns.svgViewportBasis = viewportBasis;
 	function resolvedDashLength(token, style, basis) {
 		const parts = ns.svgLengthParts(token, style);
 		if (!parts) return null;
@@ -349,7 +387,7 @@
 			calibration = pathLength(element),
 			basis =
 				operation === 3 && calibration !== 0
-					? explicitViewBoxBasis(element)
+					? viewportBasis(element, "r")
 					: null,
 			dashes =
 				operation === 3 && calibration !== 0

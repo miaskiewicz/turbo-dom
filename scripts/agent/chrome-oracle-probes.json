@@ -40,5 +40,6 @@
   "scripts/contain-siblings-chrome-control.mjs": "1b8789b84a05c1d174110b21316ff8fd59d6958415272c882595e66fbd5d0293",
   "scripts/fixed-zero-chrome-control.mjs": "f78ac7a05eec15a4efb7681e289dd3a5fd02dc74656034003142ddae53bc15b7",
   "scripts/svg-dash-units-chrome-control.mjs": "e618997cf7b168de49ba1a172eb83cedb54290e465ff8d2f4be494e1cce958c6",
-  "scripts/svg-invalid-viewbox-chrome-control.mjs": "42c6574ccb0b9587cb5ac0aa749866eafece3756b3102efb0dcf0bca4b8a6a16"
+  "scripts/svg-invalid-viewbox-chrome-control.mjs": "42c6574ccb0b9587cb5ac0aa749866eafece3756b3102efb0dcf0bca4b8a6a16",
+  "scripts/svg-host-viewport-chrome-control.mjs": "17e0cf672089b33336dc9d20bd5892bfc6cfd54c3d5e38e7ad4999849dfa6d2a"
 }
