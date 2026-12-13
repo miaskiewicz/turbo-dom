@@ -183,3 +183,10 @@ scheduling that the lightweight hosts cannot trace. This conservative scan can
 also reject harmless text; such files stay unsupported until a fuller host is
 available. Battery totals distinguish timed-out subtests, not-run subtests,
 failed preconditions and incomplete variants. They are excluded from comparisons.
+
+Reviewed XML/XHTML fixtures use the Chrome XML worker with XML MIME and tracked
+script hashes. The npm and browser-env adapters still report those XML documents
+unsupported. Browser-env's blank-document worker is limited to fixtures with
+explicitly reviewed blank-document behavior; other authored markup requires a
+document worker and its matching probe binary. Saved reports are independently
+checked for completion and nonempty subtests before comparison.

@@ -9,6 +9,11 @@ import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
 
+const BLANK_DOCUMENT_CASES = new Set([...COHORT,
+  'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
+  'dom/events/Event-defaultPrevented.html', 'dom/events/Event-initEvent.html',
+]);
+
 // Kept pure for self-tests. Unknown document adapters and generated formats
 // return unsupported; a cohort review never silently enables another worker.
 export function dispatch(row, engine, tools, nodesDocuments = []) {
@@ -20,12 +25,16 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
     return null;
   }
+  if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    return null;
+  }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
   if (engine === 'browserEnv' && tools.documentProbe && nodesDocuments.includes(row.source)) return { script: 'nodes-document-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && DOCUMENT_CASES.includes(row.source)) return { script: 'browser-env-document.mjs', args: [row.source, tools.documentProbe] };
-  if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
+  if (engine === 'browserEnv' && tools.probe && BLANK_DOCUMENT_CASES.has(row.source)) return { script: 'browser-env-worker.mjs', args: [row.source, tools.probe] };
   return null;
 }
 
@@ -35,6 +44,7 @@ export function unsupportedCapability(source) {
   const checks = [
     [/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/i, 'asynchronous or worker behavior'],
     [/<\s*(?:iframe|frame|img|video|audio|object|embed)\b/i, 'external or nested browsing resource'],
+    [/<\?xml-stylesheet\b/i, 'XML stylesheet resource'],
     [/<\s*link\b[^>]*\brel\s*=\s*["']?(?:stylesheet|preload|modulepreload)/i, 'stylesheet or preload resource'],
     [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/i, 'parser-time document write'],
     [/\b(?:import\s*\(|import\s+[^;]+\s+from\s+|new\s+XMLHttpRequest\s*\()/i, 'dynamic or network resource'],
@@ -78,9 +88,9 @@ function resourcesFor(root, row) {
       if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       resources[key] = value;
     }
-  } else if (/\.html?$/.test(row.source)) {
+  } else if (/\.(?:html?|xml|xhtml|xht)$/.test(row.source)) {
     const source = readFileSync(resolve(root, row.source), 'utf8');
-    for (const [, attrs] of source.matchAll(/<script\b([^>]*)>[\s\S]*?<\/script\s*>/gi)) {
+    for (const [, attrs] of source.matchAll(/<script\b([^>]*?)(?:\/\s*>|>[\s\S]*?<\/script\s*>)/gi)) {
       const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
       if (!match) continue;
       const src = match[1] ?? match[2] ?? match[3];
