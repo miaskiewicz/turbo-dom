@@ -79,7 +79,11 @@ export function isReviewedChromeAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   return engine === 'chrome' && row.url === `/${row.source.replace(/\.js$/, '.html')}` && CHROME_ASYNC_BLOBS.get(row.source) === blob;
 }
+export function unsupportedServerFeatures(source, hasHeaders) {
+  return /\.(?:https|h2|sub)\./i.test(source) || hasHeaders;
+}
 function resourcesFor(root, row, engine) {
+  if (unsupportedServerFeatures(row.source, existsSync(resolve(root, `${row.source}.headers`)))) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   const authored = bytes.toString('utf8');
   const danger = unsupportedCapability(authored, { allowAsync: isReviewedChromeAsync(row, engine, bytes) });

@@ -190,3 +190,8 @@ unsupported. Browser-env's blank-document worker is limited to fixtures with
 explicitly reviewed blank-document behavior; other authored markup requires a
 document worker and its matching probe binary. Saved reports are independently
 checked for completion and nonempty subtests before comparison.
+
+Tests needing WPT-specific HTTPS/H2 origins, URL substitution or companion
+`.headers` responses remain unsupported by the local lightweight server. The
+preflight also rejects CSS resource references and `<base>` until those inputs
+can be captured and replayed faithfully.

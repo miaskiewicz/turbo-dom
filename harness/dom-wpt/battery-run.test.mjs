@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryOutcome, dispatch, isReviewedChromeAsync, unsupportedCapability } from './battery-run.mjs';
+import { batteryOutcome, dispatch, isReviewedChromeAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
@@ -40,4 +40,11 @@ test('async exception is limited to the exact reviewed Chrome blob and URL', () 
   assert.equal(isReviewedChromeAsync(row,'npm',Buffer.from('different source')),false);
   assert.equal(unsupportedCapability('promise_test(()=>{})',{allowAsync:true}),null);
   assert.ok(unsupportedCapability('fetch(\"x\")',{allowAsync:true}));
+});
+
+test('server-dependent fixtures stay unsupported', () => {
+  assert.equal(unsupportedServerFeatures('dom/a.https.html',false),true);
+  assert.equal(unsupportedServerFeatures('dom/a.sub.html',false),true);
+  assert.equal(unsupportedServerFeatures('dom/a.html',true),true);
+  assert.equal(unsupportedServerFeatures('dom/a.html',false),false);
 });
