@@ -3032,13 +3032,23 @@ fn used_transform(
     h: f32,
     live: bool,
 ) -> Option<Transform2D> {
-    if live && crate::layout_snapshot::fixed_containing::exact_compound_2d(style) {
+    if (live && crate::layout_snapshot::fixed_containing::exact_compound_2d(style))
+        || crate::layout_snapshot::fixed_containing::exact_calculated_compound(style)
+    {
         let t = super::value::native_transform(style, bs, w, h)?;
-        return Some(Transform2D {
-            matrix: t.matrix.map(|value| value as f32),
-            origin_x: t.origin[0] as f32,
-            origin_y: t.origin[1] as f32,
-        });
+        let matrix = t.matrix.map(|value| value as f32);
+        let origin_x = t.origin[0] as f32;
+        let origin_y = t.origin[1] as f32;
+        if matrix.iter().all(|value| value.is_finite())
+            && origin_x.is_finite()
+            && origin_y.is_finite()
+        {
+            return Some(Transform2D {
+                matrix,
+                origin_x,
+                origin_y,
+            });
+        }
     }
     bs.transform.map(|t| {
         let e = t.tx.resolve(w).unwrap_or(0.0);

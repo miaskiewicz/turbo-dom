@@ -312,29 +312,26 @@ fn supported_2d(style: &ComputedStyle) -> bool {
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
-// understand; nested CSS math remains unsupported.
+// understand. The length parser validates supported nested CSS math.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     let mut remaining = style.get("transform")?.trim();
     let mut count = 0;
     while !remaining.is_empty() {
         let (name, args, tail) = function(remaining)?;
-        if args != args.to_ascii_lowercase()
-            || args.contains(['(', ')'])
-            || !matches!(
-                name.to_ascii_lowercase().as_str(),
-                "translate"
-                    | "translatex"
-                    | "translatey"
-                    | "scale"
-                    | "scalex"
-                    | "scaley"
-                    | "rotate"
-                    | "skew"
-                    | "skewx"
-                    | "skewy"
-                    | "matrix"
-            )
-            || !valid_function(name, args)
+        if !matches!(
+            name.to_ascii_lowercase().as_str(),
+            "translate"
+                | "translatex"
+                | "translatey"
+                | "scale"
+                | "scalex"
+                | "scaley"
+                | "rotate"
+                | "skew"
+                | "skewx"
+                | "skewy"
+                | "matrix"
+        ) || !valid_function(name, args)
         {
             return None;
         }
@@ -346,6 +343,15 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
 
 pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
+}
+
+pub(crate) fn exact_calculated_compound(style: &ComputedStyle) -> bool {
+    style.get("transform").is_some_and(|value| {
+        value
+            .as_bytes()
+            .windows(5)
+            .any(|part| part.eq_ignore_ascii_case(b"calc("))
+    }) && exact_compound_2d(style)
 }
 
 pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) -> bool {
