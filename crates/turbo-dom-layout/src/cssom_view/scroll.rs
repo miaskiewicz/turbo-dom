@@ -538,9 +538,9 @@ pub fn scroll_translation(
         .used_box
         .map_or(Position::Static, |used| used.position);
     let fixed_cb = if position == Position::Fixed
-        && !styles
+        && styles
             .get(&id)
-            .is_some_and(|entry| entry.style.get("-internal-top-layer").is_some())
+            .is_none_or(|entry| entry.style.get("-internal-top-layer").is_none())
     {
         transformed_fixed_container(styles, &fragment.source_ancestors)
     } else {
