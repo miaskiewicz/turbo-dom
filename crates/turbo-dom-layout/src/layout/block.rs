@@ -617,7 +617,13 @@ fn live_height_basis(bs: &BoxStyle, ctx: &Ctx) -> f32 {
 fn native_height_basis(bs: &BoxStyle, ctx: &Ctx) -> Option<f32> {
     if !ctx.html_font_metrics && !super::geometry_policy::fractional() {
         let height = live_height_basis(bs, ctx);
-        return (height > 0.0).then_some(height);
+        let known_zero = ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some(),
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            };
+        return (height > 0.0 || known_zero).then_some(height);
     }
     let (height, known) = match bs.position {
         Position::Absolute => (ctx.abs_cb_h, ctx.abs_cb_h_known),
@@ -1632,7 +1638,7 @@ fn place_inline_out_of_flow(
         let (bx, by) = out_of_flow_origin(kid, &kbs, cw, ctx, static_pos);
         let mut frag = layout_positioned(kid, (bx, by), cw, fs, ctx);
         let height = out_of_flow_height(&kbs, ctx);
-        if height > 0.0 {
+        if can_anchor_bottom(&kbs, ctx, height) {
             anchor_bottom(&mut frag, &kbs, height, ctx);
         }
         frag
@@ -2305,6 +2311,17 @@ fn place_deferred_abs(
     ctx.fixed_cb = saved_fixed_cb;
 }
 
+// A definite zero-height containing block still anchors bottom insets.
+fn can_anchor_bottom(bs: &BoxStyle, ctx: &Ctx, height: f32) -> bool {
+    height > 0.0
+        || (ctx.live_geometry
+            && match bs.position {
+                Position::Fixed => ctx.fixed_cb.is_some() || ctx.root_h > 0.0,
+                Position::Absolute => ctx.abs_cb_h_known,
+                _ => false,
+            })
+}
+
 /// Pull a `bottom`-anchored absolute box (auto `top`) to the CB's bottom edge now
 /// that the CB height is known — `out_of_flow_origin` could only leave it at its
 /// static y while the height was indefinite.
@@ -2352,7 +2369,7 @@ fn place_special_kid(
             // CB defers its absolute children instead, via `place_deferred_abs`, so the
             // `> 0` guard keeps this off that path.)
             let height = out_of_flow_height(kbs, ctx);
-            if height > 0.0 {
+            if can_anchor_bottom(kbs, ctx, height) {
                 anchor_bottom(&mut frag, kbs, height, ctx);
             }
             frag

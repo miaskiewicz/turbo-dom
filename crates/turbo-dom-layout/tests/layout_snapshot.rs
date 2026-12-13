@@ -1822,3 +1822,72 @@ fn hidden_content_does_not_skip_fixed_owner_validation() {
         Err(SnapshotError::UnsupportedFixedContainingBlock)
     ));
 }
+
+#[test]
+fn zero_height_fixed_and_absolute_owners_match_chrome158() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-zero-chrome158.json")).unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../scripts/fixed-zero-chrome-control.mjs"
+            ))
+        )
+    );
+    let cases = oracle["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 4);
+    for case in cases {
+        let owner = case["owner"].as_str().unwrap();
+        let child = case["child"].as_str().unwrap();
+        let text = case["text"].as_str().unwrap();
+        let children = if text.is_empty() {
+            Vec::new()
+        } else {
+            vec![Node::Text(text.into())]
+        };
+        let fixed = element("div", child, children);
+        let parent = element("div", &format!("height:0;width:100px;{owner}"), vec![fixed]);
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{owner};{child}"
+            );
+        }
+    }
+}
+
+#[test]
+fn fixed_only_flex_intrinsic_sizing_keywords_match_chrome158() {
+    for (css, width) in [
+        ("min-width:min-content", 50.0),
+        ("min-width:max-content", 50.0),
+        ("flex-basis:content", 0.0),
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:50%;top:50%;width:20%;height:50%",
+            Vec::new(),
+        );
+        let item = element(
+            "div",
+            &format!("width:100px;height:80px;transform:translate(1px,0px);{css}"),
+            vec![fixed],
+        );
+        let parent = element("div", "display:flex;width:50px", vec![item]);
+        let snapshot = capture(&[parent], &[identity(1, &[0]), identity(2, &[0, 0])]);
+        assert_eq!(
+            border(&snapshot, 2).transformed_bounds.width,
+            width,
+            "{css}"
+        );
+    }
+}
