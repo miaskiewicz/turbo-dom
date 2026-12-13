@@ -14,7 +14,7 @@ test('requires exact code marker, pinned direct control and different observatio
     mkdirSync(join(root,'src')); mkdirSync(join(root,'docs')); mkdirSync(join(root,'harness/dom-wpt/oracles'),{recursive:true});
     writeFileSync(join(root,'src/code.mjs'),'// DOM-DEVIATION:sample-case\n');
     const collector='// control collector\n';writeFileSync(join(root,'harness/dom-wpt/oracles/collector.mjs'),collector);
-    const identity={source:'dom/a.html',variant:'/dom/a.html',subtest:'one'};
+    const identity={source:'dom/a.html',variant:'/dom/a.html',subtest:'one',revision:'e4262470e942d456c363f674c6b5eec749845aca',sourceSha256:'a'.repeat(64)};
     const oracle=JSON.stringify({schema:1,chromeVersion:'158.0.8127.88',chromeExecutableSha256:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97',collector:{path:'harness/dom-wpt/oracles/collector.mjs',sha256:sha(collector)},controls:[{id:'one',test:identity,standardExpected:'a',chromeObserved:'b'}]});
     writeFileSync(join(root,'harness/dom-wpt/oracles/control.json'),oracle);
     writeFileSync(join(root,'docs/deviation.md'), 'sample-case https://dom.spec.whatwg.org/#example dom/a.html /dom/a.html one harness/dom-wpt/oracles/control.json');
@@ -24,6 +24,7 @@ test('requires exact code marker, pinned direct control and different observatio
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,code:{path:'src/code.mjs',line:2}}]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,oracle:{...row.oracle,sha256:'bad'}}]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,rationale:'short'}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,test:{...identity,sourceSha256:'bad'}}]}));
     assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,documentation:{path:'src/code.mjs'}}]}));
   } finally { rmSync(root,{recursive:true,force:true}); }
 });

@@ -235,7 +235,7 @@ proves a different observable behavior, follow Chrome and record the precise
 deviation in `deviations.json`. The empty registry is a starting point, not an
 audit claim that no deviations exist. Run `node harness/dom-wpt/deviations.mjs`
 to validate records. Each record requires a specific standard fragment URL,
-exact WPT source/variant/subtest, a detailed rationale, dedicated docs linking the exact standard/test/oracle, and an exact code line
+exact WPT revision, source hash, source/variant/subtest, a detailed rationale, dedicated docs linking the exact standard/test/oracle, and an exact code line
 bearing `DOM-DEVIATION:<id>`. It must also link a checked-in direct control JSON
 under `oracles/`, its SHA-256, the pinned Chrome version and binary hash, the
 control collector's path and SHA-256, and different `standardExpected` and
