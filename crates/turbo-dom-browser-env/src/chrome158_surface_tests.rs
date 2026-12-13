@@ -1185,7 +1185,7 @@ fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
 fn svg_host_viewport_dash_queries_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =
-        serde_json::from_str(include_str!("svg_host_viewport_chrome158_v2.json")).unwrap();
+        serde_json::from_str(include_str!("svg_host_viewport_chrome158_v3.json")).unwrap();
     assert_eq!(expected["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1218,7 +1218,7 @@ fn svg_host_viewport_never_guesses_nested_or_invalid_sizes() {
     );
     assert_eq!(
         actual,
-        serde_json::json!([true, "NotSupportedError", true])
+        serde_json::json!([true, true, true])
     );
     for engine in [
         "__tsNs.layoutUsedSize=()=>null;",

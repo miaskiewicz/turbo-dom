@@ -16,9 +16,9 @@ length or point-at-length APIs. Dash lengths and offsets support physical units,
 em/rem, supported calc expressions and bounded custom-property substitution.
 Percentages use the normalized diagonal
 of an explicit, valid SVG viewBox or the host layout's outer SVG content box.
-A percentage without that basis, including nested SVG without a viewBox, or a
-unit that cannot be resolved, throws `NotSupportedError` for stroke hit queries.
-Nested SVG viewport sizes still need a user-space host seam. CSS path
+Nested SVG dimensions resolve against the parent user-space viewport. A
+percentage without a known basis, or a unit that cannot be resolved, throws
+`NotSupportedError` for stroke hit queries. CSS path
 `d:path(...)` supports bounded custom-property substitution, including inherited
 values, fallbacks and cycles. Registered properties or animated custom properties
 that cannot be resolved safely throw `NotSupportedError`; full stylesheet layer
@@ -58,8 +58,8 @@ paths and overflow. Native geometry tests also cover bounded parsing and empty
 or zero-length paths. The [dash control](../crates/turbo-dom-browser-env/src/svg_dash_units_chrome158_v2.json)
 covers font and percentage lengths, offsets, custom properties and path-length calibration. The
 [viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158_v3.json)
-records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158_v2.json)
-covers outer SVGs without a valid or nonzero viewBox. The collector is
+records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158_v3.json)
+covers outer and nested SVG viewport sizes. The collector is
 `crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs`;
 pass explicit `--chrome`, `--probe` and `--out` paths.
 
