@@ -1,0 +1,27 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { CASES, CROSS_SPEC_CASES } from './selectors.mjs';
+
+test('selector manifests use unique paths and explicit adapter status', () => {
+  const all = [...CASES, ...CROSS_SPEC_CASES];
+  assert.equal(new Set(all.map(({ path }) => path)).size, all.length);
+  for (const entry of all) {
+    assert.ok(entry.reason);
+    assert.deepEqual(Object.keys(entry.support).sort(), ['browserEnv', 'chrome', 'npm']);
+    for (const value of Object.values(entry.support)) {
+      assert.ok(['reviewed', 'unsupported'].includes(value));
+    }
+  }
+  assert.ok(CASES.every(({ path }) => path.startsWith('dom/') || path.startsWith('domxpath/')));
+  assert.ok(CROSS_SPEC_CASES.every(({ path }) => path.startsWith('css/selectors/')));
+  assert.ok(CROSS_SPEC_CASES.every(({ support }) => Object.values(support).every(value => value === 'unsupported')));
+});
+
+test('reviewed and unavailable examples remain clearly distinguished', () => {
+  const get = path => CASES.find(entry => entry.path === path);
+  assert.equal(get('dom/nodes/DocumentFragment-querySelectorAll-after-modification.html').support.browserEnv, 'reviewed');
+  assert.equal(get('dom/collections/HTMLCollection-empty-name.html').support.browserEnv, 'unsupported');
+  assert.equal(get('dom/xpath-result-single-node-value-nullable.html').support.npm, 'reviewed');
+  assert.equal(get('dom/nodes/NodeList-live-mutations.window.js').support.chrome, 'reviewed');
+  assert.ok(CROSS_SPEC_CASES.length > CASES.length);
+});
