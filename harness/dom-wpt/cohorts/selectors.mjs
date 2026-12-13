@@ -1046,6 +1046,17 @@ const CSS_SELECTOR_PATHS = Object.freeze([
 
 const REVIEWED = Object.freeze(
 {
+  "dom/nodes/Document-getElementsByTagName.html": { "npm": "reviewed", "browserEnv": "unsupported", "reason": "Synchronous local helper; document fixtures depend on authored markup and script nodes." },
+  "dom/nodes/Document-getElementsByTagNameNS.html": { "npm": "reviewed", "browserEnv": "unsupported", "reason": "Synchronous local helper; document fixtures depend on authored markup and script nodes." },
+  "dom/nodes/Element-getElementsByTagName.html": { "npm": "reviewed", "browserEnv": "reviewed", "reason": "Synchronous local helper exercises a disconnected element created by the script." },
+  "dom/nodes/Element-getElementsByTagNameNS.html": { "npm": "reviewed", "browserEnv": "reviewed", "reason": "Synchronous local helper exercises a disconnected element created by the script." },
+  "dom/nodes/Document-getElementsByTagName-xhtml.xhtml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+  "dom/nodes/ParentNode-querySelector-multiple-attributes-xml.xhtml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+  "dom/nodes/ParentNode-querySelector-scope-numeric-id.xhtml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+  "dom/nodes/ParentNode-querySelector-underscore-local-name.xhtml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+  "dom/nodes/getElementsByClassName-10.xml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+  "dom/nodes/getElementsByClassName-11.xml": { "npm": "unsupported", "browserEnv": "unsupported", "chrome": "reviewed", "reason": "Synchronous XML document; Chrome XML worker preserves MIME and namespaces. DOM runtime adapters do not parse XML fixtures." },
+
   "dom/nodes/ParentNode-querySelector-innerHTML.html": {
     "npm": "reviewed",
     "browserEnv": "reviewed",
@@ -1733,7 +1744,7 @@ export const CASES = Object.freeze(DOM_PATHS.map(path => {
   const review = REVIEWED[path];
   return Object.freeze({ path,
     support: Object.freeze({ npm: review?.npm ?? 'unsupported',
-      browserEnv: review?.browserEnv ?? 'unsupported', chrome: review ? 'reviewed' : 'unsupported' }),
+      browserEnv: review?.browserEnv ?? 'unsupported', chrome: review?.chrome ?? (review ? 'reviewed' : 'unsupported') }),
     reason: review?.reason ?? 'Fixture, resources, variants and host requirements not yet reviewed for these adapters.' });
 }));
 
