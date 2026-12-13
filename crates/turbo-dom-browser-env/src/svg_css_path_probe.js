@@ -29,6 +29,12 @@
 		["invalid", "d:garbage", "", ""],
 		["variable", '--p:path("M0 0 H40");d:var(--p)', "", ""],
 		["missing-variable", "d:var(--absent)", "", ""],
+		["nested-variable", '--a:var(--b);--b:path("M0 0 H70");d:var(--a)', "", ""],
+		["fallback-variable", 'd:var(--absent,path("M0 0 H45"))', "", ""],
+		["cycle-fallback", '--a:var(--a);d:var(--a,path("M0 0 H35"))', "", ""],
+		["invalid-variable", "--a:red;d:var(--a)", "", ""],
+		["inherited-variable", "d:var(--p)", "", '--p:path("M0 0 H80")'],
+		["sheet-variable", "d:var(--p)", 'path{--p:path("M0 0 H90")}', ""],
 	];
 	const out = [];
 	for (const [name, inline, sheet, parent] of cases) {
