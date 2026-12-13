@@ -29,7 +29,7 @@ test('runtime inventory counts failures as covered and missing cases as unrun', 
   const { WPT_REVISION } = await import('./official-manifest.mjs');
   const rows = [{ source:'dom/a.html', url:'/dom/a.html', type:'testharness', metadata:[] }];
   const item = { file:'dom/a.html', variant:'/dom/a.html', type:'testharness', outcome:'complete', complete:{status:0}, resources:{'dom/a.html':'a'.repeat(64), 'resources/testharness.js':'b'.repeat(64)}, results:[{name:'a', status:1}] };
-  const make = (engine, reports) => ({ engine, scope:'dom', revision:WPT_REVISION, implementation:'abc', sourceState:{dirty:false, trackedDiffSha256:'d'.repeat(64)}, binaryHashes:{}, reports });
+  const make = (engine, reports) => ({ engine, scope:'dom', revision:WPT_REVISION, implementation:'abc', sourceState:{dirty:false, trackedDiffSha256:'d'.repeat(64)}, binaryHashes:engine === 'chrome' ? {chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'} : {}, reports });
   const expected = new Map(['browserEnv','npm','chrome'].map(engine => [`${engine}\0dom/a.html\0/dom/a.html`, item.resources]));
   const report = applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:make('npm',[]), chrome:make('chrome',[item])}, expected);
   assert.equal(report.records.length, 1);
@@ -49,4 +49,5 @@ test('runtime inventory counts failures as covered and missing cases as unrun', 
   assert.equal(mismatch.records[0].category, 'runtime-unverified');
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item,item]), npm:make('npm',[]), chrome:make('chrome',[item])}, expected), /duplicate/);
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:{...make('npm',[]), implementation:'different'}, chrome:make('chrome',[item])}, expected), /different implementations/);
+  assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:make('npm',[item]), chrome:{...make('chrome',[item]), binaryHashes:{chrome:'bad'}}}, expected), /pinned binary/);
 });

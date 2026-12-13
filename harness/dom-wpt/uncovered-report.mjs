@@ -10,6 +10,7 @@ import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { batteryOutcome, preflightResource } from './battery-run.mjs';
 
 const engines = ['browserEnv', 'npm', 'chrome'];
+const CHROME_158_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
 const assumedTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured', asyncProbe:'configured' };
 export function uncoveredReport(rows, cohorts, routeAvailable) {
   const records = [];
@@ -47,6 +48,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
   for (const engine of engines) {
     const battery = batteries[engine];
     if (!battery || battery.engine !== engine || battery.scope !== 'dom' || battery.revision !== WPT_REVISION || !Array.isArray(battery.reports) || typeof battery.implementation !== 'string' || !battery.sourceState || !battery.binaryHashes) throw new Error(`invalid ${engine} battery`);
+    if (engine === 'chrome' && battery.binaryHashes.chrome !== CHROME_158_SHA256) throw new Error('Chrome control does not match pinned binary');
     if (implementation !== undefined && implementation !== battery.implementation) throw new Error('engine reports use different implementations');
     implementation = battery.implementation;
     const diff = battery.sourceState.trackedDiffSha256;
