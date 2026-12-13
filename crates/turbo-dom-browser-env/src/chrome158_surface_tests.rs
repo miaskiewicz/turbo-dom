@@ -1185,7 +1185,7 @@ fn invalid_svg_viewbox_controls_are_pinned_to_chrome158() {
 fn svg_host_viewport_dash_queries_match_chrome158() {
     use sha2::Digest;
     let expected: serde_json::Value =
-        serde_json::from_str(include_str!("svg_host_viewport_chrome158_v2.json")).unwrap();
+        serde_json::from_str(include_str!("svg_host_viewport_chrome158_v4.json")).unwrap();
     assert_eq!(expected["browser"], "158.0.8127.88");
     assert_eq!(
         format!(
@@ -1218,7 +1218,7 @@ fn svg_host_viewport_never_guesses_nested_or_invalid_sizes() {
     );
     assert_eq!(
         actual,
-        serde_json::json!([true, "NotSupportedError", true])
+        serde_json::json!([true, true, true])
     );
     for engine in [
         "__tsNs.layoutUsedSize=()=>null;",
@@ -1382,4 +1382,14 @@ fn svg_host_viewport_accepts_definite_zero_dimensions() {
     assert_eq!(actual[1][0], 100); assert_eq!(actual[1][1], 0);
     assert!((actual[0][2].as_f64().unwrap() - (5000.0_f64).sqrt()).abs() < 1e-9);
     assert_eq!(actual[2], serde_json::json!([0,0,0]));
+}
+
+#[test]
+fn svg_nested_viewport_attribute_grammar() {
+    let actual = surface_probe_with_engine(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg', outer=document.createElementNS(ns,'svg'), inner=document.createElementNS(ns,'svg'), rect=document.createElementNS(ns,'rect');
+      outer.setAttribute('viewBox','0 0 400 100');document.body.appendChild(outer);outer.appendChild(inner);inner.appendChild(rect);inner.setAttribute('height','100');
+      const out=[]; for(const width of ['garbage','12.','12.px','12px\u00a0','\f12px\f','-5','50%','1e-50','1e39','1e309','1e39%']){inner.setAttribute('width',width);out.push(__basis(rect,'x'));} return JSON.stringify(out);
+    })()"#, "globalThis.__basis=(el,axis)=>__tsNs.svgViewportBasis(el,axis);");
+    assert_eq!(actual, serde_json::json!([400,400,400,400,12,0,200,0,33554426,33554426,33554426]));
 }

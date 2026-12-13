@@ -23,6 +23,32 @@
 		else svg.setAttribute("viewBox", viewBox);
 		out.push({ name, hits: xs.map((x) => path.isPointInStroke({ x, y: 10 })) });
 	}
+	svg.setAttribute("viewBox", "0 0 200 100");
+	const inner = document.createElementNS(svg.namespaceURI, "svg");
+	svg.appendChild(inner);
+	inner.appendChild(path);
+	for (const [name, width, height, style = ""] of [
+		["nested-absolute", "80", "60"],
+		["nested-percent", "50%", "50%"],
+		["nested-auto", "", ""],
+		["nested-zero", "0", "60"],
+		["nested-calc", "calc(50%)", "60"],
+		["nested-negative", "-20", "60"],
+		["nested-invalid", "12.", "60"],
+		["nested-nbsp", "12px\u00a0", "60"],
+		["nested-underflow", "1e-50", "60"],
+		["nested-overflow", "1e39", "60"],
+		["nested-style", "80", "60", "width:40px;height:20px"],
+		["nested-style-auto", "80", "60", "width:auto;height:auto"],
+		["nested-variable", "80", "60", "--w:25%;width:var(--w);height:40px"],
+	]) {
+		inner.setAttribute("style", style);
+		if (width) inner.setAttribute("width", width);
+		else inner.removeAttribute("width");
+		if (height) inner.setAttribute("height", height);
+		else inner.removeAttribute("height");
+		out.push({ name, hits: xs.map((x) => path.isPointInStroke({ x, y: 10 })) });
+	}
 	svg.remove();
 	return JSON.stringify(out);
 })();

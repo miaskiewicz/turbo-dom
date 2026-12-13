@@ -127,8 +127,9 @@
 	}
 	// Percentage dash lengths use the normalized diagonal of the SVG viewport.
 	// A viewBox provides that basis without asking the host for live layout.
-	function viewportBasis(element, axis) {
-		if (axis !== "x" && axis !== "y" && axis !== "r") return null;
+	function viewportBasis(element, axis, depth = 0) {
+		if (depth >= 64 || (axis !== "x" && axis !== "y" && axis !== "r"))
+			return null;
 		const root = svgRoot(element);
 		if (!root) return null;
 		const viewBox = read(root, "viewBox");
@@ -155,10 +156,40 @@
 					return viewportAxis(width, height, axis);
 			}
 		}
-		// The existing layout seam reports the outer SVG's content box in
-		// unzoomed CSS pixels. A nested SVG may use a different user-space
-		// scale, so its viewport needs a dedicated host seam.
-		if (svgRoot(root)) return null;
+		// Nested SVG dimensions are in the parent's user space, not CSS pixels.
+		if (svgRoot(root)) {
+			const style = styles(root);
+			function dimension(name, parentAxis) {
+				let value = read(root, name);
+				if (value.length > 1_000_000) return null;
+				// SVG length attributes reject CSS-only whitespace and trailing dots.
+				const length =
+					/^[ \t\n\r\f]*[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?(?:%|[a-zA-Z]+)?[ \t\n\r\f]*$/;
+				const math = /^[ \t\n\r\f]*(?:calc|min|max|clamp)\(/i;
+				if (
+					!value ||
+					(!apply(exec, length, [value]) && !apply(exec, math, [value]))
+				)
+					value = "100%";
+				let parts = ns.svgLengthParts(value, style);
+				if (!parts) parts = ns.svgLengthParts("100%", style);
+				if (!parts) return null;
+				let result = (parts[""] || 0) + (parts.px || 0);
+				if (parts["%"] !== undefined && parts["%"] !== 0) {
+					const basis = viewportBasis(root, parentAxis, depth + 1);
+					if (basis === null) return null;
+					if (basis !== 0) result += (parts["%"] * basis) / 100;
+				}
+				return result === result ? fround(max(0, min(33554426, result))) : null;
+			}
+			if (axis === "x") return dimension("width", "x");
+			if (axis === "y") return dimension("height", "y");
+			const width = dimension("width", "x"),
+				height = dimension("height", "y");
+			return width === null || height === null
+				? null
+				: viewportAxis(width, height, axis);
+		}
 		const provider = viewportProvider(root);
 		if (typeof provider !== "function") return null;
 		try {
