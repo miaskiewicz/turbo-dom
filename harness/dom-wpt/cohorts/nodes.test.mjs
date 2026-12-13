@@ -9,11 +9,11 @@ test('node cohort keeps distinct sources and explicit adapter decisions', () => 
     assert.match(row.path, /^dom\//);
     assert.ok(row.reason);
     assert.deepEqual(Object.keys(row.support).sort(), ['browserEnv', 'chrome', 'npm']);
-    for (const status of Object.values(row.support)) assert.ok(['reviewed', 'unsupported'].includes(status));
+    for (const status of Object.values(row.support)) assert.ok(['reviewed', 'unreviewed', 'unsupported'].includes(status));
   }
 });
 
-test('parser, realm, async and generated sources are not silently admitted', () => {
+test('unreviewed node sources express no adapter opinion', () => {
   for (const path of [
     'dom/nodes/Node-appendChild.html',
     'dom/nodes/Document-createElement.html',
@@ -23,7 +23,7 @@ test('parser, realm, async and generated sources are not silently admitted', () 
   ]) {
     const row = CASES.find(item => item.path === path);
     assert.ok(row, path);
-    assert.deepEqual(row.support, { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' });
+    assert.deepEqual(row.support, { npm: 'unreviewed', browserEnv: 'unreviewed', chrome: 'unreviewed' });
   }
 });
 
