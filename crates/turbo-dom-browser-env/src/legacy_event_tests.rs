@@ -1,4 +1,4 @@
-//! CompositionEvent contracts against the pinned Chrome 158 control.
+//! Legacy event constructor contracts against pinned Chrome 158 controls.
 use super::*;
 
 fn evaluate(probe: &str) -> serde_json::Value {
@@ -29,6 +29,20 @@ fn composition_event_matches_chrome158() {
     let probe = include_str!("composition_event_probe.js");
     let oracle: serde_json::Value =
         serde_json::from_str(include_str!("composition_event_chrome158_v2.json")).unwrap();
+    assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    assert_eq!(evaluate(probe), oracle["result"]);
+}
+
+#[test]
+fn clipboard_event_matches_chrome158() {
+    use sha2::{Digest, Sha256};
+    let probe = include_str!("clipboard_event_probe.js");
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("clipboard_event_chrome158.json")).unwrap();
     assert_eq!(oracle["browser"], "Chrome/158.0.8127.88");
     assert_eq!(
         oracle["probeSha256"],
