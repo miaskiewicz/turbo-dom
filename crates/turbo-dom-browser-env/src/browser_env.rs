@@ -11201,6 +11201,11 @@ fn install_document_body(scope: &mut v8::PinScope, tree: Tree) {
 fn install_split_or_full(scope: &mut v8::PinScope, tree: Tree) {
     if attach_path() {
         bootstrap_engine(scope);
+        // A caught bootstrap termination may already have cleared V8's flag.
+        // Never attach a caller's document to that partial shell.
+        if setup_result(scope).is_err() {
+            return;
+        }
         attach_document(scope, tree);
         return;
     }
@@ -11733,6 +11738,11 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(scope, global, "__urlNative", native_url_dispatch);
     bind_method(scope, global, "__textCodecNative", text_codecs::native);
     run_js(scope, include_str!("text_decoder_host_capture.js"));
+    // run_js records a termination even if its inner TryCatch consumed V8's
+    // flag. Do not start bootstrap or capture a recovery callback afterward.
+    if setup_result(scope).is_err() {
+        return;
+    }
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);
