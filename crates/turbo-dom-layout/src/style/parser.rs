@@ -256,10 +256,49 @@ struct Scan {
     prelude: String,
     body: String,
     depth: u32,
+    prelude_nesting: u32,
+    prelude_quote: Option<char>,
+    prelude_escape: bool,
 }
 
 impl Scan {
     fn feed(&mut self, ch: char, chunks: &mut Vec<Chunk>) {
+        if self.depth == 0 {
+            if self.prelude_escape {
+                self.prelude_escape = false;
+                self.prelude.push(ch);
+                return;
+            }
+            if ch == '\\' {
+                self.prelude_escape = true;
+                self.prelude.push(ch);
+                return;
+            }
+            if let Some(quote) = self.prelude_quote {
+                if ch == quote {
+                    self.prelude_quote = None;
+                }
+                self.prelude.push(ch);
+                return;
+            }
+            if matches!(ch, '\'' | '"') {
+                self.prelude_quote = Some(ch);
+                self.prelude.push(ch);
+                return;
+            }
+            match ch {
+                '(' | '[' => self.prelude_nesting += 1,
+                ')' | ']' => self.prelude_nesting = self.prelude_nesting.saturating_sub(1),
+                ';' if self.prelude_nesting == 0 && self.prelude.trim_start().starts_with('@') => {
+                    if let Some(chunk) = finish_chunk(&self.prelude, "") {
+                        chunks.push(chunk);
+                    }
+                    self.prelude.clear();
+                    return;
+                }
+                _ => {}
+            }
+        }
         match ch {
             '{' if self.depth == 0 => self.depth = 1,
             '{' => self.push_nested(ch, true),
