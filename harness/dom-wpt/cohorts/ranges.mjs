@@ -152,7 +152,7 @@ const GENERATED_WINDOW = new Set([
 ]);
 
 function reason(path, supported) {
-  if (GENERATED_WINDOW.has(path)) return 'Synchronous default Window variant; browser-env and Chrome use generated-script adapters. The npm adapter needs explicit integration.';
+  if (GENERATED_WINDOW.has(path)) return 'Synchronous default Window variant; All three engines use generated-script adapters; validate realm-sensitive failures against Chrome.';
   if (supported) return 'Synchronous fixture; document cases need the authored-HTML adapter. Compare with Chrome and validate realm-sensitive failures.';
   if (/\.(?:window|any|worker)\.js$/.test(path)) return 'Generated WPT source needs manifest variants and the matching worker/window harness.';
   if (/\/(?:crashtests|unfinished)\//.test(path)) return 'Crash or unfinished fixture requires its own document/runner semantics.';
@@ -165,5 +165,5 @@ function reason(path, supported) {
 export const CASES = Object.freeze(PATHS.map(path => {
   const supported = REVIEWED.has(path) || DOCUMENT_CASES.includes(path);
   const state = supported ? 'reviewed' : 'unsupported';
-  return Object.freeze({ path, support: Object.freeze({ npm: state, browserEnv: GENERATED_WINDOW.has(path) ? 'reviewed' : state, chrome: GENERATED_WINDOW.has(path) ? 'reviewed' : state }), reason: reason(path, supported) });
+  return Object.freeze({ path, support: Object.freeze({ npm: GENERATED_WINDOW.has(path) ? 'reviewed' : state, browserEnv: GENERATED_WINDOW.has(path) ? 'reviewed' : state, chrome: GENERATED_WINDOW.has(path) ? 'reviewed' : state }), reason: reason(path, supported) });
 }));
