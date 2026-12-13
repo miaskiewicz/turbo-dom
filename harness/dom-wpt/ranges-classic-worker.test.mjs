@@ -46,3 +46,13 @@ test('real V8 scripts share strict var and global lexical bindings', t => {
     const thrown=spawnSync(process.execPath,[worker,root,file,bin],{encoding:'utf8'});const error=JSON.parse(thrown.stdout);assert.equal(error.outcome,'harness-error');assert.equal(error.complete,null);assert.deepEqual(error.results,[]);
   } finally {rmSync(root,{recursive:true,force:true})}
 });
+
+test('reviewed traversal fixtures use the same classic host', async () => {
+  const { RANGE_CLASSIC_CASES } = await import('./cohorts/range-classic.mjs');
+  for (const name of ['NodeIterator-removal.html','NodeIterator.html','TreeWalker.html']) {
+    const source = `dom/traversal/${name}`;
+    assert.ok(RANGE_CLASSIC_CASES.includes(source));
+    const row = {source,url:`/${source}`,support:{browserEnv:'reviewed'}};
+    assert.equal(dispatch(row,'browserEnv',{classicProbe:'classic'})?.script,'ranges-classic-worker.mjs');
+  }
+});
