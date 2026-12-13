@@ -814,6 +814,7 @@ fn counter_system_setter_keeps_the_algorithm() {
       a.system = 'c\\79 clic'; if (a.system !== 'cyclic') throw Error('escaped ident');
       b.system = 'fixed -2'; if (b.system !== 'fixed -2') throw Error('fixed offset');
       b.system = 'fixed'; if (b.system !== 'fixed 1') throw Error('fixed default');
+      c.system = 'extends DECIMAL'; if (c.system !== 'extends decimal') throw Error('predefined');
       c.system = 'extends foo'; if (c.system !== 'extends foo') throw Error('extends');
       c.system = 'extends none'; if (c.system !== 'extends foo') throw Error('reserved');
     "#,
@@ -878,6 +879,41 @@ fn counter_descriptors_validate_css_grammar() {
         rule[name] = bad; if (rule[name] !== expected) throw Error(name + ': accepted invalid');
         rule[name] = ''; if (rule[name] !== expected) throw Error(name + ': accepted empty');
       }
+      rule.fallback = 'DECIMAL'; if (rule.fallback !== 'decimal') throw Error('fallback case');
+      rule.speakAs = 'NUMBERS'; if (rule.speakAs !== 'numbers') throw Error('speech case');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn counter_calculated_integers_match_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    v8::tc_scope!(let scope, scope);
+    run_js(
+        scope,
+        r#"
+      const style = document.createElement('style'); document.head.append(style);
+      style.textContent = '@counter-style a {system:fixed 1; symbols:"a"}';
+      const rule = style.sheet.cssRules[0];
+      rule.system = 'fixed calc(1 + 1)'; if (rule.system !== 'fixed calc(2)') throw Error('system');
+      for (const [input, expected] of [['calc(1 + 1) "0"', 'calc(2) "0"'], ['calc(2.4) "0"', 'calc(2.4) "0"'], ['calc(-1) "0"', 'calc(-1) "0"'], ['max(1, 2) "0"', 'calc(2) "0"']]) {
+        rule.pad = input; if (rule.pad !== expected) throw Error(input + ': ' + rule.pad);
+      }
+      for (const [input, expected] of [['calc(.5)', 'calc(0.5)'], ['calc(0.123456789)', 'calc(0.123457)'], ['calc(1e-8)', 'calc(1e-08)'], ['calc(1e6)', 'calc(1e+06)']]) {
+        rule.pad = input + ' "0"'; if (rule.pad !== expected + ' "0"') throw Error(input + ': ' + rule.pad);
+      }
+      rule.pad = 'calc(1 / 0) "0"'; if (rule.pad !== 'calc(infinity) "0"') throw Error('infinity');
+      rule.pad = 'calc(0 / 0) "0"'; if (rule.pad !== 'calc(NaN) "0"') throw Error('NaN');
+      rule.pad = 'calc(1px) "0"'; if (rule.pad !== 'calc(NaN) "0"') throw Error('unit');
+      rule.additiveSymbols = 'calc(2.4) a, calc(1.5) b'; if (rule.additiveSymbols !== '') throw Error('rounding');
+      rule.range = 'calc(2.4) 1'; if (rule.range !== '') throw Error('range');
     "#,
     );
     branch_coverage::save(scope);

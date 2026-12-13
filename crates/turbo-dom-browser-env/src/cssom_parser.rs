@@ -1357,6 +1357,127 @@ mod tests {
     }
 }
 
+// Predefined counter names are ASCII case-insensitive; author names are case-sensitive.
+fn counter_name(name: &str) -> String {
+    const PREDEFINED: &[&str] = &[
+        "decimal",
+        "decimal-leading-zero",
+        "arabic-indic",
+        "armenian",
+        "upper-armenian",
+        "lower-armenian",
+        "bengali",
+        "cambodian",
+        "khmer",
+        "cjk-decimal",
+        "devanagari",
+        "georgian",
+        "gujarati",
+        "gurmukhi",
+        "hebrew",
+        "kannada",
+        "lao",
+        "malayalam",
+        "mongolian",
+        "myanmar",
+        "oriya",
+        "persian",
+        "lower-roman",
+        "upper-roman",
+        "tamil",
+        "telugu",
+        "thai",
+        "tibetan",
+        "lower-alpha",
+        "lower-latin",
+        "upper-alpha",
+        "upper-latin",
+        "lower-greek",
+        "hiragana",
+        "hiragana-iroha",
+        "katakana",
+        "katakana-iroha",
+        "disc",
+        "circle",
+        "square",
+        "disclosure-open",
+        "disclosure-closed",
+        "japanese-informal",
+        "japanese-formal",
+        "simp-chinese-informal",
+        "simp-chinese-formal",
+        "trad-chinese-informal",
+        "trad-chinese-formal",
+        "korean-hangul-formal",
+        "korean-hanja-informal",
+        "korean-hanja-formal",
+        "ethiopic-numeric",
+    ];
+    if PREDEFINED
+        .iter()
+        .any(|known| name.eq_ignore_ascii_case(known))
+    {
+        name.to_ascii_lowercase()
+    } else {
+        name.to_string()
+    }
+}
+
+// Blink serializes calculated numbers with six significant digits (%g notation).
+fn counter_css_number(number: f32) -> String {
+    if number.is_nan() {
+        return "NaN".into();
+    }
+    if number == f32::INFINITY {
+        return "infinity".into();
+    }
+    if number == f32::NEG_INFINITY {
+        return "-infinity".into();
+    }
+    if number == 0.0 {
+        return "0".into();
+    }
+    let scientific = format!("{number:.5e}");
+    let (mantissa, exponent_text) = scientific.split_once('e').unwrap();
+    let exponent: i32 = exponent_text.parse().unwrap();
+    if !(-4..6).contains(&exponent) {
+        let mantissa = mantissa.trim_end_matches('0').trim_end_matches('.');
+        return format!(
+            "{mantissa}e{}{:02}",
+            if exponent < 0 { "-" } else { "+" },
+            exponent.abs()
+        );
+    }
+    let precision = usize::try_from((5 - exponent).max(0)).unwrap();
+    let text = format!("{number:.precision$}");
+    if text.contains('.') {
+        text.trim_end_matches('0').trim_end_matches('.').into()
+    } else {
+        text
+    }
+}
+
+/// Parse literal or calculated CSS integers, preserving CSSOM's calc serialization.
+fn counter_integer(parser: &mut cssparser::Parser<'_, '_>) -> Option<(i32, String, bool)> {
+    use cssparser::Token;
+    use lightningcss::traits::Parse;
+    let state = parser.state();
+    match parser.next().ok()?.clone() {
+        Token::Number {
+            int_value: Some(value),
+            ..
+        } => Some((value, value.to_string(), false)),
+        Token::Function(_) => {
+            parser.reset(&state);
+            let number = f32::parse(parser).ok()?;
+            let text = counter_css_number(number);
+            let rounded = (f64::from(number) + 0.5).floor() as i32;
+            Some((rounded, format!("calc({text})"), true))
+        }
+        _ => None,
+    }
+}
+
 /// Parse a `system` descriptor using CSS tokenization. Return its algorithm and serialization.
 pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
     use cssparser::{serialize_identifier, Parser, ParserInput};
@@ -1367,9 +1488,9 @@ pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
         "cyclic" | "numeric" | "alphabetic" | "symbolic" | "additive" => ident.clone(),
         "fixed" => {
             let integer = if parser.is_exhausted() {
-                1
+                "1".to_string()
             } else {
-                parser.expect_integer().ok()?
+                counter_integer(&mut parser)?.1
             };
             format!("fixed {integer}")
         }
@@ -1390,7 +1511,7 @@ pub(crate) fn parse_counter_system(source: &str) -> Option<(String, String)> {
                 return None;
             }
             let mut serialized_name = String::new();
-            serialize_identifier(&name, &mut serialized_name).ok()?;
+            serialize_identifier(&counter_name(&name), &mut serialized_name).ok()?;
             format!("extends {serialized_name}")
         }
         _ => return None,
@@ -1445,19 +1566,23 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
     enum Part {
         Ident(String),
         String(String),
-        Integer(i32),
+        Integer(i32, String, bool),
         Comma,
     }
     let mut input = ParserInput::new(source);
     let mut parser = Parser::new(&mut input);
     let mut parts = Vec::new();
     while !parser.is_exhausted() {
-        parts.push(match parser.next().ok()?.clone() {
+        let state = parser.state();
+        let token = parser.next().ok()?.clone();
+        parts.push(match token {
             Token::Ident(s) => Part::Ident(s.to_string()),
             Token::QuotedString(s) => Part::String(s.to_string()),
-            Token::Number {
-                int_value: Some(n), ..
-            } => Part::Integer(n),
+            Token::Number { .. } | Token::Function(_) => {
+                parser.reset(&state);
+                let (value, text, calculated) = counter_integer(&mut parser)?;
+                Part::Integer(value, text, calculated)
+            }
             Token::Comma => Part::Comma,
             _ => return None,
         });
@@ -1484,9 +1609,13 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
         }
         Some(out)
     }
-    fn pair(parts: &[Part]) -> Option<(i32, String)> {
+    fn pair(parts: &[Part]) -> Option<(i32, String, String)> {
         match parts {
-            [Part::Integer(n), s] | [s, Part::Integer(n)] if *n >= 0 => Some((*n, symbol(s)?)),
+            [Part::Integer(n, text, calc), s] | [s, Part::Integer(n, text, calc)]
+                if *calc || *n >= 0 =>
+            {
+                Some(((*n).max(0), text.clone(), symbol(s)?))
+            }
             _ => None,
         }
     }
@@ -1500,25 +1629,34 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
         "fallback" | "speak-as" => match parts.as_slice() {
             [Part::Ident(s)] if ident_allowed(s, false) => {
                 let mut out = String::new();
-                serialize_identifier(s, &mut out).ok()?;
+                let value = if name == "speak-as"
+                    && ["auto", "bullets", "numbers", "words", "spell-out"]
+                        .iter()
+                        .any(|keyword| s.eq_ignore_ascii_case(keyword))
+                {
+                    s.to_ascii_lowercase()
+                } else {
+                    counter_name(s)
+                };
+                serialize_identifier(&value, &mut out).ok()?;
                 Some(out)
             }
             _ => None,
         },
         "pad" => {
-            let (n, s) = pair(&parts)?;
-            Some(format!("{n} {s}"))
+            let (_, text, s) = pair(&parts)?;
+            Some(format!("{text} {s}"))
         }
         "additive-symbols" => {
             let mut out = Vec::new();
             let mut last = None;
             for group in parts.split(|p| matches!(p, Part::Comma)) {
-                let (n, s) = pair(group)?;
+                let (n, text, s) = pair(group)?;
                 if last.is_some_and(|prev| n >= prev) {
                     return None;
                 }
                 last = Some(n);
-                out.push(format!("{n} {s}"));
+                out.push(format!("{text} {s}"));
             }
             Some(out.join(", "))
         }
@@ -1529,7 +1667,7 @@ pub(crate) fn parse_counter_descriptor(name: &str, source: &str) -> Option<Strin
             let mut out = Vec::new();
             for group in parts.split(|p| matches!(p, Part::Comma)) {
                 let bound = |part: &Part, lower: bool| match part {
-                    Part::Integer(n) => Some((i64::from(*n), n.to_string())),
+                    Part::Integer(n, text, _) => Some((i64::from(*n), text.clone())),
                     Part::Ident(s) if s.eq_ignore_ascii_case("infinite") => {
                         Some((if lower { i64::MIN } else { i64::MAX }, "infinite".into()))
                     }
