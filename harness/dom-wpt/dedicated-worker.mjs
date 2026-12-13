@@ -1,0 +1,77 @@
+// A narrowly reviewed, actual dedicated-worker WPT host. No emulated realms.
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { resolve, sep } from 'node:path';
+import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
+
+// Exact upstream blobs only: each source and its worker global usage is reviewed.
+export const REVIEWED_WORKERS = Object.freeze({
+  'dom/events/Event-constructors.any.js': 'faa623ea92991b72742477a18471449f5382f1a8',
+});
+
+export function dedicatedWorker(file, variant, source) {
+  if (!Object.hasOwn(REVIEWED_WORKERS, file) || gitBlobHash(source) !== REVIEWED_WORKERS[file]) throw new UnsupportedGeneratedTest('worker source not reviewed at pinned blob');
+  if (variant !== `/${file.replace(/\.js$/, '.worker.html')}`) throw new UnsupportedGeneratedTest('variant does not name this dedicated worker');
+  const parsed = generatedWindow(file, `/${file.replace(/\.js$/, '.html')}`, source);
+  if (!parsed.globals.includes('dedicatedworker') && !parsed.globals.includes('worker')) throw new UnsupportedGeneratedTest('dedicated worker is not a declared global');
+  const workerPath = `/${file.replace(/\.js$/, '.worker.js')}`;
+  const scripts = parsed.resources.slice(2, -1);
+  const quote = value => JSON.stringify(value);
+  const title = source.split(/\r?\n/).filter((line, index, lines) => lines.slice(0, index).every(previous => /^\s*(?:\/\/.*)?$/.test(previous))).map(line => /^\s*\/\/\s*META:\s*title\s*=\s*(.*?)\s*$/.exec(line)?.[1]).filter(value => value !== undefined).at(-1);
+  const worker = `${title === undefined ? '' : `self.META_TITLE=${quote(title)};\n`}self.GLOBAL={isWindow:function(){return false},isWorker:function(){return true},isShadowRealm:function(){return false}};\nimportScripts('/resources/testharness.js');\n${scripts.map(path => `importScripts(${quote(path)});`).join('\n')}\nimportScripts(${quote('/' + file)});\ndone();\n`;
+  const html = `<!doctype html><meta charset=utf-8><script src="/resources/testharness.js"></script><script src="/resources/testharnessreport.js"></script><div id=log></div><script>fetch_tests_from_worker(new Worker(${quote(workerPath)}));</script>`;
+  return { workerPath, worker, html, resources: parsed.resources };
+}
+
+async function main() {
+  const [rootArg, file, variant, executable, playwrightPath] = process.argv.slice(2);
+  if (!rootArg || !file || !variant || !executable || !playwrightPath) throw new Error('usage: dedicated-worker.mjs WPT_ROOT SOURCE VARIANT CHROME PLAYWRIGHT');
+  const root = realpathSync(rootArg);
+  const frozen = new Map();
+  function readResource(path) {
+    if (frozen.has(path)) return frozen.get(path);
+    const target = realpathSync(resolve(root, `.${path}`));
+    if (!target.startsWith(root + sep)) throw new Error('resource outside WPT root');
+    const bytes = readFileSync(target);
+    frozen.set(path, bytes);
+    return bytes;
+  }
+  let entry;
+  try { entry = dedicatedWorker(file, variant, readResource('/' + file).toString('utf8')); }
+  catch (error) {
+    if (!(error instanceof UnsupportedGeneratedTest)) throw error;
+    process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: error.message, results: [], complete: null }));
+    return;
+  }
+  const resources = new Map(entry.resources.map(path => [path, readResource(path)]));
+  const hashes = Object.fromEntries([...resources].map(([path, body]) => [path.slice(1), createHash('sha256').update(body).digest('hex')]));
+  const require = createRequire(resolve(playwrightPath, 'package.json'));
+  const { chromium } = require('playwright-core');
+  const server = createServer((request, response) => {
+    try {
+      const url = new URL(request.url, 'http://wpt.invalid');
+      if (url.search || url.hash) throw new Error('query resource unavailable');
+      if (url.pathname === variant) { response.setHeader('content-type', 'text/html; charset=utf-8'); response.end(entry.html); return; }
+      if (url.pathname === entry.workerPath) { response.setHeader('content-type', 'text/javascript; charset=utf-8'); response.end(entry.worker); return; }
+      let body = resources.get(decodeURIComponent(url.pathname));
+      if (!body) throw new Error('resource was not declared');
+      if (url.pathname === '/resources/testharness.js') body = Buffer.concat([body, Buffer.from('\nif(typeof window!=="undefined"){add_result_callback(t=>window.__wptResults.push({name:t.name,status:t.status,message:t.message}));add_completion_callback((_,s)=>window.__wptComplete={status:s.status,message:s.message});}\n')]);
+      response.setHeader('content-type', 'text/javascript; charset=utf-8'); response.end(body);
+    } catch { response.statusCode = 404; response.end('missing WPT resource'); }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  let browser;
+  try {
+    browser = await chromium.launch({ executablePath: executable, headless: true });
+    const page = await browser.newPage();
+    await page.addInitScript(() => { window.__wptResults = []; window.__wptComplete = null; });
+    await page.goto(`http://127.0.0.1:${server.address().port}${variant}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.__wptComplete !== null, null, { timeout: 10000 });
+    const data = await page.evaluate(() => ({ results: window.__wptResults, complete: window.__wptComplete }));
+    process.stdout.write(JSON.stringify({ file, variant, resources: hashes, browserVersion: browser.version(), ...data }));
+  } finally { if (browser) await browser.close(); server.close(); }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
