@@ -1,4 +1,4 @@
-// A single audited WPT fixture with one inert blank same-origin iframe.
+// Audited WPT fixtures with one or two inert blank same-origin iframes.
 // This does not model navigation, srcdoc, iframe lifecycle or cross-origin frames.
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,47 +11,57 @@ import { makeGeneratedProbe } from './browser-env-generated.mjs';
 import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 export const SOURCE='dom/nodes/node-creation-realm.html';
-export const BLOB='91953b015003f3e1a245257a3ba5d863fd8155ef';
-const STAGE=`(() => {
-  const frames=document.querySelectorAll('iframe');
-  if(frames.length!==1)throw Error('expected exactly one blank frame');
-  let frame=frames[0];
-  if(frame.attributes.length||frame.childNodes.length)throw Error('frame navigation or content unsupported');
-  let child=frame.contentWindow;
-  if(!child){
-    const fresh=document.createElement('iframe');
-    frame.parentNode.replaceChild(fresh,frame);
-    frame=fresh;child=frame.contentWindow;
-  }
-  if(!child||child===window||!child.document||child.document===document||
-     typeof child.Node!=='function'||typeof child.Object!=='function'||typeof child.eval!=='function'||
-     child.Node===Node||child.Object===Object||child.eval('Object')!==child.Object||
-     child.document.defaultView!==child||child.frameElement!==frame)
-    throw Error('real same-origin frame realm unavailable');
-})();\n`;
-export function makeFrameProbe(scripts) {
+export const BLOBS=Object.freeze({
+  [SOURCE]:'91953b015003f3e1a245257a3ba5d863fd8155ef',
+  'dom/nodes/node-realm-preserved-across-adoption.html':'cc75af8477e33141bb969c2e54ed2cd475f1546e',
+  'dom/nodes/node-realm-preserved-across-frameless-adoption.html':'b2f2b651a58436de4defa68572f7f3b0543cf2a6',
+  'dom/nodes/node-realm-mixed-across-adoption.html':'c2cced88e2d9148ce219500b779cb6dccf00f0ec',
+});
+export function makeFrameProbe(scripts, ids=[null]) {
   if(!scripts.length)throw new Error('testharness missing');
-  return makeGeneratedProbe([STAGE+scripts[0],...scripts.slice(1)]);
+  const stage=`(() => {
+    const ids=${JSON.stringify(ids)}, frames=document.querySelectorAll('iframe'), seen=[];
+    if(frames.length!==ids.length)throw Error('unexpected blank frame count');
+    for(let i=0;i<ids.length;i++) {
+      let frame=frames[i], id=ids[i];
+      if(frame.attributes.length!==(id===null?0:1)||frame.getAttribute('id')!==id||frame.childNodes.length)
+        throw Error('frame navigation or content unsupported');
+      let child=frame.contentWindow;
+      if(!child){
+        const fresh=document.createElement('iframe');if(id!==null)fresh.setAttribute('id',id);
+        frame.parentNode.replaceChild(fresh,frame);frame=fresh;child=frame.contentWindow;
+      }
+      if(!child||child===window||!child.document||child.document===document||
+         typeof child.Node!=='function'||typeof child.Object!=='function'||typeof child.eval!=='function'||
+         child.Node===Node||child.Object===Object||child.eval('Object')!==child.Object||
+         child.document.defaultView!==child||child.frameElement!==frame||
+         seen.some(other=>other===child||other.Node===child.Node||other.Object===child.Object))
+        throw Error('real same-origin frame realm unavailable');
+      seen.push(child);
+    }
+  })();\n`;
+  return makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
 }
 export function framePlan(rootArg,file,variant) {
-  if(file!==SOURCE||variant!==`/${SOURCE}`)throw new UnsupportedGeneratedTest('unreviewed blank-frame fixture');
+  if(!Object.hasOwn(BLOBS,file)||variant!==`/${file}`)throw new UnsupportedGeneratedTest('unreviewed blank-frame fixture');
   const root=realpathSync(rootArg),read=path=>{
     const target=realpathSync(resolve(root,path));if(!target.startsWith(root+sep))throw new Error('resource outside WPT root');return readFileSync(target);
   };
-  const htmlBytes=read(SOURCE),html=htmlBytes.toString('utf8');
-  if(gitBlobHash(html)!==BLOB)throw new UnsupportedGeneratedTest('frame fixture differs from reviewed WPT blob');
+  const htmlBytes=read(file),html=htmlBytes.toString('utf8');
+  if(gitBlobHash(html)!==BLOBS[file])throw new UnsupportedGeneratedTest('frame fixture differs from reviewed WPT blob');
   const blocks=documentScripts(html);
   if(blocks.length!==3||blocks[0].source!=='/resources/testharness.js'||blocks[1].source!=='/resources/testharnessreport.js'||blocks[2].source)throw new UnsupportedGeneratedTest('unexpected frame fixture scripts');
   assertSynchronousSource(blocks[2].inline);
   const harness=read('resources/testharness.js'),report=read('resources/testharnessreport.js');
-  const resources=Object.fromEntries([[SOURCE,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
-  return {file,variant,html,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
+  const resources=Object.fromEntries([[file,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
+  const ids=file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:[null];
+  return {file,variant,html,ids,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
 }
 export function executeFrame(plan,executable) {
   const dir=mkdtempSync(join(tmpdir(),'wpt-frame-realm-'));
   try {
     const probe=join(dir,'probe.js'),fixture=join(dir,'fixture.html');
-    writeFileSync(probe,makeFrameProbe(plan.scripts));writeFileSync(fixture,plan.html);
+    writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids));writeFileSync(fixture,plan.html);
     const run=spawnSync(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
     return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),resources:plan.resources,...JSON.parse(run.stdout)};

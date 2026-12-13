@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { framePlan, makeFrameProbe, SOURCE } from './frame-realm-document.mjs';
+import { framePlan, makeFrameProbe, SOURCE, BLOBS } from './frame-realm-document.mjs';
 
 test('admits only the pinned blank-frame document', {skip:!process.env.WPT_ROOT},()=>{
-  assert.equal(framePlan(process.env.WPT_ROOT,SOURCE,`/${SOURCE}`).file,SOURCE);
+  for (const file of Object.keys(BLOBS)) assert.equal(framePlan(process.env.WPT_ROOT,file,`/${file}`).file,file);
   assert.throws(()=>framePlan(process.env.WPT_ROOT,SOURCE,`/${SOURCE}?x`));
   assert.throws(()=>framePlan(process.env.WPT_ROOT,'dom/abort/reason-constructor.html','/dom/abort/reason-constructor.html'));
 });
@@ -32,5 +32,16 @@ test('refuses frame navigation and extra frames', {skip:!process.env.WPT_DOCUMEN
       const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
       assert.notEqual(run.status,0);
     }
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('stages two independently branded frames with their ids', {skip:!process.env.WPT_DOCUMENT_PROBE},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'wpt-frame-pair-'));
+  try {
+    const harness=`function setup(){} function add_result_callback(){} function add_completion_callback(f){globalThis.complete=f} function done(){complete([],{status:0})}`;
+    const source=`const a=document.getElementById('a').contentWindow,b=document.getElementById('b').contentWindow;if(a===b||a.Object===b.Object||a.Node===b.Node)throw Error('same realm')`;
+    const probe=join(dir,'probe.js'),html=join(dir,'fixture.html');writeFileSync(probe,makeFrameProbe([harness,source],['a','b']));writeFileSync(html,'<!doctype html><body><iframe id=a></iframe><iframe id=b></iframe></body>');
+    const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
+    assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).complete.status,0);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
