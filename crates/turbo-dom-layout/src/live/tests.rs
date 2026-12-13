@@ -1160,12 +1160,12 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
             &mut Diagnostics::default()
         )
         .is_err());
-        let (snapshot, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        let (snapshot, styles) = snapshot_with_stacking_contexts_no_generated_content(
             &style,
             &captured,
             &options,
             &[],
-            |_| Ok(()),
+            |styled| Ok(super::testing::collect(styled)),
             &inputs,
             &mut Diagnostics::default(),
         )
@@ -1188,6 +1188,29 @@ fn host_content_evidence_enables_nested_auto_fixed_chrome158_cases() {
             assert!(
                 (f64::from(got) - expected.as_f64().unwrap()).abs() < 0.001,
                 "{case}"
+            );
+        }
+        if case["flow"] == "height:80px" {
+            let offsets = std::collections::BTreeMap::new();
+            assert_eq!(
+                crate::cssom_view::hit::elements_at_point(
+                    &snapshot,
+                    &styles,
+                    &offsets,
+                    [50.0, 75.0]
+                )
+                .unwrap()
+                .first(),
+                Some(&target)
+            );
+            let offsets = std::collections::BTreeMap::from([(
+                crate::cssom_view::scroll::VIEWPORT,
+                [0.0, 20.0],
+            )]);
+            assert_eq!(
+                crate::cssom_view::scroll::scroll_translation(&snapshot, &styles, target, &offsets)
+                    .unwrap(),
+                [0.0, 20.0]
             );
         }
     }
