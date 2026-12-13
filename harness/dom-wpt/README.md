@@ -282,5 +282,8 @@ After the battery, pass `--browser-env-report`, `--npm-report`, and
 `--chrome-report` together to the uncovered report command. It then uses actual
 per-variant outcomes: completed files count as covered even when subtests fail;
 missing, unsupported, timed-out, incomplete, and harness-error files remain
-uncovered. The reports must use the pinned revision and the same implementation.
-Report and binary hashes are retained for review.
+uncovered. A completed file also needs the pinned resource closure and exact
+Chrome subtest identities. The reports must use the pinned revision, same
+implementation and tracked source diff. Generator and runtime identities remain
+separate. Report and binary hashes are retained for review; untracked content
+and binary build provenance are not proven by those hashes.

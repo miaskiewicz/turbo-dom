@@ -38,18 +38,21 @@ export function uncoveredReport(rows, cohorts, routeAvailable) {
 }
 // Fold in actual battery outcomes when all three reports are available. Missing
 // rows stay explicitly unrun; a complete WPT file may still contain failures.
-export function applyRuntimeReports(report, rows, batteries) {
+export function applyRuntimeReports(report, rows, batteries, expectedResources) {
   const expected = rows.filter(row => row.source.startsWith('dom/'));
   const keys = new Map(expected.map(row => [`${row.source}\0${row.url}`, row]));
   if (keys.size !== expected.length) throw new Error('duplicate plan variant');
-  const records = [];
-  const evidence = {};
-  let implementation;
+  const byEngine = {}, evidence = {};
+  let implementation, trackedDiff;
   for (const engine of engines) {
     const battery = batteries[engine];
     if (!battery || battery.engine !== engine || battery.scope !== 'dom' || battery.revision !== WPT_REVISION || !Array.isArray(battery.reports) || typeof battery.implementation !== 'string' || !battery.sourceState || !battery.binaryHashes) throw new Error(`invalid ${engine} battery`);
     if (implementation !== undefined && implementation !== battery.implementation) throw new Error('engine reports use different implementations');
     implementation = battery.implementation;
+    const diff = battery.sourceState.trackedDiffSha256;
+    if (typeof diff !== 'string' || !/^[a-f0-9]{64}$/.test(diff)) throw new Error('missing tracked source hash');
+    if (trackedDiff !== undefined && trackedDiff !== diff) throw new Error('engine reports use different tracked source changes');
+    trackedDiff = diff;
     const seen = new Map();
     for (const item of battery.reports) {
       const key = `${item.file}\0${item.variant}`;
@@ -57,24 +60,36 @@ export function applyRuntimeReports(report, rows, batteries) {
       if (!['complete', 'unsupported', 'harness-error', 'timeout', 'incomplete'].includes(item.outcome)) throw new Error(`invalid ${engine} outcome`);
       seen.set(key, item);
     }
-    for (const [key, row] of keys) {
-      const item = seen.get(key);
-      const sourceHash = item?.resources?.[row.source];
-      const harnessHash = item?.resources?.['resources/testharness.js'];
-      const names = Array.isArray(item?.results) ? item.results.map(result => result.name) : [];
-      const identitiesValid = names.every(name => typeof name === 'string') && new Set(names).size === names.length;
-      const validHash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
-      const complete = item?.outcome === 'complete' && batteryOutcome(item) === 'complete' && identitiesValid && validHash(sourceHash) && validHash(harnessHash);
-      if (complete) continue;
-      const outcome = item ? (item.outcome === 'complete' ? 'incomplete' : item.outcome || 'invalid') : 'not-run';
-      records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
-        category:`runtime-${outcome}`, resources:item?.resources ?? {}, reasons:[item?.reason || item?.error || 'No completed WPT harness result with source hash.'],
-        note:'The actual battery did not complete this exact variant for this engine.' });
-    }
+    byEngine[engine] = seen;
     evidence[engine] = { implementation:battery.implementation, sourceState:battery.sourceState, binaryHashes:battery.binaryHashes };
   }
+  function valid(engine, key, item) {
+    if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
+    const wanted = expectedResources.get(`${engine}\0${key}`);
+    if (!wanted || !item.resources) return false;
+    const actualKeys = Object.keys(item.resources).sort(), wantedKeys = Object.keys(wanted).sort();
+    if (!wantedKeys.includes(keys.get(key).source) || !wantedKeys.includes('resources/testharness.js') || JSON.stringify(actualKeys) !== JSON.stringify(wantedKeys)) return false;
+    if (wantedKeys.some(name => item.resources[name] !== wanted[name])) return false;
+    const names = item.results.map(result => result.name);
+    return names.every(name => typeof name === 'string') && new Set(names).size === names.length;
+  }
+  const records = [];
+  for (const engine of engines) for (const [key, row] of keys) {
+    const item = byEngine[engine].get(key), control = byEngine.chrome.get(key);
+    let complete = valid(engine, key, item) && valid('chrome', key, control);
+    if (complete) {
+      const names = item.results.map(result => result.name).sort();
+      const chromeNames = control.results.map(result => result.name).sort();
+      complete = JSON.stringify(names) === JSON.stringify(chromeNames);
+    }
+    if (complete) continue;
+    const outcome = item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
+    records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
+      category:`runtime-${outcome}`, resources:item?.resources ?? {}, reasons:[item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
+      note:'The actual battery did not verify coverage for this exact variant and engine.' });
+  }
   report.kind = 'uncovered WPT variants from actual battery reports';
-  report.note = 'A completed file counts as covered even when it contains failing subtests. Missing, unsupported, timed-out, incomplete and harness-error files remain uncovered.';
+  report.note = 'A complete file with pinned resources and the exact Chrome subtest identities counts as covered even when it contains failures. Missing, unsupported, timed-out, incomplete, unverified and harness-error files remain uncovered. Untracked source content and binary-to-source identity are not proven by these hashes.';
   report.records = records;
   report.runtimeEvidence = evidence;
   return report;
@@ -82,7 +97,7 @@ export function applyRuntimeReports(report, rows, batteries) {
 export function markdownReport(report) {
   const counts = Object.fromEntries(engines.map(engine => [engine, report.records.filter(row => row.engine === engine).length]));
   const lines = ['# Uncovered DOM WPT variants', '', `Pinned WPT revision: \`${report.revision}\`.`, '',
-    report.runtimeEvidence ? 'This inventory uses the supplied battery reports. A completed file can still contain failing subtests.' : 'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but adapter admission, binaries and execution are not proven. Runtime unsupported cases can be missing.', '',
+    report.runtimeEvidence ? 'This inventory uses the supplied battery reports. Coverage requires pinned resources and exact Chrome subtest identities; a covered file can still contain failures.' : 'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but adapter admission, binaries and execution are not proven. Runtime unsupported cases can be missing.', '',
     `Uncovered engine-variant records: browser-env ${counts.browserEnv}, npm ${counts.npm}, Chrome ${counts.chrome}.`, '',
     ...(report.issue ? [`Tracking issue: [${report.issue}](${report.issue}).`, ''] : []),
     '| Engine | Variant | Type | Category | Reason |', '| --- | --- | --- | --- | --- |'];
@@ -103,25 +118,28 @@ async function main(args) {
   if (execFileSync('git', ['-C', realpathSync(rootArg), 'status', '--porcelain', '--untracked-files=no'], { encoding:'utf8' }).trim()) throw new Error('WPT checkout has tracked changes');
   const trackedFiles = new Set(files.map(file => file.path));
   const rows = plan(files, cohorts);
+  const expectedResources = new Map();
   const report = uncoveredReport(rows, cohorts, (row, engine) => {
     const route = dispatch(row, engine, assumedTools, nodeDoc.NODE_DOCUMENT_CASES);
     if (!route || !existsSync(join(local, route.script))) return false;
-    return preflightResource(realpathSync(rootArg), row, engine, trackedFiles);
+    const result = preflightResource(realpathSync(rootArg), row, engine, trackedFiles);
+    if (result.status === 'ready') expectedResources.set(`${engine}\0${row.source}\0${row.url}`, result.resources);
+    return result;
   });
   const reportPaths = { browserEnv:value('--browser-env-report'), npm:value('--npm-report'), chrome:value('--chrome-report') };
   if (Object.values(reportPaths).some(Boolean)) {
     if (Object.values(reportPaths).some(path => !path)) throw new Error('all three engine reports are required');
     const batteries = Object.fromEntries(engines.map(engine => [engine, JSON.parse(readFileSync(reportPaths[engine], 'utf8'))]));
-    applyRuntimeReports(report, rows, batteries);
+    applyRuntimeReports(report, rows, batteries, expectedResources);
     report.runtimeReportSha256 = Object.fromEntries(engines.map(engine => [engine, createHash('sha256').update(readFileSync(reportPaths[engine])).digest('hex')]));
   }
   const issue = value('--issue-url');
   if (issue && !/^https:\/\/github\.com\/miaskiewicz\/turbo-dom\/issues\/\d+$/.test(issue)) throw new Error('invalid tracking issue URL');
   if (issue) report.issue = issue;
   const repo = realpathSync(join(local, '../..'));
-  report.implementation = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding:'utf8' }).trim();
-  report.sourceStatus = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding:'utf8' }).trim();
-  report.trackedDiffSha256 = createHash('sha256').update(execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'])).digest('hex');
+  report.generatorImplementation = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding:'utf8' }).trim();
+  report.generatorSourceStatus = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding:'utf8' }).trim();
+  report.generatorTrackedDiffSha256 = createHash('sha256').update(execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'])).digest('hex');
   writeFileSync(json, JSON.stringify(report, null, 2) + '\n');
   writeFileSync(markdown, markdownReport(report));
 }
