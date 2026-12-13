@@ -351,3 +351,29 @@ fn xml_document_elements_keep_their_namespace_interfaces() {
         r#"[[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLAnchorElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLInputElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLCanvasElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLIFrameElement"]]"#
     );
 }
+
+#[test]
+fn cloned_documents_are_independent_genuine_documents() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const doc=document.implementation.createHTMLDocument('x');doc.body.innerHTML='<div id=x>text</div>';const deep=doc.cloneNode(true),shallow=doc.cloneNode(false);const xml=new Document(),xmlClone=xml.cloneNode();return [deep.nodeType,deep.constructor.name,deep.contentType,deep.URL,deep.defaultView,deep.location,deep.body.firstChild.ownerDocument===deep,deep.body.textContent,shallow.nodeType,shallow.firstChild,xmlClone.constructor.name,xmlClone.contentType,xmlClone.firstChild,doc.body.firstChild!==deep.body.firstChild]})())"#
+        ),
+        r#"[9,"HTMLDocument","text/html","about:blank",null,null,true,"text",9,null,"Document","application/xml",null,true]"#
+    );
+}
+
+#[test]
+fn cloned_document_stream_attaches_shadow_during_split_writes() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{const d=document.cloneNode();
+      d.write('<div id=host><template shadowrootmode=open shadowrootclonable>');
+      const h=d.getElementById('host'), root=h.shadowRoot;
+      const first=!!root && root.clonable && root.childNodes.length===0;
+      d.write('<span>inside</span></template><i>light</i></div>'); d.close();
+      const clone=h.cloneNode(true);
+      return [first,root.textContent,h.textContent,clone.shadowRoot.textContent,root.ownerDocument===d];})())"#
+        ),
+        r#"[true,"inside","light","inside",true]"#
+    );
+}

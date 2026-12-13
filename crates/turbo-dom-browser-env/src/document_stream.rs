@@ -123,7 +123,9 @@ fn open<'s>(
             .as_ref()
             .is_some_and(|dom| dom.browsing_context)
     });
-    let parser = with_tree_mut(|tree| DocumentStream::new(tree, scripting))?;
+    let declarative = scripting || dom_implementation::allows_declarative(scope, doc);
+    let parser =
+        with_tree_mut(|tree| DocumentStream::new_with_declarative(tree, scripting, declarative))?;
     let parser = match parser {
         Ok(parser) => parser,
         Err(message) => {
@@ -176,12 +178,15 @@ fn feed<'s>(
     let result = with_tree_mut(|tree| {
         let mut state = state.borrow_mut();
         let parser = state.parser.as_mut().unwrap();
-        if close {
+        let result = if close {
             parser.close(tree)
         } else {
             parser.write(tree, units)
-        }
+        };
+        (result, parser.take_shadow_roots())
     })?;
+    let (result, roots) = result;
+    shadow_html::register_stream(scope, roots);
     if close || result.is_err() {
         state.borrow_mut().parser = None;
     }

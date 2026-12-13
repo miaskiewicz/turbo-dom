@@ -350,6 +350,28 @@ pub(super) fn register<'s>(
     objects
 }
 
+pub(super) fn register_stream<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    roots: Vec<turbo_dom_parser::rtdom::tree::StreamShadowRoot>,
+) {
+    let roots = roots
+        .into_iter()
+        .map(|root| Declared {
+            root: root.root,
+            mode: root.mode,
+            manual: root.manual,
+            target: root.target,
+            init: Init {
+                clonable: root.clonable,
+                serializable: root.serializable,
+                delegates_focus: root.delegates_focus,
+                declarative: true,
+            },
+        })
+        .collect();
+    register(scope, roots);
+}
+
 /// `setHTMLUnsafe` / `setHTML`: fragment-parse with declarative shadow roots
 /// enabled, optionally sanitize the fragment (and its declarative roots), then
 /// replace all children of the element, template contents or shadow root.

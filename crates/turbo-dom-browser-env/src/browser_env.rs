@@ -5634,6 +5634,64 @@ fn el_get_root_node(
     }
 }
 
+/// Clone a document into its own native tree, preserving its realm and metadata.
+fn clone_document<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    source: v8::Local<'s, v8::Object>,
+    deep: bool,
+) -> Option<v8::Local<'s, v8::Object>> {
+    let (content_type, url) = dom_implementation::clone_metadata(scope, source)?;
+    let (standards, children) = {
+        let _owner = DomScope::for_object(scope, source);
+        let root = handle_of(scope, source)?;
+        let (standards, children) = with_tree(|tree| {
+            (
+                tree.compat_mode() == "CSS1Compat",
+                if deep {
+                    tree.children(root)
+                } else {
+                    Vec::new()
+                },
+            )
+        })?;
+        (
+            standards,
+            children
+                .into_iter()
+                .map(|node| wrap(scope, node))
+                .collect::<Vec<_>>(),
+        )
+    };
+    let clone = parse_html_document(scope, if standards { "<!doctype html>" } else { "" }, false);
+    {
+        let _owner = DomScope::for_object(scope, clone);
+        with_tree_mut(|tree| {
+            let root = tree.root();
+            for child in tree.children(root) {
+                tree.remove_child(root, child);
+            }
+        })?;
+    }
+    dom_implementation::initialize(scope, clone, &content_type)?;
+    let url_value = v8::String::new(scope, &url)?;
+    dom_implementation::seed_url(scope, clone, url_value.into())?;
+    dom_implementation::seed_declarative(scope, clone)?;
+    {
+        let _owner = DomScope::for_object(scope, clone);
+        event_handlers::set_document_url(&url);
+    }
+    if let Some(proto) = source.get_prototype(scope) {
+        clone.set_prototype(scope, proto)?;
+    }
+    for child in children {
+        let copy = import_document_node_with_construction(scope, clone, child, true, false).ok()?;
+        let _owner = DomScope::for_object(scope, clone);
+        let child = handle_of(scope, copy)?;
+        with_tree_mut(|tree| tree.append_child(tree.root(), child))?;
+    }
+    Some(clone)
+}
+
 fn el_clone_node<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
@@ -5648,6 +5706,12 @@ fn el_clone_node<'s>(
         return;
     }
     let deep = args.get(0).boolean_value(scope);
+    if with_tree(|tree| tree.node_type_id(h)) == Some(9) {
+        if let Some(doc) = clone_document(scope, args.this(), deep) {
+            rv.set(doc.into());
+        }
+        return;
+    }
     if let Some(new_h) = with_tree_mut(|t| clone_subtree(t, h, deep)) {
         document_basics::clone_nonces(h, new_h, deep);
         let source = wrap(scope, h);
