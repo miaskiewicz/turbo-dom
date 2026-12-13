@@ -9,6 +9,8 @@ import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './genera
 
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
+  'dom/observable/tentative/observable-drop.any.js': '4b15fedfd33b36090929dd6704285fc3fc6d90ed',
+  'dom/observable/tentative/observable-event-target.any.js': '9f5d5541a039c4dce5ebdebc8b9b17c3a130c61f',
   'dom/events/Event-constructors.any.js': 'faa623ea92991b72742477a18471449f5382f1a8',
   'dom/events/AddEventListenerOptions-once.any.js': 'b4edd4345c5e3431d77a6ed56dc573d4000f4c43',
   'dom/events/AddEventListenerOptions-signal.any.js': 'e6a34261594bcaf43057fc46ed734bcf105d68ee',

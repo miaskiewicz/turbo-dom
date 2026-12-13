@@ -144,7 +144,7 @@ PYTHONPATH=/path/to/python-deps:/path/to/wpt/tools \
 Compare the resulting file hash and Git blob entries before updating the
 pinned manifest. `node harness/dom-wpt/battery-plan.mjs --wpt /path/to/wpt`
 shows all official variant counts and per-engine reviewed/unsupported counts;
-`--full` includes each variant and metadata. This is a plan, not a run. Eight
+`--full` includes each variant and metadata. This is a plan, not a run. Ten
 exact, blob-pinned dedicated-worker variants have a Chrome host. Other worker,
 service worker, query, and host-dependent variants remain unsupported until
 their adapter and source are reviewed.
@@ -170,7 +170,7 @@ node harness/dom-wpt/battery-compare.mjs npm-battery.json chrome-battery.json > 
 The default scope is `dom`; set `--scope domxpath` or `--scope css/selectors`
 for the separate cross-spec suites. `--only /exact/variant/url` limits a smoke
 run to one manifest variant. Unreviewed cases, unavailable adapters, and
-query variants are explicit unsupported results, not passes. Only the eight
+query variants are explicit unsupported results, not passes. Only the ten
 pinned dedicated-worker variants use Chrome; npm and browser-env do not have a
 worker host. Harness failures,
 timeouts and uncomparable Chrome cases retain their own outcomes. The native
