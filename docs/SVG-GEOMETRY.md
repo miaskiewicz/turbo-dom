@@ -10,7 +10,10 @@ runtime's separate geometry implementation.
 `isPointInStroke` use native paths and curve math. Shape lengths resolve supported
 CSS lengths, including physical units, em/rem, percentages and calc expressions.
 Presentation attributes participate below stylesheet and inline declarations.
-Stroke queries account for caps, joins, miter limits and dash patterns.
+Stroke queries account for caps, joins, miter limits and dash patterns. Numeric
+`pathLength` calibrates dash lengths and offsets; it does not change the path
+length or point-at-length APIs. Percentage and font-relative dash units remain
+unsupported.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
