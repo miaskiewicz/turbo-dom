@@ -2,6 +2,10 @@
 
 Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
+## [0.8.11] - Unreleased
+
+Release notes are being prepared.
+
 ## 0.8.10 — 2026-12-09
 
 - Memoize repeated space advance within a text-layout run. This does not change shaped glyphs, line breaks or font selection.

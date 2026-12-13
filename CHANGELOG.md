@@ -5,6 +5,10 @@ the native-parser-backed JavaScript DOM/window environment for Vitest/Jest. Form
 Early versions were released as lightweight tags / version-stamped commits (no per-release notes
 at the time); this file reconstructs them from history.
 
+## [0.8.11] - Unreleased
+
+Release notes are being prepared.
+
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
 

@@ -38,8 +38,8 @@ export function normalizeCssArtifact(binding) {
   const cssAbiVersion = metadata(binding, abi);
   const version = binding.cssBackendVersion;
   const backendVersion = metadata(binding, version);
-  if (cssAbiVersion !== 1 || typeof CompiledStylesV1 !== 'function' || backendVersion !== '0.8.10') {
-    throw new TypeError('turbo-dom: incompatible CSS artifact (expected ABI 1, version 0.8.10)');
+  if (cssAbiVersion !== 1 || typeof CompiledStylesV1 !== 'function' || backendVersion !== '0.8.11') {
+    throw new TypeError('turbo-dom: incompatible CSS artifact (expected ABI 1, version 0.8.11)');
   }
   return cssCapabilityDescriptor(
     cssAbiVersion,

@@ -2,6 +2,10 @@
 
 Selected crate changes backfilled from the repository release history. Omitted versions do not imply no changes. Dates and the complete cross-crate history remain in the [root changelog](../../CHANGELOG.md). Release entries describe source changes; registry availability is established by the publishing workflow.
 
+## [0.8.11] - Unreleased
+
+Release notes are being prepared.
+
 ## 0.8.10 — 2026-12-09
 
 - Align DOM/layout/raster dependencies at 0.8.10. This release's raster changes are dependency/metadata alignment, not a new painting algorithm.
