@@ -111,6 +111,14 @@ pub(super) fn initialize<'s>(
         .expect("metadata belongs to a native document");
     }
     let global = scope.get_current_context().global(scope);
+    let namespace = crate_surface::engine_namespace_of(scope, global)?;
+    let location_key = key(scope, "installInertDocumentLocation")?;
+    let descriptor = namespace.get_own_property_descriptor(scope, location_key.into())?;
+    let descriptor = v8::Local::<v8::Object>::try_from(descriptor).ok()?;
+    let location_factory = field(scope, descriptor, "value")?;
+    let location_factory = v8::Local::<v8::Function>::try_from(location_factory).ok()?;
+    let undefined = v8::undefined(scope);
+    location_factory.call(scope, undefined.into(), &[doc.into()])?;
     let private = initializer_key(scope)?;
     if let Some(function) = global
         .get_private(scope, private)

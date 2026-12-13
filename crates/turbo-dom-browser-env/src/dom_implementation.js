@@ -69,6 +69,10 @@
     if(Object.hasOwn(g.document,name))delete g.document[name];
   }
   define(Node.prototype,'baseURI',{__proto__:null,get:make(function(){return native('baseURI',this);},'get baseURI',0),enumerable:true,configurable:true});
+  const viewGetter=Object.getOwnPropertyDescriptor(Document.prototype,'defaultView').get;
+  const locationGet=make(function(){const view=apply(viewGetter,this,[]);return view===null?null:view.location;},'get location',0);
+  const locationSet=make(function(value){const location=apply(locationGet,this,[]);if(location===null)throw new TypeErrorValue('The attribute value is not an object');location.href=value;},'set location',1);
+  define(__tsNs,'installInertDocumentLocation',{__proto__:null,value:function(document){define(document,'location',{__proto__:null,get:locationGet,set:locationSet,enumerable:true,configurable:false});},configurable:true});
   const contextDocument=g.document,documentPrototype=Document.prototype;
   const DocumentConstructor=make(function(){
     if(!new.target)throw new TypeErrorValue("Please use the new operator");

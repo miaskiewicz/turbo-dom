@@ -275,14 +275,13 @@ fn dom_parser_inert_location_is_null_and_brand_checked() {
         const parsed=new DOMParser().parseFromString('<p>hi</p>','text/html');
         const descriptor=Object.getOwnPropertyDescriptor(parsed,'location');
         const errors=[];
-        parsed.location='https://elsewhere.invalid/';
-        for(const call of [()=>descriptor.get.call({}),()=>descriptor.set.call({},'/bad')]){
+        for(const call of [()=>{parsed.location='https://elsewhere.invalid/'},()=>descriptor.get.call({}),()=>descriptor.set.call({},'/bad')]){
             try{call()}catch(e){errors.push(e.name)}
         }
         return [parsed.location===null,descriptor.configurable,descriptor.enumerable,errors.join()].join('|');
     })()"#
         ),
-        "true|false|true|TypeError,TypeError"
+        "true|false|true|TypeError,TypeError,TypeError"
     );
 }
 
@@ -324,4 +323,31 @@ fn complete_html_parser_matrix_matches_chrome158() {
             expected["id"]
         );
     }
+}
+
+#[test]
+fn inert_document_location_and_constructor_metadata_match_chrome158() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
+      const docs=[new Document(),document.implementation.createHTMLDocument(),document.implementation.createDocument(null,'root'),new DOMParser().parseFromString('<p>x</p>','text/html')];
+      const out=docs.map(d=>{const desc=Object.getOwnPropertyDescriptor(d,'location');let set,brand;try{desc.set.call(d,Symbol())}catch(e){set=e.name}try{desc.get.call({})}catch(e){brand=e.name}return [d.location,desc.enumerable,desc.configurable,desc.get.name,desc.set.name,set,brand]});
+      const d=docs[0];return [out,[d.URL,d.documentURI,d.compatMode,d.characterSet,d.contentType,d.createElement('DIV').localName,d.createElement('a').constructor.name]];
+    })())"#
+        ),
+        r#"[[[null,true,false,"get location","set location","TypeError","TypeError"],[null,true,false,"get location","set location","TypeError","TypeError"],[null,true,false,"get location","set location","TypeError","TypeError"],[null,true,false,"get location","set location","TypeError","TypeError"]],["about:blank","about:blank","CSS1Compat","UTF-8","application/xml","DIV","Element"]]"#
+    );
+}
+
+#[test]
+fn xml_document_elements_keep_their_namespace_interfaces() {
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify((()=>{
+      const xml=new Document();const html=document.implementation.createHTMLDocument();
+      return ['a','input','canvas','iframe'].map(name=>{const x=xml.createElement(name),h=html.createElement(name);return [x.namespaceURI,x.constructor.name,Object.hasOwn(x,'contentWindow'),h.namespaceURI,h.constructor.name]});
+    })())"#
+        ),
+        r#"[[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLAnchorElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLInputElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLCanvasElement"],[null,"Element",false,"http://www.w3.org/1999/xhtml","HTMLIFrameElement"]]"#
+    );
 }
