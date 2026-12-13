@@ -103,8 +103,8 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
 
 export function preflightResource(root, row, engine, trackedFiles) {
   try {
-    resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles));
-    return { status: 'ready' };
+    const resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles));
+    return { status: 'ready', resources };
   } catch (error) {
     return { status: error instanceof UnsupportedCapability ? 'unsupported' : 'error', reason: error.message };
   }
