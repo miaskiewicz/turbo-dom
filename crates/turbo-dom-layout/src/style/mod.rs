@@ -769,10 +769,14 @@ pub fn parse_layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
     let mut result = Vec::new();
     let mut path = Vec::new();
     let mut need_name = true;
-    while let Ok(token) = parser.next() {
+    let mut whitespace = false;
+    while let Ok(token) = parser.next_including_whitespace_and_comments() {
         match token {
+            Token::WhiteSpace(_) => whitespace = true,
+            Token::Comment(_) => {}
             Token::Ident(name)
                 if need_name
+                    && (path.is_empty() || !whitespace)
                     && !matches!(
                         name.to_ascii_lowercase().as_str(),
                         "initial" | "inherit" | "unset" | "revert" | "revert-layer" | "default"
@@ -780,11 +784,16 @@ pub fn parse_layer_names(prelude: &str) -> Option<Vec<Vec<String>>> {
             {
                 path.push(name.to_string());
                 need_name = false;
+                whitespace = false;
             }
-            Token::Delim('.') if !need_name => need_name = true,
+            Token::Delim('.') if !need_name && !whitespace => {
+                need_name = true;
+                whitespace = false;
+            }
             Token::Comma if !need_name => {
                 result.push(std::mem::take(&mut path));
                 need_name = true;
+                whitespace = false;
             }
             _ => return None,
         }

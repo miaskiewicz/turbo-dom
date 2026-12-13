@@ -221,6 +221,21 @@ fn static_layer_order_and_logical_rollback() {
 }
 
 #[test]
+fn layer_names_reject_whitespace_around_dots() {
+    use turbo_dom_layout::style::parse_layer_names;
+    assert!(parse_layer_names("a .b").is_none());
+    assert!(parse_layer_names("a. b").is_none());
+    assert_eq!(
+        parse_layer_names("a , b"),
+        Some(vec![vec!["a".into()], vec!["b".into()]])
+    );
+    assert_eq!(
+        parse_layer_names(r"\61 .b"),
+        Some(vec![vec!["a".into(), "b".into()]])
+    );
+}
+
+#[test]
 fn layers_in_container_rules_still_set_global_order() {
     let css = "@container (min-width:10000px) { @layer b { #box { width:99px } } } @layer a,b; @layer a { #box { width:10px } } @layer b { #box { width:20px } }";
     let cascade = build_cascade(css, "", TokenSet::new());

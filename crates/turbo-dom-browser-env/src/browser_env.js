@@ -4167,7 +4167,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue','importLayer','importSupports'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -4349,20 +4349,23 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     }
     return -1;
   }
-  function cssImportMedia(text){
-    var rest=$c.trim(text),end;
+  function cssImportParts(text){
+    var rest=$c.trim(text),end,open,layer=null,supports=null;
     if($c.test(/^layer(?=\s|\(|$)/i,rest)){
-      end=cssImportModifierEnd(rest,5,false);if(end<0)return rest;rest=$c.trim($c.slice(rest,end));
+      end=cssImportModifierEnd(rest,5,false);if(end<0)return {media:rest,layer:null,supports:null};
+      open=$c.indexOf(rest,'(');layer=open>=0&&open<end?$c.trim($c.slice(rest,open+1,end-1)):'';
+      rest=$c.trim($c.slice(rest,end));
     }
     if($c.test(/^supports(?=\s|\()/i,rest)){
-      end=cssImportModifierEnd(rest,8,true);if(end<0)return rest;rest=$c.trim($c.slice(rest,end));
+      end=cssImportModifierEnd(rest,8,true);if(end<0)return {media:rest,layer:layer,supports:null};
+      open=$c.indexOf(rest,'(');supports=$c.trim($c.slice(rest,open+1,end-1));rest=$c.trim($c.slice(rest,end));
     }
-    return rest;
+    return {media:rest,layer:layer,supports:supports};
   }
   // A top-level `;` statement: @import or an @layer statement.
   function cssPushStatementRule(out,statement,sheet,parent){
     var imported=$c.exec(/^@import\s+(?:url\(\s*)?["']([^"']+)["']\s*\)?\s*(.*)$/i,statement);
-    if(imported){var rule={};rule.type=3;rule.href=imported[1];rule.media=makeMedia(cssImportMedia(imported[2]||''));rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
+    if(imported){var parts=cssImportParts(imported[2]||''),rule={__proto__:null};rule.type=3;rule.href=imported[1];rule.importLayer=parts.layer;rule.importSupports=parts.supports;rule.media=makeMedia(parts.media);rule.styleSheet=null;rule.parentStyleSheet=sheet;rule.parentRule=parent||null;rule.cssText=statement+';';$c.push(cssItems(out),finishCssRule(rule));}
     else if($c.test(/^@layer\s/i,statement)){var layer={};layer.type=0;layer.kind='layer-statement';layer.prelude=statement;layer.parentStyleSheet=sheet;layer.parentRule=parent||null;layer.cssText=statement+';';$c.push(cssItems(out),finishCssRule(layer));}
     else if($c.test(/^@namespace\b/i,statement)){var ns=cssNamespaceRule(statement,sheet,parent);if(ns)$c.push(cssItems(out),ns);}
   }
@@ -4447,7 +4450,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   // @starting-style (steady state) children never do. `layers` is the cascade-layer tree
   // shared by every sheet of one computation; `el` checks @supports selector() conditions.
   function cssLayerChild(node,name){var child=name===null?null:node.named[name];if(!child){child={__proto__:null,named:$O.create(null),children:[],rank:0};if(name!==null)node.named[name]=child;$c.push(node.children,child);}return child;}
-  function cssLayerPath(node,name){var parts=cssParts(name,'.');for(var index=0;index<parts.length;index++)node=cssLayerChild(node,$c.trim(parts[index]));return node;}
+  function cssLayerPath(node,name){var parts=cssNativeParse(name,'layer-path');if(!parts)return node;for(var index=0;index<parts.length;index++)node=cssLayerChild(node,parts[index]);return node;}
   function cssLayerTree(){return {__proto__:null,named:$O.create(null),children:[],rank:0,root:true};}
   // An entry's layer rank; an unlayered entry kept from an earlier build (computedSheetEntries)
   // holds that build's root, so every root ranks as the current one.
@@ -4673,7 +4676,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     try{for(var text in reads)if(mediaMatches(text)!==reads[text])return false;}catch(e){return false;}
     return true;
   }
-  function appliedImport(record,el,context,out){if(mediaMode==='jsdom'){var source=mediaRecord(record.media).source;if(record.styleSheet&&(!$c.trim(source)||jsdomScreen(source)))appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen);return;}if(record.styleSheet&&record.media.mediaText)computedVolatile=true;if(record.styleSheet&&(!record.media.mediaText||mediaMatches(record.media.mediaText)))appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen);}
+  function appliedImport(record,el,context,out){
+    if(context.media===2)return;
+    if(record.importSupports&&!cssSupportsMatches(record.importSupports,el)&&!cssSupportsMatches('('+record.importSupports+')',el))return;
+    var text=mediaRecord(record.media).source;
+    if(mediaMode==='jsdom'){if($c.trim(text)&&!jsdomScreen(text))return;}
+    else{if(record.media.mediaText)computedVolatile=true;if(record.media.mediaText&&!mediaMatches(record.media.mediaText))return;}
+    var layer=context.layer;
+    if(record.importLayer!==null&&record.importLayer!==undefined)layer=record.importLayer?cssLayerPath(layer,record.importLayer):cssLayerChild(layer,null);
+    if(record.styleSheet)appliedSheetEntries(record.styleSheet,el,context.layers,out,context.seen,layer);
+  }
   // The cascade's fixed-shape records (no null-prototype literal per rule or element).
   function AppliedContext(layers,seen,owner,layer,media,scopes){this.layers=layers;this.seen=seen;this.owner=owner;this.layer=layer;this.media=media;this.scopes=scopes;}
   AppliedContext.prototype=$O.create(null);
@@ -4685,25 +4697,39 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   EntryMatch.prototype=$O.create(null);
   // The context of a grouping rule's children, or null when they never apply.
   function groupContext(record,kind,el,context){
-    if(kind==='container'||kind==='starting-style'||kind==='supports'&&!cssSupportsMatches(preludeRest(record),el))return null;
+    if(kind==='container'||kind==='starting-style'||kind==='layer'&&context.media===2||kind==='supports'&&!cssSupportsMatches(preludeRest(record),el))return null;
     var inner=new AppliedContext(context.layers,context.seen,context.owner,context.layer,context.media,context.scopes);
     if(kind==='layer'){var name=preludeRest(record);inner.layer=name?cssLayerPath(context.layer,name):cssLayerChild(context.layer,null);}
     else if(kind==='media')inner.media=cssMediaState(record,context.media);
     else if(kind==='scope'){var parts=scopeParts(record),frame=new ScopeFrame(parts[0],parts[1],context.owner);inner.scopes=context.scopes?$c.concat(context.scopes,[frame]):[frame];}
     return inner;
   }
+  // Non-global conditions establish layer order even when their rules do not apply.
+  function registerDeferredLayerRules(list,el,context){
+    if(context.media===2)return;
+    for(var rules=cssItems(list),i=0;i<rules.length;i++){
+      var record=cssRuleRecord(rules[i]),kind=record.kind;
+      if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var n=0;n<names.length;n++)cssLayerPath(context.layer,$c.trim(names[n]));continue;}
+      if(!record.cssRules)continue;
+      if(kind==='container'||kind==='starting-style'||kind==='scope')registerDeferredLayerRules(record.cssRules,el,context);
+      else if(kind==='layer'||kind==='media'||kind==='supports'){
+        var inner=groupContext(record,kind,el,context);if(inner)registerDeferredLayerRules(record.cssRules,el,inner);
+      }
+    }
+  }
   function appliedGroupRules(list,el,context,out){
     for(var $ruleList=cssItems(list),$ruleAt=0,rule;$ruleAt<$ruleList.length&&((rule=$ruleList[$ruleAt]),true);$ruleAt++){
       var record=cssRuleRecord(rule),kind=record.kind;
       if(record.type===3){appliedImport(record,el,context,out);continue;}
-      if(kind==='layer-statement'){var names=cssParts(preludeRest(record),',');for(var index=0;index<names.length;index++)cssLayerPath(context.layer,$c.trim(names[index]));continue;}
+      if(kind==='layer-statement'){if(context.media!==2){var names=cssParts(preludeRest(record),',');for(var index=0;index<names.length;index++)cssLayerPath(context.layer,$c.trim(names[index]));}continue;}
+      if(kind==='container'||kind==='starting-style'){if(record.cssRules)registerDeferredLayerRules(record.cssRules,el,context);continue;}
       if(kind==='nested-declarations'){$c.push(out,new AppliedEntry(record,context.layer,context.media,context.scopes));continue;}
       if(!kind){if(record.type===1){$c.push(out,new AppliedEntry(record,context.layer,context.media,context.scopes));if(record.cssRules)appliedGroupRules(record.cssRules,el,context,out);}continue;}
       var inner=groupContext(record,kind,el,context);
       if(inner)appliedGroupRules(record.cssRules,el,inner,out);
     }
   }
-  function appliedSheetEntries(sheet,el,layers,out,seen){seen=seen||new Set();out=out||[];if($c.has(seen,sheet))return out;$c.add(seen,sheet);var record=sheetRecord(sheet);appliedGroupRules(record.rules,el,new AppliedContext(layers,seen,record.ownerNode,layers,0,null),out);return out;}
+  function appliedSheetEntries(sheet,el,layers,out,seen,startLayer){seen=seen||new Set();out=out||[];if($c.has(seen,sheet))return out;$c.add(seen,sheet);var record=sheetRecord(sheet);appliedGroupRules(record.rules,el,new AppliedContext(layers,seen,record.ownerNode,startLayer||layers,0,null),out);return out;}
   // @scope (turbo-dom#273): is `el` in the scope of `frame` — an inclusive ancestor matches
   // <scope-start> (the owner node's parent for a prelude-less @scope) and no element from `el`
   // up to that root (exclusive) matches <scope-end>.

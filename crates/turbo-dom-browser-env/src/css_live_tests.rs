@@ -2481,3 +2481,67 @@ fn import_layer_and_supports_modifiers_are_not_media_queries() {
         ])
     );
 }
+
+#[test]
+fn computed_import_layers_and_supports_control_layer_order() {
+    let value = run(
+        "<!doctype html><style id=s></style><div id=t></div>",
+        r#"(() => {
+          const style=document.getElementById('s'), target=document.getElementById('t');
+          function check(suffix, attach) {
+            style.textContent=`@import url('child.css') ${suffix}; @layer a,b; @layer a {#t{color:red}} @layer b {#t{color:blue}}`;
+            const sheet=style.sheet;
+            if(attach){const child=new CSSStyleSheet();__cssTestHost.attachImport(sheet.cssRules[0],child,'http://localhost/child.css','#t{height:11px}',true);}
+            const computed=getComputedStyle(target);return [computed.color,computed.height];
+          }
+          return JSON.stringify([check('layer(b)',false),check('layer(b) print',false),check('layer(b) supports(display: nonsense)',true),check('layer(b) supports(display: block)',true)]);
+        })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!([
+            ["rgb(255, 0, 0)", ""],
+            ["rgb(0, 0, 255)", ""],
+            ["rgb(0, 0, 255)", ""],
+            ["rgb(255, 0, 0)", "11px"]
+        ])
+    );
+}
+
+#[test]
+fn computed_layer_registration_respects_global_and_container_conditions() {
+    let value = run(
+        "<style id=s></style><div id=t></div>",
+        r#"(() => {
+      const s=document.getElementById('s'),t=document.getElementById('t');
+      const rest='@layer a,b; @layer a{#t{color:red}} @layer b{#t{color:blue}}';
+      return JSON.stringify(['@media not all{@layer b{#t{color:green}}}', '@container (min-width:10000px){@layer b{#t{color:green}}}'].map(prefix=>{
+        s.textContent=prefix+rest;return getComputedStyle(t).color;
+      }));
+    })()"#,
+    );
+    assert_eq!(
+        value,
+        serde_json::json!(["rgb(0, 0, 255)", "rgb(255, 0, 0)"])
+    );
+}
+
+#[test]
+fn import_modifier_capture_does_not_invoke_inherited_setters() {
+    let value = run(
+        "<style id=s></style>",
+        r#"(() => {
+      let calls=0;for(const name of ['importLayer','importSupports'])Object.defineProperty(Object.prototype,name,{configurable:true,set(){calls++}});
+      try { const s=document.getElementById('s');s.textContent="@import url('child.css') layer(foo) supports(display: block) screen;";return JSON.stringify([calls,s.sheet.cssRules[0].media.mediaText]); }
+      finally { delete Object.prototype.importLayer;delete Object.prototype.importSupports; }
+    })()"#,
+    );
+    assert_eq!(value, serde_json::json!([0, "screen"]));
+}
+
+#[test]
+fn escaped_layer_names_reopen_the_same_computed_layer() {
+    let value = run("<style>@layer \\62; @layer a,b; @layer a{#t{color:red}} @layer b{#t{color:blue}}</style><div id=t></div>",
+        "JSON.stringify(getComputedStyle(document.getElementById('t')).color)");
+    assert_eq!(value, serde_json::json!("rgb(255, 0, 0)"));
+}
