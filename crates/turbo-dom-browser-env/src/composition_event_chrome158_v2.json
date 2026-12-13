@@ -1,0 +1,47 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "d2782b4e4a842a79f9c6e0e4241fd5489ba3dd05a17d46c3c957f19cafef4280",
+  "result": {
+    "parent": "UIEvent",
+    "prototypeParent": "UIEvent",
+    "prototypeKeys": [
+      "data",
+      "initCompositionEvent",
+      "constructor",
+      "Symbol(Symbol.toStringTag)"
+    ],
+    "ownKeys": [
+      "isTrusted"
+    ],
+    "defaults": [
+      "",
+      "null"
+    ],
+    "symbol": "TypeError",
+    "brand": "TypeError",
+    "subclass": [
+      true,
+      "q"
+    ],
+    "missing": "TypeError",
+    "nullInit": "",
+    "badView": "TypeError",
+    "initLength": 1,
+    "initMissing": "TypeError",
+    "initInvalid": [
+      "TypeError",
+      "old",
+      "old"
+    ],
+    "init": [
+      "new",
+      false,
+      true,
+      true,
+      "bye",
+      0
+    ]
+  }
+}

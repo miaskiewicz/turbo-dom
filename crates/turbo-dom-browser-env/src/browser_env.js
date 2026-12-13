@@ -3078,13 +3078,25 @@
     }
     function touchEventGetter(name){member(TouchEvent.prototype,name,{get:function(){return touchRecord(this,'TouchEvent')[name];}});}
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
+    var compositionStates=new WeakMap();
+    class CompositionEvent extends UIEvent {
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};$call($wmSet,compositionStates,this,{data:stringValue(init.data)});}
+    }
+    readonly(CompositionEvent.prototype,compositionStates,['data']);
+    member(CompositionEvent.prototype,'initCompositionEvent',{value:function initCompositionEvent(type,bubbles=false,cancelable=false,view=null,data=''){
+      var state=stateOf(compositionStates,this);if(!arguments.length)throw new TypeError('A type is required');
+      var eventType=eventString(type);if(view!==null&&view!==g&&!((g.Window&&view instanceof g.Window)))throw new TypeError('view must be a Window');
+      var eventData=eventString(data);if(eventRecord(this).dispatching)return;
+      $call(initUIEvent,this,eventType,bubbles,cancelable,view,0);state.data=eventData;
+    }});
+    tagEvent(CompositionEvent,'CompositionEvent');
     // Use the native class bridge for actual implementations, preserving private
     // records and subclass new.target rather than replacing Function.toString.
-    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
-    [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
+    [Touch,TouchList,TouchEvent,UIEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,PointerEvent,WheelEvent,DragEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent,CompositionEvent].forEach(function(implementation){var name=implementation.name,constructor=__ns.makeNativeFunction?__ns.makeNativeFunction(implementation,name,name==='TouchList'?0:1,true,true):implementation;constructor.prototype=implementation.prototype;Object.defineProperty(constructor.prototype,'constructor',{value:constructor,writable:true,configurable:true});Object.defineProperty(constructor,'prototype',{writable:false});Object.keys(implementation).forEach(function(key){Object.defineProperty(constructor,key,Object.getOwnPropertyDescriptor(implementation,key));});Object.defineProperty(g,name,{value:constructor,writable:true,configurable:true,enumerable:false});});
+    [TouchEvent,MouseEvent,KeyboardEvent,InputEvent,FocusEvent,CompositionEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.UIEvent);});
     [UIEvent,CustomEvent,PopStateEvent,HashChangeEvent,ProgressEvent,CloseEvent,InstallResultEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],Event);});
     [PointerEvent,WheelEvent,DragEvent].forEach(function(implementation){Object.setPrototypeOf(g[implementation.name],g.MouseEvent);});
-    sub('CompositionEvent'); sub('ClipboardEvent');
+    sub('ClipboardEvent');
     // document.createEvent: html_reflections.js (turbo-dom#341).
     // The installer captures and deletes this function before guest execution.
     g.__captureEventRecord=function(event){return getEventRecord(event);};

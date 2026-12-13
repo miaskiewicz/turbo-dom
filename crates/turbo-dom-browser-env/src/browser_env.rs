@@ -14749,6 +14749,9 @@ mod install_element_tests;
 #[path = "css_atrules_tests.rs"]
 mod css_atrules_tests;
 #[cfg(test)]
+#[path = "composition_event_tests.rs"]
+mod composition_event_tests;
+#[cfg(test)]
 #[path = "dom_traversal_tests.rs"]
 mod dom_traversal_tests;
 #[cfg(test)]
