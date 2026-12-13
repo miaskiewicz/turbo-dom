@@ -1,0 +1,57 @@
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// Unsupported or incomplete cases remain excluded with an explicit reason.
+// A completed pair needs identical resources and subtest names and a passing
+// Chrome baseline before it can establish a product difference.
+export function compareBattery(candidate, chrome) {
+  if (candidate.revision !== chrome.revision || candidate.scope !== chrome.scope || chrome.engine !== 'chrome') throw new Error('battery or Chrome identity mismatch');
+  const baseline = new Map();
+  for (const row of chrome.reports) {
+    if (baseline.has(row.variant)) throw new Error(`duplicate Chrome variant: ${row.variant}`);
+    baseline.set(row.variant, row);
+  }
+  if (baseline.size !== candidate.reports.length) throw new Error('battery variant count mismatch');
+  const variants = [], subtests = [];
+  for (const row of candidate.reports) {
+    const other = baseline.get(row.variant);
+    if (!other || row.file !== other.file) throw new Error(`missing or duplicate variant: ${row.variant}`);
+    baseline.delete(row.variant);
+    if (row.outcome !== 'complete' || other.outcome !== 'complete') {
+      variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
+      continue;
+    }
+    if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
+    const controls = new Map();
+    let invalid = null;
+    for (const test of other.results) {
+      if (test.status !== 0 || controls.has(test.name)) { invalid = 'failing or duplicate Chrome test'; break; }
+      controls.set(test.name, test);
+    }
+    if (!invalid && row.results.length !== controls.size) invalid = 'different subtest counts';
+    const checked = [];
+    if (!invalid) for (const test of row.results) {
+      if (!controls.has(test.name) || ![0, 1].includes(test.status)) { invalid = 'different, duplicate or incomplete subtest'; break; }
+      controls.delete(test.name);
+      const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
+      checked.push({ variant: row.variant, name: test.name, outcome: test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
+    }
+    if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
+    variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });
+    subtests.push(...checked);
+  }
+  return { variants, subtests };
+}
+function cli(args) {
+  if (args.length !== 2) throw new Error('Usage: battery-compare.mjs candidate.json chrome.json');
+  const candidate = JSON.parse(readFileSync(args[0], 'utf8')), chrome = JSON.parse(readFileSync(args[1], 'utf8'));
+  const data = compareBattery(candidate, chrome);
+  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0 };
+  for (const row of data.variants) counts[row.outcome]++;
+  for (const row of data.subtests) {
+    if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
+    else counts[row.outcome]++;
+  }
+  console.log(JSON.stringify({ revision: candidate.revision, scope: candidate.scope, engine: candidate.engine, counts, ...data }, null, 2));
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

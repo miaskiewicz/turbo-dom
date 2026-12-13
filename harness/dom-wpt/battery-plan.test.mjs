@@ -1,0 +1,17 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { plan } from './battery-plan.mjs';
+
+test('plan preserves variants and refuses workers, queries and non-testharness files', () => {
+  const files = [
+    { path: 'dom/a.any.js', type: 'testharness', variants: [{url:'/dom/a.any.html',metadata:[]},{url:'/dom/a.any.worker.html',metadata:[]},{url:'/dom/a.any.html?q=1',metadata:[]}] },
+    { path: 'dom/b.html', type: 'reftest', variants: [{url:'/dom/b.html',metadata:[]}] },
+  ];
+  const cohorts = [{ path: 'dom/a.any.js', support: { npm:'reviewed', browserEnv:'unsupported', chrome:'reviewed' }, reason:'fixture' }];
+  const rows = plan(files, cohorts);
+  assert.deepEqual(rows.map(x => x.support.npm), ['reviewed', 'unsupported', 'unsupported', 'unsupported']);
+  assert.equal(rows[0].support.browserEnv, 'unsupported');
+});
+test('invalid cohort support fails closed', () => {
+  assert.throws(() => plan([], [{path:'dom/a', support:{ npm:'yes', browserEnv:'unsupported', chrome:'unsupported'}, reason:'bad'}]));
+});
