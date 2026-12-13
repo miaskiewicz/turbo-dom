@@ -1804,7 +1804,13 @@ fn build_inline_pieces(
                     0.0,
                     0.0,
                     0.0,
-                    content_kind(b, &resolve(b, cw, bs.font_size), 0.0, 0.0),
+                    content_kind(
+                        b,
+                        &resolve(b, cw, bs.font_size),
+                        0.0,
+                        0.0,
+                        ctx.live_geometry,
+                    ),
                 ));
             }
             InlineItem::Atomic(b) => {
@@ -2961,7 +2967,7 @@ fn break_meta_of(bs: &BoxStyle) -> BreakMeta {
     }
 }
 
-fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32) -> FragmentContent {
+fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32, live: bool) -> FragmentContent {
     match &lb.kind {
         BoxKind::Marker(k) => FragmentContent::Marker(*k),
         _ => FragmentContent::Box {
@@ -2981,15 +2987,58 @@ fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32) -> FragmentCo
             // Resolve a `%` translate against the box size and the `transform-origin`
             // (its `%`/keyword parts) against the box's own width/height. The raster
             // composes this about the box's absolute position.
-            transform: used_transform(bs, bbw, bbh),
+            transform: used_transform(
+                &lb.style,
+                bs,
+                bbw,
+                bbh,
+                live && crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+                    && has_fixed_descendant(lb),
+            ),
         },
+    }
+}
+
+// A compound ancestor affects a fixed descendant's live geometry. Other boxes
+// keep the existing fragment policy, including the static and paged paths.
+fn has_fixed_descendant(lb: &LayoutBox) -> bool {
+    fn fixed_or_nested(child: &LayoutBox) -> bool {
+        child
+            .style
+            .get("position")
+            .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"))
+            || has_fixed_descendant(child)
+    }
+    match &lb.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().any(fixed_or_nested),
+        BoxKind::Lines(items) => items
+            .iter()
+            .any(|item| matches!(item, InlineItem::Atomic(child) if fixed_or_nested(child))),
+        BoxKind::Marker(_) => false,
     }
 }
 
 /// `bs`'s `transform` on a `w x h` box: a `%` translate against the box size and the
 /// `transform-origin` (its `%`/keyword parts) against the box's own width/height. The
 /// raster composes it about the box's absolute position.
-fn used_transform(bs: &BoxStyle, w: f32, h: f32) -> Option<Transform2D> {
+fn used_transform(
+    style: &crate::ComputedStyle,
+    bs: &BoxStyle,
+    w: f32,
+    h: f32,
+    live: bool,
+) -> Option<Transform2D> {
+    if live && crate::layout_snapshot::fixed_containing::exact_compound_2d(style) {
+        let t = super::value::native_transform(style, bs, w, h)?;
+        return Some(Transform2D {
+            matrix: t.matrix.map(|value| value as f32),
+            origin_x: t.origin[0] as f32,
+            origin_y: t.origin[1] as f32,
+        });
+    }
     bs.transform.map(|t| {
         let e = t.tx.resolve(w).unwrap_or(0.0);
         let f = t.ty.resolve(h).unwrap_or(0.0);
@@ -3005,8 +3054,13 @@ fn used_transform(bs: &BoxStyle, w: f32, h: f32) -> Option<Transform2D> {
 /// transform, so the image goes inside a box of its own size that carries it (and the
 /// image's stacking metadata); painters and `getBoundingClientRect` compose the
 /// transform from that box. Untransformed images are returned as they are.
-fn transformed_image(image: Fragment, bs: &BoxStyle) -> Fragment {
-    let Some(transform) = used_transform(bs, image.width, image.height) else {
+fn transformed_image(
+    image: Fragment,
+    style: &crate::ComputedStyle,
+    bs: &BoxStyle,
+    live: bool,
+) -> Fragment {
+    let Some(transform) = used_transform(style, bs, image.width, image.height, live) else {
         return image;
     };
     let mut outer = Fragment {
@@ -3429,7 +3483,7 @@ fn layout_box_sized_impl(
         &*ctx,
         &mut children,
     );
-    let mut content = content_kind(lb, bs, bbw, bbh);
+    let mut content = content_kind(lb, bs, bbw, bbh, ctx.live_geometry);
     prepend_background_layers(
         lb,
         bs,
@@ -3874,10 +3928,15 @@ fn replaced_image_box(
     physical_placement(&mut sized.placement, ctx);
     let mut fragment = image_fragment(lb, bx, by, &sized, bs);
     if !loaded {
-        fragment.content = content_kind(lb, bs, fragment.width, fragment.height);
+        fragment.content = content_kind(lb, bs, fragment.width, fragment.height, ctx.live_geometry);
         return Some(fragment);
     }
-    Some(transformed_image(fragment, bs))
+    Some(transformed_image(
+        fragment,
+        &lb.style,
+        bs,
+        ctx.live_geometry,
+    ))
 }
 
 /// An image's intrinsic size in the logical space being laid out: a vertical space's
@@ -3976,7 +4035,7 @@ fn viewport_fragment(
         y,
         width,
         height,
-        content_kind(lb, style, width, height),
+        content_kind(lb, style, width, height, ctx.live_geometry),
     );
     fragment.break_meta = break_meta_of(style);
     fragment.z_index = (style.position != Position::Static)
@@ -4076,7 +4135,7 @@ fn live_image_fragment(
     let mut outer = image_fragment(lb, bx, by, sized, bs);
     outer.width = width;
     outer.height = height;
-    outer.content = content_kind(lb, bs, width, height);
+    outer.content = content_kind(lb, bs, width, height, true);
     let image = image_fragment(
         lb,
         bx + bs.padding.left + borders.left,

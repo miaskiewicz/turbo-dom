@@ -274,24 +274,66 @@ fn supported_containing_block(style: &ComputedStyle) -> bool {
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {
-    let Some(value) = style.get("transform") else {
-        return false;
-    };
-    if display_of(style) != Display::Block {
-        return false;
+    display_of(style) == Display::Block && exact_2d_functions(style).is_some()
+}
+
+// Restrict this path to functions both layout and the native affine evaluator
+// understand; nested CSS math and the skew shorthand remain unsupported.
+fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
+    let mut remaining = style.get("transform")?.trim();
+    let mut count = 0;
+    while !remaining.is_empty() {
+        let (name, args, tail) = function(remaining)?;
+        if args != args.to_ascii_lowercase()
+            || args.contains(['(', ')'])
+            || !matches!(
+                name.to_ascii_lowercase().as_str(),
+                "translate"
+                    | "translatex"
+                    | "translatey"
+                    | "scale"
+                    | "scalex"
+                    | "scaley"
+                    | "rotate"
+                    | "skewx"
+                    | "skewy"
+                    | "matrix"
+            )
+            || !valid_function(name, args)
+        {
+            return None;
+        }
+        count += 1;
+        remaining = tail.trim();
     }
-    let Some((name, args, tail)) = function(value.trim()) else {
-        return false;
-    };
-    // The generic painter approximates composed translations and does not parse
-    // nested functions or the skew shorthand. Keep those cases explicit errors.
-    tail.trim().is_empty()
-        && args == args.to_ascii_lowercase()
-        && !args.contains(['(', ')'])
-        && matches!(
-            name.to_ascii_lowercase().as_str(),
-            "translate" | "translatex" | "translatey" | "scale" | "scalex" | "scaley"
+    (count != 0).then_some(count)
+}
+
+pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
+    exact_2d_functions(style).is_some_and(|count| count > 1)
+}
+
+pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) -> bool {
+    nodes.iter().any(|node| {
+        let StyledNode::Element(element) = node else {
+            return false;
+        };
+        if display_of(&element.style) == Display::None {
+            return false;
+        }
+        let active = if element.style.get("-internal-top-layer").is_some() {
+            false
+        } else {
+            inherited
+        };
+        if active && is_transformed_fixed(&element.style, true) {
+            return true;
+        }
+        contains_transformed_fixed(
+            &element.children,
+            active || establishes_transform(&element.style),
         )
+    })
 }
 
 // The block flow pass can defer direct fixed children until auto height is known.

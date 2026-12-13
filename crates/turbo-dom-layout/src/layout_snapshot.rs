@@ -742,6 +742,10 @@ fn capture_styled_with_plan(
         sticky,
     };
     range_projection::place_boxes(&mut snapshot);
+    if fixed_containing::contains_transformed_fixed(styled, false) && !text_finite::valid(&snapshot)
+    {
+        return Err(SnapshotError::UnsupportedFixedContainingBlock);
+    }
     Ok((snapshot, exceeded))
 }
 
