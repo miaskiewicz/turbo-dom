@@ -9739,15 +9739,15 @@ fn native_dom_function_dispatch(
 }
 
 /// Mark an embedder-owned CanvasImageSource for `createPattern`.
-/// Only genuine host objects should be marked. Clear the mark when retired.
-pub fn set_canvas_image_source_brand(
+/// Only genuine host objects should be marked. The brand stays after closure;
+/// the host remains responsible for checking whether its source is usable.
+pub fn mark_canvas_image_source(
     scope: &mut v8::PinScope,
     source: v8::Local<v8::Object>,
-    branded: bool,
 ) {
     let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
     let key = v8::Private::for_api(scope, Some(name));
-    let value = v8::Boolean::new(scope, branded);
+    let value = v8::Boolean::new(scope, true);
     source.set_private(scope, key, value.into());
 }
 

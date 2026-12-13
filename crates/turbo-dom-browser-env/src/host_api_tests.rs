@@ -1257,7 +1257,7 @@ fn active_view_transition_evidence_refuses_unavailable_and_termination() {
 fn canvas_pattern_checks_image_source_brands_across_realms() {
     with_page("<!doctype html><body></body>", |scope| {
         let source = v8::Object::new(scope);
-        set_canvas_image_source_brand(scope, source, true);
+        mark_canvas_image_source(scope, source);
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "hostImageSource").unwrap();
         global.set(scope, key.into(), source.into());
@@ -1280,13 +1280,16 @@ fn canvas_pattern_checks_image_source_brands_across_realms() {
             answer,
             r#"[["TypeError","TypeError","TypeError","TypeError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError","SyntaxError"],0,true,true]"#
         );
-        set_canvas_image_source_brand(scope, source, false);
-        assert_eq!(
-            json(
-                scope,
-                r#"(() => { try { document.createElement('canvas').getContext('2d').createPattern(hostImageSource,'bad') } catch(e) { return e.name } })()"#
-            ),
-            r#""TypeError""#
+        let answer = json(
+            scope,
+            r#"(() => {
+          const ctx=document.createElement('canvas').getContext('2d');
+          const canvas=document.createElement('canvas');canvas.width=2;canvas.height=2;
+          const pattern=ctx.createPattern(canvas,'repeat');ctx.fillStyle=pattern;
+          const hostPattern=ctx.createPattern(hostImageSource,'repeat');ctx.fillStyle=hostPattern;
+          return [pattern instanceof CanvasPattern,hostPattern instanceof CanvasPattern,ctx.fillStyle===hostPattern];
+        })()"#,
         );
+        assert_eq!(answer, "[true,true,true]");
     });
 }

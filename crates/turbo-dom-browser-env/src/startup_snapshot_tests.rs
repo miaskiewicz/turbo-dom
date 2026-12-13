@@ -152,6 +152,10 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 ),
                 "true,2"
             );
+            assert_eq!(
+                eval(scope, "(() => {const c=document.createElement('canvas').getContext('2d'); const image=CSSStyleValue.parse('background-image', 'url(test.png)'); let rejected=false; try{c.createPattern({},'repeat')}catch(e){rejected=e.name==='TypeError'} return [c.createPattern(image,'repeat') instanceof CanvasPattern,rejected].join()})()"),
+                "true,true"
+            );
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),

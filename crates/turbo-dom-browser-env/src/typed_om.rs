@@ -38,7 +38,7 @@ fn dispatch(
     let operation = args.get(0).to_rust_string_lossy(scope);
     if operation == "image-brand" {
         if let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(1)) {
-            set_canvas_image_source_brand(scope, source, true);
+            mark_canvas_image_source(scope, source);
         }
         return;
     }
