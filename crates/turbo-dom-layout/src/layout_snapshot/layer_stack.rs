@@ -70,6 +70,17 @@ pub enum LayerContextReason {
     NativeContextFlag,
 }
 
+/// One native rounded clip in the fragment's untransformed border-box frame.
+/// Radius pairs are `[horizontal, vertical]` in top-left, top-right,
+/// bottom-right, bottom-left order. This does not certify complete clip chains.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct LayerClip {
+    /// `[x, y, width, height]` relative to the fragment's border-box origin.
+    pub rect: [f32; 4],
+    pub radii: [[f32; 2]; 4],
+}
+
 /// A paint participant. Fragment and context IDs are scoped to this capture only.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -100,7 +111,11 @@ pub struct LayerItem {
     pub document_bounds: [f32; 4],
     /// CSS 2D affine matrix [a,b,c,d,e,f], accumulated in document space.
     pub world_transform: [f32; 6],
-    /// Clip-only paint ancestors, scoped to this capture; shapes are unavailable.
+    /// Native clip applied to this box and its subtree, when present.
+    pub self_clip: Option<LayerClip>,
+    /// Native overflow clip applied to descendants, not this box's own paint.
+    pub descendant_overflow_clip: Option<LayerClip>,
+    /// Clip-only paint ancestors, scoped to this capture; the chain may be incomplete.
     pub replayed_clip_fragments: Vec<usize>,
     pub replayed_clips_truncated: bool,
 }
@@ -122,6 +137,13 @@ pub struct LayerStackSnapshot {
 
 fn rect(rect: super::Rect) -> [f32; 4] {
     [rect.x, rect.y, rect.width, rect.height]
+}
+
+fn clip(rect: [f32; 4], radii: crate::BorderRadii) -> LayerClip {
+    LayerClip {
+        rect,
+        radii: radii.corners().map(|corner| [corner.h, corner.v]),
+    }
 }
 
 fn native_fragments<'a>(fragment: &'a Fragment, opacity: f32, out: &mut Vec<(&'a Fragment, f32)>) {
@@ -263,6 +285,12 @@ impl LayoutSnapshot {
                     document_quad: fragment.quad.map(|point| [point.x, point.y]),
                     document_bounds: rect(fragment.transformed_bounds),
                     world_transform: fragment.world_transform,
+                    self_clip: native_fragment.clip.map(|value| {
+                        clip([value.x, value.y, value.width, value.height], value.radii)
+                    }),
+                    descendant_overflow_clip: native_fragment.overflow_clip.map(|value| {
+                        clip([value.x, value.y, value.width, value.height], value.radii)
+                    }),
                     replayed_clip_fragments: item
                         .replayed_clips
                         .into_iter()

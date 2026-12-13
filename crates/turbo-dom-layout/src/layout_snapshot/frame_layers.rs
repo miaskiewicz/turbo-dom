@@ -213,6 +213,13 @@ pub fn coordinate_frame_layers(
                     || item
                         .content_rect
                         .is_some_and(|rect| rect.iter().any(|value| !value.is_finite()))
+                    || [&item.self_clip, &item.descendant_overflow_clip]
+                        .into_iter()
+                        .flatten()
+                        .any(|clip| {
+                            clip.rect.iter().any(|value| !value.is_finite())
+                                || clip.radii.iter().flatten().any(|value| !value.is_finite())
+                        })
                     || item
                         .layout_parent
                         .is_some_and(|id| !valid(id) || id == item.fragment_id)
@@ -982,6 +989,8 @@ mod tests {
             document_quad: [[0.0; 2]; 4],
             document_bounds: [0.0; 4],
             world_transform: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            self_clip: None,
+            descendant_overflow_clip: None,
             replayed_clip_fragments: vec![],
             replayed_clips_truncated: false,
         };
@@ -1095,6 +1104,17 @@ mod tests {
         if let FrameLayerContent::Captured(ref mut layer) = frame.content {
             layer.total_items = 2;
             layer.items_truncated = false;
+            layer.items = vec![root.clone(), child.clone()];
+            layer.items[1].self_clip = Some(super::super::LayerClip {
+                rect: [f32::NAN, 0.0, 1.0, 1.0],
+                radii: [[0.0; 2]; 4],
+            });
+        }
+        assert!(matches!(
+            coordinate_frame_layers(7, vec![frame.clone()], FrameLayerScope::RootWithFrames),
+            Err(FrameLayerError::InvalidLayerReferences(1))
+        ));
+        if let FrameLayerContent::Captured(ref mut layer) = frame.content {
             layer.items = vec![root, child];
             layer.items[1].context_reasons = vec![super::super::LayerContextReason::Opacity; 6];
         }

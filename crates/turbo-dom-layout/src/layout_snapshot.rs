@@ -27,8 +27,8 @@ mod geometry;
 mod hit_geometry;
 mod layer_stack;
 pub use layer_stack::{
-    LayerCapabilities, LayerCaptureIdentity, LayerContextReason, LayerFragmentKind, LayerItem,
-    LayerStackSnapshot, LayerUnavailable,
+    LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
+    LayerItem, LayerStackSnapshot, LayerUnavailable,
 };
 mod metrics;
 mod paint_metadata;

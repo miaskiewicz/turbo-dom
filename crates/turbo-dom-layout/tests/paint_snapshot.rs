@@ -643,3 +643,61 @@ fn layer_capture_reports_work_ceiling_before_building_schedule() {
     assert!(result.items.is_empty());
     assert_eq!(result.total_items, snapshot.fragments().len());
 }
+
+#[test]
+fn layer_capture_exposes_native_self_and_overflow_clips() {
+    use turbo_dom_layout::layout_snapshot::{LayerCaptureIdentity, LayerUnavailable};
+    let mut parent = node(&[
+        ("position", "absolute"),
+        ("clip", "rect(1px, 18px, 9px, 2px)"),
+        ("overflow", "hidden"),
+        ("border-radius", "4px"),
+    ]);
+    if let StyledNode::Element(element) = &mut parent {
+        element.children.push(node(&[]));
+    }
+    let snapshot = paint_capture(
+        &[parent],
+        &[SourceIdentity {
+            id: SourceId(42),
+            path: vec![0],
+        }],
+    );
+    let result = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 2,
+            document_id: 3,
+            revision: 4,
+        },
+        100,
+    );
+    let element = result
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(42))
+        .unwrap();
+    let own = element.self_clip.as_ref().expect("native clip: rect()");
+    assert_eq!(own.rect, [2.0, 1.0, 16.0, 8.0]);
+    let overflow = element
+        .descendant_overflow_clip
+        .as_ref()
+        .expect("native overflow clip");
+    assert_eq!(overflow.rect, [0.0, 0.0, 20.0, 10.0]);
+    assert!(overflow.radii.iter().all(|corner| *corner == [4.0, 4.0]));
+    #[cfg(feature = "serde")]
+    {
+        let json = serde_json::to_value(own).unwrap();
+        assert_eq!(json["rect"], serde_json::json!([2.0, 1.0, 16.0, 8.0]));
+        assert_eq!(json["radii"].as_array().unwrap().len(), 4);
+    }
+    // Partial native shapes do not certify every clip chain or pixel visibility.
+    assert_eq!(
+        result.capabilities.clip_geometry,
+        LayerUnavailable::ClipGeometryNotCaptured
+    );
+    assert_eq!(
+        result.capabilities.visibility,
+        LayerUnavailable::VisibilityNotEstablished
+    );
+}
