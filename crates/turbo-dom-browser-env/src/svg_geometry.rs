@@ -368,7 +368,9 @@ pub(super) fn query(
     let result = v8::Array::new(scope, values.len() as i32);
     for (index, value) in values.into_iter().enumerate() {
         let value = v8::Number::new(scope, value);
-        result.set_index(scope, index as u32, value.into());
+        // Create an own element without invoking a guest Array.prototype setter.
+        let key = v8::String::new(scope, &index.to_string()).unwrap();
+        result.create_data_property(scope, key.into(), value.into());
     }
     rv.set(result.into());
 }

@@ -1,4 +1,4 @@
-# Native SVG geometry in v0.8.10
+# Native SVG geometry
 
 The V8 browser environment computes local geometry for `path`, `rect`, `circle`,
 `ellipse`, `line`, `polyline` and `polygon`. This does not change the npm JS
@@ -12,8 +12,13 @@ CSS lengths, including physical units, em/rem, percentages and calc expressions.
 Presentation attributes participate below stylesheet and inline declarations.
 Stroke queries account for caps, joins, miter limits and dash patterns. Numeric
 `pathLength` calibrates dash lengths and offsets; it does not change the path
-length or point-at-length APIs. Percentage and font-relative dash units remain
-unsupported.
+length or point-at-length APIs. Dash lengths and offsets support physical units,
+em/rem and supported calc expressions. Percentages use the normalized diagonal
+of an explicit, valid SVG viewBox. A percentage without that basis, or a unit
+that cannot be resolved, throws `NotSupportedError` for stroke hit queries.
+Resolving percentages against a host-provided viewport remains open. CSS path
+`d:path(...)` is supported for local queries; unresolved custom properties and
+full stylesheet layer rollback remain open.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a
 screen box or a stacked-layer visibility result. Hit queries require a genuine
@@ -30,8 +35,10 @@ missing arguments, wrong receivers and dictionary side effects have regressions.
 ## Bounds and accuracy
 
 Path parsing is iterative, including repeated close commands. A query accepts at
-most 1,000,000 UTF-8 bytes of path source and 100,000 dash periods; exceeding a
-budget throws `NotSupportedError`. Native curves use bounded adaptive subdivision.
+most 1,000,000 UTF-8 bytes of path source and 100,000 dash periods. Dash lists
+are limited to 4,096 entries, one million characters and 64 nested parentheses.
+Exceeding a budget throws `NotSupportedError`. Native curves use bounded
+adaptive subdivision.
 Used shape lengths clamp to Blink's measured finite range of ±33,554,428.
 
 The committed Chrome 158 cases allow 0.8% tolerance for curved lengths and 0.02
@@ -44,11 +51,14 @@ measured cases, not a global precision guarantee or exact Blink curve behavior.
 [Chrome 158 control](../crates/turbo-dom-browser-env/src/svg_geometry_chrome158.json)
 cover real shapes, conversion, inherited paint, detached/hidden cases, malformed
 paths and overflow. Native geometry tests also cover bounded parsing and empty
-or zero-length paths. The collector is
+or zero-length paths. The [dash control](../crates/turbo-dom-browser-env/src/svg_dash_units_chrome158.json)
+covers font and percentage lengths, offsets and path-length calibration. The
+[viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158.json)
+records invalid separators and whitespace. The collector is
 `crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs`;
 pass explicit `--chrome`, `--probe` and `--out` paths.
 
-[Issue #650](https://github.com/miaskiewicz/turbo-dom/issues/650), v0.9.0, tracks
+[Issue #650](https://github.com/miaskiewicz/turbo-dom/issues/650) tracks
 text/group boxes, CTM/screen transforms, SVGMatrix and animated lengths, exact
 curve contracts and remaining units/CSS path/dash support. Layout, screen
 coordinates and iframe transforms still need the embedder's geometry pipeline.
