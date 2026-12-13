@@ -58,8 +58,8 @@ paths and overflow. Native geometry tests also cover bounded parsing and empty
 or zero-length paths. The [dash control](../crates/turbo-dom-browser-env/src/svg_dash_units_chrome158_v2.json)
 covers font and percentage lengths, offsets, custom properties and path-length calibration. The
 [viewBox control](../crates/turbo-dom-browser-env/src/svg_invalid_viewbox_chrome158_v3.json)
-records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158.json)
-covers outer SVGs without a valid viewBox. The collector is
+records invalid separators and whitespace. The [host viewport control](../crates/turbo-dom-browser-env/src/svg_host_viewport_chrome158_v2.json)
+covers outer SVGs without a valid or nonzero viewBox. The collector is
 `crates/turbo-dom-browser-env/scripts/chrome158-surface-chrome-control.mjs`;
 pass explicit `--chrome`, `--probe` and `--out` paths.
 

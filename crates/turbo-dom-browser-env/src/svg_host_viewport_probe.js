@@ -16,6 +16,8 @@
 		["no-viewbox", null],
 		["invalid-viewbox", "0,,0,200,100"],
 		["valid-viewbox", "0 0 200 100"],
+		["zero-viewbox", "0 0 0 100"],
+		["underflow-viewbox", "0 0 1e-50 100"],
 	]) {
 		if (viewBox === null) svg.removeAttribute("viewBox");
 		else svg.setAttribute("viewBox", viewBox);
