@@ -160,6 +160,7 @@ struct Query<'a> {
     miter: f64,
     dashes: &'a str,
     offset: f64,
+    path_length: f64,
 }
 fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     if source.len() > 1_000_000 {
@@ -176,6 +177,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
         miter,
         dashes,
         offset,
+        path_length,
     } = query;
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
     let path = parse(&source);
@@ -252,6 +254,31 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             {
                 style.dash_pattern.clear();
             }
+            if !style.dash_pattern.is_empty() && path_length >= 0.0 {
+                if path_length == 0.0 {
+                    style.dash_pattern.clear();
+                } else {
+                    let scale = path.perimeter(1e-6) / path_length;
+                    if !scale.is_finite() {
+                        return vec![-1.0];
+                    }
+                    if scale == 0.0 {
+                        style.dash_pattern.clear();
+                    }
+                    for dash in &mut style.dash_pattern {
+                        *dash *= scale;
+                        if !dash.is_finite() || *dash > f64::from(f32::MAX) {
+                            return vec![-1.0];
+                        }
+                    }
+                    style.dash_offset *= scale;
+                    if !style.dash_offset.is_finite()
+                        || style.dash_offset.abs() > f64::from(f32::MAX)
+                    {
+                        return vec![-1.0];
+                    }
+                }
+            }
             if style.dash_pattern.len() % 2 == 1 {
                 let copy = style.dash_pattern.clone();
                 style.dash_pattern.extend(copy);
@@ -295,6 +322,7 @@ pub(super) fn query(
     let evenodd = args.get(5).is_true();
     let miter = args.get(8).number_value(scope).unwrap();
     let offset = args.get(10).number_value(scope).unwrap();
+    let path_length = args.get(11).number_value(scope).unwrap();
     let values = measure(
         &source,
         Query {
@@ -308,6 +336,7 @@ pub(super) fn query(
             miter,
             dashes: &dashes,
             offset,
+            path_length,
         },
     );
     let result = v8::Array::new(scope, values.len() as i32);

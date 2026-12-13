@@ -707,6 +707,24 @@ fn svg_geometry_real_paths_match_chrome158() {
 }
 
 #[test]
+fn svg_path_length_dashes_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value =
+        serde_json::from_str(include_str!("svg_path_length_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_path_length_probe.js"))
+        ),
+        expected["probeSha256"]
+    );
+    assert_eq!(
+        surface_probe_result(include_str!("svg_path_length_probe.js")),
+        expected["result"]
+    );
+}
+
+#[test]
 fn svg_geometry_budget_refusals_are_js_errors() {
     let result = surface_probe_result(
         r#"(async()=>{

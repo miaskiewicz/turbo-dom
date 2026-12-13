@@ -34,6 +34,7 @@ fn stroke_query(dashes: &str) -> Query<'_> {
         miter: 4.0,
         dashes,
         offset: 0.0,
+        path_length: -1.0,
     }
 }
 
@@ -45,4 +46,27 @@ fn dash_queries_bound_work_and_reject_invalid_patterns() {
     }
     assert_eq!(measure("M0 0 H10", stroke_query("3")), [0.0]);
     assert_eq!(measure(&" ".repeat(1_000_001), stroke_query("")), [-1.0]);
+}
+
+#[test]
+fn path_length_calibration_keeps_dash_work_bounded() {
+    let mut query = stroke_query("1 1");
+    query.path_length = 1e15;
+    assert_eq!(measure("M0 0 H10", query), [-1.0]);
+    let mut query = stroke_query("1 1");
+    query.path_length = 1e-40;
+    assert_eq!(measure("M0 0 H10", query), [-1.0]);
+    let mut query = stroke_query("1 1");
+    query.path_length = 1e-320;
+    assert_eq!(measure("M0 0 H10", query), [-1.0]);
+    let mut query = stroke_query("1 1");
+    query.path_length = 1.0;
+    query.offset = f64::from(f32::MAX);
+    assert_eq!(measure("M0 0 H10", query), [-1.0]);
+    let mut query = stroke_query("1 1");
+    query.path_length = 1.0;
+    assert_eq!(measure("M0 0 H0", query), [0.0]);
+    let mut query = stroke_query("1 1");
+    query.path_length = 0.0;
+    assert_eq!(measure("M0 0 H10", query), [1.0]);
 }

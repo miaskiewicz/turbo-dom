@@ -197,6 +197,20 @@
 		if (z !== undefined) +z;
 		return [nx, ny];
 	}
+	// A missing or negative pathLength does not calibrate distances. Invalid
+	// attributes have the same zero base value Chrome uses for this query.
+	function pathLength(element) {
+		const value = apply(attr, element, ["pathLength"]);
+		if (value === null) return -1;
+		const valid = apply(
+			exec,
+			/^\s*[+-]?(?:\d*\.\d+|\d+\.?\d*)(?:[eE][+-]?\d+)?\s*$/,
+			[value],
+		);
+		if (!valid) return 0;
+		const result = fround(+value);
+		return finite(result) ? result : 0;
+	}
 	function query(element, tag, operation, x = 0, y = 0) {
 		const data = shape(element, tag),
 			css = data.css;
@@ -212,6 +226,7 @@
 			parseNumber(css("stroke-miterlimit")) || 4,
 			css("stroke-dasharray"),
 			parseNumber(css("stroke-dashoffset")) || 0,
+			pathLength(element),
 		);
 		if (result.length === 1 && result[0] === -1)
 			throw new Exception(
