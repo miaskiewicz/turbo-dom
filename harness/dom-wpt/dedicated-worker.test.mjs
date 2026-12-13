@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dedicatedWorker } from './dedicated-worker.mjs';
+
+test('rejects unknown and changed sources and incorrect variant', () => {
+  assert.throws(() => dedicatedWorker('dom/a.any.js', '/dom/a.any.worker.html', ''));
+  assert.throws(() => dedicatedWorker('dom/events/Event-constructors.any.js', '/dom/events/Event-constructors.any.worker.html', ''));
+});
+test('builds the official dedicated-worker host for the reviewed blob', {skip: !process.env.WPT_ROOT}, () => {
+  const file = 'dom/events/Event-constructors.any.js';
+  const source = readFileSync(`${process.env.WPT_ROOT}/${file}`, 'utf8');
+  const entry = dedicatedWorker(file, `/${file.replace(/\.js$/, '.worker.html')}`, source);
+  assert.match(entry.worker, /importScripts\('\/resources\/testharness.js'\)/);
+  assert.match(entry.worker, /done\(\)/);
+  assert.match(entry.html, /fetch_tests_from_worker\(new Worker/);
+  assert.throws(() => dedicatedWorker(file, `/${file.replace(/\.js$/, '.html')}`, source));
+});

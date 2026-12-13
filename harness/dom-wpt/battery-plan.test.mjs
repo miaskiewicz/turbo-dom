@@ -52,3 +52,19 @@ test('an unreviewed exact variant leaves the source review intact', () => {
   const support=plan([file],[row])[0].support;
   assert.equal(support.npm,'reviewed'); assert.equal(support.chrome,'unsupported');
 });
+
+test('dedicated worker needs exact Chrome variant approval', async () => {
+  const { CASES } = await import('./cohorts/dedicated-workers.mjs');
+  const path = 'dom/events/Event-constructors.any.js';
+  const files = [{ path, type: 'testharness', variants: [
+    { url: '/dom/events/Event-constructors.any.worker.html' },
+    { url: '/dom/events/Event-constructors.any.worker.html?x=1' },
+    { url: '/dom/events/Event-constructors.any.serviceworker.html' },
+  ] }];
+  const rows = plan(files, CASES);
+  assert.deepEqual(rows.map(row => row.support.chrome), ['reviewed', 'unsupported', 'unsupported']);
+  assert.deepEqual(rows.map(row => row.support.browserEnv), ['unsupported', 'unsupported', 'unsupported']);
+  assert.deepEqual(rows.map(row => row.support.npm), ['unsupported', 'unsupported', 'unsupported']);
+  const broad = [{ path, reason: 'source only', support: { npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed' } }];
+  assert.equal(plan(files, broad)[0].support.chrome, 'unsupported');
+});

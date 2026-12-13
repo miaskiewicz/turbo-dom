@@ -84,3 +84,16 @@ test('reviewed native async fixtures require their separate task probe', () => {
   assert.equal(dispatch(row,'browserEnv',{probe:'/sync',asyncProbe:'/async'}).script,'browser-env-async.mjs');
   assert.equal(dispatch(row,'browserEnv',{probe:'/sync'}),null);
 });
+
+test('adapter timeout is retained as a timeout', () => {
+  assert.equal(batteryOutcome({ outcome: 'timeout', results: [] }), 'timeout');
+});
+
+test('reviewed dedicated worker routes only to Chrome', () => {
+  const row = { source:'dom/events/Event-constructors.any.js', url:'/dom/events/Event-constructors.any.worker.html', support:{ npm:'unsupported', browserEnv:'unsupported', chrome:'reviewed' } };
+  const tools = { chrome:'/chrome', playwright:'/playwright', probe:'/probe' };
+  assert.equal(dispatch(row, 'chrome', tools).script, 'dedicated-worker.mjs');
+  assert.equal(dispatch(row, 'browserEnv', tools), null);
+  assert.equal(dispatch(row, 'npm', tools), null);
+  assert.equal(dispatch({ ...row, url: row.url + '?x=1' }, 'chrome', tools), null);
+});
