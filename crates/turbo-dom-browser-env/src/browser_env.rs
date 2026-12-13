@@ -9499,6 +9499,25 @@ fn native_dom_function_dispatch(
     }
 }
 
+// A V8 private slot carries the path across same-isolate realms without exposing
+// the operation list to script or relying on its prototype.
+fn native_path_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(path) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.Path2D.record").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_array() {
+        path.set_private(scope, key, args.get(1));
+    } else if let Some(record) = path.get_private(scope, key).filter(|v| v.is_array()) {
+        rv.set(record);
+    }
+}
+
 fn native_range_record(
     scope: &mut v8::PinScope,
     args: v8::FunctionCallbackArguments,
@@ -11639,6 +11658,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     global.set(scope, factory_key.into(), factory.into());
     bind_method(scope, global, "__nativeEventRecord", lookup_event_record);
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
+    bind_method(scope, global, "__nativePathRecord", native_path_record);
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);
