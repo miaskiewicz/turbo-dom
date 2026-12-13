@@ -171,8 +171,8 @@
 				typeof height !== "number" ||
 				!finite(width) ||
 				!finite(height) ||
-				width <= 0 ||
-				height <= 0
+				width < 0 ||
+				height < 0
 			)
 				return null;
 			return viewportAxis(width, height, axis);

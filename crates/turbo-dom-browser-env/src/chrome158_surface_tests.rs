@@ -1368,3 +1368,18 @@ fn svg_percentage_shapes_use_hosted_viewport() {
     })()"#, "__tsNs.layoutUsedSize=(el)=>el.localName==='svg'?[0,0,400,100]:null;");
     assert_eq!(actual, serde_json::json!([200, 50]));
 }
+
+#[test]
+fn svg_host_viewport_accepts_definite_zero_dimensions() {
+    let actual = surface_probe_with_engine(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(svg);
+      const rect=document.createElementNS(svg.namespaceURI,'rect');svg.appendChild(rect);
+      const result=[];
+      for(const size of [[0,100],[100,0],[0,0]]) { __setSize(size); result.push([__basis(rect,'x'),__basis(rect,'y'),__basis(rect,'r')]); }
+      return JSON.stringify(result);
+    })()"#, "let size;globalThis.__setSize=(v)=>size=v;__tsNs.layoutUsedSize=()=>[0,0,size[0],size[1]];globalThis.__basis=(el,axis)=>__tsNs.svgViewportBasis(el,axis);");
+    assert_eq!(actual[0][0], 0); assert_eq!(actual[0][1], 100);
+    assert_eq!(actual[1][0], 100); assert_eq!(actual[1][1], 0);
+    assert!((actual[0][2].as_f64().unwrap() - (5000.0_f64).sqrt()).abs() < 1e-9);
+    assert_eq!(actual[2], serde_json::json!([0,0,0]));
+}
