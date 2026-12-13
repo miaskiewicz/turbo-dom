@@ -424,9 +424,136 @@ fn viewport_provider<'s>(
     }
 }
 
+fn screen_ctm_provider<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    if scope.is_execution_terminating() {
+        return;
+    }
+    let Ok(node) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !node_has_window_owner(scope, node) {
+        return;
+    }
+    let _dom = DomScope::for_object(scope, node);
+    let Some(root) = with_tree(Tree::root) else {
+        return;
+    };
+    let document = wrap(scope, root);
+    let Some(context) = document.get_creation_context(scope) else {
+        return;
+    };
+    let Some(namespace) = crate_surface::engine_namespace_of(scope, context.global(scope)) else {
+        return;
+    };
+    let Some(name) = v8::String::new(scope, "layoutSVGScreenCTM") else {
+        return;
+    };
+    let Some(descriptor) = namespace.get_own_property_descriptor(scope, name.into()) else {
+        return;
+    };
+    let Ok(descriptor) = v8::Local::<v8::Object>::try_from(descriptor) else {
+        return;
+    };
+    let Some(value) = v8::String::new(scope, "value") else {
+        return;
+    };
+    if descriptor.has_own_property(scope, value.into()) != Some(true) {
+        return;
+    }
+    if let Some(provider) = descriptor.get(scope, value.into()) {
+        if provider.is_function() {
+            rv.set(provider);
+        }
+    }
+}
+
+fn transform_matrix(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    use svgtypes::TransformListToken::*;
+    let Ok(value) = v8::Local::<v8::String>::try_from(args.get(0)) else {
+        return;
+    };
+    if value.length() > 1_000_000 {
+        return;
+    }
+    let source = value.to_rust_string_lossy(scope);
+    if source.len() > 1_000_000 {
+        return;
+    }
+    let attribute = args.get(1).is_true();
+    if attribute
+        && source
+            .trim_end_matches([' ', '\t', '\n', '\r', '\u{c}'])
+            .ends_with(',')
+    {
+        return;
+    }
+    if attribute
+        && source
+            .as_bytes()
+            .windows(3)
+            .any(|w| w[0].is_ascii_digit() && w[1] == b'.' && !w[2].is_ascii_digit())
+    {
+        return;
+    }
+    let number = |n: f64| if attribute { f64::from(n as f32) } else { n };
+    let mut matrix = kurbo::Affine::IDENTITY;
+    for (count, item) in svgtypes::TransformListParser::from(source.as_str()).enumerate() {
+        if count >= 4096 {
+            return;
+        }
+        let Ok(item) = item else { return };
+        let next = match item {
+            Matrix { a, b, c, d, e, f } => kurbo::Affine::new([
+                number(a),
+                number(b),
+                number(c),
+                number(d),
+                number(e),
+                number(f),
+            ]),
+            Translate { tx, ty } => kurbo::Affine::translate((number(tx), number(ty))),
+            Scale { sx, sy } => kurbo::Affine::scale_non_uniform(number(sx), number(sy)),
+            Rotate { angle } => kurbo::Affine::rotate(number(angle).to_radians()),
+            SkewX { angle } => {
+                kurbo::Affine::new([1.0, 0.0, number(angle).to_radians().tan(), 1.0, 0.0, 0.0])
+            }
+            SkewY { angle } => {
+                kurbo::Affine::new([1.0, number(angle).to_radians().tan(), 0.0, 1.0, 0.0, 0.0])
+            }
+        };
+        matrix *= next;
+    }
+    let values = matrix.as_coeffs();
+    if values.iter().any(|v| !v.is_finite()) {
+        return;
+    }
+    let result = v8::Array::new(scope, 6);
+    for (index, value) in values.into_iter().enumerate() {
+        let value = v8::Number::new(scope, value);
+        let key = v8::String::new(scope, &index.to_string()).unwrap();
+        result.create_data_property(scope, key.into(), value.into());
+    }
+    rv.set(result.into());
+}
+
 pub(super) fn install(scope: &mut v8::PinScope) {
     let global = scope.get_current_context().global(scope);
     bind_method(scope, global, "__svgGeometryNative", query);
+    bind_method(scope, global, "__svgTransformNative", transform_matrix);
+    bind_method(
+        scope,
+        global,
+        "__svgScreenCTMProviderNative",
+        screen_ctm_provider,
+    );
     bind_method(
         scope,
         global,

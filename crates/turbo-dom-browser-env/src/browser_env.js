@@ -2325,6 +2325,9 @@
   // SVG geometry uses the same bounded token-aware custom-property resolver as
   // animation effects. Undefined means the cascade cannot be proved; false is
   // CSS's guaranteed-invalid value after substitution.
+  __ns.svgTransformAuthored=function(snapshot){
+    var record=$c.get(declarationRecords,snapshot); return !!(record&&record.svgTransformAuthored);
+  };
   __ns.svgResolveVariables=function(snapshot,value){
     if(typeof __ns.substituteEffectTokens!=='function')return undefined;
     var probe=__ns.substituteEffectTokens(value,null);if(probe!==null)return probe;
@@ -2610,6 +2613,7 @@
     cs.info = computedPseudoInfoFor(el,pseudo,parentStyle);
     cs.layer = computedLayerOf(el,pseudo,inFrame);
     computedCascadeDecls(cs);
+    cs.svgTransformAuthored=decl.transform!=null;
     if (sink) { sink.values = computedSinkValues(decl); return null; }
     computedInheritance(cs);
     computedEffectTransform(cs);
@@ -2633,6 +2637,7 @@
     // A connected element's unset properties compute lazily (computedDefault, turbo-dom#305).
     var snapshot=__ns.makeComputedStyleDeclaration(decl,el,fontState,pseudo,defaultsParentOf(el,pseudo,cs.connected,cs.inheritParent));
     $c.get(declarationRecords,snapshot).effectCustomSource=cs.effectCustomSource;
+    $c.get(declarationRecords,snapshot).svgTransformAuthored=cs.svgTransformAuthored;
     $c.get(declarationRecords,snapshot).effectLifecycle=computedLifecycleInputs(snapshots);
     $c.get(declarationRecords,snapshot).effectTransformUncertain=cs.effectTransformUncertain;
     $c.get(declarationRecords,snapshot).effectColorUncertain=cs.effectColorUncertain;
@@ -3798,7 +3803,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     return $c.trim(out.val);
   }
   var declarationRecords=cssMap('declaration'),inlineDeclarations=cssMap('inlineDeclaration'),cssPropertyCache=new Map();
-  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;}}return record;}
+  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;record.svgTransformAuthored=fresh.svgTransformAuthored;}}return record;}
   function cssString(value){if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');return String(value);}
   function cssPropertyName(name){if(name==='cssFloat')return 'float';return $c.replace($c.replace(String(name),/[A-Z]/g,function(c){return '-'+$c.toLowerCase(c);}),/^webkit-/,'-webkit-');}
   function knownProperty(name){if($c.has(cssPropertyCache,name))return $c.get(cssPropertyCache,name);var known=typeof cssNativeParse==='function'&&cssNativeParse(name,true);if(!known&&__ns.typedOmProperty)known=__ns.typedOmProperty(name);if(known||__ns.typedOmProperty)$c.set(cssPropertyCache,name,!!known);return !!known;}
@@ -3912,7 +3917,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   var inlineDeclarationReceiver=__ns.domAccessor('nodeType',false,'Element');
   __ns.makeInlineStyleDeclaration=function(element){$c.call(inlineDeclarationReceiver,element);var style=$c.get(inlineDeclarations,element);if(!style){style=cssDeclaration($c.call(appliedInlineRead,element),element);$c.set(inlineDeclarations,element,style);}return style;};
   var computedStyleReader=g.getComputedStyle;
-  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.effectCustomSource=source.effectCustomSource;record.refresh=function(){return computedStyleReader(element);};return style;};
+  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.effectCustomSource=source.effectCustomSource;record.svgTransformAuthored=source.svgTransformAuthored;record.refresh=function(){return computedStyleReader(element);};return style;};
   __ns.makeComputedStyleDeclaration=function(values,element,fontState,pseudo,defaultsParent){var style=cssDeclaration(''),record=$c.get(declarationRecords,style);$c.forEach($O.keys(values),function(name){var custom=$c.slice(name,0,2)==='--',cssName=custom?name:cssPropertyName(name),value=values[name];if(typeof value==='string'&&custom)value=$c.trim(value);if(typeof value==='string'&&value&&(custom||knownProperty(cssName)))storeDeclaration(record,cssName,value,'');});record.readOnly=true;record.computed=true;record.fontState=fontState;if(defaultsParent!==undefined){record.defaultsOf=element;record.defaultsParent=defaultsParent;}if(element)record.refresh=pseudo?function(){return computedStyleReader(element,'::'+pseudo);}:function(){return computedStyleReader(element);};return style;};
   var cssRuleStates=cssMap('rule');
   var cssRuleRecord=function(rule,type){var record=$c.get(cssRuleStates,rule);if(!record||type&&record.type!==type)throw new TypeError('Illegal invocation');return record;};

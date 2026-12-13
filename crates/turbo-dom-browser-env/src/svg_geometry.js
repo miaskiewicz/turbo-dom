@@ -26,9 +26,13 @@
 	const styles = getComputedStyle,
 		property = CSSStyleDeclaration.prototype.getPropertyValue;
 	const native = globalThis.__svgGeometryNative,
-		viewportProvider = globalThis.__svgViewportProviderNative;
+		viewportProvider = globalThis.__svgViewportProviderNative,
+		transformNative = globalThis.__svgTransformNative,
+		screenCTMProvider = globalThis.__svgScreenCTMProviderNative;
 	delete globalThis.__svgGeometryNative;
 	delete globalThis.__svgViewportProviderNative;
+	delete globalThis.__svgTransformNative;
+	delete globalThis.__svgScreenCTMProviderNative;
 	const TypeErrorValue = TypeError,
 		Exception = ns.DOMException;
 	const geometry = {
@@ -608,4 +612,289 @@
 	}
 	method("isPointInFill", 0, hit(2));
 	method("isPointInStroke", 0, hit(3));
+	const matrixProto = SVGMatrix.prototype;
+	const matrixSetters = ["a", "b", "c", "d", "e", "f"].map(
+		(key) => Object.getOwnPropertyDescriptor(matrixProto, key).set,
+	);
+	function matrixProduct(a, b) {
+		return [
+			a[0] * b[0] + a[2] * b[1],
+			a[1] * b[0] + a[3] * b[1],
+			a[0] * b[2] + a[2] * b[3],
+			a[1] * b[2] + a[3] * b[3],
+			a[0] * b[4] + a[2] * b[5] + a[4],
+			a[1] * b[4] + a[3] * b[5] + a[5],
+		];
+	}
+
+	function svgViewportMatrix(node, style) {
+		const nested = !!svgRoot(node);
+		function length(name, axis, fallback) {
+			const source = read(node, name);
+			if (!source) return fallback;
+			if (source.length > 1_000_000)
+				throw new Exception(
+					"SVG viewport exceeds query budget",
+					"NotSupportedError",
+				);
+			const numeric =
+				/^[ \t\n\r\f]*[+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?(?:%|[a-zA-Z]+)?[ \t\n\r\f]*$/;
+			const math = /^[ \t\n\r\f]*(?:calc|min|max|clamp)\(/i;
+			if (!apply(exec, numeric, [source]) && !apply(exec, math, [source]))
+				return fallback;
+			const parts = ns.svgLengthParts(source, style);
+			if (!parts) return fallback;
+			let n = (parts[""] || 0) + (parts.px || 0);
+			if (parts["%"]) {
+				const base = viewportBasis(node, axis);
+				if (base === null)
+					throw new Exception(
+						"SVG viewport size unavailable",
+						"NotSupportedError",
+					);
+				if (base !== 0) n += (parts["%"] * base) / 100;
+			}
+			if (n !== n) return fallback;
+			const low = name === "width" || name === "height" ? 0 : -33554428;
+			return fround(max(low, min(33554428, n)));
+		}
+		let x = nested ? length("x", "x", 0) : 0,
+			y = nested ? length("y", "y", 0) : 0;
+		const source = read(node, "viewBox");
+		if (source.length > 256)
+			throw new Exception(
+				"SVG viewport exceeds query budget",
+				"NotSupportedError",
+			);
+		const m = apply(
+			exec,
+			/^[ \t\n\r\f]*([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)(?:[ \t\n\r\f]*,[ \t\n\r\f]*|[ \t\n\r\f]+)([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)[ \t\n\r\f]*$/,
+			[source],
+		);
+		if (!m) return [1, 0, 0, 1, x, y];
+		const bx = fround(+m[1]),
+			by = fround(+m[2]),
+			bw = fround(+m[3]),
+			bh = fround(+m[4]);
+		if (
+			!finite(bx) ||
+			!finite(by) ||
+			!finite(bw) ||
+			!finite(bh) ||
+			bw <= 0 ||
+			bh <= 0
+		)
+			return [1, 0, 0, 1, x, y];
+		let width, height;
+		if (!nested) {
+			const provider = viewportProvider(node);
+			let box = null;
+			try {
+				if (typeof provider === "function") box = provider(node);
+			} catch (_) {}
+			if (
+				box &&
+				typeof box[2] === "number" &&
+				typeof box[3] === "number" &&
+				finite(box[2]) &&
+				finite(box[3]) &&
+				box[2] >= 0 &&
+				box[3] >= 0
+			) {
+				width = box[2];
+				height = box[3];
+			}
+		}
+		if (!nested && (width === undefined || height === undefined))
+			throw new Exception("SVG viewport size unavailable", "NotSupportedError");
+		if (width === undefined)
+			width = length("width", "x", viewportBasis(node, "x"));
+		if (height === undefined)
+			height = length("height", "y", viewportBasis(node, "y"));
+		if (width === null || height === null)
+			throw new Exception("SVG viewport size unavailable", "NotSupportedError");
+		if (width <= 0 || height <= 0) return [1, 0, 0, 1, x, y];
+		let sx = width / bw,
+			sy = height / bh;
+		const aspect = read(node, "preserveAspectRatio");
+		const none = apply(
+			exec,
+			/^[ \t\n\r\f]*none(?:[ \t\n\r\f]+(?:meet|slice))?[ \t\n\r\f]*$/,
+			[aspect],
+		);
+		if (!none) {
+			let am = apply(
+				exec,
+				/^[ \t\n\r\f]*x(Min|Mid|Max)Y(Min|Mid|Max)(?:[ \t\n\r\f]+(meet|slice))?[ \t\n\r\f]*$/,
+				[aspect],
+			);
+			if (!am) am = ["", "Mid", "Mid", "meet"];
+			if (am) {
+				const scale = am[3] === "slice" ? max(sx, sy) : min(sx, sy);
+				sx = sy = scale;
+				const dx = width - bw * scale,
+					dy = height - bh * scale;
+				x += am[1] === "Mid" ? dx / 2 : am[1] === "Max" ? dx : 0;
+				y += am[2] === "Mid" ? dy / 2 : am[2] === "Max" ? dy : 0;
+			}
+		}
+		return [sx, 0, 0, sy, x - bx * sx, y - by * sy];
+	}
+	function ctmReceiver(element) {
+		apply(brand, element, []);
+		const valid = {
+			__proto__: null,
+			svg: 1,
+			g: 1,
+			rect: 1,
+			circle: 1,
+			ellipse: 1,
+			line: 1,
+			path: 1,
+			polygon: 1,
+			polyline: 1,
+			use: 1,
+			image: 1,
+			text: 1,
+			tspan: 1,
+			textPath: 1,
+			defs: 1,
+			symbol: 1,
+			switch: 1,
+			a: 1,
+			foreignObject: 1,
+		};
+		if (!valid[apply(localName, element, [])])
+			throw new TypeErrorValue("Illegal invocation");
+	}
+
+	function ctmHasBox(element) {
+		if (!apply(connected, element, [])) return false;
+		let node = element,
+			depth = 0;
+		while (node) {
+			if (++depth > 512)
+				throw new Exception(
+					"SVG transform exceeds the query budget",
+					"NotSupportedError",
+				);
+			const namespace = apply(namespaceOf, node, []),
+				name = apply(localName, node, []);
+			if (
+				node === element ||
+				namespace !== "http://www.w3.org/2000/svg" ||
+				name === "svg"
+			) {
+				if (apply(property, styles(node), ["display"]) === "none") return false;
+			}
+			node = apply(parent, node, []);
+		}
+		return true;
+	}
+	function localCTM(element) {
+		ctmReceiver(element);
+		if (!ctmHasBox(element)) return ns.makeSVGMatrix();
+		let node = element,
+			result = [1, 0, 0, 1, 0, 0],
+			depth = 0;
+		while (node) {
+			if (++depth > 512)
+				throw new Exception(
+					"SVG transform exceeds the query budget",
+					"NotSupportedError",
+				);
+			if (apply(namespaceOf, node, []) !== "http://www.w3.org/2000/svg") break;
+			const name = apply(localName, node, []),
+				snapshot = styles(node);
+			if (name === "svg")
+				result = matrixProduct(svgViewportMatrix(node, snapshot), result);
+			const computed = apply(property, snapshot, ["transform"]);
+			const cssTransform =
+				ns.svgTransformAuthored(snapshot) || (computed && computed !== "none");
+			let transform = cssTransform ? computed : read(node, "transform");
+			if (transform && transform !== "none") {
+				let parsed = transformNative(transform, !cssTransform);
+				if (!parsed && !cssTransform) parsed = [1, 0, 0, 1, 0, 0];
+				if (!parsed)
+					throw new Exception(
+						"SVG transform cannot be resolved",
+						"NotSupportedError",
+					);
+				const origin = apply(property, snapshot, ["transform-origin"]);
+				if (origin && origin !== "0px 0px" && origin !== "0px 0px 0px") {
+					const match = apply(
+						exec,
+						/^([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)px\s+([+-]?(?:\d*\.\d+|\d+)(?:[eE][+-]?\d+)?)px(?:\s+0px)?$/,
+						[origin],
+					);
+					if (!match)
+						throw new Exception(
+							"SVG transform origin cannot be resolved",
+							"NotSupportedError",
+						);
+					const ox = +match[1],
+						oy = +match[2];
+					parsed = matrixProduct(matrixProduct([1, 0, 0, 1, ox, oy], parsed), [
+						1,
+						0,
+						0,
+						1,
+						-ox,
+						-oy,
+					]);
+				}
+				result = matrixProduct(parsed, result);
+			}
+			if (name === "svg" && (node !== element || !svgRoot(node))) break;
+			node = apply(parent, node, []);
+		}
+		const output = ns.makeSVGMatrix();
+		for (let i = 0; i < 6; i++) apply(matrixSetters[i], output, [result[i]]);
+		return output;
+	}
+	const oldScreenCTM = SVGGraphicsElement.prototype.getScreenCTM;
+	define(SVGGraphicsElement.prototype, "getScreenCTM", {
+		value: make(
+			function () {
+				ctmReceiver(this);
+				if (!apply(connected, this, [])) return ns.makeSVGMatrix();
+				const provider = screenCTMProvider(this);
+				if (typeof provider !== "function")
+					return apply(oldScreenCTM, this, []);
+				const values = provider(this);
+				if (!values || typeof values !== "object")
+					throw new Exception(
+						"SVG screen geometry unavailable",
+						"NotSupportedError",
+					);
+				const output = ns.makeSVGMatrix();
+				for (let i = 0; i < 6; i++) {
+					if (typeof values[i] !== "number" || !finite(values[i]))
+						throw new Exception(
+							"SVG screen geometry unavailable",
+							"NotSupportedError",
+						);
+					apply(matrixSetters[i], output, [values[i]]);
+				}
+				return output;
+			},
+			"getScreenCTM",
+			0,
+		),
+		writable: true,
+		enumerable: true,
+		configurable: true,
+	});
+	define(SVGGraphicsElement.prototype, "getCTM", {
+		value: make(
+			function () {
+				return localCTM(this);
+			},
+			"getCTM",
+			0,
+		),
+		writable: true,
+		enumerable: true,
+		configurable: true,
+	});
 })();
