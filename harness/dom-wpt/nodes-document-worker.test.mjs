@@ -6,7 +6,9 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { CASES } from './cohorts/nodes.mjs';
-import { NODE_DOCUMENT_CASES } from './nodes-document-worker.mjs';
+import { NODE_DOCUMENT_CASES, SELECTOR_NODE_DOCUMENT_CASES, makeDocumentProbe } from './nodes-document-worker.mjs';
+import { CASES as SELECTOR_CASES } from './cohorts/selectors.mjs';
+import { dispatch } from './dispatch.mjs';
 
 const worker = fileURLToPath(new URL('./nodes-document-worker.mjs', import.meta.url));
 const file = 'dom/nodes/Node-childNodes-cache.html';
@@ -50,8 +52,36 @@ test('unreviewed or async fixture is reported unsupported', () => {
 test('node and attribute fixture selection covers authored and constructed DOM', () => {
   const reviewed = CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html'));
   assert.ok(reviewed.length >= 35);
-  assert.deepEqual(NODE_DOCUMENT_CASES, reviewed.map(row => row.path));
+  assert.deepEqual(NODE_DOCUMENT_CASES, [...new Set([...reviewed.map(row => row.path), ...SELECTOR_NODE_DOCUMENT_CASES])]);
+  for (const path of SELECTOR_NODE_DOCUMENT_CASES) {
+    const selectorCase = SELECTOR_CASES.find(row => row.path === path);
+    assert.equal(selectorCase?.support.browserEnv, 'reviewed', path);
+    const route = dispatch({ source: path, url: '/' + path, support: selectorCase.support }, 'browserEnv', { probe: '/probe', documentProbe: '/doc' }, NODE_DOCUMENT_CASES);
+    assert.equal(route?.script, 'nodes-document-worker.mjs', path);
+  }
+  assert.equal(SELECTOR_NODE_DOCUMENT_CASES.length, 15);
+  assert.ok(NODE_DOCUMENT_CASES.includes('dom/nodes/ParentNode-querySelectors-exclusive.html'));
+  assert.ok(NODE_DOCUMENT_CASES.includes('dom/nodes/DocumentFragment-querySelectorAll-after-modification.html'));
   for (const name of ['Document-adoptNode.html', 'Document-importNode.html', 'Element-removeAttribute.html', 'ChildNode-replaceWith.html']) {
     assert.ok(reviewed.some(row => row.path.endsWith('/' + name)), name);
   }
+});
+
+
+test('document probe forwards uncaught errors to the WPT harness', async () => {
+  const vm = await import('node:vm');
+  const fakeHarness = `
+    let result, completion, single=false;
+    globalThis.setup = options => { if (options.single_test) single=true; };
+    globalThis.add_result_callback = fn => { result=fn; };
+    globalThis.add_completion_callback = fn => { completion=fn; };
+    globalThis.done = () => { if(single) result({name:'single',status:0}); completion([],{status:0}); };
+    globalThis.Event = class { constructor(type){this.type=type} };
+    globalThis.ErrorEvent = class extends Event { constructor(type,init){super(type);Object.assign(this,init)} };
+    globalThis.dispatchEvent = e => { if(e.type==='error') { if(single) result({name:'single',status:1,message:e.message}); completion([],{status:single?0:1}); } };
+  `;
+  const run = async source => JSON.parse(await vm.runInNewContext(makeDocumentProbe([fakeHarness, source]), {}));
+  assert.equal((await run('setup({single_test:true});')).results[0].status, 0);
+  assert.equal((await run('setup({single_test:true}); throw Error("bad");')).results[0].status, 1);
+  assert.equal((await run('throw Error("bad");')).complete.status, 1);
 });
