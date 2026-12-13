@@ -19,3 +19,7 @@ test('empty or incomplete completed reports never compare', () => {
   let [a,b]=pair(); a.reports[0].results=[]; b.reports[0].results=[]; assert.equal(compareBattery(a,b).variants[0].outcome,'excluded');
   [a,b]=pair(); a.reports[0].complete.status=1; assert.equal(compareBattery(a,b).variants[0].outcome,'excluded');
 });
+test('virtual-clock failures remain separately attributed', () => {
+  const [a,b]=pair();a.reports[0].clock='virtual';a.reports[0].results[0].status=1;
+  assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
+});

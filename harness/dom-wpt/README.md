@@ -247,3 +247,10 @@ The normal npm test suite validates the registry and checks that every tracked
 `DOM-DEVIATION:<id>` marker under `src/` and `crates/` has a matching record.
 It cannot discover an intentional deviation whose code has no marker; reviewers
 must still identify and document those cases.
+
+Reviewed native async Window tests need `--async-probe /path/to/wpt_async_probe`
+in addition to the normal browser-env probes. The adapter models a bounded
+virtual clock and microtask checkpoints, not wall-clock timing. Its report says
+`clock: virtual`, records the async binary hash, and labels any resulting failure
+`virtual-clock-needs-confirmation` until a suitable host-clock control verifies
+it. Other async, navigation, network, and worker cases remain unsupported.

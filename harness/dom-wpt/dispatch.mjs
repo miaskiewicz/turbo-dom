@@ -2,6 +2,7 @@ import { COHORT } from './cohort.mjs';
 import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
 import { RANGE_LOAD_CASES } from './ranges-load-worker.mjs';
+import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 
 const BLANK_DOCUMENT_CASES = new Set([...COHORT,
   'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
@@ -16,6 +17,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (generated) {
     if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url] };
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'generated-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
+    if (engine === 'browserEnv' && Object.hasOwn(REVIEWED_ASYNC_BLOBS, row.source)) return tools.asyncProbe ? { script: 'browser-env-async.mjs', args: [row.source, row.url, tools.asyncProbe] } : null;
     if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };
     return null;
   }

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedChromeAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
+import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
-const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
+const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document',asyncProbe:'/async' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
   const html = { source:'dom/example.html',url:'/dom/example.html',support };
   assert.equal(dispatch(html,'npm',tools).script, 'worker.mjs');
@@ -37,8 +37,8 @@ test('timeouts, not-run tests and failed preconditions remain incomplete', () =>
 
 test('async exception is limited to the exact reviewed Chrome blob and URL', () => {
   const row={source:'dom/abort/timeout.any.js',url:'/dom/abort/timeout.any.html'};
-  assert.equal(isReviewedChromeAsync(row,'chrome',Buffer.from('different source')),false);
-  assert.equal(isReviewedChromeAsync(row,'npm',Buffer.from('different source')),false);
+  assert.equal(isReviewedAsync(row,'chrome',Buffer.from('different source')),false);
+  assert.equal(isReviewedAsync(row,'npm',Buffer.from('different source')),false);
   assert.equal(unsupportedCapability('promise_test(()=>{})',{allowAsync:true}),null);
   assert.ok(unsupportedCapability('fetch(\"x\")',{allowAsync:true}));
 });
@@ -77,4 +77,10 @@ test('load-driven Range cases select load-aware worker', () => {
   const row={source:'dom/ranges/Range-intersectsNode-2.html',url:'/dom/ranges/Range-intersectsNode-2.html',support:{npm:'unreviewed',browserEnv:'reviewed',chrome:'reviewed'}};
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe',documentProbe:'/doc'}).script,'ranges-load-worker.mjs');
   assert.equal(dispatch(row,'browserEnv',{probe:'/probe'}),null);
+});
+
+test('reviewed native async fixtures require their separate task probe', () => {
+  const row={source:'dom/abort/timeout.any.js',url:'/dom/abort/timeout.any.html',support:{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'}};
+  assert.equal(dispatch(row,'browserEnv',{probe:'/sync',asyncProbe:'/async'}).script,'browser-env-async.mjs');
+  assert.equal(dispatch(row,'browserEnv',{probe:'/sync'}),null);
 });

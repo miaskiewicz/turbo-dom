@@ -32,8 +32,8 @@ export function failureOracle(candidate, chrome) {
     const match = controls.get(row.variant);
     if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
     const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,
-      candidateMessage: test.message ?? null, candidateResources: row.resources ?? null,
-      attribution: candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : 'unclassified',
+      candidateMessage: test.message ?? null, candidateClock: row.clock ?? 'host', candidateResources: row.resources ?? null,
+      attribution: candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
       controlState: 'missing', chrome: null };
     if (row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
     else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&

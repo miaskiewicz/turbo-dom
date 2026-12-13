@@ -7,6 +7,7 @@ import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
+import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -42,14 +43,9 @@ function trackedResource(root, name) {
   execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', key], { stdio: 'ignore' });
   return [key, createHash('sha256').update(readFileSync(path)).digest('hex')];
 }
-const CHROME_ASYNC_BLOBS = new Map([
-  ['dom/abort/AbortSignal.any.js', 'ab238ebc0cd581f090906c66b1464374f3c4d8bc'],
-  ['dom/abort/timeout.any.js', '61b595e717c844259b6f75d9bd8b1cbd9b66d8d2'],
-  ['dom/events/AddEventListenerOptions-passive.any.js', '8e59cf5b379f2e806fa52b82d87dd09f90c212d7'],
-]);
-export function isReviewedChromeAsync(row, engine, bytes) {
+export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-  return engine === 'chrome' && row.url === `/${row.source.replace(/\.js$/, '.html')}` && CHROME_ASYNC_BLOBS.get(row.source) === blob;
+  return ['chrome', 'browserEnv'].includes(engine) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
 export function unsupportedServerFeatures(source, hasHeaders) {
   return /\.(?:https|h2|sub)\./i.test(source) || hasHeaders;
@@ -64,7 +60,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   const authored = bytes.toString('utf8');
-  const danger = unsupportedCapability(authored, { allowAsync: isReviewedChromeAsync(row, engine, bytes) });
+  const danger = unsupportedCapability(authored, { allowAsync: isReviewedAsync(row, engine, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);
   const resources = { [name]: hash };
@@ -119,7 +115,7 @@ async function cli(args) {
     const only = get('--only');
   if (only) { variants = variants.filter(row => row.url === only); if (!variants.length) throw new Error('variant not in the official manifest'); }
   const tools = {};
-  for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe']]) {
+  for (const [key, flag] of [['chrome','--chrome'],['playwright','--playwright'],['probe','--probe'],['documentProbe','--document-probe'],['nativeProbe','--native-probe'],['asyncProbe','--async-probe']]) {
     const val = get(flag); if (val) tools[key] = realpathSync(val);
   }
   if (engine === 'browserEnv' && !tools.probe) throw new Error('browserEnv requires --probe');
@@ -128,7 +124,7 @@ async function cli(args) {
     const hash = createHash('sha256').update(readFileSync(tools.chrome)).digest('hex');
     if (hash !== '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97') throw new Error('Chrome executable does not match pin');
   }
-  const binaryHashes = Object.fromEntries(['chrome','probe','documentProbe','nativeProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
+  const binaryHashes = Object.fromEntries(['chrome','probe','documentProbe','nativeProbe','asyncProbe'].filter(key => tools[key]).map(key => [key, createHash('sha256').update(readFileSync(tools[key])).digest('hex')]));
   const repo = resolve(local, '../..');
   const status = execFileSync('git', ['-C', repo, 'status', '--porcelain', '--untracked-files=all'], { encoding: 'utf8' });
   const diff = execFileSync('git', ['-C', repo, 'diff', '--binary', 'HEAD'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
