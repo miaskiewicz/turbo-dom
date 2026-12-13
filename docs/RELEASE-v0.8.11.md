@@ -53,3 +53,12 @@ Run after the ticket work is complete:
 - [ ] Validate turbo-test against the local v0.8.11 build.
 - [ ] Validate turbo-html2pdf against the local v0.8.11 build.
 - [ ] Push the release branch; do not open a PR.
+
+## Performance experiments
+
+After ticket work and release candidate preparation:
+
+- [ ] Start the requested tightly scoped Astra 6.3 high-effort session if available.
+- [ ] Research five core performance improvements and verify microbenchmarks.
+- [ ] Compare the release candidate with five separately built experiments.
+- [ ] Keep changes that save CPU or memory without a speed regression, or improve speed by at least 2%.
