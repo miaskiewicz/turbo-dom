@@ -287,3 +287,9 @@ Chrome subtest identities. The reports must use the pinned revision, same
 implementation and tracked source diff. Generator and runtime identities remain
 separate. Report and binary hashes are retained for review; untracked content
 and binary build provenance are not proven by those hashes.
+
+Eight exact blank-frame fixtures can use the native staged-frame adapter. Its
+`frameHost` evidence records each replacement and named-global shim. This tests
+realm behavior after staging, not parser-created frame lifecycle or Window named
+properties. Failures with replacement or a shim are labeled
+`staged-frame-needs-confirmation` until independently verified.

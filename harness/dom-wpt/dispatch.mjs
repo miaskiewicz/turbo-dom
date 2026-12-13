@@ -7,6 +7,7 @@ import { REVIEWED_WORKERS } from './dedicated-worker.mjs';
 import { EVENT_SYNC_BLOBS } from './cohorts/events-synchronous-async.mjs';
 import { SOURCE as PASSIVE_SOURCE } from './events-passive-npm.mjs';
 import { SOURCE as ABORT_SOURCE } from './abort-any-window.mjs';
+import { BLOBS as FRAME_BLOBS } from './frame-realm-document.mjs';
 
 const BLANK_DOCUMENT_CASES = new Set([...COHORT,
   'dom/events/CustomEvent.html', 'dom/events/Event-constants.html',
@@ -37,6 +38,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     return null;
   }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;
+  if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(FRAME_BLOBS, row.source)) return { script:'frame-realm-document.mjs', args:[row.source,row.url,tools.documentProbe] };
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };

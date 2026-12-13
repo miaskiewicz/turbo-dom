@@ -31,3 +31,10 @@ test('rejects a report whose declared failure count omits results', () => {
 test('virtual-clock failures require confirmation even when Chrome passes', () => {
   const [a,b]=pair();a.reports[0].clock='virtual';assert.equal(failureOracle(a,b).failures[0].attribution,'virtual-clock-needs-confirmation');
 });
+test('staged-frame failures keep host evidence and need confirmation', () => {
+  const [a,b]=pair();
+  a.reports[0].frameHost={model:'native-same-origin-blank-frame',frames:[{id:null,replaced:true}],namedGlobals:[]};
+  const failure=failureOracle(a,b).failures[0];
+  assert.equal(failure.attribution,'staged-frame-needs-confirmation');
+  assert.equal(failure.candidateFrameHost.frames[0].replaced,true);
+});

@@ -23,3 +23,11 @@ test('virtual-clock failures remain separately attributed', () => {
   const [a,b]=pair();a.reports[0].clock='virtual';a.reports[0].results[0].status=1;
   assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
 });
+
+test('staged-frame failures need separate confirmation', () => {
+  const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',resources:{a:'x'},complete:{status:0},results:[{name:'case',status:1}],frameHost:{frames:[{id:null,replaced:true}],namedGlobals:[]}};
+  const control = {...row, frameHost:undefined, results:[{name:'case',status:0}]};
+  const candidate = {revision:'r',scope:'dom',engine:'browserEnv',reports:[row]};
+  const chrome = {revision:'r',scope:'dom',engine:'chrome',reports:[control]};
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'staged-frame-needs-confirmation');
+});

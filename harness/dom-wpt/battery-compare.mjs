@@ -34,8 +34,9 @@ export function compareBattery(candidate, chrome) {
     if (!invalid) for (const test of row.results) {
       if (!controls.has(test.name) || ![0, 1].includes(test.status)) { invalid = 'different, duplicate or incomplete subtest'; break; }
       controls.delete(test.name);
+      const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
-      checked.push({ variant: row.variant, name: test.name, outcome: test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'fail', message: test.message });
+      checked.push({ variant: row.variant, name: test.name, outcome: test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'fail', message: test.message });
     }
     if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
     variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });
@@ -47,10 +48,11 @@ function cli(args) {
   if (args.length !== 2) throw new Error('Usage: battery-compare.mjs candidate.json chrome.json');
   const candidate = JSON.parse(readFileSync(args[0], 'utf8')), chrome = JSON.parse(readFileSync(args[1], 'utf8'));
   const data = compareBattery(candidate, chrome);
-  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0 };
+  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0, stagedFrameNeedsConfirmation: 0 };
   for (const row of data.variants) counts[row.outcome]++;
   for (const row of data.subtests) {
     if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
+    else if (row.outcome === 'staged-frame-needs-confirmation') counts.stagedFrameNeedsConfirmation++;
     else if (row.outcome === 'virtual-clock-needs-confirmation') counts.virtualClockNeedsConfirmation++;
     else counts[row.outcome]++;
   }
