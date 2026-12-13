@@ -1525,3 +1525,43 @@ fn canvas_pattern_unused_style_does_not_block_unrelated_operations() {
         r#"[true,"NotSupportedError",true,"NotSupportedError"]"#
     );
 }
+
+#[test]
+fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let document = object(scope, "document");
+        let record = get_interface_record(scope, document)
+            .unwrap()
+            .to_object(scope)
+            .unwrap();
+        let global = scope.get_current_context().global(scope);
+        for (name, alias) in [
+            ("canvasHost", "__canvasImageTest"),
+            ("imageHost", "__imageStateTest"),
+        ] {
+            let key = v8::String::new(scope, name).unwrap();
+            let value = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        let actual = json(
+            scope,
+            r#"(() => {
+          const c=__canvasImageTest,h=__imageStateTest,frame=document.createElement('iframe');document.body.append(frame);
+          const img=frame.contentDocument.createElement('img'),ctx=document.createElement('canvas').getContext('2d');
+          const raw=new Uint8Array([9,8,7,255]);
+          const denied=c.setImageSourcePixels(img,1,1,raw)===false;
+          h.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          const accepted=c.setImageSourcePixels(img,1,1,raw),old=ctx.createPattern(img,'repeat');raw[0]=1;
+          h.setState(img,{complete:false,currentSrc:'data:y'});
+          h.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:y'});
+          const next=ctx.createPattern(img,'repeat');ctx.fillStyle=next;ctx.fillRect(0,0,1,1);
+          let missing=false;try{c.snapshotJSON(ctx)}catch(e){missing=e.name==='NotSupportedError'}
+          const other=document.createElement('canvas').getContext('2d');other.fillStyle=old;other.fillRect(0,0,1,1);
+          const rgba=JSON.parse(c.snapshotJSON(other))[0][2].__canvasPattern.rgba;
+          return [denied,accepted,missing,rgba,c.setImageSourcePixels({},1,1,raw)===false];
+        })()"#,
+        );
+        assert_eq!(actual, r#"[true,true,true,[9,8,7,255],true]"#);
+    });
+}

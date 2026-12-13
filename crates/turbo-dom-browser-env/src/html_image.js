@@ -34,6 +34,8 @@
     ErrorType = TypeError,
     StringValue = String,
     NumberValue = Number;
+  const clearCanvasPixels = ns.clearCanvasImagePixels;
+  delete ns.clearCanvasImagePixels;
   const imageBrand = accessor("nodeType", false, "HTML:img");
   const getAttribute = g.Element.prototype.getAttribute,
     setAttribute = g.Element.prototype.setAttribute;
@@ -816,6 +818,7 @@
   const densityCorrected = (size, density) => MathFloor(MathFround(size * MathFround(1 / MathFround(density))));
   const publishState = (image, state) => {
     if (state === null || state === undefined) {
+      clearCanvasPixels(image);
       const record = getRecord(image);
       if (record) delete record.imageState;
       flushDecodes(image);
@@ -830,6 +833,7 @@
       naturalHeight: unsigned(state.naturalHeight),
       currentSrc: source === null || source === undefined ? "" : StringValue(source),
     };
+    clearCanvasPixels(image);
     define(imageRecord(image), "imageState", { __proto__: null, value: copy, writable: true, configurable: true });
     flushDecodes(image);
   };

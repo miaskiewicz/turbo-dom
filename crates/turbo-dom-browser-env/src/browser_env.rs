@@ -9838,7 +9838,7 @@ fn native_canvas_host_pixel_record(
     };
     let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
     let key = v8::Private::for_api(scope, Some(name));
-    if args.length() == 2 && args.get(1).is_object() {
+    if args.length() == 2 {
         source.set_private(scope, key, args.get(1));
     } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
         rv.set(record);

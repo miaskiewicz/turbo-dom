@@ -5796,6 +5796,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     delete g.__nativeCanvasHostSetSourceState;
     var __hostPixelRecord = g.__nativeCanvasHostPixelRecord;
     delete g.__nativeCanvasHostPixelRecord;
+    __ns.clearCanvasImagePixels = function(source){__hostPixelRecord(source,null);};
     var __imageReadiness = g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageReadiness;
     delete g.__nativeCanvasImageSourceBrand;
@@ -6013,6 +6014,16 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     $def(CanvasPattern, 'prototype', { writable: false });
     $def(g, 'CanvasPattern', { value: CanvasPattern, writable: true, configurable: true });
     var __patRepetitions = { __proto__: null, repeat: 1, 'repeat-x': 1, 'repeat-y': 1, 'no-repeat': 1 };
+    var isImageSource = function(image){
+      if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
+      try {
+        var local = $apply(createdLocalName, image, []);
+        var namespace = $apply(computedStyleNativeNamespace, image, []);
+        if (namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video')) return local;
+        if (namespace === 'http://www.w3.org/2000/svg' && local === 'image') return 'svg';
+        return false;
+      } catch (e) { return false; }
+    };
     var mkCanvasCtx = function(canvas, unpublished){
       var logTuple = function(ctx, name, a){
         $c.push($apply($wmGet, __cvLogs, [ctx]), [name, a, __cvPaintValue(ctx.fillStyle,name==='fill',values), __cvPaintValue(ctx.strokeStyle,name==='stroke',values), ctx.font, ctx.textBaseline, ctx.textAlign, ctx.globalAlpha, ctx.globalCompositeOperation]);
@@ -6047,16 +6058,6 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         __cvFinite('CanvasRenderingContext2D', 'createConicGradient', x); __cvFinite('CanvasRenderingContext2D', 'createConicGradient', y);
         return __mkGradient();
       };
-      var isImageSource = function(image){
-        if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
-        try {
-          var local = $apply(createdLocalName, image, []);
-          var namespace = $apply(computedStyleNativeNamespace, image, []);
-          if (namespace === 'http://www.w3.org/1999/xhtml' && (local === 'canvas' || local === 'img' || local === 'video')) return local;
-          if (namespace === 'http://www.w3.org/2000/svg' && local === 'image') return 'svg';
-          return false;
-        } catch (e) { return false; }
-      };
       var createPattern = function(image, repetition){
         var hostState = __hostImageBrand(image);
         var kind = hostState ? 'host' : isImageSource(image);
@@ -6081,7 +6082,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
           if (readiness === 0) return null;
         }
-        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : kind === 'host' ? __hostPixelRecord(image) : null);
+        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : null);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -6442,7 +6443,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       // cross-realm use and later close do not mutate an existing pattern.
       var setImageSourcePixels = function(source,width,height,bytes){
         var state=__hostImageBrand(source);
-        if (!$c.includes([2,4,6,8],state)) return false;
+        if (!$c.includes([2,4,6,8],state) && !(isImageSource(source)==='img' && __imageReadiness(source)===1)) return false;
         if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
         var length=width*height*4;
         if (!__idFinite(length) || length>4194304) throw new __cvRangeError('Canvas source pixels exceed the transfer budget');

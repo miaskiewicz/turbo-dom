@@ -184,6 +184,11 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
             global.set(scope, test_key.into(), canvas_host);
             assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');return document.createElement('canvas').getContext('2d').createPattern(svg,'repeat') instanceof CanvasPattern})()"), "true");
             assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');snapshotCanvasHost.setImageSourcePixels(svg,1,1,new Uint8Array([9,8,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(svg,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "9,8,7,255");
+            let image_key = v8::String::new(scope, "imageHost").unwrap();
+            let image_host = record.get(scope, image_key.into()).unwrap();
+            let test_key = v8::String::new(scope, "snapshotImageHost").unwrap();
+            global.set(scope, test_key.into(), image_host);
+            assert_eq!(eval(scope, "(() => {const image=document.createElement('img');snapshotImageHost.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});snapshotCanvasHost.setImageSourcePixels(image,1,1,new Uint8Array([5,6,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(image,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "5,6,7,255");
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),
