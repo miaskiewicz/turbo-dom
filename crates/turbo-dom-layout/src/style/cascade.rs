@@ -749,10 +749,58 @@ fn paragraph_margin_mask(mut origins: [Option<Key>; 8], style: &ComputedStyle) -
 /// the inherited writing mode and direction. Physical declarations remain in
 /// the same competition, including specificity and importance.
 fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
-    if !cands.iter().any(|cand| {
+    let has_logical = cands.iter().any(|cand| {
         matches!(cand.property.as_str(), "inset-block" | "inset-inline")
             || logical_box_property(&cand.property, parent).is_some()
-    }) {
+    });
+    let has_flow = cands
+        .iter()
+        .any(|cand| matches!(cand.property.as_str(), "writing-mode" | "direction"));
+    if !has_logical && !has_flow {
+        return cands;
+    }
+    let variables = quad_variable_context(&cands, parent);
+    // Flow properties inherit. Reject invalid specified values before the
+    // cascade, but turn invalid substitutions into unset at computed time.
+    cands.retain_mut(|cand| {
+        let property = cand.property.as_str();
+        if !matches!(property, "writing-mode" | "direction") {
+            return true;
+        }
+        let value = substitute_vars(&cand.value, &variables, 0, &[])
+            .trim()
+            .to_ascii_lowercase();
+        let valid = matches!(
+            value.as_str(),
+            "inherit" | "initial" | "unset" | "revert" | "revert-layer"
+        ) || match property {
+            "direction" => matches!(value.as_str(), "ltr" | "rtl"),
+            _ => matches!(
+                value.as_str(),
+                "horizontal-tb"
+                    | "vertical-rl"
+                    | "vertical-lr"
+                    | "sideways-rl"
+                    | "sideways-lr"
+                    | "lr"
+                    | "lr-tb"
+                    | "rl"
+                    | "rl-tb"
+                    | "tb"
+                    | "tb-rl"
+            ),
+        };
+        if valid {
+            cand.value = value;
+            true
+        } else if cand.value.contains("var(") {
+            cand.value = "unset".into();
+            true
+        } else {
+            false
+        }
+    });
+    if !has_logical {
         return cands;
     }
     let context = cands
@@ -768,7 +816,6 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         })
         .collect();
     let flow = inherit(pick_winners(context), parent);
-    let variables = quad_variable_context(&cands, parent);
     let mut expanded = Vec::new();
     for cand in &cands {
         if matches!(cand.property.as_str(), "inset-block" | "inset-inline") {
@@ -820,10 +867,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
                 .eq_ignore_ascii_case("inherit")
             {
                 let parent_property = logical_box_property(&cand.property, parent).unwrap();
-                parent
-                    .get(parent_property)
-                    .unwrap_or_else(|| logical_initial(&cand.property))
-                    .to_string()
+                inherited_logical_value(parent, parent_property, &cand.property)
             } else {
                 cand.value.clone()
             };
@@ -836,6 +880,45 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
     }
     cands.extend(physical);
     cands
+}
+
+fn inherited_logical_value(parent: &ComputedStyle, physical: &str, logical: &str) -> String {
+    use crate::layout::value::{parse_length_pct, LengthPct};
+    let raw = parent
+        .get(physical)
+        .unwrap_or_else(|| logical_initial(logical));
+    match parse_length_pct(raw, computed_font_px(parent)) {
+        Some(LengthPct::Px(px)) => format!("{px}px"),
+        Some(LengthPct::Calc { pct, px }) => format!("calc({pct}% + {px}px)"),
+        _ => raw.to_string(),
+    }
+}
+
+/// Computed logical longhands expose the same winner as their physical axis.
+fn sync_logical_box_values(mut style: ComputedStyle) -> ComputedStyle {
+    for property in [
+        "inline-size",
+        "block-size",
+        "min-inline-size",
+        "min-block-size",
+        "max-inline-size",
+        "max-block-size",
+        "inset-block-start",
+        "inset-block-end",
+        "inset-inline-start",
+        "inset-inline-end",
+    ] {
+        if !style.map.contains_key(property) {
+            continue;
+        }
+        let physical = logical_box_property(property, &style).unwrap();
+        let value = style
+            .get(physical)
+            .unwrap_or_else(|| logical_initial(property))
+            .to_string();
+        style.set(property, value);
+    }
+    style
 }
 
 fn logical_initial(property: &str) -> &'static str {
@@ -1424,7 +1507,7 @@ fn resolve_style(
     } else {
         inherit(pick_winners(cands), parent)
     };
-    mark_author_border(style, author_border)
+    mark_author_border(sync_logical_box_values(style), author_border)
 }
 
 /// The internal property the cascade sets on an element with an author (non-UA) border

@@ -2,7 +2,7 @@
 use super::{
     collect_presentational, expand_logical_candidates, expand_quad_candidates, inherit,
     is_border_property, mark_author_border, origin_rank, pick_winners, resolve_paragraph_style,
-    Attrs, Cand, Subject,
+    sync_logical_box_values, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -119,7 +119,7 @@ fn resolve_matched_style_impl(
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_author_border(style, author_border);
+    let style = mark_author_border(sync_logical_box_values(style), author_border);
     if declarations.iter().any(presented_context) {
         style.with_stacking_context()
     } else {
@@ -349,6 +349,21 @@ mod paragraph_origin_tests {
         use CascadeOrigin::Author;
         let parent = ComputedStyle::default();
         for (css, property, expected) in [
+            (
+                "writing-mode:VERTICAL-RL;inline-size:52px",
+                "height",
+                "52px",
+            ),
+            (
+                "writing-mode:vertical-rl;writing-mode:bogus;inline-size:52px",
+                "height",
+                "52px",
+            ),
+            (
+                "direction:rtl;direction:bogus;inset-inline-start:8px",
+                "right",
+                "8px",
+            ),
             ("inline-size:52px;block-size:20px", "width", "52px"),
             ("inline-size:52px;block-size:20px", "height", "20px"),
             ("width:40px;inline-size:invalid", "width", "40px"),
@@ -398,12 +413,51 @@ mod paragraph_origin_tests {
             let style = resolve_matched_style(&parent, &declarations(Author, css));
             assert_eq!(style.get(property), Some(expected), "{css}: {property}");
         }
+        let style = resolve_matched_style(
+            &parent,
+            &declarations(Author, "inline-size:52px;width:40px"),
+        );
+        assert_eq!(style.get("inline-size"), Some("40px"));
         let parent = resolve_matched_style(&parent, &declarations(Author, "inline-size:17px"));
         let child = resolve_matched_style(
             &parent,
             &declarations(Author, "writing-mode:vertical-rl;inline-size:inherit"),
         );
         assert_eq!(child.get("height"), Some("17px"));
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(Author, "writing-mode:vertical-rl;direction:rtl"),
+        );
+        let child = resolve_matched_style(&parent, &declarations(Author, "writing-mode:var(--missing);direction:var(--missing);inline-size:52px;inset-inline-start:8px"));
+        assert_eq!(child.get("height"), Some("52px"));
+        assert_eq!(child.get("bottom"), Some("8px"));
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(
+                Author,
+                "writing-mode:INITIAL;direction:INITIAL;inline-size:52px;inset-inline-start:8px",
+            ),
+        );
+        assert_eq!(child.get("width"), Some("52px"));
+        assert_eq!(child.get("left"), Some("8px"));
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(
+                Author,
+                "writing-mode:InHeRiT;direction:UnSeT;inline-size:52px;inset-inline-start:8px",
+            ),
+        );
+        assert_eq!(child.get("height"), Some("52px"));
+        assert_eq!(child.get("bottom"), Some("8px"));
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(Author, "font-size:10px;inline-size:10em"),
+        );
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(Author, "font-size:20px;inline-size:inherit"),
+        );
+        assert_eq!(child.get("width"), Some("100px"));
     }
 
     #[test]

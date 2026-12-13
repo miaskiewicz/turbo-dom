@@ -1,0 +1,71 @@
+{
+  "browser": "158.0.8127.88",
+  "probeSha256": "ba70a30f69e21ec37b2de60ad7047d074af0f5e660517acbacce6056ea7b78bf",
+  "cases": [
+    {
+      "id": "uppercase-flow",
+      "html": "<!doctype html><style>body{margin:0}#p{writing-mode:VERTICAL-RL}#c{inline-size:52px;block-size:20px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{writing-mode:VERTICAL-RL}#c{inline-size:52px;block-size:20px}",
+      "rect": [
+        0,
+        0,
+        20,
+        52
+      ],
+      "inlineSize": "52px",
+      "width": "20px"
+    },
+    {
+      "id": "invalid-flow",
+      "html": "<!doctype html><style>body{margin:0}#p{writing-mode:vertical-rl;writing-mode:bogus}#c{inline-size:52px;block-size:20px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{writing-mode:vertical-rl;writing-mode:bogus}#c{inline-size:52px;block-size:20px}",
+      "rect": [
+        0,
+        0,
+        20,
+        52
+      ],
+      "inlineSize": "52px",
+      "width": "20px"
+    },
+    {
+      "id": "invalid-substitution",
+      "html": "<!doctype html><style>body{margin:0}#p{writing-mode:vertical-rl;direction:rtl}#c{writing-mode:var(--missing);direction:var(--missing);inline-size:52px;block-size:20px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{writing-mode:vertical-rl;direction:rtl}#c{writing-mode:var(--missing);direction:var(--missing);inline-size:52px;block-size:20px}",
+      "rect": [
+        0,
+        0,
+        20,
+        52
+      ],
+      "inlineSize": "52px",
+      "width": "20px"
+    },
+    {
+      "id": "inherit-em",
+      "html": "<!doctype html><style>body{margin:0}#p{font-size:10px;inline-size:10em}#c{font-size:20px;inline-size:inherit;height:10px}</style><div id=p><div id=c></div></div>",
+      "css": "body{margin:0}#p{font-size:10px;inline-size:10em}#c{font-size:20px;inline-size:inherit;height:10px}",
+      "rect": [
+        0,
+        0,
+        100,
+        10
+      ],
+      "inlineSize": "100px",
+      "width": "100px"
+    },
+    {
+      "id": "cascade-order",
+      "html": "<!doctype html><style>body{margin:0}#c{inline-size:52px;width:40px;height:20px}</style><div id=c></div>",
+      "css": "body{margin:0}#c{inline-size:52px;width:40px;height:20px}",
+      "rect": [
+        0,
+        0,
+        40,
+        20
+      ],
+      "inlineSize": "40px",
+      "width": "40px"
+    }
+  ]
+}
