@@ -9,15 +9,18 @@ test('event and abort inventory is unique and explicit for each engine', () => {
     assert.match(item.path, /^dom\/(events|abort)\//);
     assert.ok(item.reason);
     for (const engine of ['npm', 'browserEnv', 'chrome']) {
-      assert.ok(['reviewed', 'unsupported'].includes(item.support[engine]), item.path);
+      assert.ok(['reviewed', 'unreviewed', 'unsupported'].includes(item.support[engine]), item.path);
     }
   }
 });
 
 test('unmodeled generated and frame tests never become reviewed', () => {
   const find = path => CASES.find(item => item.path === path);
-  for (const path of ['dom/abort/event.any.js', 'dom/abort/reason-constructor.html',
-    'dom/events/EventListener-addEventListener.sub.window.js']) {
+  const generated = find('dom/abort/event.any.js');
+  assert.deepEqual(Object.values(generated.support), ['unreviewed', 'unreviewed', 'unreviewed']);
+  assert.deepEqual(find('dom/abort/reason-constructor.html').support,
+    { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' });
+  for (const path of ['dom/events/EventListener-addEventListener.sub.window.js']) {
     assert.ok(find(path), path);
     assert.deepEqual(Object.values(find(path).support), ['unsupported', 'unsupported', 'unsupported']);
   }
