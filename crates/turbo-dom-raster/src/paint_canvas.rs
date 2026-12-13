@@ -12,7 +12,7 @@ use turbo_dom_layout::Rgba;
 
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 use crate::canvas_ops::State;
-use crate::canvas_ops::{self, CanvasBackend, Op, SubPath};
+use crate::canvas_ops::{self, CanvasBackend, Matrix, Op, Pattern, SubPath};
 
 /// Rasterize the parsed op stream at `width × height` (both already clamped ≥ 1 by
 /// the caller) into a PNG, drawing text with `fonts`. `Err` only on pixmap allocation or PNG
@@ -95,6 +95,103 @@ impl SkiaCanvas {
     }
 }
 
+impl SkiaCanvas {
+    fn pattern(
+        &mut self,
+        subs: &[SubPath],
+        pattern: &Pattern,
+        ctm: Matrix,
+        alpha: f32,
+        width: Option<f32>,
+    ) {
+        let Some(path) = Self::build_path(subs) else {
+            return;
+        };
+        let [a, b, c, d, e, f] = ctm.then(pattern.transform).0;
+        let det = a * d - b * c;
+        if !det.is_finite()
+            || det.abs() < f32::MIN_POSITIVE
+            || ![a, b, c, d, e, f].iter().all(|n| n.is_finite())
+        {
+            return;
+        }
+        // Transparent border lets bilinear filtering fade on nonrepeating axes.
+        let px = u32::from(!pattern.repeat_x);
+        let py = u32::from(!pattern.repeat_y);
+        let tw = pattern.width + 2 * px;
+        let th = pattern.height + 2 * py;
+        let Some(mut tile) = Pixmap::new(tw, th) else {
+            return;
+        };
+        for (i, src) in pattern.rgba.as_chunks::<4>().0.iter().enumerate() {
+            let x = i % pattern.width as usize + px as usize;
+            let y = i / pattern.width as usize + py as usize;
+            let at = (y * tw as usize + x) * 4;
+            let dst = &mut tile.data_mut()[at..at + 4];
+            let alpha = u16::from(src[3]);
+            dst[0] = ((u16::from(src[0]) * alpha + 127) / 255) as u8;
+            dst[1] = ((u16::from(src[1]) * alpha + 127) / 255) as u8;
+            dst[2] = ((u16::from(src[2]) * alpha + 127) / 255) as u8;
+            dst[3] = src[3];
+        }
+        let transform = Transform::from_row(
+            a,
+            b,
+            c,
+            d,
+            e - a * px as f32 - c * py as f32,
+            f - b * px as f32 - d * py as f32,
+        );
+        let paint = Paint {
+            shader: tiny_skia::Pattern::new(
+                tile.as_ref(),
+                tiny_skia::SpreadMode::Repeat,
+                tiny_skia::FilterQuality::Bilinear,
+                alpha,
+                transform,
+            ),
+            anti_alias: true,
+            ..Default::default()
+        };
+        // A single-axis repeat must not wrap along its other axis. Clip in device
+        // space using the inverse pattern transform; allocation is bounded by the canvas.
+        let mut mask = None;
+        if !pattern.repeat_x || !pattern.repeat_y {
+            let Some(mut clip) = tiny_skia::Mask::new(self.pm.width(), self.pm.height()) else {
+                return;
+            };
+            for (i, pixel) in clip.data_mut().iter_mut().enumerate() {
+                let x = (i % self.pm.width() as usize) as f32 + 0.5 - e;
+                let y = (i / self.pm.width() as usize) as f32 + 0.5 - f;
+                let u = (d * x - c * y) / det;
+                let v = (-b * x + a * y) / det;
+                if (pattern.repeat_x || (-1.0..pattern.width as f32 + 1.0).contains(&u))
+                    && (pattern.repeat_y || (-1.0..pattern.height as f32 + 1.0).contains(&v))
+                {
+                    *pixel = 255;
+                }
+            }
+            mask = Some(clip);
+        }
+        if let Some(width) = width {
+            let stroke = Stroke {
+                width,
+                ..Default::default()
+            };
+            self.pm
+                .stroke_path(&path, &paint, &stroke, Transform::identity(), mask.as_ref());
+        } else {
+            self.pm.fill_path(
+                &path,
+                &paint,
+                FillRule::Winding,
+                Transform::identity(),
+                mask.as_ref(),
+            );
+        }
+    }
+}
+
 /// A solid, anti-aliased tiny-skia paint.
 fn solid(c: Rgba) -> Paint<'static> {
     let mut paint = Paint::default();
@@ -137,6 +234,23 @@ impl CanvasBackend for SkiaCanvas {
             return;
         }
         self.fill(&canvas_ops::glyph_subpaths(st, text, x, y), color);
+    }
+
+    fn fill_pattern(&mut self, subs: &[SubPath], pattern: &Pattern, ctm: Matrix, alpha: f32) {
+        self.pattern(subs, pattern, ctm, alpha, None);
+    }
+
+    fn stroke_pattern(
+        &mut self,
+        subs: &[SubPath],
+        pattern: &Pattern,
+        ctm: Matrix,
+        alpha: f32,
+        width: f32,
+    ) {
+        if width > 0.0 {
+            self.pattern(subs, pattern, ctm, alpha, Some(width));
+        }
     }
 
     fn fill(&mut self, subs: &[SubPath], color: Rgba) {
@@ -195,6 +309,165 @@ impl CanvasBackend for SkiaCanvas {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pattern_repeat_modes_match_chrome158_pixels() {
+        let source = [
+            255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 255, 255, 0, 255,
+        ];
+        for (repeat, rx, ry) in [
+            ("repeat", true, true),
+            ("repeat-x", true, false),
+            ("repeat-y", false, true),
+            ("no-repeat", false, false),
+        ] {
+            let pattern = serde_json::json!({"__canvasPattern": {"width":2,"height":2,"rgba":source,"repetition":repeat,"transform":[1,0,0,1,0,0]}});
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 4, 4],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ]])
+            .to_string();
+            let got = crate::canvas_ops_rgba(4, 4, &log).unwrap();
+            let mut expected = Vec::new();
+            for y in 0..4 {
+                for x in 0..4 {
+                    if (rx || x < 2) && (ry || y < 2) {
+                        let at = ((y % 2) * 2 + x % 2) * 4;
+                        expected.extend_from_slice(&source[at..at + 4]);
+                    } else {
+                        expected.extend_from_slice(&[0, 0, 0, 0]);
+                    }
+                }
+            }
+            assert_eq!(got, expected, "{repeat}");
+        }
+    }
+
+    #[test]
+    fn pattern_translation_alpha_and_style_switch() {
+        let pattern = serde_json::json!({"__canvasPattern": {"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"no-repeat","transform":[1,0,0,1,1,0]}});
+        let log = serde_json::json!([
+            [
+                "fillRect",
+                [0, 0, 3, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                0.5,
+                "source-over"
+            ],
+            [
+                "fillRect",
+                [2, 0, 1, 1],
+                "#0000ff",
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ]
+        ])
+        .to_string();
+        assert_eq!(
+            crate::canvas_ops_rgba(3, 1, &log).unwrap(),
+            [0, 0, 0, 0, 255, 0, 0, 128, 0, 0, 255, 255]
+        );
+    }
+
+    #[test]
+    fn pattern_combines_canvas_and_pattern_transforms() {
+        let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"no-repeat","transform":[1,0,0,1,1,0]}});
+        let log = serde_json::json!([
+            [
+                "translate",
+                [1, 0],
+                "#000",
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ],
+            [
+                "fillRect",
+                [-1, 0, 4, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ]
+        ])
+        .to_string();
+        assert_eq!(
+            crate::canvas_ops_rgba(4, 1, &log).unwrap(),
+            [0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn pattern_scaled_edges_match_chrome158() {
+        let source = [255, 0, 0, 255, 0, 0, 255, 255];
+        let cases = [
+            (
+                "repeat",
+                [
+                    191, 0, 64, 255, 191, 0, 64, 255, 64, 0, 191, 255, 64, 0, 191, 255, 191, 0, 64,
+                    255, 191, 0, 64, 255,
+                ],
+            ),
+            (
+                "repeat-x",
+                [
+                    191, 0, 64, 191, 191, 0, 64, 191, 64, 0, 191, 191, 64, 0, 191, 191, 191, 0, 64,
+                    191, 191, 0, 64, 191,
+                ],
+            ),
+            (
+                "no-repeat",
+                [
+                    255, 0, 0, 143, 191, 0, 64, 191, 64, 0, 191, 191, 0, 0, 255, 143, 0, 0, 255,
+                    48, 0, 0, 0, 0,
+                ],
+            ),
+        ];
+        for (repeat, expected) in cases {
+            let pattern = serde_json::json!({"__canvasPattern":{"width":2,"height":1,"rgba":source,"repetition":repeat,"transform":[2,0,0,2,0,0]}});
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 6, 3],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                1,
+                "source-over"
+            ]])
+            .to_string();
+            let got = crate::canvas_ops_rgba(6, 3, &log).unwrap();
+            assert_eq!(&got[..24], &expected, "{repeat}");
+        }
+    }
+
+    #[test]
+    fn malformed_pattern_is_rejected() {
+        let log = r#"[["fillRect",[0,0,1,1],{"__canvasPattern":{"width":1,"height":1,"rgba":[],"repetition":"repeat","transform":[1,0,0,1,0,0]}}]]"#;
+        assert!(crate::canvas_ops_rgba(1, 1, log).is_err());
+    }
 
     /// [`super::replay`] with the bundled faces.
     fn replay(width: u32, height: u32, ops: &[Op]) -> Result<Vec<u8>, String> {

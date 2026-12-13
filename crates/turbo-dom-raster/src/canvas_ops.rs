@@ -28,6 +28,8 @@ pub(crate) enum Op {
     ResetTransform,
     FillStyle(Rgba),
     StrokeStyle(Rgba),
+    FillPattern(Pattern),
+    StrokePattern(Pattern),
     GlobalAlpha(f32),
     /// `font` shorthand, reduced to the pixel size, the weight and style, and the
     /// family fallback list.
@@ -68,6 +70,61 @@ pub(crate) enum Op {
     },
 }
 
+/// Bounded, immutable source pixels and pattern-space transform.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct Pattern {
+    pub width: u32,
+    pub height: u32,
+    pub rgba: std::sync::Arc<[u8]>,
+    pub repeat_x: bool,
+    pub repeat_y: bool,
+    pub transform: [f32; 6],
+}
+
+fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
+    let value = value.get("__canvasPattern")?;
+    let width = u32::try_from(value.get("width")?.as_u64()?).ok()?;
+    let height = u32::try_from(value.get("height")?.as_u64()?).ok()?;
+    let len = width.checked_mul(height)?.checked_mul(4)? as usize;
+    if width == 0 || height == 0 || len > 4 * 1024 * 1024 {
+        return None;
+    }
+    let data = value.get("rgba")?.as_array()?;
+    if data.len() != len {
+        return None;
+    }
+    let rgba: Option<Vec<_>> = data
+        .iter()
+        .map(|n| u8::try_from(n.as_u64()?).ok())
+        .collect();
+    let (repeat_x, repeat_y) = match value.get("repetition")?.as_str()? {
+        "repeat" => (true, true),
+        "repeat-x" => (true, false),
+        "repeat-y" => (false, true),
+        "no-repeat" => (false, false),
+        _ => return None,
+    };
+    let matrix = value.get("transform")?.as_array()?;
+    if matrix.len() != 6 {
+        return None;
+    }
+    let mut transform = [0.0; 6];
+    for (out, item) in transform.iter_mut().zip(matrix) {
+        *out = item.as_f64()? as f32;
+        if !out.is_finite() {
+            return None;
+        }
+    }
+    Some(Pattern {
+        width,
+        height,
+        rgba: rgba?.into(),
+        repeat_x,
+        repeat_y,
+        transform,
+    })
+}
+
 /// Parse the render tier's 2D-canvas op-log into a normalized [`Op`] stream. The log is the
 /// JSON array the render tier serializes from `ctx._ops`: each entry is a fixed TUPLE
 /// `[name, argsArray, fillStyle, strokeStyle, font, textBaseline, textAlign, globalAlpha,
@@ -83,7 +140,21 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
         .as_array()
         .ok_or_else(|| "canvas op-log: expected a JSON array".to_string())?;
     let mut out = Vec::with_capacity(entries.len() * 2);
+    let mut pattern_bytes = 0usize;
     for e in entries {
+        if let Some(tuple) = e.as_array() {
+            for value in tuple.iter().skip(2).take(2) {
+                if value.get("__canvasPattern").is_some() {
+                    let pattern = parse_pattern(value).ok_or("invalid canvas pattern snapshot")?;
+                    pattern_bytes = pattern_bytes
+                        .checked_add(pattern.rgba.len())
+                        .ok_or("canvas pattern budget exceeded")?;
+                    if pattern_bytes > 16 * 1024 * 1024 {
+                        return Err("canvas pattern budget exceeded".into());
+                    }
+                }
+            }
+        }
         push_tuple(e, &mut out);
     }
     Ok(out)
@@ -117,6 +188,12 @@ fn push_tuple(v: &serde_json::Value, out: &mut Vec<Op>) {
     }
 
     // Drawing-state snapshot carried on the tuple (indices 2/3/4/7).
+    if let Some(pattern) = t.get(2).and_then(parse_pattern) {
+        out.push(Op::FillPattern(pattern));
+    }
+    if let Some(pattern) = t.get(3).and_then(parse_pattern) {
+        out.push(Op::StrokePattern(pattern));
+    }
     if let Some(c) = t
         .get(2)
         .and_then(serde_json::Value::as_str)
@@ -393,6 +470,16 @@ pub(crate) trait CanvasBackend {
     /// Fill `subs` as one region with the non-zero winding rule (so glyph holes
     /// and even-odd-looking overlaps behave like `ctx.fill()`).
     fn fill(&mut self, subs: &[SubPath], color: Rgba);
+    fn fill_pattern(&mut self, _subs: &[SubPath], _pattern: &Pattern, _ctm: Matrix, _alpha: f32) {}
+    fn stroke_pattern(
+        &mut self,
+        _subs: &[SubPath],
+        _pattern: &Pattern,
+        _ctm: Matrix,
+        _alpha: f32,
+        _width: f32,
+    ) {
+    }
     /// Stroke `subs` with a device-space `width`.
     fn stroke(&mut self, subs: &[SubPath], color: Rgba, width: f32);
     /// Clear a (possibly transformed) quad to transparent black, replacing — not
@@ -424,6 +511,8 @@ pub(crate) struct State<'a> {
     pub(crate) ctm: Matrix,
     fill: Rgba,
     stroke: Rgba,
+    fill_pattern: Option<Pattern>,
+    stroke_pattern: Option<Pattern>,
     alpha: f32,
     // Strokes render at the CSS default 1px: the render tier's recorded op-log tuple carries no
     // lineWidth (it snapshots only fillStyle/strokeStyle/font/globalAlpha), so per-stroke widths
@@ -450,6 +539,8 @@ impl<'a> State<'a> {
             ctm: Matrix::identity(),
             fill: Rgba::BLACK,
             stroke: Rgba::BLACK,
+            fill_pattern: None,
+            stroke_pattern: None,
             alpha: 1.0,
             line_width: 1.0,
             font_px: 10.0,
@@ -483,8 +574,16 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
             Op::Transform(m) => st.ctm = st.ctm.then(*m),
             Op::SetTransform(m) => st.ctm = Matrix(*m),
             Op::ResetTransform => st.ctm = Matrix::identity(),
-            Op::FillStyle(c) => st.fill = *c,
-            Op::StrokeStyle(c) => st.stroke = *c,
+            Op::FillStyle(c) => {
+                st.fill = *c;
+                st.fill_pattern = None;
+            }
+            Op::StrokeStyle(c) => {
+                st.stroke = *c;
+                st.stroke_pattern = None;
+            }
+            Op::FillPattern(p) => st.fill_pattern = Some(p.clone()),
+            Op::StrokePattern(p) => st.stroke_pattern = Some(p.clone()),
             Op::GlobalAlpha(a) => st.alpha = *a,
             Op::Font {
                 size_px,
@@ -498,16 +597,22 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
                 st.font_families.clone_from(families);
             }
             Op::FillRect(x, y, w, h) => {
-                backend.fill(
-                    &[rect_subpath(&st.ctm, *x, *y, *w, *h)],
-                    alpha_mul(st.fill, st.alpha),
-                );
+                let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
+                if let Some(p) = &st.fill_pattern {
+                    backend.fill_pattern(&sub, p, st.ctm, st.alpha);
+                } else {
+                    backend.fill(&sub, alpha_mul(st.fill, st.alpha));
+                }
             }
-            Op::StrokeRect(x, y, w, h) => backend.stroke(
-                &[rect_subpath(&st.ctm, *x, *y, *w, *h)],
-                alpha_mul(st.stroke, st.alpha),
-                device_line_width(&st.ctm, st.line_width),
-            ),
+            Op::StrokeRect(x, y, w, h) => {
+                let sub = [rect_subpath(&st.ctm, *x, *y, *w, *h)];
+                let width = device_line_width(&st.ctm, st.line_width);
+                if let Some(p) = &st.stroke_pattern {
+                    backend.stroke_pattern(&sub, p, st.ctm, st.alpha, width);
+                } else {
+                    backend.stroke(&sub, alpha_mul(st.stroke, st.alpha), width);
+                }
+            }
             Op::ClearRect(x, y, w, h) => backend.clear(&rect_corners(&st.ctm, *x, *y, *w, *h)),
             Op::PutImageData(image) => image.paint(backend),
             Op::BeginPath => path.clear(),
@@ -530,24 +635,41 @@ pub(crate) fn run(ops: &[Op], backend: &mut dyn CanvasBackend, fonts: &FontRegis
                 end,
                 ccw,
             } => arc_into(&mut path, &st.ctm, *x, *y, *r, *start, *end, *ccw),
-            Op::Fill => backend.fill(&path, alpha_mul(st.fill, st.alpha)),
-            Op::Stroke => backend.stroke(
-                &path,
-                alpha_mul(st.stroke, st.alpha),
-                device_line_width(&st.ctm, st.line_width),
-            ),
+            Op::Fill => {
+                if let Some(p) = &st.fill_pattern {
+                    backend.fill_pattern(&path, p, st.ctm, st.alpha);
+                } else {
+                    backend.fill(&path, alpha_mul(st.fill, st.alpha));
+                }
+            }
+            Op::Stroke => {
+                let width = device_line_width(&st.ctm, st.line_width);
+                if let Some(p) = &st.stroke_pattern {
+                    backend.stroke_pattern(&path, p, st.ctm, st.alpha, width);
+                } else {
+                    backend.stroke(&path, alpha_mul(st.stroke, st.alpha), width);
+                }
+            }
             Op::FillText { text, x, y } => {
-                backend.fill_text(&st, text, *x, *y, alpha_mul(st.fill, st.alpha));
+                if let Some(p) = &st.fill_pattern {
+                    backend.fill_pattern(&glyph_subpaths(&st, text, *x, *y), p, st.ctm, st.alpha);
+                } else {
+                    backend.fill_text(&st, text, *x, *y, alpha_mul(st.fill, st.alpha));
+                }
             }
             Op::StrokeText { text, x, y } => {
-                backend.stroke_text(
-                    &st,
-                    text,
-                    *x,
-                    *y,
-                    alpha_mul(st.stroke, st.alpha),
-                    device_line_width(&st.ctm, st.line_width),
-                );
+                let width = device_line_width(&st.ctm, st.line_width);
+                if let Some(p) = &st.stroke_pattern {
+                    backend.stroke_pattern(
+                        &glyph_subpaths(&st, text, *x, *y),
+                        p,
+                        st.ctm,
+                        st.alpha,
+                        width,
+                    );
+                } else {
+                    backend.stroke_text(&st, text, *x, *y, alpha_mul(st.stroke, st.alpha), width);
+                }
             }
         }
     }

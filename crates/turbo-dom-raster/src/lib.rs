@@ -125,6 +125,14 @@ pub fn canvas_ops_png_with_fonts(
     let ops = canvas_ops::parse_ops(ops_json)?;
     #[cfg(feature = "gpu-metal")]
     {
+        if ops.iter().any(|op| {
+            matches!(
+                op,
+                canvas_ops::Op::FillPattern(_) | canvas_ops::Op::StrokePattern(_)
+            )
+        }) {
+            return paint_canvas::replay(w, h, &ops, fonts);
+        }
         match paint_canvas_gpu::replay(w, h, &ops, fonts) {
             Ok(png) => Ok(png),
             Err(_) => paint_canvas::replay(w, h, &ops, fonts),
