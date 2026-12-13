@@ -146,7 +146,11 @@ impl SkiaCanvas {
             shader: tiny_skia::Pattern::new(
                 tile.as_ref(),
                 tiny_skia::SpreadMode::Repeat,
-                tiny_skia::FilterQuality::Bilinear,
+                if pattern.smoothing {
+                    tiny_skia::FilterQuality::Bilinear
+                } else {
+                    tiny_skia::FilterQuality::Nearest
+                },
                 alpha,
                 transform,
             ),
@@ -415,6 +419,27 @@ mod tests {
         assert_eq!(
             crate::canvas_ops_rgba(4, 1, &log).unwrap(),
             [0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn pattern_disabled_smoothing_uses_nearest_pixels() {
+        let pattern = serde_json::json!({"__canvasPattern":{"width":2,"height":1,"rgba":[255,0,0,255,0,0,255,255],"repetition":"repeat","transform":[2,0,0,2,0,0],"smoothing":false,"smoothingQuality":"low"}});
+        let log = serde_json::json!([[
+            "fillRect",
+            [0, 0, 4, 1],
+            pattern,
+            "#000",
+            "10px sans-serif",
+            "alphabetic",
+            "start",
+            1,
+            "source-over"
+        ]])
+        .to_string();
+        assert_eq!(
+            crate::canvas_ops_rgba(4, 1, &log).unwrap(),
+            [255, 0, 0, 255, 255, 0, 0, 255, 0, 0, 255, 255, 0, 0, 255, 255]
         );
     }
 

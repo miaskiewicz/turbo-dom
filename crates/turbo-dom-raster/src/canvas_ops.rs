@@ -78,6 +78,7 @@ pub(crate) struct Pattern {
     pub rgba: std::sync::Arc<[u8]>,
     pub repeat_x: bool,
     pub repeat_y: bool,
+    pub smoothing: bool,
     pub transform: [f32; 6],
 }
 
@@ -121,6 +122,10 @@ fn parse_pattern(value: &serde_json::Value) -> Option<Pattern> {
         rgba: rgba?.into(),
         repeat_x,
         repeat_y,
+        smoothing: match value.get("smoothing") {
+            None => true,
+            Some(v) => v.as_bool()?,
+        },
         transform,
     })
 }
