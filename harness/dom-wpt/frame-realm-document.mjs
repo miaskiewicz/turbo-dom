@@ -20,16 +20,16 @@ export const BLOBS=Object.freeze({
 export function makeFrameProbe(scripts, ids=[null]) {
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
-    const ids=${JSON.stringify(ids)}, frames=document.querySelectorAll('iframe'), seen=[];
+    const ids=${JSON.stringify(ids)}, frames=document.querySelectorAll('iframe'), seen=[], staged=[];
     if(frames.length!==ids.length)throw Error('unexpected blank frame count');
     for(let i=0;i<ids.length;i++) {
       let frame=frames[i], id=ids[i];
       if(frame.attributes.length!==(id===null?0:1)||frame.getAttribute('id')!==id||frame.childNodes.length)
         throw Error('frame navigation or content unsupported');
-      let child=frame.contentWindow;
+      let child=frame.contentWindow, replaced=false;
       if(!child){
         const fresh=document.createElement('iframe');if(id!==null)fresh.setAttribute('id',id);
-        frame.parentNode.replaceChild(fresh,frame);frame=fresh;child=frame.contentWindow;
+        frame.parentNode.replaceChild(fresh,frame);frame=fresh;child=frame.contentWindow;replaced=true;
       }
       if(!child||child===window||!child.document||child.document===document||
          typeof child.Node!=='function'||typeof child.Object!=='function'||typeof child.eval!=='function'||
@@ -37,10 +37,12 @@ export function makeFrameProbe(scripts, ids=[null]) {
          child.document.defaultView!==child||child.frameElement!==frame||
          seen.some(other=>other===child||other.Node===child.Node||other.Object===child.Object))
         throw Error('real same-origin frame realm unavailable');
-      seen.push(child);
+      seen.push(child);staged.push({id,replaced});
     }
+    globalThis.__wptFrameHost={model:'native-same-origin-blank-frame',frames:staged};
   })();\n`;
-  return makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
+  const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
+  return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;
 }
 export function framePlan(rootArg,file,variant) {
   if(!Object.hasOwn(BLOBS,file)||variant!==`/${file}`)throw new UnsupportedGeneratedTest('unreviewed blank-frame fixture');
@@ -57,12 +59,13 @@ export function framePlan(rootArg,file,variant) {
   const ids=file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:[null];
   return {file,variant,html,ids,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
 }
-export function executeFrame(plan,executable) {
+export function executeFrame(plan,executable,spawn=spawnSync) {
   const dir=mkdtempSync(join(tmpdir(),'wpt-frame-realm-'));
   try {
     const probe=join(dir,'probe.js'),fixture=join(dir,'fixture.html');
     writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids));writeFileSync(fixture,plan.html);
-    const run=spawnSync(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+    const run=spawn(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+    if(run.error?.code==='ETIMEDOUT')return {file:plan.file,variant:plan.variant,resources:plan.resources,outcome:'timeout',reason:'frame document probe timed out',results:[]};
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
     return {file:plan.file,variant:plan.variant,host:run.stderr.trim(),resources:plan.resources,...JSON.parse(run.stdout)};
   } finally {rmSync(dir,{recursive:true,force:true});}

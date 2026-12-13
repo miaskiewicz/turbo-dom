@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { framePlan, makeFrameProbe, SOURCE, BLOBS } from './frame-realm-document.mjs';
+import { framePlan, makeFrameProbe, executeFrame, SOURCE, BLOBS } from './frame-realm-document.mjs';
 
 test('admits only the pinned blank-frame document', {skip:!process.env.WPT_ROOT},()=>{
   for (const file of Object.keys(BLOBS)) assert.equal(framePlan(process.env.WPT_ROOT,file,`/${file}`).file,file);
@@ -18,7 +18,7 @@ test('stages a separate frame realm before authored scripts', {skip:!process.env
     const source=`const f=document.querySelector('iframe'),w=f.contentWindow;if(w.Node===Node||w.Object===Object||w.document.defaultView!==w||w.frameElement!==f)throw Error('bad realm')`;
     const probe=join(dir,'probe.js'),html=join(dir,'fixture.html');writeFileSync(probe,makeFrameProbe([harness,source]));writeFileSync(html,'<!doctype html><body><iframe></iframe></body>');
     const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
-    assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).complete.status,0);
+    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.complete.status,0);assert.equal(data.frameHost.model,'native-same-origin-blank-frame');assert.equal(data.frameHost.frames[0].replaced,true);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
@@ -44,4 +44,9 @@ test('stages two independently branded frames with their ids', {skip:!process.en
     const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
     assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).complete.status,0);
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('classifies a native probe timeout as timeout',()=>{
+  const result=executeFrame({file:SOURCE,variant:`/${SOURCE}`,html:'',scripts:[''],resources:{}},'unused',()=>({error:Object.assign(new Error('timeout'),{code:'ETIMEDOUT'})}));
+  assert.equal(result.outcome,'timeout');assert.deepEqual(result.results,[]);
 });
