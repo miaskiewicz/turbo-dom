@@ -22,8 +22,6 @@
 (function () {
   'use strict';
   const g = globalThis, ns = __tsNs, make = ns.makeNativeFunction;
-  // The host owns any decoder it installs before this module.
-  const hostDecoder = Object.getOwnPropertyDescriptor(g, 'TextDecoder');
   const urlNative = g.__urlNative, codecNative = g.__textCodecNative;
   try { delete g.__textCodecNative; } catch (e) { /* always configurable here */ }
   try { delete g.__urlNative; } catch (e) { /* always configurable here */ }
@@ -59,6 +57,17 @@
     wmSet = WeakMap.prototype.set,
     wsAdd = WeakSet.prototype.add,
     wsHas = WeakSet.prototype.has;
+  // Keep host-provided constructors and accessor-backed providers without invoking getters.
+  let decoderOwner = g, hostDecoder;
+  while (decoderOwner && !hostDecoder) {
+    hostDecoder = getOwnPropertyDescriptor(decoderOwner, 'TextDecoder');
+    if (!hostDecoder) decoderOwner = getPrototypeOf(decoderOwner);
+  }
+  const keepHostDecoder = !!hostDecoder && (
+    typeof hostDecoder.value === 'function' || getOwnPropertyDescriptor(hostDecoder, 'get') !== undefined ||
+    getOwnPropertyDescriptor(hostDecoder, 'set') !== undefined ||
+    (decoderOwner === g && !hostDecoder.configurable)
+  );
   // Typed-array / DataView instance getters, captured so `decode`'s BufferSource read never touches
   // a page-patched prototype getter.
   const TAproto = getPrototypeOf(Uint8.prototype);
@@ -616,6 +625,10 @@
     } else {
       if (!d.nativeToken) d.nativeToken = codecNative('open', d.encoding);
       out = codecNative('decode', d.nativeToken, view.bytes, !stream, d.fatal);
+      if (out === false) {
+        d.nativeToken = null; d.doNotFlush = false;
+        throw new TypeErr('TextDecoder stream state is unavailable');
+      }
       if (!stream) d.nativeToken = null;
       if (out === null) decodeThrow();
     }
@@ -626,5 +639,5 @@
     return out;
   }, 0);
   tag(TD, 'TextDecoder');
-  if (!hostDecoder || typeof hostDecoder.value !== 'function') iface(TextDecoderImpl, 'TextDecoder', 0);
+  if (!keepHostDecoder) iface(TextDecoderImpl, 'TextDecoder', 0);
 })();

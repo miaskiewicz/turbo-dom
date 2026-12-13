@@ -11683,6 +11683,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     // captures it off the global and deletes it, so page script never sees `__urlNative`.
     bind_method(scope, global, "__urlNative", native_url_dispatch);
     bind_method(scope, global, "__textCodecNative", text_codecs::native);
+    run_js(scope, include_str!("text_decoder_host_capture.js"));
     run_js(scope, BOOTSTRAP);
     trusted_types::install(scope);
     script_state::install_text(scope);

@@ -257,3 +257,22 @@ fn platform_install_preserves_host_text_decoder() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn platform_install_keeps_accessor_and_inherited_decoder_providers() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    for setup in [
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(globalThis,'TextDecoder',{configurable:false,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};globalThis.reads=0;Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,get(){reads++;return hostDecoder}});",
+        "globalThis.hostDecoder=class TextDecoder {};Object.defineProperty(Object.getPrototypeOf(globalThis),'TextDecoder',{configurable:true,value:hostDecoder});",
+    ] {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        run_js(scope, setup);
+        install_independent_html(scope, "<!doctype html><body>");
+        assert_script(scope, "TextDecoder===hostDecoder");
+        reset();
+    }
+}

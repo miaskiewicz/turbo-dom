@@ -185,3 +185,22 @@ fn text_decoder_input_brands_and_option_types() {
     assert!(result.is_true());
     reset();
 }
+
+#[test]
+fn text_decoder_missing_stream_state_throws_instead_of_panicking() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body>");
+    run_js(scope, "globalThis.savedDecoder=new TextDecoder('shift_jis'); savedDecoder.decode(Uint8Array.of(130),{stream:true});");
+    text_codecs::clear_registry_for_test(scope);
+    v8::tc_scope!(let scope, scope);
+    let source = v8::String::new(scope, "(() => { try { savedDecoder.decode(Uint8Array.of(160),{stream:true}); return false } catch(e) { return e.name==='TypeError' && e.message==='TextDecoder stream state is unavailable' && savedDecoder.decode(Uint8Array.of(65))==='A' && new TextDecoder('windows-1252').decode(Uint8Array.of(128))==='€' } })()").unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .and_then(|script| script.run(scope))
+        .unwrap_or_else(|| panic!("{}", thrown(scope.exception(), scope)));
+    assert!(result.is_true());
+    reset();
+}

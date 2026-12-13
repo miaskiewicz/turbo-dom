@@ -10,6 +10,7 @@ struct Entry {
 struct Codec {
     decoder: Decoder,
     pending: Vec<u8>,
+    history: Vec<u8>,
 }
 #[derive(Default)]
 struct Registry {
@@ -91,6 +92,7 @@ pub(super) fn native<'s>(
                 decoder: Rc::new(RefCell::new(Codec {
                     decoder: enc.new_decoder_without_bom_handling(),
                     pending: Vec::new(),
+                    history: Vec::new(),
                 })),
             },
         );
@@ -116,7 +118,7 @@ pub(super) fn native<'s>(
         .get(&id)
         .map(|entry| entry.decoder.clone());
     let Some(decoder) = decoder else {
-        rv.set(v8::null(scope).into());
+        rv.set(v8::Boolean::new(scope, false).into());
         return;
     };
     let Ok(view) = v8::Local::<v8::ArrayBufferView>::try_from(args.get(2)) else {
@@ -158,7 +160,27 @@ pub(super) fn native<'s>(
             if !last {
                 let offset = read.saturating_sub(after as usize);
                 bytes.drain(..offset);
-                state.pending = bytes;
+                let earlier = (after as usize).saturating_sub(read);
+                if earlier > 0 {
+                    let start = state.history.len().saturating_sub(earlier);
+                    let mut pending = state.history[start..].to_vec();
+                    if pending.try_reserve(bytes.len()).is_err() {
+                        out_of_memory(scope);
+                        return;
+                    }
+                    pending.extend_from_slice(&bytes);
+                    bytes = pending;
+                }
+                state.pending = std::mem::take(&mut bytes);
+                state.history.clear();
+            }
+        }
+        if matches!(result, DecoderResult::InputEmpty) && !last {
+            let start = bytes.len().saturating_sub(3);
+            state.history.extend_from_slice(&bytes[start..]);
+            if state.history.len() > 3 {
+                let excess = state.history.len() - 3;
+                state.history.drain(..excess);
             }
         }
         matches!(result, DecoderResult::InputEmpty)
@@ -173,4 +195,9 @@ pub(super) fn native<'s>(
     } else {
         rv.set(v8::null(scope).into());
     }
+}
+
+#[cfg(test)]
+pub(super) fn clear_registry_for_test(scope: &mut v8::PinScope) {
+    registry(scope).entries.borrow_mut().clear();
 }
