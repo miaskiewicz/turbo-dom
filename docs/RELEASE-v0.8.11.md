@@ -12,7 +12,9 @@ Status: unreleased.
 
 ## Validation
 
-Release checks are pending.
+Local npm test and coverage gate passed for release setup and #665.
+Merged layout/raster style and screenshot suites passed (21 + 7 + 31 tests).
+The Path2D Chrome parity test passed with the patched V8 SDK. Full release checks remain pending.
 
 ## Work checklist
 
@@ -27,7 +29,7 @@ Release checks are pending.
 - [ ] Assess #659, #658, #656, #650, #648 and #640 for V8 fork needs.
 - [ ] Fix eligible issues. #658, #659, #656 and #648 moved to v0.8.11; #658 is fixed.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
-- [ ] Use the pinned oracle for behavior controls.
+- [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.
 - [ ] Merge feature branches into the local release branch.
 
