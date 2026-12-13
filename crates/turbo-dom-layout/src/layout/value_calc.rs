@@ -223,16 +223,20 @@ fn angle_token(token: &str) -> Option<f64> {
 }
 
 pub(super) fn parse(source: &str, font_size: f32) -> Option<LengthPct> {
-    let value = parse_value(source, font_size, false)?;
+    let value = parse_value(source, font_size, false, false)?;
     Some(length_pct_from_parts(value.pct, value.px))
 }
 
 pub(super) fn angle(source: &str) -> Option<f64> {
-    let value = parse_value(source, 0.0, true)?.wide;
+    let value = parse_value(source, 0.0, true, false)?.wide;
     value.is_finite().then_some(value)
 }
 
-fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {
+pub(super) fn number(source: &str) -> Option<f64> {
+    parse_value(source, 0.0, true, true).map(|value| value.wide)
+}
+
+fn parse_value(source: &str, font_size: f32, angle: bool, number: bool) -> Option<Value> {
     let source = source.trim();
     if !source.get(..5)?.eq_ignore_ascii_case("calc(") {
         return None;
@@ -245,7 +249,7 @@ fn parse_value(source: &str, font_size: f32, angle: bool) -> Option<Value> {
     };
     let value = parser.atom(0)?;
     parser.whitespace();
-    if parser.offset != source.len() || value.number {
+    if parser.offset != source.len() || value.number != number {
         return None;
     }
     if !value.pct.is_finite() || !value.px.is_finite() {

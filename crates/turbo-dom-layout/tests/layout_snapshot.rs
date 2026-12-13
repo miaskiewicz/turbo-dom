@@ -1583,7 +1583,7 @@ fn unimplemented_fixed_owners_are_guarded_against_chrome158_controls() {
             &mut Diagnostics::default(),
         );
         let chrome = case["rect"].as_array().unwrap();
-        if index < 16 && !matches!(index, 0 | 12 | 13 | 14) {
+        if index < 16 && !matches!(index, 0..=2 | 12 | 13 | 14) {
             assert_ne!(chrome[0], 5, "{declaration}");
             assert!(
                 matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
@@ -1643,7 +1643,7 @@ fn mixed_unsupported_effects_do_not_enter_containment_fast_path() {
     for css in [
         "contain:paint;filter:blur(0px)",
         "contain:paint;translate:0px",
-        "contain:paint;transform:scale(calc(1 + 1))",
+        "contain:paint;transform:scale(calc(1px + 1px))",
         "contain:layout paint",
     ] {
         let fixed = element(
@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 26);
+    assert_eq!(cases.len(), 30);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -1984,7 +1984,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if matches!(index, 5 | 20 | 22) {
+        if matches!(index, 5 | 20 | 22 | 29) {
             assert!(
                 matches!(generic, Err(SnapshotError::UnsupportedFixedContainingBlock)),
                 "{transform}"
@@ -2274,8 +2274,8 @@ fn unsupported_transform_math_stays_guarded() {
         "rotate(calc(45deg + 2px))",
         "rotate(calc(1))",
         "skewX(calc(2 * 3))",
-        "scale(calc(1 + 1))",
-        "matrix(calc(1 + 1),0,0,1,0,0)",
+        "scale(calc(1px + 1px))",
+        "matrix(calc(1deg + 1deg),0,0,1,0,0)",
     ] {
         let fixed = element(
             "div",

@@ -54,7 +54,12 @@ fn function(name: &str, args: &[&str], fs: f32, size: [f32; 2]) -> Option<[f64; 
 }
 fn number(args: &[&str], index: usize, default: f64) -> f64 {
     args.get(index)
-        .and_then(|value| value.parse().ok())
+        .and_then(|value| {
+            value
+                .parse()
+                .ok()
+                .or_else(|| parse_calculated_number(value))
+        })
         .unwrap_or(default)
 }
 fn length(value: Option<&&str>, fs: f32, basis: f32) -> f64 {
@@ -129,9 +134,13 @@ fn skew(name: &str, args: &[&str]) -> [f64; 6] {
 fn matrix(args: &[&str]) -> Option<[f64; 6]> {
     let values = args
         .iter()
-        .map(|value| value.parse::<f64>())
-        .collect::<Result<Vec<_>, _>>()
-        .ok()?;
+        .map(|value| {
+            value
+                .parse::<f64>()
+                .ok()
+                .or_else(|| parse_calculated_number(value))
+        })
+        .collect::<Option<Vec<_>>>()?;
     values.try_into().ok()
 }
 fn multiply(a: [f64; 6], b: [f64; 6]) -> [f64; 6] {

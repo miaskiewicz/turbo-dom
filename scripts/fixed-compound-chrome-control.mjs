@@ -41,6 +41,10 @@ const transforms = [
 	"skewX(calc(89deg))",
 	"skewX(calc(-90deg))",
 	"skewX(calc(450deg))",
+	"scale(calc(1 + 1),calc(1 / 2))",
+	"matrix(calc(1 + 1),0,0,calc(1 / 2),calc(3 + 2),4)",
+	"rotate(90deg) scale(calc(1 + 1)) translate(calc(2px + 3px),10px)",
+	"scale(calc(1e20))",
 ];
 const launchArgs = ["--use-mock-keychain", "--password-store=basic"];
 const browser = await chromium.launch({

@@ -883,3 +883,24 @@ fn calculated_angle_rotates_following_translation() {
         "{wrong:?}"
     );
 }
+
+#[test]
+fn calculated_scale_paints_at_the_used_size() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:10px;top:10px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:scale(calc(1 + 1))"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 80,
+            height: 80,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let inside = pixels.pixel(25, 25).unwrap();
+    let outside = pixels.pixel(35, 35).unwrap();
+    assert!(inside.red() > 200 && inside.green() < 80);
+    assert!(outside.red() > 200 && outside.green() > 200 && outside.blue() > 200);
+}

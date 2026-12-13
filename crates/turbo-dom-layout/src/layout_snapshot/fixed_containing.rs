@@ -644,6 +644,7 @@ fn valid_function(name: &str, arguments: &str) -> bool {
 
 fn number(value: &str) -> bool {
     value.parse::<f32>().is_ok_and(f32::is_finite)
+        || crate::layout::value::parse_calculated_number(value).is_some()
 }
 
 fn length(value: &str) -> bool {
