@@ -720,9 +720,9 @@ pub fn computed_document_user_agent_css() -> &'static str {
 /// whose condition holds contributes its rules (recursively, so nested blocks too)
 /// at the block's own source position, as Chrome orders every style rule by where
 /// it appears whether or not it is nested (miaskiewicz/turbo-dom#24): a conditional
-/// rule before a plain rule of equal specificity loses to it. Non-matching /
-/// non-`screen` blocks and every other at-rule are dropped.
-/// Add one stylesheet in source order, preserving cascade layer identity.
+/// rule before a plain rule of equal specificity loses to it. Layer declarations
+/// retain their order; unsupported conditional groups register layer names but
+/// do not contribute their style rules.
 fn add_leveled(rules: &mut Vec<LeveledRule>, order: &mut usize, level: u8, sheet: Stylesheet) {
     add_layered_sheet(rules, order, level, sheet, &[], false);
 }
