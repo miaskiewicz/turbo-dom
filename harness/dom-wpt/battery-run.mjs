@@ -54,6 +54,12 @@ export function isReviewedChromeAsync(row, engine, bytes) {
 export function unsupportedServerFeatures(source, hasHeaders) {
   return /\.(?:https|h2|sub)\./i.test(source) || hasHeaders;
 }
+export function hasTrackedServerHeaders(row, trackedFiles) {
+  const variant = row.url.slice(1).split(/[?#]/, 1)[0];
+  const dirs = row.source.split('/').slice(0, -1);
+  const inherited = dirs.map((_, i) => `${dirs.slice(0, i + 1).join('/')}/__dir__.headers`);
+  return [row.source + '.headers', variant + '.headers', '__dir__.headers', ...inherited].some(path => trackedFiles.has(path));
+}
 function resourcesFor(root, row, engine, hasTrackedHeaders) {
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
@@ -154,7 +160,7 @@ async function cli(args) {
       continue;
     }
     let resources;
-    try { resources = resourcesFor(root, row, engine, trackedFiles.has(`${row.source}.headers`)); }
+    try { resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles)); }
     catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {

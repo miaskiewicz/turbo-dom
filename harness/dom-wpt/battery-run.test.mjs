@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryOutcome, dispatch, isReviewedChromeAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
+import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedChromeAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
@@ -47,4 +47,10 @@ test('server-dependent fixtures stay unsupported', () => {
   assert.equal(unsupportedServerFeatures('dom/a.sub.html',false),true);
   assert.equal(unsupportedServerFeatures('dom/a.html',true),true);
   assert.equal(unsupportedServerFeatures('dom/a.html',false),false);
+});
+
+test('tracked source, variant and inherited response headers are detected', () => {
+  const row={source:'dom/x/test.any.js',url:'/dom/x/test.any.html'};
+  for(const name of ['dom/x/test.any.js.headers','dom/x/test.any.html.headers','dom/__dir__.headers','__dir__.headers']) assert.equal(hasTrackedServerHeaders(row,new Set([name])),true);
+  assert.equal(hasTrackedServerHeaders(row,new Set()),false);
 });
