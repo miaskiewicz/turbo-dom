@@ -981,3 +981,102 @@ fn overlap_candidates_follow_nested_context_and_auto_promotion_chrome_controls()
         }
     }
 }
+
+#[cfg(feature = "serde")]
+#[test]
+fn native_context_triggers_follow_chrome_stacking_control() {
+    use sha2::{Digest, Sha256};
+    use turbo_dom_layout::layout_snapshot::LayerCaptureIdentity;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/layer-triggers-chrome158.json")).unwrap();
+    let hash = format!(
+        "{:x}",
+        Sha256::digest(include_bytes!(
+            "../../../scripts/layer-triggers-chrome-control.mjs"
+        ))
+    );
+    assert_eq!(control["probeSha256"], hash);
+    for (index, (property, value)) in [
+        ("opacity", ".5"),
+        ("transform", "translate(0px)"),
+        ("isolation", "isolate"),
+        ("filter", "blur(0px)"),
+        ("contain", "paint"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let mut root = node(&[
+            ("position", "relative"),
+            ("width", "100px"),
+            ("height", "100px"),
+        ]);
+        let mut a = node(&[
+            ("position", "absolute"),
+            ("left", "0px"),
+            ("top", "0px"),
+            (property, value),
+        ]);
+        if let StyledNode::Element(element) = &mut a {
+            element.children.push(node(&[
+                ("position", "absolute"),
+                ("left", "0px"),
+                ("top", "0px"),
+                ("z-index", "999"),
+            ]));
+        }
+        if let StyledNode::Element(element) = &mut root {
+            element.children.push(a);
+            element.children.push(node(&[
+                ("position", "absolute"),
+                ("left", "0px"),
+                ("top", "0px"),
+                ("z-index", "2"),
+            ]));
+        }
+        let identities = [
+            SourceIdentity {
+                id: SourceId(1),
+                path: vec![0],
+            },
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(3),
+                path: vec![0, 0, 0],
+            },
+            SourceIdentity {
+                id: SourceId(4),
+                path: vec![0, 1],
+            },
+        ];
+        let snapshot = paint_capture(&[root], &identities);
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            100,
+        );
+        let position = |source| {
+            capture
+                .items
+                .iter()
+                .position(|item| item.source_id == Some(source))
+                .unwrap()
+        };
+        let owner = capture
+            .items
+            .iter()
+            .find(|item| item.source_id == Some(2))
+            .unwrap();
+        assert_eq!(control["result"][index]["hits"][0], "b", "{property}");
+        assert_eq!(control["result"][index]["hits"][1], "inner", "{property}");
+        assert!(owner.creates_context, "{property}");
+        assert!(position(3) < position(4), "{property}");
+    }
+}
