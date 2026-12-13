@@ -1516,7 +1516,7 @@ fn fixed_transform_admission_matches_chrome158_controls() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if index < 5 {
+        if index < 6 {
             let snapshot = result.unwrap();
             let got = border(&snapshot, 2).transformed_bounds;
             let expected = case["rect"].as_array().unwrap();
@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 6);
+    assert_eq!(cases.len(), 8);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -2109,4 +2109,42 @@ fn nonfixed_live_fragment_keeps_static_transform_policy() {
         layout_with_images(&styled, 200.0, &fonts, &images, &mut Diagnostics::default());
     assert_eq!(first_matrix(live.galley()), first_matrix(&static_galley));
     assert!(first_matrix(live.galley()).is_some());
+}
+
+#[test]
+fn static_skew_owner_contains_fixed_and_absolute_children() {
+    let oracle: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/fixed-containing-chrome158.json")).unwrap();
+    let expected = oracle["cases"][5]["rect"].as_array().unwrap();
+    let children = ["fixed", "absolute"].map(|position| {
+        element(
+            "div",
+            &format!("position:{position};left:5px;top:7px;width:20px;height:10px"),
+            Vec::new(),
+        )
+    });
+    let owner = element(
+        "div",
+        "width:100px;height:80px;transform:skew(30deg);transform-origin:0 0",
+        Vec::from(children),
+    );
+    let wrapper = element("div", "position:absolute;left:40px;top:30px", vec![owner]);
+    let snapshot = capture(
+        &[wrapper],
+        &[
+            identity(1, &[0]),
+            identity(2, &[0, 0]),
+            identity(3, &[0, 0, 0]),
+            identity(4, &[0, 0, 1]),
+        ],
+    );
+    for id in [3, 4] {
+        let rect = border(&snapshot, id).transformed_bounds;
+        for (actual, want) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(expected)
+        {
+            assert!((f64::from(actual) - want.as_f64().unwrap()).abs() < 0.001);
+        }
+    }
 }

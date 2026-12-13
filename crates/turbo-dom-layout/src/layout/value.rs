@@ -1936,6 +1936,11 @@ fn apply_transform_fn(acc: &mut TransformAcc, name: &str, args: &[&str], fs: f32
                 .sin_cos();
             acc.linear = mul_linear(acc.linear, [c, sn, -sn, c]);
         }
+        "skew" => {
+            let x = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
+            let y = parse_angle(args.get(1)).unwrap_or(0.0).to_radians().tan();
+            acc.linear = mul_linear(acc.linear, [1.0, y, x, 1.0]);
+        }
         "skewx" => {
             let t = parse_angle(args.first()).unwrap_or(0.0).to_radians().tan();
             acc.linear = mul_linear(acc.linear, [1.0, 0.0, t, 1.0]);
