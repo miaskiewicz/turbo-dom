@@ -11,7 +11,7 @@ import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest } from './generated-wind
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
-import { BLOBS as FRAME_BLOBS, framePlan } from './frame-realm-document.mjs';
+import { BLOBS as FRAME_BLOBS, framePlan, validFrameEvidence } from './frame-realm-document.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -34,11 +34,7 @@ export function unsupportedCapability(source, { allowAsync = false } = {}) {
 }
 class UnsupportedCapability extends Error {}
 
-export function validFrameEvidence(host, plan) {
-  return host?.model === 'native-same-origin-blank-frame' && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
-    host.frames.length === plan.ids.length && host.frames.every((frame, i) => frame?.id === plan.ids[i] && typeof frame.replaced === 'boolean') &&
-    JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named);
-}
+export { validFrameEvidence } from './frame-realm-document.mjs';
 
 export function batteryOutcome(result) {
   if (result.outcome === 'unsupported' || result.outcome === 'timeout') return result.outcome;

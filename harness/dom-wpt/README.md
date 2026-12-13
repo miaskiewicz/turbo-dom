@@ -291,5 +291,7 @@ and binary build provenance are not proven by those hashes.
 Eight exact blank-frame fixtures can use the native staged-frame adapter. Its
 `frameHost` evidence records each replacement and named-global shim. This tests
 realm behavior after staging, not parser-created frame lifecycle or Window named
-properties. Failures with replacement or a shim are labeled
-`staged-frame-needs-confirmation` until independently verified.
+properties. All subtests with replacement or a shim, including passes, are
+labeled `staged-frame-needs-confirmation` until independently verified and remain
+uncovered in runtime inventory. Saved native reports must include matching frame
+evidence; Chrome comparisons require the pinned binary hash and version.

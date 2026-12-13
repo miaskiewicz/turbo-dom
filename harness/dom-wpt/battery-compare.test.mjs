@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { compareBattery } from './battery-compare.mjs';
 function pair() {
   const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',complete:{status:0},resources:{a:'x'},results:[{name:'a',status:0}]};
-  return [{revision:'x',scope:'dom',engine:'npm',reports:[structuredClone(row)]},{revision:'x',scope:'dom',engine:'chrome',reports:[structuredClone(row)]}];
+  const control=structuredClone(row); control.browserVersion='158.0.8127.88';
+  return [{revision:'x',scope:'dom',engine:'npm',reports:[structuredClone(row)]},{revision:'x',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]}];
 }
 test('compares matching cases and excludes unsupported rows', () => {
   const [a,b]=pair(); assert.equal(compareBattery(a,b).subtests[0].outcome,'pass');
@@ -25,9 +26,17 @@ test('virtual-clock failures remain separately attributed', () => {
 });
 
 test('staged-frame failures need separate confirmation', () => {
-  const row = {file:'dom/a.html',variant:'/dom/a.html',outcome:'complete',resources:{a:'x'},complete:{status:0},results:[{name:'case',status:1}],frameHost:{frames:[{id:null,replaced:true}],namedGlobals:[]}};
-  const control = {...row, frameHost:undefined, results:[{name:'case',status:0}]};
+  const row = {file:'dom/nodes/node-creation-realm.html',variant:'/dom/nodes/node-creation-realm.html',outcome:'complete',resources:{a:'x'},complete:{status:0},results:[{name:'case',status:1}],frameHost:{model:'native-same-origin-blank-frame',frames:[{id:null,replaced:true}],namedGlobals:[]}};
+  const control = {...row, frameHost:undefined, browserVersion:'158.0.8127.88', results:[{name:'case',status:0}]};
   const candidate = {revision:'r',scope:'dom',engine:'browserEnv',reports:[row]};
-  const chrome = {revision:'r',scope:'dom',engine:'chrome',reports:[control]};
+  const chrome = {revision:'r',scope:'dom',engine:'chrome',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
   assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'staged-frame-needs-confirmation');
+  candidate.reports[0].results[0].status = 0;
+  const stagedPass = compareBattery(candidate,chrome).subtests[0];
+  assert.equal(stagedPass.outcome,'staged-frame-needs-confirmation');
+  assert.equal(stagedPass.status,0);
+  delete candidate.reports[0].frameHost;
+  assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+  chrome.binaryHashes.chrome='wrong';
+  assert.throws(() => compareBattery(candidate,chrome), /identity mismatch/);
 });

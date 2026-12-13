@@ -21,6 +21,16 @@ export const BLOBS=Object.freeze({
   'dom/nodes/attr-realm-preserved-across-adoption.html':'ea54970bcac6d15ef56e7f2cbf85bbfc56e669ab',
   'dom/nodes/create-element-realm-after-adoption.html':'4599725ac275cbe7722c3fb9eeb922bde2b55290',
 });
+export function frameRequirements(file) {
+  if (!Object.hasOwn(BLOBS, file)) return null;
+  return { ids:file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:file==='dom/abort/reason-constructor.html'?['iframe']:[null],
+    named:file==='dom/abort/reason-constructor.html'?['iframe']:[] };
+}
+export function validFrameEvidence(host, plan) {
+  return Boolean(plan && host?.model === 'native-same-origin-blank-frame' && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
+    host.frames.length === plan.ids.length && host.frames.every((frame, i) => frame?.id === plan.ids[i] && typeof frame.replaced === 'boolean') &&
+    JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named));
+}
 export function makeFrameProbe(scripts, ids=[null], named=[]) {
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
@@ -65,8 +75,7 @@ export function framePlan(rootArg,file,variant) {
   assertSynchronousSource(blocks[2].inline);
   const harness=read('resources/testharness.js'),report=read('resources/testharnessreport.js');
   const resources=Object.fromEntries([[file,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
-  const ids=file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:file==='dom/abort/reason-constructor.html'?['iframe']:[null];
-  const named=file==='dom/abort/reason-constructor.html'?['iframe']:[];
+  const {ids,named}=frameRequirements(file);
   return {file,variant,html,ids,named,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
 }
 export function executeFrame(plan,executable,spawn=spawnSync) {
