@@ -1473,14 +1473,18 @@ fn canvas_pattern_captures_foreign_canvas_and_checks_transform_aliases() {
       const host=__canvasRestoreHost,frame=document.createElement('iframe');document.body.append(frame);
       const source=frame.contentDocument.createElement('canvas');source.width=source.height=1;
       source.getContext('2d').putImageData(new frame.contentWindow.ImageData(new frame.contentWindow.Uint8ClampedArray([1,2,3,255]),1,1),0,0);
-      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),pattern=ctx.createPattern(source,'repeat');
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),foreign=ctx.createPattern(source,'repeat');
+      ctx.fillStyle=foreign;ctx.fillRect(0,0,1,1);let unavailable=false;try{host.snapshotJSON(ctx)}catch(e){unavailable=e.name==='NotSupportedError'}
+      const same=document.createElement('canvas');same.width=same.height=1;
+      same.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const target=document.createElement('canvas').getContext('2d'),pattern=target.createPattern(same,'repeat');
       let mismatch=false;try{pattern.setTransform({a:2,m11:3})}catch(e){mismatch=e instanceof TypeError}
-      pattern.setTransform({a:4,m11:4});pattern.setTransform({a:NaN,m11:NaN});ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);
-      const record=JSON.parse(host.snapshotJSON(ctx))[0][2].__canvasPattern;
-      return [mismatch,record.rgba,record.transform];
+      pattern.setTransform({a:4,m11:4});pattern.setTransform({a:NaN,m11:NaN});target.fillStyle=pattern;target.fillRect(0,0,1,1);
+      const record=JSON.parse(host.snapshotJSON(target))[0][2].__canvasPattern;
+      return [unavailable,mismatch,record.rgba,record.transform];
     })()"#,
     );
-    assert_eq!(answer, r#"[true,[1,2,3,255],[4,0,0,1,0,0]]"#);
+    assert_eq!(answer, r#"[true,true,[1,2,3,255],[4,0,0,1,0,0]]"#);
 }
 
 #[test]
@@ -1548,7 +1552,7 @@ fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
             scope,
             r#"(() => {
           const c=__canvasImageTest,h=__imageStateTest,frame=document.createElement('iframe');document.body.append(frame);
-          const img=frame.contentDocument.createElement('img'),ctx=document.createElement('canvas').getContext('2d');
+          const img=document.createElement('img'),ctx=document.createElement('canvas').getContext('2d');
           const raw=new Uint8Array([9,8,7,255]);
           const denied=c.setImageSourcePixels(img,1,1,raw)===false;
           h.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
@@ -1559,10 +1563,13 @@ fn canvas_pattern_html_image_pixels_follow_host_state_across_realms() {
           let missing=false;try{c.snapshotJSON(ctx)}catch(e){missing=e.name==='NotSupportedError'}
           const other=document.createElement('canvas').getContext('2d');other.fillStyle=old;other.fillRect(0,0,1,1);
           const rgba=JSON.parse(c.snapshotJSON(other))[0][2].__canvasPattern.rgba;
-          return [denied,accepted,missing,rgba,c.setImageSourcePixels({},1,1,raw)===false];
+          const foreign=frame.contentDocument.createElement('canvas').getContext('2d');
+          frame.contentDocument.adoptNode(img);const blocked=c.setImageSourcePixels(img,1,1,raw)===false;
+          foreign.fillStyle=foreign.createPattern(img,'repeat');foreign.fillRect(0,0,1,1);
+          return [denied,accepted,missing,rgba,blocked,c.setImageSourcePixels({},1,1,raw)===false];
         })()"#,
         );
-        assert_eq!(actual, r#"[true,true,true,[9,8,7,255],true]"#);
+        assert_eq!(actual, r#"[true,true,true,[9,8,7,255],true,true]"#);
     });
 }
 
@@ -1576,4 +1583,43 @@ fn canvas_pattern_without_video_frames_is_transparent() {
     })()"#,
     );
     assert_eq!(answer, "[0,0,0,0]");
+}
+
+#[test]
+fn canvas_pattern_pixels_do_not_follow_adopted_image_to_another_document() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope, "globalThis.ownerFrame=document.createElement('iframe');document.body.append(ownerFrame)");
+        let global = scope.get_current_context().global(scope);
+        for (expr, name, alias) in [
+            ("document", "imageHost", "__adoptImage"),
+            ("document", "canvasHost", "__adoptCanvas"),
+            (
+                "ownerFrame.contentDocument",
+                "canvasHost",
+                "__foreignCanvas",
+            ),
+        ] {
+            let doc = object(scope, expr);
+            let record = get_interface_record(scope, doc)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let key = v8::String::new(scope, name).unwrap();
+            let value = record.get(scope, key.into()).unwrap();
+            let key = v8::String::new(scope, alias).unwrap();
+            global.set(scope, key.into(), value);
+        }
+        let actual = json(
+            scope,
+            r#"(() => {
+          const img=document.createElement('img');__adoptImage.setState(img,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});
+          __adoptCanvas.setImageSourcePixels(img,1,1,new Uint8Array([9,8,7,255]));
+          const foreignDoc=ownerFrame.contentDocument,ctx=foreignDoc.createElement('canvas').getContext('2d');
+          const check=()=>{ctx.fillStyle=ctx.createPattern(img,'repeat');ctx.fillRect(0,0,1,1);try{__foreignCanvas.snapshotJSON(ctx);return false}catch(e){return e.name==='NotSupportedError'}};
+          const before=check();foreignDoc.adoptNode(img);const after=check();
+          return [before,after,__adoptCanvas.setImageSourcePixels(img,1,1,new Uint8Array([1,2,3,255]))===false];
+        })()"#,
+        );
+        assert_eq!(actual, "[true,true,true]");
+    });
 }

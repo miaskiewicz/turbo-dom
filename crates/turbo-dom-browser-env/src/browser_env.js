@@ -6084,7 +6084,11 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         }
         // The media binding has no decoded video frames; Chrome paints its
         // HAVE_NOTHING video pattern transparent.
-        return __mkPattern(rep, kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null);
+        var pixels=kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null;
+        // A record is scoped to the document that published it. This remains
+        // valid after adoption and does not rely on document.domain relaxation.
+        if (pixels && pixels.owner && pixels.owner!==$apply($N.ownerDocument,canvas,[])) pixels=null;
+        return __mkPattern(rep,pixels);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -6439,13 +6443,15 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var state=context && $apply($wmGet,__idContexts,[context]);
         if (state && !state.exact) return null;
         var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,state&&state.pixels?state.pixels[i]:0);
-        return {width:width,height:height,rgba:rgba};
+        return {width:width,height:height,rgba:rgba,owner:d};
       };
       // Host bytes are copied into an isolate-private record, so source edits,
       // cross-realm use and later close do not mutate an existing pattern.
       var setImageSourcePixels = function(source,width,height,bytes){
         var state=__hostImageBrand(source);
-        if (!$c.includes([2,4,6,8],state) && !(isImageSource(source)==='img' && __imageReadiness(source)===1)) return false;
+        var sourceKind=isImageSource(source);
+        if (!$c.includes([2,4,6,8],state) && !(sourceKind==='img' && __imageReadiness(source)===1)) return false;
+        if (sourceKind && $apply($N.ownerDocument,source,[])!==d) return false;
         if (typeof width!=='number' || typeof height!=='number' || !__idFinite(width) || !__idFinite(height) || width<=0 || height<=0 || width!==__idFloor(width) || height!==__idFloor(height)) throw new __cvTypeError('Invalid canvas source dimensions');
         var length=width*height*4;
         if (!__idFinite(length) || length>4194304) throw new __cvRangeError('Canvas source pixels exceed the transfer budget');
@@ -6456,7 +6462,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (__idResizable && $apply(__idResizable.get,buffer,[])) throw new __cvTypeError('Canvas source pixels require a fixed buffer');
         if ($apply(__idLength,bytes,[])!==length) throw new __cvTypeError('Canvas source pixels do not match dimensions');
         var rgba=[];for(var i=0;i<length;i++)$c.push(rgba,bytes[i]);
-        __hostPixelRecord(source,{width:width,height:height,rgba:rgba});
+        __hostPixelRecord(source,{width:width,height:height,rgba:rgba,owner:d});
         return true;
       };
       var canvasDocumentRecord = collectionGet(d);
