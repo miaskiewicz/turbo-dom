@@ -526,17 +526,58 @@ const candidates = [
   'dom/slot-recalc.html',
 ];
 
-// These synchronous files construct all test objects themselves. Their only
-// external scripts are WPT's testharness and report shim. Browser-env does not
-// need to reconstruct parser-time DOM, frames, timers or navigation for them.
+// These synchronous files use testharness scripts and either construct their
+// own objects or read authored DOM already parsed before the test script.
+// None depends on parser-time script effects, frames, timers or navigation.
 const reviewed = new Set([
+  'dom/nodes/CharacterData-appendChild.html',
+  'dom/nodes/CharacterData-data.html',
+  'dom/nodes/CharacterData-deleteData.html',
+  'dom/nodes/CharacterData-insertData.html',
+  'dom/nodes/CharacterData-replaceData.html',
+  'dom/nodes/CharacterData-substringData.html',
+  'dom/nodes/CharacterData-surrogates.html',
+  'dom/nodes/ChildNode-after.html',
+  'dom/nodes/ChildNode-before.html',
+  'dom/nodes/ChildNode-replaceWith.html',
+  'dom/nodes/Document-adoptNode.html',
+  'dom/nodes/Document-importNode.html',
+  'dom/nodes/DocumentFragment-constructor.html',
+  'dom/nodes/DocumentFragment-getElementById.html',
+  'dom/nodes/Element-childElement-null.html',
+  'dom/nodes/Element-childElementCount-dynamic-add.html',
+  'dom/nodes/Element-childElementCount-dynamic-remove.html',
+  'dom/nodes/Element-childElementCount-nochild.html',
+  'dom/nodes/Element-childElementCount.html',
+  'dom/nodes/Element-firstElementChild.html',
+  'dom/nodes/Element-lastElementChild.html',
+  'dom/nodes/Element-hasAttribute.html',
+  'dom/nodes/Element-hasAttributes.html',
+  'dom/nodes/Element-removeAttribute.html',
+  'dom/nodes/Element-setAttribute-crbug-1138487.html',
+  'dom/nodes/Element-setAttribute.html',
+  'dom/nodes/Element-tagName-adopt.html',
+  'dom/nodes/Node-childNodes-cache.html',
+  'dom/nodes/Node-childNodes-cache-2.html',
+  'dom/nodes/Node-isEqualNode.html',
+  'dom/nodes/Node-mutation-adoptNode.html',
+  'dom/nodes/Node-nodeValue.html',
+  'dom/nodes/Node-normalize-2.html',
+  'dom/nodes/Node-textContent.html',
+  'dom/nodes/Text-splitText.html',
+  'dom/nodes/Text-wholeText.html',
   'dom/nodes/CharacterData-appendData.html',
   'dom/nodes/Element-setAttributeNodeNS.html',
   'dom/nodes/Node-isSameNode.html',
   'dom/nodes/attributes-namednodemap.html',
 ]);
 
-const npmGenerated = new Set(['dom/nodes/NodeList-live-mutations.window.js']);
+const npmGenerated = new Set([
+  'dom/nodes/Document-adoptNode-DocumentFragment-with-host.window.js',
+  'dom/nodes/NodeList-live-mutations.window.js',
+  'dom/nodes/SameObject-collections.window.js',
+  'dom/nodes/live-collections-batched-mutations.window.js',
+]);
 const generatedSupport = Object.freeze({ npm: 'reviewed', browserEnv: 'unsupported', chrome: 'unsupported' });
 const supported = Object.freeze({ npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
 const unsupported = Object.freeze({ npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' });
@@ -544,7 +585,7 @@ export const CASES = Object.freeze(candidates.map(path => Object.freeze({
   path,
   support: reviewed.has(path) ? supported : npmGenerated.has(path) ? generatedSupport : unsupported,
   reason: reviewed.has(path)
-    ? 'Reviewed synchronous test; creates its own DOM and uses only testharness resources.'
+    ? 'Reviewed synchronous test; authored DOM precedes its test script and only testharness resources are used.'
     : npmGenerated.has(path) ? 'Reviewed synchronous generated window test; only the npm generated-script adapter supports it.'
     : 'Unreviewed source candidate: verify the WPT manifest, variants and host requirements before execution.',
 })));

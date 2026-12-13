@@ -27,7 +27,7 @@ test('parser, realm, async and generated sources are not silently admitted', () 
   }
 });
 
-test('reviewed fixtures need no parser-time DOM or other realm', () => {
+test('reviewed fixtures avoid parser-time effects and other realms', () => {
   for (const path of [
     'dom/nodes/CharacterData-appendData.html',
     'dom/nodes/Element-setAttributeNodeNS.html',
