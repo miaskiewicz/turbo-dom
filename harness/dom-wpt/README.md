@@ -277,3 +277,10 @@ executing WPT. It reports ready, unsupported and error counts. Binaries are
 assumed configured and readiness does not check adapter-specific admission or
 prove execution. The uncovered report records the same resource preflight
 rejections; only an actual battery can reveal all runtime unsupported cases.
+
+After the battery, pass `--browser-env-report`, `--npm-report`, and
+`--chrome-report` together to the uncovered report command. It then uses actual
+per-variant outcomes: completed files count as covered even when subtests fail;
+missing, unsupported, timed-out, incomplete, and harness-error files remain
+uncovered. The reports must use the pinned revision and the same implementation.
+Report and binary hashes are retained for review.

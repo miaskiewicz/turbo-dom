@@ -1,5 +1,5 @@
 // Describe the plan's uncovered variants; this is not an execution report.
-import { existsSync, realpathSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
-import { preflightResource } from './battery-run.mjs';
+import { batteryOutcome, preflightResource } from './battery-run.mjs';
 
 const engines = ['browserEnv', 'npm', 'chrome'];
 const assumedTools = { chrome:'configured', playwright:'configured', probe:'configured', documentProbe:'configured', asyncProbe:'configured' };
@@ -36,10 +36,49 @@ export function uncoveredReport(rows, cohorts, routeAvailable) {
   return { schema:1, revision:WPT_REVISION, scope:'dom', kind:'uncovered WPT plan; not execution results',
     note:'Resource preflight is checked with configured binaries assumed. Adapter-specific admission and actual execution are not proven, so this list is not a complete runtime unsupported report. Reasons reflect source reviews and known host limitations.', records };
 }
+// Fold in actual battery outcomes when all three reports are available. Missing
+// rows stay explicitly unrun; a complete WPT file may still contain failures.
+export function applyRuntimeReports(report, rows, batteries) {
+  const expected = rows.filter(row => row.source.startsWith('dom/'));
+  const keys = new Map(expected.map(row => [`${row.source}\0${row.url}`, row]));
+  if (keys.size !== expected.length) throw new Error('duplicate plan variant');
+  const records = [];
+  const evidence = {};
+  let implementation;
+  for (const engine of engines) {
+    const battery = batteries[engine];
+    if (!battery || battery.engine !== engine || battery.scope !== 'dom' || battery.revision !== WPT_REVISION || !Array.isArray(battery.reports) || typeof battery.implementation !== 'string' || !battery.sourceState || !battery.binaryHashes) throw new Error(`invalid ${engine} battery`);
+    if (implementation !== undefined && implementation !== battery.implementation) throw new Error('engine reports use different implementations');
+    implementation = battery.implementation;
+    const seen = new Map();
+    for (const item of battery.reports) {
+      const key = `${item.file}\0${item.variant}`;
+      if (!keys.has(key) || seen.has(key) || item.type !== keys.get(key).type) throw new Error(`unexpected or duplicate ${engine} battery variant`);
+      if (!['complete', 'unsupported', 'harness-error', 'timeout', 'incomplete'].includes(item.outcome)) throw new Error(`invalid ${engine} outcome`);
+      seen.set(key, item);
+    }
+    for (const [key, row] of keys) {
+      const item = seen.get(key);
+      const sourceHash = item?.resources?.[row.source];
+      const complete = item?.outcome === 'complete' && batteryOutcome(item) === 'complete' && typeof sourceHash === 'string' && /^[a-f0-9]{64}$/.test(sourceHash);
+      if (complete) continue;
+      const outcome = item ? (item.outcome === 'complete' ? 'incomplete' : item.outcome || 'invalid') : 'not-run';
+      records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
+        category:`runtime-${outcome}`, resources:item?.resources ?? {}, reasons:[item?.reason || item?.error || 'No completed WPT harness result with source hash.'],
+        note:'The actual battery did not complete this exact variant for this engine.' });
+    }
+    evidence[engine] = { implementation:battery.implementation, sourceState:battery.sourceState, binaryHashes:battery.binaryHashes };
+  }
+  report.kind = 'uncovered WPT variants from actual battery reports';
+  report.note = 'A completed file counts as covered even when it contains failing subtests. Missing, unsupported, timed-out, incomplete and harness-error files remain uncovered.';
+  report.records = records;
+  report.runtimeEvidence = evidence;
+  return report;
+}
 export function markdownReport(report) {
   const counts = Object.fromEntries(engines.map(engine => [engine, report.records.filter(row => row.engine === engine).length]));
   const lines = ['# Uncovered DOM WPT variants', '', `Pinned WPT revision: \`${report.revision}\`.`, '',
-    'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but adapter admission, binaries and execution are not proven. Runtime unsupported cases can be missing.', '',
+    report.runtimeEvidence ? 'This inventory uses the supplied battery reports. A completed file can still contain failing subtests.' : 'This is a plan, not a test result. The JSON file records each engine, exact variant, category, and review reasons. Resource preflight is checked, but adapter admission, binaries and execution are not proven. Runtime unsupported cases can be missing.', '',
     `Uncovered engine-variant records: browser-env ${counts.browserEnv}, npm ${counts.npm}, Chrome ${counts.chrome}.`, '',
     ...(report.issue ? [`Tracking issue: [${report.issue}](${report.issue}).`, ''] : []),
     '| Engine | Variant | Type | Category | Reason |', '| --- | --- | --- | --- | --- |'];
@@ -59,11 +98,19 @@ async function main(args) {
   const nodeDoc = await import('./nodes-document-worker.mjs');
   if (execFileSync('git', ['-C', realpathSync(rootArg), 'status', '--porcelain', '--untracked-files=no'], { encoding:'utf8' }).trim()) throw new Error('WPT checkout has tracked changes');
   const trackedFiles = new Set(files.map(file => file.path));
-  const report = uncoveredReport(plan(files, cohorts), cohorts, (row, engine) => {
+  const rows = plan(files, cohorts);
+  const report = uncoveredReport(rows, cohorts, (row, engine) => {
     const route = dispatch(row, engine, assumedTools, nodeDoc.NODE_DOCUMENT_CASES);
     if (!route || !existsSync(join(local, route.script))) return false;
     return preflightResource(realpathSync(rootArg), row, engine, trackedFiles);
   });
+  const reportPaths = { browserEnv:value('--browser-env-report'), npm:value('--npm-report'), chrome:value('--chrome-report') };
+  if (Object.values(reportPaths).some(Boolean)) {
+    if (Object.values(reportPaths).some(path => !path)) throw new Error('all three engine reports are required');
+    const batteries = Object.fromEntries(engines.map(engine => [engine, JSON.parse(readFileSync(reportPaths[engine], 'utf8'))]));
+    applyRuntimeReports(report, rows, batteries);
+    report.runtimeReportSha256 = Object.fromEntries(engines.map(engine => [engine, createHash('sha256').update(readFileSync(reportPaths[engine])).digest('hex')]));
+  }
   const issue = value('--issue-url');
   if (issue && !/^https:\/\/github\.com\/miaskiewicz\/turbo-dom\/issues\/\d+$/.test(issue)) throw new Error('invalid tracking issue URL');
   if (issue) report.issue = issue;
