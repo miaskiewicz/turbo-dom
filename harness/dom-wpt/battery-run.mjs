@@ -12,6 +12,7 @@ import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
 import { BLOBS as FRAME_BLOBS, framePlan, validFrameEvidence } from './frame-realm-document.mjs';
+import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -197,6 +198,7 @@ async function cli(args) {
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
+      if (engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validClassicEvidence(result.classicHost)) throw new Error('missing or invalid classic host evidence');
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
       const outcome = batteryOutcome(result);
       reports.push({ ...result, file: row.source, variant: row.url, type: row.type, resources, outcome });

@@ -75,3 +75,18 @@ test('classic Range fixtures are recognized as routed in uncovered reports', () 
   const row={source,url:`/${source}`,type:'testharness',support:{browserEnv:'reviewed'}};
   assert.equal(dispatch(row,'browserEnv',assumedTools)?.script,'ranges-classic-worker.mjs');
 });
+
+test('classic traversal result remains uncovered pending host confirmation', async () => {
+  const { applyRuntimeReports } = await import('./uncovered-report.mjs');
+  const { WPT_REVISION } = await import('./official-manifest.mjs');
+  const source='dom/traversal/NodeIterator.html', url='/'+source;
+  const resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  const rows=[{source,url,type:'testharness'}];
+  let report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[{...item,classicHost:{model:'preparsed-document-output-suppressed'}}]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
+  assert.equal(report.records[0].category,'runtime-classic-host-needs-confirmation');
+  report=applyRuntimeReports({records:[]},rows,{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);
+  assert.equal(report.records[0].category,'runtime-unverified');
+});

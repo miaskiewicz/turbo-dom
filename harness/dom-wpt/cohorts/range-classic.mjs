@@ -26,3 +26,14 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
   support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
   reason:'Synchronous Range or traversal fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
+
+// Native suppresses harness output and parses the full fixture before scripts.
+// These tests traverse document roots, so host DOM differences matter.
+export const CLASSIC_ADAPTED_CASES = Object.freeze([
+  'dom/traversal/NodeIterator-removal.html',
+  'dom/traversal/NodeIterator.html',
+  'dom/traversal/TreeWalker.html',
+]);
+export function validClassicEvidence(host) {
+  return host?.model === 'preparsed-document-output-suppressed';
+}
