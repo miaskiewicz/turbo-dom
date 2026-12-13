@@ -31,5 +31,6 @@
   "crates/turbo-dom-browser-env/tests/oracles/clipboard-event-648/collect.mjs": "79726f4884965958cc4e214ff6e8e751956c7d6344d1664f59ea0f2a9e257815",
   "crates/turbo-dom-browser-env/tests/oracles/image-data-648/collect.mjs": "0396b86f21215d09972b6002e7fb543bd29ef9a4a96155e470d39bf3a849952b",
   "crates/turbo-dom-browser-env/tests/oracles/image-data-getter-648/collect.mjs": "25e25cf85f5f25dcb8f333bd0b2da83b8ef7b571611ffab01ce8c49a49acaabf",
-  "crates/turbo-dom-browser-env/tests/oracles/composition-dictionary-648/collect.mjs": "32da0eb8722c18d4fa94588012b8813564aa07e82de894249c27c458a3cddce2"
+  "crates/turbo-dom-browser-env/tests/oracles/composition-dictionary-648/collect.mjs": "32da0eb8722c18d4fa94588012b8813564aa07e82de894249c27c458a3cddce2",
+  "crates/turbo-dom-browser-env/tests/oracles/image-data-constructor-648/collect.mjs": "ef7e8627a214e19c5fb014c87ccfa35ba5632faae35de473d985556eb022aba5"
 }

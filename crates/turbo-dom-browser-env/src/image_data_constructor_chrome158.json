@@ -1,0 +1,29 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "179c5ab9cc38599e348b2ada81c94d4a93f5071e3797eb3750e55b1f94ec2b38",
+  "result": {
+    "source": "function ImageData() { [native code] }",
+    "name": "ImageData",
+    "length": 2,
+    "prototypeWritable": false,
+    "call": "TypeError",
+    "missing": "TypeError",
+    "subclass": [
+      true,
+      true,
+      2,
+      3
+    ],
+    "newTarget": [
+      true,
+      3
+    ],
+    "dimensions": [
+      2,
+      3,
+      24
+    ]
+  }
+}

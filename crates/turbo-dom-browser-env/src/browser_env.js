@@ -5558,6 +5558,10 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       $def(__idProto, name, { configurable: true, enumerable: true, get: getter });
     });
     $def(__idProto, Symbol.toStringTag, { value: 'ImageData', configurable: true });
+    // Use the native class bridge so call/newTarget/subclass semantics stay intact.
+    ImageData = __ns.makeNativeFunction(ImageData, 'ImageData', 2, true, true);
+    ImageData.prototype = __idProto;
+    $def(__idProto, 'constructor', { value: ImageData, writable: true, configurable: true });
     $def(ImageData, 'prototype', { writable: false });
     $def(g, 'ImageData', { value: ImageData, writable: true, configurable: true });
     var __idInt = function(value){
