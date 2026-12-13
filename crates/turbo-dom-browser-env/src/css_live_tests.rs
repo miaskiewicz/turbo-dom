@@ -2552,3 +2552,17 @@ fn invalid_layer_name_never_applies_its_children() {
         "JSON.stringify([getComputedStyle(document.getElementById('x')).width, document.querySelector('style').sheet.cssRules.length])");
     assert_eq!(value, serde_json::json!(["3px", 1]));
 }
+
+#[test]
+fn css_keyframes_use_layer_order_before_source_order() {
+    let value = run("<style>@layer a,b; @layer b{@keyframes spin{to{opacity:0}}} @layer a{@keyframes spin{to{width:100px}}} #x{width:10px;animation:spin 100s linear}</style><div id=x></div>",
+        r#"(() => {const a=document.getElementById('x').getAnimations()[0];const f=a.effect.getKeyframes().at(-1);return JSON.stringify([f.opacity??null,f.width??null]);})()"#);
+    assert_eq!(value, serde_json::json!(["0", null]));
+}
+
+#[test]
+fn keyframes_inside_nonmatching_container_still_define_names() {
+    let value = run("<style>@keyframes spin{to{width:100px}} @container (min-width:10000px){@keyframes spin{to{opacity:0}}} #x{width:10px;animation:spin 100s linear}</style><div id=x></div>",
+        r#"(() => {const a=document.getElementById('x').getAnimations()[0];const f=a.effect.getKeyframes().at(-1);return JSON.stringify([f.opacity??null,f.width??null]);})()"#);
+    assert_eq!(value, serde_json::json!(["0", null]));
+}
