@@ -156,6 +156,18 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 eval(scope, "(() => {const c=document.createElement('canvas').getContext('2d'); const image=CSSStyleValue.parse('background-image', 'url(test.png)'); let rejected=false; try{c.createPattern({},'repeat')}catch(e){rejected=e.name==='TypeError'} return [c.createPattern(image,'repeat') instanceof CanvasPattern,rejected,c.createPattern(document.createElement('img'),'repeat')===null].join()})()"),
                 "true,true,true"
             );
+            let host_image = v8::Object::new(scope);
+            set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
+            let global = scope.get_current_context().global(scope);
+            let name = v8::String::new(scope, "snapshotHostImage").unwrap();
+            global.set(scope, name.into(), host_image.into());
+            assert_eq!(eval(scope, "document.createElement('canvas').getContext('2d').createPattern(snapshotHostImage,'repeat') instanceof CanvasPattern"), "true");
+            set_canvas_image_source_state(
+                scope,
+                host_image,
+                CanvasImageSourceState::ClosedVideoFrame,
+            );
+            assert_eq!(eval(scope, "(() => {try{document.createElement('canvas').getContext('2d').createPattern(snapshotHostImage,'bad')}catch(e){return e.name}})()"), "InvalidStateError");
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),

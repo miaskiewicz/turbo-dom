@@ -1257,7 +1257,7 @@ fn active_view_transition_evidence_refuses_unavailable_and_termination() {
 fn canvas_pattern_checks_image_source_brands_across_realms() {
     with_page("<!doctype html><body></body>", |scope| {
         let source = v8::Object::new(scope);
-        mark_canvas_image_source(scope, source);
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::ImageBitmap);
         let global = scope.get_current_context().global(scope);
         let key = v8::String::new(scope, "hostImageSource").unwrap();
         global.set(scope, key.into(), source.into());
@@ -1327,6 +1327,64 @@ fn canvas_pattern_checks_image_readiness_and_canvas_size() {
         assert_eq!(
             result,
             r#"["null","SyntaxError","null","InvalidStateError","pattern","InvalidStateError","InvalidStateError","InvalidStateError","pattern"]"#
+        );
+    });
+}
+
+#[test]
+fn canvas_pattern_host_lifecycle_keeps_private_brand() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let template = v8::ObjectTemplate::new(scope);
+        template.set_internal_field_count(1);
+        let source = template.new_instance(scope).unwrap();
+        let global = scope.get_current_context().global(scope);
+        let key = v8::String::new(scope, "hostImageLifecycle").unwrap();
+        global.set(scope, key.into(), source.into());
+        let probe = |scope: &mut v8::PinScope| {
+            json(
+                scope,
+                r#"(() => {
+          const ctx=document.createElement('canvas').getContext('2d');
+          const run=(source,rep)=>{try {let p=ctx.createPattern(source,rep);return p===null?'null':'pattern'}catch(e){return e.name+': '+e.message}};
+          return [run(hostImageLifecycle,'repeat'),run(hostImageLifecycle,'bad'),run(Object.create(hostImageLifecycle),'repeat')];
+        })()"#,
+            )
+        };
+        let foreign = object(scope, "(() => {const f=document.createElement('iframe');document.body.append(f);globalThis.foreignHostImage=new f.contentWindow.Object();return foreignHostImage})()");
+        set_canvas_image_source_state(scope, foreign, CanvasImageSourceState::ImageBitmap);
+        assert_eq!(json(scope, "document.createElement('canvas').getContext('2d').createPattern(foreignHostImage,'repeat') instanceof CanvasPattern"), "true");
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::ImageBitmap);
+        let open = probe(scope);
+        assert!(open.starts_with(r#"["pattern","SyntaxError:"#), "{open}");
+        assert!(open.contains("TypeError:"), "{open}");
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::DetachedImageBitmap);
+        let detached = probe(scope);
+        assert!(detached.contains("InvalidStateError: Failed to execute 'createPattern' on 'CanvasRenderingContext2D': The image source is detached"), "{detached}");
+        assert_eq!(detached.matches("InvalidStateError:").count(), 2);
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::VideoFrame);
+        assert!(probe(scope).starts_with(r#"["pattern","SyntaxError:"#));
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::ClosedVideoFrame);
+        let closed = probe(scope);
+        assert!(
+            closed.contains("The VideoFrame has been closed"),
+            "{closed}"
+        );
+        assert_eq!(closed.matches("InvalidStateError:").count(), 2);
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::OffscreenCanvas);
+        assert!(probe(scope).starts_with(r#"["pattern","SyntaxError:"#));
+        set_canvas_image_source_state(scope, source, CanvasImageSourceState::EmptyOffscreenCanvas);
+        let empty = probe(scope);
+        assert!(
+            empty.contains("OffscreenCanvas element with a width or height of 0"),
+            "{empty}"
+        );
+        assert_eq!(empty.matches("InvalidStateError:").count(), 2);
+        assert_eq!(
+            json(
+                scope,
+                r#"(() => {const c=document.createElement('canvas').getContext('2d');return c.createPattern(document.createElementNS('http://www.w3.org/2000/svg','image'),'repeat')===null})()"#
+            ),
+            "true"
         );
     });
 }

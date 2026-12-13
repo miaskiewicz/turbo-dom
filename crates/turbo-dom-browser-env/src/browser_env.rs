@@ -9738,16 +9738,30 @@ fn native_dom_function_dispatch(
     }
 }
 
-/// Mark an embedder-owned CanvasImageSource for `createPattern`.
-/// Only genuine host objects should be marked. The brand stays after closure;
-/// the host remains responsible for checking whether its source is usable.
-pub fn mark_canvas_image_source(
+/// A trusted host image source's current state for `createPattern`.
+/// The host must update this when its bitmap or frame is closed or resized.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(i32)]
+pub enum CanvasImageSourceState {
+    CssImage = 1,
+    ImageBitmap = 2,
+    DetachedImageBitmap = 3,
+    OffscreenCanvas = 4,
+    EmptyOffscreenCanvas = 5,
+    VideoFrame = 6,
+    ClosedVideoFrame = 7,
+}
+
+/// Set private identity and state on a genuine embedder-owned image source.
+/// Never clear the brand on close: detached objects keep their type identity.
+pub fn set_canvas_image_source_state(
     scope: &mut v8::PinScope,
     source: v8::Local<v8::Object>,
+    state: CanvasImageSourceState,
 ) {
     let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
     let key = v8::Private::for_api(scope, Some(name));
-    let value = v8::Boolean::new(scope, true);
+    let value = v8::Integer::new(scope, state as i32);
     source.set_private(scope, key, value.into());
 }
 
@@ -9785,13 +9799,13 @@ fn native_canvas_image_source_brand(
     mut rv: v8::ReturnValue,
 ) {
     let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
-        rv.set_bool(false);
+        rv.set_int32(0);
         return;
     };
     let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
     let key = v8::Private::for_api(scope, Some(name));
-    let branded = source.get_private(scope, key).is_some_and(|value| value.is_true());
-    rv.set_bool(branded);
+    let state = source.get_private(scope, key).and_then(|value| value.int32_value(scope)).unwrap_or(0);
+    rv.set_int32(state);
 }
 
 // A V8 private slot carries the path across same-isolate realms without exposing

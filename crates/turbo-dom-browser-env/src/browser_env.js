@@ -6003,7 +6003,6 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       };
       var isImageSource = function(image){
         if (image == null || (typeof image !== 'object' && typeof image !== 'function')) return false;
-        if (__hostImageBrand(image)) return 'host';
         try {
           var local = $apply(createdLocalName, image, []);
           var namespace = $apply(computedStyleNativeNamespace, image, []);
@@ -6013,9 +6012,15 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         } catch (e) { return false; }
       };
       var createPattern = function(image, repetition){
-        var kind = isImageSource(image);
+        var hostState = __hostImageBrand(image);
+        var kind = hostState ? 'host' : isImageSource(image);
         if (!kind) {
           throw new __cvTypeError(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided value is not of type '(CSSImageValue or HTMLCanvasElement or HTMLImageElement or HTMLVideoElement or ImageBitmap or OffscreenCanvas or SVGImageElement or VideoFrame)'."));
+        }
+        if (hostState === 3 || hostState === 5 || hostState === 7) {
+          var reason = hostState === 3 ? 'The image source is detached' : hostState === 5 ?
+            'The image argument is an OffscreenCanvas element with a width or height of 0.' : 'The VideoFrame has been closed';
+          throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', reason), 'InvalidStateError');
         }
         if (kind === 'canvas' && (!__cvDimension(image, 'width') || !__cvDimension(image, 'height'))) {
           throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', 'The image argument is a canvas element with a width or height of 0.'), 'InvalidStateError');
@@ -6023,6 +6028,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var rep = repetition === null ? 'repeat' : '' + repetition;
         if (rep === '') rep = 'repeat';
         if (!__patRepetitions[rep]) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "The provided type ('" + rep + "') is not one of 'repeat', 'no-repeat', 'repeat-x', or 'repeat-y'."), 'SyntaxError');
+        if (kind === 'svg') return null;
         if (kind === 'img') {
           var readiness = __imageReadiness(image);
           if (readiness === 2) throw new __ns.DOMException(__cvDoc('CanvasRenderingContext2D', 'createPattern', "Source image is in the 'broken' state."), 'InvalidStateError');
