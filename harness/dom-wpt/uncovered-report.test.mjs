@@ -28,7 +28,7 @@ test('runtime inventory counts failures as covered and missing cases as unrun', 
   const { applyRuntimeReports } = await import('./uncovered-report.mjs');
   const { WPT_REVISION } = await import('./official-manifest.mjs');
   const rows = [{ source:'dom/a.html', url:'/dom/a.html', type:'testharness', metadata:[] }];
-  const item = { file:'dom/a.html', variant:'/dom/a.html', type:'testharness', outcome:'complete', complete:{status:0}, resources:{'dom/a.html':'a'.repeat(64)}, results:[{name:'a', status:1}] };
+  const item = { file:'dom/a.html', variant:'/dom/a.html', type:'testharness', outcome:'complete', complete:{status:0}, resources:{'dom/a.html':'a'.repeat(64), 'resources/testharness.js':'b'.repeat(64)}, results:[{name:'a', status:1}] };
   const make = (engine, reports) => ({ engine, scope:'dom', revision:WPT_REVISION, implementation:'abc', sourceState:{dirty:false}, binaryHashes:{}, reports });
   const report = applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:make('npm',[]), chrome:make('chrome',[item])});
   assert.equal(report.records.length, 1);
@@ -37,6 +37,9 @@ test('runtime inventory counts failures as covered and missing cases as unrun', 
   const noHash = { ...item, resources:{} };
   const missingHash = applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[noHash]), npm:make('npm',[item]), chrome:make('chrome',[item])});
   assert.equal(missingHash.records[0].category, 'runtime-incomplete');
+  const duplicateNames = { ...item, results:[{name:'a', status:0}, {name:'a', status:1}] };
+  const invalid = applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[duplicateNames]), npm:make('npm',[item]), chrome:make('chrome',[item])});
+  assert.equal(invalid.records[0].category, 'runtime-incomplete');
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item,item]), npm:make('npm',[]), chrome:make('chrome',[item])}), /duplicate/);
   assert.throws(() => applyRuntimeReports({records:[]}, rows, {browserEnv:make('browserEnv',[item]), npm:{...make('npm',[]), implementation:'different'}, chrome:make('chrome',[item])}), /different implementations/);
 });

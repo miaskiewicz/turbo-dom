@@ -60,7 +60,11 @@ export function applyRuntimeReports(report, rows, batteries) {
     for (const [key, row] of keys) {
       const item = seen.get(key);
       const sourceHash = item?.resources?.[row.source];
-      const complete = item?.outcome === 'complete' && batteryOutcome(item) === 'complete' && typeof sourceHash === 'string' && /^[a-f0-9]{64}$/.test(sourceHash);
+      const harnessHash = item?.resources?.['resources/testharness.js'];
+      const names = Array.isArray(item?.results) ? item.results.map(result => result.name) : [];
+      const identitiesValid = names.every(name => typeof name === 'string') && new Set(names).size === names.length;
+      const validHash = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
+      const complete = item?.outcome === 'complete' && batteryOutcome(item) === 'complete' && identitiesValid && validHash(sourceHash) && validHash(harnessHash);
       if (complete) continue;
       const outcome = item ? (item.outcome === 'complete' ? 'incomplete' : item.outcome || 'invalid') : 'not-run';
       records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
