@@ -40,10 +40,12 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
 
 // These hosts do not capture arbitrary resource fetches, browsing contexts or
 // asynchronous task semantics. Reject such fixtures before executing a worker.
-export function unsupportedCapability(source) {
+export function unsupportedCapability(source, { allowAsync = false } = {}) {
   const checks = [
-    [/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/i, 'asynchronous or worker behavior'],
-    [/<\s*(?:iframe|frame|img|video|audio|object|embed)\b/i, 'external or nested browsing resource'],
+    ...(!allowAsync ? [[/\b(?:async_test|promise_test|promise_setup|setTimeout|setInterval)\s*\(/i, 'asynchronous behavior']] : []),
+    [/\b(?:fetch|importScripts|Worker|SharedWorker|ServiceWorker)\s*\(/i, 'network or worker behavior'],
+    [/<\s*(?:iframe|frame|img|image|video|audio|object|embed|base)\b/i, 'external, base or nested browsing resource'],
+    [/@import\b|url\s*\(/i, 'CSS resource reference'],
     [/<\?xml-stylesheet\b/i, 'XML stylesheet resource'],
     [/<\s*link\b[^>]*\brel\s*=\s*["']?(?:stylesheet|preload|modulepreload)/i, 'stylesheet or preload resource'],
     [/\bdocument\s*\.\s*(?:write|writeln)\s*\(/i, 'parser-time document write'],
@@ -68,9 +70,19 @@ function trackedResource(root, name) {
   execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', key], { stdio: 'ignore' });
   return [key, createHash('sha256').update(readFileSync(path)).digest('hex')];
 }
-function resourcesFor(root, row) {
-  const authored = readFileSync(resolve(root, row.source), 'utf8');
-  const danger = unsupportedCapability(authored);
+const CHROME_ASYNC_BLOBS = new Map([
+  ['dom/abort/AbortSignal.any.js', 'ab238ebc0cd581f090906c66b1464374f3c4d8bc'],
+  ['dom/abort/timeout.any.js', '61b595e717c844259b6f75d9bd8b1cbd9b66d8d2'],
+  ['dom/events/AddEventListenerOptions-passive.any.js', '8e59cf5b379f2e806fa52b82d87dd09f90c212d7'],
+]);
+export function isReviewedChromeAsync(row, engine, bytes) {
+  const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+  return engine === 'chrome' && row.url === `/${row.source.replace(/\.js$/, '.html')}` && CHROME_ASYNC_BLOBS.get(row.source) === blob;
+}
+function resourcesFor(root, row, engine) {
+  const bytes = readFileSync(resolve(root, row.source));
+  const authored = bytes.toString('utf8');
+  const danger = unsupportedCapability(authored, { allowAsync: isReviewedChromeAsync(row, engine, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source);
   const resources = { [name]: hash };
@@ -165,7 +177,7 @@ async function cli(args) {
       continue;
     }
     let resources;
-    try { resources = resourcesFor(root, row); }
+    try { resources = resourcesFor(root, row, engine); }
     catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {

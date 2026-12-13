@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { batteryOutcome, dispatch, unsupportedCapability } from './battery-run.mjs';
+import { batteryOutcome, dispatch, isReviewedChromeAsync, unsupportedCapability } from './battery-run.mjs';
 const support = { npm:'reviewed', chrome:'reviewed', browserEnv:'reviewed' };
 const tools = { chrome:'/chrome',playwright:'/pw',probe:'/probe',documentProbe:'/document' };
 test('dispatch keeps engines, formats and unsupported rows separate', () => {
@@ -24,7 +24,7 @@ test('dispatch keeps engines, formats and unsupported rows separate', () => {
 });
 
 test('preflight rejects dynamic and async resource dependencies', () => {
-  for (const source of ["<iframe src='x'>", "fetch('/x')", "promise_test(()=>{})", "document.write('x')", "document.createElement('script')", "<link rel=stylesheet href=x>", "<?xml-stylesheet href='x'?>"]) assert.ok(unsupportedCapability(source), source);
+  for (const source of ["<iframe src='x'>", "fetch('/x')", "promise_test(()=>{})", "document.write('x')", "document.createElement('script')", "<link rel=stylesheet href=x>", "<?xml-stylesheet href='x'?>", "<base href='/x/'>", "background:url(x.png)"]) assert.ok(unsupportedCapability(source), source);
   assert.equal(unsupportedCapability('<script>test(()=>{}, \"ordinary\")</script>'), null);
 });
 
@@ -32,4 +32,12 @@ test('timeouts, not-run tests and failed preconditions remain incomplete', () =>
   for (const status of [2,3,4]) assert.equal(batteryOutcome({complete:{status:0},results:[{status}]}),'incomplete');
   assert.equal(batteryOutcome({complete:{status:0},results:[{status:0}]}),'complete');
   assert.equal(batteryOutcome({outcome:'unsupported',results:[]}),'unsupported');
+});
+
+test('async exception is limited to the exact reviewed Chrome blob and URL', () => {
+  const row={source:'dom/abort/timeout.any.js',url:'/dom/abort/timeout.any.html'};
+  assert.equal(isReviewedChromeAsync(row,'chrome',Buffer.from('different source')),false);
+  assert.equal(isReviewedChromeAsync(row,'npm',Buffer.from('different source')),false);
+  assert.equal(unsupportedCapability('promise_test(()=>{})',{allowAsync:true}),null);
+  assert.ok(unsupportedCapability('fetch(\"x\")',{allowAsync:true}));
 });
