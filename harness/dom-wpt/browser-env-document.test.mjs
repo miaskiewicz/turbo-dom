@@ -7,6 +7,9 @@ test('document adapter admits reviewed synchronous scripts only', () => {
   assert.equal(scripts.length, 2);
   assert.equal(scripts[1].inline, 'test(()=>{})');
   assert.throws(() => documentScripts('<script async src="/resources/testharness.js"></script>'));
+  assert.equal(documentScripts('<script src="/resources/testharness.js"></script><script type="text/javascript">test(()=>{})</script>').length, 2);
+  assert.throws(() => documentScripts('<script src="/resources/testharness.js"></script><script type="module"></script>'));
+  assert.throws(() => documentScripts('<script src="/resources/testharness.js"></script><script type="application/json"></script>'));
   assert.throws(() => documentScripts('<script src="https://example.test/x.js"></script>'));
   assert.throws(() => documentScripts('<script>test(()=>{})</script>'));
   assert.ok(DOCUMENT_CASES.includes('dom/ranges/Range-stringifier.html'));

@@ -57,7 +57,10 @@ export const DOCUMENT_CASES = Object.freeze([
 export function documentScripts(html) {
   const result = [];
   for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
-    if (/\b(?:async|defer|type|nomodule)\b/i.test(attrs)) throw new Error('unsupported script scheduling or type');
+    // A classic JavaScript MIME type has the same scheduling as an untyped
+    // script. Other type values and scheduling attributes stay unsupported.
+    const classic = attrs.replace(/(?:^|\s)type\s*=\s*(?:"text\/javascript"|'text\/javascript'|text\/javascript)(?=\s|$)/ig, ' ');
+    if (/\b(?:async|defer|type|nomodule)\b/i.test(classic)) throw new Error('unsupported script scheduling or type');
     const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
     const source = match ? match[1] ?? match[2] ?? match[3] : null;
     if (source && (/^(?:[a-z]+:|\/\/)/i.test(source) || source.includes('?') || source.includes('#'))) throw new Error('unsupported script origin or query');
