@@ -220,6 +220,28 @@ pub(crate) fn layout_geometry(
     galley
 }
 
+/// Screenshot layout with a definite root viewport and optional retained clips.
+pub(crate) fn layout_capture(
+    styled: &[StyledNode],
+    viewport: (f32, f32),
+    fonts: &FontRegistry,
+    images: &ImageCtx,
+    options: &LayoutOptions,
+    keep_zero_area_clips: bool,
+    diags: &mut Diagnostics,
+) -> Fragment {
+    let _cmyk = value::cmyk_scope(options.accept_cmyk);
+    let _caps = imgsize::uncapped_scope(options.uncapped_images);
+    let build = boxgen::BuildOptions {
+        keep_zero_area_clips,
+        ..build_options(options, false)
+    };
+    let (tree, _, _) = boxgen::build_box_tree_with(styled, build);
+    let mut galley = block::layout_tree_capture(&tree, viewport, fonts, images, diags);
+    shift_node_ids(&mut galley, options.first_node_id);
+    galley
+}
+
 /// The box-generation options of [`layout_geometry`] (also used to map its box ids).
 #[allow(clippy::trivially_copy_pass_by_ref)] // mirrors the other `&LayoutOptions` readers
 pub(crate) fn geometry_build_options(options: &LayoutOptions) -> boxgen::BuildOptions {
@@ -265,6 +287,7 @@ pub fn layout_recorded_in_viewport(
         images,
         *options,
         false,
+        false,
         diags,
     )
 }
@@ -276,6 +299,7 @@ pub(crate) fn layout_recorded_with_clips(
     images: &ImageCtx,
     options: LayoutOptions,
     keep_zero_area_clips: bool,
+    viewport_flow: bool,
     diags: &mut Diagnostics,
 ) -> LaidOut {
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
@@ -285,8 +309,14 @@ pub(crate) fn layout_recorded_with_clips(
         ..build_options(&options, true)
     };
     let (tree, recorded, count) = boxgen::build_box_tree_with(styled, build);
-    let (mut galley, rows) =
-        block::layout_tree_recorded(&tree, (cb_width, viewport_height), fonts, images, diags);
+    let (mut galley, rows) = block::layout_tree_recorded(
+        viewport_flow,
+        &tree,
+        (cb_width, viewport_height),
+        fonts,
+        images,
+        diags,
+    );
     let first = options.first_node_id;
     shift_node_ids(&mut galley, first);
     let shift = |id: NodeId| NodeId(id.0 + first);
