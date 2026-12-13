@@ -731,3 +731,59 @@ fn an_images_filter_does_not_depend_on_its_box_against_the_canvas() {
         }
     }
 }
+
+#[test]
+fn screenshot_media_preferences_control_pixels() {
+    use turbo_dom_layout::{ColorScheme, MediaEnvironment};
+    use turbo_dom_raster::{screenshot_png_with_options, ScreenshotOptions};
+    let html = "<style>body{margin:0;background:white}@media(prefers-color-scheme:dark){body{background:black}}button{width:30px;height:20px;background:white;border:0}@media(forced-colors:active){button{border:3px solid red}}@media(unknown:foo){body{background:blue}}</style><button></button>";
+    let viewport = Viewport {
+        width: 40,
+        height: 40,
+    };
+    let render = |media| {
+        let mut options = ScreenshotOptions::default();
+        options.media = media;
+        let png =
+            screenshot_png_with_options(html, "", viewport, &ImageAssets::new(), &options).unwrap();
+        tiny_skia::Pixmap::decode_png(&png).unwrap()
+    };
+    let light = render(MediaEnvironment::default());
+    assert_eq!(light.pixel(0, 10).unwrap().red(), 255);
+    assert_eq!(light.pixel(35, 35).unwrap().blue(), 255);
+    let dark = render(MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: true,
+    });
+    let border = dark.pixel(0, 10).unwrap();
+    assert!(border.red() > 200 && border.green() < 30);
+    assert_eq!(dark.pixel(35, 35).unwrap().red(), 0);
+    let light_again = render(MediaEnvironment::default());
+    assert_eq!(light.data(), light_again.data());
+}
+
+#[test]
+fn inline_svg_uses_screenshot_media_preferences() {
+    use turbo_dom_layout::{ColorScheme, MediaEnvironment};
+    use turbo_dom_raster::{screenshot_png_with_options, ScreenshotOptions};
+    let html = "<style>body{margin:0}svg{color:red}@media(prefers-color-scheme:dark){svg{color:blue}}</style><svg width=20 height=20><rect width=20 height=20 fill=currentColor /></svg>";
+    let mut options = ScreenshotOptions::default();
+    options.media = MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: false,
+    };
+    let png = screenshot_png_with_options(
+        html,
+        "",
+        Viewport {
+            width: 30,
+            height: 30,
+        },
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    let pixmap = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let pixel = pixmap.pixel(10, 10).unwrap();
+    assert!(pixel.blue() > 200 && pixel.red() < 30, "{pixel:?}");
+}

@@ -56,9 +56,9 @@ pub use layout::{
 };
 pub use style::{
     build_cascade, build_cascade_with_width, document_root_font_px, root_font_px, root_font_scope,
-    set_media_viewport_height, set_media_viewport_width, style_input, Cascade, ComputedStyle,
-    RootFontScope, Roots, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText,
-    TreeView,
+    set_media_viewport_height, set_media_viewport_width, style_input, with_media_environment,
+    Cascade, ColorScheme, ComputedStyle, MediaEnvironment, RootFontScope, Roots, StyleInput,
+    StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
 };
 pub use tag::{Attr, MarkerClassifier, MarkerKind, Tag};
 pub use text::{

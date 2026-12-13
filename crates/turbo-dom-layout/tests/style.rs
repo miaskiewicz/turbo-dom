@@ -516,3 +516,34 @@ fn flex_flow_expands_at_its_cascade_position() {
         );
     }
 }
+
+#[test]
+fn media_preferences_and_unknown_features() {
+    use turbo_dom_layout::{with_media_environment, ColorScheme, MediaEnvironment};
+    let css = "@media (prefers-color-scheme:light){.light{a:b}} \
+        @media (prefers-color-scheme:dark){.dark{a:b}} \
+        @media (forced-colors:active){.active{a:b}} \
+        @media (forced-colors:none){.none{a:b}} \
+        @media ((prefers-color-scheme:dark) or (forced-colors:active)){.group{a:b}} \
+        @media (future-feature:yes){.unknown{a:b}} \
+        @media not (future-feature:yes){.notunknown{a:b}} \
+        @media print, screen and (min-width:100px){.list{a:b}}";
+    let read = || {
+        build_cascade(css, "", TokenSet::default())
+            .rules
+            .iter()
+            .filter(|rule| rule.level == 1)
+            .map(|rule| rule.rule.selectors.prelude().to_string())
+            .collect::<Vec<_>>()
+    };
+    turbo_dom_layout::set_media_viewport_width(400.0);
+    assert_eq!(read(), [".light", ".none", ".list"]);
+    let env = MediaEnvironment {
+        color_scheme: ColorScheme::Dark,
+        forced_colors: true,
+    };
+    with_media_environment(env, || {
+        assert_eq!(read(), [".dark", ".active", ".group", ".list"])
+    });
+    assert_eq!(read(), [".light", ".none", ".list"]);
+}

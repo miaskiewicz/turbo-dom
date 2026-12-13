@@ -371,6 +371,8 @@ pub struct ScreenshotOptions<'a> {
     /// (miaskiewicz/turbo-dom#293, #371; see [`IdlStates`]). `None`: no IDL state is set,
     /// every control paints from its markup alone (today's default).
     pub idl_states: Option<&'a IdlStates>,
+    /// Media preferences used by the screenshot cascade.
+    pub media: turbo_dom_layout::MediaEnvironment,
 }
 
 /// The IDL-state flags a live embedder (turbo-surf) carries into a static screenshot — the
@@ -401,6 +403,7 @@ impl Default for ScreenshotOptions<'_> {
             canvases: None,
             fonts: None,
             idl_states: None,
+            media: turbo_dom_layout::MediaEnvironment::default(),
         }
     }
 }
@@ -627,7 +630,9 @@ fn prepare_document(
     if let Some(canvases) = options.canvases {
         canvas_content::add_canvases(decoded, &tree, canvases);
     }
-    let inline_svgs = if image_paint::resolve_inline_svg_styles(&mut tree, css, viewport) {
+    let inline_svgs = if turbo_dom_layout::with_media_environment(options.media, || {
+        image_paint::resolve_inline_svg_styles(&mut tree, css, viewport)
+    }) {
         match replaced {
             Some(replaced) => image_paint::inline_svg_to_img_with(&mut tree, replaced),
             None => image_paint::inline_svg_to_img(&mut tree),
@@ -703,23 +708,26 @@ fn lay_out_with_shadow_layers(
     // IDL state (today: the `indeterminate` checkbox flag) a screenshot has no
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
-    let (galley, sources) = turbo_dom_layout::with_fractional_css_geometry(|| {
-        turbo_dom_layout::layout_html_tree_in_viewport_with_optional_sources(
-            tree,
-            "",
-            (width as f32, height as f32),
-            fonts,
-            &image_ctx,
-            &options,
-            screenshot_options.full_page,
-            |styled: &mut [StyledNode]| {
-                apply_idl_states(styled, screenshot_options.idl_states);
-                shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
-                !layers.is_empty()
-            },
-            &mut diags,
-        )
-    });
+    let (galley, sources) =
+        turbo_dom_layout::with_media_environment(screenshot_options.media, || {
+            turbo_dom_layout::with_fractional_css_geometry(|| {
+                turbo_dom_layout::layout_html_tree_in_viewport_with_optional_sources(
+                    tree,
+                    "",
+                    (width as f32, height as f32),
+                    fonts,
+                    &image_ctx,
+                    &options,
+                    screenshot_options.full_page,
+                    |styled: &mut [StyledNode]| {
+                        apply_idl_states(styled, screenshot_options.idl_states);
+                        shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
+                        !layers.is_empty()
+                    },
+                    &mut diags,
+                )
+            })
+        });
     let layers = shadow_layers::remap(sources.as_ref(), &layers, &galley);
     (galley, layers)
 }
