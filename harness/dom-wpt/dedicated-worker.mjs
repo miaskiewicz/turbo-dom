@@ -10,6 +10,13 @@ import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './genera
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
   'dom/events/Event-constructors.any.js': 'faa623ea92991b72742477a18471449f5382f1a8',
+  'dom/events/AddEventListenerOptions-once.any.js': 'b4edd4345c5e3431d77a6ed56dc573d4000f4c43',
+  'dom/events/AddEventListenerOptions-signal.any.js': 'e6a34261594bcaf43057fc46ed734bcf105d68ee',
+  'dom/events/Event-isTrusted.any.js': '00bcecd0ed67a07128a2555820d6e12f72aee990',
+  'dom/events/EventTarget-add-remove-listener.any.js': 'b1d7ffb3e07fbe2038f0e33a8e63173edf12234c',
+  'dom/events/EventTarget-addEventListener.any.js': 'e22da4aff850a2f0042c5ecda4c844cc1852f2ec',
+  'dom/events/EventTarget-constructible.any.js': '4125d23f0c965066c91d95c9ba83ac711fdabbc3',
+  'dom/events/EventTarget-removeEventListener.any.js': '289dfcfbabde0f68d739a093985f4f2601665126',
 });
 
 export function dedicatedWorker(file, variant, source) {
