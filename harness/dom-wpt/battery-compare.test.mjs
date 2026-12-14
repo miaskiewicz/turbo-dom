@@ -221,3 +221,9 @@ test('handleEvent lookup results need host evidence', () => {
   candidate.reports[0].windowHost={model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'};
   for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
 });
+
+
+test('inert image host is provisional in both engines', () => {
+  for(const engine of ['npm','browserEnv']){const [candidate,chrome]=pair(),file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html';candidate.engine=engine;for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+    assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');candidate.reports[0].windowHost={model:'inert-image-document',imageHost:'unavailable'};for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}}
+});

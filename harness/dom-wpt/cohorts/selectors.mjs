@@ -1086,8 +1086,8 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/ParentNode-querySelectorAll-removed-elements.html": {
     "npm": "reviewed",
-    "browserEnv": "unreviewed",
-    "reason": "Uses authored markup; browser-env authored-document execution is not yet reviewed."
+    "browserEnv": "reviewed",
+    "reason": "Exact source inserts an image while checking removed selectors; npm and native image hosts are unavailable, so results remain provisional."
   },
   "dom/collections/HTMLCollection-delete.html": {
     "npm": "reviewed",

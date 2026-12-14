@@ -384,3 +384,17 @@ test('handleEvent lookup results need host evidence', async () => {
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'}},'npm',file),'complete');
 });
+
+
+test('inert image host evidence is required', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html',result={file,complete:{status:0},results:[{name:'x',status:0}]};
+  for(const engine of ['npm','browserEnv']) {assert.equal(checkedBatteryOutcome(result,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'inert-image-document',imageHost:'unavailable'}},engine,file),'complete');}
+});
+
+
+test('only the exact removed-elements image fixture gets a preflight exception', {skip:!process.env.WPT_ROOT}, async () => {
+  const {preflightResource}=await import('./battery-run.mjs');const {readFileSync}=await import('node:fs');const {removedImageSource,REMOVED_IMAGE_SOURCE}=await import('./cohorts/inert-image-node.mjs');
+  const bytes=readFileSync(`${process.env.WPT_ROOT}/${REMOVED_IMAGE_SOURCE}`),row={source:REMOVED_IMAGE_SOURCE,url:'/'+REMOVED_IMAGE_SOURCE};
+  assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,bytes),true);assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,Buffer.concat([bytes,Buffer.from(' ')])),false);
+  for(const engine of ['npm','browserEnv','chrome']){assert.equal(preflightResource(process.env.WPT_ROOT,row,engine,new Set()).status,'ready');assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},engine,new Set()).status,'ready');}
+});

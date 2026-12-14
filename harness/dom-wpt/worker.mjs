@@ -1,3 +1,4 @@
+import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA } from './cohorts/observer-authored-async.mjs';
 import { NPM_CLASSLIST, validNpmClassList, hasMutationObserver } from './cohorts/npm-classlist.mjs';
 import { NPM_REPLACECHILD, validNpmReplaceChild } from './cohorts/npm-replacechild.mjs';
@@ -35,6 +36,7 @@ function readResource(relative) {
   } catch (error) { readErrors.push({file:relative, error:String(error.message || error)}); return ''; }
 }
 const source = readResource(file);
+if (file === REMOVED_IMAGE_SOURCE && !removedImageSource(file, Buffer.from(source))) throw new Error('unreviewed inert image fixture');
 if (file === SHADOW_QUERY_SOURCE && gitBlobHash(source) !== SHADOW_QUERY_BLOB) throw new Error('unreviewed shadow query source');
 for (const [, attrs, inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
@@ -104,5 +106,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

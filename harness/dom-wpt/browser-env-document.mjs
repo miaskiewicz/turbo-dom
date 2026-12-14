@@ -1,3 +1,4 @@
+import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run a reviewed synchronous WPT HTML fixture with its authored DOM installed.
 // This parses the whole document before scripts: parser-time-sensitive tests need
@@ -14,6 +15,7 @@ import { OPAQUE_BROWSER_ENV_CASES, OPAQUE_HEADLESS_OUTPUT_CASES } from './cohort
 // Manually reviewed: testharness loads before authored DOM, and all test scripts
 // execute after that DOM. No fixture requires parser-time script effects.
 export const DOCUMENT_CASES = Object.freeze([
+  REMOVED_IMAGE_SOURCE,
   ...XPATH_DOCUMENT_CASES,
   ...OPAQUE_BROWSER_ENV_CASES,
   'domxpath/evaluate-non-node-set-result-type.html',
@@ -88,7 +90,9 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
-  const html = frozen.get('/'+file).toString('utf8');
+  const bytes = frozen.get('/'+file);
+  if (file === REMOVED_IMAGE_SOURCE && !removedImageSource(file,bytes)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'unreviewed inert image fixture',results:[]})); return; }
+  const html = bytes.toString('utf8');
   const scripts = [];
   for (const { source, inline } of documentScripts(html)) {
     if (source === '/resources/testharnessreport.js') continue;
@@ -104,7 +108,9 @@ function cli([rootArg, file, executable, expectedArg]) {
     writeFileSync(probeFile, makeGeneratedProbe(scripts, { output: !OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) }));
     writeFileSync(htmlFile, html);
     const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
-    process.stdout.write(JSON.stringify(documentProbeResult(run, file, observed)));
+    const result = documentProbeResult(run, file, observed);
+    if (file === REMOVED_IMAGE_SOURCE && result.outcome !== 'timeout') result.windowHost = {model:'inert-image-document',imageHost:'unavailable'};
+    process.stdout.write(JSON.stringify(result));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
