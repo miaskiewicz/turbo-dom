@@ -848,8 +848,9 @@
 		});
 	}
 	// Group bounds are admitted only when each descendant's local box is proven.
-	function simpleGroupBBox(root) {
-		if (!apply(connected, root, [])) return ns.makeSVGRect();
+	function simpleGroupBBox(root, shared = null, raw = false) {
+		const empty = () => raw ? [0, 0, 0, 0, 0] : ns.makeSVGRect();
+		if (!apply(connected, root, [])) return empty();
 		let ancestor = apply(parent, root, []),
 			depth = 0,
 			viewportFound = false;
@@ -876,7 +877,7 @@
 				(namespace !== "http://www.w3.org/2000/svg" || name === "svg") &&
 				apply(property, style, ["display"]) === "none"
 			)
-				return ns.makeSVGRect();
+				return empty();
 			const visibility = apply(property, style, ["content-visibility"]);
 			if (visibility && visibility !== "visible")
 				throw new Exception(
@@ -885,34 +886,36 @@
 				);
 			ancestor = apply(parent, ancestor, []);
 		}
-		if (!viewportFound) return ns.makeSVGRect();
+		if (!viewportFound) return empty();
 		const ownVisibility = apply(property, styles(root), ["content-visibility"]);
 		if (ownVisibility && ownVisibility !== "visible")
 			throw new Exception(
 				"SVG group geometry unavailable",
 				"NotSupportedError",
 			);
-		const groupWork = create(null),
+		const groupWork = shared || create(null),
 			matrices = create(null),
 			transformedStates = create(null),
 			invertibleStates = create(null),
 			affineStates = create(null),
 			localMatrices = create(null);
-		groupWork.used = 0;
+		if (!shared) {
+			groupWork.used = 0;
+			groupWork.visited = 0;
+		}
 		matrices[0] = [1, 0, 0, 1, 0, 0];
 		transformedStates[0] = false;
 		invertibleStates[0] = true;
 		affineStates[0] = false;
 		let node = apply(firstElement, root, []),
 			level = 1,
-			visited = 0,
 			have = false,
 			left = 0,
 			top = 0,
 			right = 0,
 			bottom = 0;
 		while (node) {
-			if (++visited > 1024 || level > 64)
+			if (++groupWork.visited > 1024 || level > 64)
 				throw new Exception(
 					"SVG group exceeds the query budget",
 					"NotSupportedError",
@@ -1052,10 +1055,11 @@
 					(local[1] === 0 && local[2] === 0) ||
 					(local[0] === 0 && local[3] === 0);
 				const affineChain = affineStates[level - 1] || !localMonomial;
+				let groupBox = null;
 				if (name === "g" && affineChain) {
 					const child = apply(firstElement, node, []);
 					if (!child || apply(nextElement, child, []))
-						throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+						groupBox = simpleGroupBBox(node, groupWork, true);
 				}
 				const prior = matrices[level - 1];
 				const factors = [
@@ -1099,7 +1103,7 @@
 					local[3] !== 1 ||
 					local[4] !== 0 ||
 					local[5] !== 0;
-				if (name === "g") {
+				if (name === "g" && !groupBox) {
 					descend = true;
 					matrices[level] = matrix;
 					transformedStates[level] = transformed;
@@ -1109,6 +1113,7 @@
 					localMatrices[level] = local;
 					affineStates[level] = affineChain;
 				} else if (
+					groupBox ||
 					name === "rect" ||
 					name === "circle" ||
 					name === "ellipse" ||
@@ -1127,12 +1132,12 @@
 						);
 					const pathLike =
 						name === "path" || name === "polyline" || name === "polygon";
-					const box = query(node, name, pathLike ? 5 : 4, 0, 0, groupWork),
+					const box = groupBox || query(node, name, pathLike ? 5 : 4, 0, 0, groupWork),
 						x = fround(box[0]),
 						y = fround(box[1]),
 						w = fround(box[2]),
 						h = fround(box[3]);
-					if (pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)) {
+					if (groupBox ? box[4] === 1 : pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)) {
 						const x2 = fround(x + w),
 							y2 = fround(y + h);
 						if (transformed) {
@@ -1275,14 +1280,10 @@
 			const next = fround(size + step);
 			return finite(next) ? next : size;
 		}
-		return have
-			? svgValue(rectPrototype, [
-					left,
-					top,
-					enclosingSpan(left, right),
-					enclosingSpan(top, bottom),
-				])
-			: ns.makeSVGRect();
+		if (!have) return empty();
+		const width = enclosingSpan(left, right), height = enclosingSpan(top, bottom);
+		if (raw) return [left, top, width, height, 1];
+		return svgValue(rectPrototype, [left, top, width, height]);
 	}
 	const originalBBox = SVGGraphicsElement.prototype.getBBox;
 	define(SVGGraphicsElement.prototype, "getBBox", {

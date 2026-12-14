@@ -1,0 +1,287 @@
+{
+  "about": "Behavior regression control, captured unchanged in three fresh Chrome realms via --probe. See probeSha256 and executableSha256 for provenance.",
+  "browser": "Chrome/158.0.8127.88",
+  "v8": "15.8.62.31",
+  "chromeRevision": "0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "executablePath": "/private/tmp/turbo-dom-chrome-158/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
+  "launchFlags": [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--use-mock-keychain",
+    "--password-store=basic",
+    "--user-data-dir=<fresh-temp>"
+  ],
+  "experimentalFeatureFlags": "none",
+  "realmsVerified": [
+    "about:blank",
+    "data:text/html",
+    "http://127.0.0.1 (localhost)"
+  ],
+  "capturedAt": "2026-12-14",
+  "errors": [],
+  "probeSha256": "e9c9d4aa2bf461b3f5edddef3cfa86184d2e5da41c08ba4d4d0257590152fecd",
+  "result": [
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 1 1 2 0 0)",
+      -79,
+      -150,
+      390,
+      540
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -159,
+      -270,
+      480,
+      680
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(2 -1 1 1 -5 9)",
+      "translate(3 5)",
+      -74,
+      -140,
+      382,
+      524
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 1 1 2 0 0)",
+      -73,
+      -83,
+      230,
+      310
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -123,
+      -173,
+      320,
+      440
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "matrix(1 0 -1 1 0 0)",
+      "translate(3 5)",
+      -65,
+      -70,
+      217,
+      292
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "rotate(90)",
+      "matrix(1 1 1 2 0 0)",
+      -73,
+      -83,
+      163,
+      220
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "rotate(90)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -83,
+      -103,
+      200,
+      280
+    ],
+    [
+      "matrix(1 1 1 2 7 -3)",
+      "rotate(90)",
+      "translate(3 5)",
+      -70,
+      -77,
+      160,
+      209
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 1 1 2 0 0)",
+      -86,
+      -61,
+      390,
+      150
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -166,
+      -101,
+      480,
+      200
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(2 -1 1 1 -5 9)",
+      "translate(3 5)",
+      -81,
+      -56,
+      382,
+      142
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 1 1 2 0 0)",
+      -80,
+      -30,
+      230,
+      110
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -130,
+      -40,
+      320,
+      120
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "matrix(1 0 -1 1 0 0)",
+      "translate(3 5)",
+      -72,
+      -30,
+      217,
+      110
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "rotate(90)",
+      "matrix(1 1 1 2 0 0)",
+      -80,
+      -30,
+      170,
+      100
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "rotate(90)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -90,
+      -30,
+      200,
+      100
+    ],
+    [
+      "matrix(1 0 1 1 0 0)",
+      "rotate(90)",
+      "translate(3 5)",
+      -77,
+      -30,
+      167,
+      100
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 1 1 2 0 0)",
+      -273,
+      -496,
+      390,
+      630
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(2 -1 1 1 -5 9)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -313,
+      -536,
+      480,
+      760
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(2 -1 1 1 -5 9)",
+      "translate(3 5)",
+      -268,
+      -491,
+      382,
+      622
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 1 1 2 0 0)",
+      -67,
+      -145,
+      230,
+      380
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(1 0 -1 1 0 0)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -147,
+      -265,
+      320,
+      520
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "matrix(1 0 -1 1 0 0)",
+      "translate(3 5)",
+      -57,
+      -130,
+      217,
+      359
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "rotate(90)",
+      "matrix(1 1 1 2 0 0)",
+      3,
+      -30,
+      150,
+      255
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "rotate(90)",
+      "matrix(1 -2 -1 1 10 -20)",
+      -47,
+      -95,
+      200,
+      320
+    ],
+    [
+      "matrix(-1 -2 1 1 3 -5)",
+      "rotate(90)",
+      "translate(3 5)",
+      11,
+      -30,
+      142,
+      255
+    ],
+    [
+      "zero-line",
+      "matrix(1 1 1 2 0 0)",
+      0,
+      0,
+      30,
+      40
+    ],
+    [
+      "zero-line",
+      "matrix(1 0 -1 1 0 0)",
+      0,
+      0,
+      30,
+      40
+    ]
+  ]
+}

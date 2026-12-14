@@ -2053,7 +2053,29 @@ fn svg_group_affine_chain_match_pinned_chrome() {
 }
 
 #[test]
-fn svg_group_affine_chain_rejects_branching_and_degenerate_ancestors() {
+fn svg_group_affine_chain_handles_branching_and_rejects_degenerate_ancestors() {
     let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),a=document.createElementNS(ns,'g'),inner=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect'),sibling=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(a);a.appendChild(inner);inner.appendChild(r);for(const n of [r,sibling]){n.setAttribute('width','10');n.setAttribute('height','20')}a.setAttribute('transform','matrix(1 1 1 2 0 0)');const read=()=>{try{root.getBBox();return 'accepted'}catch(e){return e.name}};inner.appendChild(sibling);const branch=read();sibling.remove();a.setAttribute('transform','matrix(1 1 1 1 0 0)');const degenerate=read();return JSON.stringify([branch,degenerate])})()"#);
-    assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError"]));
+    assert_eq!(actual, serde_json::json!(["accepted", "NotSupportedError"]));
+}
+
+#[test]
+fn svg_group_affine_branch_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_affine_branch_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_affine_branch_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_group_affine_branch_probe.js"));
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn svg_group_affine_branch_shares_visit_budget_and_ignores_array_setters() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),a=document.createElementNS(ns,'g');document.body.appendChild(s);s.appendChild(root);root.appendChild(a);a.setAttribute('transform','matrix(1 1 1 2 0 0)');const r=document.createElementNS(ns,'rect');r.setAttribute('x','1');r.setAttribute('y','2');r.setAttribute('width','4');r.setAttribute('height','6');a.appendChild(r);a.appendChild(r.cloneNode());const original=Object.getOwnPropertyDescriptor(Array.prototype,'4');let called=0,result;try{Object.defineProperty(Array.prototype,'4',{configurable:true,set(){called++}});const b=root.getBBox();result=[b.x,b.y,b.width,b.height]}catch(e){result=e.name}finally{if(original)Object.defineProperty(Array.prototype,'4',original);else delete Array.prototype[4]}for(let i=0;i<1024;i++)a.appendChild(r.cloneNode());let budget;try{root.getBBox();budget='accepted'}catch(e){budget=e.name}return JSON.stringify([result,called,budget])})()"#);
+    assert_eq!(actual, serde_json::json!([[3,5,10,16], 0, "NotSupportedError"]));
+}
+
+#[test]
+fn svg_group_affine_branch_bounds_nested_depth() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg');document.body.appendChild(s);function probe(depth){const root=document.createElementNS(ns,'g');s.appendChild(root);let node=root;for(let i=0;i<depth;i++){const g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');g.setAttribute('transform','matrix(1 0 1 1 0 0)');r.setAttribute('width','1');r.setAttribute('height','1');node.appendChild(g);g.appendChild(r);node=g}let result;try{const b=root.getBBox();result=[b.x,b.y,b.width,b.height]}catch(e){result=e.name}root.remove();return result}return JSON.stringify([probe(30),probe(65)])})()"#);
+    assert_eq!(actual, serde_json::json!([[0, 0, 31, 1], "NotSupportedError"]));
 }
