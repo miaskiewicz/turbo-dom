@@ -599,7 +599,7 @@ OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v
 OWNED="$OWNED svg_length_cy_chrome158.json svg_length_cy_probe.js svg_length_paint_chrome158.json svg_length_paint_probe.js"
 
 # Bounded paused SVG animation sampling and its Chrome control (#650).
-OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json svg_smil_realms_probe.js svg_smil_realms_chrome158.json svg_smil_lifecycle_probe.js svg_smil_lifecycle_chrome158.json"
+OWNED="$OWNED svg_smil.js svg_smil_seek_probe.js svg_smil_seek_chrome158.json svg_smil_realms_probe.js svg_smil_realms_chrome158.json svg_smil_lifecycle_probe.js svg_smil_lifecycle_chrome158.json svg_smil_repeat_probe.js svg_smil_repeat_chrome158.json"
 # Crate-authored decoder implementation and controls (#659); 7ac01e80, 8cdaf07f.
 OWNED="$OWNED text_codecs.rs text_decoder_659_chrome158.json text_decoder_659_probe.js text_decoder_host_capture.js"
 

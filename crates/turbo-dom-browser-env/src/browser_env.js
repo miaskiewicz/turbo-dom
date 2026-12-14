@@ -2381,8 +2381,9 @@
       if(!cs.pseudo&&cs.el&&__ns.syncCssEffectInputs)computedSyncEffectInputs(cs);
       return;
     }
-    if(!cs.pseudo&&cs.el&&__ns.smilGeometryPairs){var smil=__ns.smilGeometryPairs(cs.el);if(smil){computedVolatile=true;computedApplyAnimationPairs(cs,smil);}}
-    computedApplyAnimationPairs(cs,computedComposedAnimationValues(cs));
+    if(!cs.pseudo&&cs.el&&__ns.smilGeometryPairs){var smil=__ns.smilGeometryPairs(cs.el);if(smil){computedVolatile=true;computedApplyAnimationPairs(cs,smil);cs.smilValues={__proto__:null};for(var si=0;si<smil.length;si++)if(!cs.priorities[smil[si][0]])cs.smilValues[smil[si][0]]=smil[si][1];}}
+    var composed=computedComposedAnimationValues(cs);if(composed&&cs.smilValues)for(var ai=0;ai<composed.length;ai++)delete cs.smilValues[composed[ai][0]];
+    computedApplyAnimationPairs(cs,composed);
   }
   function highlightInheritsKey(value){ return !value || $c.test(/^(inherit|unset)$/i, $c.trim(String(value))); }
   // A highlight in highlight-inheritance mode inherits color / background-color from the
@@ -2643,6 +2644,7 @@
     // A connected element's unset properties compute lazily (computedDefault, turbo-dom#305).
     var snapshot=__ns.makeComputedStyleDeclaration(decl,el,fontState,pseudo,defaultsParentOf(el,pseudo,cs.connected,cs.inheritParent));
     $c.get(declarationRecords,snapshot).effectCustomSource=cs.effectCustomSource;
+    $c.get(declarationRecords,snapshot).smilValues=cs.smilValues;
     $c.get(declarationRecords,snapshot).svgTransformAuthored=cs.svgTransformAuthored;
     $c.get(declarationRecords,snapshot).effectLifecycle=computedLifecycleInputs(snapshots);
     $c.get(declarationRecords,snapshot).effectTransformUncertain=cs.effectTransformUncertain;
@@ -3815,7 +3817,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     return $c.trim(out.val);
   }
   var declarationRecords=cssMap('declaration'),inlineDeclarations=cssMap('inlineDeclaration'),cssPropertyCache=new Map();
-  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;record.svgTransformAuthored=fresh.svgTransformAuthored;}}return record;}
+  function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;record.smilValues=fresh.smilValues;record.svgTransformAuthored=fresh.svgTransformAuthored;}}return record;}
   function cssString(value){if(typeof value==='symbol')throw new TypeError('Cannot convert a Symbol to a string');return String(value);}
   function cssPropertyName(name){if(name==='cssFloat')return 'float';return $c.replace($c.replace(String(name),/[A-Z]/g,function(c){return '-'+$c.toLowerCase(c);}),/^webkit-/,'-webkit-');}
   function knownProperty(name){if($c.has(cssPropertyCache,name))return $c.get(cssPropertyCache,name);var known=typeof cssNativeParse==='function'&&cssNativeParse(name,true);if(!known&&__ns.typedOmProperty)known=__ns.typedOmProperty(name);if(known||__ns.typedOmProperty)$c.set(cssPropertyCache,name,!!known);return !!known;}
@@ -3912,7 +3914,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   __ns.declarationAuthoredValue=function(style,name){var record=declarationRecord(style);if(record.fontFace||!cssShorthand)return propertyValue(record,name);name=propertyAlias(cssString(name));var value=$c.get(record.values,name);if(value)return value.pending||!value.raw?value.text:colorText(name,value.raw);return shorthandName(name)?shorthandValue(record,name):'';};
   // getPropertyValue: a shorthand serializes from its longhands (a computed declaration's own
   // shorthand entry wins); a pending longhand reads ''.
-  function propertyValue(record,name,inspectionSnapshots){var used=record.computed?computedUsedSize(record,name):null;if(used!==null)return used;if(!record.fontFace&&cssShorthand){name=propertyAlias(name);var value=$c.get(record.values,name);if(value)return value.text;var text=shorthandName(name)?shorthandValue(record,name):'';return !text&&record.defaultsOf?computedDefault(record,name,inspectionSnapshots):text;}var value=$c.get(record.values,name);return value?value.text:record.defaultsOf?computedDefault(record,name,inspectionSnapshots):'';}
+  function propertyValue(record,name,inspectionSnapshots){var used=record.computed?computedUsedSize(record,name):null;if(used!==null)return used;if(!record.fontFace&&cssShorthand){name=propertyAlias(name);var value=$c.get(record.values,name);if(value){if(record.smilValues&&record.smilValues[name]===value.text)return cssSerializeNumber(cssFontNumber($c.slice(value.text,0,-2)))+'px';return value.text;}var text=shorthandName(name)?shorthandValue(record,name):'';return !text&&record.defaultsOf?computedDefault(record,name,inspectionSnapshots):text;}var value=$c.get(record.values,name);return value?value.text:record.defaultsOf?computedDefault(record,name,inspectionSnapshots):'';}
   var declarationConstructor=__ns.makeNativeFunction(function(){throw new TypeError('Illegal constructor');},'CSSStyleDeclaration',0,true);
   declarationConstructor.prototype={};$O.defineProperty(declarationConstructor.prototype,'constructor',{value:declarationConstructor,writable:true,configurable:true});$O.defineProperty(declarationConstructor.prototype,Symbol.toStringTag,{value:'CSSStyleDeclaration',configurable:true});$O.defineProperty(declarationConstructor,'prototype',{writable:false});$O.defineProperty(g,'CSSStyleDeclaration',{value:declarationConstructor,writable:true,configurable:true,enumerable:false});
   var declarationPrototype=declarationConstructor.prototype;
@@ -3929,7 +3931,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   var inlineDeclarationReceiver=__ns.domAccessor('nodeType',false,'Element');
   __ns.makeInlineStyleDeclaration=function(element){$c.call(inlineDeclarationReceiver,element);var style=$c.get(inlineDeclarations,element);if(!style){style=cssDeclaration($c.call(appliedInlineRead,element),element);$c.set(inlineDeclarations,element,style);}return style;};
   var computedStyleReader=g.getComputedStyle;
-  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.effectCustomSource=source.effectCustomSource;record.svgTransformAuthored=source.svgTransformAuthored;record.refresh=function(){return computedStyleReader(element);};return style;};
+  __ns.cloneComputedStyleDeclaration=function(snapshot,element){var source=$c.get(declarationRecords,snapshot),style=cssDeclaration(''),record=$c.get(declarationRecords,style);record.values=source.values;record.names=source.names;record.readOnly=true;record.computed=true;record.fontState=source.fontState;record.defaultsOf=source.defaultsOf;record.defaultsParent=source.defaultsParent;record.effectCustomSource=source.effectCustomSource;record.smilValues=source.smilValues;record.svgTransformAuthored=source.svgTransformAuthored;record.refresh=function(){return computedStyleReader(element);};return style;};
   __ns.makeComputedStyleDeclaration=function(values,element,fontState,pseudo,defaultsParent){var style=cssDeclaration(''),record=$c.get(declarationRecords,style);$c.forEach($O.keys(values),function(name){var custom=$c.slice(name,0,2)==='--',cssName=custom?name:cssPropertyName(name),value=values[name];if(typeof value==='string'&&custom)value=$c.trim(value);if(typeof value==='string'&&value&&(custom||knownProperty(cssName)))storeDeclaration(record,cssName,value,'');});record.readOnly=true;record.computed=true;record.fontState=fontState;if(defaultsParent!==undefined){record.defaultsOf=element;record.defaultsParent=defaultsParent;}if(element)record.refresh=pseudo?function(){return computedStyleReader(element,'::'+pseudo);}:function(){return computedStyleReader(element);};return style;};
   var cssRuleStates=cssMap('rule');
   var cssRuleRecord=function(rule,type){var record=$c.get(cssRuleStates,rule);if(!record||type&&record.type!==type)throw new TypeError('Illegal invocation');return record;};

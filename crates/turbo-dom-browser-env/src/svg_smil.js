@@ -22,6 +22,7 @@
 	const WeakMapValue = WeakMap,
 		WeakRefValue = WeakRef,
 		deref = WeakRef.prototype.deref;
+	const abs = Math.abs;
 	const fround = Math.fround,
 		finite = Number.isFinite,
 		max = Math.max,
@@ -37,6 +38,9 @@
 		/^[\t\n\f\r ]*(\d+(?:\.\d+)?|\.\d+)(ms|s)[\t\n\f\r ]*$/;
 	const exec = RegExp.prototype.exec;
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
+	const beginPattern =
+		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(ms|s)[\t\n\f\r ]*$/;
+	const repeatPattern = /^[\t\n\f\r ]*\d+[\t\n\f\r ]*$/;
 	const attrs = [
 		"x",
 		"y",
@@ -383,9 +387,7 @@
 					matches > 1 ||
 					values.href !== null ||
 					values.xlink !== null ||
-					values.begin !== null ||
 					values.end !== null ||
-					values.repeatCount !== null ||
 					values.repeatDur !== null ||
 					values.values !== null ||
 					values.keyTimes !== null ||
@@ -424,9 +426,42 @@
 					micros = trunc(+d[1] * (d[2] === "ms" ? 1000 : 1000000));
 				if (!finite(start) || !finite(end) || !finite(micros) || micros <= 0)
 					return null;
-				if (timeline.micros >= micros && fill !== "freeze") return null;
-				const progress =
-					timeline.micros >= micros ? 1 : fround(timeline.micros / micros);
+				if (micros > 9007199254740991) return null;
+				const beginMatch =
+					values.begin === null
+						? null
+						: apply(exec, beginPattern, [values.begin]);
+				if (values.begin !== null && !beginMatch) return null;
+				const begin = beginMatch
+					? trunc(+beginMatch[1] * (beginMatch[2] === "ms" ? 1000 : 1000000))
+					: 0;
+				if (!finite(begin) || abs(begin) > 9007199254740991) return null;
+				const countText = values.repeatCount;
+				if (
+					countText !== null &&
+					countText !== "indefinite" &&
+					!apply(exec, repeatPattern, [countText])
+				)
+					return null;
+				let repeats =
+					countText === "indefinite"
+						? Infinity
+						: countText === null
+							? 1
+							: +countText;
+				if (repeats === 0) repeats = 1;
+				if (
+					repeats !== Infinity &&
+					(!finite(repeats) ||
+						repeats < 1 ||
+						repeats * micros > 9007199254740991)
+				)
+					return null;
+				const elapsed = timeline.micros - begin;
+				if (elapsed < 0 || elapsed > 9007199254740991) return null;
+				const ended = repeats !== Infinity && elapsed >= repeats * micros;
+				if (ended && fill !== "freeze") return null;
+				const progress = ended ? 1 : fround((elapsed % micros) / micros);
 				const value = fround(start + fround(fround(end - start) * progress));
 				if (!finite(value)) return null;
 				result = toString(value);
