@@ -6,10 +6,15 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
   'dom/ranges/Range-collapse.html': '141dbdf610cf75383ee86ab86475ae9230f00493',
   'dom/ranges/Range-cloneRange.html': '6c736df29f04006585193f935d92ba140c958281',
   'dom/ranges/Range-commonAncestorContainer.html': '7882ccc31fe4cfb57a1ef13562f2fd0c28269f82',
+  'dom/ranges/Range-compareBoundaryPoints.html': '9d150ae0ab895599b7aca34c53ee6eb99c71a3b1',
   'dom/ranges/Range-comparePoint.html': 'e18ac95c4ca42d5651c824efe5a7622cff7e4ae7',
   'dom/ranges/Range-intersectsNode.html': '97e10f6f0d893fb8ded1067c83c2b0b4262f796a',
   'dom/ranges/Range-isPointInRange.html': '80db97e844cafc49d83aeca3f12134e9db0cd15f',
   'dom/ranges/Range-set.html': '694fc607497381cd042fbd9ec4cabc6811de6d32',
+  'dom/ranges/Range-mutations-appendData.html': '1d4879d57c1ac39dd2050f13c5461eaf2f0e4b44',
+  'dom/ranges/Range-mutations-deleteData.html': '5f2b852f5b154add6aaea88e99ab0aa7fe879a48',
+  'dom/ranges/Range-mutations-insertData.html': 'fca533d5031caffaea10e959cdc44b97e9c0fe72',
+  'dom/ranges/Range-mutations-replaceData.html': '55ddb146ea29c68c8c08c61ac8d8e49a64bca9e7',
   'dom/ranges/Range-mutations-appendChild.html': '5b5b5a55df849c1bb7dcec7b68e31282e0cc0ebd',
   'dom/ranges/Range-mutations-insertBefore.html': 'c71b239547c006fa7b39cd7c2c48348cb896e39f',
   'dom/ranges/Range-mutations-removeChild.html': 'a8d23812530a9da99a1dcaaff8de5d64f3640f39',
@@ -38,6 +43,10 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
   'dom/ranges/Range-isPointInRange.html',
   'dom/ranges/Range-set.html',
 
+  'dom/ranges/Range-mutations-appendData.html',
+  'dom/ranges/Range-mutations-deleteData.html',
+  'dom/ranges/Range-mutations-insertData.html',
+  'dom/ranges/Range-mutations-replaceData.html',
   'dom/ranges/Range-mutations-appendChild.html',
   'dom/ranges/Range-mutations-insertBefore.html',
   'dom/ranges/Range-mutations-removeChild.html',
@@ -46,9 +55,15 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
 
 
 ]);
+const NPM_ONLY_CASES = new Set([
+  'dom/ranges/Range-mutations-appendData.html',
+  'dom/ranges/Range-mutations-deleteData.html',
+  'dom/ranges/Range-mutations-insertData.html',
+  'dom/ranges/Range-mutations-replaceData.html',
+]);
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
   path,
-  support: Object.freeze({ npm:Object.hasOwn(CLASSIC_NPM_BLOBS, path) ? 'reviewed' : 'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+  support: Object.freeze({ npm:Object.hasOwn(CLASSIC_NPM_BLOBS, path) ? 'reviewed' : 'unreviewed', browserEnv:NPM_ONLY_CASES.has(path) ? 'unreviewed' : 'reviewed', chrome:'reviewed' }),
   reason:'Synchronous Range or traversal fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
 
