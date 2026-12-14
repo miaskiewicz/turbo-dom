@@ -503,3 +503,21 @@ fn snapshot_restores_svg_group_bbox() {
     assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('width','10');r.setAttribute('height','20');r.setAttribute('transform','translate(3 4)');const b=g.getBBox();return [b.x,b.y,b.width,b.height].join(',')})()"),"8,4,10,20");
     reset();
 }
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn snapshot_restores_svg_oval_measure() {
+    crate::browser_env::tests::init_v8();
+    let blob = startup_snapshot::build().expect("snapshot builds");
+    let params = v8::CreateParams::default()
+        .snapshot_blob(blob.data)
+        .external_references(Cow::Borrowed(blob.references));
+    let isolate = &mut v8::Isolate::new(params);
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    assert!(startup_snapshot::rehydrate(scope));
+    attach_document(scope, Tree::parse_with_processing_instructions("<!doctype html><body></body>"));
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),c=document.createElementNS(n,'circle');document.body.appendChild(s);s.appendChild(c);c.setAttribute('r','6.5');return String(c.getTotalLength())})()"),"39.799076080322266");
+    reset();
+}

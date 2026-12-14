@@ -25,6 +25,7 @@ fn repeated_close_commands_do_not_recurse_on_the_native_stack() {
 fn stroke_query(dashes: &str) -> Query<'_> {
     Query {
         is_path: false,
+        is_oval: false,
         op: 3,
         x: 5.0,
         y: 0.0,
@@ -233,4 +234,38 @@ fn conic_bounds_admission_and_work_are_bounded() {
         query.op = op;
         assert_eq!(measure(&source, query), [-1.0]);
     }
+}
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn oval_measure_profile_rejects_unproven_inputs() {
+    assert!(oval_measure("M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z", 3.0).is_some());
+    for input in [
+        "M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0",
+        "M10 0A10 5 0 0 1 -10 0A10 6 0 0 1 10 0Z",
+        "M101 0A101 5 0 0 1 -101 0A101 5 0 0 1 101 0Z",
+        "M10.001 0A10.001 5 0 0 1 -10.001 0A10.001 5 0 0 1 10.001 0Z",
+        "M0 0A0 5 0 0 1 0 0A0 5 0 0 1 0 0Z",
+        "L10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z",
+        "M10 0L-10 0A10 5 0 0 1 10 0Z",
+        "M10 0A10 5 0 0 1 -10 0L10 0Z",
+        "M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z M0 0",
+        "M10 0A10 0 0 0 1 -10 0A10 0 0 0 1 10 0Z",
+        "M10 0A10 101 0 0 1 -10 0A10 101 0 0 1 10 0Z",
+        "M10 0A10 5 0 0 1 -10 0A11 5 0 0 1 10 0Z",
+        "M10 0A10 5 0 0 1 -10 1A10 5 0 0 1 10 0Z",
+        "M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 11 0Z",
+        "M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 1Z",
+        "M10 101A10 5 0 0 1 -10 101A10 5 0 0 1 10 101Z",
+        "M11 0A10 5 0 0 1 -10 0A10 5 0 0 1 11 0Z",
+    ] {
+        assert!(oval_measure(input, 3.0).is_none(), "{input}");
+    }
+    assert!(oval_measure("M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z", f64::NAN).is_none());
+}
+
+#[test]
+#[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+fn oval_measure_declines_unverified_platforms() {
+    assert!(oval_measure("M10 0A10 5 0 0 1 -10 0A10 5 0 0 1 10 0Z", 3.0).is_none());
 }

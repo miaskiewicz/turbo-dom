@@ -2142,3 +2142,16 @@ fn svg_group_dyadic_parent_rejects_unproven_raw_fine_grid() {
     let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('y','0.000244140625');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(1 0)');const read=()=>{try{g.getBBox();return 'accepted'}catch(e){return e.name}};const direct=read();r.removeAttribute('transform');const nested=document.createElementNS(ns,'g');nested.setAttribute('transform','scale(0.5)');g.appendChild(nested);nested.appendChild(r);const recursive=read();return JSON.stringify([direct,recursive])})()"#);
     assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError"]));
 }
+
+
+#[test]
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+fn svg_oval_measure_matches_pinned_chrome() {
+    use sha2::Digest;
+    let want: serde_json::Value=serde_json::from_str(include_str!("svg_oval_measure_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_oval_measure_probe.js"))), want["probeSha256"]);
+    let actual=surface_probe_result(include_str!("svg_oval_measure_probe.js"));
+    let actual=actual.as_array().unwrap();let expected=want["result"].as_array().unwrap();assert_eq!(actual.len(), expected.len());
+    let differences:Vec<_>=actual.iter().zip(expected).enumerate().filter(|(_, (a,b))|a!=b).take(4).collect();
+    assert!(differences.is_empty(),"oval measures: {differences:?}");
+}

@@ -1063,9 +1063,165 @@ fn float_curve_bounds_with_arcs(
     drawn.then_some(bounds)
 }
 
+// Bounded SVG oval measurement. Subdivide four rational quadratic pieces
+// against a half-unit midpoint error, as in the pinned Skia contour model:
+// https://skia.googlesource.com/skia/+/3279352fdf1fbbd01a6dd024a52d3f178a6d5f07/src/core/SkContourMeasure.cpp
+fn oval_measure(source: &str, target: f64) -> Option<(f32, [f32; 2])> {
+    use svgtypes::PathSegment::*;
+    if !cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+        return None;
+    }
+    let mut it = svgtypes::PathParser::from(source);
+    let MoveTo { abs: true, x, y } = it.next()?.ok()? else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx,
+        ry,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: opposite,
+        y: opposite_y,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    let EllipticalArc {
+        abs: true,
+        rx: rx2,
+        ry: ry2,
+        x_axis_rotation: 0.0,
+        large_arc: false,
+        sweep: true,
+        x: end,
+        y: end_y,
+    } = it.next()?.ok()?
+    else {
+        return None;
+    };
+    if !matches!(it.next()?.ok()?, ClosePath { .. }) || it.next().is_some() {
+        return None;
+    }
+    let (x, y, opposite, opposite_y, end, end_y, rx, ry, rx2, ry2) = (
+        x as f32,
+        y as f32,
+        opposite as f32,
+        opposite_y as f32,
+        end as f32,
+        end_y as f32,
+        rx as f32,
+        ry as f32,
+        rx2 as f32,
+        ry2 as f32,
+    );
+    if !target.is_finite()
+        || rx <= 0.0
+        || ry <= 0.0
+        || rx > 100.0
+        || ry > 100.0
+        || rx != rx2
+        || ry != ry2
+        || y != opposite_y
+        || x != end
+        || y != end_y
+    {
+        return None;
+    }
+    let cx = (x + opposite) * 0.5;
+    if [cx, y, rx, ry, x, opposite]
+        .iter()
+        .any(|v| !v.is_finite() || v.abs() > 100.0 || (v * 64.0).fract() != 0.0)
+        || x - cx != rx
+        || cx - opposite != rx
+    {
+        return None;
+    }
+    let cy = y;
+    let pts = [
+        [cx + rx, cy],
+        [cx, cy + ry],
+        [cx - rx, cy],
+        [cx, cy - ry],
+        [cx + rx, cy],
+    ];
+    let controls = [
+        [cx + rx, cy + ry],
+        [cx - rx, cy + ry],
+        [cx - rx, cy - ry],
+        [cx + rx, cy - ry],
+    ];
+    let weight = std::f32::consts::FRAC_1_SQRT_2;
+    let eval = |curve: usize, t: f32| {
+        let d = 2.0 * (weight - 1.0);
+        let denominator = (-d * t + d) * t + 1.0;
+        let mut p = [0.0; 2];
+        for k in 0..2 {
+            let p0 = pts[curve][k];
+            let p1 = controls[curve][k] * weight;
+            let p2 = pts[curve + 1][k];
+            let a = p2 - 2.0 * p1 + p0;
+            let b = 2.0 * (p1 - p0);
+            p[k] = ((a * t + b) * t + p0) / denominator;
+        }
+        p
+    };
+    #[derive(Clone, Copy)]
+    struct Leaf {
+        curve: usize,
+        t0: f32,
+        t1: f32,
+        d0: f32,
+        d1: f32,
+    }
+    let mut leaves = Vec::new();
+    let mut length = 0.0_f32;
+    const MAX: u32 = 0x3fffffff;
+    for curve in 0..4 {
+        let mut stack = vec![(0u32, MAX, pts[curve], pts[curve + 1], 0u8)];
+        while let Some((lo, hi, a, b, depth)) = stack.pop() {
+            let mid = (lo + hi) >> 1;
+            let t = mid as f32 / (MAX as f32);
+            let p = eval(curve, t);
+            if p.iter().any(|v| !v.is_finite()) {
+                return None;
+            }
+            let delta = (p[0] - (a[0] + b[0]) * 0.5)
+                .abs()
+                .max((p[1] - (a[1] + b[1]) * 0.5).abs());
+            if depth < 8 && hi - lo > 1024 && delta > 0.5 {
+                stack.push((mid, hi, p, b, depth + 1));
+                stack.push((lo, mid, a, p, depth + 1));
+            } else {
+                let dx = a[0] - b[0];
+                let dy = a[1] - b[1];
+                let d = (dx * dx + dy * dy).sqrt();
+                let next = length + d;
+                if next > length {
+                    leaves.push(Leaf {
+                        curve,
+                        t0: lo as f32 / (MAX as f32),
+                        t1: hi as f32 / (MAX as f32),
+                        d0: length,
+                        d1: next,
+                    });
+                    length = next;
+                }
+            }
+        }
+    }
+    let target = (target as f32).max(0.0).min(length);
+    let leaf = leaves.iter().find(|leaf| leaf.d1 >= target)?;
+    let t = leaf.t0 + (leaf.t1 - leaf.t0) * (target - leaf.d0) / (leaf.d1 - leaf.d0);
+    let p = eval(leaf.curve, t);
+    Some((length, p))
+}
+
 struct Query<'a> {
     op: i32,
     is_path: bool,
+    is_oval: bool,
     x: f64,
     y: f64,
     width: f64,
@@ -1084,6 +1240,7 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     let Query {
         op,
         is_path,
+        is_oval,
         x,
         y,
         width,
@@ -1112,6 +1269,15 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
                 Ok(_) => {}
                 Err(_) => break,
             }
+        }
+    }
+    if is_oval && (op == 0 || op == 1) {
+        if let Some((length, point)) = oval_measure(source, x) {
+            return if op == 0 {
+                vec![f64::from(length)]
+            } else {
+                vec![f64::from(point[0]), f64::from(point[1])]
+            };
         }
     }
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
@@ -1377,6 +1543,7 @@ pub(super) fn query(
         Query {
             op,
             is_path: args.get(13).is_true(),
+            is_oval: args.get(14).is_true(),
             x,
             y,
             width,
