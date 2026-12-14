@@ -21,6 +21,9 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Document-createTextNode.html':'939a6330119af3ba4d91b255668771473ea390803560df8ad83c02aaebe5a3db',
   'dom/nodes/Node-cloneNode-parser-created-names.html':'3d5a40d0fde0ba543d496bb94ec07fb8239244370ffd253cf48dc76f39dc66c2',
   'dom/nodes/Node-cloneNode-svg.html':'ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2',
+  'dom/nodes/Document-contentType/contentType/createHTMLDocument.html':'90f61c5d8946faf6455269ce38e7204509ad02a8589cb24f87446e29b6ac3b2c',
+  'dom/nodes/Document-implementation.html':'4c8cd1d250e0412bad36ecb0956abbbcc52504ab71cc3d4f75b5a93882c840ae',
+  'dom/nodes/Document-getElementById.html':'30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
