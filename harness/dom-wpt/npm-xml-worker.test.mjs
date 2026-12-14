@@ -19,9 +19,10 @@ test('all XML parser dependency bytes are pinned',()=>{
 test('XML host evidence gates and quarantines passes and failures',()=>{
  for(const file of NPM_XML_CASES){
   const row={source:file,url:'/'+file,type:'testharness'},results=[{name:'pass',status:0},{name:'fail',status:1}];
-  const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:'application/xhtml+xml'};
+  const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
   assert.equal(expectsWindowHost('npm',file),true);assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
   for(const name of Object.keys(XML_DEPENDENCY_SHA256)) assert.equal(validWindowHost('npm',{file,windowHost:{...host,parserDependencies:{...host.parserDependencies,[name]:'0'.repeat(64)}}}),false);
+  for(const field of ['inputEncoding','mime']) { const missing={...host};delete missing[field];assert.equal(validWindowHost('npm',{file,windowHost:missing}),false);assert.equal(validWindowHost('npm',{file,windowHost:{...host,[field]:'wrong'}}),false); }
   const report=prepareBatteryReport({file,results,complete:{status:0},windowHost:host},'npm',row,{});
   const totals=summarizeBatteryReports([row],[report],'npm');assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
   const missing=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:host.model}},'npm',row,{});assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,results);
@@ -52,7 +53,7 @@ test('XML passes and failures stay provisional in comparisons and uncovered repo
  const {compareBattery}=await import('./battery-compare.mjs');
  const {applyRuntimeReports}=await import('./uncovered-report.mjs');
  const {WPT_REVISION}=await import('./official-manifest.mjs');
- const file=NPM_XML_CASES[0],url='/'+file,resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:'application/xhtml+xml'};
+ const file=NPM_XML_CASES[0],url='/'+file,resources={[file]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)},host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
  const base={file,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
  const chrome=make('chrome',[{...base,browserVersion:'158.0.8127.88'}]), expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${file}\0${url}`,resources]));
@@ -66,7 +67,7 @@ test('XML passes and failures stay provisional in comparisons and uncovered repo
 
 test('XML failure oracle requires parser evidence',async()=>{
  const {failureOracle}=await import('./failure-oracle.mjs');const file=NPM_XML_CASES[0],variant='/'+file,resources={[file]:'a'.repeat(64)};
- const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:'application/xhtml+xml'};
+ const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
  const item={file,variant,outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:1,message:'failure'}]},control={...item,browserVersion:'158.0.8127.88',results:[{name:'case',status:0}]};
  const npm={engine:'npm',revision:'r',scope:'dom',totals:{fail:0,windowHostFail:1},reports:[item]},chrome={engine:'chrome',revision:'r',scope:'dom',binaryHashes:{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'},reports:[control]};
  assert.equal(failureOracle(npm,chrome).failures[0].attribution,'window-host-evidence-missing');
@@ -79,5 +80,18 @@ test('all XML candidates share reviewed routes and tracked resources', {skip:!pr
  const rows=plan(files,await readCohorts(new URL('./cohorts',import.meta.url).pathname));
  for(const file of NPM_XML_CASES){const row=rows.find(item=>item.source===file&&item.url==='/'+file);assert.ok(row,file);
   for(const engine of ['npm','browserEnv','chrome']){assert.equal(row.support[engine],'reviewed',`${file} ${engine}`);assert.ok(dispatch(row,engine,{chrome:'c',playwright:'p',documentProbe:'d'}),`${file} ${engine} route`);assert.equal(preflightResource(root,row,engine,tracked).status,'ready',`${file} ${engine} preflight`)}
+ }
+});
+
+test('XML helper bytes remain pinned after snapshot', {skip:!process.env.WPT_ROOT},async()=>{
+ const {NPM_XML_HELPERS}=await import('./cohorts/npm-xml.mjs');
+ for(const [file,{path:helper}] of Object.entries(NPM_XML_HELPERS)){
+  const root=mkdtempSync(join(tmpdir(),'npm-xml-helper-')),names=[file,helper,'resources/testharness.js','resources/testharnessreport.js'],expected={};
+  try{
+   for(const name of names){const bytes=readFileSync(join(process.env.WPT_ROOT,name));mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),bytes);expected[name]=createHash('sha256').update(bytes).digest('hex')}
+   const path=join(root,helper),changed=Buffer.concat([readFileSync(path),Buffer.from(' ')]);writeFileSync(path,changed);
+   const result=await executeXml({root,file,variant:'/'+file,expected:{...expected,[helper]:createHash('sha256').update(changed).digest('hex')}});
+   assert.equal(result.outcome,'unsupported');assert.deepEqual(result.results,[]);
+  }finally{rmSync(root,{recursive:true,force:true})}
  }
 });

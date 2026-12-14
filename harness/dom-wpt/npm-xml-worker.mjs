@@ -8,7 +8,7 @@ import vm from 'node:vm';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { decodeXml, scriptsForXml } from './xml-browser-env-worker.mjs';
 import { NODE_XML_BROWSER_ENV_BLOBS } from './cohorts/nodes-xml.mjs';
-import { NPM_XML_CASES, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
+import { NPM_XML_CASES, NPM_XML_HELPERS, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
 import { WINDOW_HOST_MODEL } from './cohorts/npm-window-events.mjs';
 import { createXmlEnvironment } from './npm-xml-host.mjs';
 
@@ -39,21 +39,24 @@ export async function executeXml({root,file,variant,expected}) {
   try { snapshot=snapshotResources(root,file,expected); }
   catch(error) { return {file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,resources:error.observedResources??{},observedResources:error.observedResources??{},results:[],complete:null}; }
   const {frozen,observed:resources}=snapshot;
-  if(Object.keys(resources).length!==3 || resources[file]!==NODE_XML_BROWSER_ENV_BLOBS[file] || resources['resources/testharness.js']!==HARNESS || resources['resources/testharnessreport.js']!==REPORTER) return {file,variant,outcome:'unsupported',reason:'unreviewed XML source, harness or parser',resources,results:[],complete:null};
+  const helper=NPM_XML_HELPERS[file];
+  if(Object.keys(resources).length!==(helper?4:3) || (helper && resources[helper.path]!==helper.sha256) || resources[file]!==NODE_XML_BROWSER_ENV_BLOBS[file] || resources['resources/testharness.js']!==HARNESS || resources['resources/testharnessreport.js']!==REPORTER) return {file,variant,outcome:'unsupported',reason:'unreviewed XML source, harness or parser',resources,results:[],complete:null};
   let files,hashes;
   try { files=parserFiles();hashes=parserHashes(files); }
   catch(error) { return {file,variant,outcome:'unsupported',reason:`XML parser unavailable: ${error.message}`,resources,results:[],complete:null}; }
   if(!validParserHashes(hashes)) return {file,variant,outcome:'unsupported',reason:'unreviewed XML parser dependency bytes',resources,results:[],complete:null};
   const parserVersion=JSON.parse(readFileSync(join(dirname(files.parser),'package.json'),'utf8')).version;
   if(parserVersion!=='6.0.0') return {file,variant,outcome:'unsupported',reason:'unreviewed XML parser version',resources,results:[],complete:null};
-  const windowHost={model:WINDOW_HOST_MODEL,xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',parserSha256:hashes.parser,parserDependencies:{ed5:hashes.ed5,ed2:hashes.ed2,xmlns:hashes.xmlns},mime:'application/xhtml+xml'};
+  const mime=file.endsWith('.xml')?'application/xml':'application/xhtml+xml';
+  const windowHost={model:WINDOW_HOST_MODEL,xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'name-only',inputEncoding:'not-modeled',parserSha256:hashes.parser,parserDependencies:{ed5:hashes.ed5,ed2:hashes.ed2,xmlns:hashes.xmlns},mime};
   let source,blocks,env,complete=null;const results=[];
   try {
     source=decodeXml(frozen.get('/'+file));blocks=scriptsForXml(source);
-    if(blocks.filter(block=>block.source).map(block=>block.source).join(',')!=='/resources/testharness.js,/resources/testharnessreport.js') throw Error('unreviewed XML scripts');
+    const expectedScripts=['/resources/testharness.js','/resources/testharnessreport.js',...(helper?[helper.path.split('/').at(-1)]:[])];
+    if(JSON.stringify(blocks.filter(block=>block.source).map(block=>block.source))!==JSON.stringify(expectedScripts)) throw Error('unreviewed XML scripts');
     const {SaxesParser}=await import('saxes');
     if(!validParserHashes(parserHashes(files))) throw Error('XML parser changed before execution');
-    env=createXmlEnvironment(source,'application/xhtml+xml','http://localhost'+variant,SaxesParser);
+    env=createXmlEnvironment(source,mime,'http://localhost'+variant,SaxesParser);
     const sandbox={};for(const key of env.globalKeys) if(typeof key==='string')try{sandbox[key]=env.window[key]}catch{}
     const context=vm.createContext(sandbox);
     context.window=env.window;context.self=env.window;context.top=env.window;context.parent=env.window;context.globalThis=env.window;
@@ -64,7 +67,10 @@ export async function executeXml({root,file,variant,expected}) {
     let finish;const done=new Promise(resolve=>{finish=resolve});
     context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
     context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish()});
-    for(const block of blocks)if(!block.source)vm.runInContext(block.inline,context,{filename:file,timeout:5000});
+    for(const block of blocks) {
+      if(!block.source) vm.runInContext(block.inline,context,{filename:file,timeout:5000});
+      else if(helper && block.source===helper.path.split('/').at(-1)) vm.runInContext(frozen.get('/'+helper.path).toString('utf8'),context,{filename:helper.path,timeout:5000});
+    }
     context.done();env.window.dispatchEvent(new env.window.Event('load'));
     const completed=await waitCompletion(done,10000);
     if(!validParserHashes(parserHashes(files))) throw Error('XML parser changed during execution');
