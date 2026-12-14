@@ -159,3 +159,20 @@ test('native CustomEvent sentinel fails when listener or assertion is swallowed'
   const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');const dir=mkdtempSync(join(tmpdir(),'wpt-custom-native-'));
   try {for(const [mode,inject,success] of [['normal','',true],['no-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false],['setup-throws','document.createEvent=()=>{throw Error("setup failed")}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness+'\n'+inject,`test(()=>{},"fixture");`],{customEventSentinel:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});if(success){assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.deepEqual(data.results.map(x=>x.name),['fixture']);assert.equal(data.windowHost.assertion,'captured-wpt-failure');}else assert.notEqual(run.status,0,mode);}} finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+
+test('listener assertion guard rejects missing or altered event errors', {skip:!process.env.WPT_ROOT || !process.env.WPT_PARITY_PROBE}, async () => {
+  const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');const {LISTENER_ASSERTION_GUARD,validListenerAssertionEvidence}=await import('./events-document-worker.mjs');const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8'),dir=mkdtempSync(join(tmpdir(),'wpt-listener-guard-'));
+  try {for(const [mode,inject,valid] of [['normal','',true],['no-element-dispatch','Element.prototype.dispatchEvent=function(){return true}',false],['swallowed','globalThis.assert_unreached=()=>{}',false]]){const path=join(dir,mode+'.js');writeFileSync(path,makeGeneratedProbe([harness+'\n'+inject,LISTENER_ASSERTION_GUARD],{listenerErrorProbe:true}));const run=spawnSync(process.env.WPT_PARITY_PROBE,[path],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);assert.equal(validListenerAssertionEvidence(JSON.parse(run.stdout)),valid,mode);}}finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('listener assertion source and evidence are exact', async () => {
+  const {validReviewedEvent,validListenerAssertionEvidence}=await import('./events-document-worker.mjs');const {LISTENER_THIS_SOURCE:file,LISTENER_THIS_SHA:hash}=await import('./cohorts/npm-window-events.mjs');
+  assert.equal(validReviewedEvent(file,{[file]:hash}),true);assert.equal(validReviewedEvent(file,{[file]:'changed'}),false);assert.equal(validListenerAssertionEvidence({complete:{status:1,message:'wrong'},listenerErrors:[]}),false);
+});
+
+
+test('either listener probe timeout is reported as timeout with resource evidence', async () => {
+  const {probeTimeoutResult}=await import('./probe-timeout.mjs');const resources={'dom/events/EventTarget-this-of-listener.html':'hash'};
+  for(const phase of ['guard','fixture']){const result=probeTimeoutResult({error:{code:'ETIMEDOUT'}},'dom/events/EventTarget-this-of-listener.html',resources);assert.equal(result.outcome,'timeout',phase);assert.deepEqual(result.resources,resources);assert.deepEqual(result.results,[]);}
+});

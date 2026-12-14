@@ -418,3 +418,15 @@ test('old srcElement listener results are rejected on both local engines', async
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
 });
+
+test('listener assertion fixture needs native guard evidence', async () => {
+ const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/EventTarget-this-of-listener.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}},'browserEnv',file),'complete');
+});
+
+
+test('listener assertion guard gets bounded headroom for two probes', async () => {
+  const {workerBudget}=await import('./battery-run.mjs');const row={source:'dom/events/EventTarget-this-of-listener.html'};
+  assert.equal(workerBudget({script:'events-document-worker.mjs'},row),30000);
+  assert.equal(workerBudget({script:'other.mjs'},row),15000);
+  assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
+});

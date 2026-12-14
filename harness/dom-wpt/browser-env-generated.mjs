@@ -34,7 +34,7 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false, wheelSentinel = false, customEventSentinel = false, listenerErrorProbe = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -86,7 +86,7 @@ export function makeGeneratedProbe(scripts, { output = true, eventTitle = false,
     done();dispatchEvent(new Event('load'));
     for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost${listenerErrorProbe ? ",listenerErrors:globalThis.__wptListenerErrors" : ""}});
   })()`;
 }
 

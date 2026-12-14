@@ -272,3 +272,7 @@ test('CustomEvent synthetic assertion evidence gates provisional outcomes', () =
 test('old srcElement listener reports are uncomparable for both local engines', () => {
   const file='dom/events/event-src-element-nullable.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
 });
+
+test('listener assertion guard keeps native results provisional', () => {
+ const [a,b]=pair(),file='dom/events/EventTarget-this-of-listener.html';a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'listener-assertion-probe',assertions:'ten-reported'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}
+});
