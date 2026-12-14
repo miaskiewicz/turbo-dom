@@ -14,7 +14,7 @@
       "rationale": "The XML Name production admits U+FFFD, and the exact WPT expects a ProcessingInstruction. A direct XHTML window control in pinned Chrome 158 instead throws InvalidCharacterError, so both native and npm paths intentionally follows the user-selected Chrome behavior and retains the WPT failure.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/document_basics.js",
-        "line": 60
+        "line": 61
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md"
@@ -27,7 +27,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 3484
+          "line": 3503
         }
       ]
     },

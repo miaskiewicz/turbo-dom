@@ -344,6 +344,15 @@ export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
 // ------------------------------------------------------------------ Node ----
+// Assign disconnected trees stable relative order within this runtime.
+const disconnectedTreeOrder = new WeakMap();
+let nextDisconnectedTreeOrder = 0;
+function disconnectedOrder(root) {
+  let order = disconnectedTreeOrder.get(root);
+  if (order === undefined) { order = nextDisconnectedTreeOrder++; disconnectedTreeOrder.set(root, order); }
+  return order;
+}
+
 export class Node extends EventTarget {
   #cssNative;
   static {
@@ -585,7 +594,7 @@ export class Node extends EventTarget {
     const order = [];
     (function walk(n) { order.push(n); for (const c of (n.__children ? n.__children() : [])) walk(c); })(root);
     const a = order.indexOf(this), b = order.indexOf(other);
-    if (a === -1 || b === -1) return 1;
+    if (a === -1 || b === -1) return 33 | (disconnectedOrder(root) < disconnectedOrder(other.getRootNode()) ? 4 : 2);
     return a < b ? 4 : 2;
   }
   // cloneNode = DOM "clone a node" into the node's own document; importNode clones into
@@ -658,6 +667,16 @@ Object.assign(Node.prototype, {
   DOCUMENT_POSITION_CONTAINED_BY: 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: 32,
 });
 Object.defineProperty(Node.prototype, 'ATTRIBUTE_NODE', {writable:false, configurable:false});
+
+// Web IDL constants also live on the interface object.
+for (const [name, value] of Object.entries({
+  DOCUMENT_POSITION_DISCONNECTED: 1, DOCUMENT_POSITION_PRECEDING: 2,
+  DOCUMENT_POSITION_FOLLOWING: 4, DOCUMENT_POSITION_CONTAINS: 8,
+  DOCUMENT_POSITION_CONTAINED_BY: 16, DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC: 32,
+})) {
+  Object.defineProperty(Node, name, { value, enumerable: true });
+  Object.defineProperty(Node.prototype, name, { value, writable: false, enumerable: true, configurable: false });
+}
 
 // Viable next sibling (DOM spec): the first following sibling that is NOT itself
 // one of the nodes being inserted. Anchoring after()/replaceWith() on the raw
@@ -2512,7 +2531,7 @@ export class Range {
   }
   cloneRange() { const r = new Range(this.__doc); r.startContainer = this.startContainer; r.endContainer = this.endContainer; r.startOffset = this.startOffset; r.endOffset = this.endOffset; return r; }
   compareBoundaryPoints(how, source) {
-    how = Number(how);
+    how = (+how >>> 0) & 0xffff;
     if (!(how >= 0 && how <= 3)) throw domError('NotSupportedError', 'The comparison method is not supported.');
     if (rootOf(this.startContainer) !== rootOf(source.startContainer)) throw domError('WrongDocumentError', 'The two ranges are in different trees.');
     return compareBoundaryByHow(this, source, how);

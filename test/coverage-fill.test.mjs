@@ -2044,9 +2044,9 @@ test('compareDocumentPosition: contains / contained / following / preceding', ()
   assert.ok(c.compareDocumentPosition(a) & 8);  // a contains c
   assert.ok(a.compareDocumentPosition(b) & 4);  // b follows a
   assert.ok(b.compareDocumentPosition(a) & 2);  // a precedes b
-  // disconnected node → 1
+  // Disconnected nodes include implementation-specific order.
   const orphan = document.createElement('i');
-  assert.equal(a.compareDocumentPosition(orphan), 1);
+  assert.ok([35, 37].includes(a.compareDocumentPosition(orphan)));
 });
 
 test('getRootNode composed climbs through shadow; isConnected reflects tree', () => {
