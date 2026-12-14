@@ -414,3 +414,6 @@ the VM and runtime realms. Exact source and both helpers are pinned.
 
 The npm replaceChild fixture stays provisional: its TypeError checks cross
 the VM and runtime realms. Exact source and helper bytes are pinned.
+
+The npm classList fixture stays provisional: its TypeError checks cross VM
+and runtime realms. Exact source and MutationObserver presence are checked.
