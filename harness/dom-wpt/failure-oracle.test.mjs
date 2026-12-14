@@ -105,3 +105,14 @@ test('synthetic DOMContentLoaded failures stay provisional', () => {
   a.reports[0].loadHost={model:'synthetic-dom-content-loaded'};
   assert.equal(failureOracle(a,b).failures[0].attribution,'synthetic-dom-content-loaded-needs-confirmation');
 });
+
+
+test('generated title failures require evidence for both hosts', () => {
+  for(const engine of ['npm','browserEnv']) {
+    const [a,b]=pair(),file='dom/events/Event-constructors.any.js'; a.engine=engine;
+    for(const report of [a,b]) {report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
+    assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+    a.reports[0].windowHost={model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:false};
+    assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+  }
+});

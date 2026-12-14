@@ -50,13 +50,16 @@ export function listenerThrowReachesHost(env, target = env.window) {
   finally { try { target.removeEventListener(type, listener); } catch {} }
 }
 export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
+export const EVENT_CTOR_SOURCE = 'dom/events/Event-constructors.any.js';
+export const EVENT_CTOR_BLOB = 'faa623ea92991b72742477a18471449f5382f1a8';
+export const EVENT_CTOR_TITLE = 'Event constructors';
 export const TOUCH_SOURCE = 'dom/nodes/Document-createEvent-touchevent.window.js';
 export const TOUCH_BLOB = '6523ac5a023fc46cfbd87fb87dcadbd1b59eb55c';
 export const HOST_ABORT_SOURCE = 'dom/abort/event.any.js';
 export const HOST_ABORT_ASYNC = Object.freeze(['dom/abort/AbortSignal.any.js','dom/abort/timeout.any.js','dom/abort/abort-signal-any.any.js']);
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
-export function expectsWindowHost(engine, file) { return engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || (file === HOST_ABORT_SOURCE || HOST_ABORT_ASYNC.includes(file)) || file === TOUCH_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== DOMCONTENT_SOURCE || row.windowHost?.domContentLoaded === 'synthetic-after-scripts') && (!([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(row.file)) || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean')); }
+export function expectsWindowHost(engine, file) { return (engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || (file === HOST_ABORT_SOURCE || HOST_ABORT_ASYNC.includes(file)) || file === TOUCH_SOURCE)) || (['npm','browserEnv'].includes(engine) && file === EVENT_CTOR_SOURCE); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.file === EVENT_CTOR_SOURCE ? row.windowHost?.model === 'generated-title' && row.windowHost?.title === EVENT_CTOR_TITLE && typeof row.windowHost?.eventTypeErrorMatchesVm === 'boolean' : (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== DOMCONTENT_SOURCE || row.windowHost?.domContentLoaded === 'synthetic-after-scripts') && (!([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(row.file)) || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean'))); }
 
 export const CASES = Object.freeze([]);

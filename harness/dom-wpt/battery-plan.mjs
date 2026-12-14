@@ -1,3 +1,4 @@
+import { EVENT_CTOR_SOURCE } from './cohorts/npm-window-events.mjs';
 import { expectsClassicHost } from './cohorts/range-classic.mjs';
 import { DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
@@ -15,6 +16,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === EVENT_CTOR_SOURCE) return 'generated-title';
   if (engine === 'npm' && ['node-host-abort','touch-feature'].includes(route?.provisional)) return 'split-window';
   if (engine === 'npm' && route?.script === 'npm-window-event-worker.mjs') return 'split-window';
   if (route && expectsClassicHost(engine, route.args?.[0])) return 'preparsed-classic-document';

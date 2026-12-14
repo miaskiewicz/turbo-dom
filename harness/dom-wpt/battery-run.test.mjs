@@ -360,3 +360,13 @@ test('pinned XML base fixture preflights only for reviewed engines', {skip:!proc
   for(const engine of ['browserEnv','chrome']) assert.equal(preflightResource(process.env.WPT_TEST_ROOT,row,engine,tracked).status,'ready');
   assert.equal(preflightResource(process.env.WPT_TEST_ROOT,row,'npm',tracked).status,'unsupported');
 });
+
+
+test('generated title requires host evidence on both engines', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');
+  const source='dom/events/Event-constructors.any.js',result={file:source,complete:{status:0},results:[{name:'x',status:0}]};
+  for(const engine of ['npm','browserEnv']) {
+    assert.equal(checkedBatteryOutcome(result,engine,source),'harness-error');
+    assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'generated-title',title:'Event constructors',eventTypeErrorMatchesVm:false}},engine,source),'complete');
+  }
+});

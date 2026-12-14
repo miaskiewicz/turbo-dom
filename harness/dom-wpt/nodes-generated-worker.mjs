@@ -1,4 +1,4 @@
-import { HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
+import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { SOURCE as ABORT_ANY, HELPER as ABORT_HELPER, BLOBS as ABORT_BLOBS } from './abort-any-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -28,6 +28,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
   const {frozen,observed} = snapshotResources(rootArg, file, expected);
   const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
   const source = read(file);
+  if (file === EVENT_CTOR_SOURCE && gitBlobHash(source) !== EVENT_CTOR_BLOB) throw new UnsupportedGenerated('unreviewed event constructor source');
   if (file === TOUCH_SOURCE && gitBlobHash(source) !== TOUCH_BLOB) throw new UnsupportedGenerated('unreviewed touch feature source');
   if (HOST_ABORT_ASYNC.includes(file) && gitBlobHash(source) !== (file === ABORT_ANY ? ABORT_BLOBS[file] : REVIEWED_ASYNC_BLOBS[file])) throw new UnsupportedGenerated('unreviewed async abort source');
   if (file === ABORT_ANY && gitBlobHash(read(ABORT_HELPER)) !== ABORT_BLOBS[ABORT_HELPER]) throw new UnsupportedGenerated('unreviewed async abort helper');
@@ -53,7 +54,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
 }
 
 export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
-  const env = create('<!doctype html><html><head></head><body></body></html>');
+  const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   try {
     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
     const touchFeature = plan.file === TOUCH_SOURCE ? ('ontouchstart' in env.document) : undefined;
@@ -67,6 +68,11 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     context.clearTimeout = clearTimeout;
     context.setInterval = setInterval;
     context.clearInterval = clearInterval;
+    let eventTypeErrorMatchesVm;
+    if (plan.file === EVENT_CTOR_SOURCE) {
+      if (env.document.getElementsByTagName('title')[0]?.firstChild?.data !== EVENT_CTOR_TITLE) throw new UnsupportedGenerated('generated title unavailable');
+      eventTypeErrorMatchesVm = vm.runInContext(`(() => { try { Event(''); } catch (error) { return error instanceof TypeError; } throw new Error('Event call did not throw'); })()`, context);
+    }
     const results = [];
     let complete = null;
     vm.runInContext(plan.harness, context, { filename: 'resources/testharness.js', timeout: 5000 });
@@ -96,7 +102,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async abort test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async abort test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : {}) };
   } finally { env.reset?.(); }
 }
 
@@ -111,7 +117,7 @@ async function main() {
     return;
   }
   const result = await executeGenerated(plan);
-  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC, TOUCH_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
+  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC, TOUCH_SOURCE, EVENT_CTOR_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
     // The abort fixtures may schedule real timers. After completion or timeout,
     // exit so the testharness watchdog and pending timers cannot hold the worker.
     await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));

@@ -1,3 +1,5 @@
+import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE } from './cohorts/npm-window-events.mjs';
+import { gitBlobHash } from './generated-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // A deliberately narrow browser-env adapter for synchronous generated Window tests.
 // This does not implement WPT workers, async tests, variants or server origins.
@@ -31,12 +33,23 @@ export function generatedMetadata(source, file, variant) {
   return { scripts };
 }
 
-export function makeGeneratedProbe(scripts, { output = true } = {}) {
+export function makeGeneratedProbe(scripts, { output = true, eventTitle = false } = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
     globalThis.clearTimeout=()=>{};
     globalThis.__wptResults=[];globalThis.__wptComplete=null;
+    let windowHost;
+    if (${eventTitle}) {
+      document.title = ${JSON.stringify(EVENT_CTOR_TITLE)};
+      const title = document.getElementsByTagName('title')[0]?.firstChild?.data;
+      if (title !== ${JSON.stringify(EVENT_CTOR_TITLE)}) throw new Error('generated title unavailable');
+      let eventTypeErrorMatchesVm;
+      let caught = false;
+      try { Event(''); } catch (error) { caught = true; eventTypeErrorMatchesVm = error instanceof TypeError; }
+      if (!caught) throw new Error('Event call did not throw');
+      windowHost = {model:'generated-title',title,eventTypeErrorMatchesVm};
+    }
     const scripts=${JSON.stringify(scripts)};
     for(let i=0;i<scripts.length;i++){
       (0,eval)(scripts[i]);
@@ -49,7 +62,7 @@ export function makeGeneratedProbe(scripts, { output = true } = {}) {
     done();dispatchEvent(new Event('load'));
     for(let n=0;__wptTasks.length&&n<1000;n++)__wptTasks.shift()();
     await Promise.resolve();
-    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete,windowHost});
   })()`;
 }
 
@@ -63,6 +76,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   }
   const {frozen,observed} = snapshot;
   const source = frozen.get('/'+file).toString('utf8');
+  if (file === EVENT_CTOR_SOURCE && gitBlobHash(source) !== EVENT_CTOR_BLOB) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed event constructor source',results:[]})); return; }
   let metadata;
   try { metadata = generatedMetadata(source, file, variant); }
   catch (error) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: error.message, results: [] })); return; }
@@ -81,7 +95,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
     const probeFile = join(dir, 'probe.js');
-    writeFileSync(probeFile, makeGeneratedProbe(scripts));
+    writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE}));
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);

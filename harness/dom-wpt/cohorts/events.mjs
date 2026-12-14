@@ -299,7 +299,7 @@ const generatedWindow = new Map([
   ['dom/events/Event-dispatch-listener-order.window.js', { npm: true, note: 'Synchronous detached tree and closed-shadow event ordering.' }],
   ['dom/events/event-global-set-before-handleEvent-lookup.window.js', { npm: false, note: 'Requires the actual Window event getter; npm VM uses a separate context.' }],
   ['dom/abort/event.any.js', { npm: true, note: 'Synchronous abort events use Node host constructors; npm results remain provisional.' }],
-  ['dom/events/Event-constructors.any.js', { npm: false, note: 'Constructor exception assertions cross npm VM and host realms.' }],
+  ['dom/events/Event-constructors.any.js', { npm: true, note: 'Generated title and constructor error realm are recorded; npm and native outcomes remain provisional.' }],
   ['dom/events/Event-isTrusted.any.js', { npm: true, note: 'Synchronous Event own-descriptor checks.' }],
   ['dom/events/EventTarget-addEventListener.any.js', { npm: true, note: 'Synchronous EventTarget null-listener checks.' }],
   ['dom/events/EventTarget-add-remove-listener.any.js', { npm: true, note: 'Synchronous EventTarget listener removal and dispatch.' }],
