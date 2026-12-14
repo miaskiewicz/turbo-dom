@@ -260,6 +260,10 @@ native layout-descendant fragment AABBs in document coordinates. It requires a
 complete, well-formed layer capture and reports the number of descendant
 fragments. This union does not apply clips or nested scroll and excludes effects
 outside fragment bounds; it is not visual coverage or pixel visibility.
+`native_descendant_fragment_bounds_batch(max_entries)` computes these unions
+for a complete capture in linear work over its bounded fragment tree. Output is
+in native paint order, has an explicit entry limit and truncation flag, and
+retains the same geometry limits.
 
 ### Coordinating host frame evidence
 

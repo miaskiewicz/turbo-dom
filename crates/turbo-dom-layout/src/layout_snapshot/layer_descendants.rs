@@ -124,3 +124,128 @@ impl LayerStackSnapshot {
         })
     }
 }
+
+/// One bounded batch in native paint order. Bounds still follow layout ancestry.
+#[derive(Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+pub struct NativeDescendantBoundsBatch {
+    pub identity: LayerCaptureIdentity,
+    pub total_entries: usize,
+    pub entries: Vec<NativeDescendantBounds>,
+    pub entries_truncated: bool,
+}
+
+impl LayerStackSnapshot {
+    /// Compute every native layout-descendant union in linear work over a complete
+    /// capture. `max_entries` limits copied output, not the bounded input scan.
+    pub fn native_descendant_fragment_bounds_batch(
+        &self,
+        max_entries: usize,
+    ) -> Result<NativeDescendantBoundsBatch, NativeDescendantBoundsError> {
+        use std::collections::VecDeque;
+        use NativeDescendantBoundsError as Error;
+        if self.work_budget_exceeded
+            || self.items_truncated
+            || self.items.len() != self.total_items
+            || self.items.len() > MAX_ITEMS
+        {
+            return Err(Error::CaptureUnavailable);
+        }
+        let count = self.items.len();
+        let mut indices = HashMap::with_capacity(count);
+        for (index, item) in self.items.iter().enumerate() {
+            if indices.insert(item.fragment_id, index).is_some() {
+                return Err(Error::InvalidAncestry);
+            }
+        }
+        let mut parents = vec![None; count];
+        let mut pending = vec![0usize; count];
+        let mut roots = 0usize;
+        let mut own = Vec::with_capacity(count);
+        for (index, item) in self.items.iter().enumerate() {
+            if let Some(parent) = item.layout_parent {
+                let parent = *indices.get(&parent).ok_or(Error::InvalidAncestry)?;
+                parents[index] = Some(parent);
+                pending[parent] += 1;
+            } else {
+                roots += 1;
+            }
+            let [x, y, width, height] = item.document_bounds.map(f64::from);
+            if ![x, y, width, height].iter().all(|value| value.is_finite())
+                || width < 0.0
+                || height < 0.0
+            {
+                return Err(Error::InvalidBounds);
+            }
+            own.push((width > 0.0 && height > 0.0).then_some([x, y, x + width, y + height]));
+        }
+        if roots != 1 {
+            return Err(Error::InvalidAncestry);
+        }
+        let mut queue = pending
+            .iter()
+            .enumerate()
+            .filter_map(|(index, &children)| (children == 0).then_some(index))
+            .collect::<VecDeque<_>>();
+        let mut descendants = vec![0usize; count];
+        let mut nonempty = vec![0usize; count];
+        let mut bounds = vec![None; count];
+        let mut depth = vec![1usize; count];
+        let mut visited = 0usize;
+        while let Some(index) = queue.pop_front() {
+            visited += 1;
+            if depth[index] > MAX_DEPTH {
+                return Err(Error::InvalidAncestry);
+            }
+            if let Some(parent) = parents[index] {
+                descendants[parent] += descendants[index] + 1;
+                nonempty[parent] += nonempty[index] + usize::from(own[index].is_some());
+                bounds[parent] = union(bounds[parent], union(bounds[index], own[index]));
+                depth[parent] = depth[parent].max(depth[index] + 1);
+                pending[parent] -= 1;
+                if pending[parent] == 0 {
+                    queue.push_back(parent);
+                }
+            }
+        }
+        if visited != count {
+            return Err(Error::InvalidAncestry);
+        }
+        let entries = self
+            .items
+            .iter()
+            .enumerate()
+            .take(max_entries.min(MAX_ITEMS))
+            .map(|(index, item)| NativeDescendantBounds {
+                identity: self.identity.clone(),
+                target_fragment_id: item.fragment_id,
+                descendant_fragments: descendants[index],
+                nonempty_descendant_fragments: nonempty[index],
+                unclipped_document_bounds: bounds[index]
+                    .map(|[left, top, right, bottom]| [left, top, right - left, bottom - top]),
+                clips_applied: false,
+                nested_scroll_applied: false,
+                outside_fragment_effects_included: false,
+                pixel_visibility_established: false,
+            })
+            .collect::<Vec<_>>();
+        Ok(NativeDescendantBoundsBatch {
+            identity: self.identity.clone(),
+            total_entries: count,
+            entries_truncated: entries.len() < count,
+            entries,
+        })
+    }
+}
+
+fn union(first: Option<[f64; 4]>, second: Option<[f64; 4]>) -> Option<[f64; 4]> {
+    match (first, second) {
+        (None, other) | (other, None) => other,
+        (Some(a), Some(b)) => Some([
+            a[0].min(b[0]),
+            a[1].min(b[1]),
+            a[2].max(b[2]),
+            a[3].max(b[3]),
+        ]),
+    }
+}

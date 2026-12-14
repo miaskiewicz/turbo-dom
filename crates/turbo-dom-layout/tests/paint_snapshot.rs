@@ -1668,6 +1668,24 @@ fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
         .unwrap()
         .unclipped_document_bounds
         .is_none());
+    let batch = layers.native_descendant_fragment_bounds_batch(100).unwrap();
+    assert!(!batch.entries_truncated);
+    assert_eq!(batch.total_entries, layers.items.len());
+    assert_eq!(
+        batch
+            .entries
+            .iter()
+            .find(|entry| entry.target_fragment_id == parent.fragment_id),
+        Some(&bounds)
+    );
+    let limited = layers.native_descendant_fragment_bounds_batch(1).unwrap();
+    assert_eq!(limited.entries.len(), 1);
+    assert!(limited.entries_truncated);
+    #[cfg(feature = "serde")]
+    assert_eq!(
+        serde_json::to_value(&batch).unwrap()["entries_truncated"],
+        false
+    );
     let short = snapshot.capture_layer_stack(identity, 1);
     assert_eq!(
         short.native_descendant_fragment_bounds(parent.fragment_id),
@@ -1682,6 +1700,25 @@ fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
         .layout_parent = Some(child.fragment_id);
     assert_eq!(
         malformed.native_descendant_fragment_bounds(parent.fragment_id),
+        Err(NativeDescendantBoundsError::InvalidAncestry)
+    );
+    assert_eq!(
+        malformed.native_descendant_fragment_bounds_batch(100),
+        Err(NativeDescendantBoundsError::InvalidAncestry)
+    );
+    let mut too_deep = layers.clone();
+    let sample = too_deep.items[0].clone();
+    too_deep.items = (0..65)
+        .map(|id| {
+            let mut item = sample.clone();
+            item.fragment_id = id;
+            item.layout_parent = id.checked_sub(1);
+            item
+        })
+        .collect();
+    too_deep.total_items = too_deep.items.len();
+    assert_eq!(
+        too_deep.native_descendant_fragment_bounds_batch(100),
         Err(NativeDescendantBoundsError::InvalidAncestry)
     );
 }
