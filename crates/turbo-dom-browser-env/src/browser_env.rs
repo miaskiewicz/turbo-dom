@@ -85,10 +85,10 @@ pub use script_state::{
     PreparedScript, ScriptState,
 };
 
-#[path = "mutation_observers.rs"]
-mod mutation_observers;
 #[path = "message_channel.rs"]
 mod message_channel;
+#[path = "mutation_observers.rs"]
+mod mutation_observers;
 pub use event_brands::{
     is_native_abort_object, is_native_event, is_native_event_target, native_event_record,
     native_event_target_has_listener, register_native_event_target,
@@ -10137,6 +10137,24 @@ fn native_canvas_image_source_brand(
     rv.set_int32(state);
 }
 
+// A private slot brands 2D contexts across same-isolate realms.
+fn native_canvas_context_owner(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(context) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.Canvas2D.owner").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() > 1 && args.get(1).is_object() {
+        context.set_private(scope, key, args.get(1));
+    } else if let Some(owner) = context.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(owner);
+    }
+}
+
 // A V8 private slot carries the path across same-isolate realms without exposing
 // the operation list to script or relying on its prototype.
 fn native_path_record(
@@ -12323,6 +12341,12 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     bind_method(
         scope,
         global,
+        "__nativeCanvasContextOwner",
+        native_canvas_context_owner,
+    );
+    bind_method(
+        scope,
+        global,
         "__nativeCanvasImageSourceBrand",
         native_canvas_image_source_brand,
     );
@@ -12438,7 +12462,10 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         template_contents::realize(scope, *root);
     }
     mutation_observers::install(scope);
-    run_js(scope, "__tsNs.initSmilObserver(); delete __tsNs.initSmilObserver;");
+    run_js(
+        scope,
+        "__tsNs.initSmilObserver(); delete __tsNs.initSmilObserver;",
+    );
     shadow_slots::install(scope);
     shadow_html::install(scope);
     sanitizer::install(scope);

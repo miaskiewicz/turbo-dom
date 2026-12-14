@@ -1295,6 +1295,47 @@ fn canvas_pattern_checks_image_source_brands_across_realms() {
 }
 
 #[test]
+fn canvas_pattern_borrowed_cross_realm_receiver_keeps_brand_and_realms() {
+    with_page("<!doctype html><body></body>", |scope| {
+        let answer = json(
+            scope,
+            r#"(()=>{
+          const frame=document.createElement('iframe');document.body.append(frame);const w=frame.contentWindow;
+          const a=document.createElement('canvas'),b=w.document.createElement('canvas'),x=a.getContext('2d'),y=b.getContext('2d'),source=document.createElement('canvas');
+          const foreign=y.createPattern,local=x.createPattern,out=[];
+          for(const [fn,receiver] of [[foreign,x],[local,y],[foreign,{}]])try{const p=fn.call(receiver,source,'repeat');out.push([p instanceof w.CanvasPattern,p instanceof CanvasPattern])}catch(e){out.push(e.name)}
+          for(const [fn,receiver] of [[foreign,x],[local,y]])try{fn.call(receiver,{},'repeat')}catch(e){out.push([e instanceof w.TypeError,e instanceof TypeError])}
+          return out;
+        })()"#,
+        );
+        assert_eq!(
+            answer,
+            r#"[[false,true],[true,false],"TypeError",[true,false],[false,true]]"#
+        );
+    });
+}
+
+#[test]
+fn canvas_pattern_borrowed_receiver_checks_adoption_and_poisoning() {
+    let answer = canvas_host_probe(
+        r#"(()=>{
+      const source=document.createElement('canvas');source.width=source.height=1;
+      source.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const target=document.createElement('canvas'),ctx=target.getContext('2d');
+      const frame=document.createElement('iframe');document.body.append(frame);const foreign=frame.contentDocument.createElement('canvas').getContext('2d').createPattern;
+      let reads=0,created,pattern;const poison=()=>{reads++;throw Error('poison')};
+      for(const name of ['owner','make'])Object.defineProperty(Object.prototype,name,{configurable:true,get:poison});
+      try{pattern=foreign.call(ctx,source,'repeat');created=pattern instanceof CanvasPattern}finally{for(const name of ['owner','make'])delete Object.prototype[name]}
+      ctx.fillStyle=pattern;ctx.fillRect(0,0,1,1);const rgba=JSON.parse(__canvasRestoreHost.snapshotJSON(ctx))[0][2].__canvasPattern.rgba;target.width=2;
+      frame.contentDocument.adoptNode(target);ctx.fillStyle=foreign.call(ctx,source,'repeat');ctx.fillRect(0,0,1,1);document.adoptNode(target);
+      let blocked=false;try{__canvasRestoreHost.snapshotJSON(ctx)}catch(e){blocked=e.name==='NotSupportedError'}
+      return [created,reads,blocked,rgba];
+    })()"#,
+    );
+    assert_eq!(answer, r#"[true,0,true,[1,2,3,255]]"#);
+}
+
+#[test]
 fn canvas_pattern_checks_image_readiness_and_canvas_size() {
     with_page("<!doctype html><body></body>", |scope| {
         let document = object(scope, "document");

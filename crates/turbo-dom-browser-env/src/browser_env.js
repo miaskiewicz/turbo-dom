@@ -5809,6 +5809,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // and patterns are stored on fillStyle/strokeStyle by identity (Chrome 156/158) and kept in
     // `__cvPaints`; their stops/transform live in a side table so the op-log JSON is unchanged.
     var __pathRecord = g.__nativePathRecord;
+    var __canvasContextOwner = g.__nativeCanvasContextOwner;delete g.__nativeCanvasContextOwner;
     var __hostImageBrand = g.__nativeCanvasImageSourceBrand;
     var __hostSetImageState = g.__nativeCanvasHostSetSourceState;
     delete g.__nativeCanvasHostSetSourceState;
@@ -6088,8 +6089,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         return __mkGradient();
       };
       var createPattern = function(image, repetition){
-        var destination = $apply($wmGet,__cvOwners,[this]);
-        if (!destination) throw new __cvTypeError('Illegal invocation');
+        var contextRecord = __canvasContextOwner(this);
+        if (!contextRecord) throw new __cvTypeError('Illegal invocation');
+        var destination = contextRecord.owner;
         __cvNeed('CanvasRenderingContext2D', 'createPattern', 2, arguments.length);
         var hostState = __hostImageBrand(image);
         var kind = hostState ? 'host' : isImageSource(image);
@@ -6121,7 +6123,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         // valid after adoption and does not rely on document.domain relaxation.
         if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,destination,[]))) pixels=null;
         if (pixels && hostState===4 && pixels.canvas) pixels=__capturePatternSource(pixels.canvas);
-        return __mkPattern(rep,pixels);
+        return $apply(contextRecord.make,undefined,[rep,pixels]);
       };
       var lineDash = [], stack = [];
       var ctx = {
@@ -6423,6 +6425,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (!record[name]) {
           record[name] = name === 'two' ? mkCanvasCtx(this) : mkWebGLCtx(this, name === 'gl2');
           $apply($wmSet, __cvOwners, [record[name], this]);
+          if(name === 'two') __canvasContextOwner(record[name],{__proto__:null,owner:this,make:__mkPattern});
           $def(this, name === 'two' ? '__ctx2d' : name === 'gl2' ? '__ctxgl2' : '__ctxgl', {configurable:true,writable:true,value:record[name]});
         }
         return record[name];
@@ -6496,7 +6499,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         $apply(methods.put,prepared,[image,0,0]);
         if(!context){
           if(!record){record=$create(null);$apply($wmSet,__cvContexts,[canvas,record]);}
-          record.two=prepared;$apply($wmSet,__cvOwners,[prepared,canvas]);canvasResetNative(canvas,methods.reset);return prepared;
+          record.two=prepared;$apply($wmSet,__cvOwners,[prepared,canvas]);__canvasContextOwner(prepared,{__proto__:null,owner:canvas,make:__mkPattern});canvasResetNative(canvas,methods.reset);return prepared;
         }
         var existing=$apply($wmGet,__cvRestoreMethods,[context]),pixels=$apply($wmGet,__idContexts,[prepared]),operation=$apply($wmGet,__cvLogs,[prepared])[0];
         existing.reset();$apply($wmSet,__idContexts,[context,pixels]);$c.push($apply($wmGet,__cvLogs,[context]),operation);
