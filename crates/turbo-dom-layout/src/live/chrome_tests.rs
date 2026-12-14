@@ -940,6 +940,33 @@ fn logical_box_invalid_whitespace_matches_chrome() {
 }
 
 #[test]
+fn logical_limits_vertical_and_rtl_match_chrome() {
+    // Chrome for Testing 158: [[0,0,80,20],[60,20,40,70],[295,150,20,10]].
+    let html = "<style>body{margin:0}#a{inline-size:100px;min-inline-size:60px;max-inline-size:80px;block-size:10px;min-block-size:20px;max-block-size:30px}#p{writing-mode:vertical-rl;width:100px;height:100px}#b{inline-size:60px;min-inline-size:70px;max-inline-size:80px;block-size:30px;min-block-size:40px;max-block-size:50px}#q{position:absolute;left:200px;top:150px;width:120px;height:20px}#c{position:absolute;direction:rtl;inset-inline-start:5px;top:0;inline-size:20px;block-size:10px}</style><div id=a></div><div id=p><div id=b></div></div><div id=q><div id=c></div></div>";
+    let (tree, snapshot, styles) = layout_with_fonts(
+        html,
+        css_of(html),
+        (400.0, 220.0),
+        Some(1.0),
+        |_| {},
+        &crate::FontRegistry::new(),
+    );
+    for (selector, expected) in [
+        ("#a", [0.0, 0.0, 80.0, 20.0]),
+        ("#b", [60.0, 20.0, 40.0, 70.0]),
+        ("#c", [295.0, 150.0, 20.0, 10.0]),
+    ] {
+        let handle = tree.query_selector(selector).unwrap();
+        let rect = bounds(&snapshot, &styles, source_id(DOCUMENT, handle)).unwrap();
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{selector}"
+        );
+    }
+}
+
+#[test]
 fn logical_svg_and_image_sizes_match_chrome() {
     // Chrome for Testing 158: [[0,0,22,22],[0,22,52,52]].
     let html = "<style>body{margin:0}svg{display:block;inline-size:22px;block-size:22px}img{display:block;inline-size:52px;block-size:52px}</style><svg data-cid=svg width=400 height=400></svg><img data-cid=img width=300 height=150>";

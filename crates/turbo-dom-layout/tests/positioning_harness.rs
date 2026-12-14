@@ -150,3 +150,13 @@ fn logical_box_invalid_whitespace_preserves_cascade_semantics() {
     assert_eq!(rect(&f, RED), Some([0.0, 0.0, 100.0, 10.0]));
     assert_eq!(rect(&f, GREEN), Some([40.0, 20.0, 10.0, 10.0]));
 }
+
+#[test]
+fn logical_limits_vertical_and_rtl_match_chrome() {
+    // Chrome for Testing 158: [[0,0,80,20],[60,20,40,70],[295,150,20,10]].
+    let html = "<style>body{margin:0}#a{inline-size:100px;min-inline-size:60px;max-inline-size:80px;block-size:10px;min-block-size:20px;max-block-size:30px;background:red}#p{writing-mode:vertical-rl;width:100px;height:100px}#b{inline-size:60px;min-inline-size:70px;max-inline-size:80px;block-size:30px;min-block-size:40px;max-block-size:50px;background:#00ff00}#q{position:absolute;left:200px;top:150px;width:120px;height:20px}#c{position:absolute;direction:rtl;inset-inline-start:5px;top:0;inline-size:20px;block-size:10px;background:blue}</style><div id=a></div><div id=p><div id=b></div></div><div id=q><div id=c></div></div>";
+    let f = lay(html, 400.0);
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 80.0, 20.0]));
+    assert_eq!(rect(&f, GREEN), Some([60.0, 20.0, 40.0, 70.0]));
+    assert_eq!(rect(&f, (0, 0, 255)), Some([295.0, 150.0, 20.0, 10.0]));
+}
