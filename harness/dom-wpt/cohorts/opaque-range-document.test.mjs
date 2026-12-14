@@ -4,11 +4,12 @@ import { CASES, OPAQUE_RANGE_CASES } from './opaque-range-document.mjs';
 import { DOCUMENT_CASES } from '../browser-env-document.mjs';
 
 test('OpaqueRange review remains narrowly scoped', () => {
-  assert.equal(OPAQUE_RANGE_CASES.length, 5);
-  assert.equal(CASES.length, 5);
+  assert.equal(OPAQUE_RANGE_CASES.length, 7);
+  assert.equal(CASES.length, 7);
   for (const row of CASES) {
     assert.ok(DOCUMENT_CASES.includes(row.path));
-    assert.deepEqual(row.support, {npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'});
+    const pending = row.path.endsWith('OpaqueRange-disconnect.html') || row.path.endsWith('OpaqueRange-programmatic-updates.html');
+    assert.deepEqual(row.support, {npm:'reviewed', browserEnv:pending ? 'unreviewed' : 'reviewed', chrome:'reviewed'});
   }
 });
 
@@ -18,6 +19,7 @@ test('headless output leaves result status and names intact', async (t) => {
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
   const { fileURLToPath } = await import('node:url');
+  const { createHash } = await import('node:crypto');
   const root = mkdtempSync(join(tmpdir(), 'wpt-opaque-output-'));
   try {
     mkdirSync(join(root, 'resources'), {recursive:true});
@@ -28,7 +30,10 @@ test('headless output leaves result status and names intact', async (t) => {
     const html = `<script src="/resources/testharness.js"></script><body></body><script>document.body.innerHTML='<p>reset</p>';test(()=>assert_true(true),'pass');test(()=>assert_true(false),'fail');</script>`;
     writeFileSync(join(root, 'dom/ranges/tentative/OpaqueRange-basic.html'), html);
     const worker = fileURLToPath(new URL('../worker.mjs', import.meta.url));
-    const run = spawnSync(process.execPath, [worker, root, 'dom/ranges/tentative/OpaqueRange-basic.html'], {encoding:'utf8'});
+    const fixture = 'dom/ranges/tentative/OpaqueRange-basic.html';
+    const hash = data => createHash('sha256').update(data).digest('hex');
+    const resources = {[fixture]:hash(html),'resources/testharness.js':hash(readFileSync(join(root,'resources/testharness.js')))};
+    const run = spawnSync(process.execPath, [worker, root, fixture, JSON.stringify(resources)], {encoding:'utf8'});
     assert.equal(run.status, 0, run.stderr);
     const result = JSON.parse(run.stdout);
     assert.equal(result.complete.status, 0);
