@@ -399,3 +399,6 @@ TypeError have separate identities. The npm host also suppresses report output.
 
 The createHTMLDocument fixture asks for a windows-1252 parent. The adapted
 HTML hosts do not prove parent encoding; their results remain provisional.
+
+The npm createTreeWalker fixture is provisional: the VM and runtime may use
+different TypeError constructors. Its exact source is pinned.
