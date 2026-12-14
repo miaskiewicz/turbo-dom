@@ -72,9 +72,7 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
 
 ]);
 const NPM_ONLY_CASES = new Set([
-  'dom/ranges/Range-mutations-appendData.html',
   'dom/ranges/Range-mutations-deleteData.html',
-  'dom/ranges/Range-mutations-insertData.html',
   'dom/ranges/Range-mutations-replaceData.html',
 ]);
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({

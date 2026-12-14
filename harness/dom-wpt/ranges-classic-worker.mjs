@@ -40,12 +40,16 @@ export function nativeClassicPlan(rootArg, file) {
   }
   return {file, html, scripts, resources};
 }
+// Only these two pinned fixtures exceeded the standard budget under load.
+export function nativeClassicBudget(file) {
+  return file === 'dom/ranges/Range-mutations-appendData.html' || file === 'dom/ranges/Range-mutations-insertData.html' ? 30000 : 12000;
+}
 export function runClassicProbe(plan, executable) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-classic-'));
   try {
     const probe = join(dir, 'scripts.json'), document = join(dir, 'fixture.html');
     writeFileSync(probe, JSON.stringify(plan.scripts)); writeFileSync(document, plan.html);
-    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:12000, maxBuffer:8 * 1024 * 1024});
+    const run = spawnSync(executable, [probe, document], {encoding:'utf8', timeout:nativeClassicBudget(plan.file), maxBuffer:8 * 1024 * 1024});
     if (run.error?.code === 'ETIMEDOUT') return {file:plan.file,resources:plan.resources,outcome:'timeout',reason:'native probe timed out',results:[],complete:null};
     if (run.error || run.status !== 0) return {file:plan.file,resources:plan.resources,outcome:'harness-error',reason:run.error?.message || run.stderr || `exit ${run.status}`,results:[],complete:null};
     const data = JSON.parse(run.stdout);

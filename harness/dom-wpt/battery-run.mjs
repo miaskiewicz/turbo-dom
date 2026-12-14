@@ -75,6 +75,12 @@ export function checkedBatteryOutcome(result, engine, source) {
   return outcome;
 }
 
+// Allow the two bounded native classic fixtures to finish before the outer worker timeout.
+export function workerBudget(worker, row) {
+  return worker?.script === 'ranges-classic-worker.mjs' &&
+    (row.source === 'dom/ranges/Range-mutations-appendData.html' || row.source === 'dom/ranges/Range-mutations-insertData.html') ? 35000 : 15000;
+}
+
 export function workerRequiresResources(script) {
   return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs'].includes(script);
 }
@@ -291,7 +297,7 @@ async function cli(args) {
     catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
     const enforceResources = workerRequiresResources(worker.script);
     const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
-    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args, ...expectedArg], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args, ...expectedArg], { encoding: 'utf8', timeout: workerBudget(worker,row), maxBuffer: 8 * 1024 * 1024 });
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);

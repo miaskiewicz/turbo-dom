@@ -440,3 +440,5 @@ The npm window composed-path and stopImmediatePropagation hosts first verify
 that listener throws reach the test harness. They reject the run if they do not.
 
 The native shadow-removal Range query route pre-parses the fixture, supplies a synthetic `document.location` and dispatches `load` after scripts. Both query variants are exact pinned inputs. Its results are provisional classic-host evidence and do not establish native navigation, location or parser timing.
+
+Native Range appendData and insertData mutation fixtures use the pre-parsed classic host, so results remain provisional. In a local probe they matched all 384 and 382 Chrome 158 subtest outcomes in 11.3 s and 9.9 s respectively under shared load. Their exact pinned routes have a 30 s probe budget and a 35 s outer budget; timeouts remain visible. The deleteData and replaceData fixtures exceeded the standard 12 s budget and remain unsupported.
