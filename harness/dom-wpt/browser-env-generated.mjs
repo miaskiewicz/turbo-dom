@@ -1,3 +1,4 @@
+import { probeTimeoutResult } from './probe-timeout.mjs';
 import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash } from './generated-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
@@ -97,6 +98,8 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     const probeFile = join(dir, 'probe.js');
     writeFileSync(probeFile, makeGeneratedProbe(scripts,{eventTitle:file === EVENT_CTOR_SOURCE}));
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    const timeout = probeTimeoutResult(run, file, observed);
+    if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
     process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data }));
