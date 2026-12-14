@@ -1,3 +1,4 @@
+import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 import { RANGE_SHADOW_TENTATIVE_CASES } from './cohorts/range-shadow-tentative.mjs';
 // Reviewed Range fixtures whose synchronous tests are registered on window load.
@@ -90,6 +91,8 @@ function cli([rootArg, file, executable, expectedArg]) {
     writeFileSync(probe, makeRangeProbe(scripts));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
+    const timeout = probeTimeoutResult(run, file, observed);
+    if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
     process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));

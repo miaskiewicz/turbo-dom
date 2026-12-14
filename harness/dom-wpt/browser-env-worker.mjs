@@ -1,3 +1,4 @@
+import { probeTimeoutResult } from './probe-timeout.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Narrow synchronous adapter for the two reviewed TreeWalker fixtures only.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -53,7 +54,11 @@ try {
   const probeFile = join(dir, 'probe.js');
   writeFileSync(probeFile, probe);
   const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000 });
-  if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-  const data = JSON.parse(run.stdout);
-  process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
+  const timeout = probeTimeoutResult(run, file, observed);
+  if (timeout) process.stdout.write(JSON.stringify(timeout));
+  else {
+    if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+    const data = JSON.parse(run.stdout);
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
+  }
 } finally { rmSync(dir, { recursive: true, force: true }); }
