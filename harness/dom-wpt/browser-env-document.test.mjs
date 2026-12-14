@@ -16,7 +16,7 @@ test('document adapter admits reviewed synchronous scripts only', () => {
 });
 
 test('document adapter passes fixture and scripts to the probe', async () => {
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync, chmodSync } = await import('node:fs');
+  const { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync, chmodSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -30,7 +30,9 @@ test('document adapter passes fixture and scripts to the probe', async () => {
     writeFileSync(executable, `#!/usr/bin/env node\nconst fs=require('node:fs');if(!fs.readFileSync(process.argv[2],'utf8').includes('harnessMarker')||!fs.readFileSync(process.argv[3],'utf8').includes('id="fixture"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'a',status:0}],complete:{status:0}}));`);
     chmodSync(executable, 0o755);
     const worker = new URL('./browser-env-document.mjs', import.meta.url);
-    const run = spawnSync(process.execPath, [worker.pathname, root, 'dom/ranges/Range-stringifier.html', executable], { encoding: 'utf8' });
+    const {createHash}=await import('node:crypto');
+    const expected=Object.fromEntries(['dom/ranges/Range-stringifier.html','resources/testharness.js'].map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+    const run = spawnSync(process.execPath, [worker.pathname, root, 'dom/ranges/Range-stringifier.html', executable, JSON.stringify(expected)], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).results[0].name, 'a');
   } finally { rmSync(root, { recursive: true, force: true }); }
