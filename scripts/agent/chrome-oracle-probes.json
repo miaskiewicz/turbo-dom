@@ -56,5 +56,6 @@
   "scripts/layer-clip-chain-chrome-control.mjs": "0d5a395d79e15bc5a41777a8afb1c1d33683f6959b5c6a4bfb32101d57b2ecea",
   "scripts/layer-transformed-clip-chrome-control.mjs": "7639e8916b5a3c6f2d7cc5b07730351ec2f1057ad94f68414eeee8f96d718a5c",
   "scripts/layer-transformed-clip-v2-chrome-control.mjs": "1a4f3aec61faa68024a604186ca16a0072d296eda704b8969601495cfaf3f540",
-  "scripts/layer-fractional-clip-chrome-control.mjs": "e27cc8efe29161ec8aa965dd9a2397ee91a0df848125cd23ff0c2b9359714c01"
+  "scripts/layer-fractional-clip-chrome-control.mjs": "e27cc8efe29161ec8aa965dd9a2397ee91a0df848125cd23ff0c2b9359714c01",
+  "scripts/fixed-inline-block-chrome-control.mjs": "1224c054df4bddb36a1e80b3e798de327f35f7af932a42f3a6614c11da08813e"
 }
