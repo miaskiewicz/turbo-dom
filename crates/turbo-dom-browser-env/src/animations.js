@@ -3126,6 +3126,14 @@
       return result;
     } finally { cssKeyframes = null; inspectingEffects = false; inspectionTarget = null; inspectionNames = null; inspectionClock = null; inspectionRenderingUncertain = false; }
   };
+  // Passive index read: does not synchronize style, advance time, or queue tasks.
+  // The host must separately prove no declarative effects can be created later.
+  ns.hasNoIndexedCssEffects = function (element) {
+    if (inspectingEffects || suppressStyle || cssBusy.get(element) || !safeInspectionPrototypes()) return null;
+    if (nodeType(element) !== 1 || (apply(ownerGetter, element, []) || realmDocument) !== realmDocument) return null;
+    const indexed = targets.get(element), state = cssStates.get(element);
+    return (!indexed || indexed.length === 0) && (!state || state.animations.length === 0);
+  };
   ns.inspectElementCssEffects = function (element) {
     if (inspectingEffects || suppressStyle || cssBusy.get(element) || !safeInspectionPrototypes()) return null;
     if (nodeType(element) !== 1 || (apply(ownerGetter, element, []) || realmDocument) !== realmDocument) return null;

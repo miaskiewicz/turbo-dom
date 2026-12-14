@@ -35,7 +35,8 @@ pub use turbo_dom_parser::rtdom::tree::StorageCollectionOutcome;
 #[path = "css_effect_lifecycle.rs"]
 mod css_effect_lifecycle;
 pub use css_effect_lifecycle::{
-    css_effect_lifecycle, CssEffectKind, CssEffectLifecycle, CssEffectPhase, CssEffectSnapshot,
+    css_effect_index_empty, css_effect_lifecycle, CssEffectKind, CssEffectLifecycle,
+    CssEffectPhase, CssEffectSnapshot,
 };
 
 #[path = "presented_effects.rs"]

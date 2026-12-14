@@ -2050,3 +2050,25 @@ fn restricted_top_layer_candidates_are_structural_only_and_bounded() {
         assert!(host::restricted_top_layer_candidates(scope, document).is_none());
     });
 }
+
+#[test]
+fn passive_css_effect_index_rejects_script_effect_without_sync() {
+    use crate::host_internals as host;
+    with_page("<!doctype html><div id=d></div>", |scope| {
+        scope.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+        let element = object(scope, "document.querySelector('#d')");
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(true));
+        eval(scope, "globalThis.a=document.querySelector('#d').animate([{opacity:1},{opacity:0}],1000);void 0");
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(false));
+        eval(scope, "Object.defineProperty(Array.prototype,'0',{configurable:true,get(){throw Error('guest')}})");
+        assert_eq!(host::css_effect_index_empty(scope, element), None);
+        eval(scope, "delete Array.prototype[0]");
+    });
+    with_page("<!doctype html><dialog id=d></dialog>", |scope| {
+        scope.set_microtasks_policy(v8::MicrotasksPolicy::Explicit);
+        let element = object(scope, "document.querySelector('#d')");
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(true));
+        eval(scope, "globalThis.a=document.querySelector('#d').animate([{opacity:1},{opacity:0}],{duration:1000,pseudoElement:'::backdrop'});void 0");
+        assert_eq!(host::css_effect_index_empty(scope, element), Some(false));
+    });
+}
