@@ -17,6 +17,9 @@ export const WORKER_EXTRA_ASYNC_BLOBS = Object.freeze({
 
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
+  'dom/observable/tentative/observable-finally.any.js': '298907b1b4ca8c39f1403fc31fe55e75b3f8d6fc',
+  'dom/observable/tentative/observable-inspect.any.js': '24a7a5c8d4841d370bf9915a04a01ac8d4041709',
+  'dom/observable/tentative/observable-constructor.any.js': 'a080e0201c4f1d31b0cdbd62f7d3e220ed5308ca',
   [ABORT_SOURCE]: ABORT_BLOBS[ABORT_SOURCE],
   'dom/abort/event.any.js': '00ff74af05b9eb4e2c342637c5ada6bdedadf58a',
   'dom/abort/AbortSignal.any.js': 'ab238ebc0cd581f090906c66b1464374f3c4d8bc',
