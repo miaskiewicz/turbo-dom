@@ -485,8 +485,19 @@ export class Node extends EventTarget {
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
 
   contains(other) {
+    if (!cssNativeNodeBrand(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length === 0) throw new TypeError('Node argument required');
+    if (other == null) return false;
+    if (!cssNativeNodeBrand(other)) throw new TypeError('Expected Node');
+    const seen = new namespaceSeenCtor();
     let n = other;
-    while (n) { if (n === this) return true; n = n.parentNode; }
+    while (n) {
+      if (n === this) return true;
+      if (snapshotApply(namespaceSeenHas, seen, [n])) return false;
+      snapshotApply(namespaceSeenAdd, seen, [n]);
+      n = namespaceOwnData(n, 'parentNode');
+      if (n != null && !cssNativeNodeBrand(n)) throw new TypeError('Invalid node storage');
+    }
     return false;
   }
 
@@ -3542,7 +3553,10 @@ export class Document extends Node {
     if (!coll) { const self = this; const classes = splitClasses(cls); coll = liveHTMLCollection(() => self.__byClass(cls, classes)); m.set(cls, coll); }
     return coll;
   }
-  contains(node) { return Node.prototype.contains.call(this, node); }
+  contains(node) {
+    if (arguments.length === 0) throw new TypeError('Node argument required');
+    return Node.prototype.contains.call(this, node);
+  }
 
   // cookie jar: store name=value, strip attributes (path/Secure/SameSite/…),
   // dedupe by name, honor deletion via max-age<=0 or a past expires.
