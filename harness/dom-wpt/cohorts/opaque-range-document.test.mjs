@@ -7,9 +7,8 @@ test('OpaqueRange review remains narrowly scoped', () => {
   assert.equal(OPAQUE_RANGE_CASES.length, 7);
   assert.equal(CASES.length, 7);
   for (const row of CASES) {
-    const pending = row.path.endsWith('OpaqueRange-disconnect.html') || row.path.endsWith('OpaqueRange-programmatic-updates.html');
-    assert.equal(DOCUMENT_CASES.includes(row.path), !pending);
-    assert.deepEqual(row.support, {npm:'reviewed', browserEnv:pending ? 'unreviewed' : 'reviewed', chrome:'reviewed'});
+    assert.ok(DOCUMENT_CASES.includes(row.path));
+    assert.deepEqual(row.support, {npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'});
   }
 });
 
@@ -40,7 +39,7 @@ test('headless output leaves result status and names intact', async (t) => {
     assert.deepEqual(result.results.map(({name,status})=>[name,status]), [['pass',0],['fail',1]]);
     if (process.env.WPT_DOCUMENT_PROBE) {
       const documentWorker = fileURLToPath(new URL('../browser-env-document.mjs', import.meta.url));
-      const native = spawnSync(process.execPath, [documentWorker, root, 'dom/ranges/tentative/OpaqueRange-basic.html', process.env.WPT_DOCUMENT_PROBE], {encoding:'utf8'});
+      const native = spawnSync(process.execPath, [documentWorker, root, fixture, process.env.WPT_DOCUMENT_PROBE, JSON.stringify(resources)], {encoding:'utf8'});
       assert.equal(native.status, 0, native.stderr);
       const nativeResult = JSON.parse(native.stdout);
       assert.equal(nativeResult.complete.status, 0);
@@ -49,11 +48,11 @@ test('headless output leaves result status and names intact', async (t) => {
   } finally { rmSync(root, {recursive:true,force:true}); }
 });
 
-test('combined plan keeps pending native routes unsupported', async () => {
+test('combined plan routes verified OpaqueRange cases on all hosts', async () => {
   const { plan, readCohorts } = await import('../battery-plan.mjs');
   const { fileURLToPath } = await import('node:url');
   const paths = ['dom/ranges/tentative/OpaqueRange-disconnect.html','dom/ranges/tentative/OpaqueRange-programmatic-updates.html'];
   const files = paths.map(path => ({path,type:'testharness',variants:[{url:`/${path}`,metadata:[]}]}));
   const rows = plan(files, await readCohorts(fileURLToPath(new URL('.', import.meta.url))));
-  for (const row of rows) assert.deepEqual(row.support, {npm:'reviewed',browserEnv:'unsupported',chrome:'reviewed'});
+  for (const row of rows) assert.deepEqual(row.support, {npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
 });
