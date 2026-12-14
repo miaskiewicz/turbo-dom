@@ -312,3 +312,8 @@ test('legacy activation evidence gates both local reports', async () => {
  const {LEGACY_ACTIVATION_SOURCE:file}=await import('./legacy-activation-sentinel.mjs');
  for(const engine of ['npm','browserEnv']) {const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/dom/events/legacy-pre-activation-behavior.window.html';}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'legacy-activation-sentinel',assertion:'captured-wpt-failure',binding:engine==='npm'?'split-vm-global':'native-window'};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
+
+
+test('cancelBubble guard evidence is required and results stay provisional',async()=>{
+ const {CANCEL_SOURCE,CANCEL_GUARD}=await import('./cancel-bubble-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CANCEL_SOURCE;report.reports[0].variant='/'+CANCEL_SOURCE;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'cancel-bubble-guard',assertion:CANCEL_GUARD};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+});

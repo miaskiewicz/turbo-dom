@@ -1,3 +1,4 @@
+import { CANCEL_SOURCE } from './cancel-bubble-guard.mjs';
 import { CONSTRUCTIBLE_SOURCE } from './constructible-listener-guard.mjs';
 import { LEGACY_ACTIVATION_SOURCE } from './legacy-activation-sentinel.mjs';
 import { EVENT_CTOR_SOURCE, REMOVED_IMAGE_SOURCE, WHEEL_HANDLER_SOURCE, CUSTOM_EVENT_SOURCE, LISTENER_THIS_SOURCE, SRC_ELEMENT_EVIDENCE_SOURCE } from './cohorts/npm-window-events.mjs';
@@ -19,6 +20,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CANCEL_SOURCE) return 'cancel-bubble-guard';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CONSTRUCTIBLE_SOURCE) return 'constructible-listener-guard';
   if (engine === 'browserEnv' && INIT_GUARD_SOURCES.includes(route?.args?.[0])) return 'init-event-assertion-probe';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === LEGACY_ACTIVATION_SOURCE) return 'legacy-activation-sentinel';

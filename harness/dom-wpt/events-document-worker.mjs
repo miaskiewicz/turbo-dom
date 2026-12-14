@@ -1,3 +1,4 @@
+import { CANCEL_SOURCE,CANCEL_GUARD,CANCEL_SENTINEL,validCancelSentinel,guardCancelBubble } from './cancel-bubble-guard.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, SRC_SENTINEL, nativeSrcEvidence } from './cohorts/src-element-sentinel.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
@@ -58,6 +59,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     }
     scripts.push(script);
   }
+  if(file===CANCEL_SOURCE){try{if(scripts.length!==2)throw Error('cancelBubble inline script count');scripts[1]=guardCancelBubble(html,scripts[1],observed);}catch(error){unsupported(file,error.message);return;}}
   if (file === CHANNEL_SOURCE) scripts.splice(1, 0, "(()=>{if(typeof MessageChannel!=='function'||typeof MessagePort!=='function')throw Error('MessageChannel provider unavailable');const c=new MessageChannel(),p=new MessageChannel(),b=new ArrayBuffer(1);if(!(p.port1 instanceof MessagePort))throw Error('MessagePort provider unavailable');c.port2.postMessage({b,p:p.port1},[b,p.port1]);let moved=false;try{c.port2.postMessage(0,[p.port1])}catch(e){moved=e.name==='DataCloneError'}if(b.byteLength!==0||!moved)throw Error('MessageChannel transfer provider unavailable')})();");
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
@@ -71,6 +73,13 @@ function cli([rootArg, file, executable, expectedArg]) {
       if(check.error||check.status!==0) throw new Error(check.error?.message||check.stderr||`exit ${check.status}`);
       const evidence=JSON.parse(check.stdout);
       if(!validListenerAssertionEvidence(evidence)) { unsupported(file,'listener assertion reporting probe failed');return; }
+    }
+    if(file===CANCEL_SOURCE){
+      writeFileSync(document,html);writeFileSync(probe,makeGeneratedProbe([scripts[0],CANCEL_SENTINEL]));
+      const check=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+      const timeout=probeTimeoutResult(check,file,observed);if(timeout){process.stdout.write(JSON.stringify(timeout));return;}
+      if(check.error||check.status!==0) throw Error(check.error?.message||check.stderr||`exit ${check.status}`);
+      const evidence=JSON.parse(check.stdout);if(evidence.complete?.status!==0 || !validCancelSentinel(evidence)){unsupported(file,'cancelBubble assertion sentinel failed');return;}
     }
     if(file===SRC_ELEMENT_SOURCE){
       writeFileSync(document,html);writeFileSync(probe,makeGeneratedProbe([scripts[0],SRC_SENTINEL]));
@@ -92,7 +101,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

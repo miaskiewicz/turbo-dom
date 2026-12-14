@@ -3,7 +3,6 @@ export const HELD_LISTENER_SOURCES=Object.freeze([
   'dom/abort/event.any.js',
   'dom/abort/AbortSignal.any.js',
   'dom/events/AddEventListenerOptions-signal.any.js',
-  'dom/events/Event-cancelBubble.html',
   'dom/events/Event-dispatch-bubble-canceled.html',
   'dom/events/Event-dispatch-propagation-stopped.html',
   'dom/events/EventListenerOptions-capture.html',

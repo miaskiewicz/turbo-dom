@@ -26,7 +26,7 @@ test('unmodeled generated and frame tests never become reviewed', () => {
   }
   assert.deepEqual(find('dom/events/CustomEvent.html').support,
     { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
-  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'reviewed');
 });
 
 
