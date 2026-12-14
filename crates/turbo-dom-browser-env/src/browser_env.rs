@@ -12163,6 +12163,7 @@ fn attach_document(scope: &mut v8::PinScope, mut tree: Tree) {
         template_contents::realize(scope, *root);
     }
     event_handlers::install(scope, None, "about:blank");
+    mutation_observers::restore_after_tree_attach(scope, document);
 }
 
 /// A window document's fresh native state over `tree`.

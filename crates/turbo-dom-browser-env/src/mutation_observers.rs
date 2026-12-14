@@ -378,6 +378,67 @@ fn registry(scope: &mut v8::PinScope) -> Rc<Registry> {
         })
 }
 
+#[cfg(test)]
+pub(super) fn live_observer_count(scope: &mut v8::PinScope) -> usize {
+    scope
+        .get_slot::<Rc<Registry>>()
+        .cloned()
+        .map_or(0, |registry| {
+            registry
+                .observers
+                .borrow()
+                .iter()
+                .filter(|weak| weak.to_local(scope).is_some())
+                .count()
+        })
+}
+
+/// Restore private observer registrations after a snapshotted document's tree is replaced.
+/// The document wrapper and its V8-private anchors survive; isolate slots and the new
+/// tree's recording flag do not. This does not call JavaScript or deliver records.
+pub(super) fn restore_after_tree_attach(scope: &mut v8::PinScope, document: v8::Local<v8::Object>) {
+    let private = key(scope, "registrations");
+    let Some(rows) = document
+        .get_private(scope, private)
+        .and_then(|value| v8::Local::<v8::Array>::try_from(value).ok())
+    else {
+        return;
+    };
+    if rows.length() == 0 {
+        return;
+    }
+    let registry = registry(scope);
+    let mut added = false;
+    for index in 0..rows.length() {
+        let Some(observer) = rows
+            .get_index(scope, index)
+            .and_then(|value| v8::Local::<v8::Object>::try_from(value).ok())
+        else {
+            continue;
+        };
+        if function(scope, observer, "queue").is_none() {
+            continue;
+        }
+        let exists = registry
+            .observers
+            .borrow()
+            .iter()
+            .filter_map(|weak| weak.to_local(scope))
+            .any(|existing| existing.strict_equals(observer.into()));
+        if !exists {
+            registry
+                .observers
+                .borrow_mut()
+                .push(v8::Weak::new(scope, observer));
+        }
+        added = true;
+    }
+    if added {
+        ENABLED.with(|enabled| enabled.set(true));
+        with_tree_mut(Tree::start_recording);
+    }
+}
+
 /// Trusted embedder registration. The owning Document retains its callback;
 /// there is no guest setter or isolate-wide strong realm root.
 pub fn install_mutation_consumer(

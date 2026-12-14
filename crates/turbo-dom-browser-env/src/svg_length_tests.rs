@@ -877,3 +877,92 @@ fn finished_live_smil_end_time_stops_and_extension_restarts_frames() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn light_smil_live_contract_survives_snapshot_rehydration() {
+    tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    smil_live_clock_advances_and_pauses_with_trusted_frame_host();
+}
+
+#[test]
+fn snapshot_smil_observers_restore_across_contexts_without_duplicates() {
+    tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let first = v8::Context::new(scope, Default::default());
+    let first = v8::Global::new(scope, first);
+    let second = v8::Context::new(scope, Default::default());
+    let second = v8::Global::new(scope, second);
+    let setup = r#"(() => {const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');globalThis.rect=document.createElementNS(n,'rect');const a=document.createElementNS(n,'animate');rect.setAttribute('x','5');a.setAttribute('attributeName','x');a.setAttribute('from','10');a.setAttribute('to','110');a.setAttribute('dur','2s');rect.appendChild(a);root.appendChild(rect);document.body.appendChild(root);root.pauseAnimations();root.setCurrentTime(1);})()"#;
+    for context in [&first, &second] {
+        let context = v8::Local::new(scope, context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        v8::scope!(let scope, scope);
+        install_independent_html(scope, "<!doctype html><body></body>");
+        run_engine_script(scope, setup).unwrap();
+    }
+    {
+        let context = v8::Local::new(scope, &first);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        v8::scope!(let scope, scope);
+        assert_eq!(mutation_observers::live_observer_count(scope), 2);
+    }
+    for (index, context) in [&first, &second].into_iter().enumerate() {
+        let context = v8::Local::new(scope, context);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        v8::scope!(let scope, scope);
+        let value = run_engine_script(
+            scope,
+            "rect.remove();root.appendChild(rect);return rect.x.animVal.value",
+        )
+        .unwrap();
+        let text = value.to_rust_string_lossy(scope);
+        assert_eq!(text, "5", "context {index}");
+    }
+    {
+        let context = v8::Local::new(scope, &first);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        v8::scope!(let scope, scope);
+        run_engine_script(
+            scope,
+            "document.open();document.write('<!doctype html><body></body>');document.close();",
+        )
+        .unwrap();
+        run_engine_script(scope, setup).unwrap();
+        let value = run_engine_script(
+            scope,
+            "rect.remove();root.appendChild(rect);return rect.x.animVal.value===5",
+        )
+        .unwrap();
+        assert!(value.is_true());
+    }
+    scope.perform_microtask_checkpoint();
+    scope.low_memory_notification();
+    scope.perform_microtask_checkpoint();
+    scope.low_memory_notification();
+    {
+        let context = v8::Local::new(scope, &first);
+        let scope = &mut v8::ContextScope::new(scope, context);
+        v8::scope!(let scope, scope);
+        assert_eq!(mutation_observers::live_observer_count(scope), 2);
+    }
+    reset();
+}
