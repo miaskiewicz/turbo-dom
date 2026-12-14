@@ -910,7 +910,11 @@ pub fn dispatch<'s>(
     };
     let _dom = DomScope::for_object(scope, node);
     let Some(handle) = handle_of(scope, node) else {
-        return type_error(scope);
+        // A replaced document may still be captured by the old WindowProperties object.
+        if operation != "windowNamed" {
+            return type_error(scope);
+        }
+        return;
     };
     let kind = with_tree(|tree| tree.node_type_id(handle)).unwrap_or(0);
     match operation.as_str() {
@@ -1412,6 +1416,33 @@ mod tests {
         })()"#,
         );
     }
+    #[test]
+    fn window_names_survive_repeated_install() {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_html_checked(scope, "<body><div id=first></div>");
+        let save = v8::String::new(
+            scope,
+            "globalThis.retiredProps=Object.getPrototypeOf(Window.prototype)",
+        )
+        .unwrap();
+        v8::Script::compile(scope, save, None)
+            .unwrap()
+            .run(scope)
+            .unwrap();
+        install_independent_html_checked(scope, "<body><div id=second></div>");
+        let source = v8::String::new(scope, "window.second===document.getElementById('second') && window.first===undefined && retiredProps.first===undefined && retiredProps.second===undefined && (()=>{try{DocumentFragment.prototype.querySelector.call({},'x');return false}catch(e){return e instanceof TypeError}})()").unwrap();
+        assert!(v8::Script::compile(scope, source, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .is_true());
+        reset();
+    }
+
     #[test]
     fn window_named_properties_follow_live_document_without_guest_hooks() {
         check_script(

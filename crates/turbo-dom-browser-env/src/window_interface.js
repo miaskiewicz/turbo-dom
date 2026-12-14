@@ -38,7 +38,9 @@
     if (ref && !apply(deref, ref, [])) apply(mapDelete, collections, [key]);
   });
   const namedValue = key => {
-    const rows = namedLookup(namedDocument, key), frames = rows[0], elements = rows[1];
+    const rows = namedLookup(namedDocument, key);
+    if (!rows) return undefined;
+    const frames = rows[0], elements = rows[1];
     if (frames.length) {
       // Frame names need a private, lifecycle-safe WindowProxy provider.
       if (typeof frameWindow !== 'function') return undefined;
