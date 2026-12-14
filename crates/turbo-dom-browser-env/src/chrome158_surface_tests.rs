@@ -1456,9 +1456,9 @@ fn svg_text_collapsed_spaces_declines_preserve_mode() {
 fn svg_text_preformatted_spaces_match_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.style.whiteSpace='pre';
-      return JSON.stringify([' a  b ','  ','漢  😀','a\nb','漢\n字','a\tb','a\r\nb'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+      return JSON.stringify([' a  b ','  ','漢  😀','a\nb','漢\n字','a\tb','a\r\nb','\f','a\f b','😀\f漢'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
     })()"#);
-    assert_eq!(actual,serde_json::json!([6,2,5,3,3,3,4]));
+    assert_eq!(actual,serde_json::json!([6,2,5,3,3,3,4,0,3,3]));
 }
 
 #[test]
@@ -1494,7 +1494,7 @@ fn svg_text_xml_preserve_line_breaks_match_chrome158() {
     assert_eq!(actual[0],serde_json::json!(3));
     assert_eq!(actual[1],serde_json::json!(3));
     assert_eq!(actual[2],serde_json::json!(4));
-    assert_ne!(actual[3],serde_json::json!(3));
+    assert_eq!(actual[3],serde_json::json!(2));
 }
 
 #[test]
