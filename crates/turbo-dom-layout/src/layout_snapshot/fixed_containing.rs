@@ -597,6 +597,10 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     let style = &element.style;
     let mut parent_style = style.clone();
     parent_style.remove("column-gap");
+    parent_style.remove("justify-content");
+    parent_style.remove("align-items");
+    let justify = style.get("justify-content").unwrap_or("flex-start");
+    let align = style.get("align-items").unwrap_or("stretch");
     if !(2..=8).contains(&element.children.len())
         || !style.has_cascade_provenance()
         || !safe_column_parent(&parent_style)
@@ -604,11 +608,28 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         || !initial_or(style, "flex-direction", &["row", "row-reverse"])
         || !initial_or(style, "writing-mode", &["horizontal-tb"])
         || style.get("flex-flow").is_some()
-        || ["justify-content", "align-items"].into_iter().any(|name| {
-            style
-                .get(name)
-                .is_some_and(|v| !css_whitespace_only(v) || v.trim() != "center")
-        })
+        || !css_whitespace_only(justify)
+        || !matches!(
+            justify.trim(),
+            "normal"
+                | "start"
+                | "flex-start"
+                | "end"
+                | "flex-end"
+                | "center"
+                | "space-between"
+                | "space-around"
+                | "space-evenly"
+        )
+        || (style
+            .get("flex-direction")
+            .is_some_and(|v| v.trim() == "row-reverse")
+            && matches!(justify.trim(), "start" | "end"))
+        || !css_whitespace_only(align)
+        || !matches!(
+            align.trim(),
+            "normal" | "stretch" | "start" | "flex-start" | "end" | "flex-end" | "center"
+        )
         || !initial_or(style, "transform-style", &["flat"])
         || !initial_or(style, "visibility", &["visible"])
         || [
@@ -712,15 +733,26 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
     let ratio = (available / total_width).min(1.0);
-    if style.get("justify-content").is_some()
-        && ((available - total_width).max(0.0) * 32.0).fract() != 0.0
-    {
+    let free = (available - total_width).max(0.0);
+    let main_step = match justify.trim() {
+        "center" => free / 2.0,
+        "end" | "flex-end" => free,
+        "space-between" => free / (element.children.len() - 1) as f64,
+        "space-around" => free / (2 * element.children.len()) as f64,
+        "space-evenly" => free / (element.children.len() + 1) as f64,
+        _ => 0.0,
+    };
+    if (main_step * 64.0).fract() != 0.0 {
         return false;
     }
     for (node, (item_width, item_height)) in element.children.iter().zip(sizes) {
-        if style.get("align-items").is_some()
-            && ((f64::from(parent_height) - f64::from(item_height)) * 32.0).fract() != 0.0
-        {
+        let cross_free = f64::from(parent_height) - f64::from(item_height);
+        let cross_offset = match align.trim() {
+            "center" => cross_free / 2.0,
+            "end" | "flex-end" => cross_free,
+            _ => 0.0,
+        };
+        if (cross_offset * 64.0).fract() != 0.0 {
             return false;
         }
         let StyledNode::Element(owner) = node else {
