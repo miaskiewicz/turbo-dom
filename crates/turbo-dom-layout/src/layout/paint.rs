@@ -93,6 +93,12 @@ fn child_node<'a>(
 
 pub(crate) fn style_context(style: &ComputedStyle, position: Position) -> bool {
     style.has_stacking_context()
+        || (crate::layout_snapshot::fixed_containing::literal_individual_identity(style)
+            && crate::layout_snapshot::fixed_containing::supported_will_change_owner(
+                style,
+                super::value::display_of(style),
+                false,
+            ))
         || matches!(position, Position::Fixed | Position::Sticky)
         || style.get("isolation") == Some("isolate")
         || containment_context(style.get("contain").unwrap_or(""))

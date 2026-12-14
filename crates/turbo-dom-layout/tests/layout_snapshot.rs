@@ -3297,3 +3297,109 @@ fn individual_transform_profiles_without_literal_evidence_stay_guarded() {
         );
     }
 }
+
+#[test]
+fn standalone_individual_identity_requires_proven_owner_profile() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "rotate:1deg",
+        "contain:layout;translate:10px",
+        "scale:2",
+        "translate:1px",
+        "translate:0px\u{a0}",
+        "--t:0px;translate:var(--t)",
+        "position:relative",
+        "float:left",
+        "display:inline",
+        "width:100%",
+        "height:auto",
+        "padding:1px",
+        "filter:blur(1px)",
+        "overflow:auto",
+        "writing-mode:vertical-rl",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;width:100px;height:80px;translate:0px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
+fn standalone_individual_identity_properties_create_fixed_owner() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in ["translate:0px", "rotate:0deg", "scale:1"] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let owner = element(
+            "div",
+            &format!("display:block;width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        );
+        let nodes = vec![element(
+            "div",
+            "position:absolute;left:40px;top:30px",
+            vec![owner],
+        )];
+        let snapshot = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[
+                identity(1, &[0]),
+                identity(2, &[0, 0]),
+                identity(3, &[0, 0, 0]),
+            ],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap_or_else(|e| panic!("{declaration}: {e:?}"));
+        let rect = border(&snapshot, 3).transformed_bounds;
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            [45.0, 37.0, 20.0, 10.0],
+            "{declaration}"
+        );
+    }
+}

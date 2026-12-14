@@ -313,11 +313,17 @@ fn validate_nodes(
             .get("transform")
             .is_some_and(|v| !css_whitespace_only(v));
         let unsupported_owner = (has_individual_transform(&element.style)
-            && !redundant_individual_transforms(&element.style))
+            && !redundant_individual_transforms(&element.style)
+            && !(scope.allow_will_change
+                && supported_will_change_owner(
+                    &element.style,
+                    display,
+                    scope.parent_flex_or_grid,
+                )))
             || (other_owner && !contained)
             || malformed_transform;
         let css_transform = establishes_transform(&element.style);
-        let transform = css_transform || other_owner || unsupported_owner;
+        let transform = css_transform || other_owner || unsupported_owner || contained;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
         // Generated boxes can change the inline-block baseline and its position.
         let unsupported_baseline = css_transform
@@ -1034,13 +1040,18 @@ pub(crate) fn supported_will_change_owner(
         && initial_or(style, "direction", &["ltr"])
         && initial_or(style, "zoom", &["1", "normal"])
         && initial_or(style, "transform-style", &["flat"])
-        && ["translate", "rotate", "scale"]
+        && style.get("-internal-will-change-owner-uncertain").is_none()
+        && ((["translate", "rotate", "scale"]
             .into_iter()
             .all(|name| initial_or(style, name, &["none"]))
-        && style.get("-internal-will-change-owner-uncertain").is_none()
-        && style
-            .get("will-change")
-            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("transform"))
+            && style.get("will-change").is_some_and(|v| {
+                css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("transform")
+            }))
+            || (style
+                .get("-internal-individual-transform-variable")
+                .is_none()
+                && initial_or(style, "will-change", &["auto"])
+                && literal_individual_identity(style)))
 }
 
 // A definite containment box has a known padding-box frame. Other owner types
@@ -1548,6 +1559,29 @@ pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
     style
         .get("transform")
         .is_some_and(|value| valid_transform(value) || unparsed_transform_math(value))
+}
+
+// These literal individual transforms are identity matrices but still create
+// a stacking context and containing block.
+pub(crate) fn literal_individual_identity(style: &ComputedStyle) -> bool {
+    let mut any = false;
+    for (property, identity) in [("translate", "0px"), ("rotate", "0deg"), ("scale", "1")] {
+        if let Some(value) = style.get(property) {
+            if !css_whitespace_only(value) {
+                return false;
+            }
+            let value = value.trim();
+            if value.eq_ignore_ascii_case(identity) {
+                any = true;
+            } else if !["none", "initial", "unset"]
+                .iter()
+                .any(|v| value.eq_ignore_ascii_case(v))
+            {
+                return false;
+            }
+        }
+    }
+    any
 }
 
 // Only accept literal identities when an existing supported transform already
