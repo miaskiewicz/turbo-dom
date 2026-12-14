@@ -308,7 +308,10 @@
 				stack[stack.length++] = child;
 			}
 		}
-		if (stack.length) { trackingOverflow = true; return false; }
+		if (stack.length) {
+			trackingOverflow = true;
+			return false;
+		}
 		return true;
 	}
 	function smilMutation(event, budget) {
@@ -352,7 +355,8 @@
 			}
 			budget.remaining--;
 			const node = event.added[i];
-			if (apply(nodeType, node, []) === 1 && !registerTree(node, budget)) scanFailed = true;
+			if (apply(nodeType, node, []) === 1 && !registerTree(node, budget))
+				scanFailed = true;
 		}
 		if (affected && (scanFailed || budget.remaining <= 0)) {
 			affected.samplingUnsupported = true;
@@ -418,9 +422,15 @@
 			const entry = roots[(start + i) % length],
 				root = apply(deref, entry.root, []),
 				state = entry.state;
-			if(root && !state.paused && !apply(connected,root,[]) && state.animationPresent && state.animationEnd===undefined) {
-				if(budget.remaining>0) activate(root,state,budget);
-				state.samplingUnsupported=true;
+			if (
+				root &&
+				!state.paused &&
+				!apply(connected, root, []) &&
+				state.animationPresent &&
+				state.animationEnd === undefined
+			) {
+				if (budget.remaining > 0) activate(root, state, budget);
+				state.samplingUnsupported = true;
 				continue;
 			}
 			if (
@@ -705,7 +715,6 @@
 			!known(values.attributeName) ||
 			values.href !== null ||
 			values.xlink !== null ||
-			values.end !== null ||
 			values.keySplines !== null ||
 			values.additive !== null ||
 			values.accumulate !== null ||
@@ -761,7 +770,15 @@
 		const countDuration = trunc(repeats * duration);
 		if (repeats !== Infinity && !finite(countDuration) && limit === Infinity)
 			return null;
-		const activeDuration = min(limit, countDuration);
+		const endTime =
+			values.end === null ? Infinity : clockMicros(values.end, true);
+		if (
+			values.end !== null &&
+			(endTime === null || !finite(endTime) || abs(endTime) > 9007199254740991)
+		)
+			return null;
+		const endDuration = endTime === Infinity ? Infinity : endTime - begin;
+		const activeDuration = min(limit, countDuration, endDuration);
 		if (
 			activeDuration !== Infinity &&
 			(!finite(activeDuration) ||
@@ -888,7 +905,6 @@
 					matches > 1 ||
 					values.href !== null ||
 					values.xlink !== null ||
-					values.end !== null ||
 					values.keySplines !== null ||
 					values.additive !== null ||
 					values.accumulate !== null
@@ -959,7 +975,17 @@
 					limit === Infinity
 				)
 					return null;
-				const activeDuration = min(limit, countDuration);
+				const endTime =
+					values.end === null ? Infinity : clockMicros(values.end, true);
+				if (
+					values.end !== null &&
+					(endTime === null ||
+						!finite(endTime) ||
+						abs(endTime) > 9007199254740991)
+				)
+					return null;
+				const endDuration = endTime === Infinity ? Infinity : endTime - begin;
+				const activeDuration = min(limit, countDuration, endDuration);
 				if (
 					activeDuration !== Infinity &&
 					(!finite(activeDuration) ||

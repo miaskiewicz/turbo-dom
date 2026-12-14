@@ -850,3 +850,30 @@ fn discarded_paused_svg_roots_do_not_exhaust_live_clock_capacity() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn finished_live_smil_end_time_stops_and_extension_restarts_frames() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');const rect=document.createElementNS(n,'rect');globalThis.anim=document.createElementNS(n,'animate');
+      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');anim.setAttribute('end','1s');anim.setAttribute('fill','freeze');rect.appendChild(anim);root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    run_engine_script(scope,"root.setCurrentTime(1);step();if(hasFrame())throw Error('finished animation kept scheduling');anim.setAttribute('end','3s');").unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(scope, "hasFrame() && (step(),hasFrame())").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
