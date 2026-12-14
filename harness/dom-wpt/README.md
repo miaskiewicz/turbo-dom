@@ -326,3 +326,10 @@ With `--preflight`, the planner separates known staged-frame, classic-host and
 virtual-clock routes from routes with no known adaptation. The latter is not a
 trusted execution or parity count: binaries, adapter admission, parser timing,
 and other host differences still need verification.
+
+The `OpaqueRange-unsupported-elements.html` fixture has a narrow exception for
+its exact pinned `html/resources/common.js` helper. Its test calls only
+`newHTMLDocument` and uses `HTML5_INPUT_TYPES`; the helper's iframe and async
+functions are not called. npm and native recheck the fixture and helper bytes
+at execution; the Chrome worker checks and freezes both before serving them.
+The native classic host remains provisional because it pre-parses the fixture.
