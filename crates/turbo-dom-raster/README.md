@@ -311,6 +311,14 @@ Selected region capture currently paints a page-sized canvas before copying the
 region. An empty clipped region performs no paint or copy. Existing APIs remain
 uninstrumented and retain the same resource, provenance and unsupported guards.
 
+`PreparedPaintScene::component_pixel_difference_summary` compares the whole
+bounded native canvas with the same scene painted without the selected subtree's
+own paint. It counts changed premultiplied RGBA pixels and returns their tight
+half-open device-pixel bounds. The two renders use the same frozen scene and
+resources. At most 4,096 fragments and 262,144 pixels are admitted. A change
+proves only a native output difference; no change does not prove invisibility or
+occlusion, and neither outcome establishes browser pixel parity or ownership.
+
 ### Direct prepared page-region painting
 
 `PreparedScreenshot::paint_region(rect)` returns `PaintedRegion` with the same

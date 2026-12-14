@@ -57,7 +57,9 @@ mod selection;
 pub use image_paint::{
     AssetResolver as PaintImageResolver, DecodedAssets as PaintImages, DecodedImage as PaintImage,
 };
-pub use scene::{PaintSceneResources, PreparedPaintScene, ScenePixelDifference};
+pub use scene::{
+    PaintSceneResources, PreparedPaintScene, ScenePixelDifference, ScenePixelDifferenceSummary,
+};
 pub use scene_work::{SceneWork, SceneWorkStats};
 pub use selection::{SceneSelection, SceneSource, SceneSourceError};
 mod region;

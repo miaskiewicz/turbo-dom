@@ -1140,6 +1140,43 @@ fn pixel_counterfactual_compares_painted_and_occluded_samples() {
     assert_eq!(result[0].full, result[0].without_selected);
     assert_eq!(result[1].full, [255, 0, 0, 255]);
     assert_eq!(result[1].without_selected, [0, 0, 255, 255]);
+    let summary = scene
+        .component_pixel_difference_summary(&selected, PAGE, 1.0)
+        .unwrap();
+    assert_eq!(summary.device_size, [100, 100]);
+    assert_eq!(summary.changed_pixels, 300);
+    let scaled = scene
+        .component_pixel_difference_summary(&selected, PAGE, 2.0)
+        .unwrap();
+    assert_eq!(scaled.changed_pixels, 1200);
+    assert_eq!(
+        scaled.changed_bounds,
+        Some(turbo_dom_raster::DevicePixelRect {
+            x: 40,
+            y: 0,
+            width: 20,
+            height: 60
+        })
+    );
+    assert_eq!(
+        summary.changed_bounds,
+        Some(turbo_dom_raster::DevicePixelRect {
+            x: 20,
+            y: 0,
+            width: 10,
+            height: 30
+        })
+    );
+    assert!(scene
+        .component_pixel_difference_summary(
+            &selected,
+            Viewport {
+                width: 1024,
+                height: 1024
+            },
+            1.0
+        )
+        .is_err());
     assert!(scene
         .component_pixel_differences(&selected, PAGE, 1.0, &[[100, 0]])
         .is_err());
@@ -1156,6 +1193,92 @@ fn pixel_counterfactual_compares_painted_and_occluded_samples() {
         .is_err());
     assert!(scene
         .component_pixel_differences(&selected, PAGE, 1.0, &vec![[0, 0]; 1025])
+        .is_err());
+}
+
+#[test]
+fn full_pixel_counterfactual_zero_difference_is_not_visibility_proof() {
+    let nodes = [box_node(
+        &[
+            ("position", "relative"),
+            ("width", "30px"),
+            ("height", "30px"),
+            ("background-color", "blue"),
+        ],
+        vec![
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("width", "30px"),
+                    ("height", "30px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            ),
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("width", "30px"),
+                    ("height", "30px"),
+                    ("background-color", "black"),
+                ],
+                vec![],
+            ),
+        ],
+    )];
+    let covered_scene = scene(&nodes, false);
+    let selected = covered_scene
+        .select(&covered_scene.source(SourceId(2)).unwrap())
+        .unwrap();
+    let summary = covered_scene
+        .component_pixel_difference_summary(&selected, PAGE, 1.0)
+        .unwrap();
+    assert_eq!(summary.changed_pixels, 0);
+    assert_eq!(summary.changed_bounds, None);
+    let same_color = [box_node(
+        &[
+            ("position", "relative"),
+            ("width", "30px"),
+            ("height", "30px"),
+            ("background-color", "red"),
+        ],
+        vec![box_node(
+            &[
+                ("position", "absolute"),
+                ("width", "30px"),
+                ("height", "30px"),
+                ("background-color", "red"),
+            ],
+            vec![],
+        )],
+    )];
+    let scene = scene(&same_color, false);
+    let selected = scene.select(&scene.source(SourceId(2)).unwrap()).unwrap();
+    let summary = scene
+        .component_pixel_difference_summary(&selected, PAGE, 1.0)
+        .unwrap();
+    assert_eq!(summary.changed_pixels, 0);
+    assert_eq!(summary.changed_bounds, None);
+    let at_limit = scene
+        .component_pixel_difference_summary(
+            &selected,
+            Viewport {
+                width: 512,
+                height: 512,
+            },
+            1.0,
+        )
+        .unwrap();
+    assert_eq!(at_limit.device_size, [512, 512]);
+    assert!(scene
+        .component_pixel_difference_summary(
+            &selected,
+            Viewport {
+                width: 513,
+                height: 512
+            },
+            1.0
+        )
         .is_err());
 }
 

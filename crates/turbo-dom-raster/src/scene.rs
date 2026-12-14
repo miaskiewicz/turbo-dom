@@ -44,6 +44,15 @@ pub struct ScenePixelDifference {
     pub without_selected: [u8; 4],
 }
 
+/// Whole-canvas native counterfactual difference; not visibility or ownership proof.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScenePixelDifferenceSummary {
+    pub device_size: [u32; 2],
+    pub changed_pixels: u64,
+    /// Tight half-open device-pixel bounds of differing premultiplied RGBA pixels.
+    pub changed_bounds: Option<crate::DevicePixelRect>,
+}
+
 impl PreparedPaintScene {
     /// Import an already computed snapshot. The constructor performs no capture
     /// or layout; the receipt does not guess how its caller produced the input.
@@ -427,6 +436,91 @@ impl PreparedPaintScene {
         if points.is_empty() {
             return Ok(Vec::new());
         }
+        let (full, without) = self.component_pixel_pair(selection, page, scale)?;
+        Ok(points
+            .iter()
+            .map(|&[x, y]| {
+                let rgba = |pixels: &tiny_skia::Pixmap| {
+                    let color = pixels.pixel(x, y).expect("validated pixel bounds");
+                    [color.red(), color.green(), color.blue(), color.alpha()]
+                };
+                ScenePixelDifference {
+                    device_xy: [x, y],
+                    full: rgba(&full),
+                    without_selected: rgba(&without),
+                }
+            })
+            .collect())
+    }
+
+    /// Compare every device pixel in a bounded canvas against the same scene
+    /// without the selected subtree's own paint. Byte comparison uses native
+    /// premultiplied RGBA. A difference proves changed native output; zero does
+    /// not prove invisibility, occlusion, ownership or browser parity.
+    pub fn component_pixel_difference_summary(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<ScenePixelDifferenceSummary, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if self.snapshot.fragments().len() > 4096 || u64::from(width) * u64::from(height) > 262_144
+        {
+            return Err(SceneSourceError::Paint(
+                "pixel comparison exceeds bounds".into(),
+            ));
+        }
+        let (full, without) = self.component_pixel_pair(selection, page, scale)?;
+        if full.width() != width
+            || full.height() != height
+            || without.width() != width
+            || without.height() != height
+            || full.data().len() != without.data().len()
+        {
+            return Err(SceneSourceError::Paint(
+                "pixel comparison dimensions differ".into(),
+            ));
+        }
+        let mut changed_pixels = 0u64;
+        let (mut min_x, mut min_y, mut max_x, mut max_y) = (width, height, 0, 0);
+        for (index, (a, b)) in full
+            .data()
+            .chunks_exact(4)
+            .zip(without.data().chunks_exact(4))
+            .enumerate()
+        {
+            if a != b {
+                changed_pixels += 1;
+                let x = (index as u32) % width;
+                let y = (index as u32) / width;
+                min_x = min_x.min(x);
+                min_y = min_y.min(y);
+                max_x = max_x.max(x + 1);
+                max_y = max_y.max(y + 1);
+            }
+        }
+        let changed_bounds = (changed_pixels != 0).then(|| crate::DevicePixelRect {
+            x: min_x,
+            y: min_y,
+            width: max_x - min_x,
+            height: max_y - min_y,
+        });
+        Ok(ScenePixelDifferenceSummary {
+            device_size: [width, height],
+            changed_pixels,
+            changed_bounds,
+        })
+    }
+
+    // Caller has validated the selection and comparison resource limits.
+    fn component_pixel_pair(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+    ) -> Result<(tiny_skia::Pixmap, tiny_skia::Pixmap), SceneSourceError> {
         let layers = self
             .snapshot
             .paint_metadata()
@@ -465,20 +559,7 @@ impl PreparedPaintScene {
             page,
             scale,
         )?;
-        Ok(points
-            .iter()
-            .map(|&[x, y]| {
-                let rgba = |pixels: &tiny_skia::Pixmap| {
-                    let color = pixels.pixel(x, y).expect("validated pixel bounds");
-                    [color.red(), color.green(), color.blue(), color.alpha()]
-                };
-                ScenePixelDifference {
-                    device_xy: [x, y],
-                    full: rgba(&full),
-                    without_selected: rgba(&without),
-                }
-            })
-            .collect())
+        Ok((full, without))
     }
 
     /// Explicit component-anchor rectangle in page coordinates. Neighbors are
