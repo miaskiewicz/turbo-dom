@@ -120,3 +120,13 @@ and can be collected after release. Thirteen geometry suites passed locally.
 Surf configures no V8 startup snapshot, so this is not snapshot-rehydration
 coverage. These surf changes are local and await independent review; they are
 not a published surf release.
+
+## Release-branch constructor follow-up
+
+Pinned Chrome 158 controls now cover Event call-without-new, type conversion
+order, subclasses and alternate `newTarget`; MessageEvent rejects non-dictionary
+primitive initializers. ClipboardEvent converts the type before validating its
+initializer. CompositionEvent and shared UI event numeric fields use Web IDL
+number conversion, including rejection of boxed BigInt values. The DOM startup
+snapshot test exercises these constructor rules and dispatch across two
+rehydrated realms. These controls do not replace the deferred surf host audit.

@@ -375,6 +375,25 @@ fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
         result,
         r#"[true,true,"text",42,true,true,true,true,2,true,3,"function ImageData() { [native code] }"]"#
     );
+    let constructors = eval(
+        scope,
+        r#"(() => {
+      const attempt = fn => {try {fn();return 'ok'} catch (error) {return error.name}};
+      const reads=[];
+      const invalid=attempt(()=>new child.Event({toString(){reads.push('type');return 'x'}}, false));
+      const called=attempt(()=>child.Event.call(Object.create(child.Event.prototype),'x'));
+      const message=attempt(()=>new child.MessageEvent('x',false));
+      const number=attempt(()=>new child.CompositionEvent('x',{detail:Object(1n)}));
+      class Sub extends child.Event {} const event=new Sub('probe');let fired=0;
+      document.body.addEventListener('probe',()=>fired++);document.body.dispatchEvent(event);
+      function Target(){} const other=Reflect.construct(child.Event,['x'],Target);
+      return JSON.stringify([invalid,reads,called,message,number,event instanceof Sub,fired,Object.getPrototypeOf(other)===Target.prototype]);
+    })()"#,
+    );
+    assert_eq!(
+        constructors,
+        r#"["TypeError",["type"],"TypeError","TypeError","TypeError",true,1,true]"#
+    );
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
     reset();
 }
