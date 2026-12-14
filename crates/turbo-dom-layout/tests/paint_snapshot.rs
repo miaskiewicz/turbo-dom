@@ -1686,6 +1686,11 @@ fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
         serde_json::to_value(&batch).unwrap()["entries_truncated"],
         false
     );
+    #[cfg(feature = "serde")]
+    assert_eq!(
+        serde_json::to_value(NativeDescendantBoundsError::CaptureUnavailable).unwrap(),
+        "capture_unavailable"
+    );
     let short = snapshot.capture_layer_stack(identity, 1);
     assert_eq!(
         short.native_descendant_fragment_bounds(parent.fragment_id),
