@@ -3251,9 +3251,9 @@ fn el_toggle_attribute<'s>(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    if receiver_handle(scope, &args, &[1]).is_none() {
         return;
-    };
+    }
     if !require_arguments(scope, &args, 1) {
         return;
     }
@@ -3263,7 +3263,18 @@ fn el_toggle_attribute<'s>(
     if !valid_attribute_name(scope, &units) {
         return;
     }
-    if with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false) {
+    // Name coercion can adopt the receiver into another document.
+    drop(_dom);
+    let _dom = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+        return;
+    };
+    let html_element = with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false);
+    let fold_name = html_element && with_tree(Tree::root).is_some_and(|root| {
+        let document = wrap(scope, root);
+        !dom_implementation::is_xml_document(scope, document)
+    });
+    if fold_name {
         lower_ascii_units(&mut units);
     }
     let name = String::from_utf16_lossy(&units);

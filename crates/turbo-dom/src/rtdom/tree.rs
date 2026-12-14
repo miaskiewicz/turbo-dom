@@ -2892,9 +2892,31 @@ impl Tree {
         }
         core::discard_node(frag);
     }
-    /// `toggleAttribute(name, force?)` — add when absent (or force=Some(true)), remove when present
-    /// (or force=Some(false)). Returns whether the attribute is present afterward.
+    /// Toggle an exact-case attribute name. Call `toggle_attribute_with_html_document`
+    /// when the caller can prove the element belongs to an HTML document.
     pub fn toggle_attribute(&mut self, h: Handle, name: &str, force: Option<bool>) -> bool {
+        self.toggle_attribute_with_html_document(h, name, force, false)
+    }
+
+    /// Toggle with an explicit document mode; only HTML elements in HTML
+    /// documents ASCII-fold the name. The caller must supply the actual mode.
+    pub fn toggle_attribute_with_html_document(
+        &mut self,
+        h: Handle,
+        name: &str,
+        force: Option<bool>,
+        html_document: bool,
+    ) -> bool {
+        let lower;
+        let name = if html_document
+            && self.namespace(h) == Namespace::Html
+            && name.bytes().any(|b| b.is_ascii_uppercase())
+        {
+            lower = name.to_ascii_lowercase();
+            lower.as_str()
+        } else {
+            name
+        };
         let present = self.has_attribute(h, name);
         let want = force.unwrap_or(!present);
         if want {
@@ -4394,6 +4416,45 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn toggle_attribute_folds_html_names_and_preserves_foreign_case() {
+        let mut tree = t("<main><div id=x hidden=seed></div><svg id=s></svg></main>");
+        let html = tree.get_element_by_id("x").unwrap();
+        let svg = tree.get_element_by_id("s").unwrap();
+        tree.start_recording();
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", None, true));
+        assert!(tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(true), true));
+        assert!(tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(true), true));
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(false), true));
+        assert!(!tree.toggle_attribute_with_html_document(html, "HIDDEN", Some(false), true));
+        let records = tree.take_mutation_events();
+        assert_eq!(records.len(), 3);
+        assert_eq!(
+            records
+                .iter()
+                .map(|e| e.record.attribute_name())
+                .collect::<Vec<_>>(),
+            [Some("hidden"); 3]
+        );
+        assert_eq!(
+            records
+                .iter()
+                .map(|e| e.record.old_value())
+                .collect::<Vec<_>>(),
+            [Some("seed"), None, Some("")]
+        );
+        assert!(tree.toggle_attribute_with_html_document(svg, "VIEWBOX", None, true));
+        assert!(tree.has_attribute(svg, "VIEWBOX"));
+        assert!(!tree.has_attribute(svg, "viewbox"));
+        let xhtml = tree.create_element_namespace(Some("http://www.w3.org/1999/xhtml"), "div");
+        assert!(tree.toggle_attribute_with_html_document(xhtml, "HIDDEN", None, false));
+        assert!(tree.has_attribute(xhtml, "HIDDEN"));
+        assert!(!tree.has_attribute(xhtml, "hidden"));
+        assert!(tree.toggle_attribute(xhtml, "hidden", None));
+        assert!(tree.has_attribute(xhtml, "HIDDEN"));
+        assert!(tree.has_attribute(xhtml, "hidden"));
     }
 
     #[test]
