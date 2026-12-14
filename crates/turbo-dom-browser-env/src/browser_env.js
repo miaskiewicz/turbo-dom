@@ -6079,6 +6079,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         return __mkGradient();
       };
       var createPattern = function(image, repetition){
+        var destination = $apply($wmGet,__cvOwners,[this]);
+        if (!destination) throw new __cvTypeError('Illegal invocation');
+        __cvNeed('CanvasRenderingContext2D', 'createPattern', 2, arguments.length);
         var hostState = __hostImageBrand(image);
         var kind = hostState ? 'host' : isImageSource(image);
         if (!kind) {
@@ -6107,7 +6110,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var pixels=kind === 'canvas' ? __capturePatternSource(image) : (kind === 'host' || kind === 'img') ? __hostPixelRecord(image) : kind === 'video' ? {width:1,height:1,rgba:[0,0,0,0]} : null;
         // A record is scoped to the document that published it. This remains
         // valid after adoption and does not rely on document.domain relaxation.
-        if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,canvas,[]))) pixels=null;
+        if (pixels && pixels.owner && !__canvasSameOrigin(pixels.owner,$apply($N.ownerDocument,destination,[]))) pixels=null;
         if (pixels && hostState===4 && pixels.canvas) pixels=__capturePatternSource(pixels.canvas);
         return __mkPattern(rep,pixels);
       };
