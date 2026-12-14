@@ -4,4 +4,4 @@ The npm authored-document worker and Chrome for Testing 158.0.8127.88 ran `dom/n
 
 The fixture and helper bytes are pinned in `harness/dom-wpt/cohorts/nodes-npm-authored.mjs`; the worker also checks both testharness files. `smoke.json` SHA-256: `d2f8b1623f4de896aefe33981e09b0be82edb553c10e0ef8d90eb40ca0d61b0f`. It contains exact source hashes, both raw outputs, the Chrome executable hash, and the Node version. The local parser addon was `4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a`; this hash identifies the binary used, not its build source.
 
-Run `nodes-npm-authored-worker.mjs WPT_ROOT SOURCE` and `chrome-worker.mjs WPT_ROOT SOURCE CHROME PLAYWRIGHT`, then compare harness completion and ordered subtest names and statuses. This targeted smoke does not claim a full battery run.
+For a new control, use `battery-run.mjs --execute` with `--only` for the exact variant, then compare the npm and Chrome results. The battery passes its pinned resource closure to both workers.

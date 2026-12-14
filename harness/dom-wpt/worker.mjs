@@ -1,14 +1,43 @@
 import { SOURCE as OPAQUE_HELPER_SOURCE, HELPER as OPAQUE_HELPER, isReviewedSource, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 import { OPAQUE_HEADLESS_OUTPUT_CASES } from './cohorts/opaque-range-document.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
-const [rootArg, file] = process.argv.slice(2);
+const [rootArg, file, expectedArg] = process.argv.slice(2);
 const root = realpathSync(rootArg);
-const source = readFileSync(resolve(root, file), 'utf8');
+const expected = JSON.parse(expectedArg || 'null');
+if (!expected || typeof expected !== 'object' || Array.isArray(expected)) throw new Error('expected resource hashes required');
+const resources = {}, scripts = [], readErrors = [];
+function readResource(relative) {
+  try {
+    const path = realpathSync(resolve(root, relative));
+    if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
+    const bytes = readFileSync(path);
+    resources[relative] = createHash('sha256').update(bytes).digest('hex');
+    return bytes.toString('utf8');
+  } catch (error) { readErrors.push({file:relative, error:String(error.message || error)}); return ''; }
+}
+const source = readResource(file);
+for (const [, attrs, inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+  if (!match) { scripts.push({name:file, script:inline}); continue; }
+  const src = match[1] ?? match[2] ?? match[3];
+  if (/^(?:[a-z]+:|\/\/)/i.test(src) || /[?#]/.test(src)) throw new Error('unsupported script resource URL');
+  const relative = src.startsWith('/') ? src.slice(1) : join(dirname(file), src);
+  const script = readResource(relative);
+  if (src !== '/resources/testharnessreport.js') scripts.push({name:relative, script});
+}
+const keys = Object.keys(resources).sort();
+const same = !readErrors.length && JSON.stringify(keys) === JSON.stringify(Object.keys(expected).sort()) && keys.every(key => resources[key] === expected[key]);
+if (!same) {
+  process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'worker resource mismatch',resourceMismatch:true,observedResources:resources,readErrors,resources,results:[],complete:null}), () => process.exit(0));
+  await new Promise(() => {});
+}
 if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, source)) throw new Error('unreviewed fixture bytes');
+for (const {name, script} of scripts) if (file === OPAQUE_HELPER_SOURCE && name === OPAQUE_HELPER && !isReviewedHelper(file, source, name, script)) throw new Error('unreviewed helper bytes');
 const env = createEnvironment(source);
 const sandbox = {};
 for (const key of env.globalKeys) {
@@ -31,22 +60,8 @@ context.clearTimeout = clearTimeout;
 context.setInterval = setInterval;
 context.clearInterval = clearInterval;
 context.console = console;
-const scripts = [...source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)];
 let callbacksAdded = false;
-for (const [, attrs, inline] of scripts) {
-  const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
-  let script = inline;
-  let name = file;
-  if (match) {
-    const src = match[1] ?? match[2] ?? match[3];
-    if (src === '/resources/testharnessreport.js') continue;
-    const relative = src.startsWith('/') ? src.slice(1) : join(dirname(file), src);
-    const path = realpathSync(resolve(root, relative));
-    if (!path.startsWith(root + sep)) throw new Error('script outside WPT root');
-    name = path;
-    script = readFileSync(path, 'utf8');
-    if (file === OPAQUE_HELPER_SOURCE && relative === OPAQUE_HELPER && !isReviewedHelper(file, source, relative, script)) throw new Error('unreviewed helper bytes');
-  }
+for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
     if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file)) context.setup({ output: false });
@@ -58,5 +73,5 @@ for (const [, attrs, inline] of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete }));
+process.stdout.write(JSON.stringify({ file, results, complete, resources }));
 process.exit(0);

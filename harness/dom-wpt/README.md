@@ -353,3 +353,8 @@ Two exact authored MutationObserver fixtures run with their parsed HTML and a
 pinned local helper under the native virtual-clock host. Their callbacks run at
 V8 microtask checkpoints. Parser timing and wall-clock task behavior are not
 proven, so passes and failures remain provisional and uncovered.
+
+The Chrome HTML worker requires the final preflight resource map as a JSON
+argument. Use `battery-run.mjs --execute --only` for a single variant; the
+battery supplies this map. The worker snapshots and verifies the closure
+before launching Chrome, and serves only those frozen bytes.
