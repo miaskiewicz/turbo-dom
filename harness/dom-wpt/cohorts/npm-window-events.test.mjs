@@ -11,7 +11,7 @@ import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/Event-dispatch-order.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
   assert.equal(cases.length,23);
   for(const entry of cases) {
     const url='/'+entry.path;
@@ -118,4 +118,13 @@ test('initEvent failures stay provisional and require realm evidence',async()=>{
   const totals=summarizeBatteryReports([row],[report],'npm');assert.equal(totals.fail,0);assert.equal(totals.windowHostFail,1);
   const missing=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:'split-vm-global-real-window'}},'npm',row,{});
   assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,results);
+});
+
+test('synthetic DOMContentLoaded needs split-window evidence',async()=>{
+ const {DOMCONTENT_SOURCE:file,CASES}=await import('./events-synchronous-async.mjs');
+ const entry=CASES.find(row=>row.path===file),url='/'+file;
+ const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],[entry]);
+ assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
+ assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window'}}),false);
+ assert.equal(validWindowHost('npm',{file,windowHost:{model:'split-vm-global-real-window',domContentLoaded:'synthetic-after-scripts'}}),true);
 });
