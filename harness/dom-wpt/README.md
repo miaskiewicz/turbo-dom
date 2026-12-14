@@ -384,5 +384,6 @@ exact source does not inspect the report or document tree. The result records
 The native `Event-dispatch-order.html` adapter dispatches a synthetic
 `DOMContentLoaded` after installing the authored tree. Its outcomes stay
 provisional and require browser confirmation.
-The npm case-sensitivity fixture uses a pre-parsed document and suppressed WPT
+
+The npm and native case-sensitivity hosts use a pre-parsed document and suppressed WPT
 report drawing. Its results remain provisional until parser timing is verified.

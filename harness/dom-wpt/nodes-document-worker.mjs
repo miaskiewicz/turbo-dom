@@ -1,3 +1,4 @@
+import { NPM_CASE, validNpmCase } from './cohorts/npm-case.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous node fixtures with their authored HTML in the
 // native browser-env document probe. Parser-time-sensitive files remain unsupported.
@@ -50,7 +51,7 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -61,12 +62,12 @@ export function makeDocumentProbe(scripts, output = true) {
     for(let i=0;i<scripts.length;i++){
       try { (0,eval)(scripts[i]); }
       catch(error){
-        if(i===0) throw error;
+        if(i<=${harnessIndex}) throw error;
         topLevelError=true;
         dispatchEvent(new ErrorEvent('error', {message:String(error), error:error}));
         break;
       }
-      if(i===0){
+      if(i===${harnessIndex}){
         setup({explicit_done:true, output:${JSON.stringify(output)}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
@@ -98,10 +99,11 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
-  try { blocks = documentScripts(html); }
+  try { blocks = documentScripts(html, file === NPM_CASE ? 1 : 0); }
   catch (error) { unsupported(file, error.message); return; }
   const scripts = [];
   for (const { source, inline } of blocks) {
@@ -119,13 +121,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE, file === NPM_CASE ? 1 : 0));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION ? {outputSuppressed:true} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION ? {outputSuppressed:true} : {}), ...(file === NPM_CASE ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

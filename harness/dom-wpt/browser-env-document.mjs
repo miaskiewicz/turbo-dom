@@ -57,7 +57,7 @@ export const DOCUMENT_CASES = Object.freeze([
   'dom/collections/HTMLCollection-own-props.html',
 ]);
 
-export function documentScripts(html) {
+export function documentScripts(html, harnessIndex = 0) {
   const result = [];
   for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
     // A classic JavaScript MIME type has the same scheduling as an untyped
@@ -69,7 +69,7 @@ export function documentScripts(html) {
     if (source && (/^(?:[a-z]+:|\/\/)/i.test(source) || source.includes('?') || source.includes('#'))) throw new Error('unsupported script origin or query');
     result.push({ source, inline });
   }
-  if (result[0]?.source !== '/resources/testharness.js') throw new Error('testharness must be first');
+  if (result[harnessIndex]?.source !== '/resources/testharness.js') throw new Error('testharness must be first');
   return result;
 }
 function cli([rootArg, file, executable, expectedArg]) {
