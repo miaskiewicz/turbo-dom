@@ -21,11 +21,13 @@ import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { createHash } from 'node:crypto';
 import { WINDOW_PATH_SOURCE } from './window-path-guard.mjs';
+import { NPM_TAGNAME } from './cohorts/npm-tagname.mjs';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===NPM_TAGNAME) return 'tagname-domparser-presence';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===SIGNAL_GUARD_SOURCE) return 'signal-listener-guard';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===WINDOW_PATH_SOURCE) return 'window-foo-assertion';
   if (engine==='npm' && route?.args?.[0]===THIS_SOURCE) return 'listener-this-assertion-probe';

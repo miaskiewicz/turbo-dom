@@ -153,3 +153,6 @@ test('nullable XPath fixture requires reviewed bytes', async () => {
   assert.equal(validXpathNullable(file, {[file]:'42825cc0f89e425517f75a4509ff88e843c1911d753adcd06f2bc013ba21a5ed'}), true);
   assert.equal(validXpathNullable(file, {[file]:'wrong'}), false);
 });
+
+
+test('tagName native probe fails closed before fixture if DOMParser is absent or not callable',{skip:!process.env.WPT_DOCUMENT_PROBE},async()=>{const {makeDocumentProbe}=await import('./nodes-document-worker.mjs');const {mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {spawnSync}=await import('node:child_process');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const dir=mkdtempSync(join(tmpdir(),'wpt-tag-parser-'));try{const doc=join(dir,'fixture.html'),probe=join(dir,'probe.js');writeFileSync(doc,'<!doctype html><html><body></body></html>');for(const patch of ['delete globalThis.DOMParser;','globalThis.DOMParser=17;']){writeFileSync(probe,patch+makeDocumentProbe(["throw Error('fixture ran')"],true,0,false,true));const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.outcome,'unsupported');assert.deepEqual(data.results,[]);}}finally{rmSync(dir,{recursive:true,force:true});}});

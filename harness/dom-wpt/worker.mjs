@@ -9,7 +9,7 @@ import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-
 import { TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA } from './cohorts/observer-authored-async.mjs';
 import { NPM_CLASSLIST, validNpmClassList, hasMutationObserver } from './cohorts/npm-classlist.mjs';
 import { NPM_REPLACECHILD, validNpmReplaceChild } from './cohorts/npm-replacechild.mjs';
-import { hasReviewedTagNameHost } from './cohorts/npm-tagname.mjs';
+import { NPM_TAGNAME, TAGNAME_MODEL, validTagnameResources, hasReviewedTagNameHost } from './cohorts/npm-tagname.mjs';
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
 import { NPM_INSERTBEFORE, validNpmInsertBefore } from './cohorts/npm-insertbefore.mjs';
 import { NPM_CHILDNODES, validNpmChildNodes } from './cohorts/npm-childnodes.mjs';
@@ -67,6 +67,7 @@ if(file===CANCEL_SOURCE) { try { const inline=scripts.filter(x=>x.name===file);i
 if(file===THIS_SOURCE && (!validThisResources(source,resources)||!npmThisSentinel(scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))) {process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion probe failed',results:[],complete:null,resources}),()=>process.exit(0));await new Promise(()=>{});}
 if (file === SRC_ELEMENT_SOURCE && (resources[file] !== SRC_ELEMENT_SHA || !npmSrcSentinel(scripts.find(x=>x.name==='resources/testharness.js')?.script ?? ''))) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'srcElement assertion probe failed',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (file === TAKE_RECORDS && (resources[file] !== OBSERVER_AUTHORED_BLOBS[file] || resources[OBSERVER_HELPER] !== OBSERVER_HELPER_SHA || resources['resources/testharness.js'] !== '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || resources['resources/testharnessreport.js'] !== '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae')) throw new Error('unreviewed takeRecords fixture, helper or harness bytes');
+if (!validTagnameResources(file,resources)) throw Error('unreviewed tagName fixture or harness');
 if ((!validCreateDocument(file, resources) || !validCreateHtmlDocument(file, resources))) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmDocumentConstructor(file, resources)) throw new Error('unreviewed Document constructor fixture bytes');
 if (!validNpmReplaceChild(file, resources)) throw new Error('unreviewed replacement fixture or helper bytes');
@@ -106,6 +107,7 @@ context.clearTimeout = clearTimeout;
 context.setInterval = setInterval;
 context.clearInterval = clearInterval;
 context.console = console;
+if(file===NPM_TAGNAME && vm.runInContext("'DOMParser' in window && typeof DOMParser === 'function'",context)!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 let callbacksAdded = false;
 for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
@@ -119,5 +121,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});
