@@ -1945,7 +1945,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
         )
     );
     let cases = oracle["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 32);
+    assert_eq!(cases.len(), 38);
     let fonts = FontRegistry::new();
     let images = ImageCtx {
         resolver: &NoImages,
@@ -1984,7 +1984,7 @@ fn compound_fixed_transforms_match_chrome158_or_fail_closed() {
             &inputs,
             &mut Diagnostics::default(),
         );
-        if matches!(index, 5 | 20 | 22 | 29) {
+        if matches!(index, 5 | 20 | 22 | 29 | 36 | 37) {
             assert!(
                 matches!(generic, Err(SnapshotError::UnsupportedFixedContainingBlock)),
                 "{transform}"

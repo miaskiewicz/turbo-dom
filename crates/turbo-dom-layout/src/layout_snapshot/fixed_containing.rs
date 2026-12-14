@@ -7,6 +7,7 @@ struct Scope {
     transformed: bool,
     unsupported: bool,
     complex_context: bool,
+    preserve_3d: bool,
     auto_direct_only: bool,
     allow_auto: bool,
     parent_flex_or_grid: bool,
@@ -24,6 +25,7 @@ pub(super) fn validate(
             transformed,
             unsupported: transformed,
             complex_context: false,
+            preserve_3d: false,
             auto_direct_only: false,
             allow_auto,
             parent_flex_or_grid: false,
@@ -71,6 +73,9 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             has_individual_transform(&element.style) || (other_owner && !contained);
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
+        let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
+        let unsupported_planar = has_planar_3d(&element.style)
+            && (preserve_3d || !planar_descendants(&element.children));
         let auto_direct = scope.allow_auto
             && css_transform
             && !other_owner
@@ -91,9 +96,11 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
                 transformed: scope.transformed || transform,
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
+                    || unsupported_planar
                     || (scope.parent_flex_or_grid && !safe_flex)
                     || (transform && !supported_transform && !auto_direct && !auto_nested),
                 complex_context,
+                preserve_3d,
                 auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
                 parent_flex_or_grid: flex_here,
@@ -327,15 +334,19 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
             "translate"
                 | "translatex"
                 | "translatey"
+                | "translate3d"
                 | "scale"
                 | "scalex"
                 | "scaley"
+                | "scale3d"
                 | "rotate"
+                | "rotatez"
                 | "skew"
                 | "skewx"
                 | "skewy"
                 | "matrix"
         ) || !valid_function(name, args)
+            || !planar_depth(name, args)
         {
             return None;
         }
@@ -345,8 +356,100 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     (count != 0).then_some(count)
 }
 
+fn preserves_3d(style: &ComputedStyle) -> bool {
+    style.get("transform-style").is_some_and(|value| {
+        !matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "flat" | "initial" | "unset"
+        )
+    })
+}
+
+fn has_planar_3d(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    while let Some((name, _, tail)) = function(remaining.trim()) {
+        if ["translate3d", "scale3d", "rotatez"]
+            .iter()
+            .any(|kind| name.eq_ignore_ascii_case(kind))
+        {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
+}
+
+// Flattened 2D math cannot prove the geometry of a 3D descendant subtree.
+fn planar_descendants(nodes: &[StyledNode]) -> bool {
+    nodes.iter().all(|node| match node {
+        StyledNode::Text(_) => true,
+        StyledNode::Element(element) => {
+            if display_of(&element.style) == Display::None {
+                return true;
+            }
+            let perspective = element
+                .style
+                .get("perspective")
+                .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"));
+            !preserves_3d(&element.style)
+                && !perspective
+                && !has_individual_transform(&element.style)
+                && (!establishes_transform(&element.style)
+                    || exact_2d_functions(&element.style).is_some())
+                && planar_descendants(&element.children)
+        }
+    })
+}
+
+// Only literal zero translation depth and unit depth scale are 2D-equivalent.
+fn planar_depth(name: &str, args: &str) -> bool {
+    let third = || args.split(',').nth(2).map(str::trim);
+    if name.eq_ignore_ascii_case("translate3d") {
+        return third().is_some_and(|value| {
+            matches!(
+                value.to_ascii_lowercase().as_str(),
+                "0" | "+0" | "-0" | "0px" | "+0px" | "-0px"
+            )
+        });
+    }
+    if name.eq_ignore_ascii_case("scale3d") {
+        return third()
+            .and_then(|value| value.parse::<f64>().ok())
+            .is_some_and(|value| value == 1.0);
+    }
+    true
+}
+
 pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
+}
+
+pub(crate) fn exact_planar_3d_compound(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    let bytes = remaining.as_bytes();
+    let may_be_planar = bytes
+        .windows(3)
+        .any(|part| part.eq_ignore_ascii_case(b"3d("))
+        || bytes
+            .windows(8)
+            .any(|part| part.eq_ignore_ascii_case(b"rotatez("));
+    if !may_be_planar || !exact_compound_2d(style) {
+        return false;
+    }
+    while let Some((name, _, tail)) = function(remaining.trim()) {
+        if ["translate3d", "scale3d", "rotatez"]
+            .iter()
+            .any(|kind| name.eq_ignore_ascii_case(kind))
+        {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
 }
 
 pub(crate) fn exact_calculated_2d(style: &ComputedStyle) -> bool {
