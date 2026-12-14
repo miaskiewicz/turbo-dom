@@ -60,7 +60,7 @@ export function checkedBatteryOutcome(result, engine, source) {
 }
 
 export function workerRequiresResources(script) {
-  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs'].includes(script);
+  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {

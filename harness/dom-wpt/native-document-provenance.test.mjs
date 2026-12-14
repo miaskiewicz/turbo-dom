@@ -11,6 +11,7 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 for (const [workerName, file] of [
   ['nodes-document-worker.mjs', 'dom/nodes/Node-childNodes-cache.html'],
   ['events-document-worker.mjs', 'dom/events/Event-dispatch-target-moved.html'],
+  ['browser-env-document.mjs', 'dom/ranges/Range-stringifier.html'],
 ]) test(`${workerName} rejects changed inputs before native probe`, () => {
   const root=mkdtempSync(join(tmpdir(),'wpt-native-input-'));
   try {

@@ -1,9 +1,10 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Run a reviewed synchronous WPT HTML fixture with its authored DOM installed.
 // This parses the whole document before scripts: parser-time-sensitive tests need
 // another adapter and must not be sent here.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { makeGeneratedProbe } from './browser-env-generated.mjs';
@@ -71,22 +72,25 @@ export function documentScripts(html) {
   if (result[0]?.source !== '/resources/testharness.js') throw new Error('testharness must be first');
   return result;
 }
-function pathWithin(root, path) {
-  const result = realpathSync(resolve(root, path));
-  if (!result.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return result;
-}
-function cli([rootArg, file, executable]) {
+function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('missing argument');
   if (!DOCUMENT_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason: 'HTML fixture has not been reviewed', results: [] })); return; }
-  const root = realpathSync(rootArg);
-  const html = readFileSync(pathWithin(root, file), 'utf8');
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const html = frozen.get('/'+file).toString('utf8');
   const scripts = [];
   for (const { source, inline } of documentScripts(html)) {
     if (source === '/resources/testharnessreport.js') continue;
     if (!source) { scripts.push(inline); continue; }
     const item = source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
-    scripts.push(readFileSync(pathWithin(root, item), 'utf8'));
+    const bytes = frozen.get('/'+item);
+    if (!bytes) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'script absent from preflight resource closure',results:[]})); return; }
+    scripts.push(bytes.toString('utf8'));
   }
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-document-'));
   try {
@@ -96,7 +100,7 @@ function cli([rootArg, file, executable]) {
     const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
