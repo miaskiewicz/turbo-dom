@@ -2978,3 +2978,23 @@ fn window_unload_registration_obeys_host_policy() {
         assert_eq!(json(scope, "(()=>{let calls=0;const fn=()=>calls++;window.onunload=fn;window.addEventListener('unload',fn);window.dispatchEvent(new Event('unload'));return [window.onunload===fn,calls]})()"), "[true,2]");
     });
 }
+
+#[test]
+fn canvas_pattern_checks_required_arguments_and_receiver_owner() {
+    let answer = canvas_host_probe(
+        r#"(() => {
+      const host=__canvasRestoreHost,src=document.createElement('canvas');src.width=src.height=1;
+      src.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray([1,2,3,255]),1,1),0,0);
+      const a=document.createElement('canvas'),b=document.createElement('canvas'),ac=a.getContext('2d'),bc=b.getContext('2d');
+      let missing,illegal;try{ac.createPattern(src)}catch(e){missing=e.name}
+      try{ac.createPattern.call({},src,'repeat')}catch(e){illegal=e.name}
+      const frame=document.createElement('iframe');document.body.append(frame);frame.contentDocument.adoptNode(a);
+      ac.fillStyle=bc.createPattern.call(ac,src,'repeat');ac.fillRect(0,0,1,1);
+      document.adoptNode(a);let blocked=false;try{host.snapshotJSON(ac)}catch(e){blocked=e.name==='NotSupportedError'}
+      frame.contentDocument.adoptNode(a);bc.fillStyle=ac.createPattern.call(bc,src,'repeat');bc.fillRect(0,0,1,1);
+      const rows=JSON.parse(host.snapshotJSON(bc));
+      return [missing,illegal,blocked,rows[0][2].__canvasPattern.rgba];
+    })()"#,
+    );
+    assert_eq!(answer, r#"["TypeError","TypeError",true,[1,2,3,255]]"#);
+}
