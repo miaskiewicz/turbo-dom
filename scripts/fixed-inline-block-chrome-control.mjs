@@ -14,6 +14,9 @@ const cases = [
   { owner: 'display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)', fixed: 'position:fixed;left:5px;top:7px;width:20px;height:10px', text: true },
   { owner: 'display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)', fixed: 'position:fixed;left:5px;top:7px;width:20px;height:10px', text: true, flow: true, absolute: true, after: true },
   { owner: 'display:inline-block;position:relative;right:8px;bottom:6px;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:scale(1.5);transform-origin:0 0', fixed: 'position:fixed;left:50%;top:50%;width:20%;height:50%', text: true },
+  { owner: 'display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;transform:translate(10px,20px)', fixed: 'position:fixed;left:5px;top:7px;width:20px;height:10px', text: true },
+  { owner: 'display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:baseline;transform:scale(1.5);transform-origin:0 0', fixed: 'position:fixed;left:50%;top:50%;width:20%;height:50%', text: true, flow: true },
+  { owner: 'display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;overflow:hidden;transform:translate(10px,20px)', fixed: 'position:fixed;left:90px;top:7px;width:20px;height:10px', text: true, flow: true },
 ];
 const browser = await chromium.launch({ executablePath: arg('--chrome'), headless: true, args: ['--use-mock-keychain', '--password-store=basic'] });
 try {

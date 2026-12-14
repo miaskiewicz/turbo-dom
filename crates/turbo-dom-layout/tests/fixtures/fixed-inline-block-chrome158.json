@@ -1,6 +1,6 @@
 {
   "browser": "158.0.8127.88",
-  "probeSha256": "3462e5fc7220a6db674cb740f7de174f0977e5fcf353a9dbcdff853dfe331bf5",
+  "probeSha256": "810fa263d47a5012d04363cf6186391e9e49719ddfab5c9404ac57dbc7f9dec8",
   "cases": [
     {
       "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;transform:translate(10px,20px)",
@@ -127,6 +127,65 @@
           84,
           30,
           60
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:5px;top:7px;width:20px;height:10px",
+      "text": true,
+      "rects": [
+        [
+          88.5625,
+          50,
+          100,
+          80
+        ],
+        [
+          93.5625,
+          57,
+          20,
+          10
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:baseline;transform:scale(1.5);transform-origin:0 0",
+      "fixed": "position:fixed;left:50%;top:50%;width:20%;height:50%",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          78.5625,
+          30,
+          150,
+          120
+        ],
+        [
+          153.5625,
+          90,
+          30,
+          60
+        ]
+      ]
+    },
+    {
+      "owner": "display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;overflow:hidden;transform:translate(10px,20px)",
+      "fixed": "position:fixed;left:90px;top:7px;width:20px;height:10px",
+      "text": true,
+      "flow": true,
+      "rects": [
+        [
+          88.5625,
+          50,
+          100,
+          80
+        ],
+        [
+          178.5625,
+          57,
+          20,
+          10
         ]
       ]
     }

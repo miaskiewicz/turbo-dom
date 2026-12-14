@@ -444,3 +444,190 @@ fn live_relative_inline_variable_insets_remain_guarded() {
         ), "{html} {css}");
     }
 }
+
+#[test]
+fn baseline_inline_block_requires_proof_and_matches_chrome() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-inline-block-chrome158.json"
+    ))
+    .unwrap();
+    let pseudo: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-inline-baseline-pseudo-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(pseudo["browser"], "158.0.8127.88");
+    assert_eq!(
+        pseudo["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-inline-baseline-pseudo-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(pseudo["cases"][0]["rects"][0][1], 240);
+    assert_eq!(pseudo["cases"][1]["rects"][0][1], 200);
+    for case in oracle["cases"].as_array().unwrap().iter().filter(|case| {
+        !case["owner"]
+            .as_str()
+            .unwrap()
+            .contains("vertical-align:top")
+    }) {
+        let flow = if case["flow"] == true {
+            "<span style='display:block;width:40px;height:20px'></span>"
+        } else {
+            ""
+        };
+        let html = format!("<!doctype html><body style='margin:0;line-height:24px;font-family:Inter;font-size:16px'>Hello<span id='owner' style='{}'>{flow}<span id='target' style='{}'></span></span></body>", case["owner"].as_str().unwrap(), case["fixed"].as_str().unwrap());
+        let tree = Tree::parse(&html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = crate::test_support::fixture_fonts();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let options = LiveOptions { layout_scale: 1.0 };
+        assert!(crate::live::snapshot(
+            &style,
+            &capture,
+            &options,
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default()
+        )
+        .is_err());
+        let (snapshot, styles) = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &options,
+            &[],
+            |styled| Ok(testing::collect(styled)),
+            &inputs,
+            &mut Diagnostics::default(),
+        )
+        .unwrap();
+        for (index, id) in ["owner", "target"].into_iter().enumerate() {
+            let source = source_id(testing::DOCUMENT, tree.get_element_by_id(id).unwrap());
+            let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+            for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+                .into_iter()
+                .zip(case["rects"][index].as_array().unwrap())
+            {
+                assert!(
+                    (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.02,
+                    "{case}: {id}: {actual} vs {expected}"
+                );
+            }
+        }
+        if case["owner"].as_str().unwrap().contains("overflow:hidden") {
+            let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+            let offsets = BTreeMap::new();
+            assert_eq!(
+                hit::elements_at_point(&snapshot, &styles, &offsets, [185.0, 60.0])
+                    .unwrap()
+                    .first(),
+                Some(&target)
+            );
+            assert_ne!(
+                hit::elements_at_point(&snapshot, &styles, &offsets, [193.0, 60.0])
+                    .unwrap()
+                    .first(),
+                Some(&target)
+            );
+            let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+            assert_eq!(
+                scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+                [0.0, 20.0]
+            );
+        }
+    }
+}
+
+#[test]
+fn large_baseline_fixed_owner_is_guarded_with_proof() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    for has_fixed in [true, false] {
+        let fixed = if has_fixed {
+            "<span style='position:fixed;width:20px;height:10px'></span>"
+        } else {
+            ""
+        };
+        let html = format!("<body><span style='display:inline-block;width:100px;height:80px;transform:translate(1px,2px)'>{fixed}</span>{}</body>", "<div></div>".repeat(256));
+        let tree = Tree::parse(&html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert_eq!(result.is_err(), has_fixed);
+    }
+}
