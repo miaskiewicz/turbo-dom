@@ -75,6 +75,7 @@ test('known adapted native hosts are counted separately', async () => {
   assert.equal(provisionalHost('browserEnv',{script:'ranges-classic-worker.mjs'}),'preparsed-classic-document');
   assert.equal(provisionalHost('browserEnv',{script:'browser-env-async.mjs'}),'virtual-clock');
   assert.equal(provisionalHost('browserEnv',{script:'abort-any-window.mjs'}),'virtual-clock');
+  assert.equal(provisionalHost('npm',{script:'observable-async-npm.mjs'}),'virtual-clock');
   assert.equal(provisionalHost('chrome',{script:'frame-realm-document.mjs'}),null);
   assert.equal(provisionalHost('browserEnv',{script:'nodes-document-worker.mjs'}),null);
 });
