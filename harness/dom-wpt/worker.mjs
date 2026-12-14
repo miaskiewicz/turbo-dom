@@ -1,4 +1,5 @@
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
+import { NPM_INSERTBEFORE, validNpmInsertBefore } from './cohorts/npm-insertbefore.mjs';
 import { NPM_CHILDNODES, validNpmChildNodes } from './cohorts/npm-childnodes.mjs';
 import { NPM_DOCUMENT_CONSTRUCTOR, validNpmDocumentConstructor } from './cohorts/npm-document-constructor.mjs';
 import { NPM_TREEWALKER, validNpmTreeWalker } from './cohorts/npm-treewalker.mjs';
@@ -48,6 +49,7 @@ if (!same) {
 }
 if ((!validCreateDocument(file, resources) || !validCreateHtmlDocument(file, resources))) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmDocumentConstructor(file, resources)) throw new Error('unreviewed Document constructor fixture bytes');
+if (!validNpmInsertBefore(file, resources)) throw new Error('unreviewed insertion fixture or helper bytes');
 if (!validNpmChildNodes(file, resources)) throw new Error('unreviewed childNodes fixture bytes');
 if (!validNpmTreeWalker(file, resources)) throw new Error('unreviewed TreeWalker fixture bytes');
 if (!validNpmCase(file, resources)) throw new Error('unreviewed case fixture or helper bytes');
@@ -81,7 +83,7 @@ let callbacksAdded = false;
 for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || variant) context.setup({ output: false });
+    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -90,5 +92,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }));
 process.exit(0);
