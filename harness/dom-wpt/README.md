@@ -254,9 +254,9 @@ must still identify and document those cases.
 Reviewed native async Window tests need `--async-probe /path/to/wpt_async_probe`
 in addition to the normal browser-env probes. The adapter models a bounded
 virtual clock and microtask checkpoints, not wall-clock timing. Its report says
-`clock: virtual`, records the async binary hash, and labels any resulting failure
+`clock: virtual`, records the async binary hash, and labels both passes and failures
 `virtual-clock-needs-confirmation` until a suitable host-clock control verifies
-it. Other async, navigation, network, and unreviewed worker cases remain unsupported.
+them. Saved reports missing the required clock evidence remain unverified. Other async, navigation, network, and unreviewed worker cases remain unsupported.
 
 After the cohort is finalized, generate the uncovered variant inventory with:
 

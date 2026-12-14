@@ -10,6 +10,7 @@ import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { batteryOutcome, preflightResource } from './battery-run.mjs';
 import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
+import { validVirtualClock } from './virtual-clock-evidence.mjs';
 
 const engines = ['browserEnv', 'npm', 'chrome'];
 const CHROME_158_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
@@ -68,6 +69,7 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     evidence[engine] = { implementation:battery.implementation, sourceState:battery.sourceState, binaryHashes:battery.binaryHashes };
   }
   function valid(engine, key, item) {
+    if (item && !validVirtualClock(engine, item)) return false;
     if (!item || item.outcome !== 'complete' || batteryOutcome(item) !== 'complete') return false;
     if (engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(item.file) && !validClassicEvidence(item.classicHost)) return false;
     const frame = engine === 'browserEnv' ? frameRequirements(item.file) : null;
@@ -91,10 +93,11 @@ export function applyRuntimeReports(report, rows, batteries, expectedResources) 
     }
     const classic = engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.source);
     const staged = engine === 'browserEnv' && (item?.frameHost?.frames?.some(frame => frame.replaced) || item?.frameHost?.namedGlobals?.length);
-    if (complete && !staged && !classic) continue;
-    const outcome = classic && complete ? 'classic-host-needs-confirmation' : staged && complete ? 'staged-frame-needs-confirmation' : item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
+    const virtual = engine !== 'chrome' && item?.clock === 'virtual';
+    if (complete && !staged && !classic && !virtual) continue;
+    const outcome = classic && complete ? 'classic-host-needs-confirmation' : staged && complete ? 'staged-frame-needs-confirmation' : virtual && complete ? 'virtual-clock-needs-confirmation' : item ? (item.outcome === 'complete' ? 'unverified' : item.outcome || 'invalid') : 'not-run';
     records.push({ engine, source:row.source, variant:row.url, type:row.type, metadata:row.metadata,
-      category:`runtime-${outcome}`, frameHost:item?.frameHost ?? null, classicHost:item?.classicHost ?? null, resources:item?.resources ?? {}, reasons:[classic && complete ? 'Preparsed document and suppressed harness output require confirmation.' : staged && complete ? 'Staged frame replacement or named-global shim requires confirmation.' : item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
+      category:`runtime-${outcome}`, frameHost:item?.frameHost ?? null, classicHost:item?.classicHost ?? null, clock:item?.clock ?? null, resources:item?.resources ?? {}, reasons:[classic && complete ? 'Preparsed document and suppressed harness output require confirmation.' : staged && complete ? 'Staged frame replacement or named-global shim requires confirmation.' : virtual && complete ? 'Virtual timer and task behavior requires confirmation in a browser host.' : item?.reason || item?.error || 'No verified complete result with pinned resources and matching Chrome subtests.'],
       note:'The actual battery did not verify coverage for this exact variant and engine.' });
   }
   report.kind = 'uncovered WPT variants from actual battery reports';

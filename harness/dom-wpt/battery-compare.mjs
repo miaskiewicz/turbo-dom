@@ -1,6 +1,7 @@
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
+import { validVirtualClock } from './virtual-clock-evidence.mjs';
 import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
 
@@ -27,6 +28,7 @@ export function compareBattery(candidate, chrome) {
       variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
       continue;
     }
+    if (!validVirtualClock(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing virtual clock evidence'}); continue; }
     if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
     if (candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file) && !validClassicEvidence(row.classicHost)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
@@ -46,7 +48,7 @@ export function compareBattery(candidate, chrome) {
       const classic = candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file);
       const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
-      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'fail', message: test.message });
+      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
     }
     if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
     variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });

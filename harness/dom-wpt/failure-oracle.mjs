@@ -1,3 +1,4 @@
+import { validVirtualClock } from './virtual-clock-evidence.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,14 +35,15 @@ export function failureOracle(candidate, chrome) {
     const match = controls.get(row.variant);
     if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
     const classic = candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file);
+    const invalidClock = !validVirtualClock(candidate.engine, row);
     const invalidClassic = classic && !validClassicEvidence(row.classicHost);
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     const invalidFrame = frame && !validFrameEvidence(row.frameHost, frame);
     const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,
       candidateMessage: test.message ?? null, candidateClock: row.clock ?? 'host', candidateFrameHost: row.frameHost ?? null, candidateClassicHost:row.classicHost ?? null, candidateResources: row.resources ?? null,
-      attribution: invalidClassic ? 'classic-host-evidence-missing' : classic ? 'classic-host-needs-confirmation' : invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
+      attribution: invalidClock ? 'virtual-clock-evidence-missing' : invalidClassic ? 'classic-host-evidence-missing' : classic ? 'classic-host-needs-confirmation' : invalidFrame ? 'staged-frame-evidence-missing' : candidate.engine === 'npm' && test.message?.includes('expected instance of function') ? 'adapter-confounded-heuristic' : (row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length) ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : 'unclassified',
       controlState: 'missing', chrome: null };
-    if (invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
+    if (invalidClock || invalidClassic || invalidFrame || row.outcome !== 'complete' || resultOutcome(row) !== 'complete') record.controlState = 'candidate-incomplete';
     else if (match && match.file === row.file && match.outcome === 'complete' && resultOutcome(match) === 'complete' &&
         match.browserVersion === CHROME_VERSION && sameResources(row.resources, match.resources, row.file)) {
       const rows = (match.results ?? []).filter(control => control.name === test.name);

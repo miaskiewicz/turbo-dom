@@ -20,8 +20,10 @@ test('empty or incomplete completed reports never compare', () => {
   let [a,b]=pair(); a.reports[0].results=[]; b.reports[0].results=[]; assert.equal(compareBattery(a,b).variants[0].outcome,'excluded');
   [a,b]=pair(); a.reports[0].complete.status=1; assert.equal(compareBattery(a,b).variants[0].outcome,'excluded');
 });
-test('virtual-clock failures remain separately attributed', () => {
-  const [a,b]=pair();a.reports[0].clock='virtual';a.reports[0].results[0].status=1;
+test('virtual-clock passes and failures remain separately attributed', () => {
+  const [a,b]=pair();a.reports[0].clock='virtual';
+  assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
+  a.reports[0].results[0].status=1;
   assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
 });
 
@@ -64,4 +66,11 @@ test('all classic common.js native outcomes are provisional', async () => {
     candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
     assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation',file);
   }
+});
+
+test('expected virtual-clock routes reject missing evidence', () => {
+  const [a,b]=pair();const file='dom/observable/tentative/observable-every.any.js';
+  a.engine='browserEnv';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/dom/observable/tentative/observable-every.any.html';}
+  assert.equal(compareBattery(a,b).variants[0].reason,'missing virtual clock evidence');
+  a.reports[0].clock='virtual';assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
 });

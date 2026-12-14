@@ -54,3 +54,9 @@ test('classic traversal failure needs host evidence and confirmation', () => {
   assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-evidence-missing');
   assert.equal(failureOracle(a,b).failures[0].controlState,'candidate-incomplete');
 });
+
+test('expected virtual-clock route without evidence is not attributed', () => {
+  const [a,b]=pair();const file='dom/observable/tentative/observable-every.any.js',variant='/dom/observable/tentative/observable-every.any.html';
+  for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant=variant;report.reports[0].resources={[file]:'a'.repeat(64)};}
+  const failure=failureOracle(a,b).failures[0];assert.equal(failure.attribution,'virtual-clock-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
+});
