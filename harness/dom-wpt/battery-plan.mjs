@@ -1,4 +1,4 @@
-import { EVENT_CTOR_SOURCE, REMOVED_IMAGE_SOURCE } from './cohorts/npm-window-events.mjs';
+import { EVENT_CTOR_SOURCE, REMOVED_IMAGE_SOURCE, WHEEL_HANDLER_SOURCE } from './cohorts/npm-window-events.mjs';
 import { expectsClassicHost } from './cohorts/range-classic.mjs';
 import { DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
@@ -16,6 +16,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (engine === 'browserEnv' && route?.args?.[0] === WHEEL_HANDLER_SOURCE) return 'inline-handler-sentinel';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === REMOVED_IMAGE_SOURCE) return 'inert-image-document';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0] === EVENT_CTOR_SOURCE) return 'generated-title';
   if (engine === 'npm' && ['node-host-abort','touch-feature','signal-listener','handle-lookup','observer-host'].includes(route?.provisional)) return 'split-window';

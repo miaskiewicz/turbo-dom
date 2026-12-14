@@ -154,3 +154,9 @@ test('checkpointed npm takeRecords failures need host confirmation', () => {
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
   assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-needs-confirmation');
 });
+
+
+test('wheel sentinel failure needs host evidence', () => {
+  const [a,b]=pair(),file='dom/events/event-handler-attribute-replace-preserves-passive.html';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+});

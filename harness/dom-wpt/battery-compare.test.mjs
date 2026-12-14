@@ -254,3 +254,9 @@ test('checkpointed npm takeRecords outcomes stay provisional', () => {
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');}
 });
+
+
+test('wheel sentinel outcomes are provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/events/event-handler-attribute-replace-preserves-passive.html';candidate.engine='browserEnv';for(const battery of [candidate,chrome]){battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');candidate.reports[0].windowHost={model:'inline-handler-sentinel',body:'passed',root:'passed'};for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+});

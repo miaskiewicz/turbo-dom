@@ -140,3 +140,16 @@ test('native event subclass host requires reviewed bytes', async () => {
   assert.equal(validReviewedEvent(file, {[file]:'a8f6483d991ba5e6cefef9e7a3e599d04c4855a8ba93633992e83c4ac2ae7e98'}), true);
   assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
 });
+
+
+test('wheel fixture source must match the reviewed bytes', async () => {
+  const {validReviewedEvent}=await import('./events-document-worker.mjs');const {WHEEL_HANDLER_SOURCE:file,WHEEL_HANDLER_SHA:hash}=await import('./cohorts/npm-window-events.mjs');
+  assert.equal(validReviewedEvent(file,{[file]:hash}),true);assert.equal(validReviewedEvent(file,{[file]:'changed'}),false);
+});
+
+test('wheel sentinel fails closed if either inline handler is inert', async () => {
+  const vm=await import('node:vm');const {makeGeneratedProbe}=await import('./browser-env-generated.mjs');
+  const sandbox={};sandbox.window=sandbox;sandbox.Event=class{};
+  const element=failAt=>{let dispatches=0;return {hasAttribute:()=>false,setAttribute(){},removeAttribute(){},dispatchEvent(){if(++dispatches!==failAt)sandbox.__wptInlineWheelSentinel=false;}}};
+  for(const [bodyFail,rootFail] of [[1,0],[2,0],[0,1],[0,2]]){sandbox.document={body:element(bodyFail),documentElement:element(rootFail)};await assert.rejects(vm.runInNewContext(makeGeneratedProbe([],{wheelSentinel:true}),sandbox),/inline wheel handler did not run/);}
+});

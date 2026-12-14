@@ -398,3 +398,11 @@ test('only the exact removed-elements image fixture gets a preflight exception',
   assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,bytes),true);assert.equal(removedImageSource(REMOVED_IMAGE_SOURCE,Buffer.concat([bytes,Buffer.from(' ')])),false);
   for(const engine of ['npm','browserEnv','chrome']){assert.equal(preflightResource(process.env.WPT_ROOT,row,engine,new Set()).status,'ready');assert.notEqual(preflightResource(process.env.WPT_ROOT,{...row,url:row.url+'?x'},engine,new Set()).status,'ready');}
 });
+
+
+test('wheel handler fixture requires sentinel evidence', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-handler-attribute-replace-preserves-passive.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  assert.equal(checkedBatteryOutcome(row,'browserEnv',file),'harness-error');
+  for(const host of [{model:'inline-handler-sentinel',body:'passed'},{model:'inline-handler-sentinel',body:'passed',root:'wrong'}])assert.equal(checkedBatteryOutcome({...row,windowHost:host},'browserEnv',file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'inline-handler-sentinel',body:'passed',root:'passed'}},'browserEnv',file),'complete');
+});
