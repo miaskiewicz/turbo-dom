@@ -1,0 +1,362 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Attr-prefix.html",
+      "sourceSha256": "57e69d9b5bf883beadaac2d8d98e655af86ec505f288b7a18fe65203c1c5be9c",
+      "npm": {
+        "file": "dom/nodes/Attr-prefix.html",
+        "results": [
+          {
+            "name": "Attr.prefix present (HTML)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute with prefix: nodeValue expected (string) \"value with prefix\" but got (undefined) undefined"
+          },
+          {
+            "name": "Attr.prefix absent (HTML)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute without prefix: nodeValue expected (string) \"value without prefix\" but got (undefined) undefined"
+          },
+          {
+            "name": "Attr.prefix present (SVG)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute with prefix: nodeValue expected (string) \"value with prefix\" but got (undefined) undefined"
+          },
+          {
+            "name": "Attr.prefix absent (SVG)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute without prefix: nodeValue expected (string) \"value without prefix\" but got (undefined) undefined"
+          },
+          {
+            "name": "Attr.prefix present (MathML)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute with prefix: nodeValue expected (string) \"value with prefix\" but got (undefined) undefined"
+          },
+          {
+            "name": "Attr.prefix absent (MathML)",
+            "status": 1,
+            "message": "assert_equals: Parser-inserted attribute without prefix: nodeValue expected (string) \"value without prefix\" but got (undefined) undefined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Attr-prefix.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Attr.prefix present (HTML)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix absent (HTML)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix present (SVG)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix absent (SVG)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix present (MathML)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Attr.prefix absent (MathML)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Document-createComment.html",
+      "sourceSha256": "7c779fb3a3e847a7b776f1a014b2f24781ef3a9bd0228edcc68805a57e7bdab8",
+      "npm": {
+        "file": "dom/nodes/Document-createComment.html",
+        "results": [
+          {
+            "name": "createComment(\"\\v\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createComment(\"a -- b\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createComment(\"a-\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createComment(\"-b\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createComment(null)",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createComment(undefined)",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-createComment.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "createComment(\"\\v\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment(\"a -- b\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment(\"a-\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment(\"-b\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment(null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createComment(undefined)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Document-createTextNode.html",
+      "sourceSha256": "939a6330119af3ba4d91b255668771473ea390803560df8ad83c02aaebe5a3db",
+      "npm": {
+        "file": "dom/nodes/Document-createTextNode.html",
+        "results": [
+          {
+            "name": "createTextNode(\"\\v\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createTextNode(\"a -- b\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createTextNode(\"a-\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createTextNode(\"-b\")",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createTextNode(null)",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          },
+          {
+            "name": "createTextNode(undefined)",
+            "status": 1,
+            "message": "CharacterData is not defined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Document-createTextNode.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "createTextNode(\"\\v\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode(\"a -- b\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode(\"a-\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode(\"-b\")",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode(null)",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "createTextNode(undefined)",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-cloneNode-parser-created-names.html",
+      "sourceSha256": "3d5a40d0fde0ba543d496bb94ec07fb8239244370ffd253cf48dc76f39dc66c2",
+      "npm": {
+        "file": "dom/nodes/Node-cloneNode-parser-created-names.html",
+        "results": [
+          {
+            "name": "cloneNode on elements with names containing colons",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloneNode on elements with names containing angle brackets",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-cloneNode-parser-created-names.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "cloneNode on elements with names containing colons",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloneNode on elements with names containing angle brackets",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Node-cloneNode-svg.html",
+      "sourceSha256": "ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2",
+      "npm": {
+        "file": "dom/nodes/Node-cloneNode-svg.html",
+        "results": [
+          {
+            "name": "cloned <svg> should have the right properties",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+            "status": 1,
+            "message": "assert_equals: expected (string) \"http://www.w3.org/2000/xmlns/\" but got (object) null"
+          },
+          {
+            "name": "cloned <use> should have the right properties",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloned <use>'s xlink:href attribute should have the right properties",
+            "status": 1,
+            "message": "assert_equals: expected \"xlink:href\" but got \"href\""
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-cloneNode-svg.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "cloned <svg> should have the right properties",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloned <svg>'s xmlns:xlink attribute should have the right properties",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloned <use> should have the right properties",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "cloned <use>'s xlink:href attribute should have the right properties",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}
