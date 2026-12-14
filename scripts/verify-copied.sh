@@ -604,6 +604,7 @@ OWNED="$OWNED svg_group_affine_branch_chrome158.json svg_group_affine_branch_pro
 OWNED="$OWNED svg_group_singular_chrome158.json svg_group_singular_probe.js"
 OWNED="$OWNED svg_group_fractional_chrome158.json svg_group_fractional_probe.js svg_group_dyadic_chrome158.json svg_group_dyadic_probe.js"
 OWNED="$OWNED svg_group_dyadic_parent_chrome158.json svg_group_dyadic_parent_probe.js"
+OWNED="$OWNED svg_oval_measure_chrome158.json svg_oval_measure_probe.js"
 OWNED="$OWNED canvas_pattern_brands_chrome158.json canvas_pattern_brands_probe.js"
 OWNED="$OWNED svg_host_viewport_chrome158.json svg_host_viewport_chrome158_v2.json svg_host_viewport_chrome158_v3.json svg_host_viewport_chrome158_v4.json svg_host_viewport_probe.js"
 OWNED="$OWNED svg_invalid_viewbox_chrome158.json svg_invalid_viewbox_chrome158_v2.json svg_invalid_viewbox_chrome158_v3.json svg_invalid_viewbox_probe.js"
