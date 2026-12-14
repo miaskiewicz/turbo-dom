@@ -267,3 +267,12 @@ test('frame worker resource mismatch preserves results', async () => {
   assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'frame worker resource mismatch');
   assert.deepEqual(report.observedResources,result.resources);assert.deepEqual(report.results,result.results);
 });
+
+test('named document host outcomes require matching evidence', async () => {
+  const { batteryOutcome, prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/nodes/moveBefore/moveBefore-dir.html',row={source,url:'/'+source,type:'testharness'};
+  const result={file:source,complete:{status:0},resources:{[source]:'same'},results:[{name:'pass',status:0}],frameHost:{model:'native-document-named-globals',frames:[],namedGlobals:['target','inner','dest']}};
+  assert.equal(batteryOutcome(result),'complete');
+  assert.equal(prepareBatteryReport(result,'browserEnv',row,result.resources).outcome,'complete');
+  assert.equal(batteryOutcome({...result,frameHost:{...result.frameHost,namedGlobals:[]}}),'harness-error');
+});
