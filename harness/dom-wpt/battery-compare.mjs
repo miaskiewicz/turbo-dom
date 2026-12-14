@@ -1,3 +1,4 @@
+import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
@@ -28,6 +29,7 @@ export function compareBattery(candidate, chrome) {
       variants.push({ variant: row.variant, outcome: 'excluded', candidate: row.outcome, chrome: other.outcome });
       continue;
     }
+    if (!validWindowHost(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing split-Window host evidence'}); continue; }
     if (!validVirtualClock(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing virtual clock evidence'}); continue; }
     if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
     if (candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file) && !validClassicEvidence(row.classicHost)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
@@ -48,7 +50,7 @@ export function compareBattery(candidate, chrome) {
       const classic = candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file);
       const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
-      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
+      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: expectsWindowHost(candidate.engine, row.file) ? 'window-host-needs-confirmation' : classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
     }
     if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
     variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });
@@ -60,10 +62,11 @@ function cli(args) {
   if (args.length !== 2) throw new Error('Usage: battery-compare.mjs candidate.json chrome.json');
   const candidate = JSON.parse(readFileSync(args[0], 'utf8')), chrome = JSON.parse(readFileSync(args[1], 'utf8'));
   const data = compareBattery(candidate, chrome);
-  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0, stagedFrameNeedsConfirmation: 0, classicHostNeedsConfirmation: 0 };
+  const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0, stagedFrameNeedsConfirmation: 0, classicHostNeedsConfirmation: 0, windowHostNeedsConfirmation: 0 };
   for (const row of data.variants) counts[row.outcome]++;
   for (const row of data.subtests) {
-    if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
+    if (row.outcome === 'window-host-needs-confirmation') counts.windowHostNeedsConfirmation++;
+    else if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
     else if (row.outcome === 'classic-host-needs-confirmation') counts.classicHostNeedsConfirmation++;
     else if (row.outcome === 'staged-frame-needs-confirmation') counts.stagedFrameNeedsConfirmation++;
     else if (row.outcome === 'virtual-clock-needs-confirmation') counts.virtualClockNeedsConfirmation++;

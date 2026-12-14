@@ -326,3 +326,9 @@ With `--preflight`, the planner separates known staged-frame, classic-host and
 virtual-clock routes from routes with no known adaptation. The latter is not a
 trusted execution or parity count: binaries, adapter admission, parser timing,
 and other host differences still need verification.
+
+Eleven pinned event dispatch fixtures use the npm Window event host. It exposes
+the runtime Window and checks `document.defaultView`, but its VM global is a
+separate object. Both passing and failing results need confirmation. Reports
+require the `split-vm-global-real-window` host evidence and keep these results
+out of ordinary pass/fail totals and covered-variant counts.

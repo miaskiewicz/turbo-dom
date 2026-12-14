@@ -1,0 +1,35 @@
+// Exact fixtures use a real npm Window, but run with a separate VM global.
+import { createHash } from 'node:crypto';
+import { readFileSync, realpathSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
+import vm from 'node:vm';
+import { createEnvironment } from '../../src/runtime/index.mjs';
+import { EVENT_WINDOW_BLOBS, WINDOW_HOST_MODEL } from './cohorts/npm-window-events.mjs';
+const HARNESS = '7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa';
+const REPORTER = '3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae';
+const [rootArg, file] = process.argv.slice(2), root = realpathSync(rootArg);
+const digest = value => createHash('sha256').update(value).digest('hex');
+function resource(name) { const path=realpathSync(resolve(root,name)); if(!path.startsWith(root+sep)) throw Error('resource outside WPT root'); return readFileSync(path,'utf8'); }
+const source=resource(file), harness=resource('resources/testharness.js'), reporter=resource('resources/testharnessreport.js');
+if (!EVENT_WINDOW_BLOBS[file] || digest(source)!==EVENT_WINDOW_BLOBS[file] || digest(harness)!==HARNESS || digest(reporter)!==REPORTER) throw Error('unreviewed fixture or harness');
+const env=createEnvironment(source), sandbox={};
+for(const key of env.globalKeys) if(typeof key==='string') { try { sandbox[key]=env.window[key]; } catch {} }
+const context=vm.createContext(sandbox), results=[];
+context.window=env.window; context.self=env.window; context.parent=env.window; context.top=env.window; context.globalThis=env.window;
+Object.assign(context,{setTimeout,clearTimeout,setInterval,clearInterval,console});
+vm.runInContext(harness,context,{filename:'testharness.js',timeout:5000});
+for(const key of Object.getOwnPropertyNames(env.window)) if(!(key in context)) { try { context[key]=env.window[key]; } catch {} }
+if (!vm.runInContext('window === document.defaultView && self === window && globalThis === window',context)) throw Error('window identity check failed');
+let complete=null, finish;
+const done=new Promise(resolve=>{finish=resolve});
+context.add_result_callback(t=>results.push({name:t.name,status:t.status,message:t.message}));
+context.add_completion_callback((_,s)=>{complete={status:s.status,message:s.message};finish()});
+for(const [,attrs,inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
+  const match=/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+  if(match) { const src=match[1]??match[2]??match[3]; if(src!=='/resources/testharness.js' && src!=='/resources/testharnessreport.js') throw Error('unreviewed script'); continue; }
+  vm.runInContext(inline,context,{filename:file,timeout:5000});
+}
+env.window.dispatchEvent(new env.window.Event('load'));
+await Promise.race([done,new Promise(resolve=>setTimeout(resolve,10000))]);
+process.stdout.write(JSON.stringify({file,results,complete,windowHost:{model:WINDOW_HOST_MODEL}}));
+process.exit(0);

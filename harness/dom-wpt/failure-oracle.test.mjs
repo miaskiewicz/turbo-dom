@@ -65,3 +65,12 @@ test('failure oracle accepts separate provisional virtual failure totals', () =>
   const [a,b]=pair();a.reports[0].clock='virtual';a.totals={fail:0,virtualClockFail:1};
   assert.equal(failureOracle(a,b).failures[0].attribution,'virtual-clock-needs-confirmation');
 });
+
+test('split Window failures stay provisional and require evidence', () => {
+  const [a,b]=pair(), file='dom/events/Event-dispatch-bubbles-true.html';
+  for(const report of [a,b]) { report.reports[0].file=file; report.reports[0].resources={[file]:'a'.repeat(64)}; }
+  a.engine='npm'; a.totals={fail:0,windowHostFail:1};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
+  a.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+});

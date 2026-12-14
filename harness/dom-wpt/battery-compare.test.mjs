@@ -74,3 +74,13 @@ test('expected virtual-clock routes reject missing evidence', () => {
   assert.equal(compareBattery(a,b).variants[0].reason,'missing virtual clock evidence');
   a.reports[0].clock='virtual';assert.equal(compareBattery(a,b).subtests[0].outcome,'virtual-clock-needs-confirmation');
 });
+
+test('split Window host needs evidence and keeps all outcomes provisional', () => {
+  const [candidate,chrome]=pair(), file='dom/events/Event-dispatch-bubbles-true.html';
+  for(const battery of [candidate,chrome]) { battery.reports[0].file=file; battery.reports[0].variant='/'+file; }
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+  candidate.reports[0].results[0].status=1;
+  assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');
+});

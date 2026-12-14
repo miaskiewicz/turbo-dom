@@ -1,0 +1,20 @@
+// A real npm Window is exposed to reviewed event fixtures inside a separate VM
+// global. This host is provisional: top-level `this` is not that Window.
+export const EVENT_WINDOW_BLOBS = Object.freeze({
+  'dom/events/Event-dispatch-bubble-canceled.html':'afa7b61cd7cc2ebd6dea7ae6c0412006bab1665ae1b1c21298e543a1430af193',
+  'dom/events/Event-dispatch-bubbles-false.html':'f4a5214354110d1618aa10935c0f8449439ee5f22dd5bb840b9e2c9dba207682',
+  'dom/events/Event-dispatch-bubbles-true.html':'5b5dd38907cb8edda62a2c4ec909009c9648e6fd586a5ebc4e5fadc24ca400eb',
+  'dom/events/Event-dispatch-handlers-changed.html':'e82c9bfe361197b9f5133be216ede190e2f7b54c09c804529251d06ea59e3864',
+  'dom/events/Event-dispatch-multiple-cancelBubble.html':'cffd6288cfd153d28dda1eed4e8777dd80f126547e8a57bbb79f6dff84a32769',
+  'dom/events/Event-dispatch-multiple-stopPropagation.html':'6d01d79dbeae450e1fa86d5feba1605f7024feb434d9825a2fe3a57172adc16f',
+  'dom/events/Event-dispatch-omitted-capture.html':'b19131d2ddd6ec92e2f6407fb9d37579727b6b88d6f4ed82a6fcef54c1dcaf80',
+  'dom/events/Event-dispatch-propagation-stopped.html':'c6fb9c7d4bbaf127cf1cd64f8447486af52013c75f7b3f06ab38e015c7aee78f',
+  'dom/events/Event-dispatch-reenter.html':'f0da38c1b27415c9f374b0923b766ab4e416cf0539f1d734a9aaebd45aa06483',
+  'dom/events/Event-dispatch-target-moved.html':'4bea9c1e8d599aa06d6f833d35a6dc60fb94c6a0be34301b0a961cc94ec4a8ce',
+  'dom/events/Event-dispatch-target-removed.html':'b5c3166a0ec16ffc4a482e83f416f3ad01ef4acd7b46f045c5486bfbed08d189',
+});
+export const WINDOW_HOST_MODEL = 'split-vm-global-real-window';
+export function expectsWindowHost(engine, file) { return engine === 'npm' && Object.hasOwn(EVENT_WINDOW_BLOBS, file); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || row.windowHost?.model === WINDOW_HOST_MODEL; }
+
+export const CASES = Object.freeze([]);

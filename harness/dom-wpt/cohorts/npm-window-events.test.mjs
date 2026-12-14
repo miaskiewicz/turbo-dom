@@ -1,0 +1,41 @@
+import { strict as assert } from 'node:assert';
+import { test } from 'node:test';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost } from './npm-window-events.mjs';
+import { provisionalHost, plan } from '../battery-plan.mjs';
+import { dispatch } from '../dispatch.mjs';
+import { CASES as EVENTS } from './events.mjs';
+const root=process.env.WPT_TEST_ROOT;
+test('only reviewed variants select the provisional Window host',()=>{
+  const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  assert.equal(cases.length,11);
+  for(const entry of cases) {
+    const url='/'+entry.path;
+    const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
+    const worker=dispatch(normal,'npm',{});
+    assert.equal(worker.script,'npm-window-event-worker.mjs');
+    assert.equal(provisionalHost('npm',worker),'split-window');
+    assert.equal(dispatch(query,'npm',{}),null);
+    assert.equal(expectsWindowHost('npm',entry.path),true);
+    assert.equal(validWindowHost('npm',{file:entry.path}),false);
+    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),true);
+  }
+});
+test('worker refuses modified source or harness', {skip:!root},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'wpt-window-host-')),file=Object.keys(EVENT_WINDOW_BLOBS)[0];
+  try {
+    for(const name of [file,'resources/testharness.js','resources/testharnessreport.js']) { mkdirSync(dirname(join(dir,name)),{recursive:true});writeFileSync(join(dir,name),readFileSync(join(root,name))); }
+    const worker=fileURLToPath(new URL('../npm-window-event-worker.mjs',import.meta.url));
+    writeFileSync(join(dir,file),readFileSync(join(dir,file),'utf8')+' ');
+    let run=spawnSync(process.execPath,[worker,dir,file],{encoding:'utf8'});
+    assert.notEqual(run.status,0); assert.match(run.stderr,/unreviewed fixture or harness/);
+    writeFileSync(join(dir,file),readFileSync(join(root,file)));
+    writeFileSync(join(dir,'resources/testharness.js'),readFileSync(join(dir,'resources/testharness.js'),'utf8')+' ');
+    run=spawnSync(process.execPath,[worker,dir,file],{encoding:'utf8'});
+    assert.notEqual(run.status,0); assert.match(run.stderr,/unreviewed fixture or harness/);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
+});
