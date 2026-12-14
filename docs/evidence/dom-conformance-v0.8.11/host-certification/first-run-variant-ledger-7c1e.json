@@ -4573,6 +4573,7 @@
     {
       "source": "dom/nodes/ChildNode-after.html",
       "variant": "/dom/nodes/ChildNode-after.html",
+      "auditEvidence": "childnode-variadic/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4620,6 +4621,7 @@
     {
       "source": "dom/nodes/ChildNode-before.html",
       "variant": "/dom/nodes/ChildNode-before.html",
+      "auditEvidence": "childnode-variadic/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4667,6 +4669,7 @@
     {
       "source": "dom/nodes/ChildNode-replaceWith.html",
       "variant": "/dom/nodes/ChildNode-replaceWith.html",
+      "auditEvidence": "childnode-variadic/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
