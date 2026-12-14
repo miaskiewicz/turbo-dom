@@ -73,6 +73,14 @@ paint. Shadow/overflow expansion is included where it falls within the explicit
 page canvas/anchor; no automatic visual-bounds expansion is promised. Zero-fragment
 sources yield transparent pixels; a missing source is an error.
 
+`component_pixel_differences` paints the whole native scene and a counterfactual
+with a selected subtree's own paint suppressed, then returns premultiplied RGBA
+at requested device pixels. It retains the full context schedule, clips and
+opacity groups. An unchanged pixel does not prove invisibility: a source may
+paint the same color as its background. Results are native output comparisons,
+not browser parity or pixel ownership. The call accepts at most 1,024 samples,
+4,096 fragments and 262,144 device pixels and uses component-paint admission.
+
 Tokens from another scene are foreign even if their numeric SourceId matches.
 An old immutable scene and its tokens remain valid after the live document changes
 or a replacement capture removes that source. This is deliberately not a live-node

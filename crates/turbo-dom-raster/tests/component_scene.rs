@@ -1096,3 +1096,114 @@ fn percentage_parent_fonts_preserve_descendant_shadow_geometry() {
         );
     }
 }
+
+#[test]
+fn pixel_counterfactual_compares_painted_and_occluded_samples() {
+    let nodes = [box_node(
+        &[
+            ("position", "relative"),
+            ("width", "60px"),
+            ("height", "40px"),
+            ("background-color", "blue"),
+        ],
+        vec![
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("left", "0px"),
+                    ("top", "0px"),
+                    ("width", "30px"),
+                    ("height", "30px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            ),
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("left", "0px"),
+                    ("top", "0px"),
+                    ("width", "20px"),
+                    ("height", "30px"),
+                    ("background-color", "black"),
+                ],
+                vec![],
+            ),
+        ],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene.select(&scene.source(SourceId(2)).unwrap()).unwrap();
+    let result = scene
+        .component_pixel_differences(&selected, PAGE, 1.0, &[[5, 5], [25, 5]])
+        .unwrap();
+    assert_eq!(result[0].full, [0, 0, 0, 255]);
+    assert_eq!(result[0].full, result[0].without_selected);
+    assert_eq!(result[1].full, [255, 0, 0, 255]);
+    assert_eq!(result[1].without_selected, [0, 0, 255, 255]);
+    assert!(scene
+        .component_pixel_differences(&selected, PAGE, 1.0, &[[100, 0]])
+        .is_err());
+    assert!(scene
+        .component_pixel_differences(
+            &selected,
+            Viewport {
+                width: 1024,
+                height: 1024
+            },
+            1.0,
+            &[[0, 0]]
+        )
+        .is_err());
+    assert!(scene
+        .component_pixel_differences(&selected, PAGE, 1.0, &vec![[0, 0]; 1025])
+        .is_err());
+}
+
+#[test]
+fn pixel_counterfactual_preserves_group_clip_transform_and_overlap() {
+    let nodes = [box_node(
+        &[
+            ("position", "relative"),
+            ("width", "30px"),
+            ("height", "30px"),
+            ("opacity", "0.5"),
+            ("overflow", "hidden"),
+            ("transform", "translate(5px,0px)"),
+        ],
+        vec![
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("left", "0px"),
+                    ("top", "0px"),
+                    ("width", "60px"),
+                    ("height", "30px"),
+                    ("background-color", "red"),
+                ],
+                vec![],
+            ),
+            box_node(
+                &[
+                    ("position", "absolute"),
+                    ("left", "0px"),
+                    ("top", "0px"),
+                    ("width", "20px"),
+                    ("height", "30px"),
+                    ("background-color", "black"),
+                ],
+                vec![],
+            ),
+        ],
+    )];
+    let scene = scene(&nodes, false);
+    let selected = scene.select(&scene.source(SourceId(2)).unwrap()).unwrap();
+    let result = scene
+        .component_pixel_differences(&selected, PAGE, 1.0, &[[10, 5], [30, 5], [40, 5]])
+        .unwrap();
+    assert_eq!(result[0].full, [0, 0, 0, 128]);
+    assert_eq!(result[0].full, result[0].without_selected);
+    assert_eq!(result[1].full, [128, 0, 0, 128]);
+    assert_eq!(result[1].without_selected, [0, 0, 0, 0]);
+    assert_eq!(result[2].full, [0, 0, 0, 0]);
+    assert_eq!(result[2].full, result[2].without_selected);
+}
