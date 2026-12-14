@@ -1,8 +1,9 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
-    collect_presentational, expand_logical_candidates, expand_quad_candidates, inherit,
-    is_border_property, mark_author_border, origin_rank, pick_winners, resolve_computed_reverts,
-    resolve_paragraph_style, sync_logical_box_values, Attrs, Cand, Subject,
+    collect_presentational, expand_logical_candidates, expand_quad_candidates, has_inset_variable,
+    inherit, is_border_property, mark_author_border, mark_inset_variable, origin_rank,
+    pick_winners, resolve_computed_reverts, resolve_paragraph_style, sync_logical_box_values,
+    Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -130,7 +131,7 @@ fn resolve_layered_matched_style_impl(
         };
         rank
     });
-    let candidates = ordered
+    let candidates: Vec<Cand> = ordered
         .into_iter()
         .enumerate()
         .map(|(order, entry)| {
@@ -154,6 +155,7 @@ fn resolve_layered_matched_style_impl(
             }
         })
         .collect();
+    let inset_variable = has_inset_variable(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
@@ -163,7 +165,10 @@ fn resolve_layered_matched_style_impl(
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_author_border(sync_logical_box_values(style), author_border);
+    let style = mark_inset_variable(
+        mark_author_border(sync_logical_box_values(style), author_border),
+        inset_variable,
+    );
     if declarations
         .iter()
         .any(|entry| presented_context(&entry.matched))
@@ -214,6 +219,7 @@ fn resolve_matched_style_impl(
             && is_border_property(&matched.declaration.property)
     });
     let candidates = matched_candidates(declarations);
+    let inset_variable = has_inset_variable(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
@@ -223,7 +229,10 @@ fn resolve_matched_style_impl(
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_author_border(sync_logical_box_values(style), author_border);
+    let style = mark_inset_variable(
+        mark_author_border(sync_logical_box_values(style), author_border),
+        inset_variable,
+    );
     if declarations.iter().any(presented_context) {
         style.with_stacking_context()
     } else {
@@ -834,6 +843,42 @@ mod paragraph_origin_tests {
             ]),
             "3px"
         );
+    }
+    #[test]
+    fn inset_variable_provenance_survives_matched_layers_and_inheritance() {
+        let parent = ComputedStyle::default();
+        for css in [
+            "left:var(--x)",
+            "inset:var(--x)",
+            "inset-inline-start:var(--missing, 1px)",
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert!(
+                    style.get("-internal-relative-inset-variable").is_some(),
+                    "{css}"
+                );
+                let child = resolve_matched_style(
+                    &style,
+                    &declarations(CascadeOrigin::Author, "left:inherit"),
+                );
+                assert!(
+                    child.get("-internal-relative-inset-variable").is_some(),
+                    "{css}"
+                );
+            }
+        }
     }
 }
 

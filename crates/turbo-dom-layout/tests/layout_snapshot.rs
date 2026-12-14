@@ -2384,6 +2384,13 @@ fn definite_inline_block_fixed_geometry_matches_chrome158() {
             ));
         }
         children.push(child);
+        if case["absolute"] == true {
+            children.push(element(
+                "span",
+                "position:absolute;left:5px;top:7px;width:20px;height:10px",
+                Vec::new(),
+            ));
+        }
         let owner = element("span", case["owner"].as_str().unwrap(), children);
         let mut line = Vec::new();
         if case["prefix"] == true {
@@ -2398,6 +2405,13 @@ fn definite_inline_block_fixed_geometry_matches_chrome158() {
         }
         let owner_index = line.len();
         line.push(owner);
+        if case["after"] == true {
+            line.push(element(
+                "span",
+                "display:inline-block;width:10px;height:10px;vertical-align:top",
+                Vec::new(),
+            ));
+        }
         let css = if case["text"] == true {
             "line-height:24px;font-family:Inter;font-size:16px"
         } else {
@@ -2416,18 +2430,26 @@ fn definite_inline_block_fixed_geometry_matches_chrome158() {
             images: &images,
         };
         let tree = literal::tree(&[root]);
+        let mut identities = vec![
+            identity(1, &[0, owner_index]),
+            identity(2, &[0, owner_index, usize::from(has_flow)]),
+        ];
+        if case["absolute"] == true {
+            identities.push(identity(3, &[0, owner_index, usize::from(has_flow) + 1]));
+        }
+        if case["after"] == true {
+            identities.push(identity(4, &[0, owner_index + 1]));
+        }
         let snapshot = snapshot_live_tree(
             &tree.input(),
-            &[
-                identity(1, &[0, owner_index]),
-                identity(2, &[0, owner_index, usize::from(has_flow)]),
-            ],
+            &identities,
             &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
             &inputs,
             &mut Diagnostics::default(),
         )
         .unwrap();
-        for (id, expected) in [(1, &case["rects"][0]), (2, &case["rects"][1])] {
+        for (index, expected) in case["rects"].as_array().unwrap().iter().enumerate() {
+            let id = (index + 1) as u64;
             let rect = border(&snapshot, id).transformed_bounds;
             for (actual, wanted) in [rect.x, rect.y, rect.width, rect.height]
                 .into_iter()
@@ -2460,7 +2482,14 @@ fn unverified_inline_block_fixed_profiles_fail_closed() {
         "height:80px;vertical-align:top",
         "width:100px;height:auto;min-height:80px;max-height:80px;vertical-align:top",
         "width:100px;height:80px",
-        "width:100px;height:80px;vertical-align:top;position:relative",
+        "width:100px;height:80px;vertical-align:top;position:sticky",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:10%",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1em",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1rem",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1px\u{a0}",
+        "width:100px;height:80px;vertical-align:top;position:relative;left:1px\x0b",
+        "width:100px;height:80px;vertical-align:top;position:relative;--x:1px\u{a0};left:var(--x)",
+        "width:100px;height:80px;vertical-align:top;position:relative;inset-inline-start:5px",
         "width:100px;height:80px;vertical-align:top;box-sizing:border-box",
         "width:100px;height:80px;vertical-align:top;writing-mode:vertical-rl",
     ] {
@@ -2485,6 +2514,98 @@ fn unverified_inline_block_fixed_profiles_fail_closed() {
         assert!(
             matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
             "{css}"
+        );
+    }
+}
+
+#[test]
+fn large_relative_inline_fixed_work_is_guarded() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for (has_fixed, expected_error) in [(true, true), (false, false)] {
+        let children = if has_fixed {
+            vec![element(
+                "span",
+                "position:fixed;width:20px;height:10px",
+                Vec::new(),
+            )]
+        } else {
+            Vec::new()
+        };
+        let owner = element("span", "display:inline-block;position:relative;left:8px;top:6px;width:100px;height:80px;vertical-align:top;transform:translate(1px,2px)", children);
+        let mut nodes = vec![owner];
+        nodes.extend((0..256).map(|_| element("div", "", Vec::new())));
+        let tree = literal::tree(&nodes);
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert_eq!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            expected_error
+        );
+    }
+}
+
+#[test]
+fn relative_inline_variable_insets_remain_guarded_through_stylesheets_and_inheritance() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    for (css, parent_css, owner_css) in [
+        ("#owner { left:var(--x); --x:1px\u{a0} }", "", ""),
+        (
+            "",
+            "position:relative;--x:1px\u{a0};left:var(--x)",
+            "left:inherit",
+        ),
+        ("#owner { inset-inline-start:var(--missing, 1px) }", "", ""),
+    ] {
+        let child = element(
+            "span",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let mut owner = element("span", &format!("display:inline-block;width:100px;height:80px;vertical-align:top;position:relative;transform:translate(1px,2px);{owner_css}"), vec![child]);
+        if let Node::Element(ref mut element) = owner {
+            element.attrs.push(Attr {
+                name: "id".into(),
+                value: "owner".into(),
+            });
+        }
+        let tree = literal::tree(&[element("div", parent_css, vec![owner])]);
+        let cascade = build_cascade(css, "", turbo_dom_layout::style::TokenSet::default());
+        let result = snapshot_live_tree(
+            &tree.input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{css} {parent_css}"
         );
     }
 }

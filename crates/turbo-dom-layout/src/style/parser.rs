@@ -160,7 +160,19 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
     if property.is_empty() {
         return None;
     }
-    let (value, important) = split_important(raw_val.trim());
+    let (value, important) = if matches!(property.as_str(), "left" | "right" | "top" | "bottom") {
+        fn css_trim(s: &str) -> &str {
+            s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+        }
+        let value = css_trim(raw_val);
+        if let Some(head) = value.strip_suffix("!important") {
+            (css_trim(head).to_string(), true)
+        } else {
+            (value.to_string(), false)
+        }
+    } else {
+        split_important(raw_val.trim())
+    };
     if value.is_empty() {
         return None;
     }
@@ -386,4 +398,18 @@ pub fn parse_stylesheet(css: &str) -> Stylesheet {
         absorb(&mut sheet, &chunk);
     }
     sheet
+}
+
+#[cfg(test)]
+mod relative_inset_whitespace_tests {
+    use super::parse_declarations;
+
+    #[test]
+    fn inset_values_trim_only_css_whitespace() {
+        let values = parse_declarations("left: 1px  !important;top:2px\u{a0};right:3px\x0b");
+        assert_eq!(values[0].value, "1px");
+        assert!(values[0].important);
+        assert_eq!(values[1].value, "2px\u{a0}");
+        assert_eq!(values[2].value, "3px\x0b");
+    }
 }

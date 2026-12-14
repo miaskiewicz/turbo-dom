@@ -826,7 +826,7 @@ fn lay_atomic(b: &LayoutBox, cw: f32, fs: f32, ctx: &mut Ctx) -> Fragment {
     }
     let replaced = b.is_replaced();
     let root = inline_block(b);
-    if !replaced && bs.width.resolve(cw).is_none() {
+    let mut fragment = if !replaced && bs.width.resolve(cw).is_none() {
         // Shrink-to-fit, then honor `min-width`/`max-width` — google's header "Sign in"
         // pill has `min-width:85px`; unclamped it shrank to its ~68px text and, nearly
         // as tall as wide under `border-radius:100px`, rendered as a circle not a pill.
@@ -853,7 +853,17 @@ fn lay_atomic(b: &LayoutBox, cw: f32, fs: f32, ctx: &mut Ctx) -> Fragment {
         layout_box_sized_isolated(b, &bs, 0.0, 0.0, bbw, ctx)
     } else {
         layout_box(b, 0.0, 0.0, cw, fs, ctx)
+    };
+    if ctx.live_geometry
+        && ctx.planar_live_enabled
+        && bs.position == Position::Relative
+        && crate::layout_snapshot::fixed_containing::supported_containing_block(&b.style)
+        && fixed_descendant_cached(b, ctx)
+    {
+        let (dx, dy) = flow_relative_offset(&bs, cw, ctx);
+        fragment.translate(dx, dy);
     }
+    fragment
 }
 
 /// A `::marker` style resolved (its `font-size` is already absolute).
@@ -3017,11 +3027,14 @@ fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
         && (crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
             || (ctx.planar_live_enabled
                 && crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style)))
-        && ctx
-            .fixed_descendants
-            .get(&(std::ptr::from_ref(lb) as usize))
-            .copied()
-            .unwrap_or_else(|| has_fixed_descendant(lb))
+        && fixed_descendant_cached(lb, ctx)
+}
+
+fn fixed_descendant_cached(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    ctx.fixed_descendants
+        .get(&(std::ptr::from_ref(lb) as usize))
+        .copied()
+        .unwrap_or_else(|| has_fixed_descendant(lb))
 }
 
 // Cache original-tree descendants once. Temporary layout copies use the fallback.
