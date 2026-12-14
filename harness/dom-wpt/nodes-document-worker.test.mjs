@@ -94,3 +94,11 @@ test('document probe forwards uncaught errors to the WPT harness', async () => {
   assert.equal((await run('setup({single_test:true}); throw Error("bad");')).results[0].status, 1);
   assert.equal((await run('throw Error("bad");')).complete.status, 1);
 });
+
+
+test('native document probe timeout is distinguished from other errors', async () => {
+  const { documentProbeTimedOut } = await import('./nodes-document-worker.mjs');
+  assert.equal(documentProbeTimedOut({error:{code:'ETIMEDOUT'}}), true);
+  assert.equal(documentProbeTimedOut({error:{code:'ENOENT'}}), false);
+  assert.equal(documentProbeTimedOut({status:1}), false);
+});
