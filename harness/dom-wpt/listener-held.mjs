@@ -1,5 +1,6 @@
 // Exact fixtures with a confirmed listener-only false pass on a local host.
 export const HELD_LISTENER_SOURCES=Object.freeze([
+  'dom/events/Event-dispatch-detached-input-and-change.html',
   'dom/abort/event.any.js',
   'dom/abort/AbortSignal.any.js',
   'dom/events/AddEventListenerOptions-signal.any.js',

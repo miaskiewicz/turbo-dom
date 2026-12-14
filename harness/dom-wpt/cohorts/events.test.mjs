@@ -58,7 +58,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
-  assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/passive-by-default.html').support.npm, 'unsupported');
   assert.equal(find('dom/events/passive-by-default.html').support.browserEnv, 'reviewed');
@@ -141,4 +141,13 @@ test('all held listener fixtures stay out of both local routes',async()=>{
 test('npm-only listener hold keeps native guard and Chrome route',async()=>{
  const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const path='dom/events/EventTarget-this-of-listener.html',url='/'+path,cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
  const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch({...row,support:{...row.support,npm:'reviewed'}},'npm',{}),null);
+});
+
+test('direct workers hold detached activation fixture', async()=>{
+ const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+ const file='dom/events/Event-dispatch-detached-input-and-change.html';
+ for(const [worker,args] of [['../worker.mjs',['/private/tmp',file]],['../events-document-worker.mjs',['/private/tmp',file,'/unused']]]) {
+  const run=spawnSync(process.execPath,[fileURLToPath(new URL(worker,import.meta.url)),...args],{encoding:'utf8',timeout:5000});
+  assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
+ }
 });

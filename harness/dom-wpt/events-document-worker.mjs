@@ -1,4 +1,5 @@
 import { CANCEL_SOURCE,CANCEL_GUARD,CANCEL_SENTINEL,validCancelSentinel,guardCancelBubble } from './cancel-bubble-guard.mjs';
+import { heldListener } from './listener-held.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, SRC_SENTINEL, nativeSrcEvidence } from './cohorts/src-element-sentinel.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
@@ -32,6 +33,7 @@ function unsupported(file, reason) {
 }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: events-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
+  if (heldListener('browserEnv',file)) { unsupported(file, 'listener delivery is not verified'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the event document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
