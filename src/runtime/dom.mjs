@@ -110,7 +110,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -700,9 +700,11 @@ function viableNextSibling(node, nodes) {
 
 // ----------------------------------------------------- CharacterData ----
 export class CharacterData extends Node {
+  #characterDataBrand;
+  static { isCharacterData = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #characterDataBrand in value; }
   constructor(ownerDocument, data) { super(ownerDocument); this._data = data ?? ''; }
-  get data() { return this._data; }
-  set data(v) { this.__replace(0, this._data.length, String(v)); }
+  get data() { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); return this._data; }
+  set data(v) { if (!isCharacterData(this)) throw new TypeError('Illegal invocation'); const text = v === null ? '' : `${v}`; this.__replace(0, this._data.length, text); }
   // DOM "replace data": the one path every CharacterData mutation takes, so live ranges follow.
   __replace(offset, count, s) {
     const old = this._data;
@@ -711,15 +713,38 @@ export class CharacterData extends Node {
     notifyMutation(this, 'characterData', null, null, null, null, old);
   }
   get nodeValue() { return this._data; }
-  set nodeValue(v) { this.data = v; }
+  set nodeValue(v) { this.data = v == null ? '' : v; }
   get length() { return this._data.length; }
   get textContent() { return this._data; }
-  set textContent(v) { this.data = v; }
-  substringData(offset, count) { offset = clampData(this, offset); return this._data.substr(offset, Math.min(count >>> 0, this._data.length - offset)); }
-  appendData(s) { this.__replace(this._data.length, 0, String(s)); }
-  insertData(offset, s) { this.__replace(clampData(this, offset), 0, String(s)); }
-  deleteData(offset, count) { offset = clampData(this, offset); this.__replace(offset, Math.min(count >>> 0, this._data.length - offset), ''); }
-  replaceData(offset, count, s) { offset = clampData(this, offset); this.__replace(offset, Math.min(count >>> 0, this._data.length - offset), String(s)); }
+  set textContent(v) { this.data = v == null ? '' : v; }
+  substringData(offset, count) {
+    if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('substringData requires two arguments');
+    offset >>>= 0; count >>>= 0; offset = clampData(this, offset);
+    return this._data.substr(offset, Math.min(count, this._data.length - offset));
+  }
+  appendData(s) {
+    if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('appendData requires an argument');
+    s = `${s}`; this.__replace(this._data.length, 0, s);
+  }
+  insertData(offset, s) {
+    if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('insertData requires two arguments');
+    offset >>>= 0; s = `${s}`; this.__replace(clampData(this, offset), 0, s);
+  }
+  deleteData(offset, count) {
+    if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('deleteData requires two arguments');
+    offset >>>= 0; count >>>= 0; offset = clampData(this, offset);
+    this.__replace(offset, Math.min(count, this._data.length - offset), '');
+  }
+  replaceData(offset, count, s) {
+    if (!isCharacterData(this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 3) throw new TypeError('replaceData requires three arguments');
+    offset >>>= 0; count >>>= 0; s = `${s}`; offset = clampData(this, offset);
+    this.__replace(offset, Math.min(count, this._data.length - offset), s);
+  }
   before(...nodes) { childBefore(this, nodes); }
   after(...nodes) { childAfter(this, nodes); }
   replaceWith(...nodes) { childReplaceWith(this, nodes); }
@@ -743,6 +768,7 @@ export class Text extends CharacterData {
   // DOM "split a Text node": insert the new node, move live boundaries past the offset into
   // it, then truncate this node's data.
   splitText(offset) {
+    if (arguments.length < 1) throw new TypeError('splitText requires an argument');
     offset = clampData(this, offset);
     const rest = this._data.slice(offset);
     const node = this.nodeType === CDATA_SECTION_NODE ? new CDATASection(cdataToken, this.ownerDocument, rest) : new Text(this.ownerDocument, rest);
