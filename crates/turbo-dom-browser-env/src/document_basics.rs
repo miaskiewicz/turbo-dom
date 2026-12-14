@@ -300,11 +300,17 @@ pub fn adopt<'s>(
         match revalidated {
             Ok(value) => value,
             Err(error) => {
+                let focus_removed = removed_focus.is_some();
                 if let Some(focus) = removed_focus {
                     focus_removal_end(scope, focus);
                 }
                 if error == "NotFoundError" && !scope.is_execution_terminating() {
-                    throw_dom_error(scope, "NotFoundError", "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a lifecycle event handler?");
+                    let message = if focus_removed {
+                        "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a 'blur' event handler?"
+                    } else {
+                        "Failed to execute 'adoptNode' on 'Document': The node to be removed is no longer a child of this node. Perhaps it was moved in a lifecycle event handler?"
+                    };
+                    throw_dom_error(scope, "NotFoundError", message);
                 }
                 return Err(error);
             }
