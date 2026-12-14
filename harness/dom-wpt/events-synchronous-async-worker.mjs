@@ -1,7 +1,8 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Exact source-reviewed event fixtures whose async_test finishes synchronously.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
@@ -15,11 +16,16 @@ export function reviewedEventSource(file, source) {
   try { assertSynchronousSource(source.replaceAll(/\basync_test\b/g, 'test')); return true; }
   catch { return false; }
 }
-function cli([rootArg, file, executable]) {
+function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: events-synchronous-async-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
-  const root=realpathSync(rootArg);
-  function within(item) { const path=realpathSync(resolve(root,item)); if(!path.startsWith(root+sep)) throw new Error('resource outside WPT root'); return path; }
-  const html=readFileSync(within(file),'utf8');
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const html=frozen.get('/'+file).toString('utf8');
   if(!reviewedEventSource(file,html)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'event source is not reviewed at pinned blob',results:[]})); return; }
   let blocks;
   try { blocks=documentScripts(html); } catch(error) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:error.message,results:[]})); return; }
@@ -29,16 +35,18 @@ function cli([rootArg, file, executable]) {
     const item=!source?null:source.startsWith('/')?source.slice(1):join(dirname(file),source);
     // Reviewed sources have no additional helpers.
     if(item && source!=='/resources/testharness.js') { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'event helper unavailable',results:[]})); return; }
-    scripts.push(item?readFileSync(within(item),'utf8'):inline);
+    const bytes=item?frozen.get('/'+item):null;
+    if(item&&!bytes) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'script absent from preflight resource closure',results:[]})); return; }
+    scripts.push(item?bytes.toString('utf8'):inline);
   }
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-event-sync-'));
   try {
     const probe=join(dir,'probe.js'), document=join(dir,'fixture.html');
     writeFileSync(probe,makeDocumentProbe(scripts)); writeFileSync(document,html);
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:process.env.TURBO_WPT_TIMEOUT_CLASS === 'long' ? 70000 : 12000,maxBuffer:8*1024*1024});
-    if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',results:[]})); return; }
+    if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',resources:observed,results:[]})); return; }
     if(run.error||run.status!==0) throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...JSON.parse(run.stdout)}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));
