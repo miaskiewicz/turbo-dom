@@ -79,3 +79,9 @@ test('known adapted native hosts are counted separately', async () => {
   assert.equal(provisionalHost('chrome',{script:'frame-realm-document.mjs'}),null);
   assert.equal(provisionalHost('browserEnv',{script:'nodes-document-worker.mjs'}),null);
 });
+
+test('all checked-in cohort modules load as cohorts', async () => {
+  const directory = new URL('./cohorts', import.meta.url).pathname;
+  const rows = await readCohorts(directory);
+  assert.ok(rows.some(row => row.path === 'dom/ranges/Range-collapse.html'));
+});

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
-import { NATIVE_CLASSIC_BLOBS } from './cohorts/native-classic-pins.mjs';
+import { NATIVE_CLASSIC_BLOBS } from './native-classic-pins.mjs';
 import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 
 export function checkNativeClassicBlob(item, bytes) {
