@@ -402,3 +402,6 @@ different TypeError constructors. Its exact source is pinned.
 
 The npm Document constructor fixture remains provisional: its parent requests
 windows-1252, which this adapted host does not verify. Source is pinned.
+
+The npm childNodes fixture remains provisional: it compares Array prototypes
+across the VM and runtime realms. Its exact source is pinned.
