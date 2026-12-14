@@ -483,3 +483,5 @@ test('phase sentinel cases get bounded two-probe budgets',async()=>{
  for(const source of ['dom/events/Event-cancelBubble.html','dom/events/EventListenerOptions-capture.html']){assert.equal(workerBudget({script:'events-document-worker.mjs'},{source}),30000);assert.equal(workerBudget({script:'worker.mjs'},{source}),15000);}
  assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
 });
+
+test('window path proof is required and has probe headroom',async()=>{const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/window-composed-path.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']])for(const status of [0,1]){const row={file,complete:{status:0},results:[{name:'a',status}]};assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'window-foo-assertion-v1',assertion}},engine,file),'complete');}assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);});

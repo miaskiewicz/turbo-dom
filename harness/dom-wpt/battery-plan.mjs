@@ -18,12 +18,14 @@ import { COHORT } from './cohort.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { createHash } from 'node:crypto';
+import { WINDOW_PATH_SOURCE } from './window-path-guard.mjs';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===SIGNAL_GUARD_SOURCE) return 'signal-listener-guard';
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===WINDOW_PATH_SOURCE) return 'window-foo-assertion';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CAPTURE_SOURCE) return 'capture-listener-guard';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CANCEL_SOURCE) return 'cancel-bubble-guard';
   if (['npm','browserEnv'].includes(engine) && PRESTOP_SOURCES.includes(route?.args?.[0])) return 'unstopped-foo-path';

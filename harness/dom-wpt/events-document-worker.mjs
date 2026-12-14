@@ -2,6 +2,7 @@ import { CAPTURE_SOURCE,CAPTURE_GUARD,CAPTURE_SENTINEL,guardCapture } from './ca
 import { CANCEL_SOURCE,CANCEL_GUARD,CANCEL_SENTINEL,validCancelSentinel,guardCancelBubble } from './cancel-bubble-guard.mjs';
 import { heldListener } from './listener-held.mjs';
 import { PRESTOP_SOURCES, PRESTOP_MODEL, PRESTOP_SENTINEL, validPrestopSentinel } from './prestopped-sentinel.mjs';
+import { WINDOW_PATH_SOURCE, WINDOW_PATH_SHA, WINDOW_PATH_MODEL, PATH_SENTINEL, validNativePath } from './window-path-guard.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, SRC_SENTINEL, nativeSrcEvidence } from './cohorts/src-element-sentinel.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
@@ -44,6 +45,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if(file===WINDOW_PATH_SOURCE && (observed[file]!==WINDOW_PATH_SHA || observed['resources/testharness.js']!=='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || observed['resources/testharnessreport.js']!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae' || Object.keys(observed).length!==3)) return unsupported(file,'window path fixture or harness bytes not reviewed');
   if (!validReviewedEvent(file, observed)) return unsupported(file, 'event fixture bytes not reviewed');
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
@@ -69,6 +71,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
+    if(file===WINDOW_PATH_SOURCE){
+      writeFileSync(document,html);writeFileSync(probe,makeGeneratedProbe([scripts[0],PATH_SENTINEL]));
+      const check=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
+      const timeout=probeTimeoutResult(check,file,observed);if(timeout){process.stdout.write(JSON.stringify(timeout));return;}
+      if(check.error||check.status!==0) throw Error(check.error?.message||check.stderr||`exit ${check.status}`);
+      if(!validNativePath(JSON.parse(check.stdout))){unsupported(file,'window listener assertion guard failed');return;}
+    }
     if (file===LISTENER_THIS_SOURCE) {
       writeFileSync(document, html);
 
@@ -120,7 +129,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(PRESTOP_SOURCES.includes(file) ? {windowHost:{model:PRESTOP_MODEL}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-and-guarded-ports',queuedCrossRealm:'not-probed',queuedTransferredPorts:'not-probed',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...(PRESTOP_SOURCES.includes(file) ? {windowHost:{model:PRESTOP_MODEL}} : {}), ...(file===LISTENER_THIS_SOURCE ? {windowHost:{model:'listener-assertion-probe',assertions:'ten-reported'}} : {}), ...(file===CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file===CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file===SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'harness-error'}} : {}), ...(file===WINDOW_PATH_SOURCE ? {windowHost:{model:WINDOW_PATH_MODEL,assertion:'harness-error'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
