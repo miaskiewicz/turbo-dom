@@ -314,18 +314,34 @@ fn fields(m: &CanvasTextMetrics, align: &str, baseline: &str, direction: &str) -
 
 // Admit only text whose runs do not mix directional scripts or combining marks.
 fn can_split_canvas_text(text: &str) -> bool {
-    !text.is_empty()
-        && text.len() <= 8192
-        && (text.chars().all(|ch| {
-            matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}')
-                || (ch.is_alphabetic() && matches!(ch, '\u{0100}'..='\u{024f}' | '\u{1e00}'..='\u{1eff}'))
-        }) || text.chars().all(|ch| {
-            matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
-                || (ch.is_alphabetic() && matches!(ch, '\u{0400}'..='\u{0482}' | '\u{048a}'..='\u{052f}'))
-        }) || text.chars().all(|ch| {
-            matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
-                || (ch != '\u{0374}' && !matches!(ch, '\u{03e2}'..='\u{03ef}') && ch.is_alphabetic() && matches!(ch, '\u{0370}'..='\u{03ff}' | '\u{1f00}'..='\u{1fff}'))
-        }))
+    use unicode_bidi::{bidi_class, BidiClass};
+    use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
+    use unicode_script::{Script, UnicodeScript};
+
+    if text.is_empty() || text.len() > 8192 {
+        return false;
+    }
+    let mut script = None;
+    for ch in text.chars() {
+        if matches!(ch, ' '..='@' | '['..='`' | '{'..='~') {
+            continue;
+        }
+        if u32::from(ch) > 0xffff
+            || ch.general_category_group() != GeneralCategoryGroup::Letter
+            || bidi_class(ch) != BidiClass::L
+        {
+            return false;
+        }
+        let next = ch.script();
+        if !matches!(next, Script::Latin | Script::Greek | Script::Cyrillic) {
+            return false;
+        }
+        if script.is_some_and(|prior| prior != next) {
+            return false;
+        }
+        script = Some(next);
+    }
+    true
 }
 
 /// `__canvasMeasureTextNative(text, font, textAlign, textBaseline, direction,
@@ -367,6 +383,8 @@ mod tests {
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
+        assert!(super::can_split_canvas_text("ʰᴀW"));
+        assert!(!super::can_split_canvas_text("A\u{10780}"));
         assert!(!super::can_split_canvas_text("αЖ"));
         assert!(!super::can_split_canvas_text("αϢ"));
         assert!(!super::can_split_canvas_text("Ϣ"));

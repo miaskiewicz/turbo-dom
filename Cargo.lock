@@ -2818,6 +2818,9 @@ dependencies = [
  "turbo-dom",
  "turbo-dom-layout",
  "turbo-dom-v8",
+ "unicode-bidi",
+ "unicode-properties",
+ "unicode-script",
  "url",
  "xml",
 ]
