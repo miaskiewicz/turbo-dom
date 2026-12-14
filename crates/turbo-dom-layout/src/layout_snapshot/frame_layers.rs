@@ -258,6 +258,15 @@ pub fn coordinate_frame_layers(
                         != (item.native_positioned && item.native_z_index.is_some()))
                     || (item.context_reasons.contains(&LayerContextReason::Opacity)
                         != (item.own_opacity < 1.0))
+                    || matches!(&item.native_z_index_style, super::LayerNativeZIndexStyle::Value(value) if value.len() > 128)
+                    || (matches!(
+                        item.native_z_index_style,
+                        super::LayerNativeZIndexStyle::Unavailable
+                    ) == item.native_style_context_reasons_available)
+                    || (matches!(
+                        item.native_z_index_applicability,
+                        super::LayerNativeZIndexApplicability::Unavailable
+                    ) == item.native_style_context_reasons_available)
                     || (item
                         .context_reasons
                         .contains(&LayerContextReason::NativeInFlowZIndex)
@@ -1013,6 +1022,8 @@ mod tests {
             own_opacity: 1.0,
             effective_group_opacity: 1.0,
             native_z_index: None,
+            native_z_index_style: super::super::LayerNativeZIndexStyle::Unavailable,
+            native_z_index_applicability: super::super::LayerNativeZIndexApplicability::Unavailable,
             kind: LayerFragmentKind::BorderBox,
             border_or_fragment_rect: [0.0; 4],
             content_rect: None,

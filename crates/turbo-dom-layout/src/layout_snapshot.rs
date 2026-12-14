@@ -39,7 +39,8 @@ pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBox
 mod layer_stack;
 pub use layer_stack::{
     LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
-    LayerItem, LayerStackSnapshot, LayerUnavailable,
+    LayerItem, LayerNativeZIndexApplicability, LayerNativeZIndexStyle, LayerStackSnapshot,
+    LayerUnavailable,
 };
 mod metrics;
 mod paint_metadata;
@@ -214,7 +215,7 @@ pub struct LayoutSnapshot {
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
     cubic_hit_style_proofs: BTreeMap<SourceId, crate::ComputedStyle>,
-    native_context_reasons: BTreeMap<u32, u16>,
+    native_context_reasons: BTreeMap<u32, NativeBoxContextInfo>,
     galley: Fragment,
     fragments: Vec<SnapshotFragment>,
     paint_order: Vec<usize>,
@@ -861,14 +862,22 @@ fn cubic_hit_style_proofs(
     out
 }
 
+struct NativeBoxContextInfo {
+    flags: u16,
+    z_index_style: LayerNativeZIndexStyle,
+    z_index_applies: bool,
+}
+
 // Preserve the exact post-boxgen styles that feed the native context predicate.
 // A missing/ambiguous/over-budget tree leaves detailed reasons unavailable.
-fn native_context_reasons(root: &crate::layout::boxgen::LayoutBox) -> BTreeMap<u32, u16> {
+fn native_context_reasons(
+    root: &crate::layout::boxgen::LayoutBox,
+) -> BTreeMap<u32, NativeBoxContextInfo> {
     use crate::layout::boxgen::BoxKind;
     let mut out = BTreeMap::new();
-    let mut pending = vec![root];
+    let mut pending = vec![(root, false)];
     let mut visited = 0usize;
-    while let Some(node) = pending.pop() {
+    while let Some((node, parent_is_flex_or_grid)) = pending.pop() {
         visited += 1;
         if visited > 10_000 {
             return BTreeMap::new();
@@ -880,7 +889,24 @@ fn native_context_reasons(root: &crate::layout::boxgen::LayoutBox) -> BTreeMap<u
             } else {
                 1 << 12
             };
-        if out.insert(node.node_id.0, flags).is_some() {
+        let z_index_style = match node.style.get("z-index") {
+            None => LayerNativeZIndexStyle::Absent,
+            Some(value) if value.len() <= 128 => LayerNativeZIndexStyle::Value(value.to_owned()),
+            Some(_) => LayerNativeZIndexStyle::OmittedTooLong,
+        };
+        let z_index_applies =
+            position != crate::layout::value::Position::Static || parent_is_flex_or_grid;
+        if out
+            .insert(
+                node.node_id.0,
+                NativeBoxContextInfo {
+                    flags,
+                    z_index_style,
+                    z_index_applies,
+                },
+            )
+            .is_some()
+        {
             return BTreeMap::new();
         }
         if let BoxKind::Block(children)
@@ -891,7 +917,8 @@ fn native_context_reasons(root: &crate::layout::boxgen::LayoutBox) -> BTreeMap<u
             if children.len() > 10_000usize.saturating_sub(visited + pending.len()) {
                 return BTreeMap::new();
             }
-            pending.extend(children);
+            let flex_or_grid = matches!(&node.kind, BoxKind::Flex(_) | BoxKind::Grid(_));
+            pending.extend(children.iter().map(|child| (child, flex_or_grid)));
         }
     }
     out

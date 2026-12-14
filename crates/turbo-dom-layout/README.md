@@ -250,6 +250,12 @@ reported separately. This describes this engine's context decisions, not a
 browser-complete CSS trigger audit. Detailed reasons are unavailable when the
 box tree exceeds 10,000 nodes, a node ID is duplicated, or a border-fragment
 join is missing, ambiguous or disagrees about positioning.
+Each uniquely joined border item also reports the native post-boxgen z-index
+style text (or absent, omitted above 128 bytes, or unavailable) and whether its
+native box is positioned or belongs to the actual flex/grid formatting parent.
+This eligibility is separate from the native applied integer level, and does
+not claim authored or browser-computed CSS. Top-layer processing may rewrite
+the native box value.
 
 The producer does not collect frame trees, HTML/text, root-frame mappings, complete
 clip chains, hit tests, top-layer state, or visibility/occlusion proof. These capability gaps

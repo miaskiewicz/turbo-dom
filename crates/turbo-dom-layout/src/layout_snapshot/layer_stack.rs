@@ -95,6 +95,27 @@ pub struct LayerClip {
     pub radii: [[f32; 2]; 4],
 }
 
+/// Bounded post-boxgen native z-index style text, not authored CSS or a browser-computed value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum LayerNativeZIndexStyle {
+    Absent,
+    Value(String),
+    OmittedTooLong,
+    Unavailable,
+}
+
+/// Whether the native box is positioned or an actual flex/grid layout child.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
+pub enum LayerNativeZIndexApplicability {
+    Applies,
+    DoesNotApply,
+    Unavailable,
+}
+
 /// A paint participant. Fragment and context IDs are scoped to this capture only.
 #[derive(Clone, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize))]
@@ -117,6 +138,10 @@ pub struct LayerItem {
     pub effective_group_opacity: f32,
     /// A native paint-tree level, not proof of computed CSS z-index applicability.
     pub native_z_index: Option<i32>,
+    /// Value on the native post-boxgen style, capped at 128 UTF-8 bytes.
+    pub native_z_index_style: LayerNativeZIndexStyle,
+    /// Native formatting eligibility, independent of whether the value is auto.
+    pub native_z_index_applicability: LayerNativeZIndexApplicability,
     pub kind: LayerFragmentKind,
     /// Untransformed document CSS-pixel rectangle [x, y, width, height].
     pub border_or_fragment_rect: [f32; 4],
@@ -275,7 +300,7 @@ impl LayoutSnapshot {
                         .native_context_reasons
                         .get(&fragment.layout_node_id.0)
                         .is_some_and(|bits| {
-                            (bits & (1 << 12) != 0) == native_fragment.is_positioned
+                            (bits.flags & (1 << 12) != 0) == native_fragment.is_positioned
                         });
                 if native_fragment.establishes_stacking_context {
                     context_reasons.push(LayerContextReason::NativeContextFlag);
@@ -290,7 +315,7 @@ impl LayoutSnapshot {
                             CONTEXT_PERSPECTIVE, CONTEXT_PRESENTATION, CONTEXT_STICKY,
                             CONTEXT_WILL_CHANGE,
                         };
-                        let bits = self.native_context_reasons[&fragment.layout_node_id.0];
+                        let bits = self.native_context_reasons[&fragment.layout_node_id.0].flags;
                         for (bit, reason) in [
                             (CONTEXT_FIXED, LayerContextReason::FixedPosition),
                             (CONTEXT_STICKY, LayerContextReason::StickyPosition),
@@ -344,6 +369,22 @@ impl LayoutSnapshot {
                     own_opacity: native_fragment.opacity,
                     effective_group_opacity,
                     native_z_index: item.native_z_index,
+                    native_z_index_style: if native_style_context_reasons_available {
+                        self.native_context_reasons[&fragment.layout_node_id.0]
+                            .z_index_style
+                            .clone()
+                    } else {
+                        LayerNativeZIndexStyle::Unavailable
+                    },
+                    native_z_index_applicability: if native_style_context_reasons_available {
+                        if self.native_context_reasons[&fragment.layout_node_id.0].z_index_applies {
+                            LayerNativeZIndexApplicability::Applies
+                        } else {
+                            LayerNativeZIndexApplicability::DoesNotApply
+                        }
+                    } else {
+                        LayerNativeZIndexApplicability::Unavailable
+                    },
                     kind,
                     border_or_fragment_rect: rect(fragment.rect),
                     content_rect: fragment
@@ -443,7 +484,11 @@ mod budget_tests {
                 .native_style_context_reasons_available
         );
         snapshot.fragments.pop();
-        *snapshot.native_context_reasons.get_mut(&node).unwrap() ^= 1 << 12;
+        snapshot
+            .native_context_reasons
+            .get_mut(&node)
+            .unwrap()
+            .flags ^= 1 << 12;
         let mismatch = snapshot.capture_layer_stack(identity.clone(), 10_000);
         assert!(
             !mismatch
@@ -463,6 +508,14 @@ mod budget_tests {
             .find(|item| item.layout_node_id == node && item.kind == LayerFragmentKind::BorderBox)
             .unwrap();
         assert!(!item.native_style_context_reasons_available);
+        assert_eq!(
+            item.native_z_index_style,
+            LayerNativeZIndexStyle::Unavailable
+        );
+        assert_eq!(
+            item.native_z_index_applicability,
+            LayerNativeZIndexApplicability::Unavailable
+        );
         assert!(item
             .context_reasons
             .contains(&LayerContextReason::NativeContextFlag));
@@ -551,6 +604,14 @@ mod budget_tests {
                 })
                 .unwrap();
             assert!(!item.native_positioned);
+            assert_eq!(
+                item.native_z_index_applicability,
+                LayerNativeZIndexApplicability::Applies
+            );
+            assert!(matches!(
+                item.native_z_index_style,
+                LayerNativeZIndexStyle::Value(_)
+            ));
             assert!(
                 item.context_reasons
                     .contains(&LayerContextReason::NativeInFlowZIndex),
@@ -568,6 +629,76 @@ mod budget_tests {
             .context_reasons
             .contains(&LayerContextReason::NativeInFlowZIndex));
         assert_eq!(item.native_z_index, None);
+        assert_eq!(
+            item.native_z_index_style,
+            LayerNativeZIndexStyle::Value("9".into())
+        );
+        assert_eq!(
+            item.native_z_index_applicability,
+            LayerNativeZIndexApplicability::DoesNotApply
+        );
+    }
+
+    #[test]
+    fn native_z_index_uses_formatting_parent_and_distinguishes_auto() {
+        use crate::live::testing;
+        let html = "<!doctype html><body><div style='display:flex'><div style='display:contents'><div id=f style='z-index:5;width:20px;height:20px'></div></div><div id=p style='position:relative;z-index:4;width:20px;height:20px'></div></div><div id=a style='position:absolute;z-index:auto;width:20px;height:20px'></div></body>";
+        let (tree, snapshot, _) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let capture = snapshot.capture_layer_stack(
+            LayerCaptureIdentity {
+                snapshot_id: 1,
+                frame_id: 2,
+                document_id: 3,
+                revision: 4,
+            },
+            10_000,
+        );
+        let item = |selector| {
+            let id = testing::id(&tree, selector).0;
+            capture
+                .items
+                .iter()
+                .find(|item| {
+                    item.source_id == Some(id) && item.kind == LayerFragmentKind::BorderBox
+                })
+                .unwrap()
+        };
+        assert_eq!(
+            item("#f").native_z_index_applicability,
+            LayerNativeZIndexApplicability::Applies
+        );
+        assert_eq!(
+            item("#f").native_z_index_style,
+            LayerNativeZIndexStyle::Value("5".into())
+        );
+        assert_eq!(item("#f").native_z_index, Some(5));
+        assert_eq!(
+            item("#p").native_z_index_applicability,
+            LayerNativeZIndexApplicability::Applies
+        );
+        assert_eq!(
+            item("#p").native_z_index_style,
+            LayerNativeZIndexStyle::Value("4".into())
+        );
+        assert_eq!(item("#p").native_z_index, Some(4));
+        assert_eq!(
+            item("#a").native_z_index_applicability,
+            LayerNativeZIndexApplicability::Applies
+        );
+        assert_eq!(
+            item("#a").native_z_index_style,
+            LayerNativeZIndexStyle::Value("auto".into())
+        );
+        assert_eq!(item("#a").native_z_index, None);
+        #[cfg(feature = "serde")]
+        {
+            let json = serde_json::to_value(&capture).unwrap();
+            let items = json["items"].as_array().unwrap();
+            let id = testing::id(&tree, "#f").0;
+            let item = items.iter().find(|item| item["source_id"] == id).unwrap();
+            assert_eq!(item["native_z_index_style"]["value"], "5");
+            assert_eq!(item["native_z_index_applicability"], "applies");
+        }
     }
 
     #[test]
@@ -629,9 +760,32 @@ mod budget_tests {
             .find(|item| item.source_id == Some(55) && item.kind == LayerFragmentKind::BorderBox)
             .unwrap();
         assert!(item.native_style_context_reasons_available);
+        assert_eq!(
+            item.native_z_index_style,
+            LayerNativeZIndexStyle::Value("2147483647".into())
+        );
         assert!(item
             .context_reasons
             .contains(&LayerContextReason::Isolation));
+    }
+
+    #[test]
+    fn native_z_index_text_is_bounded_before_capture() {
+        let element = crate::StyledNode::Element(crate::StyledElement {
+            tag: crate::Tag::Html("div".into()),
+            attrs: vec![],
+            style: crate::ComputedStyle::from_pairs([
+                ("z-index", "7".repeat(129)),
+                ("display", "block".into()),
+            ]),
+            children: vec![],
+            source: None,
+        });
+        let root = crate::layout::boxgen::build_box_tree(&[element]);
+        let evidence = super::super::native_context_reasons(&root);
+        assert!(evidence
+            .values()
+            .any(|value| value.z_index_style == LayerNativeZIndexStyle::OmittedTooLong));
     }
 
     #[test]
