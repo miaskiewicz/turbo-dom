@@ -1,0 +1,42 @@
+{
+  "fixture": "42389b807d17fbdb14d5d353a285c3afc619aaa829643504ec58724dc63303c2",
+  "harness": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+  "results": {
+    "normal": {
+      "npm": {
+        "rows": [
+          [
+            "element.getElementsByClassName(): simple",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "rows": [
+          [
+            "element.getElementsByClassName(): simple",
+            0
+          ]
+        ]
+      }
+    },
+    "broken": {
+      "npm": {
+        "rows": [
+          [
+            "element.getElementsByClassName(): simple",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "rows": [
+          [
+            "element.getElementsByClassName(): simple",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}
