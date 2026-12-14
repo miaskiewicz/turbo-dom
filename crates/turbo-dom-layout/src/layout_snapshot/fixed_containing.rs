@@ -604,8 +604,11 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         || !initial_or(style, "flex-direction", &["row", "row-reverse"])
         || !initial_or(style, "writing-mode", &["horizontal-tb"])
         || style.get("flex-flow").is_some()
-        || style.get("justify-content").is_some()
-        || style.get("align-items").is_some()
+        || ["justify-content", "align-items"].into_iter().any(|name| {
+            style
+                .get(name)
+                .is_some_and(|v| !css_whitespace_only(v) || v.trim() != "center")
+        })
         || !initial_or(style, "transform-style", &["flat"])
         || !initial_or(style, "visibility", &["visible"])
         || [
@@ -709,7 +712,17 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
     let ratio = (available / total_width).min(1.0);
+    if style.get("justify-content").is_some()
+        && ((available - total_width).max(0.0) * 32.0).fract() != 0.0
+    {
+        return false;
+    }
     for (node, (item_width, item_height)) in element.children.iter().zip(sizes) {
+        if style.get("align-items").is_some()
+            && ((f64::from(parent_height) - f64::from(item_height)) * 32.0).fract() != 0.0
+        {
+            return false;
+        }
         let StyledNode::Element(owner) = node else {
             return false;
         };
