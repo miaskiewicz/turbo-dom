@@ -1561,13 +1561,13 @@ const REVIEWED = Object.freeze(
   },
   "dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html": {
     "npm": "reviewed",
-    "browserEnv": "unreviewed",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous exact fixture; browser-env stages named document IDs and reports provisional host evidence."
   },
   "dom/nodes/moveBefore/moveBefore-selector-matching.html": {
     "npm": "reviewed",
-    "browserEnv": "unreviewed",
-    "reason": "Synchronous fixture screened for local scripts and parser timing; npm parses before executing scripts. Browser-env authored-document execution is not yet reviewed."
+    "browserEnv": "reviewed",
+    "reason": "Synchronous exact fixture; browser-env stages named document IDs and reports provisional host evidence."
   },
   "dom/nodes/querySelector-empty-id.html": {
     "npm": "reviewed",

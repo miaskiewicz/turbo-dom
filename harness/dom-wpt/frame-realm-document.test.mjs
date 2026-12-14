@@ -68,3 +68,37 @@ test('named document host needs exact evidence', () => {
   assert.equal(validFrameEvidence({model:'native-document-named-globals',frames:[],namedGlobals:plan.named},plan),true);
   assert.equal(validFrameEvidence({model:'native-document-named-globals',frames:[],namedGlobals:['target']},plan),false);
 });
+
+test('moveBefore style fixtures require real moves and exact named bindings', {skip:!process.env.WPT_ROOT || !process.env.WPT_DOCUMENT_PROBE},()=>{
+  for(const [name,named,count] of [
+    ['moveBefore-child-list-selector-invalidation',['container'],9],
+    ['moveBefore-selector-matching',['new_parent','mv','target'],1],
+  ]) {
+    const file=`dom/nodes/moveBefore/${name}.html`, plan=framePlan(process.env.WPT_ROOT,file,`/${file}`);
+    assert.deepEqual(plan.named,named);
+    const good=executeFrame(plan,process.env.WPT_DOCUMENT_PROBE);
+    assert.equal(good.complete.status,0); assert.equal(good.results.length,count);
+    assert.ok(good.results.every(result=>result.status===0));
+    assert.equal(validFrameEvidence(good.frameHost,plan),true);
+    if(name==='moveBefore-selector-matching') {assert.equal(good.frameHost.layoutFlush,'not-probed'); assert.equal(validFrameEvidence({...good.frameHost,layoutFlush:undefined},plan),false);}
+    assert.equal(validFrameEvidence({...good.frameHost,namedGlobals:[]},plan),false);
+    const broken={...plan,scripts:[plan.scripts[0],`Element.prototype.moveBefore=function(){};\n${plan.scripts[1]}`]};
+    const negative=executeFrame(broken,process.env.WPT_DOCUMENT_PROBE);
+    assert.equal(negative.complete.status,0); assert.equal(negative.results.length,count);
+    assert.ok(negative.results.every(result=>result.status===1));
+  }
+});
+
+
+test('repeated computed style reads observe moveBefore invalidation', {skip:!process.env.WPT_DOCUMENT_PROBE},()=>{
+  const dir=mkdtempSync(join(tmpdir(),'wpt-move-style-cache-'));
+  try {
+    const harness=`function setup(){} function add_result_callback(){} function add_completion_callback(f){globalThis.complete=f} function done(){complete([],{status:0})}`;
+    const source=`const a=document.getElementById('a'),b=document.getElementById('b'),m=document.getElementById('m');for(let i=0;i<3;i++)if(getComputedStyle(a).color!=='rgb(0, 128, 0)'||getComputedStyle(b).color==='rgb(0, 128, 0)')throw Error('initial style');b.moveBefore(m,null);for(let i=0;i<3;i++)if(getComputedStyle(a).color==='rgb(0, 128, 0)'||getComputedStyle(b).color!=='rgb(0, 128, 0)')throw Error('stale style')`;
+    const probe=join(dir,'probe.js'),html=join(dir,'fixture.html');
+    writeFileSync(probe,makeFrameProbe([harness,source],[],[]));
+    writeFileSync(html,'<!doctype html><style>.x:has(> .marked){color:green}</style><div class=x id=a><span class=marked id=m></span></div><div class=x id=b></div>');
+    const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
+    assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).complete.status,0);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});

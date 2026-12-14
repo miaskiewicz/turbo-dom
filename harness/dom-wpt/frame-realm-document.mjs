@@ -14,6 +14,8 @@ import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from '
 export const SOURCE='dom/nodes/node-creation-realm.html';
 export const BLOBS=Object.freeze({
   [SOURCE]:'91953b015003f3e1a245257a3ba5d863fd8155ef',
+  'dom/nodes/moveBefore/moveBefore-child-list-selector-invalidation.html':'3fffdf5f2f2a94198abef558f99d5704760a95e4',
+  'dom/nodes/moveBefore/moveBefore-selector-matching.html':'aae0b75d0c629fabb2c0225139ed22c6ca2f36d9',
   'dom/nodes/moveBefore/moveBefore-dir.html':'ea50e234e9da693f3c3de81978c0a862f70cdf7a',
   'dom/nodes/moveBefore/moveBefore-lang.html':'7ea13ad65a379ba6579f81175962969aced71366',
   'dom/nodes/moveBefore/nonce.html':'50bbdca2ecd510720cba09ade9f8f14a0d06c952',
@@ -27,17 +29,19 @@ export const BLOBS=Object.freeze({
 });
 export function frameRequirements(file) {
   if (!Object.hasOwn(BLOBS, file)) return null;
+  if (file.endsWith('/moveBefore-child-list-selector-invalidation.html')) return {ids:[], named:['container']};
+  if (file.endsWith('/moveBefore-selector-matching.html')) return {ids:[], named:['new_parent','mv','target'],layoutFlush:'not-probed'};
   if (file.endsWith('/moveBefore-dir.html') || file.endsWith('/moveBefore-lang.html')) return {ids:[], named:['target','inner','dest']};
   if (file.endsWith('/nonce.html')) return {ids:[], named:['new_parent']};
   return { ids:file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:file==='dom/abort/reason-constructor.html'?['iframe']:[null],
     named:file==='dom/abort/reason-constructor.html'?['iframe']:[] };
 }
 export function validFrameEvidence(host, plan) {
-  return Boolean(plan && host?.model === (plan.ids.length ? 'native-same-origin-blank-frame' : 'native-document-named-globals') && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
+  return Boolean(plan && (!plan.layoutFlush || host?.layoutFlush === plan.layoutFlush) && host?.model === (plan.ids.length ? 'native-same-origin-blank-frame' : 'native-document-named-globals') && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
     host.frames.length === plan.ids.length && host.frames.every((frame, i) => frame?.id === plan.ids[i] && typeof frame.replaced === 'boolean') &&
     JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named));
 }
-export function makeFrameProbe(scripts, ids=[null], named=[]) {
+export function makeFrameProbe(scripts, ids=[null], named=[], layoutFlush=null) {
   if(!scripts.length)throw new Error('testharness missing');
   const stage=`(() => {
     const ids=${JSON.stringify(ids)}, named=${JSON.stringify(named)}, frames=document.querySelectorAll('iframe'), seen=[], staged=[];
@@ -69,7 +73,7 @@ export function makeFrameProbe(scripts, ids=[null], named=[]) {
       if(descriptor&&!descriptor.configurable)throw Error('named global cannot be staged');
       Object.defineProperty(globalThis,id,{get(){return document.getElementById(id) ?? undefined},configurable:true,enumerable:true});
     }
-    globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named};
+    globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named,...(${JSON.stringify(layoutFlush)}?{layoutFlush:${JSON.stringify(layoutFlush)}}:{})};
   })();\n`;
   const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
   return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;
@@ -88,13 +92,13 @@ export function framePlan(rootArg,file,variant) {
   if(!validChromeAsyncHelper('/resources/testharness.js',harness) || !validChromeAsyncHelper('/resources/testharnessreport.js',report)) throw new UnsupportedGeneratedTest('frame harness bytes changed');
   const resources=Object.fromEntries([[file,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
   const {ids,named}=frameRequirements(file);
-  return {file,variant,html,ids,named,scripts:[harness.toString('utf8'),blocks[2].inline],resources};
+  return {file,variant,html,ids,named,...(file.endsWith('/moveBefore-selector-matching.html')?{layoutFlush:'not-probed'}:{}),scripts:[harness.toString('utf8'),blocks[2].inline],resources};
 }
 export function executeFrame(plan,executable,spawn=spawnSync) {
   const dir=mkdtempSync(join(tmpdir(),'wpt-frame-realm-'));
   try {
     const probe=join(dir,'probe.js'),fixture=join(dir,'fixture.html');
-    writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids,plan.named));writeFileSync(fixture,plan.html);
+    writeFileSync(probe,makeFrameProbe(plan.scripts,plan.ids,plan.named,plan.layoutFlush??null));writeFileSync(fixture,plan.html);
     const run=spawn(executable,[probe,fixture],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT')return {file:plan.file,variant:plan.variant,resources:plan.resources,outcome:'timeout',reason:'frame document probe timed out',results:[]};
     if(run.error||run.status!==0)throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
