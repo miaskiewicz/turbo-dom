@@ -72,6 +72,12 @@ export function documentScripts(html, harnessIndex = 0) {
   if (result[harnessIndex]?.source !== '/resources/testharness.js') throw new Error('testharness must be first');
   return result;
 }
+export function documentProbeResult(run, file, resources) {
+  if (run.error?.code === 'ETIMEDOUT') return {file, resources, outcome:'timeout', reason:'native document probe timed out', results:[], complete:null};
+  if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
+  return {file, host:run.stderr.trim(), resources, ...JSON.parse(run.stdout)};
+}
+
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('missing argument');
   if (!DOCUMENT_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason: 'HTML fixture has not been reviewed', results: [] })); return; }
@@ -98,9 +104,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     writeFileSync(probeFile, makeGeneratedProbe(scripts, { output: !OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) }));
     writeFileSync(htmlFile, html);
     const run = spawnSync(executable, [probeFile, htmlFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
-    if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
-    const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
+    process.stdout.write(JSON.stringify(documentProbeResult(run, file, observed)));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
