@@ -199,16 +199,7 @@ fn measure(
         }
         metrics
     };
-    // Keep complex shaping on its existing path. Printable ASCII and
-    // precomposed Latin letters avoid bidi and combining clusters.
-    if !text.is_empty()
-        && text.len() <= 8192
-        && text.chars().all(|ch| {
-            matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}')
-                || (ch.is_alphabetic() && matches!(ch, '\u{0100}'..='\u{024f}' | '\u{1e00}'..='\u{1eff}'))
-        })
-        && text.chars().any(|ch| !face.has_glyph(ch))
-    {
+    if can_split_canvas_text(text) && text.chars().any(|ch| !face.has_glyph(ch)) {
         let mut runs: Vec<(usize, &FontFace)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
         for (offset, ch) in text.char_indices() {
@@ -321,6 +312,19 @@ fn fields(m: &CanvasTextMetrics, align: &str, baseline: &str, direction: &str) -
     ]
 }
 
+// Admit only text whose runs do not mix directional scripts or combining marks.
+fn can_split_canvas_text(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 8192
+        && (text.chars().all(|ch| {
+            matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}')
+                || (ch.is_alphabetic() && matches!(ch, '\u{0100}'..='\u{024f}' | '\u{1e00}'..='\u{1eff}'))
+        }) || text.chars().all(|ch| {
+            matches!(ch, ' '..='@' | '['..='`' | '{'..='~')
+                || (ch.is_alphabetic() && matches!(ch, '\u{0400}'..='\u{0482}' | '\u{048a}'..='\u{052f}'))
+        }))
+}
+
 /// `__canvasMeasureTextNative(text, font, textAlign, textBaseline, direction,
 /// letterSpacing, wordSpacing, fontKerning, textRendering)`: the
 /// `TextMetrics` fields ([`fields`]) as an array.
@@ -356,6 +360,16 @@ pub(super) fn measure_text_native(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn split_font_gate_rejects_mixed_and_combining_text() {
+        assert!(super::can_split_canvas_text("Ж Я 123"));
+        assert!(!super::can_split_canvas_text("ЖW"));
+        assert!(!super::can_split_canvas_text("Ж\u{0483}"));
+        assert!(!super::can_split_canvas_text("éЖ"));
+        assert!(!super::can_split_canvas_text("Жع"));
+        assert!(!super::can_split_canvas_text(&"Ж".repeat(4097)));
+    }
+
     use super::*;
 
     #[test]
