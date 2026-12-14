@@ -558,7 +558,15 @@ fn scroll_translation_impl(
         })
         .ok_or("native scroll requires placed source provenance")?;
     if !verified {
-        verify_will_change_chain(snapshot, styles, fragment.source_ancestors.iter().copied())?;
+        verify_will_change_chain(
+            snapshot,
+            styles,
+            fragment
+                .source_ancestors
+                .iter()
+                .copied()
+                .chain(std::iter::once(id)),
+        )?;
     }
     let position = fragment
         .used_box
@@ -818,7 +826,10 @@ pub(super) fn verify_will_change_chain(
     ancestors: impl IntoIterator<Item = SourceId>,
 ) -> Result<(), String> {
     for id in ancestors {
-        let Some(certificate) = snapshot.will_change_owner_certificate(id) else {
+        let Some(certificate) = snapshot
+            .will_change_owner_certificate(id)
+            .or_else(|| snapshot.grid_owner_certificate(id))
+        else {
             continue;
         };
         let mut parent = None;

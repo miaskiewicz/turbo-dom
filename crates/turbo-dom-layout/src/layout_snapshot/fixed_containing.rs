@@ -11,25 +11,31 @@ struct Scope {
     auto_direct_only: bool,
     allow_auto: bool,
     allow_will_change: bool,
+    allow_grid: bool,
     parent_flex_or_grid: bool,
     parent_simple_flex: bool,
     parent_column: bool,
+    parent_grid: bool,
 }
+
+type OwnerCertificates = Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>;
+type ValidationEvidence = (bool, OwnerCertificates, OwnerCertificates);
 
 pub(super) fn validate(
     nodes: &[StyledNode],
     identities: &[SourceIdentity],
     transformed: bool,
     allow_auto: bool,
-) -> Result<
-    (
-        bool,
-        Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>>,
-    ),
-    SnapshotError,
-> {
+    grid_live_evidence: bool,
+) -> Result<ValidationEvidence, SnapshotError> {
     let certificates = will_change_certificates(nodes, identities);
     let will_change_enabled = certificates.is_some();
+    let grid_certificates = if allow_auto && grid_live_evidence {
+        grid_certificates(nodes, identities)
+    } else {
+        None
+    };
+    let grid_enabled = grid_certificates.is_some();
     let mut safe_descendants = std::collections::HashMap::new();
     let mut visible_nodes = 0;
     collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
@@ -45,14 +51,16 @@ pub(super) fn validate(
             auto_direct_only: false,
             allow_auto,
             allow_will_change: will_change_enabled,
+            allow_grid: grid_enabled,
             parent_flex_or_grid: false,
             parent_simple_flex: false,
             parent_column: false,
+            parent_grid: false,
         },
         &safe_descendants,
         planar_too_large,
     )?;
-    Ok((!planar_too_large, certificates))
+    Ok((!planar_too_large, certificates, grid_certificates))
 }
 
 // Bind admitted owners to actual source identities and their complete styled ancestry.
@@ -148,6 +156,111 @@ fn will_change_certificates(
     Some(certificates)
 }
 
+// Prove the real captured grid path and bind owner/leaf styles to source IDs.
+fn grid_certificates(
+    nodes: &[StyledNode],
+    identities: &[SourceIdentity],
+) -> Option<std::collections::BTreeMap<SourceId, WillChangeCertificate>> {
+    const MAX_NODES: usize = 4096;
+    const MAX_ANCESTRY_UNITS: usize = 32768;
+    if nodes.len() > MAX_NODES || identities.len() > MAX_NODES {
+        return None;
+    }
+    let ids: std::collections::BTreeMap<&[usize], SourceId> = identities
+        .iter()
+        .map(|id| (id.path.as_slice(), id.id))
+        .collect();
+    let mut pending: Vec<_> = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| {
+            (
+                node,
+                vec![i],
+                Vec::<(SourceId, ComputedStyle)>::new(),
+                false,
+                true,
+            )
+        })
+        .collect();
+    let mut out = std::collections::BTreeMap::new();
+    let mut seen = 0usize;
+    let mut units = 0usize;
+    while let Some((node, path, ancestors, unsafe_ancestor, complete)) = pending.pop() {
+        seen += 1;
+        if seen > MAX_NODES {
+            return None;
+        }
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        let display = display_of(&element.style);
+        if display == Display::None {
+            continue;
+        }
+        let id = ids.get(path.as_slice()).copied();
+        // The live witness already checked each full document-qualified ID.
+        let valid_source = id.is_some() && element.source.is_some();
+        let complete = complete && valid_source;
+        if display == Display::Grid && safe_grid_parent(&element.style) {
+            if let [StyledNode::Element(owner)] = element.children.as_slice() {
+                if simple_flex_item(owner) && safe_grid_item(owner) && owner.children.iter().any(|node| matches!(node, StyledNode::Element(child) if child.style.get("position").is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed")))) {
+                    if unsafe_ancestor || !complete { return None; }
+                    let id = id?;
+                    let mut owner_path = path.clone(); owner_path.push(0);
+                    let owner_id = *ids.get(owner_path.as_slice())?;
+                    if owner.source.is_none_or(|source| owner_id.0 as u32 != source.raw()) { return None; }
+                    let mut chain = ancestors.clone(); chain.push((id, element.style.clone())); chain.push((owner_id, owner.style.clone()));
+                    units = units.checked_add(chain.len())?;
+                    if units > MAX_ANCESTRY_UNITS { return None; }
+                    out.insert(owner_id, WillChangeCertificate { chain: chain.clone() });
+                    for (index, node) in owner.children.iter().enumerate() {
+                        let StyledNode::Element(child) = node else { return None };
+                        let mut child_path = owner_path.clone(); child_path.push(index);
+                        let child_id = *ids.get(child_path.as_slice())?;
+                        if child.source.is_none_or(|source| child_id.0 as u32 != source.raw()) { return None; }
+                        let mut child_chain = chain.clone(); child_chain.push((child_id, child.style.clone()));
+                        units = units.checked_add(child_chain.len())?;
+                        if units > MAX_ANCESTRY_UNITS { return None; }
+                        out.insert(child_id, WillChangeCertificate { chain: child_chain });
+                    }
+                }
+            }
+        }
+        let safe_parent = element.style.has_cascade_provenance()
+            && element.style.get("-internal-top-layer").is_none()
+            && safe_grid_ancestor(&element.style)
+            && display == Display::Block
+            && element
+                .style
+                .get("display")
+                .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"));
+        let mut next = ancestors;
+        if let Some(id) = id {
+            next.push((id, element.style.clone()));
+        }
+        if element.children.len() > MAX_NODES.saturating_sub(seen.saturating_add(pending.len())) {
+            return None;
+        }
+        units = units.checked_add(next.len().checked_mul(element.children.len())?)?;
+        if units > MAX_ANCESTRY_UNITS {
+            return None;
+        }
+        for (index, child) in element.children.iter().enumerate() {
+            let mut child_path = path.clone();
+            child_path.push(index);
+            pending.push((
+                child,
+                child_path,
+                next.clone(),
+                unsafe_ancestor || !safe_parent,
+                complete,
+            ));
+        }
+    }
+    Some(out)
+}
+
 fn validate_nodes(
     nodes: &[StyledNode],
     scope: Scope,
@@ -167,6 +280,7 @@ fn validate_nodes(
             Scope {
                 allow_auto: scope.allow_auto,
                 allow_will_change: scope.allow_will_change,
+                allow_grid: scope.allow_grid,
                 ..Scope::default()
             }
         } else {
@@ -175,7 +289,8 @@ fn validate_nodes(
         let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
         let safe_flex = scope.parent_simple_flex
             && simple_flex_item(element)
-            && (!scope.parent_column || safe_column_flex_item(element));
+            && (!scope.parent_column || safe_column_flex_item(element))
+            && (!scope.parent_grid || safe_grid_item(element));
         let contained = (supported_containment_owner(&element.style, display, safe_flex)
             && (!scope.parent_flex_or_grid || safe_flex))
             || (scope.allow_will_change
@@ -252,8 +367,11 @@ fn validate_nodes(
                 auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
                 allow_will_change: scope.allow_will_change,
+                allow_grid: scope.allow_grid,
                 parent_flex_or_grid: flex_here,
-                parent_simple_flex: simple_flex_parent(element, display, scope.allow_auto),
+                parent_simple_flex: (display != Display::Grid || scope.allow_grid)
+                    && simple_flex_parent(element, display, scope.allow_auto),
+                parent_grid: display == Display::Grid,
                 parent_column: matches!(display, Display::Flex | Display::InlineFlex)
                     && element
                         .style
@@ -297,6 +415,11 @@ fn simple_flex_parent(
     display: Display,
     no_generated_content: bool,
 ) -> bool {
+    if display == Display::Grid {
+        return no_generated_content
+            && safe_grid_parent(&element.style)
+            && matches!(element.children.as_slice(), [StyledNode::Element(_)]);
+    }
     if display != Display::Flex {
         return false;
     }
@@ -308,6 +431,209 @@ fn simple_flex_parent(
             && matches!(direction, "column" | "column-reverse")))
         && wrap == "nowrap"
         && matches!(element.children.as_slice(), [StyledNode::Element(_)])
+}
+
+// A single explicit track with one definite item avoids implicit placement and sizing.
+fn grid_literal_px(value: &str) -> Option<f32> {
+    if !finite_css_number(value, true) || (!value.trim().ends_with("px") && value.trim() != "0") {
+        return None;
+    }
+    match parse_length_pct(value, DEFAULT_FONT_SIZE)? {
+        crate::layout::value::LengthPct::Px(px) if px.is_finite() && px > 0.0 => Some(px),
+        _ => None,
+    }
+}
+
+fn safe_grid_ancestor(style: &ComputedStyle) -> bool {
+    safe_will_change_ancestor(style)
+        && initial_or(style, "opacity", &["1"])
+        && initial_or(style, "z-index", &["auto"])
+        && initial_or(style, "isolation", &["auto"])
+        && initial_or(style, "mix-blend-mode", &["normal"])
+        && !style
+            .iter()
+            .any(|(name, _)| name == "mask" || name.starts_with("mask-"))
+}
+
+fn safe_grid_parent(style: &ComputedStyle) -> bool {
+    let width = style.get("width").and_then(grid_literal_px);
+    let track = style.get("grid-template-columns").and_then(grid_literal_px);
+    style.has_cascade_provenance()
+        && width.is_some()
+        && width == track
+        && style.get("-internal-grid-owner-uncertain").is_none()
+        && style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("grid"))
+        && style
+            .get("position")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("direction")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
+        && style.get("writing-mode").is_none_or(|v| {
+            css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("horizontal-tb")
+        })
+        && !style.iter().any(|(name, _)| {
+            name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border")
+                || (name.starts_with("grid-") && name != "grid-template-columns")
+                || matches!(
+                    name,
+                    "grid"
+                        | "height"
+                        | "min-width"
+                        | "max-width"
+                        | "min-height"
+                        | "max-height"
+                        | "aspect-ratio"
+                        | "box-sizing"
+                        | "gap"
+                        | "row-gap"
+                        | "column-gap"
+                        | "align-items"
+                        | "justify-items"
+                        | "align-content"
+                        | "justify-content"
+                        | "place-items"
+                        | "place-content"
+                        | "overflow"
+                        | "overflow-x"
+                        | "overflow-y"
+                        | "transform"
+                        | "translate"
+                        | "rotate"
+                        | "scale"
+                        | "zoom"
+                        | "clip"
+                        | "clip-path"
+                        | "filter"
+                        | "backdrop-filter"
+                        | "perspective"
+                        | "contain"
+                        | "content-visibility"
+                        | "will-change"
+                )
+        })
+}
+
+fn safe_grid_item(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    style.has_cascade_provenance()
+        && style.get("-internal-grid-owner-uncertain").is_none()
+        && ["width", "height"]
+            .into_iter()
+            .all(|name| style.get(name).and_then(grid_literal_px).is_some())
+        && style
+            .get("display")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("block"))
+        && style
+            .get("position")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("overflow")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("hidden"))
+        && initial_or(style, "writing-mode", &["horizontal-tb"])
+        && initial_or(style, "direction", &["ltr"])
+        && initial_or(style, "transform-style", &["flat"])
+        && safe_column_translate(style)
+        && element.children.iter().all(
+            |node| matches!(node, StyledNode::Element(child) if safe_grid_positioned_child(child)),
+        )
+        && !style.iter().any(|(name, _)| {
+            name.starts_with("mask-")
+                || name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border")
+                || name.starts_with("grid-")
+                || matches!(
+                    name,
+                    "grid"
+                        | "min-width"
+                        | "max-width"
+                        | "min-height"
+                        | "max-height"
+                        | "aspect-ratio"
+                        | "box-sizing"
+                        | "align-self"
+                        | "justify-self"
+                        | "place-self"
+                        | "order"
+                        | "overflow-x"
+                        | "overflow-y"
+                        | "transform-origin"
+                        | "opacity"
+                        | "z-index"
+                        | "isolation"
+                        | "mix-blend-mode"
+                        | "mask"
+                        | "translate"
+                        | "rotate"
+                        | "scale"
+                        | "zoom"
+                        | "clip"
+                        | "clip-path"
+                        | "filter"
+                        | "backdrop-filter"
+                        | "perspective"
+                        | "contain"
+                        | "content-visibility"
+                        | "will-change"
+                )
+        })
+}
+
+fn safe_grid_positioned_child(child: &crate::style::StyledElement) -> bool {
+    if child.style.get("-internal-grid-owner-uncertain").is_some()
+        || !initial_or(&child.style, "writing-mode", &["horizontal-tb"])
+        || !initial_or(&child.style, "direction", &["ltr"])
+        || child.style.iter().any(|(name, _)| {
+            name.starts_with("mask-")
+                || matches!(
+                    name,
+                    "filter"
+                        | "backdrop-filter"
+                        | "perspective"
+                        | "clip"
+                        | "clip-path"
+                        | "overflow"
+                        | "overflow-x"
+                        | "overflow-y"
+                        | "contain"
+                        | "content-visibility"
+                        | "will-change"
+                        | "opacity"
+                        | "zoom"
+                        | "transform-style"
+                        | "z-index"
+                        | "isolation"
+                        | "mix-blend-mode"
+                        | "mask"
+                )
+        })
+    {
+        return false;
+    }
+    if safe_column_fixed_child(child) {
+        return true;
+    }
+    if !child
+        .style
+        .get("position")
+        .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("absolute"))
+    {
+        return false;
+    }
+    let mut fixed = child.clone();
+    fixed.style.set("position", "fixed".to_string());
+    safe_column_fixed_child(&fixed)
 }
 
 // Limit the new column path to the parent profile covered by Chrome controls.

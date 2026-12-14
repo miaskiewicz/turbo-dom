@@ -1152,6 +1152,410 @@ fn host_layer_positions_rank_rules_and_preserve_hints() {
     ));
 }
 
+fn grid_snapshot_with_proof(html: &str) -> Result<LayoutSnapshot, LiveError> {
+    let tree = Tree::parse(html);
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .map(|(snapshot, ())| snapshot)
+}
+
+#[test]
+fn grid_fixed_owner_rejects_unproven_profiles_even_with_host_proof() {
+    let parent = "display:grid;width:50px;grid-template-columns:50px";
+    let item = "width:100px;height:80px;transform:translate(1px,0)";
+    let fixed = "position:fixed;left:50%;top:50%;width:20%;height:50%";
+    let check = |parent: &str, item: &str, fixed: &str| {
+        let html = format!("<!doctype html><body><div style='{parent}'><div style='{item}'><div style='{fixed}'></div></div></div></body>");
+        assert!(
+            grid_snapshot_with_proof(&html).is_err(),
+            "{parent} / {item} / {fixed}"
+        );
+    };
+    for suffix in [
+        "grid-template-columns:auto",
+        "grid-template-columns:50PX",
+        "grid-template-columns:50px 50px",
+        "width:60px",
+        "height:80px",
+        "gap:1px",
+        "padding:1px",
+        "align-items:center",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "position:relative",
+        "overflow:hidden",
+        "--x:50px;grid-template-columns:var(--x)",
+        "grid-template:auto / 50px",
+    ] {
+        check(&format!("{parent};{suffix}"), item, fixed);
+    }
+    for suffix in [
+        "width:50%",
+        "height:auto",
+        "margin:1px",
+        "padding:1px",
+        "border:1px solid red",
+        "position:relative",
+        "float:left",
+        "align-self:center",
+        "grid-column:1",
+        "direction:rtl",
+        "writing-mode:vertical-rl",
+        "transform-style:preserve-3d",
+        "transform:rotate(0deg)",
+        "opacity:0.5",
+        "--w:100px;width:var(--w)",
+    ] {
+        check(parent, &format!("{item};{suffix}"), fixed);
+    }
+    for suffix in [
+        "inset-inline-start:5px",
+        "transform:translate(1px)",
+        "filter:blur(1px)",
+        "opacity:0.5",
+        "left:calc(1px + 2px)",
+        "--x:5px;left:var(--x)",
+    ] {
+        check(parent, item, &format!("{fixed};{suffix}"));
+    }
+    let html = format!("<!doctype html><body><div style='display:flex'><div style='{parent}'><div style='{item}'><div style='{fixed}'></div></div></div></div></body>");
+    assert!(grid_snapshot_with_proof(&html).is_err());
+}
+
+#[test]
+fn grid_capture_witness_bounds_deep_trees_without_blocking_ordinary_layout() {
+    let outer = "<div>".repeat(130);
+    let close = "</div>".repeat(130);
+    let plain = format!("<!doctype html><body>{outer}<div></div>{close}</body>");
+    assert!(grid_snapshot_with_proof(&plain).is_ok());
+    let grid = format!("<!doctype html><body>{outer}<div style='display:grid;width:50px;grid-template-columns:50px'><div style='width:100px;height:80px;transform:translate(1px,0)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div>{close}</body>");
+    assert!(grid_snapshot_with_proof(&grid).is_err());
+}
+
+#[test]
+fn host_evidence_grid_fixed_item_probe() {
+    let tree = Tree::parse("<!doctype html><body style='margin:0'><div id=g style='display:grid;width:50px;grid-template-columns:50px'><div id=p style='width:100px;height:80px;transform:translate(1px,0)'><div id=f style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (snapshot, ()) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    for (name, expected) in [
+        ("p", [1.0, 0.0, 100.0, 80.0]),
+        ("f", [51.0, 40.0, 20.0, 40.0]),
+    ] {
+        let source = snapshot
+            .source(source_id(DOCUMENT, tree.get_element_by_id(name).unwrap()))
+            .unwrap();
+        let rect = source
+            .fragment_indices
+            .iter()
+            .map(|&i| &snapshot.fragments()[i])
+            .find(|f| f.kind == GeometryKind::BorderBox)
+            .unwrap()
+            .transformed_bounds;
+        assert_eq!(
+            [rect.x, rect.y, rect.width, rect.height],
+            expected,
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn host_evidence_grid_geometry_scroll_and_hit_match_chrome158() {
+    use crate::cssom_view::{hit, metrics, scroll};
+    use sha2::{Digest, Sha256};
+    use std::collections::BTreeMap;
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-grid-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-grid-chrome-control.mjs"
+            ))
+        )
+    );
+    let tree = Tree::parse("<!doctype html><body style='margin:0;height:1000px'><div id=w style='position:absolute;left:40px;top:30px'><div id=g style='display:grid;width:50px;grid-template-columns:50px'><div id=p style='width:100px;height:80px;overflow:hidden;transform:translate(1px,0)'><div id=f style='position:fixed;left:75%;top:75%;width:30%;height:50%'></div><div id=a style='position:absolute;left:5px;top:7px;width:20px;height:10px'></div></div></div></div></body>");
+    let children = light_children(&tree);
+    let captured = capture_light(&tree, &children);
+    let matched = super::testing::prematch(&tree, "", 200.0);
+    let origins: Vec<_> = matched
+        .iter()
+        .map(|(origin, rules)| OriginRules {
+            origin: *origin,
+            rules: rules.iter().map(Some).collect(),
+        })
+        .collect();
+    let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+    let style = LiveStyle {
+        tree: live(&tree, &provider),
+        origins: &origins,
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    assert!(snapshot(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default()
+    )
+    .is_err());
+    for mode in ["missing", "foreign", "duplicate", "duplicate-path"] {
+        let mut bad = captured.clone();
+        let fixed_id = source_id(DOCUMENT, tree.get_element_by_id("f").unwrap());
+        let index = bad
+            .identities
+            .iter()
+            .position(|identity| identity.id == fixed_id)
+            .unwrap();
+        match mode {
+            "missing" => {
+                bad.identities.remove(index);
+            }
+            "foreign" => {
+                bad.identities[index].id =
+                    source_id(DOCUMENT + 1, tree.get_element_by_id("f").unwrap())
+            }
+            "duplicate-path" => bad.identities[index].path = bad.identities[0].path.clone(),
+            _ => bad.identities[index].id = bad.identities[0].id,
+        }
+        assert!(
+            snapshot_with_stacking_contexts_no_generated_content(
+                &style,
+                &bad,
+                &LiveOptions { layout_scale: 1.0 },
+                &[],
+                |_| Ok(()),
+                &inputs,
+                &mut Diagnostics::default()
+            )
+            .is_err(),
+            "{mode}"
+        );
+    }
+    let owner_handle = tree.get_element_by_id("p").unwrap();
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn swap(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(owner) {
+                        element.children.swap(0, 1);
+                    }
+                    swap(&mut element.children, owner);
+                }
+            }
+            swap(nodes, owner_handle);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        changed,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+            )
+        )))
+    ));
+    let changed = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| {
+            fn replace(nodes: &mut [StyledNode], owner: Handle) {
+                for node in nodes {
+                    let StyledNode::Element(element) = node else {
+                        continue;
+                    };
+                    if element.source == Some(owner) {
+                        element.style = crate::ComputedStyle::from_pairs(element.style.iter());
+                    }
+                    replace(&mut element.children, owner);
+                }
+            }
+            replace(nodes, owner_handle);
+            Ok(())
+        },
+        &inputs,
+        &mut Diagnostics::default(),
+    );
+    assert!(matches!(
+        changed,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+            )
+        )))
+    ));
+    let (snapshot, mut styles) = snapshot_with_stacking_contexts_no_generated_content(
+        &style,
+        &captured,
+        &LiveOptions { layout_scale: 1.0 },
+        &[],
+        |nodes| Ok(super::testing::collect(nodes)),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    let id = |name| source_id(DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (id("p"), [0.0, 10.0])]);
+    for (index, name) in ["g", "p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        for (actual, key) in [
+            ([rect.x, rect.y, rect.width, rect.height], "initial"),
+            (
+                [
+                    rect.x - shift[0],
+                    rect.y - shift[1],
+                    rect.width,
+                    rect.height,
+                ],
+                "scrolled",
+            ),
+        ] {
+            let expected: Vec<f32> = oracle[key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    let extent = scroll::scroll_metrics(&snapshot, &styles, id("p")).unwrap();
+    assert_eq!([extent.width, extent.height], [105, 100]);
+    assert_eq!(oracle["extent"], serde_json::json!([105, 100]));
+    for (offsets, y) in [(BTreeMap::new(), 95.0), (offsets, 65.0)] {
+        assert_eq!(
+            hit::elements_at_point(&snapshot, &styles, &offsets, [120.0, y])
+                .unwrap()
+                .first(),
+            Some(&id("f"))
+        );
+        assert!(
+            !hit::elements_at_point(&snapshot, &styles, &offsets, [145.0, y])
+                .unwrap()
+                .contains(&id("f"))
+        );
+    }
+    assert_eq!(oracle["hits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scrolledHits"], serde_json::json!(["f", ""]));
+    let fixed = id("f");
+    let original = styles.get(&fixed).unwrap().style.clone();
+    let replacement = styles.get(&id("a")).unwrap().style.clone();
+    styles.get_mut(&fixed).unwrap().style = replacement;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [120.0, 95.0]).is_err());
+    styles.get_mut(&fixed).unwrap().style = original;
+    let parent = styles.get(&fixed).unwrap().parent;
+    styles.get_mut(&fixed).unwrap().parent = None;
+    assert!(scroll::scroll_translation(&snapshot, &styles, fixed, &BTreeMap::new()).is_err());
+    styles.get_mut(&fixed).unwrap().parent = parent;
+    styles.remove(&fixed);
+    assert!(hit::elements_at_point(&snapshot, &styles, &BTreeMap::new(), [120.0, 95.0]).is_err());
+}
+
 #[test]
 fn host_content_evidence_enables_safe_direct_auto_fixed_owner() {
     let tree = Tree::parse("<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;transform:translate(1px,2px)'><div style='height:80px'></div><div id='target' style='position:fixed;left:5px;top:50%;width:20px;height:50%'></div></div></body>");

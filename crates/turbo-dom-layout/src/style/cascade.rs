@@ -2005,6 +2005,7 @@ fn resolve_style(
     let inset_variable = has_inset_variable(&cands, parent);
     let flex_variable = has_column_flex_variable(&cands, parent);
     let will_change_uncertain = has_uncertain_will_change_owner(&cands, parent);
+    let grid_uncertain = has_uncertain_grid_owner(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
@@ -2022,6 +2023,7 @@ fn resolve_style(
     };
     style.variable_error |= variable_error;
     let style = mark_uncertain_will_change_owner(style, will_change_uncertain);
+    let style = mark_uncertain_grid_owner(style, grid_uncertain);
     mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -2029,6 +2031,66 @@ fn resolve_style(
         ),
         flex_variable,
     )
+}
+
+fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-grid-owner-uncertain").is_some()
+        || cands.iter().any(|cand| {
+            let name = cand.property.as_str();
+            let shorthand = matches!(
+                name,
+                "grid"
+                    | "grid-template"
+                    | "grid-area"
+                    | "grid-column"
+                    | "grid-row"
+                    | "place-items"
+                    | "place-content"
+                    | "place-self"
+            );
+            let relevant = shorthand
+                || name.starts_with("grid-")
+                || name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border")
+                || matches!(
+                    name,
+                    "display"
+                        | "width"
+                        | "height"
+                        | "min-width"
+                        | "max-width"
+                        | "min-height"
+                        | "max-height"
+                        | "inline-size"
+                        | "block-size"
+                        | "position"
+                        | "float"
+                        | "overflow"
+                        | "transform"
+                        | "gap"
+                        | "row-gap"
+                        | "column-gap"
+                        | "align-items"
+                        | "justify-items"
+                        | "align-self"
+                        | "justify-self"
+                        | "writing-mode"
+                        | "direction"
+                        | "zoom"
+                );
+            shorthand
+                || name == "inset"
+                || name.starts_with("inset-")
+                || (relevant && may_reference_vars(&cand.value))
+        })
+}
+
+fn mark_uncertain_grid_owner(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-grid-owner-uncertain", "1".to_string());
+    }
+    style
 }
 
 fn has_uncertain_will_change_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {

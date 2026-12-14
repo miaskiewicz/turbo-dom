@@ -210,6 +210,7 @@ pub(crate) struct WillChangeCertificate {
 
 pub struct LayoutSnapshot {
     will_change_owners: BTreeMap<SourceId, WillChangeCertificate>,
+    grid_owner_evidence: BTreeMap<SourceId, WillChangeCertificate>,
     paint_metadata: Option<SnapshotPaintMetadata>,
     has_vector_clip: bool,
     galley: Fragment,
@@ -244,8 +245,14 @@ impl LayoutSnapshot {
     ) -> Option<&WillChangeCertificate> {
         self.will_change_owners.get(&id)
     }
+    pub(crate) fn grid_owner_certificate(&self, id: SourceId) -> Option<&WillChangeCertificate> {
+        self.grid_owner_evidence.get(&id)
+    }
     pub(crate) fn will_change_owner_ids(&self) -> impl Iterator<Item = SourceId> + '_ {
-        self.will_change_owners.keys().copied()
+        self.will_change_owners
+            .keys()
+            .chain(self.grid_owner_evidence.keys())
+            .copied()
     }
 
     /// Certified simple SVG text geometry captured from the live styled tree.
@@ -643,7 +650,7 @@ pub fn snapshot_html_styled_tree_with_svg_viewports(
         diags,
         Some(true),
         Some(plan),
-        (&[], false),
+        (&[], false, false),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -657,7 +664,7 @@ pub fn snapshot_html_styled_tree_with_native_text(
     diags: &mut Diagnostics,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     snapshot_html_styled_tree_with_native_text_evidence(
-        styled, identities, options, inputs, diags, false,
+        styled, identities, options, inputs, diags, false, false,
     )
 }
 
@@ -668,6 +675,7 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
     inputs: &SnapshotInputs,
     diags: &mut Diagnostics,
     no_generated_content: bool,
+    grid_live_evidence: bool,
 ) -> Result<LayoutSnapshot, SvgSnapshotError> {
     validate_native_viewport(inputs)?;
     text::validate_source_budget(styled)?;
@@ -684,7 +692,11 @@ pub(crate) fn snapshot_html_styled_tree_with_native_text_evidence(
         diags,
         Some(true),
         Some(plan),
-        (options.original_text, no_generated_content),
+        (
+            options.original_text,
+            no_generated_content,
+            grid_live_evidence,
+        ),
     )?;
     checked_svg_capture(snapshot, exceeded)
 }
@@ -747,7 +759,7 @@ fn capture_styled(
         diags,
         html_text_metrics,
         None,
-        (&[], false),
+        (&[], false, false),
     )
 }
 
@@ -787,15 +799,22 @@ fn capture_styled_with_plan(
     diags: &mut Diagnostics,
     html_text_metrics: Option<bool>,
     plan: Option<svg_viewports::Plan>,
-    (original_text, no_generated_content): (&[SourceTextUnits<'_>], bool),
+    (original_text, no_generated_content, grid_live_evidence): (&[SourceTextUnits<'_>], bool, bool),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
     if crate::style::has_variable_failure(styled) {
         return Err(SnapshotError::VariableComputation);
     }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
-    let (planar_live_enabled, will_change_owners) =
-        fixed_containing::validate(styled, identities, false, no_generated_content)?;
+    let (planar_live_enabled, will_change_owners, grid_owner_evidence) =
+        fixed_containing::validate(
+            styled,
+            identities,
+            false,
+            no_generated_content,
+            grid_live_evidence,
+        )?;
+    let grid_owner_evidence = grid_owner_evidence.unwrap_or_default();
     let will_change_owner_enabled = will_change_owners.is_some();
     let will_change_owners = will_change_owners.unwrap_or_default();
     let (mut build_sources, mut sources) = sources::prepare(
@@ -876,6 +895,7 @@ fn capture_styled_with_plan(
     }
     let mut snapshot = LayoutSnapshot {
         will_change_owners,
+        grid_owner_evidence,
         paint_metadata: None,
         has_vector_clip,
         galley,
