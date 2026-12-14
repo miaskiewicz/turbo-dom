@@ -1,3 +1,4 @@
+import { isShadowQuery } from './range-shadow-query.mjs';
 import { OBSERVER_AUTHORED_BLOBS } from './cohorts/observer-authored-async.mjs';
 import { EVENT_WINDOW_BLOBS } from './cohorts/npm-window-events.mjs';
 import { NODE_NPM_AUTHORED_BLOBS } from './cohorts/nodes-npm-authored.mjs';
@@ -42,6 +43,11 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (/\.(?:xml|xhtml|xht)$/.test(row.source) && row.url === `/${row.source}`) {
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'xml-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
     if (engine === 'browserEnv' && tools.documentProbe) return { script:'xml-browser-env-worker.mjs', args:[row.source,tools.documentProbe] };
+    return null;
+  }
+  if (isShadowQuery(row.source, row.url)) {
+    if (engine === 'npm') return {script:'worker.mjs',args:[row.source,row.url]};
+    if (engine === 'chrome' && tools.chrome && tools.playwright) return {script:'chrome-worker.mjs',args:[row.source,tools.chrome,tools.playwright,row.url]};
     return null;
   }
   if (!/\.html?$/.test(row.source) || row.url !== `/${row.source}`) return null;

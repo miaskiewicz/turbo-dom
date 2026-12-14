@@ -1,3 +1,5 @@
+import { SOURCE as SHADOW_QUERY_SOURCE, BLOB as SHADOW_QUERY_BLOB, isShadowQuery } from './range-shadow-query.mjs';
+import { gitBlobHash } from './generated-window.mjs';
 import { SOURCE as OPAQUE_HELPER_SOURCE, HELPER as OPAQUE_HELPER, isReviewedSource, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 import { OPAQUE_HEADLESS_OUTPUT_CASES } from './cohorts/opaque-range-document.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -6,7 +8,9 @@ import { dirname, join, resolve, sep } from 'node:path';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
-const [rootArg, file, expectedArg] = process.argv.slice(2);
+const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
+const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
+if ((file === SHADOW_QUERY_SOURCE || variant !== null) && !isShadowQuery(file, variant)) throw new Error('unreviewed shadow query variant');
 const root = realpathSync(rootArg);
 const expected = JSON.parse(expectedArg || 'null');
 if (!expected || typeof expected !== 'object' || Array.isArray(expected)) throw new Error('expected resource hashes required');
@@ -21,6 +25,7 @@ function readResource(relative) {
   } catch (error) { readErrors.push({file:relative, error:String(error.message || error)}); return ''; }
 }
 const source = readResource(file);
+if (file === SHADOW_QUERY_SOURCE && gitBlobHash(source) !== SHADOW_QUERY_BLOB) throw new Error('unreviewed shadow query source');
 for (const [, attrs, inline] of source.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
   if (!match) { scripts.push({name:file, script:inline}); continue; }
@@ -38,7 +43,8 @@ if (!same) {
 }
 if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, source)) throw new Error('unreviewed fixture bytes');
 for (const {name, script} of scripts) if (file === OPAQUE_HELPER_SOURCE && name === OPAQUE_HELPER && !isReviewedHelper(file, source, name, script)) throw new Error('unreviewed helper bytes');
-const env = createEnvironment(source);
+const env = createEnvironment(source, variant ? {url:'http://localhost'+variant} : undefined);
+if (variant && (env.document.location.pathname + env.document.location.search !== variant || env.window.location.pathname + env.window.location.search !== variant)) throw new Error('shadow query URL mismatch');
 const sandbox = {};
 for (const key of env.globalKeys) {
   if (typeof key === 'string') {
@@ -64,7 +70,7 @@ let callbacksAdded = false;
 for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file)) context.setup({ output: false });
+    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -73,5 +79,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources }));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(variant ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }));
 process.exit(0);
