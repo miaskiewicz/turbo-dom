@@ -1,6 +1,7 @@
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
 import { NPM_CASE, validNpmCase } from './cohorts/npm-case.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
+import { CLASSLIST_SOURCE, CLASSLIST_MODEL, CLASSLIST_CHECK, validClasslistResources } from './classlist-observer-proof.mjs';
 import { NPM_TAGNAME, TAGNAME_MODEL, validTagnameResources } from './cohorts/npm-tagname.mjs';
 // Run only reviewed synchronous node fixtures with their authored HTML in the
 // native browser-env document probe. Parser-time-sensitive files remain unsupported.
@@ -55,8 +56,9 @@ export const NODE_DOCUMENT_CASES = Object.freeze([...new Set([
 // Surface a script exception through the global error event, as browser script
 // execution does. WPT decides whether it is a single-test failure or a harness
 // error. The testharness script itself must still initialize successfully.
-export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false) {
+export function makeDocumentProbe(scripts, output = true, harnessIndex = 0, probeContextualFragment = false, probeTagNameParser = false, probeClassObserver = false) {
   return `(async()=>{
+    if (${probeClassObserver} && !(${CLASSLIST_CHECK})) return JSON.stringify({outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null});
     if (${probeTagNameParser} && (!('DOMParser' in window) || typeof DOMParser !== 'function')) return JSON.stringify({outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null});
     const contextualFragment = ${probeContextualFragment ? "(()=>{try{return 'createContextualFragment' in document.createRange() ? 'present' : 'absent'}catch{return 'error'}})()" : 'undefined'};
     globalThis.__wptTasks=[];
@@ -110,6 +112,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (!validClasslistResources(file,observed)) { unsupported(file, 'classList fixture or harness bytes changed'); return; }
   if (!validTagnameResources(file, observed)) { unsupported(file, 'tagName fixture or harness bytes changed'); return; }
   if (!validActiveSource(file, observed)) { unsupported(file, 'active-state fixture bytes changed'); return; }
   if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
@@ -137,13 +140,13 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-nodes-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeDocumentProbe(scripts, file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME));
+    writeFileSync(probe, makeDocumentProbe(scripts, file !== CLASSLIST_SOURCE && file !== NAME_VALIDATION && file !== NPM_CASE && file !== CREATE_DOCTYPE && file !== CREATE_DOCUMENT && file !== CREATE_HTML_DOCUMENT && file !== ACTIVE_SOURCE, file === NPM_CASE ? 1 : 0, false, file === NPM_TAGNAME, file === CLASSLIST_SOURCE));
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (documentProbeTimedOut(run)) { process.stdout.write(JSON.stringify({file,outcome:'timeout',resources:observed,results:[],complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file === CLASSLIST_SOURCE || file === NAME_VALIDATION || file === CREATE_DOCTYPE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {outputSuppressed:true} : {}), ...(file === CLASSLIST_SOURCE || file === NPM_CASE || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === ACTIVE_SOURCE ? {classicHost:{model:'preparsed-document-output-suppressed', ...(file === ACTIVE_SOURCE ? {focusHost:'not-probed', inputHost:'no-activation'} : {})}} : {}), ...(file === CLASSLIST_SOURCE && data.outcome !== 'unsupported' ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME && data.outcome !== 'unsupported' ? {windowHost:{model:TAGNAME_MODEL}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

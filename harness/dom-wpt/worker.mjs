@@ -2,6 +2,7 @@ import { THIS_SOURCE,THIS_GUARD,validThisResources,npmThisSentinel } from './npm
 import { CAPTURE_SOURCE,CAPTURE_GUARD,guardCapture,npmCaptureSentinel } from './capture-listener-guard.mjs';
 import { CANCEL_SOURCE,CANCEL_GUARD,guardCancelBubble,npmCancelSentinel } from './cancel-bubble-guard.mjs';
 import { heldListener } from './listener-held.mjs';
+import { CLASSLIST_SOURCE, CLASSLIST_MODEL, CLASSLIST_CHECK, validClasslistResources } from './classlist-observer-proof.mjs';
 import { INIT_EVENT_SOURCE } from './cohorts/npm-window-events.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, npmSrcSentinel } from './cohorts/src-element-sentinel.mjs';
 
@@ -71,6 +72,7 @@ if (!validTagnameResources(file,resources)) throw Error('unreviewed tagName fixt
 if ((!validCreateDocument(file, resources) || !validCreateHtmlDocument(file, resources))) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmDocumentConstructor(file, resources)) throw new Error('unreviewed Document constructor fixture bytes');
 if (!validNpmReplaceChild(file, resources)) throw new Error('unreviewed replacement fixture or helper bytes');
+if (!validClasslistResources(file,resources)) throw Error('unreviewed classList fixture or harness');
 if (!validNpmClassList(file, resources)) throw new Error('unreviewed classList fixture bytes');
 if (!validNpmInsertBefore(file, resources)) throw new Error('unreviewed insertion fixture or helper bytes');
 if (!validNpmChildNodes(file, resources)) throw new Error('unreviewed childNodes fixture bytes');
@@ -107,6 +109,7 @@ context.clearTimeout = clearTimeout;
 context.setInterval = setInterval;
 context.clearInterval = clearInterval;
 context.console = console;
+if(file===CLASSLIST_SOURCE && vm.runInContext(CLASSLIST_CHECK,context,{timeout:5000})!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'classList observer proof failed',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 if(file===NPM_TAGNAME && vm.runInContext("'DOMParser' in window && typeof DOMParser === 'function'",context)!==true) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMParser required for reviewed fixture',results:[],complete:null,resources}),()=>process.exit(0)); await new Promise(()=>{}); }
 let callbacksAdded = false;
 for (const {name, script} of scripts) {
@@ -121,5 +124,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === CLASSLIST_SOURCE ? {windowHost:{model:CLASSLIST_MODEL}} : file === NPM_TAGNAME ? {windowHost:{model:TAGNAME_MODEL}} : file === THIS_SOURCE ? {windowHost:{model:'listener-this-assertion-probe',assertion:THIS_GUARD}} : file === CAPTURE_SOURCE ? {windowHost:{model:'capture-listener-guard',assertion:CAPTURE_GUARD}} : file === CANCEL_SOURCE ? {windowHost:{model:'cancel-bubble-guard',assertion:CANCEL_GUARD}} : file === SRC_ELEMENT_SOURCE ? {windowHost:{model:'src-element-assertion-probe',assertion:'failed-subtest'}} : {}), ...(file === REMOVED_IMAGE_SOURCE ? {windowHost:{model:'inert-image-document',imageHost:'unavailable'}} : {}), ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === NPM_TREEWALKER || file === NPM_CHILDNODES || file === NPM_INSERTBEFORE || file === NPM_CLASSLIST || file === NPM_REPLACECHILD || file === NPM_DOCUMENT_CONSTRUCTOR || file === CREATE_DOCUMENT || file === CREATE_HTML_DOCUMENT || file === TAKE_RECORDS) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }), () => process.exit(0));
 await new Promise(() => {});

@@ -9,5 +9,5 @@ test('npm classList fixture pins source, requires observer and stays provisional
   assert.equal(hasMutationObserver(file, {window:{}, globalKeys:['MutationObserver']}), false);
   assert.equal(hasMutationObserver(file, {window:{MutationObserver:class {}}, globalKeys:[]}), false);
   assert.equal(expectsClassicHost('npm', file), true);
-  assert.equal(expectsClassicHost('browserEnv', file), false);
+  assert.equal(expectsClassicHost('browserEnv', file), true);
 });
