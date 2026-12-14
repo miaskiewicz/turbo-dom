@@ -113,6 +113,25 @@ impl crate::shadow_layers::PaintInput for SelectedPaint<'_> {
     }
 }
 
+/// The same full-scene schedule with one source subtree's own paint suppressed.
+pub(crate) struct ExcludedPaint<'a> {
+    pub selected: SelectedPaint<'a>,
+}
+impl crate::shadow_layers::PaintInput for ExcludedPaint<'_> {
+    fn images(&self) -> &crate::PaintImages {
+        &self.selected.resources.images
+    }
+    fn layers(&self) -> Option<&crate::shadow_layers::ShadowLayers> {
+        Some(self.selected.layers)
+    }
+    fn paints_own(&self, fragment: &turbo_dom_layout::Fragment) -> bool {
+        !self
+            .selected
+            .own
+            .contains(&(std::ptr::from_ref(fragment) as usize))
+    }
+}
+
 pub(crate) fn fragment_addresses(
     fragment: &turbo_dom_layout::Fragment,
     selected: &[usize],

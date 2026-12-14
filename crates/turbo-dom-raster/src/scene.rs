@@ -35,6 +35,15 @@ pub struct PreparedPaintScene {
     composed_hosts: Vec<SourceId>,
 }
 
+/// One native premultiplied output pixel and its counterfactual without the
+/// selected subtree's own paint. This is not a visibility or ownership claim.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScenePixelDifference {
+    pub device_xy: [u32; 2],
+    pub full: [u8; 4],
+    pub without_selected: [u8; 4],
+}
+
 impl PreparedPaintScene {
     /// Import an already computed snapshot. The constructor performs no capture
     /// or layout; the receipt does not guess how its caller produced the input.
@@ -387,6 +396,81 @@ impl PreparedPaintScene {
             },
         )
         .map_err(SceneSourceError::Paint)
+    }
+
+    /// Compare sampled native output with and without a selected subtree's own
+    /// paint. Pixels are premultiplied RGBA on transparent canvas. A changed
+    /// sample proves a native output difference, not browser pixel parity;
+    /// an unchanged sample does not prove invisibility or occlusion.
+    /// At most 1,024 samples, 4,096 fragments and 262,144 device pixels are
+    /// accepted. Complex unsupported paint metadata fails closed.
+    pub fn component_pixel_differences(
+        &self,
+        selection: &SceneSelection,
+        page: crate::Viewport,
+        scale: f64,
+        points: &[[u32; 2]],
+    ) -> Result<Vec<ScenePixelDifference>, SceneSourceError> {
+        self.validate_component(selection)?;
+        let (width, height) = crate::screenshot_pixel_size(page.width, page.height, scale)
+            .map_err(SceneSourceError::Paint)?;
+        if points.len() > 1024
+            || self.snapshot.fragments().len() > 4096
+            || u64::from(width) * u64::from(height) > 262_144
+            || points.iter().any(|[x, y]| *x >= width || *y >= height)
+        {
+            return Err(SceneSourceError::Paint(
+                "pixel comparison exceeds bounds".into(),
+            ));
+        }
+        if points.is_empty() {
+            return Ok(Vec::new());
+        }
+        let layers = self
+            .snapshot
+            .paint_metadata()
+            .expect("validated paint metadata")
+            .shadow_layers();
+        let full = self.paint_context(
+            &crate::shadow_layers::PaintContext {
+                images: &self.resources.images,
+                layers,
+            },
+            page,
+            scale,
+        )?;
+        let mut own = std::collections::HashSet::new();
+        crate::selection::fragment_addresses(
+            self.snapshot.galley(),
+            &selection.own_fragments,
+            &mut 0,
+            &mut own,
+        );
+        let without = self.paint_context(
+            &crate::selection::ExcludedPaint {
+                selected: crate::selection::SelectedPaint {
+                    resources: &self.resources,
+                    layers,
+                    own,
+                },
+            },
+            page,
+            scale,
+        )?;
+        Ok(points
+            .iter()
+            .map(|&[x, y]| {
+                let rgba = |pixels: &tiny_skia::Pixmap| {
+                    let color = pixels.pixel(x, y).expect("validated pixel bounds");
+                    [color.red(), color.green(), color.blue(), color.alpha()]
+                };
+                ScenePixelDifference {
+                    device_xy: [x, y],
+                    full: rgba(&full),
+                    without_selected: rgba(&without),
+                }
+            })
+            .collect())
     }
 
     /// Explicit component-anchor rectangle in page coordinates. Neighbors are
