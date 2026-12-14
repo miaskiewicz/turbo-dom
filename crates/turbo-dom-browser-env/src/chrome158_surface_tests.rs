@@ -1574,6 +1574,14 @@ fn svg_group_near_quarter_turn_does_not_round_to_exact_turn() {
 }
 
 #[test]
+fn svg_group_unproven_rotation_centers_do_not_get_rounded() {
+    let actual = surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);for(const [k,v] of [['x',1],['y',2],['width',4],['height',6]])r.setAttribute(k,v);const out=[];for(const t of ['rotate(90 1.5 2)','rotate(90 1048577 0)']){r.setAttribute('transform',t);try{const b=g.getBBox();out.push([b.x,b.y,b.width,b.height])}catch(e){out.push(e.name)}}return JSON.stringify(out)})()"#);
+    let values = actual.as_array().unwrap();
+    assert!(values[0] == "NotSupportedError" || values[0] == serde_json::json!([-4.5, 1.5, 6, 4]));
+    assert!(values[1] == "NotSupportedError" || values[1] == serde_json::json!([1048569, -1048576, 6, 4]));
+}
+
+#[test]
 fn svg_group_transform_sources_share_work_budget() {
     let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const r=document.createElementNS(n,'rect');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(0)'+' '.repeat(510000));g.appendChild(r)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
     assert_eq!(actual,serde_json::json!("NotSupportedError"));

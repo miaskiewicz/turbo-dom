@@ -37,6 +37,9 @@
 		"rotate(180)",
 		"rotate(270)",
 		"rotate(360)",
+		"rotate(90 1 2)",
+		"rotate(-90 -4 5)",
+		"rotate(180 1048576 -1048576)",
 	]) {
 		rect.setAttribute("transform", value);
 		turns.push(read());

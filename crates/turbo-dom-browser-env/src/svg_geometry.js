@@ -990,7 +990,7 @@
 						);
 					const turn = apply(
 						exec,
-						/^[ \t\n\r\f]*rotate\([ \t\n\r\f]*([+-]?(?:0|90|180|270|360))[ \t\n\r\f]*\)[ \t\n\r\f]*$/,
+						/^[ \t\n\r\f]*rotate\([ \t\n\r\f]*([+-]?(?:0|90|180|270|360))(?:[ \t\n\r\f]+([+-]?[0-9]+)[ \t\n\r\f]+([+-]?[0-9]+))?[ \t\n\r\f]*\)[ \t\n\r\f]*$/,
 						[attribute],
 					);
 					if (turn) {
@@ -1003,6 +1003,17 @@
 									: angle === 270
 										? [0, -1, 1, 0, 0, 0]
 										: [1, 0, 0, 1, 0, 0];
+						if (turn[2] !== undefined) {
+							const cx = parseNumber(turn[2]),
+								cy = parseNumber(turn[3]);
+							if (abs(cx) > 1048576 || abs(cy) > 1048576)
+								throw new Exception(
+									"SVG group geometry unavailable",
+									"NotSupportedError",
+								);
+							local[4] = cx - local[0] * cx - local[2] * cy;
+							local[5] = cy - local[1] * cx - local[3] * cy;
+						}
 					} else {
 						if (apply(exec, /^[ \t\n\r\f]*rotate\(/, [attribute]))
 							throw new Exception(
