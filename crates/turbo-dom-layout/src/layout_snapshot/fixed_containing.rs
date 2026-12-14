@@ -629,6 +629,12 @@ const FUNCTIONS: &[(&str, usize, usize, &[Argument])] = &[
 ];
 
 fn valid_function(name: &str, arguments: &str) -> bool {
+    if arguments
+        .chars()
+        .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+    {
+        return false;
+    }
     let Some((_, min, max, kinds)) = FUNCTIONS.iter().find(|f| f.0.eq_ignore_ascii_case(name))
     else {
         return false;

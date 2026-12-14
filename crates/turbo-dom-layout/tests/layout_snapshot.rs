@@ -2275,6 +2275,10 @@ fn unsupported_transform_math_stays_guarded() {
         "rotate(calc(1))",
         "skewX(calc(2 * 3))",
         "scale(calc(1px + 1px))",
+        "scale(calc(1\x0b + 1))",
+        "scale(\u{a0}calc(1 + 1))",
+        "scale(calc(1 + 1)\u{a0})",
+        "scale(calc(1. + 1))",
         "matrix(calc(1deg + 1deg),0,0,1,0,0)",
     ] {
         let fixed = element(
