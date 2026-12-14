@@ -500,13 +500,37 @@ fn xml_window_keeps_nested_template_owners() {
 }
 
 #[test]
-fn tag_name_collections_follow_html_and_xml_document_type_after_adoption() {
+fn tag_name_collections_keep_their_creation_mode_after_adoption() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../docs/evidence/dom-conformance-v0.8.11/tag-collection-adoption/chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
     assert_eq!(
-        evaluate(
-            r#"JSON.stringify((()=>{const h=document.createElement('section');h.innerHTML='<i></i>';const list=h.getElementsByTagName('I');const html=list.length;const xml=new DOMParser().parseFromString('<root/>','application/xml');xml.adoptNode(h);const strict=list.length;const upper=xml.createElementNS('http://www.w3.org/1999/xhtml','I');h.appendChild(upper);const now=list.length;document.adoptNode(h);return [html,strict,now,list.length];})())"#
-        ),
-        r#"[1,0,1,2]"#
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!(
+                "../../../scripts/tag-collection-adoption-chrome-control.mjs"
+            ))
+        )
     );
+    let chrome = &oracle["result"];
+    let expected = serde_json::json!([
+        chrome["before"],
+        chrome["old"],
+        chrome["fresh"],
+        chrome["oldAfterMutation"],
+        chrome["freshAfterMutation"],
+        chrome["sameList"]
+    ]);
+    let actual: serde_json::Value = serde_json::from_str(&evaluate(r#"JSON.stringify((()=>{const h=document.createElement('div'),ns='http://www.w3.org/1999/xhtml';
+      const nodes=[document.createElementNS(ns,'a'),document.createElementNS(ns,'A'),document.createElementNS(null,'a'),document.createElementNS(null,'A')];h.append(...nodes);
+      const list=h.getElementsByTagName('A'),indices=l=>Array.from(l,node=>nodes.indexOf(node)),before=indices(list);
+      const xml=new DOMParser().parseFromString('<root/>','application/xml');xml.documentElement.append(h);
+      const old=indices(list),freshList=h.getElementsByTagName('A'),fresh=indices(freshList);h.append(...nodes);
+      return [before,old,fresh,indices(list),indices(freshList),list===freshList];})())"#)).unwrap();
+    assert_eq!(actual, expected);
 }
 
 #[test]

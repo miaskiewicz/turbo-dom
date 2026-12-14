@@ -42,7 +42,7 @@
   const asciiTokens = text => { const out = []; let token = ''; for (let i = 0; i <= text.length; i++) { const c = i < text.length ? apply(charCodeAt, text, [i]) : 32; if (c === 32 || c === 9 || c === 10 || c === 12 || c === 13) { if (token) out[out.length] = token; token = ''; } else token += text[i]; } return out; };
   const focusableTags = { __proto__: null, A: 1, INPUT: 1, BUTTON: 1, SELECT: 1, TEXTAREA: 1, IFRAME: 1, OBJECT: 1, AUDIO: 1, VIDEO: 1 };
   const test = (pattern, text) => { pattern.lastIndex = 0; return apply(regExec, pattern, [text]) !== null; };
-  const asciiUpper = text => { let out = ''; for (let i = 0; i < text.length; i++) { const c = apply(charCodeAt, text, [i]); out += c >= 97 && c <= 122 ? fromCharCode(c - 32) : text[i]; } return out; };
+  const asciiLower = text => { let out = ''; for (let i = 0; i < text.length; i++) { const c = apply(charCodeAt, text, [i]); out += c >= 65 && c <= 90 ? fromCharCode(c + 32) : text[i]; } return out; };
   const firstChild = (node, match) => { const children = call(rawChildren, node); for (let i = 0; i < children.length; i++) { const child = children[i]; if (match(child)) return child; } return null; };
   const documentElementOf = document => firstChild(document, node => call(type, node) === 1);
   // HTML's obsolete Document methods explicitly preserve the document and ignore arguments.
@@ -350,11 +350,13 @@
     const valid = owner === 'Document' ? [9] : [1];
     method(g[owner].prototype, 'getElementsByTagName', function (name) {
       check(this, valid); if (!arguments.length) throw new TypeError('getElementsByTagName requires 1 argument');
-      name = string(name); const folded = asciiUpper(name), receiver = this;
-      return cached(receiver, 'tag:' + name, () => {
-        const xml = native('isXML', receiver);
-        return descendants(receiver, node => name === '*' || (xml ? native('qualifiedName', node) === name : call(tag, node) === (call(namespace, node) === html ? folded : name)));
-      });
+      name = string(name); const folded = asciiLower(name), receiver = this, xml = native('isXML', receiver);
+      // Each live list retains the document mode from the time it was requested.
+      return cached(receiver, 'tag:' + (xml ? 'xml:' : 'html:') + name, () => descendants(receiver, node => {
+        if (name === '*') return true;
+        const qualified = native('qualifiedName', node);
+        return qualified === (!xml && call(namespace, node) === html ? folded : name);
+      }));
     }, 1);
     method(g[owner].prototype, 'getElementsByTagNameNS', function (uri, local) {
       check(this, valid); if (arguments.length < 2) throw new TypeError('getElementsByTagNameNS requires 2 arguments');
