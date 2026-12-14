@@ -33,3 +33,25 @@ test('reviewed synchronous Observable worker sources stay exact', {skip: !proces
     assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/probe'}),null);
   }
 });
+
+test('reviewed async Observable worker sources stay exact', {skip: !process.env.WPT_ROOT}, async () => {
+  const { CASES } = await import('./cohorts/dedicated-workers.mjs');
+  const { plan } = await import('./battery-plan.mjs');
+  const { dispatch } = await import('./dispatch.mjs');
+  const { isReviewedAsync } = await import('./battery-run.mjs');
+  for(const name of ['catch','every','find','first','last','reduce','take']) {
+    const file=`dom/observable/tentative/observable-${name}.any.js`, url=`/${file.replace(/\.js$/,'.worker.html')}`;
+    const source=readFileSync(`${process.env.WPT_ROOT}/${file}`,'utf8');
+    const entry=dedicatedWorker(file,url,source);
+    assert.match(entry.worker,/importScripts/);
+    assert.throws(()=>dedicatedWorker(file,url,source+' '));
+    const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],CASES);
+    assert.equal(dispatch(row,'chrome',{chrome:'/chrome',playwright:'/playwright'}).script,'dedicated-worker.mjs');
+    assert.equal(isReviewedAsync(row,'chrome',Buffer.from(source)),true);
+    assert.equal(isReviewedAsync(row,'npm',Buffer.from(source)),false);
+    assert.equal(isReviewedAsync({...row,url:url+'?x=1'},'chrome',Buffer.from(source)),false);
+    assert.equal(isReviewedAsync(row,'chrome',Buffer.from(source+' ')),false);
+    assert.equal(dispatch(row,'npm',{}),null);
+    assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/probe'}),null);
+  }
+});

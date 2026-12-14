@@ -9,6 +9,13 @@ import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './genera
 
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
+  'dom/observable/tentative/observable-catch.any.js': 'a1555225b46a57e3f84f8a4a5b3c8fa134576fd3',
+  'dom/observable/tentative/observable-every.any.js': '74a344b8f78559ad9d23247a4d2dc87cf095320d',
+  'dom/observable/tentative/observable-find.any.js': '0e09060fc5ac199f976f952b50e048546627b850',
+  'dom/observable/tentative/observable-first.any.js': 'e6551ed3783b5cb003e768f98f8a025e17d22a92',
+  'dom/observable/tentative/observable-last.any.js': '0acdafed92ec6a949c7ef6ff212a93820e368674',
+  'dom/observable/tentative/observable-reduce.any.js': '18f91e34fca244505cff8f1d858192eb57ddcbe9',
+  'dom/observable/tentative/observable-take.any.js': '736a08abe31ae6eaf0780e745d1dbedeb5e4d834',
   'dom/observable/tentative/observable-filter.any.js': '0a2aa36658499f30ee35d03f28536f122387d93c',
   'dom/observable/tentative/observable-map.any.js': 'a61c818bc16539f57e246126daaed64e0537638b',
   'dom/observable/tentative/observable-flatMap.any.js': '7cbfa6cb604393f5e716cb75fcab5a581983a11e',
