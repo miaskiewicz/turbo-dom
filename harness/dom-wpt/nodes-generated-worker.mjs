@@ -1,3 +1,4 @@
+import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
 import { heldListener } from './listener-held.mjs';
 import { NPM_OBSERVER_ASYNC, OBSERVER_MICROTASK_MODEL, OBSERVER_ASSERTION_MODEL, verifyObserverHost } from './observer-npm-evidence.mjs';
 import { HANDLE_LOOKUP_SOURCE, HANDLE_LOOKUP_BLOB, SIGNAL_SOURCE, SIGNAL_BLOB, listenerThrowReachesHost, EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
@@ -16,6 +17,7 @@ import { collectApprovals, isReviewed, readCohorts } from './battery-plan.mjs';
 const approvals = collectApprovals(await readCohorts(fileURLToPath(new URL('./cohorts', import.meta.url))));
 const generated = /\.(?:window|any)\.js$/;
 export class UnsupportedGenerated extends Error {}
+const constructiblePlans=new WeakMap();
 
 // Only the window global and an empty variant are modeled. Metadata is
 // evaluated before any test code, and unsupported cases fail closed.
@@ -69,10 +71,14 @@ export function generatedPlan(rootArg, file, variant, expected) {
     const digest=text=>createHash('sha256').update(text).digest('hex');
     if (digest(read('resources/testharness.js'))!=='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || digest(read('resources/testharnessreport.js'))!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae') throw new UnsupportedGenerated('unreviewed observer harness');
   }
-  return { file, source, scripts, harness: read('resources/testharness.js'), resources:observed };
+  const guardedSource=file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : source;
+  const plan={ file, source:guardedSource, scripts, harness: read('resources/testharness.js'), resources:observed };
+  if(file===CONSTRUCTIBLE_SOURCE) constructiblePlans.set(plan,JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources]));
+  return plan;
 }
 
 export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
+  if(plan.file===CONSTRUCTIBLE_SOURCE && constructiblePlans.get(plan)!==JSON.stringify([plan.source,plan.scripts,plan.harness,plan.resources])) throw new UnsupportedGenerated('unverified constructible plan');
   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   try {
     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
@@ -132,7 +138,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...(plan.file === CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : [HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
   } finally { env.reset?.(); }
 }
 

@@ -302,3 +302,8 @@ test('held batch listener reports are uncomparable for both local engines', () =
 test('held npm-only listener reports are uncomparable for both local engines', () => {
   for(const file of HELD_NPM_LISTENER_SOURCES) for(const engine of ['npm']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
 });
+
+test('constructible guard evidence is required and results stay provisional',async()=>{
+ const {CONSTRUCTIBLE_SOURCE,CONSTRUCTIBLE_GUARD}=await import('./constructible-listener-guard.mjs');
+ for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CONSTRUCTIBLE_SOURCE;report.reports[0].variant='/dom/events/EventTarget-constructible.any.html';}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+});

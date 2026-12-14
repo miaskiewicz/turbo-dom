@@ -1,3 +1,4 @@
+import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
 import { heldListener } from './listener-held.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, CUSTOM_EVENT_SENTINEL } from './cohorts/npm-window-events.mjs';
@@ -117,7 +118,8 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     if (/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/.test(script)) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: 'asynchronous helper script is unsupported', results: [] })); return; }
     scripts.push(script);
   }
-  scripts.push(source);
+  try { scripts.push(file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : source); }
+  catch(error) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:error.message,results:[]})); return; }
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
     const probeFile = join(dir, 'probe.js');
@@ -127,7 +129,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data }));
+    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : {}) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

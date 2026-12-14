@@ -200,3 +200,7 @@ test('held batch failures are not attributed', () => {
 test('held npm-only failures are not attributed', () => {
   for(const file of HELD_NPM_LISTENER_SOURCES) for(const engine of ['npm']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
 });
+
+test('constructible failures require guard evidence',async()=>{
+ const {CONSTRUCTIBLE_SOURCE,CONSTRUCTIBLE_GUARD}=await import('./constructible-listener-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CONSTRUCTIBLE_SOURCE;report.reports[0].resources={[CONSTRUCTIBLE_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});
