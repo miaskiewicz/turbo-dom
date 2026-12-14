@@ -4,8 +4,8 @@ import { CASES, OPAQUE_RANGE_CASES } from './opaque-range-document.mjs';
 import { DOCUMENT_CASES } from '../browser-env-document.mjs';
 
 test('OpaqueRange review remains narrowly scoped', () => {
-  assert.equal(OPAQUE_RANGE_CASES.length, 7);
-  assert.equal(CASES.length, 7);
+  assert.equal(OPAQUE_RANGE_CASES.length, 8);
+  assert.equal(CASES.length, 8);
   for (const row of CASES) {
     assert.ok(DOCUMENT_CASES.includes(row.path));
     assert.deepEqual(row.support, {npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'});

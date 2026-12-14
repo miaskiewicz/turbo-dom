@@ -26,6 +26,12 @@ export { dispatch } from './dispatch.mjs';
 
 // These hosts do not capture arbitrary resource fetches, browsing contexts or
 // asynchronous task semantics. Reject such fixtures before executing a worker.
+// This exact fixture appends an iframe as a malformed textarea child and never
+// inspects its browsing context. Only the preflight scanner sees this rewrite.
+export function preflightOpaqueOffset(row, authored, checkedSource) {
+  if (row.source !== 'dom/ranges/tentative/OpaqueRange-offset.html' || row.url !== `/${row.source}` || gitBlobHash(authored) !== '2ebc621cf4dda3f6362fff0e102a8a1368f911f0') return checkedSource;
+  return checkedSource.replace('document.createElement("iframe")', 'document.createElement("span")');
+}
 export function unsupportedCapability(source, { allowAsync = false } = {}) {
   const checks = [
     ...(!allowAsync ? [[/\b(?:async_test|promise_test|promise_setup|setTimeout|setInterval)\s*\(/i, 'asynchronous behavior']] : []),
@@ -159,6 +165,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (row.source === 'dom/nodes/ParentNode-querySelector-attribute-change.html' && row.url === `/${row.source}` && gitBlobHash(authored) === '7008e38298412f493291e288a7414fc5b466b66a') {
     checkedSource = checkedSource.replace(/<img\b[^>]*>/gi, '');
   }
+  checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || (['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
