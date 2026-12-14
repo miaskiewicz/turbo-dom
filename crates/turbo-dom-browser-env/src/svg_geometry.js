@@ -1055,10 +1055,11 @@
 					(local[1] === 0 && local[2] === 0) ||
 					(local[0] === 0 && local[3] === 0);
 				const affineChain = affineStates[level - 1] || !localMonomial;
+				const singular = local[0] * local[3] - local[1] * local[2] === 0;
 				let groupBox = null;
-				if (name === "g" && affineChain) {
+				if (name === "g" && (affineChain || singular)) {
 					const child = apply(firstElement, node, []);
-					if (!child || apply(nextElement, child, []))
+					if (singular || !child || apply(nextElement, child, []))
 						groupBox = simpleGroupBBox(node, groupWork, true);
 				}
 				const prior = matrices[level - 1];
@@ -1109,7 +1110,7 @@
 					transformedStates[level] = transformed;
 					invertibleStates[level] =
 						invertibleStates[level - 1] &&
-						local[0] * local[3] - local[1] * local[2] !== 0;
+						!singular;
 					localMatrices[level] = local;
 					affineStates[level] = affineChain;
 				} else if (
