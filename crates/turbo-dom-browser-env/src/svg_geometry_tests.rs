@@ -197,7 +197,17 @@ fn float_curve_bounds_reject_multiple_contours() {
         (bounds.x0, bounds.y0, bounds.x1, bounds.y1),
         (0.0, 0.0, 100.0, 50.0)
     );
-    assert!(float_curve_bounds(&parse("M0 0 Q50 100 100 0 M200 200")).is_none());
+    let trailing = float_curve_bounds(&parse("M0 0 Q50 100 100 0 M200 200")).unwrap();
+    assert_eq!(
+        (trailing.x0, trailing.y0, trailing.x1, trailing.y1),
+        (0.0, 0.0, 200.0, 200.0)
+    );
+    let two = parse("M0 0 Q50 100 100 0 M200 200 Q250 300 300 200");
+    let bounds = float_curve_bounds(&two).unwrap();
+    assert_eq!(
+        (bounds.x0, bounds.y0, bounds.x1, bounds.y1),
+        (0.0, 0.0, 300.0, 250.0)
+    );
     assert!(float_curve_bounds(&parse("M0 0")).is_none());
     assert_eq!(enclosing_extent(-1.0, 1.0), 2.0);
 }

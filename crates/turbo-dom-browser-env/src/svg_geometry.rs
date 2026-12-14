@@ -799,15 +799,24 @@ fn float_quad_bounds(start: Point, control: Point, end: Point) -> kurbo::Rect {
 
 fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
     let mut elements = path.iter();
-    let PathEl::MoveTo(start) = elements.next()? else {
+    let PathEl::MoveTo(mut start) = elements.next()? else {
         return None;
     };
     let mut current = start;
     let mut bounds = kurbo::Rect::from_points(start, start);
     let mut drawn = false;
+    let mut contour_drawn = false;
     for element in elements {
         let (piece, end) = match element {
-            PathEl::MoveTo(_) => return None,
+            PathEl::MoveTo(point) => {
+                if !drawn {
+                    bounds = kurbo::Rect::from_points(point, point);
+                }
+                start = point;
+                current = point;
+                contour_drawn = false;
+                continue;
+            }
             PathEl::LineTo(end) => (kurbo::Rect::from_points(current, end), end),
             PathEl::QuadTo(control, end) => (float_quad_bounds(current, control, end), end),
             PathEl::CurveTo(first, second, end) => {
@@ -823,6 +832,10 @@ fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
         );
         current = end;
         drawn = true;
+        contour_drawn = true;
+    }
+    if drawn && !contour_drawn {
+        bounds = bounds.union_pt(current);
     }
     drawn.then_some(bounds)
 }
