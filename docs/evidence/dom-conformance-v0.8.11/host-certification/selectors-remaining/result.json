@@ -1,0 +1,1234 @@
+{
+  "querySelector-host-pseudo-class": {
+    "fixture": "103529c8facd95b52f314efe451ccb3f4e6ba84ac47b3e68c5f1a8b07302ea1d",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Using :host pseudo-class selector in shadow DOM",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Using :host pseudo-class selector in shadow DOM",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Using :host pseudo-class selector in shadow DOM",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Using :host pseudo-class selector in shadow DOM",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-namespace-tagname-attribute": {
+    "fixture": "794f01924a0cd8f7c8cae4681a8116323450e4d141a2c387bfdf5d276411748b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "match selector without prefix",
+              1
+            ],
+            [
+              "match namespace selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace selector if forgiven",
+              0
+            ],
+            [
+              "does not match attriubte selector without prefix",
+              0
+            ],
+            [
+              "match namespace attriubte selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace attriubte selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace attriubte selector if forgiven",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "match selector without prefix",
+              1
+            ],
+            [
+              "match namespace selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace selector if forgiven",
+              0
+            ],
+            [
+              "does not match attriubte selector without prefix",
+              0
+            ],
+            [
+              "match namespace attriubte selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace attriubte selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace attriubte selector if forgiven",
+              0
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "match selector without prefix",
+              0
+            ],
+            [
+              "match namespace selector with universal prefix",
+              0
+            ],
+            [
+              "throws on specified namespace selector",
+              0
+            ],
+            [
+              "does not throw on specified namespace selector if forgiven",
+              0
+            ],
+            [
+              "does not match attriubte selector without prefix",
+              0
+            ],
+            [
+              "match namespace attriubte selector with universal prefix",
+              0
+            ],
+            [
+              "throws on specified namespace attriubte selector",
+              0
+            ],
+            [
+              "does not throw on specified namespace attriubte selector if forgiven",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "match selector without prefix",
+              1
+            ],
+            [
+              "match namespace selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace selector if forgiven",
+              0
+            ],
+            [
+              "does not match attriubte selector without prefix",
+              0
+            ],
+            [
+              "match namespace attriubte selector with universal prefix",
+              1
+            ],
+            [
+              "throws on specified namespace attriubte selector",
+              1
+            ],
+            [
+              "does not throw on specified namespace attriubte selector if forgiven",
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-nested-nth-child": {
+    "fixture": "be79ad29a81d059cc38f6d39e75a47c32e6f3d65a58a3a6f572dbbbb97f52d41",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with nested :nth-child() without tag names",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with nested :nth-child() without tag names",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with nested :nth-child() without tag names",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with nested :nth-child() without tag names",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-nth-of-type-complex": {
+    "fixture": "8c041a81daf4d0e078acfbb7c70711b7d2a7d83d3a75caa04da45d108815c028",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with complex :nth-of-type selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with complex :nth-of-type selector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with complex :nth-of-type selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with complex :nth-of-type selector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-parent-context": {
+    "fixture": "3931371145c467f8d4dbe4d414ba59dba23b11aca4c12c85d61613106263437c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with ancestor context in selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with ancestor context in selector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with ancestor context in selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector with ancestor context in selector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-shadowroot-nth-child": {
+    "fixture": "95271c0c0879f866db15f4e15e7af516a770cbd09e561618a9b72347be4ac435",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "div:nth-child(2) should select #first when preceded by a style inside shadow root",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "div:nth-child(2) should select #first when preceded by a style inside shadow root",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "div:nth-child(2) should select #first when preceded by a style inside shadow root",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "div:nth-child(2) should select #first when preceded by a style inside shadow root",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelector-svg-not-root": {
+    "fixture": "2536070ba44723c562650108b26b9a058b8fc7ecbee5f44388deea057612c972",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "svg:not(:root) in a HTML document",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "svg:not(:root) in a HTML document",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "svg:not(:root) in a HTML document",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "svg:not(:root) in a HTML document",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-case-insensitive-attribute-flag": {
+    "fixture": "0fe6d00e1325d87d71f9c551ffaa19cea92429bca45228c213420c77b6f5299a",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Case-insensitive attribute selector with lowercase flag 'i' should work",
+              0
+            ],
+            [
+              "Case-insensitive attribute selector with uppercase flag 'I' should work",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Case-insensitive attribute selector with lowercase flag 'i' should work",
+              1
+            ],
+            [
+              "Case-insensitive attribute selector with uppercase flag 'I' should work",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Case-insensitive attribute selector with lowercase flag 'i' should work",
+              0
+            ],
+            [
+              "Case-insensitive attribute selector with uppercase flag 'I' should work",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Case-insensitive attribute selector with lowercase flag 'i' should work",
+              1
+            ],
+            [
+              "Case-insensitive attribute selector with uppercase flag 'I' should work",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-namespace": {
+    "fixture": "35d55b4e8e9df1e26b91472095df5a0234516da803e9c674335fd186cf36aabb",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with namespaced XML elements",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with namespaced XML elements",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with namespaced XML elements",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with namespaced XML elements",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-nested-not-has": {
+    "fixture": "9509e6ab308b5e729a5a1bbd90e96f036014c713013f7d5dc6d8b59e694636e1",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not(:has(..))",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not(:has(..))",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not(:has(..))",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not(:has(..))",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-not-descendant": {
+    "fixture": "bd5d7ec66fd066ec5b7a6212cb3df5ea2fabd9699c7d94cdd9f8ccdfada6d451",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not() pseudo-class and descendant selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not() pseudo-class and descendant selector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not() pseudo-class and descendant selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll with :not() pseudo-class and descendant selector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-scope-change": {
+    "fixture": "367c6641003a3942eb529da2c8295e893339dc276ae2564804779f2872ddcfaa",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Change the scope of querySelectorAll",
+              1
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Change the scope of querySelectorAll",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Change the scope of querySelectorAll",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Change the scope of querySelectorAll",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-scope-colon-id-class": {
+    "fixture": "17919026fbc9d59424ca296dddb20adf4c99cb730a86bff1bd8cd4dd7148df45",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              ":scope child selector on element with colon-prefixed class",
+              0
+            ],
+            [
+              ":scope selector on element with colon-prefixed ID",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              ":scope child selector on element with colon-prefixed class",
+              1
+            ],
+            [
+              ":scope selector on element with colon-prefixed ID",
+              0
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              ":scope child selector on element with colon-prefixed class",
+              0
+            ],
+            [
+              ":scope selector on element with colon-prefixed ID",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              ":scope child selector on element with colon-prefixed class",
+              1
+            ],
+            [
+              ":scope selector on element with colon-prefixed ID",
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-svg-append": {
+    "fixture": "6833f75e70141d356545a8aaf2fe2c2c091c07685df48493350ba9d39f944bd7",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sanity check with div",
+              0
+            ],
+            [
+              "Append child nodes to svg",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sanity check with div",
+              1
+            ],
+            [
+              "Append child nodes to svg",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sanity check with div",
+              0
+            ],
+            [
+              "Append child nodes to svg",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Sanity check with div",
+              1
+            ],
+            [
+              "Append child nodes to svg",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectorAll-svg-class": {
+    "fixture": "cadf817f0bfe79baff73dbfd317379b90527e4f9450c59fbfc153c59d19151c8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Selecting a svg element with a class selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Selecting a svg element with a class selector",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Selecting a svg element with a class selector",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "Selecting a svg element with a class selector",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectors-exclusive": {
+    "fixture": "6fa4f34eb38ee9f2c66f67453b2aaa270991eabdc6416a33a3f691de14e3375b",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector/querySelectorAll should not include their thisArg",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector/querySelectorAll should not include their thisArg",
+              0
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector/querySelectorAll should not include their thisArg",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector/querySelectorAll should not include their thisArg",
+              0
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectors-namespaces": {
+    "fixture": "1366718eae7a46e8df819c62a0fd40061aa4d12d65cc70b31f1231a32fe77a64",
+    "summary": {
+      "npm": {
+        "ids_match": false,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll must work with namespace attribute selectors on SVG",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": null,
+          "rows": []
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll must work with namespace attribute selectors on SVG",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "outcome": "harness-error",
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelectorAll must work with namespace attribute selectors on SVG",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "querySelectors-space-and-dash-attribute-value": {
+    "fixture": "673cfb0411f3817af5ec96ed0e4ff8518600131ab21c2b61beafa394b8a88582",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector",
+              0
+            ],
+            [
+              "querySelectorAll",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector",
+              1
+            ],
+            [
+              "querySelectorAll",
+              1
+            ]
+          ]
+        }
+      },
+      "native": {
+        "ids_match": true,
+        "normal": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector",
+              0
+            ],
+            [
+              "querySelectorAll",
+              0
+            ]
+          ]
+        },
+        "fault": {
+          "complete": {
+            "status": 0,
+            "message": null
+          },
+          "rows": [
+            [
+              "querySelector",
+              1
+            ],
+            [
+              "querySelectorAll",
+              1
+            ]
+          ]
+        }
+      }
+    }
+  }
+}
