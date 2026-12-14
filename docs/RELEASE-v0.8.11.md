@@ -9,9 +9,9 @@ Status: unreleased.
 - Evaluate screenshot color scheme and forced colors media queries (#660, #663).
 - Fix Path2D copy brands and constructor conversion (#658).
 - Add streaming TextDecoder support for WHATWG encodings and preserve host codecs (#659).
-- Improve logical box properties (#662), observer margins and counter descriptors (#656); both issues remain open.
+- Fix logical box properties (#662); improve observer margins and counter descriptors (#656).
 - Add a scoped DOM conformance harness for npm, browser-env, and Rust core.
-- Calibrate SVG dashed-stroke queries using pathLength (partial #650).
+- Improve SVG geometry and dashed-stroke queries (#650). Remaining parity work is deferred to #667 for v0.9.0.
 
 ## Rust source compatibility
 
@@ -33,8 +33,7 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Fix #662: logical sizes and insets (turbo-dom controls pass; Surf consumer check remains in the release candidate checklist).
 - [ ] Fix #661: transformed fixed containing blocks.
 - [x] Fix #660: prefers-color-scheme media queries.
-- [ ] Assess #659, #658, #656, #650, #648 and #640 for V8 fork needs.
-- [ ] Fix eligible issues. #658, #659, #656, #650, #648 and #640 moved to v0.8.11; #658 and #659 are fixed.
+- [ ] Complete #656, #648 and #640. #658 and #659 are fixed; remaining #650 work is deferred to #667 for v0.9.0.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.

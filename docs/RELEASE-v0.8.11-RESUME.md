@@ -1,13 +1,13 @@
 # v0.8.11 pause and restart
 
-Paused at user request. Release work is incomplete. Do not open a PR or start remote CI. The release checklist is in `RELEASE-v0.8.11.md`. Resume turbo-dom work first; consumer validation follows the release candidate, with turbo-surf in a later child chat. Preserve existing consumer work.
+Release work is incomplete. Do not open a PR or start remote CI. The release checklist is in `RELEASE-v0.8.11.md`. Finish turbo-dom work first; consumer validation follows the release candidate, with turbo-surf in a later child chat. Preserve existing consumer work.
 
 ## First actions
 
 - Confirm local worktrees and the release branch before changing anything. Worktrees below contain uncommitted and untracked work: do not clean, reset, or merge them without review.
 - Hold `dom/events/Event-initEvent.html` on npm and browser-env and reject old reports: both hosts can pass two async subtests when their listener never fires. See `/Users/grzegorz/.codex/worktrees/issue-648-events/turbo-dom/INITEVENT-AUDIT-HANDOFF.local.md`. Continue the host audit, including listener-only assertions across routed fixtures.
 - Latest fast planner: 397 common reviewed/routed variants, 110 provisional; this is not a pass count. Last full resource preflight was 355 at commit `11757b9e`. Build the same roughly 450 shared variants for npm, browser-env and pinned Chrome; audit adapters, run fresh source-identified builds and compare results. The WPT lead's detailed note is `/Users/grzegorz/.codex/worktrees/dom-conformance/turbo-dom/DOM-WPT-HANDOFF.md`.
-- Issues #661, #662, #656, #650, #648 and #640 remain open. Do not close until their full scope is fixed and verified. #665, #664, #663, #660, #658 and #659 were closed after fixes.
+- Issues #661, #656, #648 and #640 remain open. #662, #665, #664, #663, #660, #658 and #659 were closed after fixes. #650 was closed as superseded; its remaining SVG work is deferred to #667 for v0.9.0. Per user instruction, finish #661 and #648 in turbo-dom and leave Surf validation to their linked Surf issues.
 
 ## Saved worktrees
 
