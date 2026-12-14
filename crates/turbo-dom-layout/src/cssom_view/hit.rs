@@ -542,14 +542,46 @@ fn clip_rect_excludes(
         return Ok(false);
     };
     let translation = scroll_translation(snapshot, styles, id, offsets)?;
-    Ok(!contains(
-        clip,
-        snapshot
-            .native_hit_transform(border.index)
-            .ok_or("native clip transform unavailable")?,
-        translation,
-        point,
-    ))
+    let matrix = snapshot
+        .native_hit_transform(border.index)
+        .ok_or("native clip transform unavailable")?;
+    if !contains(clip, matrix, translation, point) {
+        return Ok(true);
+    }
+    let Some(radius) = crate::layout::value::clip_region_with_inset(
+        &style.style,
+        border.rect.width,
+        border.rect.height,
+        style.zoom,
+        style.style.has_html_clip_reference(),
+    )
+    .and_then(|clip| clip.radii.as_uniform())
+    .filter(|radius| *radius > 0.0) else {
+        return Ok(false);
+    };
+    let [a, b, c, d, e, f] = matrix;
+    let determinant = a * d - b * c;
+    let x = point[0] + f64::from(translation[0]) - e;
+    let y = point[1] + f64::from(translation[1]) - f;
+    let x = (d * x - c * y) / determinant - f64::from(clip.x);
+    let y =
+        (-b * (point[0] + f64::from(translation[0]) - e) + a * y) / determinant - f64::from(clip.y);
+    let r = f64::from(radius);
+    let dx = if x < r {
+        r - x
+    } else if x > f64::from(clip.width) - r {
+        x - (f64::from(clip.width) - r)
+    } else {
+        0.0
+    };
+    let dy = if y < r {
+        r - y
+    } else if y > f64::from(clip.height) - r {
+        y - (f64::from(clip.height) - r)
+    } else {
+        0.0
+    };
+    Ok(dx > 0.0 && dy > 0.0 && dx * dx + dy * dy > r * r)
 }
 
 /// The region an absolutely positioned box's `clip: rect(top, right, bottom, left)`
@@ -763,6 +795,49 @@ mod tests {
 mod clip_tests {
     use super::*;
     use crate::live::testing;
+
+    #[test]
+    fn scaled_fitted_round_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px) scale(2,0.5);transform-origin:top left;clip-path:inset(10px round 100px)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (45.0, 32.0, false),
+            (124.0, 32.0, true),
+            (45.0, 51.0, true),
+            (100.0, 50.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+        assert!(!contains(
+            Rect {
+                x: 0.0,
+                y: 0.0,
+                width: 10.0,
+                height: 10.0
+            },
+            [0.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0; 2],
+            [0.0; 2]
+        ));
+    }
+
+    #[test]
+    fn rounded_inset_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 20px)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (200.0, 200.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (35.0, 37.0, false),
+            (54.0, 37.0, true),
+            (35.0, 56.0, true),
+            (80.0, 50.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
 
     #[test]
     fn inset_reference_requires_native_html_namespace() {

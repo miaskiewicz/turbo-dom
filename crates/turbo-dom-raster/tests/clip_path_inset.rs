@@ -33,3 +33,67 @@ fn inset_clip_uses_transformed_border_box() {
         assert_eq!(got, expected, "pixel {x},{y}");
     }
 }
+
+#[test]
+fn rounded_inset_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-round-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "92876b40a3dd0a35e1650edceebbb93b4bc3c1f14628f4c45fd6c7c9c7f4e914"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 200,
+            height: 200,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (35, 37, false),
+        (54, 37, true),
+        (35, 56, true),
+        (80, 50, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn scaled_fitted_round_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-round-scale-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "a2e0541d76a989a56b1998741c03a6ab8976972e24c237638b627e4dd0ef9a17"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (45, 32, false),
+        (124, 32, true),
+        (45, 51, true),
+        (100, 50, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
