@@ -10,6 +10,7 @@ import { preflightResource } from './battery-run.mjs';
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
 // Known host adaptations remain provisional even when resource preflight passes.
 export function provisionalHost(engine, route) {
+  if (engine === 'npm' && route?.script === 'npm-window-event-worker.mjs') return 'split-window';
   if (engine === 'npm' && route?.script === 'observable-async-npm.mjs') return 'virtual-clock';
   if (engine !== 'browserEnv' || !route) return null;
   if (route.script === 'frame-realm-document.mjs') return 'staged-frame';

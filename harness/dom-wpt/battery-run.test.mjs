@@ -231,3 +231,14 @@ test('virtual worker resource mismatch preserves observed failures', async () =>
   assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'virtual worker resource mismatch');
   assert.deepEqual(report.observedResources,{[source]:'wrong'});assert.deepEqual(report.results,result.results);
 });
+
+test('split Window results are kept out of ordinary totals', async () => {
+  const { summarizeBatteryReports, checkedBatteryOutcome }=await import('./battery-run.mjs');
+  const file='dom/events/Event-dispatch-bubbles-true.html';
+  const report={file,outcome:'complete',complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],windowHost:{model:'split-vm-global-real-window'}};
+  const totals=summarizeBatteryReports([], [report], 'npm');
+  assert.equal(totals.pass,0); assert.equal(totals.fail,0);
+  assert.equal(totals.windowHostPass,1); assert.equal(totals.windowHostFail,1);
+  delete report.windowHost;
+  assert.equal(checkedBatteryOutcome(report,'npm',file),'harness-error');
+});

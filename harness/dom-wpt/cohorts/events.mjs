@@ -1,3 +1,4 @@
+import { EVENT_WINDOW_BLOBS } from './npm-window-events.mjs';
 // Pinned WPT DOM events and abort source inventory. Generated from git ls-tree
 // at e4262470e942d456c363f674c6b5eec749845aca, then individually reviewed
 // where indicated. This is a source inventory, not the WPT generated manifest.
@@ -310,7 +311,7 @@ const unsafeSources = new Map([
 
 function classify(path) {
   const shared = common.has(path);
-  const npm = (shared && !npmRealmSensitive.has(path)) || npmDocument.has(path) || sharedDocument.has(path);
+  const npm = Object.hasOwn(EVENT_WINDOW_BLOBS, path) || (shared && !npmRealmSensitive.has(path)) || npmDocument.has(path) || sharedDocument.has(path);
   const decided = shared || npmDocument.has(path) || chromeDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) || unsafeSources.has(path) || path.includes('/crashtests/');
   const absent = decided ? 'unsupported' : 'unreviewed';
   const support = Object.freeze(unsafeSources.get(path) ?? {
