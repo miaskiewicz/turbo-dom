@@ -331,6 +331,23 @@ fn the_snapshot_path_installs_a_plain_context_as_usual() {
 }
 
 #[test]
+fn window_event_tracks_listener_after_snapshot_rehydration() {
+    crate::browser_env::tests::init_v8();
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));
+    let blob = snapshot_blob().expect("the process blob builds");
+    let isolate = &mut v8::Isolate::new(blob.create_params());
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_with_html_checked(scope, PAGE);
+    assert_eq!(eval(scope, r#"(()=>{const bus=new EventTarget(),event=new Event('x');let seen=false;
+        bus.addEventListener('x',{get handleEvent(){seen=window.event===event;return ()=>{}}});
+        bus.dispatchEvent(event);return JSON.stringify([seen,window.event===undefined])})()"#), "[true,true]");
+    SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(false));
+    reset();
+}
+
+#[test]
 fn legacy_event_brands_and_cross_realm_views_survive_rehydration() {
     crate::browser_env::tests::init_v8();
     SNAPSHOT_PATH_FOR_TEST.with(|on| on.set(true));

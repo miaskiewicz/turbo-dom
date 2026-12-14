@@ -80,6 +80,14 @@ fn records(scope: &mut v8::PinScope, args: v8::FunctionCallbackArguments, mut rv
     let Ok(object) = v8::Local::<v8::Object>::try_from(args.get(1)) else {
         return;
     };
+    if operation == "windowEventBrand" {
+        let valid = object.get_creation_context(scope).is_some_and(|context| {
+            context.get_slot::<WindowPhases>().is_some()
+                && context.global(scope).strict_equals(object.into())
+        });
+        rv.set(v8::Boolean::new(scope, valid).into());
+        return;
+    }
     if operation == "windowEvent" {
         if let Some(context) = object.get_creation_context(scope) {
             if let Some(state) = context.get_slot::<CurrentEvent>() {
@@ -1152,7 +1160,11 @@ mod tests {
             if(other.rows[0]!==outer||other.rows[1]!==true||other.event!==undefined||window.event!==undefined)throw Error('wrong realm');
             const object={};Object.defineProperty(object,'handleEvent',{get:other.foreignGetter});
             const e=new Event('second');bus.addEventListener('second',object);bus.dispatchEvent(e);
-            if(other.rows[2][0]!==undefined||other.rows[2][1]!==e||other.rows[3][0]!==undefined||other.rows[3][1]!==true)throw Error('getter realm');"#);
+            if(other.rows[2][0]!==undefined||other.rows[2][1]!==e||other.rows[3][0]!==undefined||other.rows[3][1]!==true)throw Error('getter realm');
+            const {get,set}=Object.getOwnPropertyDescriptor(window,'event');
+            if(get.call(other)!==undefined)throw Error('borrowed getter');
+            for(const f of [get,set]){let threw=false;try{f.call({})}catch(e){threw=e instanceof TypeError}if(!threw)throw Error('bad receiver')}
+            set.call(other,42);if(other.event!==42||window.event!==undefined)throw Error('borrowed setter');"#);
         reset();
     }
     #[test]
