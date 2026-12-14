@@ -36,6 +36,10 @@ provisional counts combine virtual-clock, split-Window, synthetic-load and
 classic-host categories; the full reports preserve each category and result.
 Chrome itself failed some subtests, so those controls cannot establish a local
 failure. Actual comparison also excludes incomplete and mismatched variants.
+The browser-env comparison classified 382 variants as comparable, four as
+excluded and 15 as uncomparable. It reported 80 ordinary local subtest failures
+against passing Chrome controls; adapted results remain in their provisional
+categories.
 
 The npm harness error was the WPT reporter in `Node-textContent.html`. The
 browser-env harness errors were `abort-signal-any.any.js` and
