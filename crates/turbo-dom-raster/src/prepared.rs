@@ -528,6 +528,33 @@ mod tests {
     }
 
     #[test]
+    fn bounded_large_arc_matches_chrome158_samples() {
+        let html = "<!doctype html><body style='margin:0'><div style='position:absolute;left:10px;top:10px;width:100px;height:100px;background:red;clip-path:path(&quot;M0 0 A50 50 0 1 1 50 50 L0 50 Z&quot;)'></div></body>";
+        let scene = PreparedScreenshot::new(
+            html,
+            "",
+            Viewport {
+                width: 120,
+                height: 120,
+            },
+            &ImageAssets::new(),
+            &ScreenshotOptions::default(),
+        );
+        let image = scene.rgba().unwrap();
+        for (x, y, expected) in [
+            (60, 30, [255, 0, 0, 255]),
+            (100, 40, [255, 255, 255, 255]),
+            (30, 65, [255, 255, 255, 255]),
+        ] {
+            assert_eq!(
+                &image.rgba()[(y * 120 + x) * 4..][..4],
+                &expected,
+                "{x},{y}"
+            );
+        }
+    }
+
+    #[test]
     fn repeated_paints_do_not_build_a_layout() {
         let before = crate::LAYOUT_PASSES.with(std::cell::Cell::get);
         let scene = PreparedScreenshot::new(

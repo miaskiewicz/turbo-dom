@@ -1683,6 +1683,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 rx,
                 ry,
                 x_axis_rotation,
+                large_arc,
                 sweep,
                 x,
                 y,
@@ -1714,21 +1715,45 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                             .chain(end.iter())
                             .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
                         || !((end[0] - current[0]).abs() == 2.0 * rx && end[1] == current[1]
-                            || (end[1] - current[1]).abs() == 2.0 * rx && end[0] == current[0])
+                            || (end[1] - current[1]).abs() == 2.0 * rx && end[0] == current[0]
+                            || ((end[0] - current[0]).abs() == rx
+                                && (end[1] - current[1]).abs() == rx))
                     {
                         return None;
                     }
-                    let center = [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0];
+                    let diameter = current[0] == end[0] || current[1] == end[1];
+                    let (center, turns, segments) = if diameter {
+                        (
+                            [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0],
+                            2.0,
+                            128,
+                        )
+                    } else {
+                        let first = [current[0], end[1]];
+                        let cross = (current[0] - first[0]) * (end[1] - first[1])
+                            - (current[1] - first[1]) * (end[0] - first[0]);
+                        let center = if (cross > 0.0) == (sweep != large_arc) {
+                            first
+                        } else {
+                            [end[0], current[1]]
+                        };
+                        if large_arc {
+                            (center, 3.0, 192)
+                        } else {
+                            (center, 1.0, 64)
+                        }
+                    };
                     let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
                     let direction = if sweep { 1.0 } else { -1.0 };
-                    // Each chord deviates by at most r*pi^2/(8*128^2), under
-                    // 0.00482px here. Coordinate bounds leave over 0.002px for
-                    // f32 conversion and one addition to a <=512px origin.
-                    for i in 1..128 {
+                    // Each chord spans at most pi/128 radians, for a deviation
+                    // under 0.00482px. Bounds leave over 0.002px for rounding.
+                    for i in 1..segments {
                         if points.len() >= 255 {
                             return None;
                         }
-                        let theta = angle + direction * std::f64::consts::PI * f64::from(i) / 128.0;
+                        let theta = angle
+                            + direction * turns * std::f64::consts::FRAC_PI_2 * f64::from(i)
+                                / f64::from(segments);
                         let point = [center[0] + rx * theta.cos(), center[1] + rx * theta.sin()];
                         points.push([
                             LengthPct::Px(point[0] as f32),
@@ -4599,6 +4624,26 @@ mod clip_tests {
         }
         assert!(super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 Z\"", 2.0).is_none());
         assert!(super::path_clip_spec("\"M0 50 A50 49 0 0 1 100 50 Z\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_quarter_arc_flags_select_the_expected_center() {
+        for (large, sweep, middle, count) in [
+            (0, 1, [35.355_34, 14.644_66], 65),
+            (0, 0, [14.644_66, 35.355_34], 65),
+            (1, 1, [85.355_34, -35.355_34], 193),
+            (1, 0, [-35.355_34, 85.355_34], 193),
+        ] {
+            let shape =
+                super::path_clip_spec(&format!("\"M0 0 A50 50 0 {large} {sweep} 50 50 Z\""), 1.0)
+                    .unwrap()
+                    .resolve(200.0, 200.0, 1.0)
+                    .unwrap();
+            assert_eq!(shape.points.len(), count);
+            let p = shape.points[count / 2];
+            assert!((p[0] - middle[0]).abs() < 0.0001, "{large} {sweep}: {p:?}");
+            assert!((p[1] - middle[1]).abs() < 0.0001, "{large} {sweep}: {p:?}");
+        }
     }
 
     #[test]
