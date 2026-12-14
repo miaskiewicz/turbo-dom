@@ -6,8 +6,8 @@ at the start, end and with a count past the end. Offset validation and DOM
 exceptions belong to callers and are not measured here.
 
 The 23-case core probe and Chrome 158.0.8127.88 agree on all actual values.
-The Rust example was built locally from the checked-out source; its executable
-SHA-256 was `1b978570e30396afd8e210067c12fb0fe3e069cf9bbb881fad24b12e82e1ce88`.
+The Rust example was rebuilt after rebasing from the checked-out source; its executable
+SHA-256 was `421d537b0c9d83ff32d59409622b353e53cf46aa8f6d37efe675501979ad6451`.
 The Chrome result records source and collector hashes. The Rust executable's
 identity with a final release build is not established.
 
