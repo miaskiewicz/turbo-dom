@@ -24,6 +24,7 @@ fn repeated_close_commands_do_not_recurse_on_the_native_stack() {
 
 fn stroke_query(dashes: &str) -> Query<'_> {
     Query {
+        is_path: false,
         op: 3,
         x: 5.0,
         y: 0.0,
@@ -131,4 +132,32 @@ fn css_path_decodes_css_strings_and_rejects_non_path_values() {
     ] {
         assert_eq!(css_path(value), None, "{value}");
     }
+}
+
+#[test]
+fn cubic_length_admission_and_work_are_bounded() {
+    let good = "M0 0 C0 100 100 100 100 0";
+    assert!(certified_cubic(good, &parse(good)));
+    assert!(normalize_cubic_decimals("M0 0 C1e-2 0 1 1 2 0").is_some());
+    assert!(normalize_cubic_decimals("M0 0 C1e-1000 0 1 1 2 0").is_none());
+    for input in [
+        "M0 0 C1e 0 1 1 2 0",
+        "M0 0 C1e- 0 1 1 2 0",
+        "M0 0 C1. 0 1 1 2 0",
+    ] {
+        assert!(normalize_cubic_decimals(input).is_none());
+    }
+    assert!(normalize_cubic_decimals(&"0".repeat(1_000_001)).is_none());
+    assert!(normalize_cubic_decimals(&"1e-40 ".repeat(60_000)).is_none());
+    let relative = "m0 0 c0 100 100 100 100 0 s100 -100 100 0";
+    assert!(certified_cubic(relative, &parse(relative)));
+    for input in ["M0 0 Q1 1 2 0 C0 1 1 1 2 0", "M0 0 C0 100001 1 1 2 0"] {
+        assert!(!certified_cubic(input, &parse(input)));
+    }
+    let mut source = String::from("M0 0");
+    for _ in 0..2000 {
+        source.push_str(" C0 100 100 100 100 0");
+    }
+    assert!(source.len() < 1_000_000);
+    assert!(cubic_path_length(&parse(&source)).is_none());
 }
