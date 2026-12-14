@@ -55,7 +55,7 @@ profile should be overwritten. ImageData instance descriptors for both supported
 pixel formats match the pinned Chrome 158 control. Separate Chrome controls cover
 its getter function shape, receiver brands and nonconstructibility.
 
-## Still unmeasured
+## Further work identified during the audit
 
 CompositionEvent accepts genuine InputDeviceCapabilities records, including values
 from another realm. The implementation preserves an existing host provider and
@@ -73,6 +73,9 @@ Event constructor source and call/newTarget/subclass semantics before changing
 its function shape. Confirm active host branches, navigation and startup snapshot
 rehydration. Extend specimen coverage incrementally with explicit control and
 failure cases; do not treat diagnostic stand-ins as production defects.
+The later sections below record controls completed since this recommendation.
+Further production host lifecycle and cross-realm validation belongs to the
+linked turbo-surf issue; the DOM package does not provide these host APIs.
 
 ## Deeper release-branch follow-up
 
@@ -130,6 +133,10 @@ initializer. CompositionEvent and shared UI event numeric fields use Web IDL
 number conversion, including rejection of boxed BigInt values. The DOM startup
 snapshot test exercises these constructor rules and dispatch across two
 rehydrated realms. These controls do not replace the deferred surf host audit.
+
+MessageEvent dictionary controls also cover ignored unknown keys, getter order,
+Window and MessagePort brands across realms, iterator behavior and a frozen
+copy of ports. Genuine ServiceWorker sources remain an unsupported host case.
 
 ## DOM forwarding and ImageData follow-up
 
