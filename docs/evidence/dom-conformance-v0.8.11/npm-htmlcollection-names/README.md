@@ -25,3 +25,9 @@ A local alternating smoke benchmark parsed and queried 300 elements for 500
 iterations per sample. Across five samples, median elapsed time was 43.69 ms
 before and 46.88 ms with private collection fields, about 7.3% longer. This is
 a small local sample, not a production performance result.
+A follow-up reused the existing private Element brand for collection ownership
+and removed the two additional private fields. Five alternating samples with the
+same 300-element, 500-iteration fixture gave median elapsed times of 124.79 ms
+before and 121.21 ms after. This noisy, small sample showed no slowdown; it does
+not establish production performance. Foreign elements retain a private
+namespace certificate, including after adoption.

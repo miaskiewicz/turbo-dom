@@ -29,6 +29,7 @@ test('HTMLCollection names and own descriptors follow Chrome 158', () => {
     assert.equal(list.foo, original);
   } finally { window.Element.prototype.getAttribute = oldGetAttribute; }
   foreign.setAttribute('id', 'foreign');
+  Object.defineProperty(foreign, '__ns', { configurable:true, get() { throw new Error('guest namespace'); } });
   assert.equal(list.foreign, foreign);
   assert.equal(list.alien, undefined);
   assert.equal(list.namedItem('alien'), null);
@@ -60,4 +61,17 @@ test('named lookup ignores an overridden ownerDocument and tracks adoption', () 
   b.document.adoptNode(root);
   assert.equal(list.foo, child);
   assert.equal(list.namedItem('bar'), child);
+});
+
+test('foreign Element keeps its namespace certificate after adoption', () => {
+  const a = createEnvironment('<html><body></body></html>');
+  const b = createEnvironment('<html><body></body></html>');
+  const root = a.document.createElement('div');
+  const foreign = a.document.createElementNS('urn:foreign', 'foreign');
+  foreign.setAttribute('id', 'id'); foreign.setAttribute('name', 'not-html'); root.appendChild(foreign);
+  b.document.adoptNode(root);
+  Object.defineProperty(foreign, '__ns', { configurable:true, get() { throw new Error('guest namespace'); } });
+  Object.defineProperty(foreign, 'ownerDocument', { configurable:true, get() { throw new Error('guest owner'); } });
+  assert.equal(root.children.id, foreign);
+  assert.equal(root.children.namedItem('not-html'), null);
 });
