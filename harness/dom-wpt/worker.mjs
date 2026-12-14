@@ -1,3 +1,4 @@
+import { CREATE_DOCUMENT, validCreateDocument } from './cohorts/create-document.mjs';
 import { NPM_CASE, validNpmCase } from './cohorts/npm-case.mjs';
 import { SOURCE as SHADOW_QUERY_SOURCE, BLOB as SHADOW_QUERY_BLOB, isShadowQuery } from './range-shadow-query.mjs';
 import { gitBlobHash } from './generated-window.mjs';
@@ -42,6 +43,7 @@ if (!same) {
   process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:'worker resource mismatch',resourceMismatch:true,observedResources:resources,readErrors,resources,results:[],complete:null}), () => process.exit(0));
   await new Promise(() => {});
 }
+if (!validCreateDocument(file, resources)) throw new Error('unreviewed document fixture or helper bytes');
 if (!validNpmCase(file, resources)) throw new Error('unreviewed case fixture or helper bytes');
 if (file === 'dom/nodes/name-validation.html' && resources[file] !== 'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627') throw new Error('unreviewed name validation fixture bytes');
 if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, source)) throw new Error('unreviewed fixture bytes');
@@ -73,7 +75,7 @@ let callbacksAdded = false;
 for (const {name, script} of scripts) {
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {
-    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || variant) context.setup({ output: false });
+    if (OPAQUE_HEADLESS_OUTPUT_CASES.includes(file) || file === 'dom/nodes/name-validation.html' || file === NPM_CASE || file === CREATE_DOCUMENT || variant) context.setup({ output: false });
     context.add_result_callback(t => results.push({ name: t.name, status: t.status, message: t.message }));
     context.add_completion_callback((_, status) => { complete = { status: status.status, message: status.message }; finish(); });
     callbacksAdded = true;
@@ -82,5 +84,5 @@ for (const {name, script} of scripts) {
 // Parsing is complete; testharness uses these events to finish synchronous tests.
 env.window.dispatchEvent(new env.window.Event('load'));
 await Promise.race([done, new Promise(r => setTimeout(r, 10000))]);
-process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }));
+process.stdout.write(JSON.stringify({ file, results, complete, resources, ...(file === 'dom/nodes/name-validation.html' ? {outputSuppressed:true} : {}), ...((variant || file === NPM_CASE || file === CREATE_DOCUMENT) ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}) }));
 process.exit(0);

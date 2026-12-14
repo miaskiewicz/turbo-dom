@@ -134,3 +134,14 @@ test('doctype suppression requires reviewed fixture bytes', async () => {
   assert.equal(validCreateDoctype(file, {[file]:'291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98'}), true);
   assert.equal(validCreateDoctype(file, {[file]:'wrong'}), false);
 });
+
+
+test('document creation suppression requires fixture and helper bytes', async () => {
+  const { validCreateDocument } = await import('./cohorts/create-document.mjs');
+  const file = 'dom/nodes/DOMImplementation-createDocument.html';
+  const helper = 'dom/nodes/Document-createElementNS.js';
+  const resources = {[file]:'fe6561433c7e7d748c2c5df2ffe2c07f52740158d931ebf9c1e9808f53813916', [helper]:'afe9bf9bc08be2a708b029c3b943375e6306a915616bfb97b9d79838f0ac9b80'};
+  assert.equal(validCreateDocument(file, resources), true);
+  assert.equal(validCreateDocument(file, {...resources, [file]:'wrong'}), false);
+  assert.equal(validCreateDocument(file, {...resources, [helper]:'wrong'}), false);
+});
