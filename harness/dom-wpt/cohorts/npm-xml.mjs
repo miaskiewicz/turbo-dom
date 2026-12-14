@@ -1,5 +1,6 @@
 // Exact fixtures inspect DOM behavior after XML parsing. They do not
 // exercise DTD/parser behavior.
+export const XML_CONTAINS_SOURCE='dom/nodes/Node-contains-xml.xml';
 export const XML_PARSER_SHA256='d00e2ba27ed7d6ac961d03ff14d6b8c0eb5bf063ed2c996c22c6df06ac121423';
 export const XML_DEPENDENCY_SHA256=Object.freeze({
   ed5:'ea350479ab6f6553c0c3395c30ec440fb39821f6902081939831ddf1b5e8fd0f',

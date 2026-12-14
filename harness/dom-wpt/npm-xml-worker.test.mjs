@@ -5,7 +5,7 @@ import { mkdtempSync,mkdirSync,readFileSync,writeFileSync,rmSync } from 'node:fs
 import { dirname,join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { parserFiles,parserHashes,validParserHashes,waitCompletion,completionResult,executeXml } from './npm-xml-worker.mjs';
-import { NPM_XML_CASES,XML_PARSER_SHA256,XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
+import { NPM_XML_CASES,XML_CONTAINS_SOURCE,XML_PARSER_SHA256,XML_DEPENDENCY_SHA256 } from './cohorts/npm-xml.mjs';
 import { expectsWindowHost,validWindowHost } from './cohorts/npm-window-events.mjs';
 import { prepareBatteryReport,summarizeBatteryReports } from './battery-run.mjs';
 import { plan,provisionalHost } from './battery-plan.mjs';
@@ -19,7 +19,7 @@ test('all XML parser dependency bytes are pinned',()=>{
 test('XML host evidence gates and quarantines passes and failures',()=>{
  for(const file of NPM_XML_CASES){
   const row={source:file,url:'/'+file,type:'testharness'},results=[{name:'pass',status:0},{name:'fail',status:1}];
-  const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml'};
+  const host={model:'split-vm-global-real-window',xmlParser:'saxes-6.0.0-preparsed',namespaceAttributes:'namespace-aware',inputEncoding:'not-modeled',parserSha256:XML_PARSER_SHA256,parserDependencies:{...XML_DEPENDENCY_SHA256},mime:file.endsWith('.xml')?'application/xml':'application/xhtml+xml',...(file===XML_CONTAINS_SOURCE?{contextualFragment:'present'}:{})};
   assert.equal(expectsWindowHost('npm',file),true);assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
   for(const name of Object.keys(XML_DEPENDENCY_SHA256)) assert.equal(validWindowHost('npm',{file,windowHost:{...host,parserDependencies:{...host.parserDependencies,[name]:'0'.repeat(64)}}}),false);
   for(const field of ['inputEncoding','mime','namespaceAttributes']) { const missing={...host};delete missing[field];assert.equal(validWindowHost('npm',{file,windowHost:missing}),false);assert.equal(validWindowHost('npm',{file,windowHost:{...host,[field]:'wrong'}}),false); }
