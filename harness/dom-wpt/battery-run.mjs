@@ -106,6 +106,7 @@ function trackedResource(root, name, revision = WPT_REVISION) {
 export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
   if (engine === 'chrome' && Object.hasOwn(WORKER_EXTRA_ASYNC_BLOBS, row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && WORKER_EXTRA_ASYNC_BLOBS[row.source] === blob) return true;
+  if (engine === 'chrome' && ['dom/abort/AbortSignal.any.js','dom/abort/timeout.any.js','dom/events/AddEventListenerOptions-passive.any.js'].includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
   if (engine === 'chrome' && OBSERVABLE_ASYNC_CASES.includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
   return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && ((row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
