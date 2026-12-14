@@ -127,3 +127,10 @@ test('reviewed pre-harness script runs before callback setup', async () => {
   const broken = makeDocumentProbe(['throw Error("bootstrap");', harness], false, 1);
   await assert.rejects(vm.runInNewContext(broken, {}), /bootstrap/);
 });
+
+test('doctype suppression requires reviewed fixture bytes', async () => {
+  const { validCreateDoctype } = await import('./nodes-document-worker.mjs');
+  const file = 'dom/nodes/DOMImplementation-createDocumentType.html';
+  assert.equal(validCreateDoctype(file, {[file]:'291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98'}), true);
+  assert.equal(validCreateDoctype(file, {[file]:'wrong'}), false);
+});

@@ -387,3 +387,6 @@ provisional and require browser confirmation.
 
 The npm and native case-sensitivity hosts use a pre-parsed document and suppressed WPT
 report drawing. Its results remain provisional until parser timing is verified.
+
+The native createDocumentType fixture disables WPT report drawing for speed.
+Its exact source checks detached doctypes and does not inspect the report tree.
