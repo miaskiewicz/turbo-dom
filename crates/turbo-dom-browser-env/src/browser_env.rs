@@ -3722,23 +3722,28 @@ fn el_get_attribute<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    if receiver_handle(scope, &args, &[1]).is_none() {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut h) = receiver_handle(scope, &args, &[1]) else {
         return;
-    }
+    };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
-    // Name coercion can adopt the receiver into another document.
-    drop(_dom);
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
-        return;
-    };
-    let fold_name = folds_html_attribute_names(scope, h);
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        h = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, h);
     let val = with_tree(|t| {
         if fold_name {
             lower_ascii_units(&mut name);
@@ -3763,23 +3768,28 @@ fn el_get_attribute_node<'s, 'i>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    if receiver_handle(scope, &args, &[1]).is_none() {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut owner) = receiver_handle(scope, &args, &[1]) else {
         return;
-    }
+    };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
-    // Name coercion can adopt the receiver into another document.
-    drop(_dom);
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(owner) = receiver_handle(scope, &args, &[1]) else {
-        return;
-    };
-    let fold_name = folds_html_attribute_names(scope, owner);
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        owner = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, owner);
     if fold_name {
         lower_ascii_units(&mut name);
     }
@@ -4131,23 +4141,28 @@ fn el_has_attribute<'s>(
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
-    let _dom = DomScope::for_object(scope, args.this());
-    if receiver_handle(scope, &args, &[1]).is_none() {
+    let mut _dom = DomScope::for_object(scope, args.this());
+    let Some(mut h) = receiver_handle(scope, &args, &[1]) else {
         return;
-    }
+    };
     if !require_arguments(scope, &args, 1) {
         return;
     }
+    let may_reenter = !args.get(0).is_string();
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
-    // Name coercion can adopt the receiver into another document.
-    drop(_dom);
-    let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
-        return;
-    };
-    let fold_name = folds_html_attribute_names(scope, h);
+    // Non-string coercion can adopt the receiver into another document.
+    if may_reenter {
+        drop(_dom);
+        _dom = DomScope::for_object(scope, args.this());
+        let Some(current) = receiver_handle(scope, &args, &[1]) else {
+            return;
+        };
+        h = current;
+    }
+    let fold_name = name.iter().any(|unit| (0x41..=0x5a).contains(unit))
+        && folds_html_attribute_names(scope, h);
     let has = with_tree(|t| {
         if fold_name {
             lower_ascii_units(&mut name);
