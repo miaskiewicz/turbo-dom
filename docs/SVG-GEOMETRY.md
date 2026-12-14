@@ -51,11 +51,11 @@ has no explicit `xml:space`. Inline
 preformatted text and own `xml:space="preserve"` preserve ASCII spaces, tabs,
 and line breaks; form feeds are omitted in preserved mode. Inline `pre-wrap` and
 `break-spaces` preserve whitespace when the text contains a non-whitespace character. The paired Surf host serves source-mapped lengths,
-positions and bounds only for the pinned Liberation Serif web font with default
+positions, bounds and character hit tests only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
 integral sizes from 0 to 512px and coordinates within ±100000 (on a 1/64-pixel grid
 for sizes of at least 3px; otherwise integral), scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
-faces, styles, scripts, hit testing and selection remain unsupported.
+faces, styles, scripts and selection remain unsupported.
 
 Connected `g.getBBox()` unions group subtrees containing basic shapes, paths,
 polylines and polygons. Single axis-aligned or axis-swapping `matrix`, `translate`

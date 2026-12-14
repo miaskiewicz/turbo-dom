@@ -20,7 +20,7 @@ pub(super) fn collect(
     styled: &[StyledNode],
     fonts: &FontRegistry,
     layout_scale: f32,
-) -> BTreeMap<SourceId, SvgTextSimpleGeometry> {
+) -> BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)> {
     let mut out = BTreeMap::new();
     if !matches!(layout_scale, 1.0 | 2.0) || !fonts.has_web_font_bytes(CERTIFIED_FONT) {
         return out;
@@ -51,7 +51,7 @@ pub(super) fn collect(
         let svg = is_svg && (local == "svg" || in_svg && matches!(local, "g" | "text"));
         if visible && svg && is_svg && local == "text" && out.len() < MAX_RUNS {
             if let Some(run) = simple_run(element, capture, fonts) {
-                total_units = total_units.saturating_add(run.characters.len());
+                total_units = total_units.saturating_add(run.0.characters.len());
                 if total_units > MAX_TOTAL_UNITS {
                     break;
                 }
@@ -87,7 +87,7 @@ fn simple_run(
     element: &StyledElement,
     capture: &LiveCapture,
     fonts: &FontRegistry,
-) -> Option<SvgTextSimpleGeometry> {
+) -> Option<(SvgTextSimpleGeometry, Vec<f64>)> {
     let style = &element.style;
     if !normal(style, "text-transform", &["none"])
         || !normal(style, "direction", &["ltr"])
@@ -188,7 +188,7 @@ fn simple_run(
     }
     SvgTextSourceMap::new(&sources)
         .ok()?
-        .simple_geometry(face, size, x, y)
+        .simple_geometry_and_hit_ends(face, size, x, y)
         .ok()?
 }
 
@@ -199,7 +199,7 @@ mod tests {
     use crate::live::{LiveStyle, LiveTree};
     use turbo_dom::Tree;
 
-    fn captured(html: &str) -> (Tree, BTreeMap<SourceId, SvgTextSimpleGeometry>) {
+    fn captured(html: &str) -> (Tree, BTreeMap<SourceId, (SvgTextSimpleGeometry, Vec<f64>)>) {
         let tree = Tree::parse(html);
         let children = light_children(&tree);
         let capture = capture_light(&tree, &children);
@@ -233,7 +233,7 @@ mod tests {
             "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>",
         );
         let text = tree.get_element_by_id("t").unwrap();
-        let run = &runs[&source_id(DOCUMENT, text)];
+        let run = &runs[&source_id(DOCUMENT, text)].0;
         assert_eq!(run.length, 41.125);
         assert_eq!(
             (run.characters[0].start_x, run.characters[0].end_x),
@@ -266,6 +266,11 @@ mod tests {
             .svg_text_simple(source_id(DOCUMENT, text))
             .expect("certified run");
         assert_eq!(run.length, 41.125);
+        let ends = snapshot
+            .svg_text_hit_ends(source_id(DOCUMENT, text))
+            .unwrap();
+        assert_eq!(ends.len(), run.characters.len());
+        assert!(ends[0] >= run.characters[0].start_x && ends[0] <= run.characters[0].end_x);
         assert_eq!(
             run.characters[0].source.id,
             source_id(DOCUMENT, tree.children(text)[0])
