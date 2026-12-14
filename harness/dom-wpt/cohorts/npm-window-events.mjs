@@ -3,6 +3,7 @@
 import { DOMCONTENT_SOURCE } from './events-synchronous-async.mjs';
 export const INIT_EVENT_SOURCE = 'dom/events/Event-initEvent.html';
 export const EVENT_WINDOW_BLOBS = Object.freeze({
+  'dom/historical-mutation-events.html':'4cfe12b5d7c145797869312f95b2aeed89a9a172740a35219d757c124056fb93',
   [INIT_EVENT_SOURCE]:'053c70ec17a994c038eb91f11952258a9198aa823fd9af0b439aad3b457287c2',
   [DOMCONTENT_SOURCE]:'eab3c16fe04011aab013c4454f80bd56b7117e4d6e01c3b182dd18a2386b0bbf',
   'dom/events/Event-stopImmediatePropagation.html':'ac5c519602c7ce47d2827c2a06d448c934e73daf3af807287b471782df371bff',
@@ -31,6 +32,8 @@ export const EVENT_WINDOW_BLOBS = Object.freeze({
   'dom/events/Event-dispatch-target-moved.html':'4bea9c1e8d599aa06d6f833d35a6dc60fb94c6a0be34301b0a961cc94ec4a8ce',
   'dom/events/Event-dispatch-target-removed.html':'b5c3166a0ec16ffc4a482e83f416f3ad01ef4acd7b46f045c5486bfbed08d189',
 });
+export const HISTORICAL_MUTATION_SOURCE = 'dom/historical-mutation-events.html';
+export function historicalTimeout(file, complete) { return file === HISTORICAL_MUTATION_SOURCE && !complete ? {outcome:'timeout',reason:'historical mutation test did not complete before deadline'} : {}; }
 export const CHANNEL_SOURCE = 'dom/events/Event-dispatch-order-at-target.html';
 export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
 export function validRuntimeChannelProvider(env, reference) { return typeof env.window.MessageChannel === 'function' && env.globalKeys.includes('MessageChannel') && env.window.MessageChannel === reference.window.MessageChannel && env.window.MessageChannel !== globalThis.MessageChannel; }
