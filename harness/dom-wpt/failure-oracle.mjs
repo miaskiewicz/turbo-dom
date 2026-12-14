@@ -43,7 +43,7 @@ export function failureOracle(candidate, chrome) {
     const loadHost = expectsPrecreatedLoad(candidate.engine, row.file), invalidLoad = !validPrecreatedLoad(candidate.engine, row);
     const splitWindow = expectsWindowHost(candidate.engine, row.file), invalidWindow = !validWindowHost(candidate.engine, row);
     const invalidClock = !validVirtualClock(candidate.engine, row);
-    const invalidClassic = classic && !validClassicEvidence(row.classicHost);
+    const invalidClassic = classic && !validClassicEvidence(row.classicHost, row.file, candidate.engine);
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     const invalidFrame = frame && !validFrameEvidence(row.frameHost, frame);
     const record = { source: row.file, variant: row.variant, subtest: test.name, candidateStatus: test.status, candidateOutcome: row.outcome,

@@ -51,7 +51,7 @@ test('event adapter rejects unreviewed and asynchronous fixtures', () => {
 test('event fixture list keeps host-dependent cases excluded', () => {
   assert.ok(EVENT_DOCUMENT_CASES.includes('dom/events/Event-type.html'));
   assert.ok(EVENT_DOCUMENT_CASES.includes(file));
-  assert.ok(!EVENT_DOCUMENT_CASES.includes('dom/events/Event-dispatch-order-at-target.html'));
+  assert.ok(EVENT_DOCUMENT_CASES.includes('dom/events/Event-dispatch-order-at-target.html'));
   assert.ok(!EVENT_DOCUMENT_CASES.includes('dom/events/Event-stopImmediatePropagation.html'));
 });
 

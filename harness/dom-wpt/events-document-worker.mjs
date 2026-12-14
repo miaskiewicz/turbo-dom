@@ -1,5 +1,5 @@
 import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
-import { EVENT_WINDOW_BLOBS } from './cohorts/npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, CHANNEL_SOURCE } from './cohorts/npm-window-events.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous event fixtures with their authored HTML in the
 // native browser-env document probe. Parser-time-sensitive files remain unsupported.
@@ -15,11 +15,10 @@ import { CASES } from './cohorts/events.mjs';
 import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event-path-removed.mjs';
 
 // The source's test scripts run after its authored DOM. Files depending on
-// parser-time lifecycle, asynchronous callbacks, or host-only MessageChannel
-// remain outside this adapter.
+// parser-time lifecycle or asynchronous callbacks remain outside this adapter.
 export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
-export function validReviewedEvent(file, resources) { return ![INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
+export function validReviewedEvent(file, resources) { return ![CHANNEL_SOURCE, INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html', 'dom/events/EventListener-handleEvent-not-callable-after-caught-exception.html', 'dom/events/window-event-restored-after-throwing-onerror.html', 'dom/events/EventTarget-add-listener-platform-object.html', 'dom/events/Event-subclasses-constructors.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
@@ -46,15 +45,17 @@ function cli([rootArg, file, executable, expectedArg]) {
     if (item && !bytes) { unsupported(file, 'script absent from preflight resource closure'); return; }
     const script = item ? bytes.toString('utf8') : inline;
     if (source !== '/resources/testharness.js') {
-      try { assertSynchronousSource(script); }
+      // The pinned fixture only constructs a port for synchronous dispatch.
+      try { assertSynchronousSource(file === CHANNEL_SOURCE ? script.replace(/\bMessageChannel\b/g, 'ReviewedMessagePortConstructor') : script); }
       catch (error) { unsupported(file, error.message); return; }
     }
     scripts.push(script);
   }
+  if (file === CHANNEL_SOURCE) scripts.splice(1, 0, "if(typeof MessageChannel!=='function'||typeof MessagePort!=='function'||!(new MessageChannel().port1 instanceof MessagePort))throw Error('MessageChannel provider unavailable');");
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html'});
+    let code=makeGeneratedProbe(scripts, {output:file !== 'dom/events/Event-subclasses-constructors.html' && file !== CHANNEL_SOURCE});
     if(file===INTERFACE_OBJECTS) {
       const marker="done();dispatchEvent(new Event('load'));";
       if(!code.startsWith('(async()=>{') || !code.includes(marker)) throw Error('load event probe shape changed');
@@ -65,7 +66,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file==='dom/events/Event-subclasses-constructors.html' ? {classicHost:{model:'preparsed-document-output-suppressed'}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'unsupported',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

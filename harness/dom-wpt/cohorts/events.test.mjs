@@ -71,5 +71,5 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.chrome, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.browserEnv, 'reviewed');
-  assert.equal(find('dom/events/Event-dispatch-order-at-target.html').support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-order-at-target.html').support.browserEnv, 'reviewed');
 });
