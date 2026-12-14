@@ -4147,6 +4147,7 @@
     {
       "source": "dom/nodes/CharacterData-appendChild.html",
       "variant": "/dom/nodes/CharacterData-appendChild.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4193,6 +4194,7 @@
     {
       "source": "dom/nodes/CharacterData-appendData.html",
       "variant": "/dom/nodes/CharacterData-appendData.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial assertion-delivery control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4240,6 +4242,7 @@
     {
       "source": "dom/nodes/CharacterData-data.html",
       "variant": "/dom/nodes/CharacterData-data.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4288,6 +4291,7 @@
     {
       "source": "dom/nodes/CharacterData-deleteData.html",
       "variant": "/dom/nodes/CharacterData-deleteData.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4334,6 +4338,7 @@
     {
       "source": "dom/nodes/CharacterData-insertData.html",
       "variant": "/dom/nodes/CharacterData-insertData.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4426,6 +4431,7 @@
     {
       "source": "dom/nodes/CharacterData-replaceData.html",
       "variant": "/dom/nodes/CharacterData-replaceData.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4472,6 +4478,7 @@
     {
       "source": "dom/nodes/CharacterData-substringData.html",
       "variant": "/dom/nodes/CharacterData-substringData.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -4519,6 +4526,7 @@
     {
       "source": "dom/nodes/CharacterData-surrogates.html",
       "variant": "/dom/nodes/CharacterData-surrogates.html",
+      "auditEvidence": "characterdata-appenddata/README.md (partial method-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
