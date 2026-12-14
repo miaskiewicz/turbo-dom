@@ -26,6 +26,11 @@
 	nested.setAttribute("transform", "translate(10 20)");
 	rect.setAttribute("transform", "scale(2 3)");
 	const nestedTransform = read();
+	rect.setAttribute("transform", "matrix(0 1 -1 0 0 0)");
+	const axisSwap = read();
+	rect.setAttribute("transform", "matrix(0 -2 3 0 5 7)");
+	const signedSwap = read();
+	rect.setAttribute("transform", "scale(2 3)");
 	rect.style.transform = "none";
 	const cssOverride = read();
 	rect.style.transform = "";
@@ -41,12 +46,28 @@
 		sibling.setAttribute(k, v);
 	g.appendChild(sibling);
 	const zeroScale = read();
+	const path = document.createElementNS(n, "path");
+	path.setAttribute("d", "M1 2 L5 6");
+	path.setAttribute("transform", "matrix(0 1 -1 0 0 0)");
+	g.replaceChildren(path);
+	const swappedPath = read();
+	const circle = document.createElementNS(n, "circle");
+	circle.setAttribute("cx", "3");
+	circle.setAttribute("cy", "4");
+	circle.setAttribute("r", "2");
+	circle.setAttribute("transform", "matrix(0 1 -1 0 0 0)");
+	g.replaceChildren(circle);
+	const swappedCircle = read();
 	svg.remove();
 	return JSON.stringify({
 		translated,
 		negativeScale,
 		nestedTransform,
+		axisSwap,
+		signedSwap,
 		cssOverride,
 		zeroScale,
+		swappedPath,
+		swappedCircle,
 	});
 })();

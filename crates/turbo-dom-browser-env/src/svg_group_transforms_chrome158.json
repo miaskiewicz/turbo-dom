@@ -22,7 +22,7 @@
   ],
   "capturedAt": "2026-12-14",
   "errors": [],
-  "probeSha256": "10fb5b72da679bd26ae63cb7868e87ce2e4d825a1e8fbc9c5dcd283a21039e3e",
+  "probeSha256": "002dcc05da6f38b0769816dae70461eaf6eaed010528ee175f1caf15b59335f2",
   "result": {
     "translated": [
       6,
@@ -42,6 +42,18 @@
       8,
       18
     ],
+    "axisSwap": [
+      2,
+      21,
+      6,
+      4
+    ],
+    "signedSwap": [
+      21,
+      17,
+      18,
+      8
+    ],
     "cssOverride": [
       11,
       22,
@@ -53,6 +65,18 @@
       0,
       20,
       30
+    ],
+    "swappedPath": [
+      -6,
+      1,
+      4,
+      4
+    ],
+    "swappedCircle": [
+      -6,
+      1,
+      4,
+      4
     ]
   }
 }
