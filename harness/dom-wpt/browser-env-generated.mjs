@@ -1,8 +1,9 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // A deliberately narrow browser-env adapter for synchronous generated Window tests.
 // This does not implement WPT workers, async tests, variants or server origins.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -52,25 +53,27 @@ export function makeGeneratedProbe(scripts, { output = true } = {}) {
   })()`;
 }
 
-function within(root, item) {
-  const path = realpathSync(resolve(root, item));
-  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return path;
-}
-
-function cli([rootArg, file, variant, executable]) {
+function cli([rootArg, file, variant, executable, expectedArg]) {
   if (!rootArg || !file || !variant || !executable) throw new Error('usage: browser-env-generated.mjs WPT_ROOT SOURCE VARIANT_URL PROBE');
-  const root = realpathSync(rootArg);
-  const source = readFileSync(within(root, file), 'utf8');
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const source = frozen.get('/'+file).toString('utf8');
   let metadata;
   try { metadata = generatedMetadata(source, file, variant); }
   catch (error) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: error.message, results: [] })); return; }
-  const harness = readFileSync(within(root, 'resources/testharness.js'), 'utf8');
+  const harness = frozen.get('/resources/testharness.js').toString('utf8');
   const scripts = [harness];
   for (const resource of metadata.scripts) {
     if (/^(?:[a-z]+:|\/\/)/i.test(resource) || resource.includes('?') || resource.includes('#')) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: 'unsupported script origin or variant', results: [] })); return; }
     const path = resource.startsWith('/') ? resource.slice(1) : join(dirname(file), resource);
-    const script = readFileSync(within(root, path), 'utf8');
+    const bytes = frozen.get('/'+path);
+    if (!bytes) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'helper absent from preflight resource closure',results:[]})); return; }
+    const script = bytes.toString('utf8');
     if (/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/.test(script)) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: 'asynchronous helper script is unsupported', results: [] })); return; }
     scripts.push(script);
   }
@@ -82,7 +85,7 @@ function cli([rootArg, file, variant, executable]) {
     const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), ...data }));
+    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
