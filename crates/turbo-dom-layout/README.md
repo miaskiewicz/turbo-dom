@@ -280,6 +280,23 @@ for a complete capture in linear work over its bounded fragment tree. Output is
 in native paint order, has an explicit entry limit and truncation flag, and
 retains the same geometry limits.
 
+### Structural-only source evidence
+
+`capture_layer_structural_sources` reads a borrowed native `Tree` without layout,
+script, or guest getters. Supply the physical document number, a
+`LayerCaptureIdentity`, the host's current revision, requested `SourceId`s, and
+source/unit limits. It returns owned UTF-16 outer HTML for supported connected
+HTML elements or the whole raw UTF-16 text-node value. Raw text is not rendered
+text; styles and rendered text are explicitly unavailable. Requests are deduped
+in input order, with a 1,024-request scan, 256-source, 10,000-node and 65,536-unit
+ceiling. Each subtree is capped at 512 nodes and 4,096 units; conservative
+preflight may refuse content that would fit after serialization. Detached,
+foreign, missing, unsupported or over-budget sources have typed omissions.
+Template contents, noscript, foreign namespaces and namespaced attributes remain
+unavailable in this serializer path. Identity/revision labels are host-supplied;
+the host must validate document ownership and capture currency independently.
+The optional `serde` feature serializes this structural-only result.
+
 ### Coordinating host frame evidence
 
 `layout_snapshot::coordinate_frame_layers` joins bounded `FrameLayerRecord` values

@@ -36,6 +36,11 @@ pub use layer_descendants::{
 };
 mod layer_overlap;
 pub use layer_overlap::{LayerBoxOverlapCandidate, LayerBoxOverlapError, LayerBoxOverlaps};
+mod structural;
+pub use structural::{
+    capture_layer_structural_sources, LayerStructuralContent, LayerStructuralError,
+    LayerStructuralOmission, LayerStructuralSnapshot, LayerStructuralSource,
+};
 mod layer_stack;
 pub use layer_stack::{
     LayerCapabilities, LayerCaptureIdentity, LayerClip, LayerContextReason, LayerFragmentKind,
