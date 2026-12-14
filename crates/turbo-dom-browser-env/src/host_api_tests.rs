@@ -2466,3 +2466,123 @@ fn frame_adoption_termination_stops_mutation_and_allows_retry() {
         },
     );
 }
+
+fn reenter_outer_html_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(scope, "document.querySelector('#root').remove()");
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+
+#[test]
+fn frame_removal_hook_runs_before_outer_html_and_revalidates() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().clear());
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_frame_removal),
+            );
+            assert_eq!(json(scope,"(()=>{document.querySelector('#root').outerHTML='<p id=replacement>ok</p>';return document.querySelector('#replacement').textContent})()"),"\"ok\"");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, true)]
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reenter_outer_html_removal),
+            );
+            assert_eq!(json(scope,"(()=>{try{document.querySelector('#root').outerHTML='<p id=replacement>ok</p>';return 'none'}catch(e){return e.name}})()"),"\"NotFoundError\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#replacement')===null"),
+                "true"
+            );
+        },
+    );
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope,"(()=>{try{document.querySelector('#root').outerHTML='<p>no</p>';return 'none'}catch(e){return e.message}})()"),"\"frame scan failed\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#frame').isConnected"),
+                "true"
+            );
+        },
+    );
+}
+
+fn record_outer_html_unload<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    eval(scope, "focusLog.push('unload')");
+}
+
+#[test]
+fn frame_outer_html_orders_focus_before_unload_and_stops_on_termination() {
+    with_page(
+        "<!doctype html><body><div id=root><input id=input><iframe id=frame></iframe></div></body>",
+        |scope| {
+            eval(scope, "globalThis.focusLog=[];const input=document.querySelector('#input');input.addEventListener('blur',()=>focusLog.push('blur'));input.addEventListener('focusout',()=>focusLog.push('focusout'));input.focus();");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_outer_html_unload),
+            );
+            eval(
+                scope,
+                "document.querySelector('#root').outerHTML='<p>done</p>'",
+            );
+            assert_eq!(
+                json(scope, "focusLog"),
+                "[\"blur\",\"focusout\",\"unload\"]"
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(terminate_frame_removal),
+            );
+            let source = v8::String::new(
+                scope,
+                "document.querySelector('#root').outerHTML='<p>no</p>'",
+            )
+            .unwrap();
+            let script = v8::Script::compile(scope, source, None).unwrap();
+            assert!(script.run(scope).is_none());
+            scope.cancel_terminate_execution();
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#frame').isConnected"),
+                "true"
+            );
+        },
+    );
+}

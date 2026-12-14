@@ -4938,7 +4938,26 @@ fn set_outer_html<'s>(
     if xml_documents::set_markup(scope, node, parent, &html, true) {
         return;
     }
-    html_popover::disconnect(scope, node, true);
+    let parent_object = wrap(scope, parent);
+    if !dom_mutations::disconnect_for_removal(scope, args.holder(), true) {
+        return;
+    }
+    let _parent_owner = DomScope::for_object(scope, parent_object);
+    let Some(parent) = handle_of(scope, parent_object) else {
+        return;
+    };
+    let owner = dom_id_of(scope, parent_object);
+    let node = handle_of(scope, args.holder())
+        .filter(|_| dom_id_of(scope, args.holder()) == owner)
+        .filter(|&node| with_tree(|tree| tree.parent(node) == Some(parent)).unwrap_or(false));
+    let Some(node) = node else {
+        throw_dom_error(
+            scope,
+            "NotFoundError",
+            "The outerHTML target is no longer a child of its parent.",
+        );
+        return;
+    };
     let position = with_tree(|tree| {
         let children = tree.children(parent);
         children
