@@ -3118,7 +3118,7 @@
     ['touches','targetTouches','changedTouches','altKey','metaKey','ctrlKey','shiftKey'].forEach(touchEventGetter);tagEvent(TouchEvent,'TouchEvent');
     function legacyEventState(receiver,kind){var state=collectionGet(receiver);if(!state||state.kind!==kind)throw new TypeError('Illegal invocation');return state;}
     class ClipboardEvent extends Event {
-      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');super(type,init);init=init||{};var value=init.clipboardData;
+      constructor(type,init={}){if(!arguments.length)throw new TypeError('A type is required');var convertedType=eventString(type);super(convertedType,init);init=init||{};var value=init.clipboardData;
         if(value===undefined||value===null)value=null;else {var record=collectionGet(value);if(!record||record.kind!=='DataTransfer')throw new TypeError('clipboardData must be a DataTransfer');}
         collectionSet(this,{kind:'ClipboardEvent',clipboardData:value});
       }
