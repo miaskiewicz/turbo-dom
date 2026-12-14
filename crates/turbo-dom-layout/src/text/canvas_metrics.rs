@@ -125,7 +125,7 @@ impl FontFace {
             } else {
                 options
             };
-            let glyphs = self.canvas_shape(segment, options.shaping);
+            let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
             for (index, glyph) in glyphs.iter().enumerate() {
                 if let Some(rect) = self.glyph_ink(glyph, pen as f32, font_size) {
@@ -177,8 +177,8 @@ impl FontFace {
         Some(f32::from(self.glyph_advance(glyph)) * self.scale(font_size))
     }
 
-    fn canvas_shape(&self, text: &str, shaping: CanvasShaping) -> Vec<super::ShapedGlyph> {
-        if shaping != CanvasShaping::NoKerning {
+    fn canvas_shape(&self, text: &str, options: CanvasTextOptions) -> Vec<super::ShapedGlyph> {
+        if options.shaping != CanvasShaping::NoKerning {
             return self.shape(text).to_vec();
         }
         let mut buffer = rustybuzz::UnicodeBuffer::new();
@@ -186,7 +186,31 @@ impl FontFace {
         let no_kern =
             rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
         let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
-        super::collect_glyphs(&shaped)
+        let mut glyphs = super::collect_glyphs(&shaped);
+        if options.letter_spacing == 0.0
+            && options.word_spacing == 0.0
+            && !text.is_empty()
+            && text
+                .chars()
+                .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+            && glyphs
+                .first()
+                .zip(glyphs.last())
+                .is_some_and(|(first, last)| first.cluster < last.cluster)
+        {
+            // Preserve order within clusters while reversing their visual order.
+            let mut start = 0;
+            while start < glyphs.len() {
+                let mut end = start + 1;
+                while end < glyphs.len() && glyphs[end].cluster == glyphs[start].cluster {
+                    end += 1;
+                }
+                glyphs[start..end].reverse();
+                start = end;
+            }
+            glyphs.reverse();
+        }
+        glyphs
     }
 
     /// The glyph's outline box at pen position `pen`, or `None` for a glyph without ink.
