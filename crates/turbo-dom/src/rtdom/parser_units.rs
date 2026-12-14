@@ -554,6 +554,7 @@ impl Tree {
             ProcessingInstructionData {
                 target: DomString::from_units(target),
                 data: DomString::from_units(data),
+                attributes: std::cell::RefCell::new(None),
             },
         )));
         self.bump_unscoped();

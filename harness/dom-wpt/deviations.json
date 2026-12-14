@@ -75,6 +75,69 @@
         "sha256": "d1d506a507a283b9f05c41d4c9c92e7cb9c462896dcdc19ed833c66fa77d7695",
         "controlId": "standalone-eventtarget-order"
       }
+    },
+    {
+      "id": "pi-toggle-return",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-processinginstruction-toggleattribute",
+      "test": {
+        "kind": "direct",
+        "id": "pi-toggle-return"
+      },
+      "rationale": "The DOM algorithm returns a boolean. Pinned Chrome 158 returns undefined for add, retain and remove; browser-env intentionally follows Chrome for this direct control.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
+        "line": 58
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/pi-toggle-chrome-158.json",
+        "sha256": "1f613d80119f5eec9374f9e043a1bdd52a77bd44925fc154123d8727fbbed5ad",
+        "controlId": "toggle-return"
+      }
+    },
+    {
+      "id": "pi-attribute-range",
+      "specUrl": "https://dom.spec.whatwg.org/#concept-cd-replace",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-range"
+      },
+      "rationale": "The DOM character-data replacement algorithm moves boundaries inside removed data to offset zero. Pinned Chrome 158 instead retains both offsets after PI attribute writes, even beyond the new data length; browser-env intentionally follows Chrome.",
+      "code": {
+        "path": "crates/turbo-dom-browser-env/src/pi_attributes.rs",
+        "line": 100
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/pi-attribute-range-chrome-158.json",
+        "sha256": "61da9df346fe61c46941184fb6b55039a57d2409d28795f7e660d29cf68992d6",
+        "controlId": "retained-range"
+      }
+    },
+    {
+      "id": "pi-attribute-trailing-markup",
+      "specUrl": "https://www.w3.org/TR/xml-stylesheet/#dt-parsing",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-trailing-markup"
+      },
+      "rationale": "The XML pseudo-attribute grammar rejects trailing raw markup. Pinned Chrome 158 instead keeps attributes before an unquoted tag terminator and ignores the trailing text; browser-env intentionally follows Chrome.",
+      "code": {
+        "path": "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs",
+        "line": 79
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/pi-attribute-terminator-chrome-158.json",
+        "sha256": "4ef7110ac6c13f571d3b5fec9bf1148f87cb36763de63b58a562b743d9c5a3ad",
+        "controlId": "raw-terminator"
+      }
     }
   ]
 }

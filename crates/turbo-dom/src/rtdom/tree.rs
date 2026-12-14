@@ -153,6 +153,7 @@ enum NewNode {
 struct ProcessingInstructionData {
     target: DomString,
     data: DomString,
+    attributes: RefCell<Option<pi_pseudoattrs::Attributes>>,
 }
 #[derive(Clone)]
 struct DoctypeData {
@@ -552,6 +553,8 @@ mod document_stream;
 mod parser_positions;
 #[path = "parser_units.rs"]
 mod parser_units;
+#[path = "pi_pseudoattrs.rs"]
+mod pi_pseudoattrs;
 pub use document_stream::{
     DocumentStream, FragmentAction, FragmentFilter, FragmentMutation, StreamShadowRoot,
 };
@@ -2350,6 +2353,7 @@ impl Tree {
                 None
             };
             let old_units = self.recorded_character_units(h);
+            self.invalidate_processing_instruction_attributes(h);
             self.text_ov.insert(h, text.into());
             self.bump_node(h);
             self.bump_form_change(h, "");
@@ -2416,6 +2420,7 @@ impl Tree {
             None
         };
         let old_units = self.recorded_character_units(h);
+        self.invalidate_processing_instruction_attributes(h);
         self.text_ov.insert(h, text.into());
         self.bump_node(h);
         self.bump_form_change(h, "");
@@ -2543,10 +2548,62 @@ impl Tree {
             ProcessingInstructionData {
                 target: target.into(),
                 data: data.into(),
+                attributes: RefCell::new(None),
             },
         )));
         self.bump_detached();
         h
+    }
+
+    fn invalidate_processing_instruction_attributes(&self, node: Handle) {
+        if self.is_live(node) && self.is_new(node) {
+            if let NewNode::ProcessingInstruction(data) = self.new_ref(node) {
+                *data.attributes.borrow_mut() = None;
+            }
+        }
+    }
+
+    /// Return the current parsed pseudo-attributes of a processing instruction.
+    pub fn processing_instruction_attributes(
+        &self,
+        node: Handle,
+    ) -> Option<Vec<(Vec<u16>, Vec<u16>)>> {
+        if !self.is_live(node) || !self.is_new(node) {
+            return None;
+        }
+        let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
+            return None;
+        };
+        if data.attributes.borrow().is_none() {
+            let value = self.node_value_utf16(node)?;
+            *data.attributes.borrow_mut() = Some(pi_pseudoattrs::parse(&value));
+        }
+        data.attributes.borrow().clone()
+    }
+
+    /// Retain attributes after a binding updates the instruction's data.
+    pub fn set_processing_instruction_attribute_cache(
+        &self,
+        node: Handle,
+        attrs: Vec<(Vec<u16>, Vec<u16>)>,
+    ) -> bool {
+        if !self.is_live(node) || !self.is_new(node) {
+            return false;
+        }
+        let NewNode::ProcessingInstruction(data) = self.new_ref(node) else {
+            return false;
+        };
+        *data.attributes.borrow_mut() = Some(attrs);
+        true
+    }
+
+    /// Serialize processing-instruction pseudo-attributes to DOM-string units.
+    #[must_use]
+    pub fn serialize_processing_instruction_attributes(
+        attrs: &[(Vec<u16>, Vec<u16>)],
+        xml: bool,
+    ) -> Vec<u16> {
+        pi_pseudoattrs::serialize(attrs, xml)
     }
 
     /// Extract the parser's template-content fragment from its representation.

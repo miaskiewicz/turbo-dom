@@ -1,0 +1,227 @@
+//! XML pseudo-attribute parsing for processing instructions.
+pub(super) type Attributes = Vec<(Vec<u16>, Vec<u16>)>;
+
+fn xml_char(c: char) -> bool {
+    matches!(c as u32, 0x9 | 0xa | 0xd | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x0010_ffff)
+}
+fn name_start(c: char) -> bool {
+    matches!(c as u32, 0x3a | 0x41..=0x5a | 0x5f | 0x61..=0x7a | 0xc0..=0xd6 | 0xd8..=0xf6 | 0xf8..=0x2ff | 0x370..=0x37d | 0x37f..=0x1fff | 0x200c..=0x200d | 0x2070..=0x218f | 0x2c00..=0x2fef | 0x3001..=0xd7ff | 0xf900..=0xfdcf | 0xfdf0..=0xfffd | 0x10000..=0xeffff)
+}
+fn name_char(c: char) -> bool {
+    name_start(c)
+        || matches!(c as u32, 0x2d | 0x2e | 0x30..=0x39 | 0xb7 | 0x300..=0x36f | 0x203f..=0x2040)
+}
+fn space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | b'\r')
+}
+fn decode_value(value: &str) -> Option<Vec<u16>> {
+    let mut out = String::new();
+    let mut rest = value;
+    while let Some(c) = rest.chars().next() {
+        if c == '<' || !xml_char(c) {
+            return None;
+        }
+        if c != '&' {
+            out.push(if matches!(c, '\t' | '\n' | '\r') {
+                ' '
+            } else {
+                c
+            });
+            rest = &rest[c.len_utf8()..];
+            continue;
+        }
+        let end = rest.find(';')?;
+        let reference = &rest[1..end];
+        let decoded = match reference {
+            "amp" => '&',
+            "lt" => '<',
+            "gt" => '>',
+            "quot" => '"',
+            "apos" => '\'',
+            _ => {
+                let (digits, radix) = if let Some(hex) = reference.strip_prefix("#x") {
+                    (hex, 16)
+                } else {
+                    (reference.strip_prefix('#')?, 10)
+                };
+                if digits.is_empty()
+                    || !digits.bytes().all(|b| match radix {
+                        16 => b.is_ascii_hexdigit(),
+                        _ => b.is_ascii_digit(),
+                    })
+                {
+                    return None;
+                }
+                let decoded = char::from_u32(u32::from_str_radix(digits, radix).ok()?)?;
+                if !xml_char(decoded) {
+                    return None;
+                }
+                decoded
+            }
+        };
+        out.push(decoded);
+        rest = &rest[end + 1..];
+    }
+    Some(out.encode_utf16().collect())
+}
+pub(super) fn parse(units: &[u16]) -> Attributes {
+    let Ok(text) = String::from_utf16(units) else {
+        return Vec::new();
+    };
+    let bytes = text.as_bytes();
+    let mut at = 0;
+    let mut attrs = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    while at < bytes.len() && space(bytes[at]) {
+        at += 1;
+    }
+    while at < bytes.len() {
+        // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
+        if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
+            return attrs;
+        }
+        let start = at;
+        let Some(first) = text[at..].chars().next() else {
+            break;
+        };
+        if !name_start(first) {
+            return Vec::new();
+        }
+        at += first.len_utf8();
+        while at < bytes.len() {
+            let c = text[at..].chars().next().unwrap();
+            if !name_char(c) {
+                break;
+            }
+            at += c.len_utf8();
+        }
+        let name: Vec<u16> = text[start..at].encode_utf16().collect();
+        if !seen.insert(name.clone()) {
+            return Vec::new();
+        }
+        while at < bytes.len() && space(bytes[at]) {
+            at += 1;
+        }
+        if bytes.get(at) != Some(&b'=') {
+            return Vec::new();
+        }
+        at += 1;
+        while at < bytes.len() && space(bytes[at]) {
+            at += 1;
+        }
+        let Some(&quote @ (b'\'' | b'"')) = bytes.get(at) else {
+            return Vec::new();
+        };
+        at += 1;
+        let start = at;
+        while at < bytes.len() && bytes[at] != quote {
+            at += 1;
+        }
+        if at == bytes.len() {
+            return Vec::new();
+        }
+        let Some(value) = decode_value(&text[start..at]) else {
+            return Vec::new();
+        };
+        attrs.push((name, value));
+        at += 1;
+        if at < bytes.len()
+            && !space(bytes[at])
+            && bytes[at] != b'>'
+            && bytes.get(at..at + 2) != Some(b"/>")
+        {
+            return Vec::new();
+        }
+        while at < bytes.len() && space(bytes[at]) {
+            at += 1;
+        }
+    }
+    attrs
+}
+pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool) -> Vec<u16> {
+    let mut out = Vec::new();
+    for (index, (name, value)) in attrs.iter().enumerate() {
+        if index != 0 {
+            out.push(u16::from(b' '));
+        }
+        out.extend_from_slice(name);
+        out.extend([u16::from(b'='), u16::from(b'"')]);
+        for &unit in value {
+            match unit {
+                0x09 if xml => out.extend("&#9;".encode_utf16()),
+                0x0a if xml => out.extend("&#10;".encode_utf16()),
+                0x0d if xml => out.extend("&#13;".encode_utf16()),
+                0x00a0 if !xml => out.extend("&nbsp;".encode_utf16()),
+                0x26 => out.extend("&amp;".encode_utf16()),
+                0x3c => out.extend("&lt;".encode_utf16()),
+                0x3e => out.extend("&gt;".encode_utf16()),
+                0x22 => out.extend("&quot;".encode_utf16()),
+                _ => out.push(unit),
+            }
+        }
+        out.push(u16::from(b'"'));
+    }
+    out
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn u(s: &str) -> Vec<u16> {
+        s.encode_utf16().collect()
+    }
+    #[test]
+    fn parses_complete_xml_grammar_or_nothing() {
+        assert_eq!(
+            parse(&u("  a='&amp;&#x41;' x=\"&quot;\"  ")),
+            vec![(u("a"), u("&A")), (u("x"), u("\""))]
+        );
+        for invalid in [
+            "a=b",
+            "a='x'a='y'",
+            "a='1' a='2'",
+            "a='&unknown;'",
+            "a='&#0;'",
+            "a='<x'",
+            "a='1' junk",
+        ] {
+            assert!(parse(&u(invalid)).is_empty(), "{invalid}");
+        }
+    }
+    #[test]
+    fn chrome_ends_at_unquoted_tag_terminator() {
+        assert_eq!(parse(&u("a=\"p\">ignored")), vec![(u("a"), u("p"))]);
+        assert_eq!(parse(&u("a=\"p\"/>ignored")), vec![(u("a"), u("p"))]);
+        assert_eq!(
+            parse(&u("a=\">\" b=\"z\"")),
+            vec![(u("a"), u(">")), (u("b"), u("z"))]
+        );
+        assert!(parse(&u("a=\"p\" / >")).is_empty());
+        let mut tail = u("a=\"p\">");
+        tail.push(0xd800);
+        assert!(parse(&tail).is_empty());
+    }
+
+    #[test]
+    fn cache_tracks_same_value_writes_and_storage() {
+        let mut tree = super::super::Tree::parse("<body></body>");
+        let pi = tree.create_processing_instruction("t", "");
+        let original = tree.storage_stats().payload_bytes;
+        let entries = vec![(u("a"), vec![0])];
+        assert!(tree.set_processing_instruction_attribute_cache(pi, entries.clone()));
+        assert!(tree.storage_stats().payload_bytes > original);
+        assert_eq!(tree.processing_instruction_attributes(pi), Some(entries));
+        tree.set_text_content_utf16(pi, &u("a=\"\0\""));
+        assert_eq!(tree.processing_instruction_attributes(pi), Some(Vec::new()));
+        assert!(tree.set_processing_instruction_attribute_cache(pi, vec![(u("a"), vec![0])]));
+        tree.set_node_value(pi, "a=\"\0\"");
+        assert_eq!(tree.processing_instruction_attributes(pi), Some(Vec::new()));
+    }
+
+    #[test]
+    fn validates_names_and_serializes_utf16_without_loss() {
+        assert_eq!(
+            serialize(&vec![(u("a"), vec![38, 60, 62, 34, 0xd800])], false),
+            [u("a=\"&amp;&lt;&gt;&quot;"), vec![0xd800, 34]].concat()
+        );
+    }
+}

@@ -114,6 +114,7 @@ struct Snapshot {
     namespace: Option<Vec<u16>>,
     value: Vec<u16>,
     doctype: Option<(Vec<u16>, Vec<u16>)>,
+    pi_attributes: Option<Vec<(Vec<u16>, Vec<u16>)>>,
     attributes: Vec<(Handle, turbo_dom_parser::rtdom::tree::AttributeDataUtf16)>,
     parent: Option<usize>,
     shadow: bool,
@@ -167,6 +168,9 @@ fn capture(tree: &mut Tree, node: Handle) -> Result<Vec<Snapshot>, &'static str>
             namespace,
             value,
             doctype,
+            pi_attributes: (kind == 7)
+                .then(|| tree.processing_instruction_attributes(node))
+                .flatten(),
             attributes,
             parent,
             shadow,
@@ -211,6 +215,9 @@ fn materialize(
                 _ => tree.create_element_namespace_units(record.namespace.as_deref(), &record.name),
             }
         };
+        if let Some(attrs) = record.pi_attributes {
+            tree.set_processing_instruction_attribute_cache(target, attrs);
+        }
         mapping.push((record.old, target));
         for (old, attribute) in record.attributes {
             let node = tree.create_attribute_units(

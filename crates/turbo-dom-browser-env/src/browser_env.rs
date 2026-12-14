@@ -184,6 +184,8 @@ pub use document_legacy::{
 mod document_stream;
 #[path = "dom_implementation.rs"]
 mod dom_implementation;
+#[path = "pi_attributes.rs"]
+mod pi_attributes;
 pub use dom_implementation::set_initializer as set_inert_document_initializer;
 #[path = "document_xpath.rs"]
 mod document_xpath;
@@ -3275,10 +3277,11 @@ fn el_toggle_attribute<'s>(
         return;
     };
     let html_element = with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false);
-    let fold_name = html_element && with_tree(Tree::root).is_some_and(|root| {
-        let document = wrap(scope, root);
-        !dom_implementation::is_xml_document(scope, document)
-    });
+    let fold_name = html_element
+        && with_tree(Tree::root).is_some_and(|root| {
+            let document = wrap(scope, root);
+            !dom_implementation::is_xml_document(scope, document)
+        });
     if fold_name {
         lower_ascii_units(&mut units);
     }
@@ -4214,8 +4217,8 @@ fn fast_has_attribute(
             };
             // The copied bytes are Latin-1 code units, not UTF-8. No document
             // lookup is needed when ASCII folding cannot change the name.
-            let fold_name = bytes.iter().any(u8::is_ascii_uppercase)
-                && folds_html_attribute_names(scope, h);
+            let fold_name =
+                bytes.iter().any(u8::is_ascii_uppercase) && folds_html_attribute_names(scope, h);
             with_tree(|tree| {
                 if bytes.is_ascii() {
                     if fold_name {
@@ -12539,6 +12542,13 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
         document_basics::dispatch,
     );
     bind_method(scope, global, "__selectorDiagnostic", selector_diagnostic);
+    bind_method(
+        scope,
+        global,
+        "__piAttributesNative",
+        pi_attributes::dispatch,
+    );
+    run_js(scope, include_str!("pi_attributes.js"));
     run_js(scope, include_str!("element_tokens.js"));
     run_js(scope, include_str!("element_relations.js"));
     // Capture isolate-shared private records before document_basics retires them.
@@ -12840,7 +12850,10 @@ fn with_checked_bootstrap<T>(f: impl FnOnce() -> T) -> T {
 
 #[cfg(test)]
 fn install_independent_xml_checked(
-    scope: &mut v8::PinScope, source: &str, content_type: &str, encoding: &str,
+    scope: &mut v8::PinScope,
+    source: &str,
+    content_type: &str,
+    encoding: &str,
 ) -> Result<bool, XmlWindowError> {
     with_checked_bootstrap(|| install_independent_xml(scope, source, content_type, encoding))
 }
@@ -13461,6 +13474,70 @@ mod tests {
         assert_eq!(
             result,
             r#"[[true,true,"urn:element","p","Mixed","p:Mixed",true,true,2,true,true,true,true,"live","second","plain",null,"live",null,true,true,true,true,true,"replaced",true,"urn:lookup","q","http://www.w3.org/XML/1998/namespace","urn:element","urn:lookup","urn:element","p","Mixed","second"],["NamespaceError","NamespaceError","InUseAttributeError","TypeError","HierarchyRequestError"]]"#
+        );
+        reset();
+    }
+
+    #[test]
+    fn processing_instruction_pseudoattributes_cache_and_mutation() {
+        init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html_checked(scope, "<!doctype html><body>");
+        run_js_checked(
+            scope,
+            r#"(() => {
+          const check = (v,m) => { if (!v) throw Error(m); };
+          const pi = document.createProcessingInstruction('x', `one="1" two='2'`);
+          check(pi.hasAttributes() && pi.getAttribute('one') === '1', 'parse');
+          check(pi.getAttributeNames().join(',') === 'one,two', 'names');
+          const records = new MutationObserver(() => {}); records.observe(pi, {characterData:true, characterDataOldValue:true});
+          const range = document.createRange(); range.setStart(pi, 2); range.setEnd(pi, 3);
+          pi.setAttribute('one', 'A&B');
+          check(pi.getAttribute('one') === 'A&B' && pi.data.includes('&amp;'), 'set');
+          check(records.takeRecords().length === 1 && range.startOffset === 2, 'mutation and range');
+          pi.removeAttribute('two'); check(!pi.hasAttribute('two'), 'remove');
+          check(pi.toggleAttribute('three') === undefined && pi.hasAttribute('three'), 'toggle');
+          check(pi.toggleAttribute('three', false) === undefined && !pi.hasAttribute('three'), 'forced toggle');
+          pi.setAttribute('bad', '\0'); check(pi.getAttribute('bad') === '\0', 'invalid cached');
+          const clone = pi.cloneNode(); check(!clone.hasAttributes(), 'clone reparses');
+          document.implementation.createHTMLDocument('').adoptNode(pi); check(pi.getAttribute('bad') === '\0', 'adoption preserves cache');
+          pi.data = pi.data; check(!pi.hasAttributes(), 'data invalidates');
+          const ordered = []; try { pi.setAttribute({toString(){ordered.push('name');return 'bad name'}}, {toString(){ordered.push('value');return 'v'}}); throw Error('missing error'); } catch(e) { check(e.name === 'InvalidCharacterError', 'invalid name'); }
+          check(ordered.join(',') === 'name,value', 'conversion order');
+          const nonXml = document.createProcessingInstruction('x', '');
+          nonXml.setAttribute('$foo', 'v'); check(nonXml.getAttribute('$foo') === 'v', 'local name accepted');
+          nonXml.data = nonXml.data; check(!nonXml.hasAttributes(), 'non XML name reparsed');
+          const foreign = document.implementation.createHTMLDocument('');
+          const moved = document.createProcessingInstruction('x', '');
+          moved.setAttribute({toString(){foreign.adoptNode(moved);return 'a'}}, {toString(){document.adoptNode(moved);return 'v'}});
+          check(moved.ownerDocument === document && moved.getAttribute('a') === 'v', 'coercion adoption');
+          moved.setAttribute('bad', '\0'); moved.replaceData(0, 0, '');
+          check(!moved.hasAttributes(), 'replaceData invalidates cache');
+          const apply = Reflect.apply, string = globalThis.String;
+          try { Reflect.apply = () => { throw Error('poisoned apply'); }; globalThis.String = () => { throw Error('poisoned String'); };
+            moved.data = ''; moved.setAttribute('safe', 'yes'); check(moved.getAttribute('safe') === 'yes', 'intrinsics');
+          } finally { Reflect.apply = apply; globalThis.String = string; }
+          const saved = Object.getOwnPropertyDescriptor(Array.prototype, '0'); let names;
+          try { Object.defineProperty(Array.prototype, '0', {get(){throw Error('poisoned getter')},set(){throw Error('poisoned setter')},configurable:true}); names = moved.getAttributeNames(); }
+          finally { if (saved) Object.defineProperty(Array.prototype, '0', saved); else delete Array.prototype[0]; }
+          check(names.length === 1 && names[0] === 'safe', 'array prototype');
+          const htmlValue = document.createProcessingInstruction('x', ''); htmlValue.setAttribute('a', '\u00a0');
+          check(htmlValue.data === 'a="&nbsp;"' && !htmlValue.cloneNode().hasAttributes(), 'HTML whitespace');
+          const xml = new DOMParser().parseFromString('<root/>', 'application/xml');
+          const xmlValue = xml.createProcessingInstruction('x', ''); xmlValue.setAttribute('a', '\t\n\r');
+          check(xmlValue.data === 'a="&#9;&#10;&#13;"' && xmlValue.cloneNode().getAttribute('a') === '\t\n\r', 'XML whitespace');
+          check(document.createProcessingInstruction('x', 'a="a\tb\nc"').getAttribute('a') === 'a b c', 'parsed whitespace');
+          const short = document.createProcessingInstruction('x', 'a="123456" b="789"');
+          const live = document.createRange(); live.setStart(short, 12); live.setEnd(short, 17);
+          const watch = new MutationObserver(() => {}); watch.observe(short, {characterData:true, characterDataOldValue:true});
+          short.setAttribute('a', ''); const changes = watch.takeRecords();
+          check(short.data.length === 12 && live.startOffset === 12 && live.endOffset === 17, 'range past data');
+          check(changes.length === 1 && changes[0].oldValue === 'a="123456" b="789"', 'old mutation data');
+          let illegal = false; try { ProcessingInstruction.prototype.getAttribute.call({}, 'a'); } catch (e) { illegal = e instanceof TypeError; } check(illegal, 'brand');
+        })()"#,
         );
         reset();
     }

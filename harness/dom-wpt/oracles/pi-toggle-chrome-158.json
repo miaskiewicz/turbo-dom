@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "harness/dom-wpt/oracles/pi-toggle-chrome-158.cjs",
+    "sha256": "02a91c9d436f15a6f807b3453f33d36cfdfd7b81cb07cc798f2998361b777307"
+  },
+  "controls": [
+    {
+      "id": "toggle-return",
+      "test": {
+        "kind": "direct",
+        "id": "pi-toggle-return"
+      },
+      "standardExpected": "true",
+      "chromeObserved": "undefined"
+    }
+  ]
+}
