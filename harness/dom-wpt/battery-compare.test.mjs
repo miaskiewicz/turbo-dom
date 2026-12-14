@@ -144,3 +144,12 @@ test('createHTMLDocument host evidence gates both engines and outcomes', () => {
     for (const status of [0, 1]) { candidate.reports[0].results[0].status = status; assert.equal(compareBattery(candidate, chrome).subtests[0].outcome, 'classic-host-needs-confirmation'); }
   }
 });
+
+
+test('native event subclass host requires evidence and is provisional', () => {
+  const [candidate,chrome]=pair(), file='dom/events/Event-subclasses-constructors.html'; candidate.engine='browserEnv';
+  for(const battery of [candidate,chrome]) { battery.reports[0].file=file; battery.reports[0].variant='/'+file; }
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  for(const status of [0,1]) { candidate.reports[0].results[0].status=status; assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation'); }
+});
