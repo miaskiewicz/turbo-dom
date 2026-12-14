@@ -105,7 +105,7 @@ test('live collection is a spec object (typeof + Object.keys)', () => {
   const c = document.getElementsByTagName('i');
   assert.equal(typeof c, 'object');                 // not 'function'
   assert.deepEqual(Object.keys(c), ['0', '1']);     // enumerable indices only
-  assert.deepEqual(Object.getOwnPropertyNames(c).sort(), ['0', '1', 'length']);
+  assert.deepEqual(Object.getOwnPropertyNames(c).sort(), ['0', '1']);
 });
 
 test('input setRangeText splices the value', () => {

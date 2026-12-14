@@ -15,7 +15,7 @@ import {
   EventTarget, Event, CustomEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { liveNodeList, liveHTMLCollection, liveNamedNodeMap } from './collections.mjs';
+import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
 import { CSSStyleSheet, createObservedCssSheet, styleSheetList } from './cssom.mjs';
@@ -320,6 +320,7 @@ const documentBaseShadowRoots = new WeakMap(), documentBaseShadowHosts = new Wea
 const documentBaseMapGet = WeakMap.prototype.get, documentBaseMapSet = WeakMap.prototype.set;
 const cssNativeHasInstance = Function.prototype[Symbol.hasInstance];
 const cssNativeElementKind = {};
+const collectionForeignOwners = new WeakSet();
 const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
@@ -338,7 +339,7 @@ function cssNativeAttrs(source) {
   }
   return result;
 }
-let cssNativeNodeBrand, cssNativeElementBrand;
+let cssNativeNodeBrand, cssNativeElementBrand, collectionElementDocument, collectionElementIsHtml, setCollectionElementDocument;
 export function isNativeCssNode(value) { return cssNativeNodeBrand(value); }
 export function isNativeCssArray(value) { return cssOriginApply(cssOriginHas, cssNativeArrays, [value]); }
 export function isNativeCssAttribute(value) { return cssOriginApply(cssOriginHas, cssNativeAttributes, [value]); }
@@ -347,7 +348,18 @@ export class Node extends EventTarget {
   #cssNative;
   static {
     cssNativeNodeBrand = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #cssNative in value;
-    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative === cssNativeElementKind;
+    cssNativeElementBrand = value => cssNativeNodeBrand(value) && value.#cssNative !== undefined;
+    collectionElementDocument = value => {
+      const stored = value.#cssNative;
+      return stored === cssNativeElementKind ? null : cssOriginApply(cssOriginHas, collectionForeignOwners, [stored]) ? stored.document : stored;
+    };
+    collectionElementIsHtml = value => !cssOriginApply(cssOriginHas, collectionForeignOwners, [value.#cssNative]);
+    setCollectionElementDocument = (value, document) => {
+      if (!cssNativeElementBrand(value)) return;
+      const stored = value.#cssNative;
+      if (cssOriginApply(cssOriginHas, collectionForeignOwners, [stored])) stored.document = document;
+      else value.#cssNative = document ?? cssNativeElementKind;
+    };
   }
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
@@ -358,9 +370,13 @@ export class Node extends EventTarget {
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
   static DOCUMENT_FRAGMENT_NODE = DOCUMENT_FRAGMENT_NODE;
 
-  constructor(ownerDocument, nativeKind = undefined) {
+  constructor(ownerDocument, nativeKind = undefined, nativeNamespace = '') {
     super();
-    this.#cssNative = nativeKind;
+    if (nativeKind === cssNativeElementKind && nativeNamespace !== '') {
+      const record = { document: ownerDocument };
+      cssOriginApply(cssOriginAdd, collectionForeignOwners, [record]);
+      this.#cssNative = record;
+    } else this.#cssNative = nativeKind === cssNativeElementKind ? ownerDocument ?? nativeKind : undefined;
     this.ownerDocument = ownerDocument || null;
     this.parentNode = null;
     this.__idx = -1;              // backing buffer index, or -1 if owned/created
@@ -759,7 +775,22 @@ function attributeSnapshot(owner, row, source) {
   return row;
 }
 
+let rehomeCollectionElement;
 export class Element extends Node {
+  static {
+    rehomeCollectionElement = (node, document) => {
+      setCollectionElementDocument(node, document);
+    };
+    installCollectionAccessors((element, name) => {
+      const attrs = element.__attrs;
+      if (attrs !== undefined) {
+        for (const entry of attrs) if (entry.name === name) return entry.value;
+        return null;
+      }
+      const buffer = collectionElementDocument(element)?.__buf;
+      return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
+    }, element => collectionElementIsHtml(element));
+  }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
@@ -768,7 +799,7 @@ export class Element extends Node {
       const custom = constructCustomElement(new.target);
       if (custom !== null) return custom;
     }
-    super(ownerDocument, cssNativeElementKind);
+    super(ownerDocument, cssNativeElementKind, namespace);
     if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
     registerLabelKind(this, localName, namespace);
     this.localName = localName;
@@ -2891,6 +2922,7 @@ function adoptInto(node, doc) {
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
   node.__idx = -1;
   node.ownerDocument = doc;
+  rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
   if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
@@ -2899,6 +2931,7 @@ function adoptInto(node, doc) {
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
   node.ownerDocument = doc;
+  rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   const kids = node.__kids;
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);

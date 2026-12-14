@@ -848,7 +848,7 @@ test('HTMLCollection namedItem + entries/keys/values/forEach', () => {
   let count = 0;
   ps.forEach(() => count++);
   assert.equal(count, 2);
-  assert.equal(ps.toString(), '[object NodeList]');
+  assert.equal(ps.toString(), '[object HTMLCollection]');
 });
 
 // ----------------------------------------------- computed style surface ----

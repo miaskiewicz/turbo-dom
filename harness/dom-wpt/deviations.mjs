@@ -22,7 +22,10 @@ export function validateDeviations(rootArg, registry) {
     if (!/^[a-z0-9][a-z0-9-]*$/.test(row.id ?? '') || ids.has(row.id)) throw new Error('missing or duplicate deviation id');
     ids.add(row.id);
     if (!/^https:\/\/(?:dom\.spec\.whatwg\.org|html\.spec\.whatwg\.org|www\.w3\.org)\/.*#.+/.test(row.specUrl ?? '')) throw new Error(`${row.id}: expected a specific DOM-related standard URL`);
-    if (!row.test?.source || !row.test?.variant || !row.test?.subtest || row.test.revision !== 'e4262470e942d456c363f674c6b5eec749845aca' || !/^[0-9a-f]{64}$/.test(row.test.sourceSha256 ?? '')) throw new Error(`${row.id}: exact WPT revision, source hash, variant and subtest required`);
+    const direct = row.test?.kind === 'direct';
+    if (direct) {
+      if (!/^[a-z0-9][a-z0-9-]*$/.test(row.test.id ?? '') || Object.keys(row.test).sort().join(',') !== 'id,kind') throw new Error(`${row.id}: exact direct-control identity required`);
+    } else if (!row.test?.source || !row.test?.variant || !row.test?.subtest || row.test.revision !== 'e4262470e942d456c363f674c6b5eec749845aca' || !/^[0-9a-f]{64}$/.test(row.test.sourceSha256 ?? '')) throw new Error(`${row.id}: exact WPT revision, source hash, variant and subtest required`);
     const testId = JSON.stringify(row.test);
     if (cases.has(testId)) throw new Error(`${row.id}: duplicate test identity`);
     cases.add(testId);
@@ -39,7 +42,8 @@ export function validateDeviations(rootArg, registry) {
     }
     if (!row.documentation?.path?.startsWith('docs/')) throw new Error(`${row.id}: dedicated documentation required`);
     const documentation = readWithin(root, row.documentation.path).toString('utf8');
-    if (![row.id, row.specUrl, row.test.source, row.test.variant, row.test.subtest, row.oracle?.path].every(value => value && documentation.includes(value))) throw new Error(`${row.id}: documentation must link the exact standard, test and oracle`);
+    const identity = direct ? [row.test.id] : [row.test.source, row.test.variant, row.test.subtest];
+    if (![row.id, row.specUrl, ...identity, row.oracle?.path].every(value => value && documentation.includes(value))) throw new Error(`${row.id}: documentation must link the exact standard, test and oracle`);
     if (!row.oracle?.path?.startsWith('harness/dom-wpt/oracles/') || !row.oracle?.sha256 || !row.oracle?.controlId) throw new Error(`${row.id}: pinned direct Chrome oracle required`);
     const bytes = readWithin(root, row.oracle.path);
     if (digest(bytes) !== row.oracle.sha256) throw new Error(`${row.id}: oracle hash mismatch`);
