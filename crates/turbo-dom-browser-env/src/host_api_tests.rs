@@ -2072,3 +2072,271 @@ fn passive_css_effect_index_rejects_script_effect_without_sync() {
         assert_eq!(host::css_effect_index_empty(scope, element), Some(false));
     });
 }
+
+thread_local! {
+    static FRAME_REMOVAL_TRACE: std::cell::RefCell<Vec<(bool, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+fn record_frame_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    node: v8::Local<'s, v8::Object>,
+    include_root: bool,
+) {
+    let key = v8::String::new(scope, "isConnected").unwrap();
+    let connected = node.get(scope, key.into()).unwrap().boolean_value(scope);
+    FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().push((connected, include_root)));
+}
+
+#[test]
+fn frame_removal_hook_precedes_native_range_and_child_removal() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().clear());
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_frame_removal),
+            );
+            eval(scope, "const detached=document.createElement('div');detached.remove();const f=document.querySelector('#frame');const r=document.createRange();r.selectNode(f);r.extractContents();");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, true)]
+            );
+            eval(scope, "document.querySelector('#root').textContent='new'");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, true), (true, false)]
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            eval(scope, "document.querySelector('#root').remove()");
+            assert_eq!(FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().len()), 2);
+        },
+    );
+}
+
+#[test]
+fn trusted_window_unload_uses_document_as_legacy_target() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope, "globalThis.unloadEvidence=[];addEventListener('unload',e=>unloadEvidence.push([e.target===document,e.currentTarget===window,e.eventPhase,e.isTrusted]));");
+        let event = eval(scope, "globalThis.savedUnload = new Event('unload')")
+            .to_object(scope)
+            .unwrap();
+        let context = scope.get_current_context();
+        let target = context.global(scope);
+        dispatch_host_event(scope, event, target);
+        assert_eq!(json(scope, "unloadEvidence"), "[[true,true,2,true]]");
+        assert_eq!(json(scope, "[savedUnload.target===document,savedUnload.currentTarget===window,savedUnload.eventPhase,savedUnload.composedPath().length,savedUnload.isTrusted]"), "[true,true,2,1,true]");
+        assert_eq!(
+            json(
+                scope,
+                "(()=>{try{dispatchEvent(savedUnload);return 'none'}catch(e){return e.name}})()"
+            ),
+            "\"InvalidStateError\""
+        );
+    });
+}
+
+#[test]
+fn frame_removal_collector_is_ordered_bounded_and_shadow_including() {
+    use crate::browser_env::host_internals::{frame_hosts_in_removal_order, FrameRemovalScanError};
+    with_page("<!doctype html><body><main id=root><iframe id=first></iframe><div id=host><iframe id=light></iframe></div><iframe id=last></iframe></main></body>", |scope| {
+        eval(scope, "document.querySelector('#host').attachShadow({mode:'closed'}).innerHTML='<iframe id=shadow></iframe>'");
+        let root = object(scope, "document.querySelector('#root')");
+        let frames = frame_hosts_in_removal_order(scope, root, true, &mut 100).unwrap();
+        let key = v8::String::new(scope, "id").unwrap();
+        let names = frames.iter().map(|frame| frame.get(scope, key.into()).unwrap().to_rust_string_lossy(scope)).collect::<Vec<_>>();
+        assert_eq!(names, ["first", "shadow", "light", "last"]);
+        assert_eq!(frame_hosts_in_removal_order(scope, root, true, &mut 2).unwrap_err(), FrameRemovalScanError::LimitExceeded);
+        let frame = object(scope, "document.querySelector('#first')");
+        assert_eq!(frame_hosts_in_removal_order(scope, frame, false, &mut 10).unwrap().len(), 0);
+        let detached = object(scope, "document.createElement('div')");
+        assert_eq!(frame_hosts_in_removal_order(scope, detached, true, &mut 10).unwrap_err(), FrameRemovalScanError::Disconnected);
+    });
+}
+
+thread_local! { static FRAME_REMOVAL_REENTERING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
+fn reenter_frame_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(scope, "document.querySelector('#frame').remove()");
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+
+#[test]
+fn frame_removal_hook_revalidates_reentrant_removal() {
+    with_page(
+        "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reenter_frame_removal),
+            );
+            assert_eq!(json(scope, "(()=>{try{document.querySelector('#root').removeChild(document.querySelector('#frame'));return 'none'}catch(e){return e.name}})()"), "\"NotFoundError\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+fn terminate_frame_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    let source = v8::String::new(scope, "0").unwrap();
+    let script = v8::Script::compile(scope, source, None).unwrap();
+    scope.terminate_execution();
+    assert!(script.run(scope).is_none());
+}
+
+#[test]
+fn frame_removal_termination_stops_the_tree_mutation() {
+    with_page(
+        "<!doctype html><body><iframe id=frame></iframe></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(terminate_frame_removal),
+            );
+            let source =
+                v8::String::new(scope, "document.querySelector('#frame').remove()").unwrap();
+            let script = v8::Script::compile(scope, source, None).unwrap();
+            assert!(script.run(scope).is_none());
+            scope.cancel_terminate_execution();
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#frame').isConnected"),
+                "true"
+            );
+        },
+    );
+}
+
+thread_local! { static FRAME_REMOVAL_OWNER: std::cell::Cell<u8> = const { std::cell::Cell::new(0) }; }
+fn record_parent_owner<'s, 'i>(
+    _scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    FRAME_REMOVAL_OWNER.with(|owner| owner.set(1));
+}
+fn record_child_owner<'s, 'i>(
+    _scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    FRAME_REMOVAL_OWNER.with(|owner| owner.set(2));
+}
+
+#[test]
+fn frame_removal_hook_uses_current_document_after_adoption() {
+    use crate::browser_env::host_internals::set_frame_removal_handler;
+    with_page("<!doctype html><body></body>", |scope| {
+        FRAME_REMOVAL_OWNER.with(|owner| owner.set(0));
+        let parent = scope.get_current_context();
+        set_frame_removal_handler(parent, Some(record_parent_owner));
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        {
+            let child_scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(child_scope, "<!doctype html><body></body>");
+            set_frame_removal_handler(child, Some(record_child_owner));
+        }
+        let key = v8::String::new(scope, "childWindowForTest").unwrap();
+        let child_global = child.global(scope);
+        parent
+            .global(scope)
+            .create_data_property(scope, key.into(), child_global.into());
+        eval(scope, "const adoptedFrame=document.createElement('iframe');childWindowForTest.document.body.appendChild(adoptedFrame);adoptedFrame.remove();");
+        assert_eq!(FRAME_REMOVAL_OWNER.with(|owner| owner.get()), 2);
+        set_frame_removal_handler(parent, None);
+        set_frame_removal_handler(child, None);
+    });
+}
+
+fn reject_frame_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    let message = v8::String::new(scope, "frame scan failed").unwrap();
+    let error = v8::Exception::error(scope, message);
+    scope.throw_exception(error);
+}
+
+#[test]
+fn frame_removal_host_error_stops_the_tree_mutation() {
+    with_page(
+        "<!doctype html><body><iframe id=frame></iframe></body>",
+        |scope| {
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope, "(()=>{try{document.querySelector('#frame').remove();return 'none'}catch(e){return e.message}})()"), "\"frame scan failed\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('#frame').isConnected"),
+                "true"
+            );
+        },
+    );
+}
+
+#[test]
+fn frame_removal_revalidation_uses_shared_bounded_work() {
+    use crate::browser_env::host_internals::{
+        frame_host_still_in_removal, frame_hosts_in_removal_order, FrameRemovalScanError,
+    };
+    with_page("<!doctype html><body><main id=root><iframe id=frame></iframe></main><div id=other></div></body>", |scope| {
+        let root = object(scope, "document.querySelector('#root')");
+        let frame = object(scope, "document.querySelector('#frame')");
+        let mut budget = 100;
+        let hosts = frame_hosts_in_removal_order(scope, root, true, &mut budget).unwrap();
+        assert_eq!(hosts.len(), 1);
+        assert!(budget < 100);
+        assert!(frame_host_still_in_removal(scope, root, frame, true, &mut budget).unwrap());
+        assert!(!frame_host_still_in_removal(scope, frame, frame, false, &mut budget).unwrap());
+        eval(scope, "document.querySelector('#other').appendChild(document.querySelector('#frame'))");
+        assert!(!frame_host_still_in_removal(scope, root, frame, true, &mut budget).unwrap());
+        let mut too_small = 1;
+        assert_eq!(frame_host_still_in_removal(scope, root, frame, true, &mut too_small).unwrap_err(), FrameRemovalScanError::LimitExceeded);
+    });
+}
+
+#[test]
+fn frame_removal_host_error_aborts_common_mutators() {
+    for script in [
+        "document.querySelector('#root').removeChild(document.querySelector('#frame'))",
+        "document.querySelector('#root').replaceChildren()",
+        "document.body.appendChild(document.querySelector('#frame'))",
+        "document.querySelector('#root').innerHTML=''",
+    ] {
+        with_page(
+            "<!doctype html><body><div id=root><iframe id=frame></iframe></div></body>",
+            |scope| {
+                let context = scope.get_current_context();
+                crate::browser_env::host_internals::set_frame_removal_handler(
+                    context,
+                    Some(reject_frame_removal),
+                );
+                let source = format!(
+                    "(()=>{{try{{{script};return 'none'}}catch(e){{return e.message}}}})()"
+                );
+                assert_eq!(json(scope, &source), "\"frame scan failed\"");
+                crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+                assert_eq!(
+                    json(scope, "document.querySelector('#frame').parentNode.id"),
+                    "\"root\""
+                );
+            },
+        );
+    }
+}

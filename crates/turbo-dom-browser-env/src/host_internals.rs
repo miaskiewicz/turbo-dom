@@ -96,6 +96,10 @@ pub use crate::browser_env::auxiliary_window_proxy::{
     synchronize_origins as synchronize_auxiliary_window_origins,
     template as auxiliary_window_template, HostHooks as AuxiliaryWindowHooks,
 };
+pub use crate::browser_env::frame_removal::{
+    frame_host_still_in_removal, frame_hosts_in_removal_order, set_frame_removal_handler,
+    FrameRemovalHandler, FrameRemovalScanError,
+};
 pub use crate::browser_env::hyperlink_activation::{
     hyperlink_activation_handled, set_hyperlink_activation_handler, HyperlinkActivationHandler,
 };
