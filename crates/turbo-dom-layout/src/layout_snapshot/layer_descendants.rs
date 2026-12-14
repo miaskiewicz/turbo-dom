@@ -23,6 +23,8 @@ pub struct NativeDescendantBounds {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+#[cfg_attr(feature = "serde", serde(rename_all = "snake_case"))]
 pub enum NativeDescendantBoundsError {
     #[error("layer capture is missing, truncated or over budget")]
     CaptureUnavailable,
