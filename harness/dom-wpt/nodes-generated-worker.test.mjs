@@ -192,10 +192,10 @@ test('event constructor title evidence is mandatory and source-scoped', async ()
 test('signal listener route needs provider, realm and listener evidence', async () => {
   const {SIGNAL_SOURCE,HOST_ABORT_PROVIDER,validWindowHost}=await import('./cohorts/npm-window-events.mjs');
   const host={model:'split-vm-global-real-window',abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm:'none'};
-  assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:host}),true);
+  assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:host}),false);
   for(const key of ['abortProvider','listenerThrowProbe','signalErrorRealm']) {const changed={...host};delete changed[key];assert.equal(validWindowHost('npm',{file:SIGNAL_SOURCE,windowHost:changed}),false);}
   const root=mkdtempSync(join(tmpdir(),'wpt-signal-'));
-  try {const files={[SIGNAL_SOURCE]:'changed','resources/testharness.js':'harness','resources/testharnessreport.js':'report'}; const expected={};for(const [path,value] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),value);expected[path]=createHash('sha256').update(value).digest('hex');}assert.throws(()=>generatedPlan(root,SIGNAL_SOURCE,'/dom/events/AddEventListenerOptions-signal.any.html',expected),/unreviewed signal listener source/);} finally {rmSync(root,{recursive:true,force:true});}
+  try {const files={[SIGNAL_SOURCE]:'changed','resources/testharness.js':'harness','resources/testharnessreport.js':'report'}; const expected={};for(const [path,value] of Object.entries(files)){mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),value);expected[path]=createHash('sha256').update(value).digest('hex');}assert.throws(()=>generatedPlan(root,SIGNAL_SOURCE,'/dom/events/AddEventListenerOptions-signal.any.html',expected),/listener delivery unverified/);} finally {rmSync(root,{recursive:true,force:true});}
 });
 
 

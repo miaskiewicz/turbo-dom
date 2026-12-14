@@ -26,7 +26,7 @@ test('unmodeled generated and frame tests never become reviewed', () => {
   }
   assert.deepEqual(find('dom/events/CustomEvent.html').support,
     { npm: 'reviewed', browserEnv: 'reviewed', chrome: 'reviewed' });
-  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/Event-cancelBubble.html').support.browserEnv, 'unsupported');
 });
 
 
@@ -56,7 +56,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/label-default-action.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
-  assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');
@@ -64,7 +64,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/passive-by-default.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/event-handler-attribute-replace-preserves-passive.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-propagation.html').support.npm, 'reviewed');
-  assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'reviewed');
+  assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/window-composed-path.html').support.npm, 'unsupported');
   assert.equal(find('dom/events/window-composed-path.html').support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');
@@ -138,4 +138,14 @@ test('direct npm window worker holds initEvent fixture', async()=>{
   const file='dom/events/Event-initEvent.html';
   const run=spawnSync(process.execPath,[worker,root,file],{encoding:'utf8',timeout:5000});
   assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
+});
+
+test('all held listener fixtures stay out of both local routes',async()=>{
+ const {HELD_LISTENER_SOURCES}=await import('../listener-held.mjs');const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
+ for(const path of HELD_LISTENER_SOURCES){const url='/'+path.replace(/\.js$/,'.html');const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'},path);for(const engine of ['npm','browserEnv'])assert.equal(dispatch({...row,support:{...row.support,[engine]:'reviewed'}},engine,{documentProbe:'probe',probe:'probe'}),null);}
+});
+
+test('npm-only listener hold keeps native guard and Chrome route',async()=>{
+ const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const path='dom/events/EventTarget-this-of-listener.html',url='/'+path,cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
+ const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch({...row,support:{...row.support,npm:'reviewed'}},'npm',{}),null);
 });

@@ -1,3 +1,4 @@
+import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from '../listener-held.mjs';
 import { EVENT_WINDOW_BLOBS } from './npm-window-events.mjs';
 // Pinned WPT DOM events and abort source inventory. Generated from git ls-tree
 // at e4262470e942d456c363f674c6b5eec749845aca, then individually reviewed
@@ -308,6 +309,8 @@ const generatedWindow = new Map([
 // These exact fixtures were read and need frame or origin support the adapters
 // cannot model. Unlike an unreviewed source, this is an explicit veto.
 const unsafeSources = new Map([
+  ...HELD_LISTENER_SOURCES.map(path=>[path,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'}]),
+  ...HELD_NPM_LISTENER_SOURCES.map(path=>[path,{npm:'unsupported',browserEnv:'reviewed',chrome:'reviewed'}]),
   ['dom/events/Event-initEvent.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' }],
   ['dom/events/window-composed-path.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' }],
   ['dom/events/window-event-restored-after-throwing-onerror.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' }],
@@ -326,7 +329,10 @@ function classify(path) {
     chrome: shared || npmDocument.has(path) || chromeDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) ? 'reviewed' : absent,
   });
   let reason;
-  if (['dom/events/window-event-restored-after-throwing-onerror.html','dom/events/window-composed-path.html','dom/events/Event-initEvent.html'].includes(path)) reason = 'Listener invocation and assertion delivery are unverified on local hosts.';
+  if (HELD_NPM_LISTENER_SOURCES.includes(path)) reason = 'npm listener assertion delivery is not verified; native uses a guard.';
+  else if (HELD_LISTENER_SOURCES.includes(path)) reason = 'Listener delivery is not verified on local hosts.';
+  else if (['dom/events/window-event-restored-after-throwing-onerror.html','dom/events/window-composed-path.html','dom/events/Event-initEvent.html'].includes(path)) reason = 'Listener invocation and assertion delivery are unverified on local hosts.';
+
   else if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
   else if (npm) reason = 'Synchronous event fixture; authored markup precedes test scripts.';
@@ -345,8 +351,8 @@ function classify(path) {
   const generated = generatedWindow.get(path);
   const variants = generated ? Object.freeze([Object.freeze({
     url: `/${path.replace(/\.js$/, '.html')}`,
-    support: Object.freeze({ npm: generated.npm ? 'reviewed' : 'unsupported', browserEnv: generated.browser === false ? 'unsupported' : 'reviewed', chrome: 'reviewed' }),
-    reason: generated.note,
+    support: Object.freeze(HELD_LISTENER_SOURCES.includes(path) ? {npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'} : { npm: generated.npm ? 'reviewed' : 'unsupported', browserEnv: generated.browser === false ? 'unsupported' : 'reviewed', chrome: 'reviewed' }),
+    reason: HELD_LISTENER_SOURCES.includes(path) ? 'Listener delivery is not verified on local hosts.' : generated.note,
   })]) : undefined;
   return Object.freeze({path, support, reason, ...(variants ? { variants } : {})});
 }

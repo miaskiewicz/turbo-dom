@@ -1,3 +1,4 @@
+import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { uncoveredReport, markdownReport, assumedTools } from './uncovered-report.mjs';
@@ -301,7 +302,7 @@ test('signal listener results stay uncovered with evidence', async () => {
   const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
   const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected).records.find(row=>row.engine==='npm');
   assert.equal(run(item).category,'runtime-unverified');
-  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'},results:[{name:'a',status}]}).category,'runtime-window-host-needs-confirmation');
+  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'},results:[{name:'a',status}]}).category,'runtime-unverified');
 });
 
 
@@ -388,4 +389,12 @@ test('old initEvent results stay uncovered', async () => {
 
 test('guarded srcElement results remain uncovered', async () => {
  const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');const source='dom/events/event-src-element-nullable.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const npmHost={model:'src-element-assertion-probe',assertion:'failed-subtest'},nativeHost={model:'src-element-assertion-probe',assertion:'harness-error'};const run=(npm,native)=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected);for(const status of [0,1]){const results=[{name:'a',status}];for(const row of run({...item,windowHost:npmHost,results},{...item,windowHost:nativeHost,results}).records)assert.equal(row.category,'runtime-window-host-needs-confirmation');}
+});
+
+test('held batch results stay uncovered', async () => {
+ const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');for(const source of HELD_LISTENER_SOURCES) { const url='/'+source.replace(/\.js$/,'.html'),resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);for(const engine of ['npm','browserEnv'])assert.equal(report.records.find(r=>r.engine===engine).category,'runtime-unverified'); }
+});
+
+test('held npm-only results stay uncovered', async () => {
+ const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');for(const source of HELD_NPM_LISTENER_SOURCES) { const url='/'+source.replace(/\.js$/,'.html'),resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));const report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[item]),chrome:make('chrome',[item])},expected);for(const engine of ['npm'])assert.equal(report.records.find(r=>r.engine===engine).category,'runtime-unverified'); }
 });

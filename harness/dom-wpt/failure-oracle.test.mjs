@@ -1,3 +1,4 @@
+import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { failureOracle } from './failure-oracle.mjs';
@@ -122,7 +123,7 @@ test('signal listener failures require host evidence', () => {
   const [a,b]=pair(),file='dom/events/AddEventListenerOptions-signal.any.js';a.engine='npm';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
   a.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
-  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+  assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');
 });
 
 
@@ -190,4 +191,12 @@ test('old initEvent failures are not attributed', () => {
 
 test('guarded srcElement failure needs browser confirmation', () => {
  const file='dom/events/event-src-element-nullable.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'src-element-assertion-probe',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});
+
+test('held batch failures are not attributed', () => {
+  for(const file of HELD_LISTENER_SOURCES) for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
+});
+
+test('held npm-only failures are not attributed', () => {
+  for(const file of HELD_NPM_LISTENER_SOURCES) for(const engine of ['npm']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
 });

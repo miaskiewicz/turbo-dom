@@ -1,3 +1,4 @@
+import { heldListener } from './listener-held.mjs';
 import { probeTimeoutResult } from './probe-timeout.mjs';
 import { EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, CUSTOM_EVENT_SENTINEL } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash } from './generated-window.mjs';
@@ -11,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 export function generatedMetadata(source, file, variant) {
+  if (heldListener('browserEnv',file)) throw new Error('listener delivery unverified');
   if (!/\.(?:any|window)\.js$/.test(file)) throw new Error('not a generated Window test source');
   const expected = '/' + file.replace(/\.js$/, '.html');
   if (variant !== expected) throw new Error('only the default Window variant matching the source is supported');

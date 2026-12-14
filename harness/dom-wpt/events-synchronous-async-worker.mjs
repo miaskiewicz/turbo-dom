@@ -1,3 +1,4 @@
+import { heldListener } from './listener-held.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Exact source-reviewed event fixtures whose async_test finishes synchronously.
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,7 +12,7 @@ import { assertSynchronousSource, gitBlobHash } from './generated-window.mjs';
 import { EVENT_SYNC_BLOBS, DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 
 export function reviewedEventSource(file, source) {
-  if (file === 'dom/events/Event-initEvent.html') return false;
+  if (file === 'dom/events/Event-initEvent.html' || heldListener('browserEnv',file)) return false;
   if (!Object.hasOwn(EVENT_SYNC_BLOBS, file) || gitBlobHash(source) !== EVENT_SYNC_BLOBS[file]) return false;
   // Only async_test itself is admitted: no timer, task, promise, worker, or host API.
   try { assertSynchronousSource(source.replaceAll(/\basync_test\b/g, 'test')); return true; }

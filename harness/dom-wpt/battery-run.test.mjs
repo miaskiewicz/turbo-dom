@@ -1,3 +1,4 @@
+import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { batteryOutcome, dispatch, hasTrackedServerHeaders, isReviewedAsync, unsupportedCapability, unsupportedServerFeatures } from './battery-run.mjs';
@@ -103,7 +104,7 @@ test('only exact reviewed synchronous event sources permit async_test', async ()
   const { readFileSync } = await import('node:fs');
   const file = 'dom/events/Event-init-while-dispatching.html';
   const row = { source:file, url:'/' + file, support:{npm:'reviewed', browserEnv:'reviewed', chrome:'reviewed'} };
-  assert.equal(dispatch(row, 'browserEnv', {documentProbe:'/probe'}).script, 'events-synchronous-async-worker.mjs');
+  assert.equal(dispatch(row, 'browserEnv', {documentProbe:'/probe'}), null);
   assert.equal(isReviewedSynchronousEvent(row, Buffer.from('async_test()')), false);
   if (process.env.WPT_ROOT) {
     const source = readFileSync(`${process.env.WPT_ROOT}/${file}`);
@@ -375,7 +376,7 @@ test('generated title requires host evidence on both engines', async () => {
 test('signal listener results require host evidence', async () => {
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/AddEventListenerOptions-signal.any.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
-  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'}},'npm',file),'complete');
+  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'}},'npm',file),'harness-error');
 });
 
 
@@ -451,4 +452,13 @@ test('srcElement probe evidence is engine-specific and required', async () => {
  const {checkedBatteryOutcome,workerBudget}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
  for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion}},engine,file),'complete');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'src-element-assertion-probe',assertion:'wrong'}},engine,file),'harness-error');}
  assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:file}),30000);
+});
+
+test('held listener results are rejected', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');
+  for(const [files,engines] of [[HELD_LISTENER_SOURCES,['npm','browserEnv']],[HELD_NPM_LISTENER_SOURCES,['npm']]]) for(const file of files) for(const engine of engines) {
+    const row={file,complete:{status:0},results:[{name:'a',status:0}]};
+    assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');
+    assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');
+  }
 });

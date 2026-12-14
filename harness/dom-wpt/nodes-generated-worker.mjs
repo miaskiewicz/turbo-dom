@@ -1,3 +1,4 @@
+import { heldListener } from './listener-held.mjs';
 import { NPM_OBSERVER_ASYNC, OBSERVER_MICROTASK_MODEL, OBSERVER_ASSERTION_MODEL, verifyObserverHost } from './observer-npm-evidence.mjs';
 import { HANDLE_LOOKUP_SOURCE, HANDLE_LOOKUP_BLOB, SIGNAL_SOURCE, SIGNAL_BLOB, listenerThrowReachesHost, EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
@@ -24,6 +25,7 @@ export function validateGeneratedUrl(file, url) {
 }
 
 export function generatedPlan(rootArg, file, variant, expected) {
+  if (heldListener('npm',file)) throw new UnsupportedGenerated('listener delivery unverified');
   if (!isReviewed(approvals, file, variant, 'npm') || !generated.test(file) || file.split('/').includes('..'))
     throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
   validateGeneratedUrl(file, variant);

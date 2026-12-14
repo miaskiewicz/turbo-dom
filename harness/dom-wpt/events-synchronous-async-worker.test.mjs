@@ -7,7 +7,7 @@ test('only the exact pinned event sources are admitted', () => {
   assert.equal(Object.keys(EVENT_SYNC_BLOBS).length, 7);
   for (const row of CASES) {
     assert.equal(row.variants[0].url, '/' + row.path);
-    assert.equal(row.variants[0].support.browserEnv, row.path.endsWith('Event-initEvent.html') ? 'unsupported' : 'reviewed');
+    assert.equal(row.variants[0].support.browserEnv, ['Event-initEvent.html','Event-init-while-dispatching.html'].some(x=>row.path.endsWith(x)) ? 'unsupported' : 'reviewed');
     assert.equal(row.variants[0].support.chrome, 'reviewed');
     assert.match(EVENT_SYNC_BLOBS[row.path], /^[0-9a-f]{40}$/);
     assert.equal(reviewedEventSource(row.path, '<script>async_test(()=>fetch("/"))</script>'), false);

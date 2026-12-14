@@ -1,3 +1,4 @@
+import { HELD_LISTENER_SOURCES, HELD_NPM_LISTENER_SOURCES } from './listener-held.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { compareBattery } from './battery-compare.mjs';
@@ -210,7 +211,7 @@ test('signal listener evidence gates provisional npm results', () => {
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/dom/events/AddEventListenerOptions-signal.any.html';}
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
   candidate.reports[0].windowHost={model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'};
-  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+  for(const status of [0,1]){candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');}
 });
 
 
@@ -292,4 +293,12 @@ test('old initEvent listener reports are uncomparable for both local engines', (
 
 test('guarded srcElement outcomes stay provisional', () => {
  const file='dom/events/event-src-element-nullable.html';for(const [engine,assertion] of [['npm','failed-subtest'],['browserEnv','harness-error']]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost={model:'src-element-assertion-probe',assertion};for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
+});
+
+test('held batch listener reports are uncomparable for both local engines', () => {
+  for(const file of HELD_LISTENER_SOURCES) for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
+});
+
+test('held npm-only listener reports are uncomparable for both local engines', () => {
+  for(const file of HELD_NPM_LISTENER_SOURCES) for(const engine of ['npm']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
 });

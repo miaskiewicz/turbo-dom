@@ -1,5 +1,7 @@
+import { heldListener } from './listener-held.mjs';
 import { INIT_EVENT_SOURCE } from './cohorts/npm-window-events.mjs';
 import { SRC_ELEMENT_SOURCE, SRC_ELEMENT_SHA, npmSrcSentinel } from './cohorts/src-element-sentinel.mjs';
+
 import { REMOVED_IMAGE_SOURCE, removedImageSource } from './cohorts/inert-image-node.mjs';
 import { TAKE_RECORDS, OBSERVER_AUTHORED_BLOBS, OBSERVER_HELPER, OBSERVER_HELPER_SHA } from './cohorts/observer-authored-async.mjs';
 import { NPM_CLASSLIST, validNpmClassList, hasMutationObserver } from './cohorts/npm-classlist.mjs';
@@ -22,7 +24,8 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
-if (file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
+if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
+
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;
 if ((file === SHADOW_QUERY_SOURCE || variant !== null) && !isShadowQuery(file, variant)) throw new Error('unreviewed shadow query variant');
 const root = realpathSync(rootArg);
