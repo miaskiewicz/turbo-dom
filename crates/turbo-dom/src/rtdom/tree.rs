@@ -1182,6 +1182,17 @@ impl Tree {
             }
         });
     }
+    /// Whether an element has an attribute in a nonempty namespace.
+    /// This reads borrowed native attribute records without copying their values.
+    #[must_use]
+    pub fn has_namespaced_attributes(&self, h: Handle) -> bool {
+        let mut found = false;
+        self.for_each_attr_namespace(h, |namespace, _, _, _, _| {
+            found |= namespace.is_some_and(|namespace| !namespace.is_empty());
+        });
+        found
+    }
+
     pub fn for_each_attr_full(&self, h: Handle, mut callback: impl FnMut(&str, &str, &str)) {
         self.for_each_attr_namespace(h, |_, prefix, local, _, value| {
             callback(prefix, local, value);
@@ -3572,6 +3583,19 @@ mod tests {
         assert_eq!(ov, vec!["|class=c".to_string()]);
         let fresh_txt = o.create_text_node("z");
         o.for_each_attr_full(fresh_txt, |_, _, _| panic!("text has no attrs"));
+    }
+
+    #[test]
+    fn namespaced_attribute_check_reads_parser_and_live_overlays() {
+        let mut tree = t("<div id=x></div><svg><use xlink:href='#x'></use></svg>");
+        let div = tree.query_selector("div").unwrap();
+        let use_element = tree.query_selector("use").unwrap();
+        assert!(!tree.has_namespaced_attributes(div));
+        assert!(tree.has_namespaced_attributes(use_element));
+        tree.set_attribute_ns(div, Some("http://www.w3.org/1999/xlink"), "foo:href", "#x");
+        assert!(tree.has_namespaced_attributes(div));
+        tree.remove_attribute_ns(div, Some("http://www.w3.org/1999/xlink"), "href");
+        assert!(!tree.has_namespaced_attributes(div));
     }
 
     #[test]
