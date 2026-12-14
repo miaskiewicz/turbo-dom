@@ -396,3 +396,6 @@ exact source and helper do not inspect the report tree.
 Both createDocument host results are provisional. The npm runtime and VM
 have distinct exception realms: runtime exceptions and VM
 TypeError have separate identities. The npm host also suppresses report output.
+
+The npm createTreeWalker fixture is provisional: the VM and runtime may use
+different TypeError constructors. Its exact source is pinned.
