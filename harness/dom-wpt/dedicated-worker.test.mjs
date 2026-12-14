@@ -55,3 +55,19 @@ test('reviewed async Observable worker sources stay exact', {skip: !process.env.
     assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/probe'}),null);
   }
 });
+
+test('worker-only async sources do not widen Window or other engines', {skip: !process.env.WPT_ROOT}, async () => {
+  const { WORKER_EXTRA_ASYNC_BLOBS }=await import('./dedicated-worker.mjs');
+  const { isReviewedAsync }=await import('./battery-run.mjs');
+  const { generatedWindow }=await import('./generated-window.mjs');
+  for(const file of Object.keys(WORKER_EXTRA_ASYNC_BLOBS)) {
+    const source=readFileSync(`${process.env.WPT_ROOT}/${file}`,'utf8'),url=`/${file.replace(/\.js$/,'.worker.html')}`,row={source:file,url};
+    assert.ok(dedicatedWorker(file,url,source));
+    assert.throws(()=>dedicatedWorker(file,url,source+' '));
+    assert.throws(()=>generatedWindow(file,`/${file.replace(/\.js$/,'.html')}`,source));
+    assert.equal(isReviewedAsync(row,'chrome',Buffer.from(source)),true);
+    assert.equal(isReviewedAsync(row,'npm',Buffer.from(source)),false);
+    assert.equal(isReviewedAsync({...row,url:url+'?q'},'chrome',Buffer.from(source)),false);
+    assert.equal(isReviewedAsync(row,'chrome',Buffer.from(source+' ')),false);
+  }
+});

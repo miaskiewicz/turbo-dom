@@ -5,10 +5,17 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve, sep } from 'node:path';
-import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
+import { generatedWindow, gitBlobHash, UnsupportedGeneratedTest, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+
+// These async sources were reviewed for a real Chrome dedicated worker only.
+export const WORKER_EXTRA_ASYNC_BLOBS = Object.freeze({
+  'dom/observable/tentative/observable-some.any.js': 'b692610df329c601d38b3407eac1b242b62f9b05',
+  'dom/observable/tentative/observable-forEach.any.js': 'd0948b295e8d11018b0a83a2148e7e182c891606',
+});
 
 // Exact upstream blobs only: each source and its worker global usage is reviewed.
 export const REVIEWED_WORKERS = Object.freeze({
+  ...WORKER_EXTRA_ASYNC_BLOBS,
   'dom/observable/tentative/observable-catch.any.js': 'a1555225b46a57e3f84f8a4a5b3c8fa134576fd3',
   'dom/observable/tentative/observable-every.any.js': '74a344b8f78559ad9d23247a4d2dc87cf095320d',
   'dom/observable/tentative/observable-find.any.js': '0e09060fc5ac199f976f952b50e048546627b850',
@@ -35,7 +42,7 @@ export const REVIEWED_WORKERS = Object.freeze({
 export function dedicatedWorker(file, variant, source) {
   if (!Object.hasOwn(REVIEWED_WORKERS, file) || gitBlobHash(source) !== REVIEWED_WORKERS[file]) throw new UnsupportedGeneratedTest('worker source not reviewed at pinned blob');
   if (variant !== `/${file.replace(/\.js$/, '.worker.html')}`) throw new UnsupportedGeneratedTest('variant does not name this dedicated worker');
-  const parsed = generatedWindow(file, `/${file.replace(/\.js$/, '.html')}`, source);
+  const parsed = generatedWindow(file, `/${file.replace(/\.js$/, '.html')}`, source, {...REVIEWED_ASYNC_BLOBS, ...WORKER_EXTRA_ASYNC_BLOBS});
   if (!parsed.globals.includes('dedicatedworker') && !parsed.globals.includes('worker')) throw new UnsupportedGeneratedTest('dedicated worker is not a declared global');
   const workerPath = `/${file.replace(/\.js$/, '.worker.js')}`;
   const scripts = parsed.resources.slice(2, -1);
