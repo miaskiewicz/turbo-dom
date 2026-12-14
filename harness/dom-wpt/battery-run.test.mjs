@@ -285,3 +285,20 @@ test('native classic resource mismatch retains failed subtests', async () => {
   assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'classic worker resource mismatch');
   assert.deepEqual(report.results,[{name:'failure',status:1}]);
 });
+
+test('generic worker resource mismatch keeps observed evidence', async () => {
+  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/example.html', row={source,url:'/'+source,type:'testharness'};
+  const result={complete:{status:0},results:[{name:'pass',status:0}],resources:{[source]:'wrong'}};
+  const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'},true);
+  assert.equal(report.outcome,'harness-error');
+  assert.equal(report.reason,'worker resource mismatch');
+  assert.deepEqual(report.observedResources,result.resources);
+  assert.deepEqual(report.results,result.results);
+});
+
+test('npm authored wrapper requires expected resources', async () => {
+  const { workerRequiresResources } = await import('./battery-run.mjs');
+  for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs']) assert.equal(workerRequiresResources(script),true);
+  assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
+});

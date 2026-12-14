@@ -59,7 +59,11 @@ export function checkedBatteryOutcome(result, engine, source) {
   return outcome;
 }
 
-export function prepareBatteryReport(result, engine, row, resources) {
+export function workerRequiresResources(script) {
+  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs'].includes(script);
+}
+
+export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
   let outcome = checkedBatteryOutcome(result, engine, row.source);
   const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
   const expectedVirtual = expectsVirtualClock(engine, row.source);
@@ -69,11 +73,11 @@ export function prepareBatteryReport(result, engine, row, resources) {
   const classic = expectsClassicHost(engine, row.source);
   const missingClassic = classic && !validClassicEvidence(result.classicHost);
   const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
-  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame) && !sameResources;
+  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame || enforceResources) && !sameResources;
   if (missingClassic && outcome === 'complete') outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
-    ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : 'classic worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
+    ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
 }
@@ -263,13 +267,15 @@ async function cli(args) {
     let resources;
     try { resources = resourcesFor(root, row, engine, hasTrackedServerHeaders(row, trackedFiles)); }
     catch (error) { reports.push(error instanceof UnsupportedCapability ? { file: row.source, variant: row.url, type: row.type, outcome: 'unsupported', reason: error.message, results: [] } : { file: row.source, variant: row.url, type: row.type, outcome: 'harness-error', error: error.message, results: [] }); continue; }
-    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
+    const enforceResources = workerRequiresResources(worker.script);
+    const expectedArg = enforceResources ? [JSON.stringify(resources)] : [];
+    const run = spawnSync(process.execPath, [join(local, worker.script), root, ...worker.args, ...expectedArg], { encoding: 'utf8', timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
     try {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
       if (expectsWindowHost(engine, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validWindowHost(engine, result)) throw new Error('missing split-Window host evidence');
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
-      reports.push(prepareBatteryReport(result, engine, row, resources));
+      reports.push(prepareBatteryReport(result, engine, row, resources, enforceResources));
     } catch (error) {
       reports.push({ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
     }
