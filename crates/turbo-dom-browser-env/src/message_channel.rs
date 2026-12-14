@@ -1,9 +1,10 @@
 //! Message ports backed by a host task scheduler and V8 structured clone.
 //!
-//! Transfer lists with entries are unsupported. Hosts must capture their task
+//! ArrayBuffer transfer is supported; other transferables are unsupported. Hosts must capture their task
 //! scheduler to deliver queued messages. The 4 MiB limit bounds queued serialized
 //! bytes after V8 serialization; it does not bound temporary serialization memory.
 use super::*;
+use v8::ValueSerializerImpl;
 
 struct CloneDelegate;
 impl v8::ValueSerializerImpl for CloneDelegate {
@@ -57,34 +58,110 @@ fn clone_value<'a, 'i>(
 ) {
     use v8::{ValueDeserializerHelper, ValueSerializerHelper};
     let context = scope.get_current_context();
+    let Ok(list) = v8::Local::<v8::Array>::try_from(args.get(2)) else {
+        return;
+    };
+    let mut transfers: Vec<v8::Local<v8::ArrayBuffer>> = Vec::new();
+    let mut transfer_bytes = 0usize;
+    for i in 0..list.length() {
+        let Some(item) = list.get_index(scope, i) else {
+            return;
+        };
+        let Ok(buffer) = v8::Local::<v8::ArrayBuffer>::try_from(item) else {
+            let text = v8::String::new(scope, "Unsupported transferable").unwrap();
+            CloneDelegate.throw_data_clone_error(scope, text);
+            return;
+        };
+        if !buffer.is_detachable()
+            || buffer.was_detached()
+            || transfers.iter().any(|b| b.strict_equals(buffer.into()))
+        {
+            let text = v8::String::new(scope, "Invalid or duplicate ArrayBuffer").unwrap();
+            CloneDelegate.throw_data_clone_error(scope, text);
+            return;
+        }
+        transfer_bytes = match transfer_bytes.checked_add(buffer.byte_length()) {
+            Some(n) if n <= 4 * 1024 * 1024 => n,
+            _ => {
+                let message = v8::String::new(scope, "Transfer exceeds the byte budget").unwrap();
+                let error = v8::Exception::range_error(scope, message);
+                scope.throw_exception(error);
+                return;
+            }
+        };
+        transfers.push(buffer);
+    }
     let bytes = {
         let serializer = v8::ValueSerializer::new(scope, Box::new(CloneDelegate));
         serializer.write_header();
+        for (i, buffer) in transfers.iter().enumerate() {
+            serializer.transfer_array_buffer(i as u32, *buffer);
+        }
         match serializer.write_value(context, args.get(0)) {
             Some(true) => serializer.release(),
             _ => return,
         }
     };
-    // This bounds queued bytes, not temporary memory used by V8 serialization.
-    if bytes.len() > 4 * 1024 * 1024 {
-        let message = v8::String::new(scope, "Message exceeds the serialized byte budget").unwrap();
+    // Guest getters may resize or detach a buffer during serialization.
+    if transfers
+        .iter()
+        .any(|b| !b.is_detachable() || b.was_detached())
+    {
+        let text = v8::String::new(scope, "ArrayBuffer detached during serialization").unwrap();
+        CloneDelegate.throw_data_clone_error(scope, text);
+        return;
+    }
+    let transfer_bytes = transfers
+        .iter()
+        .try_fold(0usize, |n, b| n.checked_add(b.byte_length()));
+    let Some(transfer_bytes) = transfer_bytes else {
+        return;
+    };
+    // The limit bounds retained messages, not temporary V8 serialization memory.
+    let budget = 4 * 1024 * 1024;
+    let Some(byte_length) = bytes
+        .len()
+        .checked_add(transfer_bytes)
+        .filter(|n| *n <= budget)
+    else {
+        let message = v8::String::new(scope, "Message exceeds the byte budget").unwrap();
         let error = v8::Exception::range_error(scope, message);
         scope.throw_exception(error);
         return;
+    };
+    // Queue state may have changed during guest getters. Check it before detaching.
+    let Ok(admit) = v8::Local::<v8::Function>::try_from(args.get(3)) else {
+        return;
+    };
+    let size = v8::Integer::new_from_unsigned(scope, byte_length as u32);
+    let receiver = v8::undefined(scope);
+    if admit.call(scope, receiver.into(), &[size.into()]).is_none() {
+        return;
     }
-    let byte_length = bytes.len() as u32;
     let destination = v8::Local::<v8::Object>::try_from(args.get(1))
         .ok()
         .and_then(|port| port.get_creation_context(scope))
         .unwrap_or(context);
     let scope = &mut v8::ContextScope::new(scope, destination);
+    let moved: Vec<_> = transfers
+        .iter()
+        .map(|b| v8::ArrayBuffer::with_backing_store(scope, &b.get_backing_store()))
+        .collect();
     let reader = v8::ValueDeserializer::new(scope, Box::new(CloneReader), &bytes);
     if reader.read_header(destination) == Some(true) {
+        for (i, buffer) in moved.into_iter().enumerate() {
+            reader.transfer_array_buffer(i as u32, buffer);
+        }
         if let Some(value) = reader.read_value(destination) {
+            for buffer in transfers {
+                if buffer.detach(None) != Some(true) {
+                    return;
+                }
+            }
             let packet = v8::Object::new(scope);
             let value_key = v8::String::new(scope, "value").unwrap();
             let bytes_key = v8::String::new(scope, "bytes").unwrap();
-            let bytes = v8::Integer::new_from_unsigned(scope, byte_length);
+            let bytes = v8::Integer::new_from_unsigned(scope, byte_length as u32);
             packet.create_data_property(scope, value_key.into(), value);
             packet.create_data_property(scope, bytes_key.into(), bytes.into());
             result.set(packet.into());
@@ -227,7 +304,7 @@ mod clone_tests {
           for(const value of [c.port1,{port:c.port1},document.body,new EventTarget(),new MessageChannel(),new Event('x')]){
             try{c.port2.postMessage(value);out.push('ok')}catch(e){out.push([e.name,e instanceof DOMException])}
           }
-          const b=new ArrayBuffer(4);try{c.port2.postMessage(b,[b])}catch(e){out.push([e.name,b.byteLength])}
+          const b=new ArrayBuffer(4);c.port2.postMessage(b,[b]);out.push(b.byteLength);
           for(const options of [null,{},[],new Set(),42,'x'])try{c.port2.postMessage(1,options);out.push('ok')}catch(e){out.push(e.name)}
           return JSON.stringify(out);
         })()"#).unwrap();
@@ -238,7 +315,44 @@ mod clone_tests {
             .to_rust_string_lossy(scope);
         assert_eq!(
             result,
-            r#"[["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["NotSupportedError",4],"ok","ok","ok","ok","TypeError","TypeError"]"#
+            r#"[["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],["DataCloneError",true],0,"ok","ok","ok","ok","TypeError","TypeError"]"#
+        );
+        reset();
+    }
+    #[test]
+    fn array_buffer_transfers_preserve_bytes_and_fail_atomically() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(
+            scope,
+            "globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f)",
+        );
+        capture_popover_scheduler(scope);
+        let code=v8::String::new(scope,r#"(()=>{
+          let c=new MessageChannel(),received; c.port1.onmessage=e=>received=[...new Uint8Array(e.data.b)];
+          let a=new Uint8Array([3,5,7]).buffer;c.port2.postMessage({b:a},[a]);const detached=a.byteLength;tasks.shift()();
+          let d=new ArrayBuffer(4),duplicate;try{c.port2.postMessage(d,[d,d])}catch(e){duplicate=e.name}
+          let one=new ArrayBuffer(2),two=new ArrayBuffer(2),uncloneable;try{c.port2.postMessage(()=>{},[one,two])}catch(e){uncloneable=e.name}
+          let grow=new ArrayBuffer(2,{maxByteLength:4194305}),other=new ArrayBuffer(2),oversize;try{c.port2.postMessage({get x(){grow.resize(4194305);return 1}},[grow,other])}catch(e){oversize=e.name}
+          let x=new ArrayBuffer(4),y=new ArrayBuffer(4),source=new MessageChannel(),dest=new MessageChannel();
+          source.port2.postMessage({get a(){source.port2.close();return 1}},[x]);dest.port2.postMessage({get a(){dest.port1.close();return 1}},[y]);
+          let reentrant=new MessageChannel(),z=new ArrayBuffer(4),queueError;
+          try{reentrant.port2.postMessage({get a(){for(let i=0;i<4096;i++)reentrant.port2.postMessage(i);return 1}},[z])}catch(e){queueError=e.name}
+          let resize=new MessageChannel(),resizable=new ArrayBuffer(2,{maxByteLength:8}),resized;resize.port1.onmessage=e=>{const b=e.data.b;resized=[b.resizable,b.byteLength,b.maxByteLength];b.resize(6);resized.push(b.byteLength)};resize.port2.postMessage({b:resizable,get a(){resizable.resize(4);return 1}},[resizable]);tasks.shift()();
+          return JSON.stringify([detached,received,duplicate,d.byteLength,uncloneable,one.byteLength,two.byteLength,oversize,grow.byteLength,other.byteLength,x.byteLength,y.byteLength,queueError,z.byteLength,resized]);
+        })()"#).unwrap();
+        let result = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .to_rust_string_lossy(scope);
+        assert_eq!(
+            result,
+            r#"[0,[3,5,7],"DataCloneError",4,"DataCloneError",2,2,"RangeError",4194305,2,0,0,"RangeError",4,[true,4,8,6]]"#
         );
         reset();
     }
