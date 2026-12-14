@@ -1,6 +1,7 @@
 import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
 
 export const CLASSIC_NPM_BLOBS = Object.freeze({
+  'dom/traversal/NodeIterator-removal.html': '4649811dbe1815775ef5a866bc9249cd0dca0972',
   'dom/traversal/NodeIterator.html': 'fb81676cc5bb1094ee52148f949316fa7285d3fe',
   'dom/traversal/TreeWalker.html': '093c78144708842d842a71b9dbd1f6af98ce3901',
   'dom/ranges/Range-collapse.html': '141dbdf610cf75383ee86ab86475ae9230f00493',
