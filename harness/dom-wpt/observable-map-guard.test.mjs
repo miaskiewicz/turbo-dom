@@ -28,3 +28,12 @@ test('pinned harness catches lost and swallowed map assertions on both hosts', {
   }
  } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('map generated plan rejects refreshed-hash source and harness tampering', {skip:!process.env.WPT_ROOT}, async()=>{
+ const {generatedPlan}=await import('./nodes-generated-worker.mjs');const {RANGE_LOAD_HARNESS}=await import('./range-load-evidence.mjs');const {mkdtempSync,mkdirSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {dirname}=await import('node:path');const {createHash}=await import('node:crypto');
+ const names=[OBSERVABLE_MAP_SOURCE,...Object.keys(RANGE_LOAD_HARNESS)],root=mkdtempSync(join(tmpdir(),'wpt-map-tamper-')),variant='/'+OBSERVABLE_MAP_SOURCE.replace(/\.js$/,'.html');
+ try {
+  const originals=Object.fromEntries(names.map(name=>[name,readFileSync(join(process.env.WPT_ROOT,name))]));
+  for(const changed of names){const resources={};for(const name of names){const bytes=name===changed?Buffer.concat([originals[name],Buffer.from(' ')]):originals[name];mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),bytes);resources[name]=createHash('sha256').update(bytes).digest('hex');}assert.throws(()=>generatedPlan(root,OBSERVABLE_MAP_SOURCE,variant,resources),/unreviewed observable map resources/);}
+ } finally {rmSync(root,{recursive:true,force:true});}
+});
