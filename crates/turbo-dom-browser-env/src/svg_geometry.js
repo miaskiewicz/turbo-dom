@@ -612,6 +612,15 @@
 		}
 		return sawSvg && node === null;
 	}
+	function simpleTextSecurityNone(element) {
+		let node = element, depth = 0;
+		while (node && ++depth <= 512) {
+			const value = apply(property, styles(node), ["-webkit-text-security"]);
+			if (value !== "" && value !== "none") return false;
+			node = apply(parent, node, []);
+		}
+		return node === null;
+	}
 	function textQuery(element, operation, args) {
 		const provider = textGeometryProvider(element);
 		if (typeof provider !== "function") return undefined;
@@ -701,7 +710,10 @@
 							if (
 								display !== "contents" &&
 								source.length <= 1_000_000 &&
-								apply(exec, /^[A-Za-z0-9]+$/, [source])
+								(apply(exec, /^[A-Za-z0-9]+$/, [source]) ||
+									(apply(property, styles(this), ["text-transform"]) === "none" &&
+										simpleTextSecurityNone(this) &&
+										apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+$/, [source])))
 							)
 								return source.length;
 						}
