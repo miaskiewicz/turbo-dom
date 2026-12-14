@@ -383,7 +383,9 @@ capture. It checks the complete layer capture, native tree, exact captured sourc
 styles and parent joins. The host must validate the physical document/revision
 and certify zero root/nested scroll. Bounded native text nodes must match the
 snapshot's original UTF-16 and parent identity; generated or ambiguous text
-fragments are refused. Shadow trees, frames, inert/top-layer participants,
+fragments are refused. HTML, empty head, body, block div and uniquely mapped
+single-fragment inline span participants are admitted; split inline spans are
+unavailable. Shadow trees, frames, inert/top-layer participants,
 transforms, clips, filters, rounded borders and other unsupported states are
 refused. The first native hit is retained even when the hit-list limit
 is zero. This is native hit evidence, not browser parity, retargeting or an

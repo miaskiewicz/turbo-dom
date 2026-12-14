@@ -55,11 +55,16 @@ fn initial_or_absent(style: &crate::ComputedStyle, property: &str, allowed: &[&s
     })
 }
 
-fn guarded_style(style: &crate::ComputedStyle) -> bool {
+fn guarded_style(style: &crate::ComputedStyle, tag: &str) -> bool {
     if !style.has_html_clip_reference() || style.has_stacking_context() {
         return false;
     }
-    if !initial_or_absent(style, "display", &["block", "none"])
+    let allowed_display: &[&str] = if tag == "span" {
+        &["inline", "none"]
+    } else {
+        &["block", "none"]
+    };
+    if !initial_or_absent(style, "display", allowed_display)
         || !initial_or_absent(style, "zoom", &["1", "normal"])
         || !initial_or_absent(style, "visibility", &["visible", "hidden", "collapse"])
         || !initial_or_absent(style, "pointer-events", &["auto", "none"])
@@ -205,6 +210,7 @@ impl LayoutSnapshot {
         let mut pending = vec![(tree.root(), 0usize)];
         let mut visited = 0usize;
         let mut style_bytes = 0usize;
+        let mut inline_fragment_scans = 0usize;
         while let Some((node, depth)) = pending.pop() {
             visited += 1;
             if visited > 4096 || depth > 64 {
@@ -216,7 +222,7 @@ impl LayoutSnapshot {
                     if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
                         || !matches!(
                             tree.local_name(node),
-                            Some("html" | "head" | "body" | "div")
+                            Some("html" | "head" | "body" | "div" | "span")
                         )
                         || tree.shadow_root(node).is_some()
                         || tree.local_attributes(node).take(129).count() > 128
@@ -255,8 +261,30 @@ impl LayoutSnapshot {
                             return Err(Error::UnsupportedStyle);
                         }
                     }
-                    if !guarded_style(&entry.style) {
+                    if !guarded_style(&entry.style, &entry.tag) {
                         return Err(Error::UnsupportedStyle);
+                    }
+                    if entry.tag == "span" {
+                        let source = self.source(id).ok_or(Error::StyleMismatch)?;
+                        inline_fragment_scans =
+                            inline_fragment_scans.saturating_add(source.fragment_indices.len());
+                        if source.fragment_indices.len() > 256 || inline_fragment_scans > 65_536 {
+                            return Err(Error::UnsupportedDocument);
+                        }
+                        let count = source
+                            .fragment_indices
+                            .iter()
+                            .filter(|&&index| {
+                                self.fragments().get(index).is_some_and(|fragment| {
+                                    fragment.kind == GeometryKind::BorderBox
+                                        && fragment.source_id == Some(id)
+                                })
+                            })
+                            .take(2)
+                            .count();
+                        if count > 1 {
+                            return Err(Error::UnsupportedDocument);
+                        }
                     }
                 }
                 3 => {
@@ -785,5 +813,93 @@ mod tests {
             ),
             Err(LayerNativeHitError::CaptureUnavailable)
         );
+    }
+    #[test]
+    fn guarded_hits_include_nested_inline_spans() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'><span id=p><span id=c>hello</span></span></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let hit = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [5.0, 5.0],
+                256,
+            )
+            .unwrap();
+        assert_eq!(
+            hit.source_ids_front_to_back,
+            vec![
+                testing::id(&tree, "#c").0,
+                testing::id(&tree, "#p").0,
+                testing::id(&tree, "#a").0,
+                testing::id(&tree, "body").0,
+                testing::id(&tree, "html").0
+            ]
+        );
+    }
+    #[test]
+    fn guarded_hits_refuse_split_inline_ownership() {
+        let html = "<!doctype html><body style='margin:0'><div style='width:30px'><span id=a>hello world again</span></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [5.0, 5.0],
+                256
+            ),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+
+    #[test]
+    fn guarded_hits_handle_empty_and_pointer_overridden_spans() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'><span id=empty></span><span id=p style='pointer-events:none;visibility:hidden'><span id=c style='pointer-events:auto;visibility:visible'>hello</span></span></div></body>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let hit = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [5.0, 5.0],
+                256,
+            )
+            .unwrap();
+        assert_eq!(hit.native_top_source_id, Some(testing::id(&tree, "#c").0));
+        assert_eq!(
+            hit.source_ids_front_to_back,
+            vec![
+                testing::id(&tree, "#c").0,
+                testing::id(&tree, "#a").0,
+                testing::id(&tree, "body").0,
+                testing::id(&tree, "html").0
+            ]
+        );
+        assert!(!hit
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#p").0));
+        assert!(!hit
+            .source_ids_front_to_back
+            .contains(&testing::id(&tree, "#empty").0));
     }
 }
