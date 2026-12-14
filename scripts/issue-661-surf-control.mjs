@@ -17,6 +17,7 @@ const unsupported = {
 async function runNested(engine, options = {}) {
   const browser = await engine.launch(options);
   try {
+    if (options.executablePath) assert.equal(browser.version(), '158.0.8127.88');
     const page = await browser.newPage({ viewport });
     await page.setContent(nested);
     const result = [];
@@ -33,6 +34,9 @@ if (mode === 'google') {
   const browser = await surf.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    if (process.env.GOOGLE_CONSENT === '1') {
+      await page.context().addCookies([{ name: 'SOCS', value: 'CAI', domain: '.google.com', path: '/' }]);
+    }
     const response = await page.goto('https://www.google.com/', { waitUntil: 'domcontentloaded', timeout: 30000 });
     const result = await page.evaluate(() => {
       const all = [...document.querySelectorAll('*')];
