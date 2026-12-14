@@ -2106,3 +2106,19 @@ fn svg_group_fractional_grid_and_sum_limits_are_enforced() {
     let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('y','0.015625');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(1 0)');const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}};r.setAttribute('x','131069.015625');const safe=read();r.setAttribute('x','131071.015625');const sum=read();r.setAttribute('x','1.001');const offgrid=read();return JSON.stringify([safe,sum,offgrid])})()"#);
     assert_eq!(actual, serde_json::json!([[131070.015625, 0.015625, 1, 1], "NotSupportedError", "NotSupportedError"]));
 }
+
+#[test]
+fn svg_group_dyadic_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_dyadic_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_dyadic_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_group_dyadic_probe.js"));
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn svg_group_dyadic_rejects_off_grid_or_unproven_ancestors() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(g);g.appendChild(r);r.setAttribute('x','1.015625');r.setAttribute('width','2');r.setAttribute('height','3');const read=()=>{try{root.getBBox();return 'accepted'}catch(e){return e.name}};r.setAttribute('transform','translate(0.001 0)');const offgrid=read();r.setAttribute('transform','translate(0.015625 0)');g.setAttribute('transform','translate(1 0)');const ancestor=read();g.removeAttribute('transform');r.setAttribute('x','2047.015625');const overflow=read();return JSON.stringify([offgrid,ancestor,overflow])})()"#);
+    assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError", "NotSupportedError"]));
+}

@@ -1037,20 +1037,19 @@
 							);
 						local = transformNative(attribute, true);
 					}
-					if (
-						!local ||
-						!integer(local[0]) ||
-						!integer(local[1]) ||
-						!integer(local[2]) ||
-						!integer(local[3]) ||
-						!integer(local[4]) ||
-						!integer(local[5])
-					)
-						throw new Exception(
-							"SVG group geometry unavailable",
-							"NotSupportedError",
-						);
+					if (!local)
+						throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+					const allowFractional = name !== "g" && !transformedStates[level - 1];
+					for (let i = 0; i < 6; i++) {
+						const scaled = local[i] * (allowFractional ? 64 : 1);
+						if (!integer(scaled) || abs(scaled) > 8388608)
+							throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+					}
 				}
+				const fractionalLocal =
+					!integer(local[0]) || !integer(local[1]) || !integer(local[2]) ||
+					!integer(local[3]) || !integer(local[4]) || !integer(local[5]);
+				const matrixGrid = fractionalLocal ? 64 : 1;
 				const localMonomial =
 					(local[1] === 0 && local[2] === 0) ||
 					(local[0] === 0 && local[3] === 0);
@@ -1084,14 +1083,14 @@
 					prior[3] * local[5],
 				];
 				for (let i = 0; i < factors.length; i++)
-					if (!integer(factors[i]) || abs(factors[i]) > 8388608)
+					if (!integer(factors[i] * matrixGrid) || abs(factors[i] * matrixGrid) > 8388608)
 						throw new Exception(
 							"SVG group geometry unavailable",
 							"NotSupportedError",
 						);
 				const matrix = matrixProduct(prior, local);
 				for (let i = 0; i < 6; i++)
-					if (!integer(matrix[i]) || abs(matrix[i]) > 8388608)
+					if (!integer(matrix[i] * matrixGrid) || abs(matrix[i] * matrixGrid) > 8388608)
 						throw new Exception(
 							"SVG group geometry unavailable",
 							"NotSupportedError",
@@ -1141,8 +1140,9 @@
 					if (groupBox ? box[4] === 1 : pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)) {
 						const x2 = fround(x + w),
 							y2 = fround(y + h),
-							grid = integer(x) && integer(y) && integer(w) &&
-								integer(h) && integer(x2) && integer(y2) ? 1 : 64;
+							coordinateGrid = integer(x) && integer(y) && integer(w) &&
+								integer(h) && integer(x2) && integer(y2) ? 1 : 64,
+							grid = coordinateGrid * matrixGrid;
 						if (transformed) {
 							if ((!monomial && transformedStates[level - 1]) || affineStates[level - 1]) {
 								let bound = max(abs(x), abs(y), abs(x2), abs(y2));
@@ -1179,14 +1179,15 @@
 								matrix[3] * y2,
 							];
 							for (let i = 0; i < values.length; i++) {
-								const scaled = values[i] * (i >= 6 && i < 12 ? 1 : grid);
+								const valueGrid = i < 6 ? coordinateGrid : i < 12 ? matrixGrid : grid;
+								const scaled = values[i] * valueGrid;
 								if (!integer(scaled) || abs(scaled) > 8388608)
 									throw new Exception(
 										"SVG group geometry unavailable",
 										"NotSupportedError",
 									);
 							}
-							if (grid === 64) {
+							if (grid !== 1) {
 								const outputs = [
 									matrix[0] * x + matrix[2] * y + matrix[4],
 									matrix[0] * x2 + matrix[2] * y2 + matrix[4],
