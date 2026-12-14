@@ -2,6 +2,8 @@
 export const HELD_LISTENER_SOURCES=Object.freeze([
   'dom/events/AddEventListenerOptions-signal.any.js',
   'dom/events/Event-cancelBubble.html',
+  'dom/events/Event-dispatch-bubble-canceled.html',
+  'dom/events/Event-dispatch-propagation-stopped.html',
   'dom/events/EventListenerOptions-capture.html',
   'dom/events/Event-init-while-dispatching.html',
   'dom/events/EventTarget-constructible.any.js',
