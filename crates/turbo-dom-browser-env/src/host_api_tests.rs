@@ -2755,3 +2755,83 @@ fn frame_inner_text_aborts_and_can_retry() {
         );
     }
 }
+
+fn adopt_target_during_markup<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(scope, "targetDoc.adoptNode(target)");
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+
+#[test]
+fn frame_xml_markup_uses_checked_removal_after_parse() {
+    for (property, root) in [("innerHTML", false), ("outerHTML", true)] {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_xml(scope, "<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>", "application/xhtml+xml", "utf-8").unwrap();
+        crate::browser_env::host_internals::set_frame_removal_handler(
+            context,
+            Some(record_frame_removal),
+        );
+        FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().clear());
+        assert_eq!(json(scope, &format!("(()=>{{try{{document.getElementById('target').{property}='<bad>';return 'none'}}catch(e){{return e.name}}}})()")),"\"SyntaxError\"");
+        assert!(FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().is_empty()));
+        assert_eq!(json(scope, &format!("(()=>{{document.getElementById('target').{property}='<p>ok</p>';return document.querySelector('p').textContent}})()")),"\"ok\"");
+        assert_eq!(
+            FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+            vec![(true, root)]
+        );
+        crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        reset();
+    }
+}
+
+#[test]
+fn frame_xml_markup_aborts_and_can_retry() {
+    for property in ["innerHTML", "outerHTML"] {
+        crate::browser_env::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_independent_xml(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/></div></body></html>","application/xhtml+xml","utf-8").unwrap();
+        crate::browser_env::host_internals::set_frame_removal_handler(
+            context,
+            Some(reject_frame_removal),
+        );
+        assert_eq!(json(scope,&format!("(()=>{{try{{document.getElementById('target').{property}='<p>ok</p>';return 'none'}}catch(e){{return e.message}}}})()")),"\"frame scan failed\"");
+        crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        assert_eq!(
+            json(scope, "document.querySelector('iframe').isConnected"),
+            "true"
+        );
+        assert_eq!(json(scope,&format!("(()=>{{document.getElementById('target').{property}='<p>ok</p>';return document.querySelector('p').textContent}})()")),"\"ok\"");
+        reset();
+    }
+}
+
+#[test]
+fn frame_xml_inner_html_revalidates_adopted_target() {
+    crate::browser_env::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_xml(scope,"<html xmlns='http://www.w3.org/1999/xhtml'><body><div id='target'><iframe/><b>B</b></div></body></html>","application/xhtml+xml","utf-8").unwrap();
+    eval(scope,"const target=document.getElementById('target'),targetDoc=document.implementation.createHTMLDocument(),b=target.lastChild,range=document.createRange(),mo=new MutationObserver(()=>{});range.setStart(b.firstChild,1);range.collapse(true);mo.observe(target,{childList:true})");
+    crate::browser_env::host_internals::set_frame_removal_handler(
+        context,
+        Some(adopt_target_during_markup),
+    );
+    assert_eq!(json(scope,"(()=>{target.innerHTML='<p>ok</p>';return [target.ownerDocument===targetDoc,target.innerHTML,range.startContainer.nodeName,range.startOffset,mo.takeRecords().map(r=>[Array.from(r.addedNodes,n=>n.nodeName),Array.from(r.removedNodes,n=>n.nodeName)])]})()"),"[true,\"<p>ok</p>\",\"body\",0,[[[\"P\"],[\"IFRAME\",\"B\"]]]]");
+    crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+    reset();
+}
