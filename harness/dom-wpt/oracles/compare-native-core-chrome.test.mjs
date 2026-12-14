@@ -17,5 +17,5 @@ test('does not silently hide incomplete or duplicate cases',()=>{
 test('validates version and all source identities',()=>{
  const values={chromeVersion:'v',executableSha256:'c',sourceSha256:'s',collectorSha256:'p',nativeProbeSha256:'n'};
  const oracle={schema:1,suite:'native-tree-dom-html',chromeVersion:'v',chromeExecutableSha256:'c',sourceSha256:'s',collectorSha256:'p',nativeProbeSha256:'n'};
- assert.doesNotThrow(()=>validateOracle(oracle,values));assert.throws(()=>validateOracle({...oracle,nativeProbeSha256:'wrong'},values));
+ assert.doesNotThrow(()=>validateOracle(oracle,values));assert.throws(()=>validateOracle({...oracle,nativeProbeSha256:'wrong'},values));assert.throws(()=>validateOracle({...oracle,collectorSha256:'old-latin1-collector'},values));
 });

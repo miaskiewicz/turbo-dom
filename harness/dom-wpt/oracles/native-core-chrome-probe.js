@@ -5,6 +5,9 @@
   const ids = nodes => Array.from(nodes, n => n.id || '');
   const units = s => Array.from({length:s.length}, (_,i) => s.charCodeAt(i));
   const cases = {
+    'dom-characterdata-boundaries': () => {const t=doc('<main></main>').createTextNode('A😀B');return {empty_at_start:units(t.substringData(0,0)),empty_at_end:units(t.substringData(4,4294967295)),tail_clamped:units(t.substringData(2,4294967295)),single_surrogate:units(t.substringData(1,1)),unchanged:units(t.data)};},
+    'dom-characterdata-split-edges': () => {const d=doc('<main><i></i></main>'),root=d.querySelector('main'),marker=d.querySelector('i'),attached=d.createTextNode('A😀');root.insertBefore(attached,marker);const attachedTail=attached.splitText(3),detached=d.createTextNode('\ud800B'),detachedTail=detached.splitText(0);return {attached_head:units(attached.data),attached_tail:units(attachedTail.data),attached_order:attached.nextSibling===attachedTail&&attachedTail.nextSibling===marker,attached_parent:attachedTail.parentNode===root,detached_head:units(detached.data),detached_tail:units(detachedTail.data),detached_parents:[detached.parentNode===null,detachedTail.parentNode===null]};},
+    'dom-characterdata-replace-edges': () => {const t=doc('<main></main>').createTextNode('A😀B');t.replaceData(0,0,'\ud800');const prefix=units(t.data);t.replaceData(5,0,'\udc00');const appended=units(t.data);t.replaceData(2,4294967295,'X');return {prefix,appended,clamped_replacement:units(t.data)};},
     'dom-node-move': () => {
       const d=doc('<main><i id=a></i><b id=b></b><u id=c></u></main><aside id=target></aside>'), main=d.querySelector('main'),target=d.querySelector('aside'),a=d.getElementById('a'),b=d.getElementById('b'),c=d.getElementById('c');
       main.insertBefore(b,b);const self_before=ids(main.children);target.appendChild(b);

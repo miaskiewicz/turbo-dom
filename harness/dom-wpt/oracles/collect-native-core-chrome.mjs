@@ -31,7 +31,7 @@ const dir=mkdtempSync(join(tmpdir(),'turbo-dom-native-chrome-'));
 try {
  const source=readFileSync(probe,'utf8'), page=join(dir,'control.html');
  const code=Buffer.from(source).toString('base64');
- writeFileSync(page,`<!doctype html><body><script>globalThis.__nativeOracleOne=${selfTest};eval(atob('${code}'))</script></body>`);
+ writeFileSync(page,`<!doctype html><body><script>globalThis.__nativeOracleOne=${selfTest};eval(new TextDecoder().decode(Uint8Array.from(atob('${code}'),c=>c.charCodeAt(0))))</script></body>`);
  const launchArgs=['--headless','--disable-gpu','--no-sandbox','--use-mock-keychain','--password-store=basic',`--user-data-dir=${join(dir,'profile')}`,'--dump-dom',`file://${page}`];
  const dom=execFileSync(chrome,launchArgs,{encoding:'utf8',maxBuffer:10*1024*1024,timeout:60000,stdio:['ignore','pipe','pipe']});
  const encoded=dom.match(/<body>([A-Za-z0-9+/=]+)<\/body>/)?.[1];

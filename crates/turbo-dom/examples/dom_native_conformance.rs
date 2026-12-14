@@ -96,6 +96,35 @@ fn character_data() -> Value {
     json!({"middle":middle,"left":left,"right":right,"replacement":t.node_value_utf16(tail).unwrap(),"adjacent":t.next_sibling(text)==Some(tail)})
 }
 
+fn character_data_boundaries() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let text = t.create_text_node_utf16(&[65, 0xd83d, 0xde00, 66]);
+    json!({"empty_at_start":t.substring_data_utf16(text,0,0),"empty_at_end":t.substring_data_utf16(text,4,u32::MAX as usize),"tail_clamped":t.substring_data_utf16(text,2,u32::MAX as usize),"single_surrogate":t.substring_data_utf16(text,1,1),"unchanged":t.node_value_utf16(text).unwrap()})
+}
+
+fn character_data_split_edges() -> Value {
+    let mut t = Tree::parse("<main><i></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let marker = t.query_selector("i").unwrap();
+    let attached = t.create_text_node_utf16(&[65, 0xd83d, 0xde00]);
+    t.insert_before(root, attached, Some(marker));
+    let attached_tail = t.split_text_utf16(attached, 3);
+    let detached = t.create_text_node_utf16(&[0xd800, 66]);
+    let detached_tail = t.split_text_utf16(detached, 0);
+    json!({"attached_head":t.node_value_utf16(attached).unwrap(),"attached_tail":t.node_value_utf16(attached_tail).unwrap(),"attached_order":t.next_sibling(attached)==Some(attached_tail)&&t.next_sibling(attached_tail)==Some(marker),"attached_parent":t.parent(attached_tail)==Some(root),"detached_head":t.node_value_utf16(detached).unwrap(),"detached_tail":t.node_value_utf16(detached_tail).unwrap(),"detached_parents":[t.parent(detached).is_none(),t.parent(detached_tail).is_none()]})
+}
+
+fn character_data_replace_edges() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let text = t.create_text_node_utf16(&[65, 0xd83d, 0xde00, 66]);
+    t.replace_data_utf16(text, 0, 0, &[0xd800]);
+    let prefix = t.node_value_utf16(text).unwrap();
+    t.replace_data_utf16(text, 5, 0, &[0xdc00]);
+    let appended = t.node_value_utf16(text).unwrap();
+    t.replace_data_utf16(text, 2, u32::MAX as usize, &[88]);
+    json!({"prefix":prefix,"appended":appended,"clamped_replacement":t.node_value_utf16(text).unwrap()})
+}
+
 fn serialization() -> Value {
     let mut t = Tree::parse("<div id=root></div>");
     let root = t.get_element_by_id("root").unwrap();
@@ -310,6 +339,9 @@ fn main() {
         Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
         Case{id:"dom-insertion-matrix",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"sequences":64,"failures":[]}),run:insertion_matrix},
         Case{id:"html-escaping-matrix",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"values":10,"failures":[]}),run:escaping_matrix},
+        Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
+        Case{id:"dom-characterdata-split-edges",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"attached_head":[65,55357,56832],"attached_tail":[],"attached_order":true,"attached_parent":true,"detached_head":[],"detached_tail":[55296,66],"detached_parents":[true,true]}),run:character_data_split_edges},
+        Case{id:"dom-characterdata-replace-edges",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"prefix":[55296,65,55357,56832,66],"appended":[55296,65,55357,56832,66,56320],"clamped_replacement":[55296,65,88]}),run:character_data_replace_edges},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -334,6 +366,9 @@ fn main() {
         "Removal and insertion mutation records",
         "Sixty-four insertion sequences and identity checks",
         "Ten text and attribute escaping controls",
+        "CharacterData substring boundaries",
+        "Text split at both edges",
+        "CharacterData replacement boundaries",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
