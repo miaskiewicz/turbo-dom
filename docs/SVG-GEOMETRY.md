@@ -46,7 +46,8 @@ retain the existing no-layout stubs, with out-of-range errors for empty or
 unrendered text. Simple rendered text without child elements or whitespace other
 than ASCII spaces reports its UTF-16 character count when text transforms and
 text security are inactive. Space runs collapse and leading/trailing spaces are
-removed when the computed white-space mode supports it and the text has no explicit `xml:space`. The paired Surf host serves source-mapped lengths,
+removed when the computed white-space mode supports it and the text has no explicit `xml:space`. Inline
+preformatted text preserves ASCII spaces. The paired Surf host serves source-mapped lengths,
 positions and bounds only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
 integral sizes up to 512px and coordinates within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
