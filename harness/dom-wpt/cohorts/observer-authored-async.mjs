@@ -14,6 +14,6 @@ export function isObserverHelper(file, variant, bytes, helperPath, helperBytes) 
   return isObserverAuthored(file,variant,bytes) && helperPath === OBSERVER_HELPER && sha(helperBytes) === OBSERVER_HELPER_SHA;
 }
 export const CASES = Object.freeze(Object.keys(OBSERVER_AUTHORED_BLOBS).map(path => ({
-  path, support:{npm:'unreviewed',browserEnv:'reviewed',chrome:'reviewed'},
+  path, support:{npm:'unreviewed',browserEnv:'reviewed',chrome:'unreviewed'},
   reason:'Pinned observer fixture uses authored targets and callbacks at microtask checkpoints; native virtual-clock results remain provisional.',
 })));
