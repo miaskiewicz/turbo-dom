@@ -1564,3 +1564,124 @@ fn large_layer_capture_records_cost_and_enforces_output_bound() {
         elapsed
     );
 }
+
+#[test]
+fn descendant_fragment_bounds_are_bounded_and_distinct_from_container() {
+    use sha2::Digest;
+    let control: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/layer-descendant-bounds-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("fixtures/layer-descendant-bounds.html"))
+        ),
+        control["fixtureSha256"]
+    );
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("fixtures/layer-descendant-bounds-probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    assert_eq!(control["result"]["hit"][0], "HTML");
+    use turbo_dom_layout::layout_snapshot::{LayerCaptureIdentity, NativeDescendantBoundsError};
+    let mut parent = node(&[("overflow", "hidden")]);
+    if let StyledNode::Element(element) = &mut parent {
+        element.children.push(node(&[
+            ("position", "relative"),
+            ("left", "40px"),
+            ("top", "20px"),
+            ("transform", "translate(5px,0px)"),
+        ]));
+    }
+    let snapshot = paint_capture(
+        &[parent],
+        &[
+            SourceIdentity {
+                id: SourceId(1),
+                path: vec![0],
+            },
+            SourceIdentity {
+                id: SourceId(2),
+                path: vec![0, 0],
+            },
+        ],
+    );
+    let identity = LayerCaptureIdentity {
+        snapshot_id: 1,
+        frame_id: 2,
+        document_id: 3,
+        revision: 4,
+    };
+    let layers = snapshot.capture_layer_stack(identity.clone(), 100);
+    let parent = layers
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(1))
+        .unwrap();
+    let child = layers
+        .items
+        .iter()
+        .find(|item| item.source_id == Some(2))
+        .unwrap();
+    let bounds = layers
+        .native_descendant_fragment_bounds(parent.fragment_id)
+        .unwrap();
+    assert_eq!(bounds.identity, identity);
+    assert_eq!(bounds.descendant_fragments, 1);
+    assert_eq!(bounds.nonempty_descendant_fragments, 1);
+    let expected_child = control["result"]["child"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_f64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        bounds.unclipped_document_bounds.unwrap().as_slice(),
+        expected_child
+    );
+    let expected_parent = control["result"]["parent"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_f64().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        parent.document_bounds.map(f64::from).as_slice(),
+        expected_parent
+    );
+    assert_ne!(
+        parent.document_bounds.map(f64::from),
+        bounds.unclipped_document_bounds.unwrap()
+    );
+    assert!(
+        !bounds.clips_applied
+            && !bounds.nested_scroll_applied
+            && !bounds.outside_fragment_effects_included
+            && !bounds.pixel_visibility_established
+    );
+    assert!(layers
+        .native_descendant_fragment_bounds(child.fragment_id)
+        .unwrap()
+        .unclipped_document_bounds
+        .is_none());
+    let short = snapshot.capture_layer_stack(identity, 1);
+    assert_eq!(
+        short.native_descendant_fragment_bounds(parent.fragment_id),
+        Err(NativeDescendantBoundsError::CaptureUnavailable)
+    );
+    let mut malformed = layers.clone();
+    malformed
+        .items
+        .iter_mut()
+        .find(|item| item.fragment_id == child.fragment_id)
+        .unwrap()
+        .layout_parent = Some(child.fragment_id);
+    assert_eq!(
+        malformed.native_descendant_fragment_bounds(parent.fragment_id),
+        Err(NativeDescendantBoundsError::InvalidAncestry)
+    );
+}
