@@ -51,18 +51,43 @@ pub(crate) fn collect_polygons(
     out: &mut SourcePolygons,
     unsupported: &mut bool,
 ) {
-    for node in nodes {
-        let StyledNode::Element(element) = node else {
-            continue;
-        };
-        *unsupported |= turbo_dom_layout::layout::value::unsupported_vector_clip(&element.style);
-        if let Some(source) = element.source {
-            if let Some(polygon) = turbo_dom_layout::layout::value::polygon_spec(&element.style) {
+    fn walk(nodes: &[StyledNode], out: &mut SourcePolygons, unsupported: &mut bool, safe: bool) {
+        for node in nodes {
+            let StyledNode::Element(element) = node else {
+                continue;
+            };
+            let style = &element.style;
+            let safe = safe
+                && style.get("zoom").is_none()
+                && [
+                    "transform",
+                    "perspective",
+                    "translate",
+                    "rotate",
+                    "scale",
+                    "offset-path",
+                ]
+                .iter()
+                .all(|property| {
+                    style
+                        .get(property)
+                        .is_none_or(|value| value.trim().eq_ignore_ascii_case("none"))
+                });
+            let polygon = turbo_dom_layout::layout::value::polygon_spec(style);
+            let bounded_arc = safe
+                && element.source.is_some()
+                && polygon
+                    .as_ref()
+                    .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc);
+            *unsupported |=
+                turbo_dom_layout::layout::value::unsupported_vector_clip(style) && !bounded_arc;
+            if let (Some(source), Some(polygon)) = (element.source, polygon) {
                 out.insert(source, polygon);
             }
+            walk(&element.children, out, unsupported, safe);
         }
-        collect_polygons(&element.children, out, unsupported);
     }
+    walk(nodes, out, unsupported, true);
 }
 
 pub(crate) fn remap_polygons(
@@ -384,6 +409,37 @@ mod tests {
             &find_mut(&mut zoomed, a).unwrap().style
         )
         .is_none());
+    }
+
+    #[test]
+    fn bounded_arc_without_source_fails_closed() {
+        fn lose_source(nodes: &mut [StyledNode], source: Handle) {
+            for node in nodes {
+                if let StyledNode::Element(element) = node {
+                    if element.source == Some(source) {
+                        element.source = None;
+                    }
+                    lose_source(&mut element.children, source);
+                }
+            }
+        }
+        let tree = turbo_dom_layout::parse_html_tree(
+            "<div id=a style='clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 Z&quot;)'></div>",
+        );
+        let source = tree.query_selector("#a").unwrap();
+        let mut nodes = turbo_dom_layout::style_html_tree(
+            &tree,
+            "",
+            200.0,
+            &turbo_dom_layout::HtmlOptions::default(),
+        );
+        certify_static_paths(&mut nodes, &tree);
+        lose_source(&mut nodes, source);
+        let mut found = SourcePolygons::new();
+        let mut unsupported = false;
+        collect_polygons(&nodes, &mut found, &mut unsupported);
+        assert!(unsupported);
+        assert!(found.is_empty());
     }
 
     #[test]

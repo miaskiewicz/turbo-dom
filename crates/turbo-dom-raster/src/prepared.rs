@@ -188,6 +188,13 @@ impl PreparedScreenshot {
         rect: crate::ScreenshotRect,
     ) -> Result<Option<crate::PaintedRegion>, String> {
         self.ensure_polygon_clips_available()?;
+        if self
+            .polygon_styles
+            .values()
+            .any(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
+        {
+            return Err("arc clip window paint unavailable".into());
+        }
         let canvas = self.pixel_size()?;
         let Some(bounds) = crate::region::clipped_bounds(rect, self.scale, canvas)? else {
             return Ok(None);
@@ -311,6 +318,47 @@ impl PreparedScreenshot {
         {
             return Err("polygon clip reference unavailable".into());
         }
+        if self
+            .polygon_styles
+            .values()
+            .any(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
+        {
+            if !self.scale.is_finite() || self.scale <= 0.0 || self.scale > 1.0 {
+                return Err("arc clip scale unavailable".into());
+            }
+            let mut pending = vec![&self.galley];
+            let mut visited = 0usize;
+            while let Some(fragment) = pending.pop() {
+                visited += 1;
+                if visited > 100_000 {
+                    return Err("arc clip transform budget exceeded".into());
+                }
+                if matches!(
+                    &fragment.content,
+                    FragmentContent::Box {
+                        transform: Some(_),
+                        ..
+                    }
+                ) {
+                    return Err("arc clip transform unavailable".into());
+                }
+                if self
+                    .polygon_styles
+                    .get(&fragment.node_id)
+                    .is_some_and(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
+                    && (!fragment.x.is_finite()
+                        || !fragment.y.is_finite()
+                        || fragment.x.abs() > 512.0
+                        || fragment.y.abs() > 512.0)
+                {
+                    return Err("arc clip origin unavailable".into());
+                }
+                if fragment.children.len() > 100_000usize.saturating_sub(visited + pending.len()) {
+                    return Err("arc clip transform budget exceeded".into());
+                }
+                pending.extend(&fragment.children);
+            }
+        }
         Ok(())
     }
 
@@ -367,6 +415,13 @@ impl PreparedScreenshot {
     /// Paint the same retained layout to a standalone SVG.
     pub fn svg(&self) -> Result<String, String> {
         self.ensure_polygon_clips_available()?;
+        if self
+            .polygon_styles
+            .values()
+            .any(turbo_dom_layout::layout::value::PolygonSpec::has_approximate_arc)
+        {
+            return Err("arc clip SVG replay unavailable".into());
+        }
         if self.shadow_layers.is_empty() && self.polygon_styles.is_empty() {
             let pixels = crate::screenshot_pixel_size(self.width, self.height, self.scale)?;
             if !self.masks.is_empty() {
@@ -420,6 +475,57 @@ impl PreparedScreenshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bounded_arc_static_paint_and_rejections() {
+        let html = "<!doctype html><body style='margin:0'><div style='position:absolute;left:10px;top:10px;width:100px;height:100px;background:red;clip-path:path(&quot;M0 50 A50 50 0 0 1 100 50 L100 100 L0 100 Z&quot;)'></div></body>";
+        fn make(html: &str, scale: f64) -> PreparedScreenshot {
+            PreparedScreenshot::new(
+                html,
+                "",
+                Viewport {
+                    width: 120,
+                    height: 120,
+                },
+                &ImageAssets::new(),
+                &ScreenshotOptions {
+                    device_scale: scale,
+                    ..ScreenshotOptions::default()
+                },
+            )
+        }
+        let scene = make(html, 1.0);
+        let image = scene.rgba().unwrap();
+        let pixel = |x: usize, y: usize| &image.rgba()[(y * 120 + x) * 4..][..4];
+        assert_eq!(pixel(60, 60), &[255, 0, 0, 255]);
+        assert_eq!(pixel(10, 10), &[255, 255, 255, 255]);
+        // Chrome 158 edge control is (255, 5, 5, 255); small AA differences are expected.
+        assert!(pixel(20, 30)[1] <= 24);
+        let rect = crate::ScreenshotRect {
+            x: 10.25,
+            y: 10.25,
+            width: 40.0,
+            height: 40.0,
+        };
+        assert!(scene.region(rect).unwrap().is_some());
+        assert!(scene.paint_region(rect).is_err());
+        let small = make(html, 0.5);
+        assert!(small.rgba().is_ok());
+        assert!(small.region(rect).unwrap().is_some());
+        assert!(small.paint_region(rect).is_err());
+        assert!(scene.png().is_ok());
+        assert!(scene.svg().is_err());
+        assert!(make(html, 2.0).rgba().is_err());
+        assert!(make(
+            &html.replace("left:10px", "transform:scale(2);left:10px"),
+            1.0
+        )
+        .png()
+        .is_err());
+        assert!(make(&html.replace("left:10px", "left:600px"), 1.0)
+            .png()
+            .is_err());
+    }
 
     #[test]
     fn repeated_paints_do_not_build_a_layout() {

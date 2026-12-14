@@ -327,6 +327,13 @@ absolute or percentage radii, side keywords, and two-coordinate centers; lengths
 above 1,000,000 CSS pixels are unsupported. A rounded shape combined with legacy
 `clip`, reference-box variants, and other shapes remain unsupported. Supported
 calculated lengths follow the native length parser's subset.
+Static raster screenshots also accept one axis-aligned circular semicircle in a
+`path()` clip when its integer radius is at most 64px and its endpoints are
+integer coordinates within 512px. This is a 128-chord approximation with less
+than 1/128px geometric error under the admitted transform and scale limits;
+antialiased edge pixels can differ. The capture rejects transforms, zoom,
+scale above 1, and unsupported origins. SVG, retained scenes, optimized region
+paint and arc hit testing remain unavailable for this path.
 Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.

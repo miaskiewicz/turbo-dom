@@ -756,6 +756,15 @@ fn lay_out_with_shadow_layers(
     });
     let layers = shadow_layers::remap(sources.as_ref(), &layers, &galley);
     let polygons = shadow_layers::remap_polygons(sources.as_ref(), &polygon_sources, &galley);
+    let source_arcs = polygon_sources
+        .values()
+        .filter(|style| style.has_approximate_arc())
+        .count();
+    let mapped_arcs = polygons
+        .values()
+        .filter(|style| style.has_approximate_arc())
+        .count();
+    unsupported_paths |= source_arcs != mapped_arcs;
     (galley, layers, polygons, unsupported_paths)
 }
 

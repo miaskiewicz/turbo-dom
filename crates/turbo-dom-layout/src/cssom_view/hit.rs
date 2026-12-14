@@ -651,6 +651,9 @@ fn clip_rect_excludes(
         clip_length_scale(style),
     );
     if let Some(polygon) = &polygon {
+        if polygon.approximate_arc {
+            return Err("arc clip hit testing unavailable".into());
+        }
         if polygon.curves.iter().any(Option::is_some) {
             if clip.x != border.rect.x + polygon.bounds.x
                 || clip.y != border.rect.y + polygon.bounds.y

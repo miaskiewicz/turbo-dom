@@ -1347,6 +1347,7 @@ pub struct PolygonSpec {
     curves: Vec<Option<[[f32; 2]; 2]>>,
     even_odd: bool,
     path_zoom: Option<f32>,
+    approximate_arc: bool,
 }
 
 /// A resolved polygon clip in the source border-box coordinate space.
@@ -1358,6 +1359,8 @@ pub struct PolygonClip {
     /// Cubic controls aligned with ending vertices.
     pub curves: Vec<Option<[[f32; 2]; 2]>>,
     pub even_odd: bool,
+    /// Whether this path contains a bounded arc approximation.
+    pub approximate_arc: bool,
     pub bounds: super::fragment::ClipRect,
 }
 
@@ -1371,6 +1374,7 @@ impl PolygonSpec {
             curves: Vec::new(),
             even_odd: false,
             path_zoom: None,
+            approximate_arc: false,
         }
     }
 
@@ -1390,6 +1394,12 @@ impl PolygonSpec {
     #[must_use]
     pub fn point_count(&self) -> usize {
         self.points.len()
+    }
+
+    /// Whether this shape contains an arc approximation needing paint-scale proof.
+    #[must_use]
+    pub fn has_approximate_arc(&self) -> bool {
+        self.approximate_arc
     }
 
     /// Number of retained contour start indices.
@@ -1485,20 +1495,27 @@ impl PolygonSpec {
             right = (bounds.x1 as f32).next_up();
             bottom = (bounds.y1 as f32).next_up();
         }
+        if self.approximate_arc {
+            left = (left - 0.007_812_5).next_down();
+            top = (top - 0.007_812_5).next_down();
+            right = (right + 0.007_812_5).next_up();
+            bottom = (bottom + 0.007_812_5).next_up();
+        }
         Some(PolygonClip {
             points,
             contour_starts: self.contour_starts.clone(),
             curves,
             even_odd: self.even_odd,
+            approximate_arc: self.approximate_arc,
             bounds: super::fragment::ClipRect {
                 x: left,
                 y: top,
-                width: if self.curves.iter().any(Option::is_some) {
+                width: if self.approximate_arc || self.curves.iter().any(Option::is_some) {
                     (right - left).next_up()
                 } else {
                     right - left
                 },
-                height: if self.curves.iter().any(Option::is_some) {
+                height: if self.approximate_arc || self.curves.iter().any(Option::is_some) {
                     (bottom - top).next_up()
                 } else {
                     bottom - top
@@ -1541,6 +1558,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     let mut origin = current;
     let mut started = false;
     let mut closed = false;
+    let mut approximate_arc = false;
     let mut previous_cubic: Option<[f64; 2]> = None;
     let mut previous_quadratic: Option<[f64; 2]> = None;
     for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
@@ -1665,6 +1683,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 rx,
                 ry,
                 x_axis_rotation,
+                sweep,
                 x,
                 y,
                 ..
@@ -1683,7 +1702,41 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                     [current[0] + x, current[1] + y]
                 };
                 if rx != 0.0 && ry != 0.0 && end != current {
-                    return None;
+                    if approximate_arc
+                        || zoom != 1.0
+                        || rx != ry
+                        || rx < 1.0
+                        || rx > 64.0
+                        || rx.fract() != 0.0
+                        || x_axis_rotation != 0.0
+                        || current
+                            .iter()
+                            .chain(end.iter())
+                            .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
+                        || !((end[0] - current[0]).abs() == 2.0 * rx && end[1] == current[1]
+                            || (end[1] - current[1]).abs() == 2.0 * rx && end[0] == current[0])
+                    {
+                        return None;
+                    }
+                    let center = [(current[0] + end[0]) / 2.0, (current[1] + end[1]) / 2.0];
+                    let angle = (current[1] - center[1]).atan2(current[0] - center[0]);
+                    let direction = if sweep { 1.0 } else { -1.0 };
+                    // Each chord deviates by at most r*pi^2/(8*128^2), under
+                    // 0.00482px here. Coordinate bounds leave over 0.002px for
+                    // f32 conversion and one addition to a <=512px origin.
+                    for i in 1..128 {
+                        if points.len() >= 255 {
+                            return None;
+                        }
+                        let theta = angle + direction * std::f64::consts::PI * f64::from(i) / 128.0;
+                        let point = [center[0] + rx * theta.cos(), center[1] + rx * theta.sin()];
+                        points.push([
+                            LengthPct::Px(point[0] as f32),
+                            LengthPct::Px(point[1] as f32),
+                        ]);
+                        curves.push(None);
+                    }
+                    approximate_arc = true;
                 }
                 end
             }
@@ -1737,6 +1790,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         curves,
         even_odd,
         path_zoom: Some(zoom),
+        approximate_arc,
     })
 }
 
@@ -1770,7 +1824,7 @@ pub fn has_vector_clip(style: &ComputedStyle) -> bool {
 /// Whether a vector clip cannot be represented with native paint evidence.
 #[must_use]
 pub fn unsupported_vector_clip(style: &ComputedStyle) -> bool {
-    has_vector_clip(style) && polygon_spec(style).is_none()
+    has_vector_clip(style) && polygon_spec(style).is_none_or(|spec| spec.has_approximate_arc())
 }
 
 /// Whether a path clip cannot be represented with this style's native proof.
@@ -1851,6 +1905,7 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
         curves,
         even_odd,
         path_zoom: None,
+        approximate_arc: false,
     })
 }
 
@@ -4520,6 +4575,30 @@ mod clip_tests {
             assert_eq!(a, b, "{arc}");
         }
         assert!(super::path_clip_spec("\"M0 0 A20 20 0 0 1 30 30\"", 1.0).is_none());
+    }
+
+    #[test]
+    fn bounded_semicircle_sweeps_and_axes() {
+        for (start, end, sweep, middle) in [
+            ("0 50", "100 50", 1, [50.0, 0.0]),
+            ("0 50", "100 50", 0, [50.0, 100.0]),
+            ("50 0", "50 100", 1, [100.0, 50.0]),
+            ("50 0", "50 100", 0, [0.0, 50.0]),
+            ("100 50", "0 50", 1, [50.0, 100.0]),
+            ("50 100", "50 0", 1, [0.0, 50.0]),
+        ] {
+            let shape =
+                super::path_clip_spec(&format!("\"M{start} A50 50 0 0 {sweep} {end} Z\""), 1.0)
+                    .unwrap()
+                    .resolve(200.0, 200.0, 1.0)
+                    .unwrap();
+            assert!(shape.approximate_arc);
+            assert_eq!(shape.points.len(), 129);
+            assert!((shape.points[64][0] - middle[0]).abs() < 0.0001);
+            assert!((shape.points[64][1] - middle[1]).abs() < 0.0001);
+        }
+        assert!(super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 Z\"", 2.0).is_none());
+        assert!(super::path_clip_spec("\"M0 50 A50 49 0 0 1 100 50 Z\"", 1.0).is_none());
     }
 
     #[test]
