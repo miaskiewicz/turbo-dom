@@ -1444,10 +1444,12 @@ fn svg_text_collapsed_spaces_match_chrome158() {
 #[test]
 fn svg_text_collapsed_spaces_declines_preserve_mode() {
     let actual=surface_probe_result(r#"(async()=>{
-      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.textContent='a  b';text.style.setProperty('white-space-collapse','preserve');const longhand=text.getNumberOfChars();text.style.removeProperty('white-space-collapse');text.style.whiteSpace='pre';return JSON.stringify([longhand,text.getNumberOfChars()]);
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.textContent='a  b';text.style.setProperty('white-space-collapse','preserve');const longhand=text.getNumberOfChars();text.style.removeProperty('white-space-collapse');text.style.whiteSpace='pre';const shorthand=text.getNumberOfChars();text.removeAttribute('style');text.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');const xml=text.getNumberOfChars();text.removeAttributeNS('http://www.w3.org/XML/1998/namespace','space');text.setAttributeNS('http://www.w3.org/XML/1998/namespace','other:space','preserve');return JSON.stringify([longhand,shorthand,xml,text.getNumberOfChars()]);
     })()"#);
     assert_ne!(actual[0],serde_json::json!(3));
     assert_ne!(actual[1],serde_json::json!(3));
+    assert_ne!(actual[2],serde_json::json!(3));
+    assert_ne!(actual[3],serde_json::json!(3));
 }
 
 #[test]

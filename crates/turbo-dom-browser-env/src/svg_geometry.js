@@ -20,7 +20,8 @@
 		lower = String.prototype.toLowerCase,
 		slice = String.prototype.slice,
 		join = Array.prototype.join;
-	const attr = Element.prototype.getAttribute;
+	const attr = Element.prototype.getAttribute,
+		attrNS = Element.prototype.getAttributeNS;
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
 	const localName = ns.domAccessor("localName", false, "Element");
 	const namespaceOf = ns.domAccessor("namespaceURI", false, "Element");
@@ -622,6 +623,10 @@
 		return node === null;
 	}
 	function simpleTextCollapsesSpaces(element) {
+		if (
+			apply(attr, element, ["xml:space"]) !== null ||
+			apply(attrNS, element, ["http://www.w3.org/XML/1998/namespace", "space"]) !== null
+		) return false;
 		if (apply(property, styles(element), ["white-space-collapse"]) !== "collapse") return false;
 		let node = element, depth = 0;
 		while (node && ++depth <= 512) {
