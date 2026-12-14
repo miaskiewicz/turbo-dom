@@ -2476,7 +2476,7 @@ fn el_replace_child<'s>(
     let Some(child) = dom_mutations::incoming_node(scope, &args, 0) else {
         return;
     };
-    let Some(old) = dom_mutations::reference_argument(scope, &args, 1) else {
+    let Some(old) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child) else {
         return;
     };
     let reference = with_tree(|tree| tree.next_sibling(old)).flatten();
@@ -3604,7 +3604,7 @@ fn el_insert_before<'s>(
     let reference = if args.get(1).is_null_or_undefined() {
         None
     } else {
-        let Some(reference) = dom_mutations::reference_argument(scope, &args, 1) else {
+        let Some(reference) = dom_mutations::insertion_reference_argument(scope, &args, 1, parent, &child) else {
             return;
         };
         Some(reference)

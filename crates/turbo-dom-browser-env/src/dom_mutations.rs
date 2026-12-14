@@ -1151,6 +1151,43 @@ pub(super) fn reference_argument<'s>(
     }
     handle_of(scope, object)
 }
+/// Preserve pre-insertion hierarchy checks before a foreign reference fails.
+pub(super) fn insertion_reference_argument<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: &v8::FunctionCallbackArguments<'s>,
+    index: i32,
+    parent: Handle,
+    incoming: &Incoming<'s>,
+) -> Option<Handle> {
+    let Incoming::Node(reference) = incoming_node(scope, args, index)? else {
+        return None;
+    };
+    if dom_id_of(scope, reference) != DOM_ID.with(|id| id.get()) {
+        let parent_invalid =
+            with_tree(|tree| !matches!(tree.node_type_id(parent), 1 | 9 | 11)).unwrap_or(true);
+        let cycle = !parent_invalid
+            && match incoming {
+                Incoming::Node(node) => template_contents::host_ancestor(scope, args.this(), *node),
+                Incoming::Text(_) => false,
+            };
+        if parent_invalid || cycle {
+            throw_dom_error(
+                scope,
+                "HierarchyRequestError",
+                "The requested mutation would create an invalid DOM tree",
+            );
+        } else {
+            throw_dom_error(
+                scope,
+                "NotFoundError",
+                "The reference node does not belong to this parent",
+            );
+        }
+        return None;
+    }
+    handle_of(scope, reference)
+}
+
 pub(super) fn insert_inputs<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     parent: Handle,
@@ -1608,6 +1645,26 @@ mod tests {
           shadow.appendChild(inside);let error;try{inside.appendChild(host)}catch(caught){error=caught.name;}
           if(error!=='HierarchyRequestError'||host.parentNode!==null||inside.parentNode!==shadow)
             throw new Error('shadow-including ancestor cycle');
+          return true;
+        })()"#,
+        );
+    }
+
+    #[test]
+    fn foreign_reference_checks_parent_and_cycle_before_membership() {
+        fixture(
+            r#"(()=>{
+          for(const method of ['insertBefore','replaceChild'])for(const kind of ['text','element'])for(const incomingKind of ['normal','cycle','document','invalid'])for(const referenceKind of ['foreign','invalid']){
+            const parent=kind==='text'?document.createTextNode('p'):document.createElement('div'), other=document.implementation.createHTMLDocument(''), holding=document.createElement('section'), normal=document.createElement('i');holding.append(normal);
+            const child=incomingKind==='normal'?normal:incomingKind==='cycle'?parent:incomingKind==='document'?document:{}, reference=referenceKind==='foreign'?other.createElement('b'):{};
+            const expected=incomingKind==='invalid'||referenceKind==='invalid'?'TypeError':kind==='text'||incomingKind==='cycle'?'HierarchyRequestError':'NotFoundError';
+            let actual='ok';try{parent[method](child,reference)}catch(e){actual=e.name}
+            if(actual!==expected||normal.parentNode!==holding||referenceKind==='foreign'&&reference.parentNode!==null)throw Error([method,kind,incomingKind,referenceKind,actual,expected]);
+          }
+          for(const method of ['insertBefore','replaceChild']){
+            const host=document.createElement('div'),shadow=host.attachShadow({mode:'open'}),inside=document.createElement('span'),other=document.implementation.createHTMLDocument(''),foreign=other.createElement('b');shadow.append(inside);
+            let error='';try{inside[method](host,foreign)}catch(e){error=e.name}if(error!=='HierarchyRequestError'||inside.parentNode!==shadow||host.parentNode!==null)throw Error('shadow cycle '+method+' '+error);
+          }
           return true;
         })()"#,
         );
