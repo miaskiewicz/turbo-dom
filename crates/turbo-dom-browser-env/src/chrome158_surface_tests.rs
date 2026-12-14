@@ -1561,6 +1561,19 @@ fn svg_group_declines_unproven_attribute_transforms() {
 }
 
 #[test]
+fn svg_group_near_quarter_turn_does_not_round_to_exact_turn() {
+    let actual = surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);for(const [k,v] of [['x',1],['y',2],['width',4],['height',6],['transform','rotate(90.00001)']])r.setAttribute(k,v);try{const b=g.getBBox();return JSON.stringify([b.x,b.y,b.width,b.height])}catch(e){return JSON.stringify(e.name)}})()"#);
+    if let Some(bounds) = actual.as_array() {
+        let expected = [-8.000000953674316, 0.999998927116394, 6.000000953674316, 4.000000476837158];
+        for (value, expected) in bounds.iter().zip(expected) {
+            assert!((value.as_f64().unwrap() - expected).abs() < 0.0000001);
+        }
+    } else {
+        assert_eq!(actual, "NotSupportedError");
+    }
+}
+
+#[test]
 fn svg_group_transform_sources_share_work_budget() {
     let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const r=document.createElementNS(n,'rect');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(0)'+' '.repeat(510000));g.appendChild(r)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
     assert_eq!(actual,serde_json::json!("NotSupportedError"));

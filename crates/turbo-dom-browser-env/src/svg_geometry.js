@@ -974,7 +974,7 @@
 					if (
 						!apply(
 							exec,
-							/^[ \t\n\r\f]*(?:matrix|translate|scale)\([^()]*\)[ \t\n\r\f]*$/,
+							/^[ \t\n\r\f]*(?:matrix|translate|scale|rotate)\([^()]*\)[ \t\n\r\f]*$/,
 							[attribute],
 						)
 					)
@@ -988,7 +988,29 @@
 							"SVG group geometry unavailable",
 							"NotSupportedError",
 						);
-					local = transformNative(attribute, true);
+					const turn = apply(
+						exec,
+						/^[ \t\n\r\f]*rotate\([ \t\n\r\f]*([+-]?(?:0|90|180|270|360))[ \t\n\r\f]*\)[ \t\n\r\f]*$/,
+						[attribute],
+					);
+					if (turn) {
+						const angle = ((parseNumber(turn[1]) % 360) + 360) % 360;
+						local =
+							angle === 90
+								? [0, 1, -1, 0, 0, 0]
+								: angle === 180
+									? [-1, 0, 0, -1, 0, 0]
+									: angle === 270
+										? [0, -1, 1, 0, 0, 0]
+										: [1, 0, 0, 1, 0, 0];
+					} else {
+						if (apply(exec, /^[ \t\n\r\f]*rotate\(/, [attribute]))
+							throw new Exception(
+								"SVG group geometry unavailable",
+								"NotSupportedError",
+							);
+						local = transformNative(attribute, true);
+					}
 					if (
 						!local ||
 						!(
