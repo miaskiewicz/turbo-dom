@@ -1,0 +1,275 @@
+{
+  "npm": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/cohorts/events.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/events-document-worker.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/capture-listener-guard.mjs\n",
+      "trackedDiffSha256": "8e07f479c3c49dd6e7ad7e96232d400668f046c64cc50b2019e0fa3bc3720609",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "npm",
+    "implementation": "0ff1ec6093fa518b0bcd3513119fdadc8bff0bc8",
+    "node": "v26.11.0",
+    "binaryHashes": {},
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 0,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 2,
+      "windowHostFail": 2,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventListenerOptions-capture.html",
+        "results": [
+          {
+            "name": "Capture boolean should be honored correctly",
+            "status": 1,
+            "message": "assert_equals: Incorrect event phase for value: 2.3 expected 1 but got 3"
+          },
+          {
+            "name": "Capture option should be honored correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Supports capture option",
+            "status": 1,
+            "message": "assert_true: addEventListener doesn't support the capture option expected true got false"
+          },
+          {
+            "name": "Equivalence of option values",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "resources": {
+          "dom/events/EventListenerOptions-capture.html": "25e3e924ccd5bde16468d5bb7ee013fe34f67eec73d787fe49f0e2a82b01c0fb",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "windowHost": {
+          "model": "capture-listener-guard",
+          "assertion": "document-phase-assertions-v1"
+        },
+        "variant": "/dom/events/EventListenerOptions-capture.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "native": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/cohorts/events.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/events-document-worker.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/capture-listener-guard.mjs\n",
+      "trackedDiffSha256": "8e07f479c3c49dd6e7ad7e96232d400668f046c64cc50b2019e0fa3bc3720609",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "browserEnv",
+    "implementation": "0ff1ec6093fa518b0bcd3513119fdadc8bff0bc8",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "probe": "aa5caed4ec145e480f128a713702940cd0223ba918209a9496b7cfc74ca32ece",
+      "documentProbe": "43ac2d3cac811177dc6dde6fafba3d12fd2976df8b86efbee070b9007857926c"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 0,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 4,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventListenerOptions-capture.html",
+        "host": "turbo-dom 0.8.11, V8 15.8.62.31-rusty",
+        "resources": {
+          "dom/events/EventListenerOptions-capture.html": "25e3e924ccd5bde16468d5bb7ee013fe34f67eec73d787fe49f0e2a82b01c0fb",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "windowHost": {
+          "model": "capture-listener-guard",
+          "assertion": "document-phase-assertions-v1"
+        },
+        "results": [
+          {
+            "name": "Capture boolean should be honored correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Capture option should be honored correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Supports capture option",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Equivalence of option values",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/events/EventListenerOptions-capture.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  },
+  "chrome": {
+    "sourceState": {
+      "dirty": true,
+      "status": " M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/cohorts/events.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/events-document-worker.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/worker.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/capture-listener-guard.mjs\n?? harness/dom-wpt/capture-listener-guard.test.mjs\n",
+      "trackedDiffSha256": "8e07f479c3c49dd6e7ad7e96232d400668f046c64cc50b2019e0fa3bc3720609",
+      "addons": [
+        {
+          "name": "turbo-dom-parser.darwin-arm64.node",
+          "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+        }
+      ],
+      "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+    },
+    "kind": "WPT variant battery",
+    "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+    "scope": "dom",
+    "engine": "chrome",
+    "implementation": "0ff1ec6093fa518b0bcd3513119fdadc8bff0bc8",
+    "node": "v26.11.0",
+    "binaryHashes": {
+      "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    },
+    "binaryNote": "Build source identity must be verified separately.",
+    "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+    "totals": {
+      "variants": 1,
+      "testharnessVariants": 1,
+      "otherVariants": 0,
+      "complete": 1,
+      "unsupported": 0,
+      "harnessError": 0,
+      "timeout": 0,
+      "incompleteVariants": 0,
+      "pass": 4,
+      "fail": 0,
+      "virtualClockPass": 0,
+      "virtualClockFail": 0,
+      "windowHostPass": 0,
+      "windowHostFail": 0,
+      "loadHostPass": 0,
+      "loadHostFail": 0,
+      "classicHostPass": 0,
+      "classicHostFail": 0,
+      "timeoutSubtests": 0,
+      "notRunSubtests": 0,
+      "preconditionSkipped": 0,
+      "unknownSubtests": 0
+    },
+    "reports": [
+      {
+        "file": "dom/events/EventListenerOptions-capture.html",
+        "browserVersion": "158.0.8127.88",
+        "resources": {
+          "dom/events/EventListenerOptions-capture.html": "25e3e924ccd5bde16468d5bb7ee013fe34f67eec73d787fe49f0e2a82b01c0fb",
+          "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+          "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+        },
+        "results": [
+          {
+            "name": "Capture boolean should be honored correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Capture option should be honored correctly",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Supports capture option",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Equivalence of option values",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        },
+        "variant": "/dom/events/EventListenerOptions-capture.html",
+        "type": "testharness",
+        "outcome": "complete"
+      }
+    ]
+  }
+}

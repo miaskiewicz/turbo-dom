@@ -64,7 +64,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/passive-by-default.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/event-handler-attribute-replace-preserves-passive.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-propagation.html').support.npm, 'reviewed');
-  assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/EventListenerOptions-capture.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/window-composed-path.html').support.npm, 'unsupported');
   assert.equal(find('dom/events/window-composed-path.html').support.browserEnv, 'unsupported');
   assert.equal(find('dom/events/Event-type.html').support.npm, 'reviewed');

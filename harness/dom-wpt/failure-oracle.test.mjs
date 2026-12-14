@@ -213,3 +213,7 @@ test('legacy activation failure stays provisional with proof',async()=>{
 test('cancelBubble failures require guard evidence',async()=>{
  const {CANCEL_SOURCE,CANCEL_GUARD}=await import('./cancel-bubble-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CANCEL_SOURCE;report.reports[0].resources={[CANCEL_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'cancel-bubble-guard',assertion:CANCEL_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
+
+test('capture listener failures require guard evidence',async()=>{
+ const {CAPTURE_SOURCE,CAPTURE_GUARD}=await import('./capture-listener-guard.mjs');for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=CAPTURE_SOURCE;report.reports[0].resources={[CAPTURE_SOURCE]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'capture-listener-guard',assertion:CAPTURE_GUARD};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
+});
