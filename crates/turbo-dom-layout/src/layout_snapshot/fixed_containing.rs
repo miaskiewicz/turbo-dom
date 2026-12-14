@@ -262,6 +262,23 @@ fn grid_certificates(
                     return None;
                 }
                 siblings.push((child_id, parent_id, child.style.clone()));
+                if initial_or(&child.style, "transform", &["none"]) {
+                    for (subindex, node) in child.children.iter().enumerate() {
+                        let StyledNode::Element(leaf) = node else {
+                            return None;
+                        };
+                        let mut leaf_path = child_path.clone();
+                        leaf_path.push(subindex);
+                        let leaf_id = *ids.get(leaf_path.as_slice())?;
+                        if leaf
+                            .source
+                            .is_none_or(|source| leaf_id.0 as u32 != source.raw())
+                        {
+                            return None;
+                        }
+                        siblings.push((leaf_id, child_id, leaf.style.clone()));
+                    }
+                }
             }
             for (index, node) in element.children.iter().enumerate() {
                 let StyledNode::Element(child) = node else {
@@ -681,6 +698,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     }
     let mut sizes = Vec::with_capacity(element.children.len());
     let mut owners = 0;
+    let mut contentful_sibling = false;
     for node in &element.children {
         let StyledNode::Element(child) = node else {
             return false;
@@ -707,11 +725,39 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
             return false;
         }
         sizes.push((w, h));
-        if child.children.is_empty() {
-            if !initial_or(&child.style, "transform", &["none"]) {
+        if initial_or(&child.style, "transform", &["none"]) {
+            if child.children.len() > 8
+                || !child.children.iter().all(|node| {
+                    let StyledNode::Element(leaf) = node else {
+                        return false;
+                    };
+                    if !matches!(&leaf.tag, crate::Tag::Html(name) if name == "div")
+                        || !leaf.children.is_empty()
+                        || ["width", "height"].into_iter().any(|name| {
+                            !leaf
+                                .style
+                                .get(name)
+                                .and_then(grid_literal_px)
+                                .is_some_and(aligned)
+                        })
+                    {
+                        return false;
+                    }
+                    let mut probe = leaf.clone();
+                    if !initial_or(&probe.style, "transform", &["none"]) {
+                        return false;
+                    }
+                    probe
+                        .style
+                        .set("transform", "translate(0px,0px)".to_string());
+                    safe_grid_item(&probe)
+                })
+            {
                 return false;
             }
+            contentful_sibling |= !child.children.is_empty();
             let mut probe = child.clone();
+            probe.children.clear();
             probe
                 .style
                 .set("transform", "translate(0px,0px)".to_string());
@@ -733,6 +779,9 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
     let ratio = (available / total_width).min(1.0);
+    if contentful_sibling && ratio < 1.0 {
+        return false;
+    }
     let free = (available - total_width).max(0.0);
     let main_step = match justify.trim() {
         "center" => free / 2.0,
@@ -761,6 +810,9 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         let used_width = f64::from(item_width) * ratio;
         if (used_width * 64.0).fract() != 0.0 {
             return false;
+        }
+        if initial_or(&owner.style, "transform", &["none"]) {
+            continue;
         }
         for node in &owner.children {
             let StyledNode::Element(child) = node else {
