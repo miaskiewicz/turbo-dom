@@ -55,7 +55,7 @@ export function failureOracle(candidate, chrome) {
     } else if (match) record.controlState = 'incomplete-or-mismatched-control';
     failures.push(record);
   }
-  if (failures.length !== candidate.totals.fail) throw new Error('candidate failure count mismatch');
+  if (failures.length !== candidate.totals.fail + (candidate.totals.virtualClockFail ?? 0)) throw new Error('candidate failure count mismatch');
   return { schema: 1, revision: candidate.revision, scope: candidate.scope, engine: candidate.engine,
     candidateImplementation: candidate.implementation, chromeImplementation: chrome.implementation,
     chromeVersion: CHROME_VERSION, chromeExecutableSha256: CHROME_SHA256,

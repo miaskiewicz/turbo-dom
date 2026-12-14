@@ -60,3 +60,8 @@ test('expected virtual-clock route without evidence is not attributed', () => {
   for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant=variant;report.reports[0].resources={[file]:'a'.repeat(64)};}
   const failure=failureOracle(a,b).failures[0];assert.equal(failure.attribution,'virtual-clock-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
 });
+
+test('failure oracle accepts separate provisional virtual failure totals', () => {
+  const [a,b]=pair();a.reports[0].clock='virtual';a.totals={fail:0,virtualClockFail:1};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'virtual-clock-needs-confirmation');
+});
