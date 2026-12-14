@@ -1081,6 +1081,8 @@ mod defensive_contract_tests {
             fixed_cb: None,
             fixed_heights: None,
             live_geometry: true,
+            planar_static_safe: false,
+            fixed_descendants: std::collections::HashMap::new(),
             used_metrics: Some(HashMap::new()),
             text_capture: None,
             html_font_metrics: true,

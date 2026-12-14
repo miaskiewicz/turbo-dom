@@ -19,6 +19,8 @@ pub(super) fn validate(
     transformed: bool,
     allow_auto: bool,
 ) -> Result<(), SnapshotError> {
+    let mut safe_descendants = std::collections::HashMap::new();
+    collect_planar_safety(nodes, &mut safe_descendants);
     validate_nodes(
         nodes,
         Scope {
@@ -31,10 +33,15 @@ pub(super) fn validate(
             parent_flex_or_grid: false,
             parent_simple_row: false,
         },
+        &safe_descendants,
     )
 }
 
-fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotError> {
+fn validate_nodes(
+    nodes: &[StyledNode],
+    scope: Scope,
+    safe_descendants: &std::collections::HashMap<usize, bool>,
+) -> Result<(), SnapshotError> {
     for node in nodes {
         let StyledNode::Element(element) = node else {
             continue;
@@ -75,7 +82,7 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
         let transform = css_transform || other_owner || unsupported_owner;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
         let unsupported_planar = has_planar_3d(&element.style)
-            && (preserve_3d || !planar_descendants(&element.children));
+            && (preserve_3d || !safe_descendants[&(std::ptr::from_ref(element) as usize)]);
         let auto_direct = scope.allow_auto
             && css_transform
             && !other_owner
@@ -106,6 +113,7 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
                 parent_flex_or_grid: flex_here,
                 parent_simple_row: simple_row_flex_parent(element, display),
             },
+            safe_descendants,
         )?;
     }
     Ok(())
@@ -315,12 +323,16 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {
-    display_of(style) == Display::Block && exact_2d_functions(style).is_some()
+    display_of(style) == Display::Block && exact_functions(style, true).is_some()
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
 // understand. The length parser validates supported nested CSS math.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
+    exact_functions(style, false)
+}
+
+fn exact_functions(style: &ComputedStyle, allow_planar: bool) -> Option<usize> {
     let value = style.get("transform")?;
     if !css_whitespace_only(value) {
         return None;
@@ -345,7 +357,11 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
                 | "skewx"
                 | "skewy"
                 | "matrix"
-        ) || !valid_function(name, args)
+        ) || (!allow_planar
+            && ["translate3d", "scale3d", "rotatez"]
+                .iter()
+                .any(|v| name.eq_ignore_ascii_case(v)))
+            || !valid_function(name, args)
             || !planar_depth(name, args)
         {
             return None;
@@ -381,26 +397,51 @@ fn has_planar_3d(style: &ComputedStyle) -> bool {
     false
 }
 
-// Flattened 2D math cannot prove the geometry of a 3D descendant subtree.
-fn planar_descendants(nodes: &[StyledNode]) -> bool {
-    nodes.iter().all(|node| match node {
-        StyledNode::Text(_) => true,
-        StyledNode::Element(element) => {
-            if display_of(&element.style) == Display::None {
-                return true;
-            }
-            let perspective = element
-                .style
-                .get("perspective")
-                .is_some_and(|value| !value.trim().eq_ignore_ascii_case("none"));
-            !preserves_3d(&element.style)
-                && !perspective
-                && !has_individual_transform(&element.style)
-                && (!establishes_transform(&element.style)
-                    || exact_2d_functions(&element.style).is_some())
-                && planar_descendants(&element.children)
+// Record descendant safety once per node so nested transforms stay linear.
+fn collect_planar_safety(
+    nodes: &[StyledNode],
+    result: &mut std::collections::HashMap<usize, bool>,
+) -> bool {
+    let mut all_safe = true;
+    for node in nodes {
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        if display_of(&element.style) == Display::None {
+            continue;
         }
-    })
+        let children_safe = collect_planar_safety(&element.children, result);
+        result.insert(std::ptr::from_ref(element) as usize, children_safe);
+        let perspective = element
+            .style
+            .get("perspective")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+        let local_safe = !preserves_3d(&element.style)
+            && !perspective
+            && !has_individual_transform(&element.style)
+            && (!establishes_transform(&element.style)
+                || exact_functions(&element.style, true).is_some());
+        all_safe &= children_safe && local_safe;
+    }
+    all_safe
+}
+
+// Whole-tree static proof: no depth-bearing style may reach the painter.
+pub(crate) fn planar_static_style(style: &ComputedStyle) -> bool {
+    !preserves_3d(style)
+        && !style.get("perspective").is_some_and(|v| {
+            !matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "none" | "initial" | "unset"
+            )
+        })
+        && !has_individual_transform(style)
+        && style.get("transform").is_none_or(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "none" | "initial" | "unset"
+            ) || exact_functions(style, true).is_some()
+        })
 }
 
 // Only literal zero translation depth and unit depth scale are 2D-equivalent.
@@ -426,7 +467,7 @@ pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
 }
 
-pub(crate) fn exact_planar_3d_compound(style: &ComputedStyle) -> bool {
+pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
     let Some(mut remaining) = style.get("transform") else {
         return false;
     };
@@ -437,7 +478,7 @@ pub(crate) fn exact_planar_3d_compound(style: &ComputedStyle) -> bool {
         || bytes
             .windows(8)
             .any(|part| part.eq_ignore_ascii_case(b"rotatez("));
-    if !may_be_planar || !exact_compound_2d(style) {
+    if !may_be_planar || exact_functions(style, true).is_none() {
         return false;
     }
     while let Some((name, _, tail)) = function(remaining.trim()) {

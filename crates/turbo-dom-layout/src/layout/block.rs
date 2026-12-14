@@ -90,6 +90,8 @@ pub(crate) struct Ctx<'a> {
     pub(crate) fixed_heights: Option<&'a HashMap<NodeId, f32>>,
     /// Live snapshots use viewport geometry rather than pagination image caps.
     pub(crate) live_geometry: bool,
+    pub(crate) planar_static_safe: bool,
+    pub(crate) fixed_descendants: HashMap<usize, bool>,
     pub(crate) used_metrics: Option<HashMap<NodeId, UsedBoxMetrics>>,
     pub(crate) text_capture: Option<crate::layout_snapshot::text::TextCapture>,
     pub(crate) html_font_metrics: bool,
@@ -1810,7 +1812,8 @@ fn build_inline_pieces(
                         &resolve(b, cw, bs.font_size),
                         0.0,
                         0.0,
-                        ctx.live_geometry,
+                        live_fixed_owner(b, ctx),
+                        ctx.planar_static_safe,
                     ),
                 ));
             }
@@ -2968,7 +2971,14 @@ fn break_meta_of(bs: &BoxStyle) -> BreakMeta {
     }
 }
 
-fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32, live: bool) -> FragmentContent {
+fn content_kind(
+    lb: &LayoutBox,
+    bs: &BoxStyle,
+    bbw: f32,
+    bbh: f32,
+    live_fixed_owner: bool,
+    planar_static_safe: bool,
+) -> FragmentContent {
     match &lb.kind {
         BoxKind::Marker(k) => FragmentContent::Marker(*k),
         _ => FragmentContent::Box {
@@ -2993,11 +3003,49 @@ fn content_kind(lb: &LayoutBox, bs: &BoxStyle, bbw: f32, bbh: f32, live: bool) -
                 bs,
                 bbw,
                 bbh,
-                live && crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
-                    && has_fixed_descendant(lb),
+                live_fixed_owner,
+                planar_static_safe,
             ),
         },
     }
+}
+
+fn live_fixed_owner(lb: &LayoutBox, ctx: &Ctx) -> bool {
+    ctx.live_geometry
+        && (crate::layout_snapshot::fixed_containing::exact_compound_2d(&lb.style)
+            || crate::layout_snapshot::fixed_containing::exact_planar_3d(&lb.style))
+        && ctx
+            .fixed_descendants
+            .get(&(std::ptr::from_ref(lb) as usize))
+            .copied()
+            .unwrap_or_else(|| has_fixed_descendant(lb))
+}
+
+// Cache original-tree descendants once. Temporary layout copies use the fallback.
+fn collect_fixed_descendants(lb: &LayoutBox, result: &mut HashMap<usize, bool>) -> bool {
+    let mut found = false;
+    let mut visit = |child: &LayoutBox| {
+        let nested = collect_fixed_descendants(child, result);
+        found |= nested
+            || child
+                .style
+                .get("position")
+                .is_some_and(|p| p.trim().eq_ignore_ascii_case("fixed"));
+    };
+    match &lb.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().for_each(&mut visit),
+        BoxKind::Lines(items) => items.iter().for_each(|item| {
+            if let InlineItem::Atomic(child) = item {
+                visit(child);
+            }
+        }),
+        BoxKind::Marker(_) => {}
+    }
+    result.insert(std::ptr::from_ref(lb) as usize, found);
+    found
 }
 
 // A compound ancestor affects a fixed descendant's live geometry. Other boxes
@@ -3031,10 +3079,13 @@ fn used_transform(
     w: f32,
     h: f32,
     live: bool,
+    planar_static_safe: bool,
 ) -> Option<Transform2D> {
-    if (live && crate::layout_snapshot::fixed_containing::exact_compound_2d(style))
+    if (live
+        && (crate::layout_snapshot::fixed_containing::exact_compound_2d(style)
+            || crate::layout_snapshot::fixed_containing::exact_planar_3d(style)))
         || crate::layout_snapshot::fixed_containing::exact_calculated_2d(style)
-        || crate::layout_snapshot::fixed_containing::exact_planar_3d_compound(style)
+        || (planar_static_safe && crate::layout_snapshot::fixed_containing::exact_planar_3d(style))
     {
         let t = super::value::native_transform(style, bs, w, h)?;
         let matrix = t.matrix.map(|value| value as f32);
@@ -3071,8 +3122,16 @@ fn transformed_image(
     style: &crate::ComputedStyle,
     bs: &BoxStyle,
     live: bool,
+    planar_static_safe: bool,
 ) -> Fragment {
-    let Some(transform) = used_transform(style, bs, image.width, image.height, live) else {
+    let Some(transform) = used_transform(
+        style,
+        bs,
+        image.width,
+        image.height,
+        live,
+        planar_static_safe,
+    ) else {
         return image;
     };
     let mut outer = Fragment {
@@ -3506,7 +3565,14 @@ fn layout_box_sized_impl(
         &*ctx,
         &mut children,
     );
-    let mut content = content_kind(lb, bs, bbw, bbh, ctx.live_geometry);
+    let mut content = content_kind(
+        lb,
+        bs,
+        bbw,
+        bbh,
+        live_fixed_owner(lb, ctx),
+        ctx.planar_static_safe,
+    );
     prepend_background_layers(
         lb,
         bs,
@@ -3951,7 +4017,14 @@ fn replaced_image_box(
     physical_placement(&mut sized.placement, ctx);
     let mut fragment = image_fragment(lb, bx, by, &sized, bs);
     if !loaded {
-        fragment.content = content_kind(lb, bs, fragment.width, fragment.height, ctx.live_geometry);
+        fragment.content = content_kind(
+            lb,
+            bs,
+            fragment.width,
+            fragment.height,
+            live_fixed_owner(lb, ctx),
+            ctx.planar_static_safe,
+        );
         return Some(fragment);
     }
     Some(transformed_image(
@@ -3959,6 +4032,7 @@ fn replaced_image_box(
         &lb.style,
         bs,
         ctx.live_geometry,
+        ctx.planar_static_safe,
     ))
 }
 
@@ -4058,7 +4132,14 @@ fn viewport_fragment(
         y,
         width,
         height,
-        content_kind(lb, style, width, height, ctx.live_geometry),
+        content_kind(
+            lb,
+            style,
+            width,
+            height,
+            live_fixed_owner(lb, ctx),
+            ctx.planar_static_safe,
+        ),
     );
     fragment.break_meta = break_meta_of(style);
     fragment.z_index = (style.position != Position::Static)
@@ -4158,7 +4239,7 @@ fn live_image_fragment(
     let mut outer = image_fragment(lb, bx, by, sized, bs);
     outer.width = width;
     outer.height = height;
-    outer.content = content_kind(lb, bs, width, height, true);
+    outer.content = content_kind(lb, bs, width, height, has_fixed_descendant(lb), false);
     let image = image_fragment(
         lb,
         bx + bs.padding.left + borders.left,
@@ -4384,6 +4465,27 @@ struct PolicyLayout {
     sticky: HashMap<NodeId, StickyConstraint>,
 }
 
+fn planar_static_tree(root: &LayoutBox) -> bool {
+    use crate::layout_snapshot::fixed_containing::planar_static_style;
+    if !planar_static_style(&root.style) {
+        return false;
+    }
+    match &root.kind {
+        BoxKind::Block(children)
+        | BoxKind::Flex(children)
+        | BoxKind::Grid(children)
+        | BoxKind::Table(children) => children.iter().all(planar_static_tree),
+        BoxKind::Lines(items) => items.iter().all(|item| match item {
+            InlineItem::Atomic(child) => planar_static_tree(child),
+            InlineItem::SourceBreak { style, .. }
+            | InlineItem::Boundary { style, .. }
+            | InlineItem::Text { style, .. } => planar_static_style(style),
+            InlineItem::LineBreak | InlineItem::Marker { .. } => true,
+        }),
+        BoxKind::Marker(_) => false,
+    }
+}
+
 fn layout_tree_policy(
     root: &LayoutBox,
     cb_width: f32,
@@ -4430,6 +4532,14 @@ fn layout_tree_policy(
         fixed_cb: None,
         fixed_heights,
         live_geometry,
+        planar_static_safe: !live_geometry && planar_static_tree(root),
+        fixed_descendants: {
+            let mut result = HashMap::new();
+            if live_geometry {
+                collect_fixed_descendants(root, &mut result);
+            }
+            result
+        },
         used_metrics: live_geometry.then(HashMap::new),
         html_font_metrics: text_start.is_some_and(|value| value.1),
         html_font_scale: text_start.and_then(|value| value.2),
