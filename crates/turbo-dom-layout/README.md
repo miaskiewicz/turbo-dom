@@ -255,6 +255,12 @@ debug run took 1.76 ms and serialized to 89,071 bytes. Timing excludes layout,
 varies by machine, and is not a performance guarantee. The separate 10,000
 fragment and 64-level work ceilings apply before building the paint schedule.
 
+`native_descendant_fragment_bounds(fragment_id)` separately unions nonempty
+native layout-descendant fragment AABBs in document coordinates. It requires a
+complete, well-formed layer capture and reports the number of descendant
+fragments. This union does not apply clips or nested scroll and excludes effects
+outside fragment bounds; it is not visual coverage or pixel visibility.
+
 ### Coordinating host frame evidence
 
 `layout_snapshot::coordinate_frame_layers` joins bounded `FrameLayerRecord` values
