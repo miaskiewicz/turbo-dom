@@ -11,6 +11,7 @@ import { gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 // Only these bytes and their exact helper may run in this host.
 import { CLASSIC_NPM_BLOBS } from './cohorts/range-classic.mjs';
+const MUTATION_BLOB = '23c013ac6a1d7a1563739afe50f151af49b4ffa6';
 const COMMON_BLOB = '97d7da542bc74d6a4c0b60eb84b529d0435908be';
 export function classicPlan(rootArg, file, variant) {
   if (!Object.hasOwn(CLASSIC_NPM_BLOBS, file) || variant !== `/${file}`) throw new UnsupportedGeneratedTest('unreviewed classic variant');
@@ -25,16 +26,18 @@ export function classicPlan(rootArg, file, variant) {
   const html = read(file);
   if (gitBlobHash(html) !== CLASSIC_NPM_BLOBS[file]) throw new UnsupportedGeneratedTest('unreviewed classic fixture bytes');
   const blocks = documentScripts(html), scripts = [];
+  const mutation = file.startsWith('dom/ranges/Range-mutations-');
   for (const {source, inline} of blocks) {
     if (!source) { scripts.push({name:file, source:inline}); continue; }
     const item = source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
     const content = read(item);
     if (item === 'resources/testharnessreport.js') continue;
-    if (item !== 'resources/testharness.js' && item !== 'dom/common.js') throw new UnsupportedGeneratedTest('unreviewed classic helper');
+    if (item !== 'resources/testharness.js' && item !== 'dom/common.js' && !(mutation && item === 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unreviewed classic helper');
     if (item === 'dom/common.js' && gitBlobHash(content) !== COMMON_BLOB) throw new UnsupportedGeneratedTest('unreviewed classic helper bytes');
+    if (item === 'dom/ranges/Range-mutations.js' && gitBlobHash(content) !== MUTATION_BLOB) throw new UnsupportedGeneratedTest('unreviewed mutation helper bytes');
     scripts.push({name:item, source:content});
   }
-  if (scripts.length !== 3 || scripts[0].name !== 'resources/testharness.js' || scripts[1].name !== 'dom/common.js') throw new UnsupportedGeneratedTest('unexpected classic scripts');
+  if (scripts.length !== (mutation ? 4 : 3) || scripts[0].name !== 'resources/testharness.js' || scripts[1].name !== 'dom/common.js' || (mutation && scripts[2].name !== 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unexpected classic scripts');
   return {file, variant, html, scripts, resources};
 }
 export async function executeClassic(plan, create = createEnvironment) {
@@ -57,7 +60,7 @@ export async function executeClassic(plan, create = createEnvironment) {
       context.done();
       env.window.dispatchEvent(new env.window.Event('load'));
     } catch (error) {
-      return {file:plan.file,variant:plan.variant,resources:plan.resources,classicHost:evidence,outcome:'harness-error',reason:String(error.stack || error),results,complete:null};
+      return {file:plan.file,variant:plan.variant,resources:plan.resources,classicHost:evidence,outcome:error.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT' ? 'timeout' : 'harness-error',reason:String(error.stack || error),results,complete:null};
     }
     for (let turn = 0; turn < 10 && !complete; turn++) await new Promise(resolve => setTimeout(resolve, 10));
     return {file:plan.file,variant:plan.variant,resources:plan.resources,classicHost:evidence,results,complete};

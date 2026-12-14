@@ -149,7 +149,7 @@ exact, blob-pinned dedicated-worker variants have a Chrome host. Other worker,
 service worker, query, and host-dependent variants remain unsupported until
 their adapter and source are reviewed.
 
-The npm classic Range and traversal routes pin the authored fixture and `dom/common.js`. They use a preparsed document with testharness output suppressed. Both passes and failures stay provisional until a browser host confirms this setup; they are not confirmed coverage.
+The npm classic Range and traversal routes pin the authored fixture and its helpers. They use a preparsed document with testharness output suppressed. Both passes and failures stay provisional until a browser host confirms this setup; they are not confirmed coverage.
 
 ## Run the variant-aware battery
 

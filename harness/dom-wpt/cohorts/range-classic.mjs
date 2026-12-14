@@ -10,6 +10,11 @@ export const CLASSIC_NPM_BLOBS = Object.freeze({
   'dom/ranges/Range-intersectsNode.html': '97e10f6f0d893fb8ded1067c83c2b0b4262f796a',
   'dom/ranges/Range-isPointInRange.html': '80db97e844cafc49d83aeca3f12134e9db0cd15f',
   'dom/ranges/Range-set.html': '694fc607497381cd042fbd9ec4cabc6811de6d32',
+  'dom/ranges/Range-mutations-appendChild.html': '5b5b5a55df849c1bb7dcec7b68e31282e0cc0ebd',
+  'dom/ranges/Range-mutations-insertBefore.html': 'c71b239547c006fa7b39cd7c2c48348cb896e39f',
+  'dom/ranges/Range-mutations-removeChild.html': 'a8d23812530a9da99a1dcaaff8de5d64f3640f39',
+  'dom/ranges/Range-mutations-replaceChild.html': 'a4ef0c365e647b3627366ba77bcaae771cc79e65',
+  'dom/ranges/Range-mutations-splitText.html': 'fbb4c8d9b6d77fcfcfa02b690fb10337e22aba02',
 });
 export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
 
