@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL } from './abort-listener-proof.mjs';
 import { HOST_ABORT_ASYNC, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { dispatch } from './dispatch.mjs';
 import { isReviewedAsync, preflightResource } from './battery-run.mjs';
@@ -18,7 +19,7 @@ test('exact abort Window routes use provisional host evidence',()=>{
       continue;
     }
     assert.equal(route.script,'nodes-generated-worker.mjs');assert.equal(provisionalHost('npm',route),'split-window');
-    assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}}),true);
+    assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,...(ABORT_PROOF_SOURCES.includes(source)?{abortSentinel:ABORT_PROOF_MODEL}:{})}}),true);
     assert.equal(validWindowHost('npm',{file:source,windowHost:{model:WINDOW_HOST_MODEL}}),false);
     assert.equal(dispatch({...row,url:row.url+'?x=1'},'npm',{}),null);
     assert.equal(dispatch({...row,url:'/'+source.replace(/\.js$/,'.worker.html')},'npm',{}),null);

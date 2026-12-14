@@ -123,7 +123,7 @@ test('async abort routes reject unreviewed bytes and providers', async () => {
       if(file.endsWith('abort-signal-any.any.js')) files['dom/abort/resources/abort-signal-any-tests.js']='tampered';
       for(const [name,text] of Object.entries(files))writeFileSync(join(root,name),text);
       const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
-      assert.throws(()=>generatedPlan(root,file,'/'+file.replace(/\.js$/,'.html'),expected),file.endsWith('/AbortSignal.any.js')?/listener delivery unverified/:/unreviewed async abort source/);
+      assert.throws(()=>generatedPlan(root,file,'/'+file.replace(/\.js$/,'.html'),expected),file.endsWith('/AbortSignal.any.js')?/unreviewed abort proof resources/:/unreviewed async abort source/);
     } finally {rmSync(root,{recursive:true,force:true})}
   }
 });

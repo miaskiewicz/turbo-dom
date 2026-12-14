@@ -1,4 +1,5 @@
 import { heldListener } from './listener-held.mjs';
+import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Bounded virtual-timer adapter for exact, reviewed generated Window tests.
 // This models ordered timer tasks and microtask checkpoints, not wall-clock time,
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-export function makeAsyncProbe(scripts, {scriptCheckpoints = false} = {}) {
+export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentinel = false} = {}) {
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
     globalThis.setTimeout=(fn,delay=0,...args)=>{
@@ -37,11 +38,16 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false} = {}) {
         setup({explicit_done:true});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>{__wptComplete={status:s.status,message:s.message};completed()});
+        if (${abortSentinel}) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(ABORT_PROOF_SCRIPT)});
+          if (!(${consumeAbortProof.toString()})(__wptResults,before)) throw new Error('abort listener assertion proof failed');
+        }
       }
     }
     done();dispatchEvent(new Event('load'));
     await completion;
-    return JSON.stringify({results:__wptResults,complete:__wptComplete});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {})});
   })()`;
 }
 
@@ -55,6 +61,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (ABORT_PROOF_SOURCES.includes(file) && !validAbortProofResources(file,variant,frozen)) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:'unreviewed abort proof resources',resources:observed,results:[],complete:null})); return; }
   const sourceBytes = frozen.get('/'+file);
   const source = sourceBytes.toString('utf8');
   let plan;
@@ -83,7 +90,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-async-'));
   try {
     const probe = join(dir, 'probe.js');
-    writeFileSync(probe, makeAsyncProbe(scripts));
+    writeFileSync(probe, makeAsyncProbe(scripts,{abortSentinel:ABORT_PROOF_SOURCES.includes(file)}));
     const run = spawnSync(executable, [probe], {encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, variant, outcome:'timeout', reason:'native async probe timed out', resources, results:[], complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
