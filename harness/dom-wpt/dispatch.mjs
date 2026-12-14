@@ -27,7 +27,6 @@ const BLANK_DOCUMENT_CASES = new Set([...COHORT,
 // Kept pure for self-tests. Unknown document adapters and generated formats
 // return unsupported; a cohort review never silently enables another worker.
 export function dispatch(row, engine, tools, nodesDocuments = []) {
-  if (engine === 'npm' && NPM_OBSERVER_ASYNC.includes(row.source)) return null;
   if (row.support[engine] !== 'reviewed') return null;
   if (row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && Object.hasOwn(REVIEWED_WORKERS, row.source)) {
     return engine === 'chrome' && tools.chrome && tools.playwright ? { script: 'dedicated-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] } : null;

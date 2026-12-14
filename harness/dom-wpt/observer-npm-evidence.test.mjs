@@ -16,11 +16,11 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 test('observer variants require exact provisional host evidence',()=>{
   for(const file of NPM_OBSERVER_ASYNC){
     const row={source:file,url:'/'+file.replace(/\.js$/,'.html'),support:{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'}};
-    assert.equal(dispatch(row,'npm',{}),null);
+    const route=dispatch(row,'npm',{});assert.equal(route.script,'nodes-generated-worker.mjs');assert.equal(provisionalHost('npm',route),'split-window');
     assert.equal(dispatch({...row,url:row.url+'?x=1'},'npm',{}),null);
     const host={model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL};assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.observerAssertion='recorded-failure';assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
-    host.observerAssertion=OBSERVER_ASSERTION_MODEL;assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
+    host.observerAssertion=OBSERVER_ASSERTION_MODEL;assert.equal(validWindowHost('npm',{file,windowHost:host}),true);
   }
 });
 test('observer sentinel records assertion and rejects an inert observer', {skip:!root}, async()=>{
@@ -38,8 +38,8 @@ test('observer source and harness changes fail even with refreshed hashes', {ski
       const files=[file,'resources/testharness.js','resources/testharnessreport.js'];
       for(const path of files){mkdirSync(dirname(join(dir,path)),{recursive:true});writeFileSync(join(dir,path),readFileSync(join(root,path)));}
       const expected=Object.fromEntries(files.map(path=>[path,digest(readFileSync(join(dir,path)))]));const variant='/'+file.replace(/\.js$/,'.html');
-      assert.throws(()=>generatedPlan(dir,file,variant,expected),/observer host sentinel pending hardening/);
-      for(const path of files){const original=readFileSync(join(dir,path)),changed=Buffer.concat([original,Buffer.from(' ')]);writeFileSync(join(dir,path),changed);const altered={...expected,[path]:digest(changed)};assert.throws(()=>generatedPlan(dir,file,variant,altered),/observer host sentinel pending hardening/);writeFileSync(join(dir,path),original);}
+      assert.doesNotThrow(()=>generatedPlan(dir,file,variant,expected));
+      for(const path of files){const original=readFileSync(join(dir,path)),changed=Buffer.concat([original,Buffer.from(' ')]);writeFileSync(join(dir,path),changed);const altered={...expected,[path]:digest(changed)};assert.throws(()=>generatedPlan(dir,file,variant,altered),/unreviewed async observer source|unreviewed observer harness/);writeFileSync(join(dir,path),original);}
     } finally {rmSync(dir,{recursive:true,force:true})}
   }
 });
@@ -49,16 +49,16 @@ test('observer timeout retains earlier subtests and provisional evidence', {skip
   const script=`import {readFileSync} from 'node:fs'; import {executeGenerated} from ${JSON.stringify(worker)};import {createEnvironment} from ${JSON.stringify(runtime)};const harness=readFileSync(process.argv[1]+'/resources/testharness.js','utf8');const result=await executeGenerated({file:'dom/nodes/MutationObserver-callback-order.window.js',source:"test(()=>{},'first');async_test(()=>{},'pending');",harness,scripts:[],resources:{}},createEnvironment,{timeoutMs:20});process.stdout.write(JSON.stringify(result),()=>process.exit(0));`;
   const run=spawnSync(process.execPath,['--input-type=module','-e',script,root],{encoding:'utf8',timeout:5000});
   assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);
-  assert.equal(result.outcome,'timeout');assert.equal(result.complete,null);assert.ok(result.results.some(row=>row.name==='first'&&row.status===0));assert.equal(validWindowHost('npm',result),false);
+  assert.equal(result.outcome,'timeout');assert.equal(result.complete,null);assert.ok(result.results.some(row=>row.name==='first'&&row.status===0));assert.equal(validWindowHost('npm',result),true);
 });
 
-test('full cohort plan holds npm observer variants', async()=>{
+test('full cohort plan reviews observer variants', async()=>{
   const {readCohorts,plan}=await import('./battery-plan.mjs');
   const cohorts=await readCohorts(new URL('./cohorts',import.meta.url).pathname);
   for(const path of NPM_OBSERVER_ASYNC){
     const url='/'+path.replace(/\.js$/,'.html');
     const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);
-    assert.equal(row.support.npm,'unsupported');
+    assert.equal(row.support.npm,'reviewed');
     assert.equal(row.support.browserEnv,'reviewed');
     assert.equal(row.support.chrome,'reviewed');
   }

@@ -5,6 +5,7 @@ import vm from 'node:vm';
 export const NPM_OBSERVER_ASYNC=Object.freeze([
   'dom/nodes/MutationObserver-callback-order.window.js',
   'dom/nodes/MutationObserver-transient-registered-observers.window.js',
+  'dom/nodes/moveBefore/mutation-observer-moved-subtree.window.js',
 ]);
 export const OBSERVER_MICROTASK_MODEL='node-shared-promise-queue';
 export const OBSERVER_ASSERTION_MODEL='callback-assertion-v2';

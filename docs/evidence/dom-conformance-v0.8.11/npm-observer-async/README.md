@@ -14,3 +14,11 @@ and reports incomplete runs as timeouts with prior results retained. This is a
 bounded host check, not a complete browser microtask or Window conformance claim.
 The npm reports record dirty source and parser hashes; binary-to-source identity
 is not proven.
+
+The earlier `results.json` used the status-only sentinel and is unverified.
+`v2.json` SHA-256: `489928b7084bdd13fe79f23f454e651008dca82ea4cf97f9c7d5498fa89c70cd`.
+The v2 sentinel requires the callback to run and its exact assertion to fail;
+setup failure is rejected. npm still reports 14 failures in the original 20
+subtests. The added moveBefore observer case has the same ID in Chrome 158 and
+npm: Chrome passes, while npm fails because `moveBefore` is absent before the
+observer timing check. These npm results remain provisional.

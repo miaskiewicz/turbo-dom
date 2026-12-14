@@ -24,7 +24,6 @@ export function validateGeneratedUrl(file, url) {
 }
 
 export function generatedPlan(rootArg, file, variant, expected) {
-  if (NPM_OBSERVER_ASYNC.includes(file)) throw new UnsupportedGenerated('observer host sentinel pending hardening');
   if (!isReviewed(approvals, file, variant, 'npm') || !generated.test(file) || file.split('/').includes('..'))
     throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
   validateGeneratedUrl(file, variant);
