@@ -37,7 +37,7 @@ test('only the reviewed Range fixtures are admitted', () => {
 });
 
 test('range worker passes fixture and scripts to the document probe', async () => {
-  const { chmodSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } = await import('node:fs');
+  const { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { spawnSync } = await import('node:child_process');
@@ -53,11 +53,13 @@ test('range worker passes fixture and scripts to the document probe', async () =
     writeFileSync(probe, `#!/usr/bin/env node\nconst fs=require('node:fs');const js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('harnessMarker')||!html.includes('id="fixture"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complete:{status:0}}));`);
     chmodSync(probe, 0o755);
     const worker = fileURLToPath(new URL('./ranges-load-worker.mjs', import.meta.url));
-    const run = spawnSync(process.execPath, [worker, root, path, probe], {encoding:'utf8'});
+    const {createHash}=await import('node:crypto');
+    const expected=()=>JSON.stringify(Object.fromEntries([path,'resources/testharness.js'].map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')])));
+    const run = spawnSync(process.execPath, [worker, root, path, probe, expected()], {encoding:'utf8'});
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).results[0].name, 'fixture');
     writeFileSync(join(root, path), '<script src="/resources/testharness.js"></script><script>promise_test(async()=>{})</script>');
-    const rejected = spawnSync(process.execPath, [worker, root, path, probe], {encoding:'utf8'});
+    const rejected = spawnSync(process.execPath, [worker, root, path, probe, expected()], {encoding:'utf8'});
     assert.equal(rejected.status, 0, rejected.stderr);
     assert.equal(JSON.parse(rejected.stdout).outcome, 'unsupported');
   } finally { rmSync(root, { recursive: true, force: true }); }

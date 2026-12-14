@@ -1,10 +1,11 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 import { RANGE_SHADOW_TENTATIVE_CASES } from './cohorts/range-shadow-tentative.mjs';
 // Reviewed Range fixtures whose synchronous tests are registered on window load.
 // This models a load event after scripts and before explicit testharness done();
 // it does not implement timers, network, frames or parser-time script effects.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
@@ -50,19 +51,20 @@ export function makeRangeProbe(scripts) {
     return JSON.stringify({results:__wptResults,complete:__wptComplete});
   })()`;
 }
-function within(root, item) {
-  const path = realpathSync(resolve(root, item));
-  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return path;
-}
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
-function cli([rootArg, file, executable]) {
+function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: ranges-load-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
   if (!RANGE_LOAD_CASES.includes(file)) { unsupported(file, 'fixture has not been reviewed for the Range load adapter'); return; }
-  const root = realpathSync(rootArg);
-  const html = readFileSync(within(root, file), 'utf8');
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html); }
   catch (error) { unsupported(file, error.message); return; }
@@ -70,7 +72,9 @@ function cli([rootArg, file, executable]) {
   for (const { source, inline } of blocks) {
     if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
-    const script = item ? readFileSync(within(root, item), 'utf8') : inline;
+    const bytes = item ? frozen.get('/'+item) : null;
+    if (item && !bytes) { unsupported(file, 'script absent from preflight resource closure'); return; }
+    const script = item ? bytes.toString('utf8') : inline;
     if (source !== '/resources/testharness.js') {
       try { assertSynchronousSource(script); }
       catch (error) { unsupported(file, error.message); return; }
@@ -88,7 +92,7 @@ function cli([rootArg, file, executable]) {
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
