@@ -440,6 +440,7 @@ export class Node extends EventTarget {
     if (i === -1) throw new Error('NotFoundError: node is not a child');
     const next = kids[i + 1] || null, previous = kids[i - 1] ?? null;
     if (liveRanges.length !== 0) liveRemove(this, node, i);
+    if (liveIterators.length !== 0) iteratorRemove(node);
     const ce = hasCeConnected(this);
     kids.splice(i, 1);
     node.parentNode = null;
@@ -570,6 +571,7 @@ export class Node extends EventTarget {
     const kids = this.__kids;
     if (!kids) return removedBases;
     if (liveRanges.length !== 0) liveReplaceAll(this);
+    if (liveIterators.length !== 0) iteratorRemoveAll(this, kids);
     const doc = this.ownerDocument, ce = doc !== null && doc.__ceRegistry !== undefined && kids.length !== 0 && this.isConnected;
     for (let i = 0; i < kids.length; i++) kids[i].parentNode = null;
     clearDisconnectedFocus(doc);
@@ -2487,7 +2489,123 @@ function makeSelection(doc) {
   return sel;
 }
 
-// TreeWalker / NodeIterator over the DOM (doubles for both — common subset).
+// NodeIterator pointers follow tree order, including the root.
+const iteratorToken = {};
+const iteratorHooks = new WeakMap();
+const iteratorChildren = Node.prototype.__children;
+const iteratorContains = Node.prototype.contains;
+function childrenOf(node) { return iteratorChildren.call(node); }
+function siblingOf(node, offset) {
+  const parent = node.parentNode;
+  if (!parent) return null;
+  const siblings = childrenOf(parent);
+  return siblings[siblings.indexOf(node) + offset] ?? null;
+}
+let liveIterators = [];
+function eachIterator(fn) {
+  let w = 0;
+  for (const ref of liveIterators) {
+    const iterator = ref.deref();
+    if (iterator) { liveIterators[w++] = ref; fn(iterator); }
+  }
+  liveIterators.length = w;
+}
+function nextTree(node, root, skipChildren = false) {
+  if (!skipChildren && childrenOf(node).length) return childrenOf(node)[0];
+  while (node && node !== root) {
+    const sibling = siblingOf(node, 1);
+    if (sibling) return sibling;
+    node = node.parentNode;
+  }
+  return null;
+}
+function previousTree(node, root) {
+  if (node === root) return null;
+  const sibling = siblingOf(node, -1);
+  if (!sibling) return node.parentNode;
+  node = sibling;
+  while (childrenOf(node).length) node = childrenOf(node).at(-1);
+  return node;
+}
+function iteratorRemove(node) {
+  eachIterator((iterator) => iteratorHooks.get(iterator).remove(node));
+}
+function iteratorRemoveAll(parent, kids) {
+  eachIterator((iterator) => iteratorHooks.get(iterator).removeAll(parent, kids));
+}
+export class NodeIterator {
+  #root; #whatToShow; #filter; #reference; #candidate = null; #active = false;
+  constructor(token, root, whatToShow, filter) {
+    if (token !== iteratorToken) throw new TypeError('Illegal constructor');
+    this.#root = root; this.#whatToShow = whatToShow >>> 0;
+    if (filter !== null && typeof filter !== 'object' && typeof filter !== 'function') throw new TypeError('NodeIterator filter must be an object');
+    this.#filter = filter;
+    this.#reference = { node: root, before: true };
+    iteratorHooks.set(this, { remove: (node) => this.#remove(node), removeAll: (parent, kids) => this.#removeAll(parent, kids) });
+    liveIterators.push(new WeakRef(this));
+  }
+  get root() { return this.#root; }
+  get referenceNode() { return this.#reference.node; }
+  get pointerBeforeReferenceNode() { return this.#reference.before; }
+  get whatToShow() { return this.#whatToShow; }
+  get filter() { return this.#filter; }
+  #adjust(pointer, removed) {
+    if (!pointer || !iteratorContains.call(removed, pointer.node) || iteratorContains.call(removed, this.#root)) return pointer;
+    if (pointer.before) {
+      const next = nextTree(removed, this.#root, true);
+      if (next) return { node: next, before: true };
+    }
+    let node = siblingOf(removed, -1);
+    if (node) while (childrenOf(node).length) node = childrenOf(node).at(-1);
+    else node = removed.parentNode;
+    return { node, before: false };
+  }
+  #remove(node) {
+    this.#reference = this.#adjust(this.#reference, node);
+    this.#candidate = this.#adjust(this.#candidate, node);
+  }
+  #removeAll(parent, kids) {
+    const adjust = (pointer) => {
+      if (!pointer) return pointer;
+      for (const child of kids) {
+        if (iteratorContains.call(child, pointer.node) && !iteratorContains.call(child, this.#root)) return { node: parent, before: false };
+      }
+      return pointer;
+    };
+    this.#reference = adjust(this.#reference);
+    this.#candidate = adjust(this.#candidate);
+  }
+  #traverse(forward) {
+    if (this.#active) throw domError('InvalidStateError', 'NodeIterator filter is active.');
+    this.#candidate = { ...this.#reference };
+    try {
+      for (;;) {
+        let { node, before } = this.#candidate;
+        if (forward) { if (!before) node = nextTree(node, this.#root); before = false; }
+        else { if (before) node = previousTree(node, this.#root); before = true; }
+        if (!node) return null;
+        this.#candidate = { node, before };
+        if (!(this.#whatToShow & (1 << (node.nodeType - 1)))) continue;
+        let result = 1;
+        if (this.#filter !== null) {
+          this.#active = true;
+          try {
+            const callback = typeof this.#filter === 'function' ? this.#filter : this.#filter.acceptNode;
+            result = (+callback.call(this.#filter, node)) & 0xffff;
+          } finally { this.#active = false; }
+        }
+        if (result === 1) { this.#reference = this.#candidate; return node; }
+      }
+    } finally { this.#candidate = null; }
+  }
+  nextNode() { return this.#traverse(true); }
+  previousNode() { return this.#traverse(false); }
+  detach() { void this.#root; }
+}
+Object.defineProperty(NodeIterator.prototype, Symbol.toStringTag, { value: 'NodeIterator', configurable: true });
+
+// TreeWalker over the DOM.
+
 class TreeWalker {
   constructor(root, whatToShow, filter) {
     this.root = root; this.whatToShow = whatToShow >>> 0; this.filter = filter; this.currentNode = root;
@@ -3115,7 +3233,10 @@ export class Document extends Node {
 
   // TreeWalker / NodeIterator (whatToShow: 1 elements, 4 text, 0xFFFFFFFF all)
   createTreeWalker(root, whatToShow = 0xffffffff, filter = null) { return new TreeWalker(root, whatToShow, filter); }
-  createNodeIterator(root, whatToShow = 0xffffffff, filter = null) { return new TreeWalker(root, whatToShow, filter); }
+  createNodeIterator(root, whatToShow = 0xffffffff, filter = null) {
+    if (!(root instanceof Node)) throw new TypeError('NodeIterator root must be a Node');
+    return new NodeIterator(iteratorToken, root, whatToShow, filter);
+  }
 
   getElementsByName(name) {
     const self = this; return liveHTMLCollection(() => collectByTag(self, '*').filter((e) => e.getAttribute('name') === name));
