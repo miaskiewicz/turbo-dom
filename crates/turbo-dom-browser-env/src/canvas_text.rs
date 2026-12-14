@@ -204,7 +204,12 @@ fn measure(
     let mixed = can_split_mixed_direction(text, direction)
         && !single_script
         && can_split_mixed_ltr(text, options.shaping);
-    if (single_script || mixed) && text.chars().any(|ch| !face.has_glyph(ch)) {
+    let hebrew = matches!(direction, "ltr" | "rtl")
+        && options.shaping != CanvasShaping::NoKerning
+        && options.letter_spacing == 0.0
+        && options.word_spacing == 0.0
+        && can_split_hebrew(text);
+    if (single_script || mixed || hebrew) && text.chars().any(|ch| !face.has_glyph(ch)) {
         use unicode_script::UnicodeScript;
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
@@ -233,7 +238,9 @@ fn measure(
         let mut result = face.canvas_text_metrics_with("", font.size, options);
         let mut ink: Option<(f32, f32, f32, f32)> = None;
         let mut order: Vec<usize> = (0..runs.len()).collect();
-        if mixed && direction == "rtl" {
+        if hebrew {
+            order.reverse();
+        } else if mixed && direction == "rtl" {
             if text.ends_with(' ') {
                 order.rotate_right(1);
             }
@@ -374,6 +381,15 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
+// Strong Hebrew letters form one RTL embedding in either paragraph direction.
+fn can_split_hebrew(text: &str) -> bool {
+    !text.is_empty()
+        && text.len() <= 8192
+        && text
+            .chars()
+            .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+}
+
 // Direction must have an explicit base for mixed-script run ordering.
 fn can_split_mixed_direction(_text: &str, direction: &str) -> bool {
     direction == "ltr" || direction == "rtl"
@@ -437,6 +453,9 @@ pub(super) fn measure_text_native(
 mod tests {
     #[test]
     fn split_font_gate_rejects_mixed_and_combining_text() {
+        assert!(super::can_split_hebrew("אבג"));
+        assert!(!super::can_split_hebrew("אב A"));
+        assert!(!super::can_split_hebrew("א\u{05b0}"));
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
         assert!(super::can_split_mixed_direction("αЖW", "rtl"));
