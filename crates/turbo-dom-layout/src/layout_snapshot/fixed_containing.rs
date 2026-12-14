@@ -558,8 +558,7 @@ fn simple_flex_parent(
         || (no_generated_content
             && safe_column_parent(&element.style)
             && matches!(direction, "column" | "column-reverse")))
-        && wrap == "nowrap"
-        && (matches!(element.children.as_slice(), [StyledNode::Element(_)])
+        && ((wrap == "nowrap" && matches!(element.children.as_slice(), [StyledNode::Element(_)]))
             || (no_generated_content && safe_multi_row_parent(element)))
 }
 
@@ -610,6 +609,71 @@ fn multi_row_aligned_translate(style: &ComputedStyle) -> bool {
 
 // Only literal block items with one transformed fixed owner enter
 // the multi-item path. The live witness binds all siblings to the capture.
+// Admit equal definite items that each occupy one row, with no free cross-axis
+// space. Sibling and ancestor provenance is certified by the shared live path.
+fn safe_wrap_profile(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    if !(2..=3).contains(&element.children.len())
+        || !style
+            .get("flex-wrap")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim() == "wrap")
+        || !style
+            .get("align-content")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim() == "flex-start")
+        || !initial_or(style, "flex-direction", &["row"])
+        || style.get("justify-content").is_some()
+        || style.get("align-items").is_some()
+        || style.get("column-gap").is_some()
+        || style.get("row-gap").is_some()
+    {
+        return false;
+    }
+    let Some(width) = style.get("width").and_then(grid_literal_px) else {
+        return false;
+    };
+    let Some(height) = style.get("height").and_then(grid_literal_px) else {
+        return false;
+    };
+    if width > 4096.0 || height > 4096.0 || width.fract() != 0.0 || height.fract() != 0.0 {
+        return false;
+    }
+    let mut size = None;
+    let mut owners = 0;
+    for node in &element.children {
+        let StyledNode::Element(child) = node else {
+            return false;
+        };
+        let Some(w) = child.style.get("width").and_then(grid_literal_px) else {
+            return false;
+        };
+        let Some(h) = child.style.get("height").and_then(grid_literal_px) else {
+            return false;
+        };
+        if w > 4096.0
+            || h > 4096.0
+            || w.fract() != 0.0
+            || h.fract() != 0.0
+            || w > width
+            || 2.0 * w <= width
+            || size.is_some_and(|old| old != (w, h))
+        {
+            return false;
+        }
+        size = Some((w, h));
+        if !child.children.is_empty() {
+            if child.children.len() != 1
+                || !matches!(&child.children[0],StyledNode::Element(fixed) if safe_column_fixed_child(fixed))
+            {
+                return false;
+            }
+            owners += 1;
+        }
+    }
+    owners == 1
+        && size
+            .is_some_and(|(_, h)| f64::from(height) == f64::from(h) * element.children.len() as f64)
+}
+
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
     let mut parent_style = style.clone();
@@ -618,6 +682,15 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     parent_style.remove("align-items");
     let justify = style.get("justify-content").unwrap_or("flex-start");
     let align = style.get("align-items").unwrap_or("stretch");
+    let wrap = safe_wrap_profile(element);
+    if !wrap && !initial_or(style, "flex-wrap", &["nowrap"]) {
+        return false;
+    }
+    if wrap {
+        parent_style.set("flex-wrap", "nowrap".to_string());
+        parent_style.remove("align-content");
+    }
+
     if !(2..=8).contains(&element.children.len())
         || !style.has_cascade_provenance()
         || !safe_column_parent(&parent_style)
@@ -778,18 +851,23 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         return false;
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
-    let ratio = (available / total_width).min(1.0);
+    let ratio = if wrap { 1.0 } else { (available / total_width).min(1.0) };
     if contentful_sibling && ratio < 1.0 {
         return false;
     }
+
     let free = (available - total_width).max(0.0);
-    let main_step = match justify.trim() {
-        "center" => free / 2.0,
-        "end" | "flex-end" => free,
-        "space-between" => free / (element.children.len() - 1) as f64,
-        "space-around" => free / (2 * element.children.len()) as f64,
-        "space-evenly" => free / (element.children.len() + 1) as f64,
-        _ => 0.0,
+    let main_step = if wrap {
+        0.0
+    } else {
+        match justify.trim() {
+            "center" => free / 2.0,
+            "end" | "flex-end" => free,
+            "space-between" => free / (element.children.len() - 1) as f64,
+            "space-around" => free / (2 * element.children.len()) as f64,
+            "space-evenly" => free / (element.children.len() + 1) as f64,
+            _ => 0.0,
+        }
     };
     if (main_step * 64.0).fract() != 0.0 {
         return false;
