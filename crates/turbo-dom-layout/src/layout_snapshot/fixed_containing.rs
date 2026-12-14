@@ -328,7 +328,29 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
     };
     (matches!(height, Some(LengthPct::Px(value)) if value.is_finite() && value >= 0.0)
         || (height.is_none_or(|v| v == LengthPct::Auto) && fixed_clamp))
-        && supported_2d(style)
+        && (display_of(style) == Display::Block || safe_inline_block(style))
+        && exact_functions(style, true).is_some()
+}
+
+// The inline placement pass has separate baseline, float, and shrink-to-fit paths.
+// Admit only the definite top-aligned profile covered by Chrome controls.
+fn safe_inline_block(style: &ComputedStyle) -> bool {
+    display_of(style) == Display::InlineBlock
+        && style.get("width").is_some_and(finite_nonnegative_px)
+        && style.get("height").is_some_and(finite_nonnegative_px)
+        && style
+            .get("vertical-align")
+            .is_some_and(|v| v.trim().eq_ignore_ascii_case("top"))
+        && style
+            .get("position")
+            .is_none_or(|v| v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("float")
+            .is_none_or(|v| v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("box-sizing")
+            .is_none_or(|v| v.trim().eq_ignore_ascii_case("content-box"))
+        && valid_dimensions(style)
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {

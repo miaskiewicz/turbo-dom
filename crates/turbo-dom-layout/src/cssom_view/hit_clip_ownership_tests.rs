@@ -356,3 +356,30 @@ fn planar_3d_preserve_depth_does_not_guess_hit_order() {
         ));
     }
 }
+
+#[test]
+fn inline_block_fixed_descendant_scrolls_and_is_clipped() {
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        "<!doctype html><body style='margin:0;line-height:0;height:1000px'><span style='display:inline-block;width:100px;height:80px;margin-left:40px;margin-top:30px;vertical-align:top;overflow:hidden;transform:translate(10px,20px)'><span id='target' style='position:fixed;left:90px;top:7px;width:20px;height:10px'></span></span></body>",
+        "", (200.0, 200.0), Some(1.0), |_| {}, &crate::test_support::fixture_fonts(),
+    );
+    let target = source_id(testing::DOCUMENT, tree.get_element_by_id("target").unwrap());
+    let offsets = BTreeMap::new();
+    assert_eq!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [145.0, 60.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    assert_ne!(
+        hit::elements_at_point(&snapshot, &styles, &offsets, [155.0, 60.0])
+            .unwrap()
+            .first(),
+        Some(&target)
+    );
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0])]);
+    assert_eq!(
+        scroll::scroll_translation(&snapshot, &styles, target, &offsets).unwrap(),
+        [0.0, 20.0]
+    );
+}
