@@ -47,6 +47,12 @@ const transforms = [
 	"scale(calc(1e20))",
 	"scale(calc(0))",
 	"scale(calc(1 - 3),calc(1 / 2))",
+	"rotateZ(90deg)",
+	"translate3d(5px,10px,0px)",
+	"scale3d(2,0.5,1)",
+	"rotateZ(90deg) translate3d(5px,10px,0)",
+	"scale3d(2,2,1.00000000001)",
+	"translate3d(5px,10px,0.00000000001px)",
 ];
 const launchArgs = ["--use-mock-keychain", "--password-store=basic"];
 const browser = await chromium.launch({

@@ -7,6 +7,7 @@ struct Scope {
     transformed: bool,
     unsupported: bool,
     complex_context: bool,
+    preserve_3d: bool,
     auto_direct_only: bool,
     allow_auto: bool,
     parent_flex_or_grid: bool,
@@ -17,22 +18,36 @@ pub(super) fn validate(
     nodes: &[StyledNode],
     transformed: bool,
     allow_auto: bool,
-) -> Result<(), SnapshotError> {
+) -> Result<bool, SnapshotError> {
+    let mut safe_descendants = std::collections::HashMap::new();
+    let mut visible_nodes = 0;
+    collect_planar_safety(nodes, &mut safe_descendants, &mut visible_nodes);
+    // Temporary relabelled boxes may need recursive fallback checks.
+    let planar_too_large = visible_nodes > 256;
     validate_nodes(
         nodes,
         Scope {
             transformed,
             unsupported: transformed,
             complex_context: false,
+            preserve_3d: false,
             auto_direct_only: false,
             allow_auto,
             parent_flex_or_grid: false,
             parent_simple_row: false,
         },
-    )
+        &safe_descendants,
+        planar_too_large,
+    )?;
+    Ok(!planar_too_large)
 }
 
-fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotError> {
+fn validate_nodes(
+    nodes: &[StyledNode],
+    scope: Scope,
+    safe_descendants: &std::collections::HashMap<usize, bool>,
+    planar_too_large: bool,
+) -> Result<(), SnapshotError> {
     for node in nodes {
         let StyledNode::Element(element) = node else {
             continue;
@@ -71,6 +86,11 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
             has_individual_transform(&element.style) || (other_owner && !contained);
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
+        let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
+        let unsupported_planar = has_planar_3d(&element.style)
+            && (planar_too_large
+                || preserve_3d
+                || !safe_descendants[&(std::ptr::from_ref(element) as usize)]);
         let auto_direct = scope.allow_auto
             && css_transform
             && !other_owner
@@ -91,14 +111,18 @@ fn validate_nodes(nodes: &[StyledNode], scope: Scope) -> Result<(), SnapshotErro
                 transformed: scope.transformed || transform,
                 unsupported: scope.unsupported
                     || scope.auto_direct_only
+                    || unsupported_planar
                     || (scope.parent_flex_or_grid && !safe_flex)
                     || (transform && !supported_transform && !auto_direct && !auto_nested),
                 complex_context,
+                preserve_3d,
                 auto_direct_only: auto_direct && !auto_nested,
                 allow_auto: scope.allow_auto,
                 parent_flex_or_grid: flex_here,
                 parent_simple_row: simple_row_flex_parent(element, display),
             },
+            safe_descendants,
+            planar_too_large,
         )?;
     }
     Ok(())
@@ -308,12 +332,16 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
 }
 
 fn supported_2d(style: &ComputedStyle) -> bool {
-    display_of(style) == Display::Block && exact_2d_functions(style).is_some()
+    display_of(style) == Display::Block && exact_functions(style, true).is_some()
 }
 
 // Restrict this path to functions both layout and the native affine evaluator
 // understand. The length parser validates supported nested CSS math.
 fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
+    exact_functions(style, false)
+}
+
+fn exact_functions(style: &ComputedStyle, allow_planar: bool) -> Option<usize> {
     let value = style.get("transform")?;
     if !css_whitespace_only(value) {
         return None;
@@ -327,15 +355,23 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
             "translate"
                 | "translatex"
                 | "translatey"
+                | "translate3d"
                 | "scale"
                 | "scalex"
                 | "scaley"
+                | "scale3d"
                 | "rotate"
+                | "rotatez"
                 | "skew"
                 | "skewx"
                 | "skewy"
                 | "matrix"
-        ) || !valid_function(name, args)
+        ) || (!allow_planar
+            && ["translate3d", "scale3d", "rotatez"]
+                .iter()
+                .any(|v| name.eq_ignore_ascii_case(v)))
+            || !valid_function(name, args)
+            || !planar_depth(name, args)
         {
             return None;
         }
@@ -345,8 +381,128 @@ fn exact_2d_functions(style: &ComputedStyle) -> Option<usize> {
     (count != 0).then_some(count)
 }
 
+fn preserves_3d(style: &ComputedStyle) -> bool {
+    style.get("transform-style").is_some_and(|value| {
+        !matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "flat" | "initial" | "unset"
+        )
+    })
+}
+
+fn has_planar_3d(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    while let Some((name, _, tail)) = function(remaining.trim()) {
+        if ["translate3d", "scale3d", "rotatez"]
+            .iter()
+            .any(|kind| name.eq_ignore_ascii_case(kind))
+        {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
+}
+
+// Record descendant safety once per node so nested transforms stay linear.
+fn collect_planar_safety(
+    nodes: &[StyledNode],
+    result: &mut std::collections::HashMap<usize, bool>,
+    visible_nodes: &mut usize,
+) -> bool {
+    let mut all_safe = true;
+    for node in nodes {
+        let StyledNode::Element(element) = node else {
+            *visible_nodes += 1;
+            continue;
+        };
+        if display_of(&element.style) == Display::None {
+            continue;
+        }
+        *visible_nodes += 1;
+        let children_safe = collect_planar_safety(&element.children, result, visible_nodes);
+        result.insert(std::ptr::from_ref(element) as usize, children_safe);
+        let perspective = element
+            .style
+            .get("perspective")
+            .is_some_and(|v| !v.trim().eq_ignore_ascii_case("none"));
+        let local_safe = !preserves_3d(&element.style)
+            && !perspective
+            && !has_individual_transform(&element.style)
+            && (!establishes_transform(&element.style)
+                || exact_functions(&element.style, true).is_some());
+        all_safe &= children_safe && local_safe;
+    }
+    all_safe
+}
+
+// Whole-tree static proof: no depth-bearing style may reach the painter.
+pub(crate) fn planar_static_style(style: &ComputedStyle) -> bool {
+    !preserves_3d(style)
+        && !style.get("perspective").is_some_and(|v| {
+            !matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "none" | "initial" | "unset"
+            )
+        })
+        && !has_individual_transform(style)
+        && style.get("transform").is_none_or(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "none" | "initial" | "unset"
+            ) || exact_functions(style, true).is_some()
+        })
+}
+
+// Only literal zero translation depth and unit depth scale are 2D-equivalent.
+fn planar_depth(name: &str, args: &str) -> bool {
+    let third = || args.split(',').nth(2).map(str::trim);
+    if name.eq_ignore_ascii_case("translate3d") {
+        return third().is_some_and(|value| {
+            matches!(
+                value.to_ascii_lowercase().as_str(),
+                "0" | "+0" | "-0" | "0px" | "+0px" | "-0px"
+            )
+        });
+    }
+    if name.eq_ignore_ascii_case("scale3d") {
+        return third()
+            .and_then(|value| value.parse::<f64>().ok())
+            .is_some_and(|value| value == 1.0);
+    }
+    true
+}
+
 pub(crate) fn exact_compound_2d(style: &ComputedStyle) -> bool {
     exact_2d_functions(style).is_some_and(|count| count > 1)
+}
+
+pub(crate) fn exact_planar_3d(style: &ComputedStyle) -> bool {
+    let Some(mut remaining) = style.get("transform") else {
+        return false;
+    };
+    let bytes = remaining.as_bytes();
+    let may_be_planar = bytes
+        .windows(3)
+        .any(|part| part.eq_ignore_ascii_case(b"3d("))
+        || bytes
+            .windows(8)
+            .any(|part| part.eq_ignore_ascii_case(b"rotatez("));
+    if !may_be_planar || exact_functions(style, true).is_none() {
+        return false;
+    }
+    while let Some((name, _, tail)) = function(remaining.trim()) {
+        if ["translate3d", "scale3d", "rotatez"]
+            .iter()
+            .any(|kind| name.eq_ignore_ascii_case(kind))
+        {
+            return true;
+        }
+        remaining = tail;
+    }
+    false
 }
 
 pub(crate) fn exact_calculated_2d(style: &ComputedStyle) -> bool {

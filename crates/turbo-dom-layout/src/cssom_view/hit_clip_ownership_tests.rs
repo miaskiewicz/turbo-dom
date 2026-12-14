@@ -273,3 +273,86 @@ fn composed_transform_fixed_descendant_hits_and_clips_at_used_frame() {
         Some(&target)
     );
 }
+
+#[test]
+fn planar_3d_preserve_depth_does_not_guess_hit_order() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    let control: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-planar-depth-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(control["browser"], "158.0.8127.88");
+    assert_eq!(control["hit"], "front");
+    assert_eq!(
+        control["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-planar-depth-chrome-control.mjs"
+            ))
+        )
+    );
+    // Chrome 158 hits `front`; flattened paint would incorrectly hit `back`.
+    let cases = [
+        "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:100px;height:80px;transform:rotateZ(0deg);transform-style:preserve-3d'><div id='front' style='position:fixed;left:0;top:0;width:20px;height:20px;transform:translateZ(100px)'></div><div id='back' style='position:fixed;left:0;top:0;width:20px;height:20px;transform:translateZ(0px)'></div></div></body>",
+        "<!doctype html><body style='transform-style:preserve-3d'><div style='width:100px;height:80px;transform:rotateZ(0deg)'><div style='position:fixed;width:20px;height:20px'></div></div></body>",
+        "<!doctype html><body><div style='width:100px;height:80px;transform:rotateZ(0deg)'><div style='position:fixed;width:20px;height:20px;transform:translateZ(100px)'></div></div></body>",
+        "<!doctype html><body><div style='width:100px;height:80px;transform:rotateZ(0deg)'><div style='transform-style:preserve-3d'><div style='position:fixed;width:20px;height:20px'></div></div></div></body>",
+    ];
+    for html in cases {
+        let tree = Tree::parse(html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = crate::live::snapshot(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(matches!(
+            result,
+            Err(crate::live::LiveError::Snapshot(
+                crate::layout_snapshot::SvgSnapshotError::Text(
+                    crate::layout_snapshot::TextSnapshotError::Snapshot(
+                        crate::layout_snapshot::SnapshotError::UnsupportedFixedContainingBlock
+                    )
+                )
+            ))
+        ));
+    }
+}

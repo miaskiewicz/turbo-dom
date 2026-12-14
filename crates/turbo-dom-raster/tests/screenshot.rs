@@ -904,3 +904,53 @@ fn calculated_scale_paints_at_the_used_size() {
     assert!(inside.red() > 200 && inside.green() < 80);
     assert!(outside.red() > 200 && outside.green() > 200 && outside.blue() > 200);
 }
+
+#[test]
+fn planar_3d_translation_after_rotation_paints_in_rotated_axis() {
+    let page = r#"<html><body style="margin:0"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotateZ(90deg) translate3d(20px,0px,0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let expected = pixels.pixel(35, 55).unwrap();
+    let wrong = pixels.pixel(55, 35).unwrap();
+    assert!(
+        expected.red() > 200 && expected.green() < 80,
+        "{expected:?}"
+    );
+    assert!(
+        wrong.red() > 200 && wrong.green() > 200 && wrong.blue() > 200,
+        "{wrong:?}"
+    );
+}
+
+#[test]
+fn static_planar_transform_does_not_change_unsafe_3d_paint_path() {
+    let page = r#"<html><body style="margin:0;transform-style:preserve-3d"><div style="position:absolute;left:40px;top:30px;width:10px;height:10px;background:#ff0000;transform-origin:0 0;transform:rotateZ(90deg) translate3d(20px,0px,0px)"></div></body></html>"#;
+    let png = screenshot_png_with_assets(
+        page,
+        "",
+        Viewport {
+            width: 100,
+            height: 100,
+        },
+        &ImageAssets::new(),
+        false,
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let legacy = pixels.pixel(35, 55).unwrap();
+    assert!(
+        legacy.red() > 200 && legacy.green() > 200 && legacy.blue() > 200,
+        "{legacy:?}"
+    );
+}
+

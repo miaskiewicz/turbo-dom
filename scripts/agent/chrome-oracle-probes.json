@@ -43,7 +43,7 @@
   "scripts/svg-invalid-viewbox-chrome-control.mjs": "42c6574ccb0b9587cb5ac0aa749866eafece3756b3102efb0dcf0bca4b8a6a16",
   "crates/turbo-dom-browser-env/tests/oracles/input-capabilities-648/collect.mjs": "de152eb26819bbce9f16c3d96bfceb5f5766ac423a304f94d8bc3b3c615bc918",
   "crates/turbo-dom-browser-env/tests/oracles/ui-capabilities-648/collect.mjs": "6b5c5d1619eedaad0b21a9c2acf32178f277dbe4d37e112fa18d17043e201d04",
-  "scripts/fixed-compound-chrome-control.mjs": "88e6c7b0b9e18515a44e1cc78924fe38afd3b43ec7c957238c16e8b66816f589",
+  "scripts/fixed-compound-chrome-control.mjs": "0808b91cc6d57fe2e99cb4b1c835fda899c61790a5295d83d9bfe4363ab39e99",
   "scripts/svg-host-viewport-chrome-control.mjs": "17e0cf672089b33336dc9d20bd5892bfc6cfd54c3d5e38e7ad4999849dfa6d2a",
   "scripts/fixed-auto-direct-chrome-control.mjs": "6c482b55ebe31a2dd5470ff45c9a447ef8b56ece0a4dc3d117749e1674c7bb4d",
   "scripts/fixed-auto-nested-chrome-control.mjs": "23e1908c26f944dee6cfb892e8bedee6206acd0b57d183295a2b1deb5c74767c",
@@ -51,5 +51,6 @@
   "scripts/layer-context-chrome-control.mjs": "7eec346a0f2b67a8e5b23069af0673ffec43f9d3dc01cdba0e128e4036758d0a",
   "scripts/layer-triggers-chrome-control.mjs": "1c2dfb43c4fdf883c178dd315e4fb6d0676feb5f3b7050c95c139b3a4d85d6f8",
   "scripts/xml-pi-name-chrome-control.mjs": "94736205ec4642ce68f3413363983c4fc456863cba0eacf494532323f9aa39f6",
-  "scripts/tag-collection-adoption-chrome-control.mjs": "bb2483c69e2be70e16b0c46bf8a205e9e26d086e53358903f81f386185984467"
+  "scripts/tag-collection-adoption-chrome-control.mjs": "bb2483c69e2be70e16b0c46bf8a205e9e26d086e53358903f81f386185984467",
+  "scripts/fixed-planar-depth-chrome-control.mjs": "6658cfcc23afd8408d66f5c84351e6befc535a95f4db2c12ce165ef50b6c8545"
 }

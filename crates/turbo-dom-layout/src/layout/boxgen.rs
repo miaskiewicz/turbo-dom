@@ -2880,6 +2880,7 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        planar_live_enabled: false,
                         start: Some((100, true, scale)),
                         original_units: None,
                     },
@@ -3025,6 +3026,7 @@ mod tests {
                     &crate::ImageCtx::none(),
                     &mut crate::Diagnostics::default(),
                     super::super::block::TextLayoutPolicy {
+                        planar_live_enabled: false,
                         start: Some((100, true, Some(2.0))),
                         original_units: map,
                     },
