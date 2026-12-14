@@ -542,9 +542,11 @@ test('setAttributeNode / removeAttributeNode (React 19 singleton release)', () =
   const { document } = fresh();
   const el = document.createElement('div');
   // setAttributeNode returns the replaced Attr (null first time)
-  assert.equal(el.setAttributeNode({ name: 'data-k', value: 'v' }), null);
+  const first = document.createAttribute('data-k'); first.value = 'v';
+  assert.equal(el.setAttributeNode(first), null);
   assert.equal(el.getAttribute('data-k'), 'v');
-  const prev = el.setAttributeNode({ name: 'data-k', value: 'v2' });
+  const second = document.createAttribute('data-k'); second.value = 'v2';
+  const prev = el.setAttributeNode(second);
   assert.equal(prev.value, 'v');
   assert.equal(el.getAttribute('data-k'), 'v2');
   // React reads node.attributes (detached copy) then removeAttributeNode each

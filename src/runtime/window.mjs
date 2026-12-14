@@ -23,7 +23,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, Event, CustomEvent,
+  Node, Attr, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot, NodeIterator,
 } from './dom.mjs';
 import {
@@ -610,7 +610,7 @@ function cssSupports(a, b) {
 const STATIC_BASE = {
   NodeFilter, NodeIterator, DOMRect, DOMRectReadOnly,
   // DOM + event constructors (cheap class refs)
-  Node, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
+  Node, Attr, Element, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentType, EventTarget,
   ShadowRoot,
   Event, CustomEvent,
   UIEvent, MouseEvent, PointerEvent, KeyboardEvent, InputEvent, FocusEvent, PopStateEvent,

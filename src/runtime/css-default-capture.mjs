@@ -293,6 +293,7 @@ function ownedAttributes(state, stored) {
   for (let index = 0; index < length; index++) {
     const raw = data(stored, `${index}`);
     if (!isNativeCssAttribute(raw)) unsupported('foreign original attribute');
+    if (data(raw, 'namespace', true) != null) unsupported('namespaced attribute');
     result.push({name:data(raw,'name'),value:data(raw,'value'),prefix:data(raw,'prefix',true) ?? ''});
   }
   return result;

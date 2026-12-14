@@ -109,10 +109,10 @@ export function liveHTMLCollection(getArray) {
 export function liveNamedNodeMap(el, getArray) {
   return makeLive(getArray, {
     getNamedItem: (arr) => (name) => arr.find((a) => a.name === name) ?? null,
-    getNamedItemNS: (arr) => (_ns, name) => arr.find((a) => a.name === name) ?? null,
+    getNamedItemNS: (arr) => (ns, name) => arr.find((a) => a.namespaceURI === (ns == null || ns === '' ? null : String(ns)) && a.localName === String(name)) ?? null,
     setNamedItem: () => (attr) => el.setAttributeNode(attr),
-    setNamedItemNS: () => (attr) => el.setAttributeNode(attr),
-    removeNamedItem: () => (name) => el.removeAttributeNode({ name }),
-    removeNamedItemNS: () => (_ns, name) => el.removeAttributeNode({ name }),
+    setNamedItemNS: () => (attr) => el.setAttributeNodeNS(attr),
+    removeNamedItem: () => (name) => { const attr = el.getAttributeNode(name); if (!attr) throw new DOMException("Attribute not found", "NotFoundError"); return el.removeAttributeNode(attr); },
+    removeNamedItemNS: () => (ns, name) => { const attr = el.getAttributeNodeNS(ns, name); if (!attr) throw new DOMException("Attribute not found", "NotFoundError"); return el.removeAttributeNode(attr); },
   }, 'NamedNodeMap');
 }

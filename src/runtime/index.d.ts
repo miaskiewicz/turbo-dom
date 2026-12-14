@@ -89,6 +89,7 @@ export declare class Node {
   readonly nodeName: string;
   [key: string]: any;
 }
+export declare class Attr extends Node { private constructor(); readonly name: string; readonly localName: string; readonly prefix: string | null; readonly namespaceURI: string | null; readonly ownerElement: Element | null; value: string; }
 declare class CharacterData extends Node {}
 export declare class Text extends CharacterData {}
 export declare class CDATASection extends Text { private constructor(); }

@@ -757,22 +757,61 @@ class ClassList {
 // Keep the existing Attr snapshot reads while routing writes through the same
 // conversion, mutation and lifecycle hooks as setAttribute.
 const attributeSnapshotSources = new WeakMap();
+const attributeSnapshotCache = new WeakMap();
+const attrState = new WeakMap();
+const attrToken = Symbol('Attr');
+function qualifiedAttributeName(a) { return a.prefix ? `${a.prefix}:${a.name}` : a.name; }
+function attributeNamespace(a) { return a.namespace ?? (a.prefix === 'xlink' ? 'http://www.w3.org/1999/xlink' : null); }
+function normalizeAttributeNamespace(ns) { if (ns == null) return null; ns = `${ns}`; return ns === '' ? null : ns; }
 const snapshotApply = Reflect.apply;
-let snapshotSetAttribute;
-function attributeSnapshot(owner, row, source) {
-  let current = row.value;
-  const name = source.name;
-  Object.defineProperty(row, 'value', {
-    configurable: true, enumerable: true,
-    get() { return current; },
-    set(value) {
-      const serialized = `${value}`;
-      if (owner.__attrs.includes(source)) snapshotApply(snapshotSetAttribute, owner, [name, serialized]);
-      current = serialized;
-    },
-  });
-  attributeSnapshotSources.set(row, source);
-  return row;
+let snapshotSetAttribute, snapshotSetAttributeNS;
+export class Attr extends Node {
+  constructor(token, document, source, owner = null) {
+    if (token !== attrToken) throw new TypeError('Illegal constructor');
+    super(document); attrState.set(this, {source, owner});
+    attributeSnapshotSources.set(this, source); attributeSnapshotCache.set(source, this);
+  }
+  get nodeType() { return 2; }
+  get name() { return qualifiedAttributeName(attrState.get(this).source); }
+  get nodeName() { return this.name; }
+  get localName() { return attrState.get(this).source.name; }
+  get prefix() { return attrState.get(this).source.prefix || null; }
+  get namespaceURI() { return attributeNamespace(attrState.get(this).source); }
+  get specified() { return true; }
+  get ownerElement() { const {owner, source} = attrState.get(this); return owner && owner.__attrs.includes(source) ? owner : null; }
+  get value() { return attrState.get(this).source.value; }
+  set value(value) {
+    const serialized = `${value}`, {source} = attrState.get(this), owner = this.ownerElement;
+    if (owner) {
+      if (this.namespaceURI !== null) snapshotApply(snapshotSetAttributeNS, owner, [this.namespaceURI, this.name, serialized]);
+      else snapshotApply(snapshotSetAttribute, owner, [this.name, serialized]);
+    } else source.value = serialized;
+  }
+  get nodeValue() { return this.value; }
+  set nodeValue(value) { this.value = value == null ? '' : value; }
+  get textContent() { return this.value; }
+  set textContent(value) { this.value = value == null ? '' : value; }
+  __clone(doc) { const state = attrState.get(this); return new Attr(attrToken, doc, cssNativeAttribute({...state.source})); }
+}
+function attributeSnapshot(owner, _row, source) {
+  return attributeSnapshotCache.get(source) ?? new Attr(attrToken, owner.ownerDocument, source, owner);
+}
+
+function setAttributeNodeInternal(owner, attr, namespaced) {
+  const state = attrState.get(attr);
+  if (!state) throw new TypeError('Expected Attr');
+  const previousOwner = attr.ownerElement;
+  if (previousOwner && previousOwner !== owner) throw domError('InUseAttributeError', 'Attribute is already in use');
+  const attrs = owner.__attrs ?? (owner.__attrs = owner.__buildAttrs());
+  const index = attrs.findIndex(row => namespaced ? attributeNamespace(row) === attr.namespaceURI && row.name === attr.localName : qualifiedAttributeName(row) === attr.name);
+  const previous = index < 0 ? null : attributeSnapshot(owner, {}, attrs[index]);
+  if (previous === attr) return attr;
+  const old = previous ? previous.value : null;
+  if (index < 0) attrs.push(state.source); else attrs[index] = state.source;
+  state.owner = owner; attr.ownerDocument = owner.ownerDocument;
+  resetNewlySelectable(owner, attr.name, old);
+  notifyMutation(owner, 'attributes', null, null, null, attr.localName, old, null, attr.namespaceURI);
+  return previous;
 }
 
 let rehomeCollectionElement;
@@ -784,7 +823,7 @@ export class Element extends Node {
     installCollectionAccessors((element, name) => {
       const attrs = element.__attrs;
       if (attrs !== undefined) {
-        for (const entry of attrs) if (entry.name === name) return entry.value;
+        for (const entry of attrs) if (entry.name === name && !entry.prefix && attributeNamespace(entry) === null) return entry.value;
         return null;
       }
       const buffer = collectionElementDocument(element)?.__buf;
@@ -857,36 +896,36 @@ export class Element extends Node {
   getAttribute(name) {
     if (!this.__ns) name = ('' + name).toLowerCase(); // HTML attr names are ASCII-lowercased (SVG/MathML keep case)
     const at = this.__attrs;
-    if (at !== undefined) { for (let i = 0; i < at.length; i++) if (at[i].name === name) return at[i].value; return null; }
+    if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return at[i].value; return null; }
     const doc = this.ownerDocument, buf = doc && doc.__buf;        // lazy: read column, don't materialize
     return (this.__attrIdx >= 0 && buf) ? buf.attrGet(this.__attrIdx, name) : null;
   }
   hasAttribute(name) {
     if (!this.__ns) name = ('' + name).toLowerCase();
     const at = this.__attrs;
-    if (at !== undefined) { for (let i = 0; i < at.length; i++) if (at[i].name === name) return true; return false; }
+    if (at !== undefined) { for (let i = 0; i < at.length; i++) if (qualifiedAttributeName(at[i]) === name) return true; return false; }
     const doc = this.ownerDocument, buf = doc && doc.__buf;
     return (this.__attrIdx >= 0 && buf) ? buf.attrHas(this.__attrIdx, name) : false;
   }
-  getAttributeNames() { return (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => a.name); }
+  getAttributeNames() { return (this.__attrs ?? (this.__attrs = this.__buildAttrs())).map((a) => qualifiedAttributeName(a)); }
   setAttribute(name, value) {
     if (!this.__ns) name = ('' + name).toLowerCase();
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = this.__attrs.find((x) => x.name === name);
+    const a = this.__attrs.find((x) => qualifiedAttributeName(x) === name);
     const old = a ? a.value : null;
     if (a) a.value = String(value);
     else this.__attrs.push(cssNativeAttribute({ name, value: String(value), prefix: '' }));
     resetNewlySelectable(this, name, old);
-    notifyMutation(this, 'attributes', null, null, null, name, old);
+    notifyMutation(this, 'attributes', null, null, null, a ? a.name : name, old, null, a ? attributeNamespace(a) : null);
   }
   removeAttribute(name) {
     if (!this.__ns) name = ('' + name).toLowerCase();
     if (this.__attrs === undefined) this.__attrs = this.__buildAttrs();
-    const a = this.__attrs.find((x) => x.name === name);
-    this.__attrs = cssNativeArray(this.__attrs.filter((x) => x.name !== name));
+    const a = this.__attrs.find((x) => qualifiedAttributeName(x) === name);
+    this.__attrs = cssNativeArray(this.__attrs.filter((x) => qualifiedAttributeName(x) !== name));
     if (a) {
       resetNewlySelectable(this, name, a.value);
-      notifyMutation(this, 'attributes', null, null, null, name, a.value);
+      notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, attributeNamespace(a));
     }
   }
   toggleAttribute(name, force) {
@@ -1314,32 +1353,58 @@ export class Element extends Node {
   get scrollWidth() { return synthWidth(this); } get scrollHeight() { return synthHeight(this); }
   get scrollTop() { return 0; } set scrollTop(_v) {} get scrollLeft() { return 0; } set scrollLeft(_v) {}
 
-  // namespaced attributes
-  getAttributeNS(_ns, name) { return this.getAttribute(name); }
-  setAttributeNS(_ns, name, value) { this.setAttribute(name, value); }
-  hasAttributeNS(_ns, name) { return this.hasAttribute(name); }
-  removeAttributeNS(_ns, name) { this.removeAttribute(name); }
-  getAttributeNode(name) {
-    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find((x) => x.name === name);
-    if (!a) return null;
-    return attributeSnapshot(this, { name: a.name, value: a.value, ownerElement: this }, a);
+  // Attribute rows store local name, prefix and namespace separately.
+  getAttributeNS(ns, name) {
+    ns = normalizeAttributeNamespace(ns); name = `${name}`;
+    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => attributeNamespace(x) === ns && x.name === name);
+    return a ? a.value : null;
   }
-  getAttributeNodeNS(_ns, name) { return this.getAttributeNode(name); }
+  hasAttributeNS(ns, name) { return this.getAttributeNS(ns, name) !== null; }
+  setAttributeNS(ns, name, value) {
+    if (arguments.length < 3) throw new TypeError('Three arguments required');
+    ns = normalizeAttributeNamespace(ns); name = `${name}`; value = `${value}`;
+    const {prefix, local} = splitQualifiedName(name);
+    if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid attribute namespace');
+    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
+    let a = attrs.find(x => attributeNamespace(x) === ns && x.name === local);
+    const old = a ? a.value : null;
+    if (a) a.value = value;
+    else { a = cssNativeAttribute({name:local, value, prefix:prefix || '', namespace:ns}); attrs.push(a); }
+    resetNewlySelectable(this, name, old);
+    notifyMutation(this, 'attributes', null, null, null, local, old, null, ns);
+  }
+  removeAttributeNS(ns, name) {
+    ns = normalizeAttributeNamespace(ns); name = `${name}`;
+    const attrs = this.__attrs ?? (this.__attrs = this.__buildAttrs());
+    const index = attrs.findIndex(x => attributeNamespace(x) === ns && x.name === name);
+    if (index < 0) return;
+    const a = attrs[index]; attrs.splice(index, 1);
+    resetNewlySelectable(this, qualifiedAttributeName(a), a.value);
+    notifyMutation(this, 'attributes', null, null, null, a.name, a.value, null, ns);
+  }
+  getAttributeNode(name) {
+    name = `${name}`; if (!this.__ns && isHtmlDocument(this.ownerDocument)) name = name.toLowerCase();
+    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => qualifiedAttributeName(x) === name);
+    return a ? attributeSnapshot(this, {}, a) : null;
+  }
+  getAttributeNodeNS(ns, name) {
+    ns = normalizeAttributeNamespace(ns); name = `${name}`;
+    const a = (this.__attrs ?? (this.__attrs = this.__buildAttrs())).find(x => attributeNamespace(x) === ns && x.name === name);
+    return a ? attributeSnapshot(this, {}, a) : null;
+  }
   // Attr-node methods are thin shims over the name-based API (no real Attr class).
   // node.attributes is a LIVE NamedNodeMap (see the getter), so React 19's
   // releaseSingletonInstance `while (attrs.length) removeAttributeNode(attrs[0])`
   // shrinks the map each pass and terminates — not a snapshot that loops forever.
-  setAttributeNode(attr) {
-    const name = String(attr.name), value = String(attr.value);
-    const prev = this.getAttributeNode(name);
-    const source = attributeSnapshotSources.get(attr);
-    const index = this.__attrs.findIndex(row => row.name === name);
-    if (index >= 0 && this.__attrs[index] !== source) this.__attrs[index] = cssNativeAttribute({ ...this.__attrs[index] });
-    this.setAttribute(name, value);
-    return prev;
+  setAttributeNode(attr) { return setAttributeNodeInternal(this, attr, false); }
+  setAttributeNodeNS(attr) { return setAttributeNodeInternal(this, attr, true); }
+  removeAttributeNode(attr) {
+    const state = attrState.get(attr);
+    if (!state || attr.ownerElement !== this) throw domError('NotFoundError', 'Attribute is not owned by this element');
+    this.removeAttributeNS(attr.namespaceURI, attr.localName);
+    return attr;
   }
-  setAttributeNodeNS(attr) { return this.setAttributeNode(attr); }
-  removeAttributeNode(attr) { const removed = this.getAttributeNode(attr && attr.name); if (attr && attr.name != null) this.removeAttribute(attr.name); return removed; }
+
 
   // adjacency
   insertAdjacentElement(position, el) {
@@ -2116,7 +2181,7 @@ function collectByTag(root, raw, tag = raw) {
 }
 // allocation-free whole-word class membership (no ClassList, no split)
 function elHasClass(el, cls) {
-  const cn = el.getAttribute('class');
+  const cn = el.getAttributeNS(null, 'class');
   if (!cn) return false;
   if (cn === cls) return true;
   const L = cls.length;
@@ -2912,6 +2977,13 @@ function materializeElementAttrs(node) {
 function documentBaseShadowOwnerChanged(node, doc) {
   if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node])) cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]);
 }
+function rehomeAttributeOwners(node, doc) {
+  if (node.nodeType !== ELEMENT_NODE || node.__attrs === undefined) return;
+  for (const source of node.__attrs) {
+    const attr = attributeSnapshotCache.get(source);
+    if (attr) attr.ownerDocument = doc;
+  }
+}
 function adoptInto(node, doc) {
   if (node.ownerDocument === doc) return;
   const old = node.ownerDocument;
@@ -2922,6 +2994,7 @@ function adoptInto(node, doc) {
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
   node.__idx = -1;
   node.ownerDocument = doc;
+  rehomeAttributeOwners(node, doc);
   rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
@@ -2931,6 +3004,7 @@ function adoptInto(node, doc) {
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
   node.ownerDocument = doc;
+  rehomeAttributeOwners(node, doc);
   rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   const kids = node.__kids;
@@ -2967,7 +3041,7 @@ const EMPTY_NODES = []; // shared read-only addedNodes/removedNodes for empty re
 // the common case (no MutationObservers — most test files) allocates NOTHING: it
 // only bumps __version and returns. The MutationRecord object + its node arrays
 // are built solely when an observer is actually registered.
-function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null) {
+function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null) {
   const doc = target.ownerDocument;
   if (!doc) return;
   // bump the DOM version on every structural/attribute mutation — invalidates
@@ -2977,9 +3051,9 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   updateDocumentBase(target, type, attributeName, added, removed);
   if (tracked) noteCssMutation(doc, target, previousVersion);
   const mo = doc.__mo;
-  if (mo && mo.length !== 0) queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling);
+  if (mo && mo.length !== 0) queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
   // attributeChangedCallback: queued after the mutation record, like Chrome
-  if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue);
+  if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
 }
 function updateDocumentBase(target, type, attributeName, added, removed) {
   if (type === 'childList') documentBaseTreeChanged(target, added, removed);
@@ -2990,12 +3064,12 @@ function recordNodes(nodes) {
   return Array.isArray(nodes) ? nodes : nodes ? [nodes] : EMPTY_NODES;
 }
 // Does a registration observing `obsTarget` with `options` see a `type` change of `target`?
-function observes(options, obsTarget, target, type, attributeName) {
+function observes(options, obsTarget, target, type, attributeName, attributeNamespace) {
   const onTarget = target === obsTarget;
   const inSubtree = options.subtree && isDescendant(target, obsTarget);
   if (!onTarget && !inSubtree) return false;
   if (type === 'childList') return options.childList;
-  if (type === 'attributes') return options.attributes && (!options.attributeFilter || options.attributeFilter.includes(attributeName));
+  if (type === 'attributes') return options.attributes && (!options.attributeFilter || (attributeNamespace === null && options.attributeFilter.includes(attributeName)));
   return type !== 'characterData' || options.characterData;
 }
 function recordOldValue(options, type, oldValue) {
@@ -3003,17 +3077,17 @@ function recordOldValue(options, type, oldValue) {
                  (type === 'characterData' && options.characterDataOldValue);
   return wanted ? (oldValue ?? null) : null;
 }
-function queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling) {
+function queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace) {
   const addedNodes = recordNodes(added);
   const removedNodes = recordNodes(removed);
   for (const reg of mo) {
     const { obs, target: obsTarget, options } = reg;
-    if (!observes(options, obsTarget, target, type, attributeName)) continue;
+    if (!observes(options, obsTarget, target, type, attributeName, attributeNamespace)) continue;
     const rec = {
       type, target,
       addedNodes, removedNodes,
       previousSibling: previousSibling || null, nextSibling: nextSibling || null,
-      attributeName: attributeName || null, attributeNamespace: null,
+      attributeName: attributeName || null, attributeNamespace,
       oldValue: recordOldValue(options, type, oldValue),
     };
     obs.__enqueue(rec);
@@ -3250,7 +3324,19 @@ export class Document extends Node {
     return new (Ctor || Event)('');
   }
   createRange() { return new Range(this); }
-  createAttribute(name) { return { name, value: '', ownerElement: null }; }
+  createAttribute(name) {
+    if (arguments.length < 1) throw new TypeError('Attribute name required');
+    name = `${name}`; if (!validLocalName(name)) throw invalidName(name);
+    if (this.#htmlDocument) name = name.toLowerCase();
+    return new Attr(attrToken, this, cssNativeAttribute({name, value:'', prefix:'', namespace:null}));
+  }
+  createAttributeNS(namespace, qualifiedName) {
+    if (arguments.length < 2) throw new TypeError('Two arguments required');
+    const ns = normalizeAttributeNamespace(namespace);
+    const name = `${qualifiedName}`, {prefix, local} = splitQualifiedName(name);
+    if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid attribute namespace');
+    return new Attr(attrToken, this, cssNativeAttribute({name:local, value:'', prefix:prefix || '', namespace:ns}));
+  }
   getSelection() { if (!this.__selection) this.__selection = makeSelection(this); return this.__selection; }
   // a clone created in THIS document (custom elements upgrade here, not in the source's)
   importNode(node, deep) {
@@ -3258,6 +3344,7 @@ export class Document extends Node {
     return node.__clone(this, !!deep);
   }
   adoptNode(node) {
+    if (attrState.has(node) && node.ownerElement) node.ownerElement.removeAttributeNode(node);
     if ((this.__ceRegistry !== undefined || node.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.adoptNode, this, [node]);
     if (node.parentNode) node.parentNode.removeChild(node);
     if (node.ownerDocument !== this) adopt(node, this);
@@ -3491,4 +3578,5 @@ installDocumentBaseIntrinsics(Node.prototype.__children, Node.prototype.getRootN
 labelRoot = Node.prototype.getRootNode;
 labelChildren = Node.prototype.__children;
 snapshotSetAttribute = Element.prototype.setAttribute;
+snapshotSetAttributeNS = Element.prototype.setAttributeNS;
 installHyperlinkComponents(Element.prototype);

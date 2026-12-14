@@ -939,9 +939,8 @@ function attrList(el) {
 // xlink:href), or null.
 function plainAttr(el, name) {
   if (activeFacts && isHtml(el)) return activeFacts.attribute(el, name);
-  if (isHtml(el)) return selectorAttribute(el, name);
   const at = attrList(el);
-  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix) return at[i].value;
+  for (let i = 0; i < at.length; i++) if (at[i].name === name && !at[i].prefix && at[i].namespace == null) return at[i].value;
   return null;
 }
 function rawChildren(node) {
@@ -1198,7 +1197,7 @@ function matchAttr(el, a) {
   const html = isHtml(el);
   const name = html ? a.lname : a.name;
   if (a.ns === 'any') return matchAttrAnyNs(el, name, a.match, a.ci === true);
-  const raw = html ? selectorAttribute(el, name) : plainAttr(el, name);
+  const raw = plainAttr(el, name);
   if (raw === null) return false;
   if (a.match.op === 'present') return true;
   return matchValue(a.match, raw, a.ci === true || (html && name === 'type' && IMPLICIT_CI_TYPE.has(selectorName(el))));
