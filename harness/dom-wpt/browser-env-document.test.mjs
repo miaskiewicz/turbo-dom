@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { documentScripts, DOCUMENT_CASES } from './browser-env-document.mjs';
+import { documentScripts, documentProbeResult, DOCUMENT_CASES } from './browser-env-document.mjs';
 
 test('document adapter admits reviewed synchronous scripts only', () => {
   const scripts = documentScripts('<script src="/resources/testharness.js"></script><div>fixture</div><script>test(()=>{})</script>');
@@ -36,4 +36,15 @@ test('document adapter passes fixture and scripts to the probe', async () => {
     assert.equal(run.status, 0, run.stderr);
     assert.equal(JSON.parse(run.stdout).results[0].name, 'a');
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+
+test('document probe timeout preserves resource evidence', () => {
+  const resources = {'dom/test.html':'abc'};
+  const row = documentProbeResult({error:{code:'ETIMEDOUT'}}, 'dom/test.html', resources);
+  assert.equal(row.outcome, 'timeout');
+  assert.deepEqual(row.resources, resources);
+  assert.deepEqual(row.results, []);
+  assert.equal(row.complete, null);
+  assert.throws(() => documentProbeResult({error:{code:'ENOENT',message:'missing'}}, 'dom/test.html', resources), /missing/);
 });
