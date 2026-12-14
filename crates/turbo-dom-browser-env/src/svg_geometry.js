@@ -737,8 +737,31 @@
 											apply(property, ns.makeInlineStyleDeclaration(this), ["white-space-collapse"]) !== ""))) &&
 								apply(property, styles(this), ["white-space-collapse"]) === "preserve" &&
 								apply(property, styles(this), ["text-wrap-mode"]) === "nowrap" &&
-								!apply(exec, /[^\S \t\n\r]|[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/, [source])
-							) return source.length;
+								!apply(exec, /[^\S \t\n\r\f]|[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f]/, [source])
+							) {
+								let count = source.length;
+								for (let i = 0; i < source.length; i++) if (source[i] === "\f") count--;
+								return count;
+							}
+							if (
+								display !== "contents" && source.length <= 1_000_000 &&
+								apply(property, styles(this), ["text-transform"]) === "none" &&
+								simpleTextSecurityNone(this) && !hasExplicitXmlSpace(this) &&
+								(apply(property, ns.makeInlineStyleDeclaration(this), ["white-space"]) !== "" ||
+									apply(property, ns.makeInlineStyleDeclaration(this), ["white-space-collapse"]) !== "") &&
+								(apply(property, styles(this), ["white-space-collapse"]) === "preserve" ||
+									apply(property, styles(this), ["white-space-collapse"]) === "break-spaces") &&
+								apply(property, styles(this), ["text-wrap-mode"]) === "wrap" &&
+								!apply(exec, /[^\S \t\n\r\f]|[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f]/, [source])
+							) {
+								let count = 0, visible = false;
+								for (let i = 0; i < source.length; i++) {
+									const char = source[i];
+									if (char !== "\f") count++;
+									if (char !== " " && char !== "\t" && char !== "\n" && char !== "\r" && char !== "\f") visible = true;
+								}
+								return visible ? count : 0;
+							}
 							if (
 								display !== "contents" && source.length <= 1_000_000 &&
 								apply(property, styles(this), ["text-transform"]) === "none" &&
