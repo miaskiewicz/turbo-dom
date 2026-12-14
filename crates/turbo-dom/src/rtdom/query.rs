@@ -383,6 +383,12 @@ enum Token {
     Tilde,         // ~ general-sibling combinator
 }
 
+/// CSS whitespace is narrower than Unicode whitespace.
+#[inline]
+fn css_whitespace(ch: char) -> bool {
+    matches!(ch, ' ' | '\t' | '\n' | '\r' | '\u{c}')
+}
+
 /// is `ch` a token boundary (the lexer can never put it inside an `Ident`)?
 #[inline]
 fn is_special(ch: char) -> bool {
@@ -390,7 +396,7 @@ fn is_special(ch: char) -> bool {
         ch,
         '>' | '+' | '~' | '#' | '.' | ':' | '[' | ']' | '(' | ')'
     );
-    ch.is_whitespace() || delimiter
+    css_whitespace(ch) || delimiter
 }
 
 /// A type-selector / pseudo-name may START with an ASCII letter (mirrors the JS
@@ -480,7 +486,7 @@ fn escape_end(chars: &[char], i: usize) -> usize {
     if j == i + 1 {
         return (i + 2).min(chars.len());
     }
-    if chars.get(j).is_some_and(|c| c.is_whitespace()) {
+    if chars.get(j).is_some_and(|c| css_whitespace(*c)) {
         if chars[j] == '\r' && chars.get(j + 1) == Some(&'\n') {
             j += 1;
         }
@@ -595,8 +601,8 @@ fn lex_strict_simple(
     c: char,
     out: &mut Vec<StrictTok>,
 ) -> Option<Result<(), SelectorError>> {
-    if c.is_whitespace() {
-        while *i < chars.len() && chars[*i].is_whitespace() {
+    if css_whitespace(c) {
+        while *i < chars.len() && css_whitespace(chars[*i]) {
             *i += 1;
         }
         out.push(StrictTok::Ws);
@@ -827,9 +833,9 @@ fn tokenize(src: &str) -> Vec<Token> {
     while i < n {
         let ch = chars[i];
         match ch {
-            c if c.is_whitespace() => {
+            c if css_whitespace(c) => {
                 // collapse a whitespace run into a single descendant separator
-                while i < n && chars[i].is_whitespace() {
+                while i < n && css_whitespace(chars[i]) {
                     i += 1;
                 }
                 out.push(Token::Ws);
@@ -1006,7 +1012,7 @@ fn top_level_comma_at(b: u8, quote: &mut Option<u8>, depth: &mut i32) -> bool {
 fn parse_selector_list_str(src: &str) -> Vec<Complex> {
     split_top_level_commas(src)
         .into_iter()
-        .filter_map(|s| parse_complex(s.trim()))
+        .filter_map(|s| parse_complex(s.trim_matches(css_whitespace)))
         .collect()
 }
 
@@ -1079,7 +1085,7 @@ fn has_empty_item(arg: &str, relative: bool) -> bool {
 
 /// See [`has_empty_item`]; an escaped `\>` is a name, not a combinator.
 fn invalid_list_item(item: &str, relative: bool) -> bool {
-    let item = item.trim();
+    let item = item.trim_matches(css_whitespace);
     let mut tail = item.chars().rev();
     item.is_empty()
         || (matches!(tail.next(), Some('>' | '+' | '~')) && tail.next() != Some('\\'))
@@ -1091,7 +1097,7 @@ fn parse_forgiving_list(src: &str) -> Vec<Complex> {
     split_top_level_commas(src)
         .into_iter()
         .filter(|item| !invalid_list_item(item, false))
-        .filter_map(|item| parse_complex(item.trim()))
+        .filter_map(|item| parse_complex(item.trim_matches(css_whitespace)))
         .collect()
 }
 
@@ -1317,10 +1323,10 @@ fn valid_anb(arg: &str) -> bool {
 /// Unparseable → `(0, 0)` which matches index 0 (never, since indices are 1-based).
 fn parse_nth(arg: &str) -> (i64, i64) {
     let a0: String = arg
-        .trim()
+        .trim_matches(css_whitespace)
         .to_ascii_lowercase()
         .chars()
-        .filter(|c| !c.is_whitespace())
+        .filter(|c| !css_whitespace(*c))
         .collect();
     if a0 == "odd" {
         return (2, 1);
@@ -1393,7 +1399,7 @@ fn parse_attr(inner: &str) -> Attr {
         Some(eq) => {
             // operator char (if any) sits immediately before '='
             let raw_name = &inner[..eq];
-            let mut val = inner[eq + 1..].trim();
+            let mut val = inner[eq + 1..].trim_matches(css_whitespace);
             // Strip matching surrounding quotes. The `len >= 2` guard is load-bearing: a
             // lone quote char (unterminated value, e.g. `[a="`) satisfies both
             // starts_with AND ends_with on the same byte, and `val[1..0]` would panic.
@@ -1413,9 +1419,12 @@ fn parse_attr(inner: &str) -> Attr {
                 Some(b'*') => (AttrMatch::Substr(val), &raw_name[..raw_name.len() - 1]),
                 _ => (AttrMatch::Equals(val), raw_name),
             };
-            Attr::new(name.trim().to_string(), m)
+            Attr::new(name.trim_matches(css_whitespace).to_string(), m)
         }
-        None => Attr::new(inner.trim().to_string(), AttrMatch::Present),
+        None => Attr::new(
+            inner.trim_matches(css_whitespace).to_string(),
+            AttrMatch::Present,
+        ),
     }
 }
 

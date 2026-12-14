@@ -15281,6 +15281,32 @@ mod tests {
     }
 
     #[test]
+    fn selector_css_whitespace_and_null_match_chrome158() {
+        init_v8();
+        let isolate = &mut new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body><span></span></body>");
+        let code = v8::String::new(scope, r#"(() => {
+            const el = document.querySelector('span');
+            for (const [id, selector] of [['\u2003','#\u2003'], ['\u00a0','#\u00a0'], ['\ufffd','#\u0000'], ['ab\ufffdc','#ab\u0000c']]) {
+                el.id = id;
+                if (document.querySelector(selector) !== el || document.querySelectorAll(selector)[0] !== el || !el.matches(selector)) return false;
+            }
+            el.id = 'a\u00a0';
+            return document.querySelector('#\\61\u00a0') === el;
+        })()"#).unwrap();
+        let ok = v8::Script::compile(scope, code, None)
+            .unwrap()
+            .run(scope)
+            .unwrap()
+            .boolean_value(scope);
+        assert!(ok);
+        reset();
+    }
+
+    #[test]
     fn native_outer_html_replaces_and_detaches_the_original_element() {
         init_v8();
         let mut isolate = crate::browser_env::tests::new_isolate();
