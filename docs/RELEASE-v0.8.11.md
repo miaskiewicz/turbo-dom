@@ -42,7 +42,8 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 
 - [x] Build an initial DOM WPT measurement harness.
 - [ ] Extend the harness beyond its initial TreeWalker and native tree cohorts.
-- [ ] Reach about 450 trusted runnable WPT variants each for browser-env, npm and Chrome; count provisional routes separately.
+- [ ] Reach about 450 common WPT variants runnable in browser-env, npm and Chrome; count provisional routes separately.
+- [ ] Validate both host adapters against pinned Chrome, including negative controls; mark unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.
 - [ ] Run the completed DOM battery against Rust and npm.
 - [ ] Compare every failure with pinned Chrome and commit static JSON oracle results.
@@ -58,7 +59,7 @@ Run after the ticket work is complete:
 - [ ] Update all crate READMEs, docs, changelogs and release notes.
 - [ ] Review and clean obsolete Markdown release, planning and conformance files.
 - [ ] Run applicable local CI and release validation gates.
-- [ ] Validate turbo-surf against the local v0.8.11 build.
+- [ ] Validate turbo-surf against the local v0.8.11 build in the later child chat; preserve existing Surf work.
 - [ ] Validate turbo-test against the local v0.8.11 build.
 - [ ] Validate turbo-html2pdf against the local v0.8.11 build.
 - [ ] Push the release branch; do not open a PR.
