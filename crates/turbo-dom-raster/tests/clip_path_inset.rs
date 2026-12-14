@@ -1085,3 +1085,439 @@ fn linear_path_holes_match_chrome158() {
         );
     }
 }
+
+#[test]
+fn cubic_path_clip_matches_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "fa6076e6abaa837d224cbc93b71a7a40eadf96819de13dddb52cf9149ba99ee9"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+    certify(&mut styled, &mut Vec::new(), &mut identities);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+        width: 400.0,
+        height: 400.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &identities,
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    let png = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .png()
+        .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_image.as_mut(),
+    );
+    for (x, y, red) in [
+        (30, 30, false),
+        (80, 40, false),
+        (80, 60, true),
+        (30, 100, true),
+        (140, 100, true),
+        (80, 110, true),
+        (145, 60, false),
+    ] {
+        let p = image.pixel(x, y).unwrap();
+        let svg = svg_image.pixel(x, y).unwrap();
+        assert_eq!(
+            [svg.red(), svg.green(), svg.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "SVG {x},{y}"
+        );
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn zoomed_quadratic_path_clip_matches_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-quadratic-zoom-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "6bd3f985e36cb21bc01570ef71b90b5fcc149abd875a24d5296a5f89bca860ed"
+    );
+    let used = html.replace(
+        "left:20px;top:20px;width:130px;height:100px;zoom:1.5",
+        "left:30px;top:30px;width:195px;height:150px",
+    );
+    let tree = turbo_dom_layout::parse_html_tree(&used);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.5);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+    certify(&mut styled, &mut Vec::new(), &mut identities);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+        width: 400.0,
+        height: 400.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &identities,
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    let png = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .png()
+        .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_image.as_mut(),
+    );
+    for (x, y, red) in [
+        (40, 40, false),
+        (120, 60, false),
+        (120, 80, true),
+        (40, 160, true),
+        (200, 160, true),
+        (120, 170, true),
+        (200, 80, false),
+    ] {
+        let p = image.pixel(x, y).unwrap();
+        let svg = svg_image.pixel(x, y).unwrap();
+        assert_eq!(
+            [svg.red(), svg.green(), svg.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "SVG {x},{y}"
+        );
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn cubic_path_holes_match_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-holes-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "593ea05bf94fe01ab64bc15e030ee30f86ccfe54680dfaeaf7f9c2be0081eb54"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+    certify(&mut styled, &mut Vec::new(), &mut identities);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+        width: 400.0,
+        height: 400.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &identities,
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    let png = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .png()
+        .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_image.as_mut(),
+    );
+    for (x, y, red) in [
+        (85, 70, false),
+        (30, 70, true),
+        (140, 70, true),
+        (85, 40, true),
+        (85, 100, true),
+        (30, 30, false),
+    ] {
+        let p = image.pixel(x, y).unwrap();
+        let svg = svg_image.pixel(x, y).unwrap();
+        assert_eq!(
+            [svg.red(), svg.green(), svg.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "SVG {x},{y}"
+        );
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn cubic_promoted_clip_and_retained_match_chrome158() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-curve-promoted-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "02ba2c10e0c6c69785508c2d83332c6fe88ba1d7dad28cc82d8c732d698e628a"
+    );
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let mut styled = turbo_dom_layout::style_html_tree(
+        &tree,
+        "",
+        400.0,
+        &turbo_dom_layout::HtmlOptions::default(),
+    );
+    let mut identities = Vec::new();
+    fn certify(
+        nodes: &mut [turbo_dom_layout::StyledNode],
+        path: &mut Vec<usize>,
+        ids: &mut Vec<turbo_dom_layout::layout_snapshot::SourceIdentity>,
+    ) {
+        use turbo_dom_layout::layout_snapshot::{SourceId, SourceIdentity};
+        for (index, node) in nodes.iter_mut().enumerate() {
+            path.push(index);
+            ids.push(SourceIdentity {
+                id: SourceId(ids.len() as u64 + 1),
+                path: path.clone(),
+            });
+            if let turbo_dom_layout::StyledNode::Element(element) = node {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+                certify(&mut element.children, path, ids);
+            }
+            path.pop();
+        }
+    }
+    certify(&mut styled, &mut Vec::new(), &mut identities);
+    let fonts = turbo_dom_layout::FontRegistry::new();
+    let decoded = turbo_dom_raster::PaintImages::default();
+    let resolver = turbo_dom_raster::PaintImageResolver(&decoded);
+    let images = turbo_dom_layout::ImageCtx {
+        resolver: &resolver,
+        body_height: None,
+    };
+    let inputs = turbo_dom_layout::layout_snapshot::SnapshotInputs {
+        width: 400.0,
+        height: 400.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let scene = turbo_dom_raster::PreparedPaintScene::from_styled(
+        &styled,
+        &identities,
+        &inputs,
+        Default::default(),
+    )
+    .unwrap();
+    let png = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .png()
+        .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_image = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_image.as_mut(),
+    );
+    for (x, y, red) in [
+        (30, 30, false),
+        (80, 40, false),
+        (80, 60, true),
+        (30, 100, true),
+        (140, 100, true),
+        (80, 110, true),
+        (145, 60, false),
+    ] {
+        let p = image.pixel(x, y).unwrap();
+        let svg = svg_image.pixel(x, y).unwrap();
+        assert_eq!(
+            [svg.red(), svg.green(), svg.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "SVG {x},{y}"
+        );
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+    let direct = scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .rgba()
+        .unwrap();
+    let owner = turbo_dom_raster::SceneOwner::new();
+    let canvas = turbo_dom_raster::CanvasDescriptor {
+        width: 400,
+        height: 400,
+        scale: 1.0,
+        background: turbo_dom_layout::Rgba::new(0, 255, 255, 255),
+    };
+    let prepared =
+        turbo_dom_raster::PreparedScene::new(&owner, std::rc::Rc::new(scene), canvas).unwrap();
+    let mut retained =
+        turbo_dom_raster::RetainedRenderer::new(turbo_dom_raster::RetainedRenderConfig::default())
+            .unwrap();
+    retained
+        .present(prepared, &turbo_dom_raster::UpdateRequest::default())
+        .unwrap();
+    let actual = retained
+        .readback(turbo_dom_raster::DevicePixelRect {
+            x: 0,
+            y: 0,
+            width: 400,
+            height: 400,
+        })
+        .unwrap();
+    assert_eq!(actual.rgba(), direct.rgba());
+}

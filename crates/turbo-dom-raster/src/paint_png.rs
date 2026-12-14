@@ -466,9 +466,6 @@ fn paint_polygon_mask<T: RasterTarget>(
     let Some(polygon) = style.resolve(fragment.width, fragment.height, 1.0) else {
         return;
     };
-    if polygon.points.len() < 3 {
-        return;
-    }
     let mut builder = tiny_skia::PathBuilder::new();
     for (contour, &start) in polygon.contour_starts.iter().enumerate() {
         let end = polygon
@@ -476,13 +473,25 @@ fn paint_polygon_mask<T: RasterTarget>(
             .get(contour + 1)
             .copied()
             .unwrap_or(polygon.points.len());
-        if end.saturating_sub(start) < 3 {
+        if end.saturating_sub(start) < 2 {
             continue;
         }
         let [x, y] = polygon.points[start];
         builder.move_to(fragment.x + x, fragment.y + y);
-        for [x, y] in polygon.points[start + 1..end].iter().copied() {
-            builder.line_to(fragment.x + x, fragment.y + y);
+        for i in start + 1..end {
+            let [x, y] = polygon.points[i];
+            if let Some([a, b]) = polygon.curves[i] {
+                builder.cubic_to(
+                    fragment.x + a[0],
+                    fragment.y + a[1],
+                    fragment.x + b[0],
+                    fragment.y + b[1],
+                    fragment.x + x,
+                    fragment.y + y,
+                );
+            } else {
+                builder.line_to(fragment.x + x, fragment.y + y);
+            }
         }
         builder.close();
     }

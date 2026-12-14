@@ -320,9 +320,6 @@ fn scope_polygon(svg: &mut String, fragment: &Fragment, images: &impl PaintInput
         return Some(false);
     };
     let polygon = style.resolve(fragment.width, fragment.height, 1.0)?;
-    if polygon.points.len() < 3 {
-        return None;
-    }
     let id = svg.len();
     let rule = if polygon.even_odd {
         "evenodd"
@@ -339,13 +336,27 @@ fn scope_polygon(svg: &mut String, fragment: &Fragment, images: &impl PaintInput
             .get(contour + 1)
             .copied()
             .unwrap_or(polygon.points.len());
-        if end.saturating_sub(start) < 3 {
+        if end.saturating_sub(start) < 2 {
             continue;
         }
         let [x, y] = polygon.points[start];
         let _ = write!(svg, "M{} {} ", fragment.x + x, fragment.y + y);
-        for [x, y] in polygon.points[start + 1..end].iter().copied() {
-            let _ = write!(svg, "L{} {} ", fragment.x + x, fragment.y + y);
+        for i in start + 1..end {
+            let [x, y] = polygon.points[i];
+            if let Some([a, b]) = polygon.curves[i] {
+                let _ = write!(
+                    svg,
+                    "C{} {} {} {} {} {} ",
+                    fragment.x + a[0],
+                    fragment.y + a[1],
+                    fragment.x + b[0],
+                    fragment.y + b[1],
+                    fragment.x + x,
+                    fragment.y + y
+                );
+            } else {
+                let _ = write!(svg, "L{} {} ", fragment.x + x, fragment.y + y);
+            }
         }
         svg.push_str("Z ");
     }

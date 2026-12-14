@@ -573,6 +573,9 @@ fn clip_rect_excludes(
         border.rect.height,
         clip_length_scale(style),
     ) {
+        if polygon.curves.iter().any(Option::is_some) {
+            return Err("cubic clip hit testing unavailable".into());
+        }
         return Ok(!polygon_contains(
             &polygon,
             [
@@ -637,7 +640,10 @@ fn clip_rect_excludes(
 }
 
 fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]) -> bool {
-    if polygon.points.len() < 3 || point.iter().any(|value| !value.is_finite()) {
+    if point.iter().any(|value| !value.is_finite()) {
+        return false;
+    }
+    if polygon.points.len() < 3 {
         return false;
     }
     let [x, y] = point;
@@ -1228,6 +1234,33 @@ mod clip_tests {
         reversed = reversed.with_native_clip_context_from(&entry.style, 1.0);
         let path = crate::layout::value::polygon_clip(&reversed, 130.0, 100.0, 1.0).unwrap();
         assert!(!super::polygon_contains(&path, [50.0, 50.0]));
+    }
+
+    #[test]
+    fn cubic_clip_hit_is_explicitly_unavailable() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(&quot;M0 100 C0 0 130 0 130 100 Z&quot;)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.0);
+        let error =
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err();
+        assert_eq!(error, "cubic clip hit testing unavailable");
+        let entry = styles.get_mut(&source).unwrap();
+        let previous = entry.style.clone();
+        entry
+            .style
+            .set("clip-path", "path(\"M0 100 Q65 -50 130 100 Z\")".into());
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&previous, 1.0);
+        let error =
+            elements_at_point(&snapshot, &styles, &BTreeMap::new(), [80.0, 60.0]).unwrap_err();
+        assert_eq!(error, "cubic clip hit testing unavailable");
     }
 
     #[test]

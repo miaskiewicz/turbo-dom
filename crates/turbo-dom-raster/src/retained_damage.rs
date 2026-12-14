@@ -28,6 +28,11 @@ pub(crate) fn items(
                 .checked_mul(std::mem::size_of::<usize>())
                 .ok_or(RenderError::BudgetExceeded)?;
             add_payload(&mut bytes, contours, config.max_resource_bytes)?;
+            let curves = polygon
+                .curve_slot_count()
+                .checked_mul(std::mem::size_of::<Option<[[f32; 2]; 2]>>())
+                .ok_or(RenderError::BudgetExceeded)?;
+            add_payload(&mut bytes, curves, config.max_resource_bytes)?;
         }
     }
     let mut fonts = std::collections::HashSet::new();

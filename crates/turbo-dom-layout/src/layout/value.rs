@@ -1344,6 +1344,7 @@ fn rectangular_shape_clip_region(
 pub struct PolygonSpec {
     points: Vec<[LengthPct; 2]>,
     contour_starts: Vec<usize>,
+    curves: Vec<Option<[[f32; 2]; 2]>>,
     even_odd: bool,
     path_zoom: Option<f32>,
 }
@@ -1354,6 +1355,8 @@ pub struct PolygonClip {
     pub points: Vec<[f32; 2]>,
     /// Inclusive starting vertex of each closed fill contour.
     pub contour_starts: Vec<usize>,
+    /// Cubic controls aligned with ending vertices.
+    pub curves: Vec<Option<[[f32; 2]; 2]>>,
     pub even_odd: bool,
     pub bounds: super::fragment::ClipRect,
 }
@@ -1365,6 +1368,7 @@ impl PolygonSpec {
         Self {
             points: Vec::new(),
             contour_starts: Vec::new(),
+            curves: Vec::new(),
             even_odd: false,
             path_zoom: None,
         }
@@ -1392,6 +1396,12 @@ impl PolygonSpec {
     #[must_use]
     pub fn contour_count(&self) -> usize {
         self.contour_starts.len()
+    }
+
+    /// Number of retained curve slots.
+    #[must_use]
+    pub fn curve_slot_count(&self) -> usize {
+        self.curves.len()
     }
 
     /// Resolve percentages against the reference box and lengths at `scale`.
@@ -1426,23 +1436,81 @@ impl PolygonSpec {
         if points.is_empty() {
             return None;
         }
+        let curves: Option<Vec<_>> = self
+            .curves
+            .iter()
+            .map(|curve| match curve {
+                None => Some(None),
+                Some(pair) => {
+                    let a = [pair[0][0] * scale, pair[0][1] * scale];
+                    let b = [pair[1][0] * scale, pair[1][1] * scale];
+                    a.iter()
+                        .chain(b.iter())
+                        .all(|v| v.is_finite() && v.abs() <= 1_000_000.0)
+                        .then_some(Some([a, b]))
+                }
+            })
+            .collect();
+        let curves = curves?;
+        if curves.iter().any(Option::is_some) {
+            use kurbo::Shape;
+            let mut path = kurbo::BezPath::new();
+            for (contour, &start) in self.contour_starts.iter().enumerate() {
+                let end = self
+                    .contour_starts
+                    .get(contour + 1)
+                    .copied()
+                    .unwrap_or(points.len());
+                if end.saturating_sub(start) < 2 {
+                    continue;
+                }
+                path.move_to((f64::from(points[start][0]), f64::from(points[start][1])));
+                for i in start + 1..end {
+                    let endp = (f64::from(points[i][0]), f64::from(points[i][1]));
+                    if let Some([a, b]) = curves[i] {
+                        path.curve_to(
+                            (f64::from(a[0]), f64::from(a[1])),
+                            (f64::from(b[0]), f64::from(b[1])),
+                            endp,
+                        );
+                    } else {
+                        path.line_to(endp);
+                    }
+                }
+                path.close_path();
+            }
+            let bounds = path.bounding_box();
+            left = (bounds.x0 as f32).next_down();
+            top = (bounds.y0 as f32).next_down();
+            right = (bounds.x1 as f32).next_up();
+            bottom = (bounds.y1 as f32).next_up();
+        }
         Some(PolygonClip {
             points,
             contour_starts: self.contour_starts.clone(),
+            curves,
             even_odd: self.even_odd,
             bounds: super::fragment::ClipRect {
                 x: left,
                 y: top,
-                width: right - left,
-                height: bottom - top,
+                width: if self.curves.iter().any(Option::is_some) {
+                    (right - left).next_up()
+                } else {
+                    right - left
+                },
+                height: if self.curves.iter().any(Option::is_some) {
+                    (bottom - top).next_up()
+                } else {
+                    bottom - top
+                },
                 radii: super::fragment::BorderRadii::ZERO,
             },
         })
     }
 }
 
-// Curves need a shared curve-aware paint and hit representation.
-fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
+// Curved commands retain cubic controls. Hit testing remains unavailable.
+fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     use svgtypes::PathSegment;
     if inner.len() > 16_384 {
         return None;
@@ -1468,6 +1536,7 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     }
     let mut points = Vec::new();
     let mut contour_starts = Vec::new();
+    let mut curves = Vec::new();
     let mut current = [0.0_f64; 2];
     let mut origin = current;
     let mut started = false;
@@ -1495,11 +1564,56 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 LengthPct::Px(current[0] as f32),
                 LengthPct::Px(current[1] as f32),
             ]);
+            curves.push(None);
             if points.len() >= 256 {
                 return None;
             }
         }
+        let mut controls = None;
         let point = match segment {
+            PathSegment::CurveTo {
+                abs,
+                x1,
+                y1,
+                x2,
+                y2,
+                x,
+                y,
+            } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [current[0] + x, current[1] + y]
+                    }
+                };
+                let a = fix(x1, y1);
+                let b = fix(x2, y2);
+                controls = Some([a, b]);
+                fix(x, y)
+            }
+            PathSegment::Quadratic { abs, x1, y1, x, y } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [current[0] + x, current[1] + y]
+                    }
+                };
+                let q = fix(x1, y1);
+                let end = fix(x, y);
+                controls = Some([
+                    [
+                        current[0] + (q[0] - current[0]) * 2.0 / 3.0,
+                        current[1] + (q[1] - current[1]) * 2.0 / 3.0,
+                    ],
+                    [
+                        end[0] + (q[0] - end[0]) * 2.0 / 3.0,
+                        end[1] + (q[1] - end[1]) * 2.0 / 3.0,
+                    ],
+                ]);
+                end
+            }
             PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
                 if abs {
                     [x, y]
@@ -1526,6 +1640,15 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
             origin = point;
             started = true;
         }
+        if controls
+            .iter()
+            .flatten()
+            .flatten()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        curves.push(controls.map(|pair| pair.map(|p| p.map(|v| v as f32))));
         current = point;
         closed = false;
         points.push([
@@ -1536,12 +1659,13 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     (!points.is_empty()).then_some(PolygonSpec {
         points,
         contour_starts,
+        curves,
         even_odd,
         path_zoom: Some(zoom),
     })
 }
 
-/// Parse a bounded HTML polygon or certified linear-path clip.
+/// Parse a bounded HTML polygon or certified linear/Bézier path clip.
 /// Missing zoom proof and unsupported grammar return `None`; this does not
 /// certify complete CSS clip-path coverage.
 #[must_use]
@@ -1555,7 +1679,7 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
         .strip_prefix("path(")
         .and_then(|v| v.strip_suffix(')'))
     {
-        return linear_path_spec(inner, style.native_clip_zoom()?);
+        return path_clip_spec(inner, style.native_clip_zoom()?);
     }
     let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
     if inner.len() > 16_384 {
@@ -1606,9 +1730,11 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
             clip_length(y, font_px(style))?,
         ]);
     }
+    let curves = vec![None; points.len()];
     Some(PolygonSpec {
         points,
         contour_starts: vec![0],
+        curves,
         even_odd,
         path_zoom: None,
     })
@@ -4191,7 +4317,7 @@ mod clip_tests {
         changed.set("clip-path", "path(\"M0 0 L1 0 L0 1z\")".into());
         assert!(super::polygon_spec(&changed).is_none());
         let repeated_close = format!("\"M0 0 {}\"", "Z ".repeat(4_000));
-        assert!(super::linear_path_spec(&repeated_close, 1.0).is_none());
+        assert!(super::path_clip_spec(&repeated_close, 1.0).is_none());
         let path = super::polygon_spec(&certified).unwrap();
         let one = path.resolve(300.0, 300.0, 1.0).unwrap();
         let hit = path.resolve(300.0, 300.0, 1.5).unwrap();
@@ -4205,17 +4331,47 @@ mod clip_tests {
             "\u{b}\"M0 0L1 0L0 1z\"",
             "evenodd,\u{a0}\"M0 0L1 0L0 1z\"",
         ] {
-            assert!(super::linear_path_spec(invalid, 1.0).is_none());
+            assert!(super::path_clip_spec(invalid, 1.0).is_none());
         }
         assert!(
-            super::linear_path_spec("evenodd , \"M0 0L1 0L0 1z\"", 1.0)
+            super::path_clip_spec("evenodd , \"M0 0L1 0L0 1z\"", 1.0)
                 .unwrap()
                 .even_odd
         );
-        for invalid in ["M0 0 C1 1 2 2 3 3", "M0 0 LNaN 2"] {
+        for invalid in ["M0 0 LNaN 2"] {
             assert!(
-                super::linear_path_spec(&format!("\"{invalid}\""), 1.0).is_none(),
+                super::path_clip_spec(&format!("\"{invalid}\""), 1.0).is_none(),
                 "{invalid}"
+            );
+        }
+    }
+
+    #[test]
+    fn curve_bounds_round_outward_at_large_and_small_scales() {
+        use kurbo::Shape;
+        for path in [
+            "\"M0.00001 0 C0.00002 -0.00003 0.00008 -0.00003 0.00009 0 Z\"",
+            "\"M900000 900000 C900010 900090 900090 900090 900100 900000 Z\"",
+        ] {
+            let shape = super::path_clip_spec(path, 1.0)
+                .unwrap()
+                .resolve(100.0, 100.0, 1.0)
+                .unwrap();
+            let [a, b] = shape.curves[1].unwrap();
+            let mut bez = kurbo::BezPath::new();
+            bez.move_to((f64::from(shape.points[0][0]), f64::from(shape.points[0][1])));
+            bez.curve_to(
+                (f64::from(a[0]), f64::from(a[1])),
+                (f64::from(b[0]), f64::from(b[1])),
+                (f64::from(shape.points[1][0]), f64::from(shape.points[1][1])),
+            );
+            bez.close_path();
+            let exact = bez.bounding_box();
+            let clip = shape.bounds;
+            assert!(f64::from(clip.x) <= exact.x0 && f64::from(clip.y) <= exact.y0);
+            assert!(
+                f64::from(clip.x + clip.width) >= exact.x1
+                    && f64::from(clip.y + clip.height) >= exact.y1
             );
         }
     }
