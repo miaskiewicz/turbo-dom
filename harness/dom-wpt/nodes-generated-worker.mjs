@@ -1,7 +1,7 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Synchronous WPT generated-window scripts. A manifest review must admit each
 // source: metadata validation cannot prove parser, realm or event-loop needs.
-import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
@@ -11,12 +11,6 @@ const approvals = collectApprovals(await readCohorts(fileURLToPath(new URL('./co
 const generated = /\.(?:window|any)\.js$/;
 export class UnsupportedGenerated extends Error {}
 
-function localFile(root, path) {
-  const real = realpathSync(resolve(root, path));
-  if (!real.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return real;
-}
-
 // Only the window global and an empty variant are modeled. Metadata is
 // evaluated before any test code, and unsupported cases fail closed.
 export function validateGeneratedUrl(file, url) {
@@ -24,13 +18,13 @@ export function validateGeneratedUrl(file, url) {
     throw new UnsupportedGenerated('generated test URL or variant is unsupported');
 }
 
-export function generatedPlan(rootArg, file, variant) {
+export function generatedPlan(rootArg, file, variant, expected) {
   if (!isReviewed(approvals, file, variant, 'npm') || !generated.test(file) || file.split('/').includes('..'))
     throw new UnsupportedGenerated('generated test not reviewed for npm adapter');
   validateGeneratedUrl(file, variant);
-  const root = realpathSync(rootArg);
-  const path = localFile(root, file);
-  const source = readFileSync(path, 'utf8');
+  const {frozen,observed} = snapshotResources(rootArg, file, expected);
+  const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
+  const source = read(file);
   const scripts = [];
   for (const match of source.matchAll(/^\/\/\s*META:\s*([^=\s]+)\s*=\s*(.*?)\s*$/gm)) {
     const [, name, value] = match;
@@ -38,7 +32,7 @@ export function generatedPlan(rootArg, file, variant) {
       if (!value || /[?#]/.test(value) || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(value))
         throw new UnsupportedGenerated('unsupported META script URL');
       const relative = value.startsWith('/') ? value.slice(1) : join(dirname(file), value);
-      scripts.push({ name: value, source: readFileSync(localFile(root, relative), 'utf8') });
+      scripts.push({ name: value, source: read(relative) });
     } else if (name === 'global') {
       const globals = value.split(',').map(item => item.trim());
       if (!globals.includes('window') || globals.some(item => !item)) throw new UnsupportedGenerated('window global unavailable');
@@ -48,7 +42,7 @@ export function generatedPlan(rootArg, file, variant) {
       throw new UnsupportedGenerated(`unsupported META ${name}`);
     }
   }
-  return { file, source, scripts, harness: readFileSync(localFile(root, 'resources/testharness.js'), 'utf8') };
+  return { file, source, scripts, harness: read('resources/testharness.js'), resources:observed };
 }
 
 export async function executeGenerated(plan, create = createEnvironment) {
@@ -91,14 +85,21 @@ export async function executeGenerated(plan, create = createEnvironment) {
     env.window.dispatchEvent(new env.window.Event('load'));
     // Allow synchronous harness completion scheduled through the event loop.
     for (let i = 0; i < 10 && !complete; i++) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete };
+    return { file: plan.file, results, complete, resources:plan.resources };
   } finally { env.reset?.(); }
 }
 
 async function main() {
-  const [root, file, variant] = process.argv.slice(2);
+  const [root, file, variant, expectedArg] = process.argv.slice(2);
   if (!root || !file || !variant) throw new Error('Usage: nodes-generated-worker.mjs WPT_ROOT PATH WPT_URL');
-  const result = await executeGenerated(generatedPlan(root, file, variant));
+  let plan;
+  try { plan = generatedPlan(root, file, variant, JSON.parse(expectedArg)); }
+  catch (error) {
+    if (error instanceof UnsupportedGenerated) throw error;
+    process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const result = await executeGenerated(plan);
   process.stdout.write(JSON.stringify(result));
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

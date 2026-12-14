@@ -1,6 +1,7 @@
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { executeGenerated, generatedPlan, validateGeneratedUrl } from './nodes-generated-worker.mjs';
@@ -17,6 +18,12 @@ function test(fn, name) { try { fn(); onResult({name, status: 0}); }
 function async_test() {}
 function done() { onComplete([], {status: 0}); }
 `;
+function pinnedPlan(root) {
+  const files = [path,'resources/testharness.js'];
+  if (existsSync(join(root,'dom/nodes/helper.js'))) files.push('dom/nodes/helper.js');
+  const expected=Object.fromEntries(files.map(name=>[name,createHash('sha256').update(readFileSync(join(root,name))).digest('hex')]));
+  return generatedPlan(root,path,url,expected);
+}
 function fakeEnv() {
   class Event { constructor(type) { this.type = type; } }
   return { globalKeys: ['Event'], window: { Event, dispatchEvent() {} }, reset() {} };
@@ -37,7 +44,7 @@ test('generated adapter runs helpers before the synchronous test', async () => {
   try {
     root = fixture('// META: script=helper.js\ntest(() => { if (helper !== 42) throw Error("order"); }, "runs");', x => x);
     writeFileSync(join(root, 'dom/nodes/helper.js'), 'var helper = 42;');
-    const result = await executeGenerated(generatedPlan(root, path, url), fakeEnv);
+    const result = await executeGenerated(pinnedPlan(root), fakeEnv);
     assert.deepEqual(result.results.map(({name, status}) => [name, status]), [['runs', 0]]);
     assert.equal(result.complete.status, 0);
   } finally { if (root) rmSync(root, { recursive: true, force: true }); }
@@ -49,17 +56,17 @@ test('generated adapter rejects unsupported variants, URLs and globals', () => {
   assert.throws(() => validateGeneratedUrl('dom/a.any.js', '/dom/b.any.html'));
   const root = fixture('// META: global=worker\n', x => x);
   try {
-    assert.throws(() => generatedPlan(root, path, url), /window global/);
+    assert.throws(() => pinnedPlan(root), /window global/);
     writeFileSync(join(root, path), '// META: variant=?x=1\n');
-    assert.throws(() => generatedPlan(root, path, url), /unsupported META variant/);
+    assert.throws(() => pinnedPlan(root), /unsupported META variant/);
     writeFileSync(join(root, path), '// META: script=https://example.com/a.js\n');
-    assert.throws(() => generatedPlan(root, path, url), /unsupported META script/);
+    assert.throws(() => pinnedPlan(root), /unsupported META script/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('async tests are unsupported, never DOM failures', async () => {
   const root = fixture('test(() => async_test(), "async");', x => x);
   try {
-    await assert.rejects(executeGenerated(generatedPlan(root, path, url), fakeEnv), /async WPT unsupported/);
+    await assert.rejects(executeGenerated(pinnedPlan(root), fakeEnv), /async WPT unsupported/);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -1,16 +1,23 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Narrow synchronous adapter for the two reviewed TreeWalker fixtures only.
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve, sep } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { COHORT } from './cohort.mjs';
 
 
-const [rootArg, file, executable] = process.argv.slice(2);
-const root = realpathSync(rootArg);
+const [rootArg, file, executable, expectedArg] = process.argv.slice(2);
 const allowed = new Set([...COHORT, 'dom/events/CustomEvent.html', 'dom/events/Event-constants.html', 'dom/events/Event-defaultPrevented.html', 'dom/events/Event-initEvent.html']);
 if (!allowed.has(file)) throw new Error('browser-env adapter only supports the reviewed synchronous fixtures');
-const html = readFileSync(resolve(root, file), 'utf8');
+let snapshot;
+try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+catch (error) {
+  process.stdout.write(JSON.stringify({file,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}), () => process.exit(0));
+  await new Promise(() => {});
+}
+const {frozen,observed} = snapshot;
+const html = frozen.get('/'+file).toString('utf8');
 const scripts = [];
 for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)) {
   const match = /\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
@@ -18,9 +25,9 @@ for (const [, attrs, inline] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/scr
   const src = match[1] ?? match[2] ?? match[3];
   if (src === '/resources/testharnessreport.js') continue;
   const relative = src.startsWith('/') ? src.slice(1) : join(dirname(file), src);
-  const path = realpathSync(resolve(root, relative));
-  if (!path.startsWith(root + sep)) throw new Error('script outside WPT root');
-  scripts.push(readFileSync(path, 'utf8'));
+  const bytes = frozen.get('/'+relative);
+  if (!bytes) throw new Error('script absent from preflight resource closure');
+  scripts.push(bytes.toString('utf8'));
 }
 const probe = `(async()=>{
   globalThis.__wptTasks=[];
@@ -48,5 +55,5 @@ try {
   const run = spawnSync(executable, [probeFile], { encoding: 'utf8', timeout: 12000 });
   if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
   const data = JSON.parse(run.stdout);
-  process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), ...data }));
+  process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
 } finally { rmSync(dir, { recursive: true, force: true }); }
