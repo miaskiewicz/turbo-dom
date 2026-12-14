@@ -52,7 +52,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     }
     scripts.push(script);
   }
-  if (file === CHANNEL_SOURCE) scripts.splice(1, 0, "if(typeof MessageChannel!=='function'||typeof MessagePort!=='function'||!(new MessageChannel().port1 instanceof MessagePort))throw Error('MessageChannel provider unavailable');");
+  if (file === CHANNEL_SOURCE) scripts.splice(1, 0, "(()=>{if(typeof MessageChannel!=='function'||typeof MessagePort!=='function')throw Error('MessageChannel provider unavailable');const c=new MessageChannel(),p=new MessageChannel(),b=new ArrayBuffer(1);if(!(p.port1 instanceof MessagePort))throw Error('MessagePort provider unavailable');c.port2.postMessage({b,p:p.port1},[b,p.port1]);let moved=false;try{c.port2.postMessage(0,[p.port1])}catch(e){moved=e.name==='DataCloneError'}if(b.byteLength!==0||!moved)throw Error('MessageChannel transfer provider unavailable')})();");
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
