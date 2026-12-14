@@ -464,6 +464,13 @@ fn has_other_fixed_owner(style: &ComputedStyle, display: Display, parent_flex: b
         });
     let visibility = non_inline_box && non_initial("content-visibility", "visible");
     let will_change = style.get("will-change").is_some_and(|value| {
+        // A transform already establishes this same containing block and stacking context.
+        if css_whitespace_only(value)
+            && value.trim().eq_ignore_ascii_case("transform")
+            && establishes_transform(style)
+        {
+            return false;
+        }
         value.split(',').map(str::trim).any(|word| {
             [
                 "transform",

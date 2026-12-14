@@ -1787,6 +1787,51 @@ fn containment_positions_fixed_and_absolute_siblings_like_chrome158() {
 }
 
 #[test]
+fn redundant_will_change_does_not_admit_unsupported_owners() {
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for declaration in [
+        "will-change:transform;transform:none",
+        "will-change:transform;transform:rotate(bad)",
+        "will-change:transform;transform:rotate(calc(sin(1rad) * 90deg))",
+        "will-change:transform,filter;transform:translate(1px,0)",
+        "will-change:transform;transform:translate(1px,0);filter:blur(1px)",
+    ] {
+        let fixed = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("width:100px;height:80px;{declaration}"),
+            vec![fixed],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(
+            matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+            "{declaration}"
+        );
+    }
+}
+
+#[test]
 fn hidden_content_does_not_skip_fixed_owner_validation() {
     let fonts = FontRegistry::new();
     let images = ImageCtx {

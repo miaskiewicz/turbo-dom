@@ -253,6 +253,66 @@ fn containment_scroll_moves_fixed_and_absolute_siblings_together() {
 }
 
 #[test]
+fn redundant_will_change_keeps_fixed_geometry_scroll_hit_and_clip() {
+    let oracle: Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/fixed-will-change-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/fixed-will-change-chrome-control.mjs"
+            ))
+        )
+    );
+    assert_eq!(oracle["initialHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scrolledHits"], serde_json::json!(["f", ""]));
+    assert_eq!(oracle["scroll"], serde_json::json!([20, 10]));
+    let html = "<style>body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;will-change:transform;transform:translate(10px,20px)}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}</style><div id=w><div id=p><div id=fill></div><div id=f></div><div id=a></div></div></div>";
+    let (tree, snapshot, styles) = testing::layout_with_fonts(
+        html,
+        "body{margin:0;height:1000px}#w{position:absolute;left:40px;top:30px}#p{width:100px;height:80px;overflow:hidden;will-change:transform;transform:translate(10px,20px)}#fill{height:200px}#f,#a{top:27px;width:20px;height:10px}#f{position:fixed;left:90px}#a{position:absolute;left:5px}",
+        (200.0, 200.0),
+        Some(1.0),
+        |_| {},
+        &crate::test_support::fixture_fonts(),
+    );
+    let id = |name| source_id(testing::DOCUMENT, tree.get_element_by_id(name).unwrap());
+    let owner = id("p");
+    let offsets = BTreeMap::from([(scroll::VIEWPORT, [0.0, 20.0]), (owner, [0.0, 10.0])]);
+    for (index, name) in ["p", "f", "a"].into_iter().enumerate() {
+        let source = id(name);
+        let rect = metrics::element_geometry(&snapshot, source).unwrap().bounds;
+        let initial = [rect.x, rect.y, rect.width, rect.height];
+        let shift = scroll::scroll_translation(&snapshot, &styles, source, &offsets).unwrap();
+        let scrolled = [
+            rect.x - shift[0],
+            rect.y - shift[1],
+            rect.width,
+            rect.height,
+        ];
+        for (actual, key) in [(initial, "initial"), (scrolled, "scrolled")] {
+            let expected: Vec<f32> = oracle[key][index]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n.as_f64().unwrap() as f32)
+                .collect();
+            assert_eq!(actual.as_slice(), expected, "{name} {key}");
+        }
+    }
+    for (offsets, y) in [(BTreeMap::new(), 82.0), (offsets, 52.0)] {
+        let inside = hit::elements_at_point(&snapshot, &styles, &offsets, [145.0, y]).unwrap();
+        let outside = hit::elements_at_point(&snapshot, &styles, &offsets, [155.0, y]).unwrap();
+        assert_eq!(inside.first(), Some(&id("f")));
+        assert!(!outside.contains(&id("f")));
+    }
+}
+
+#[test]
 fn composed_transform_fixed_descendant_hits_and_clips_at_used_frame() {
     let (tree, snapshot, styles) = testing::layout_with_fonts(
         "<!doctype html><body style='margin:0'><div style='position:absolute;left:40px;top:30px;width:30px;height:30px;overflow:hidden;transform:translate(1px,2px) translate(3px,4px)'><div id='target' style='position:fixed;left:25px;top:7px;width:20px;height:10px'></div></div></body>",
