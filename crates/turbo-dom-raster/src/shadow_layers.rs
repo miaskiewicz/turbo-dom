@@ -7,6 +7,71 @@ use turbo_dom_layout::{BoxShadow, Fragment, FragmentContent, NodeId, NodeSources
 
 pub(crate) type ShadowLayers = HashMap<NodeId, Vec<BoxShadow>>;
 pub(crate) type SourceLayers = HashMap<Handle, Vec<BoxShadow>>;
+pub(crate) type PolygonStyles = HashMap<NodeId, turbo_dom_layout::layout::value::PolygonSpec>;
+pub(crate) type SourcePolygons = HashMap<Handle, turbo_dom_layout::layout::value::PolygonSpec>;
+
+pub(crate) fn collect_polygons(nodes: &[StyledNode], out: &mut SourcePolygons) {
+    for node in nodes {
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        if let Some(source) = element.source {
+            if let Some(polygon) = turbo_dom_layout::layout::value::polygon_spec(&element.style) {
+                out.insert(source, polygon);
+            }
+        }
+        collect_polygons(&element.children, out);
+    }
+}
+
+pub(crate) fn remap_polygons(
+    sources: Option<&NodeSources>,
+    input: &SourcePolygons,
+    root: &Fragment,
+) -> PolygonStyles {
+    fn walk(
+        fragment: &Fragment,
+        sources: &NodeSources,
+        input: &SourcePolygons,
+        out: &mut PolygonStyles,
+        counts: &mut HashMap<Handle, usize>,
+    ) {
+        if let Some(clip) = fragment.clip {
+            if let Some((source, style)) = sources
+                .elements
+                .get(&fragment.node_id)
+                .and_then(|source| input.get(source).map(|style| (*source, style)))
+            {
+                *counts.entry(source).or_default() += 1;
+                let style = if style.matches_clip_bounds(clip, fragment.width, fragment.height) {
+                    style.clone()
+                } else {
+                    turbo_dom_layout::layout::value::PolygonSpec::unavailable()
+                };
+                out.insert(fragment.node_id, style);
+            }
+        }
+        for child in &fragment.children {
+            walk(child, sources, input, out, counts);
+        }
+    }
+    let mut out = PolygonStyles::new();
+    if let Some(sources) = sources {
+        let mut counts = HashMap::new();
+        walk(root, sources, input, &mut out, &mut counts);
+        for (node, style) in &mut out {
+            if sources.table_grids.contains(node)
+                || sources
+                    .elements
+                    .get(node)
+                    .is_some_and(|source| counts.get(source).copied().unwrap_or(0) != 1)
+            {
+                *style = turbo_dom_layout::layout::value::PolygonSpec::unavailable();
+            }
+        }
+    }
+    out
+}
 
 pub(crate) fn collect(nodes: &[StyledNode], parent_font: f32, width: f32, out: &mut SourceLayers) {
     for node in nodes {
@@ -125,6 +190,13 @@ pub(crate) trait PaintInput {
         true
     }
 
+    fn polygon_style(
+        &self,
+        _fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        None
+    }
+
     fn images(&self) -> &DecodedAssets;
     fn layers(&self) -> Option<&ShadowLayers> {
         None
@@ -154,6 +226,7 @@ impl PaintInput for DecodedAssets {
 pub(crate) struct PaintContext<'a> {
     pub(crate) images: &'a DecodedAssets,
     pub(crate) layers: &'a ShadowLayers,
+    pub(crate) polygons: Option<&'a PolygonStyles>,
 }
 
 impl PaintInput for PaintContext<'_> {
@@ -162,6 +235,13 @@ impl PaintInput for PaintContext<'_> {
     }
     fn layers(&self) -> Option<&ShadowLayers> {
         Some(self.layers)
+    }
+    fn polygon_style(
+        &self,
+        fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.polygons
+            .and_then(|styles| styles.get(&fragment.node_id))
     }
 }
 
@@ -296,6 +376,7 @@ mod tests {
         let context = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         assert!(!images.multiple(&f));
         assert!(!context.multiple(&f));

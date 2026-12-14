@@ -435,6 +435,10 @@ impl PreparedPaintScene {
             &crate::shadow_layers::PaintContext {
                 images: &self.resources.images,
                 layers,
+                polygons: self
+                    .snapshot
+                    .paint_metadata()
+                    .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles),
             },
             page,
             scale,
@@ -451,6 +455,9 @@ impl PreparedPaintScene {
                 selected: crate::selection::SelectedPaint {
                     resources: &self.resources,
                     layers,
+                    polygons: self.snapshot.paint_metadata().map(
+                        turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles,
+                    ),
                     own,
                 },
             },
@@ -544,6 +551,10 @@ impl PreparedPaintScene {
                 .paint_metadata()
                 .expect("validated paint metadata")
                 .shadow_layers(),
+            polygons: self
+                .snapshot
+                .paint_metadata()
+                .map(turbo_dom_layout::layout_snapshot::SnapshotPaintMetadata::polygon_styles),
             own,
         };
         match work {

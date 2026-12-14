@@ -223,6 +223,12 @@ fn paint_scheduled(
         return;
     };
     if let Some(clip) = ancestor.clip {
+        if images.polygon_style(ancestor).is_some() {
+            paint_polygon_mask(pm, ancestor, images, xf, |layer, local| {
+                paint_ancestor_overflow(layer, node, images, local, index);
+            });
+            return;
+        }
         let region = (
             ancestor.x + clip.x,
             ancestor.y + clip.y,
@@ -231,7 +237,9 @@ fn paint_scheduled(
         );
         if let Some(path) = rrect_path(region, &clip.radii) {
             paint_masked(pm, &path, xf, |layer, local| {
-                paint_ancestor_overflow(layer, node, images, local, index);
+                paint_polygon_mask(layer, ancestor, images, local, |layer, local| {
+                    paint_ancestor_overflow(layer, node, images, local, index);
+                });
             });
         }
     } else {
@@ -420,6 +428,12 @@ fn paint_clipped_node(
     xf: Transform,
 ) {
     let f = node.fragment;
+    if images.polygon_style(f).is_some() {
+        paint_polygon_mask(pm, f, images, xf, |layer, local| {
+            paint_subtree_node(layer, node, images, local);
+        });
+        return;
+    }
     let Some(region) = Rect::from_xywh(f.x + clip.x, f.y + clip.y, clip.width, clip.height) else {
         return;
     };
@@ -430,8 +444,47 @@ fn paint_clipped_node(
     )
     .expect("the outline of a valid region");
     paint_masked(pm, &path, xf, |layer, local| {
-        paint_subtree_node(layer, node, images, local);
+        paint_polygon_mask(layer, f, images, local, |layer, local| {
+            paint_subtree_node(layer, node, images, local);
+        });
     });
+}
+
+// Polygon provenance is private snapshot state. A present but unresolvable
+// polygon fails closed instead of painting its bounding rectangle.
+fn paint_polygon_mask<T: RasterTarget>(
+    pm: &mut T,
+    fragment: &Fragment,
+    images: &impl PaintInput,
+    xf: Transform,
+    paint: impl FnOnce(&mut T, Transform),
+) {
+    let Some(style) = images.polygon_style(fragment) else {
+        paint(pm, xf);
+        return;
+    };
+    let Some(polygon) = style.resolve(fragment.width, fragment.height, 1.0) else {
+        return;
+    };
+    if polygon.points.len() < 3 {
+        return;
+    }
+    let mut builder = tiny_skia::PathBuilder::new();
+    let [x, y] = polygon.points[0];
+    builder.move_to(fragment.x + x, fragment.y + y);
+    for [x, y] in polygon.points.iter().copied().skip(1) {
+        builder.line_to(fragment.x + x, fragment.y + y);
+    }
+    builder.close();
+    let Some(path) = builder.finish() else {
+        return;
+    };
+    let rule = if polygon.even_odd {
+        FillRule::EvenOdd
+    } else {
+        FillRule::Winding
+    };
+    paint_masked_with_rule(pm, &path, rule, xf, paint);
 }
 
 /// Run `paint` into a layer covering `path`'s device bounds (`path` in the space `xf`
@@ -440,6 +493,16 @@ fn paint_clipped_node(
 fn paint_masked<T: RasterTarget>(
     pm: &mut T,
     path: &Path,
+    xf: Transform,
+    paint: impl FnOnce(&mut T, Transform),
+) {
+    paint_masked_with_rule(pm, path, FillRule::Winding, xf, paint);
+}
+
+fn paint_masked_with_rule<T: RasterTarget>(
+    pm: &mut T,
+    path: &Path,
+    rule: FillRule,
     xf: Transform,
     paint: impl FnOnce(&mut T, Transform),
 ) {
@@ -457,7 +520,7 @@ fn paint_masked<T: RasterTarget>(
         tiny_skia::BlendMode::SourceOver,
         |layer| {
             paint(layer, local);
-            layer.apply_path(path, FillRule::Winding, local, false);
+            layer.apply_path(path, rule, local, false);
         },
     );
 }
@@ -2421,6 +2484,7 @@ mod tests {
         let input = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         let mut actual = Pixmap::new(30, 30).unwrap();
         actual.fill(tiny_skia::Color::WHITE);
@@ -4485,6 +4549,7 @@ mod exact_tests {
         let input = PaintContext {
             images: &images,
             layers: &layers,
+            polygons: None,
         };
         let normal = boxed(2.0, 2.0, 4.0, 4.0, 0.0, Some(hard(1, 1, 0)));
         let offscreen = boxed(100.0, 100.0, 4.0, 4.0, 0.0, Some(hard(1, 1, 0)));

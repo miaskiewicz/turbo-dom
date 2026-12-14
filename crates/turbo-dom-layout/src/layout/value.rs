@@ -1033,6 +1033,7 @@ pub(crate) fn clip_region_with_inset(
             inset_clip_region(style, width, height, scale)
                 .or_else(|| ellipse_clip_region(style, width, height, scale))
                 .or_else(|| rectangular_shape_clip_region(style, width, height, scale))
+                .or_else(|| polygon_clip(style, width, height, scale).map(|polygon| polygon.bounds))
         })
         .flatten();
     match (legacy, inset) {
@@ -1336,6 +1337,165 @@ fn rectangular_shape_clip_region(
         height: h,
         radii,
     })
+}
+
+/// A bounded CSS polygon, retained without a full computed-style map.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolygonSpec {
+    points: Vec<[LengthPct; 2]>,
+    even_odd: bool,
+}
+
+/// A resolved polygon clip in the source border-box coordinate space.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PolygonClip {
+    pub points: Vec<[f32; 2]>,
+    pub even_odd: bool,
+    pub bounds: super::fragment::ClipRect,
+}
+
+impl PolygonSpec {
+    /// A fail-closed marker for a polygon without a unique reference box.
+    #[must_use]
+    pub fn unavailable() -> Self {
+        Self {
+            points: Vec::new(),
+            even_odd: false,
+        }
+    }
+
+    /// Whether this polygon alone accounts for the native rectangular clip.
+    #[must_use]
+    pub fn matches_clip_bounds(
+        &self,
+        clip: super::fragment::ClipRect,
+        width: f32,
+        height: f32,
+    ) -> bool {
+        self.resolve(width, height, 1.0)
+            .is_some_and(|polygon| polygon.bounds == clip)
+    }
+
+    /// Number of stored polygon vertices.
+    #[must_use]
+    pub fn point_count(&self) -> usize {
+        self.points.len()
+    }
+
+    /// Resolve percentages against the reference box and lengths at `scale`.
+    #[must_use]
+    pub fn resolve(&self, width: f32, height: f32, scale: f32) -> Option<PolygonClip> {
+        if !width.is_finite() || !height.is_finite() || !scale.is_finite() || scale <= 0.0 {
+            return None;
+        }
+        let resolve = |length: LengthPct, basis: f32| -> Option<f32> {
+            let value = match length {
+                LengthPct::Px(px) => px * scale,
+                LengthPct::Pct(pct) => pct * basis / 100.0,
+                LengthPct::Calc { pct, px } => pct * basis / 100.0 + px * scale,
+                LengthPct::Auto => return None,
+            };
+            (value.is_finite() && value.abs() <= 1_000_000.0).then_some(value)
+        };
+        let mut points = Vec::with_capacity(self.points.len());
+        let mut left = f32::INFINITY;
+        let mut top = f32::INFINITY;
+        let mut right = f32::NEG_INFINITY;
+        let mut bottom = f32::NEG_INFINITY;
+        for [x, y] in &self.points {
+            let (x, y) = (resolve(*x, width)?, resolve(*y, height)?);
+            left = left.min(x);
+            right = right.max(x);
+            top = top.min(y);
+            bottom = bottom.max(y);
+            points.push([x, y]);
+        }
+        if points.is_empty() {
+            return None;
+        }
+        Some(PolygonClip {
+            points,
+            even_odd: self.even_odd,
+            bounds: super::fragment::ClipRect {
+                x: left,
+                y: top,
+                width: right - left,
+                height: bottom - top,
+                radii: super::fragment::BorderRadii::ZERO,
+            },
+        })
+    }
+}
+
+/// Parse a bounded HTML `polygon()` clip. Unsupported grammar returns `None`.
+#[must_use]
+pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
+    if !style.has_html_clip_reference() {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
+    if inner.len() > 16_384 {
+        return None;
+    }
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    let mut depth = 0u8;
+    for (index, ch) in inner.char_indices() {
+        match ch {
+            '(' => {
+                depth = depth.checked_add(1)?;
+                if depth > 64 {
+                    return None;
+                }
+            }
+            ')' => {
+                depth = depth.checked_sub(1)?;
+            }
+            ',' if depth == 0 => {
+                pieces.push(&inner[start..index]);
+                start = index + 1;
+                if pieces.len() > 256 {
+                    return None;
+                }
+            }
+            _ => {}
+        }
+    }
+    if depth != 0 {
+        return None;
+    }
+    pieces.push(&inner[start..]);
+    let first = pieces.first()?.trim_matches(css_space);
+    let even_odd = first.eq_ignore_ascii_case("evenodd");
+    if even_odd || first.eq_ignore_ascii_case("nonzero") {
+        pieces.remove(0);
+    }
+    if pieces.is_empty() || pieces.len() > 256 {
+        return None;
+    }
+    let mut points = Vec::with_capacity(pieces.len());
+    for piece in pieces {
+        let tokens = clip_components(piece)?;
+        let [x, y]: [&str; 2] = tokens.try_into().ok()?;
+        points.push([
+            clip_length(x, font_px(style))?,
+            clip_length(y, font_px(style))?,
+        ]);
+    }
+    Some(PolygonSpec { points, even_odd })
+}
+
+/// Resolve a bounded HTML `polygon()` clip against its reference box.
+#[must_use]
+pub fn polygon_clip(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<PolygonClip> {
+    polygon_spec(style)?.resolve(width, height, scale)
 }
 
 // Circle/ellipse subset with one or two absolute/percentage radii and an

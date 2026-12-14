@@ -553,7 +553,11 @@ impl LayoutSnapshot {
                 )
             })
             .collect();
-        metadata.remap(&self.galley, &owners);
+        let direct_owners = self.fragments.iter()
+            .filter(|fragment| fragment.kind == GeometryKind::BorderBox)
+            .filter_map(|fragment| fragment.source_id.map(|source| (fragment.layout_node_id, source)))
+            .collect();
+        metadata.remap(&self.galley, &owners, &direct_owners);
         self.paint_metadata = Some(metadata);
     }
 }

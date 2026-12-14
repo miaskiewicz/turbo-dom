@@ -56,6 +56,13 @@ impl<I: PaintInput> PaintInput for WorkPaint<'_, I> {
     fn paints_own(&self, fragment: &Fragment) -> bool {
         self.input.paints_own(fragment)
     }
+    fn polygon_style(
+        &self,
+        fragment: &Fragment,
+    ) -> Option<&turbo_dom_layout::layout::value::PolygonSpec> {
+        self.input.polygon_style(fragment)
+    }
+
     fn painted_canvas(&self, width: u32, height: u32) {
         let mut work = self.work.get();
         work.paint_calls += 1;

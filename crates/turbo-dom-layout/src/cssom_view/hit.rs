@@ -529,6 +529,19 @@ fn clip_rect_excludes(
     let Some(style) = styles.get(&id) else {
         return Ok(false);
     };
+    if crate::layout::value::polygon_spec(&style.style).is_some()
+        && snapshot.source(id).is_some_and(|source| {
+            source
+                .fragment_indices
+                .iter()
+                .filter(|&&index| snapshot.fragments()[index].kind == GeometryKind::BorderBox)
+                .take(2)
+                .count()
+                > 1
+        })
+    {
+        return Err("polygon clip reference unavailable".into());
+    }
     let Some(border) = snapshot.source(id).and_then(|source| {
         source
             .fragment_indices
@@ -548,6 +561,26 @@ fn clip_rect_excludes(
     if !contains(clip, matrix, translation, point) {
         return Ok(true);
     }
+    let [a, b, c, d, e, f] = matrix;
+    let determinant = a * d - b * c;
+    let px = point[0] + f64::from(translation[0]) - e;
+    let py = point[1] + f64::from(translation[1]) - f;
+    let local_x = (d * px - c * py) / determinant;
+    let local_y = (-b * px + a * py) / determinant;
+    if let Some(polygon) = crate::layout::value::polygon_clip(
+        &style.style,
+        border.rect.width,
+        border.rect.height,
+        style.zoom,
+    ) {
+        return Ok(!polygon_contains(
+            &polygon,
+            [
+                local_x - f64::from(border.rect.x),
+                local_y - f64::from(border.rect.y),
+            ],
+        ));
+    }
     let Some(radii) = crate::layout::value::clip_region_with_inset(
         &style.style,
         border.rect.width,
@@ -559,13 +592,8 @@ fn clip_rect_excludes(
     .filter(crate::layout::fragment::BorderRadii::is_rounded) else {
         return Ok(false);
     };
-    let [a, b, c, d, e, f] = matrix;
-    let determinant = a * d - b * c;
-    let x = point[0] + f64::from(translation[0]) - e;
-    let y = point[1] + f64::from(translation[1]) - f;
-    let x = (d * x - c * y) / determinant - f64::from(clip.x);
-    let y =
-        (-b * (point[0] + f64::from(translation[0]) - e) + a * y) / determinant - f64::from(clip.y);
+    let x = local_x - f64::from(clip.x);
+    let y = local_y - f64::from(clip.y);
     let width = f64::from(clip.width);
     let height = f64::from(clip.height);
     let corners = [
@@ -606,6 +634,34 @@ fn clip_rect_excludes(
         }
     }
     Ok(false)
+}
+
+fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]) -> bool {
+    if polygon.points.len() < 3 || point.iter().any(|value| !value.is_finite()) {
+        return false;
+    }
+    let [x, y] = point;
+    let mut winding = 0i32;
+    for index in 0..polygon.points.len() {
+        let [ax, ay] = polygon.points[index].map(f64::from);
+        let [bx, by] = polygon.points[(index + 1) % polygon.points.len()].map(f64::from);
+        let cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+        if cross == 0.0 && x >= ax.min(bx) && x <= ax.max(bx) && y >= ay.min(by) && y <= ay.max(by)
+        {
+            return true;
+        }
+        if ay <= y && by > y && cross > 0.0 {
+            winding += 1;
+        }
+        if by <= y && ay > y && cross < 0.0 {
+            winding -= 1;
+        }
+    }
+    if polygon.even_odd {
+        winding % 2 != 0
+    } else {
+        winding != 0
+    }
 }
 
 /// The region an absolutely positioned box's `clip: rect(top, right, bottom, left)`
@@ -1004,6 +1060,56 @@ mod clip_tests {
             let hits =
                 elements_at_point(&snapshot, &styles, &BTreeMap::new(), [20.0, 20.0]).unwrap();
             assert!(hits.contains(&source), "{shape}");
+        }
+    }
+
+    #[test]
+    fn self_intersecting_polygon_fill_rules_match_chrome158() {
+        let shape = "0 0, 100% 0, 100% 100%, 0 100%, 0 0, 100% 0, 100% 100%, 0 100%";
+        for (rule, expected) in [("evenodd", false), ("nonzero", true)] {
+            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:polygon({rule}, {shape})'></div>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
+            let source = testing::id(&tree, "#a");
+            let hits =
+                elements_at_point(&snapshot, &styles, &BTreeMap::new(), [70.0, 60.0]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "{rule}");
+        }
+    }
+
+    #[test]
+    fn polygon_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:polygon(0 0, 100% 0, 0 100%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (30.0, 30.0, true),
+            (140.0, 30.0, true),
+            (140.0, 90.0, false),
+            (30.0, 90.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn zoomed_polygon_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:195px;height:150px;clip-path:polygon(10px 10px,110px 10px,10px 90px)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        styles.get_mut(&source).unwrap().zoom = 1.5;
+        for (x, y, expected) in [
+            (40.0, 40.0, false),
+            (50.0, 50.0, true),
+            (100.0, 50.0, true),
+            (180.0, 50.0, true),
+            (50.0, 150.0, true),
+            (100.0, 100.0, true),
+            (140.0, 100.0, false),
+            (60.0, 130.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
         }
     }
 
