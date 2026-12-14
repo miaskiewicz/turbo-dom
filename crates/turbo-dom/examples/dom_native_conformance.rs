@@ -374,6 +374,48 @@ fn text_content_empty() -> Value {
     json!({"empty":t.children(root).is_empty(),"text":t.text_content(root),"detached":[t.parent(a).is_none(),t.parent(b).is_none()]})
 }
 
+fn fragment_mutation_records() -> Value {
+    let mut t = Tree::parse("<main><span id=end></span></main>");
+    let root = t.query_selector("main").unwrap();
+    let end = t.get_element_by_id("end").unwrap();
+    let frag = t.create_document_fragment();
+    let a = t.create_element("i");
+    let b = t.create_element("b");
+    t.append_child(frag, a);
+    t.append_child(frag, b);
+    t.start_recording();
+    t.insert_before(root, frag, Some(end));
+    let events = t.take_mutation_events();
+    if events.len() != 2 {
+        return json!({"count":events.len()});
+    }
+    json!({"count":events.len(),"fragment_target":events[0].record.target()==frag,"fragment_removed":events[0].record.removed()==[a,b],"fragment_neighbors":[events[0].previous_sibling.is_none(),events[0].next_sibling.is_none()],"root_target":events[1].record.target()==root,"root_added":events[1].record.added()==[a,b],"root_neighbors":[events[1].previous_sibling.is_none(),events[1].next_sibling==Some(end)]})
+}
+
+fn attribute_mutation_values() -> Value {
+    let mut t = Tree::parse("<div id=x data-a=old></div>");
+    let el = t.get_element_by_id("x").unwrap();
+    t.start_recording();
+    t.set_attribute(el, "data-a", "new");
+    t.set_attribute(el, "data-b", "b");
+    t.remove_attribute(el, "data-a");
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"targets":events.iter().map(|e|e.record.target()==el).collect::<Vec<_>>(),"names":events.iter().map(|e|e.record.attribute_name()).collect::<Vec<_>>(),"old_values":events.iter().map(|e|e.record.old_value()).collect::<Vec<_>>(),"final_values":[t.get_attribute(el,"data-a"),t.get_attribute(el,"data-b")]})
+}
+
+fn character_mutation_values() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let text = t.create_text_node("ab");
+    t.append_child(root, text);
+    t.start_recording();
+    t.append_data(text, "c");
+    t.replace_data(text, 1, 1, "Z");
+    t.delete_data(text, 0, 1);
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"targets":events.iter().map(|e|e.record.target()==text).collect::<Vec<_>>(),"old_values":events.iter().map(|e|e.record.old_value()).collect::<Vec<_>>(),"final_value":t.node_value(text)})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -405,6 +447,9 @@ fn main() {
         Case{id:"dom-fragment-transfer",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"before":["b","a"],"after":["b","a"],"sources_empty":[true,true],"parents":[true,true],"fragment_empty":true}),run:fragment_transfer},
         Case{id:"dom-replace-children-empty",spec:"https://dom.spec.whatwg.org/#concept-node-replace-all",expected:json!({"empty":true,"detached":[true,true],"lookups_absent":[true,true]}),run:replace_children_empty},
         Case{id:"dom-text-content-empty",spec:"https://dom.spec.whatwg.org/#dom-node-textcontent",expected:json!({"empty":true,"text":"","detached":[true,true]}),run:text_content_empty},
+        Case{id:"dom-fragment-mutation-records",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"count":2,"fragment_target":true,"fragment_removed":true,"fragment_neighbors":[true,true],"root_target":true,"root_added":true,"root_neighbors":[true,true]}),run:fragment_mutation_records},
+        Case{id:"dom-attribute-mutation-old-values",spec:"https://dom.spec.whatwg.org/#concept-element-attributes-change",expected:json!({"count":3,"targets":[true,true,true],"names":["data-a","data-b","data-a"],"old_values":["old",null,"new"],"final_values":[null,"b"]}),run:attribute_mutation_values},
+        Case{id:"dom-character-mutation-old-values",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"count":3,"targets":[true,true,true],"old_values":["ab","abc","aZc"],"final_value":"Zc"}),run:character_mutation_values},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -437,6 +482,9 @@ fn main() {
         "Fragment moves children across parents",
         "Empty replaceChildren detaches children",
         "Empty textContent detaches children",
+        "Fragment mutation batch and sibling context",
+        "Attribute mutation old values and order",
+        "CharacterData mutation old values and order",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
