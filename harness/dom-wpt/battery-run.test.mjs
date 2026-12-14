@@ -302,3 +302,26 @@ test('npm authored wrapper requires expected resources', async () => {
   for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs']) assert.equal(workerRequiresResources(script),true);
   assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
 });
+
+test('OpaqueRange offset preflight exception is exact and scan-only', async () => {
+  const { preflightOpaqueOffset, unsupportedCapability } = await import('./battery-run.mjs');
+  const row={source:'dom/ranges/tentative/OpaqueRange-offset.html',url:'/dom/ranges/tentative/OpaqueRange-offset.html'};
+  const sample='document.createElement("iframe")';
+  assert.equal(unsupportedCapability(sample),'dynamic resource element');
+  assert.equal(preflightOpaqueOffset(row,sample,sample),sample);
+  assert.equal(preflightOpaqueOffset({...row,url:row.url+'?x=1'},sample,sample),sample);
+});
+
+test('pinned OpaqueRange offset source alone passes its preflight exception', async t => {
+  const root=process.env.WPT_TEST_ROOT;
+  if (!root) return t.skip('set WPT_TEST_ROOT to the pinned checkout');
+  const { readFileSync }=await import('node:fs');
+  const { join }=await import('node:path');
+  const { preflightOpaqueOffset, unsupportedCapability }=await import('./battery-run.mjs');
+  const source='dom/ranges/tentative/OpaqueRange-offset.html',row={source,url:'/'+source};
+  const authored=readFileSync(join(root,source),'utf8');
+  assert.equal(unsupportedCapability(authored),'dynamic resource element');
+  assert.equal(unsupportedCapability(preflightOpaqueOffset(row,authored,authored)),null);
+  assert.equal(preflightOpaqueOffset(row,authored+' ',authored),authored);
+  assert.equal(preflightOpaqueOffset({...row,url:row.url+'?x=1'},authored,authored),authored);
+});
