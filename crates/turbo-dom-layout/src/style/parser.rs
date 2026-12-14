@@ -206,10 +206,13 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
         }
         let value = css_trim(raw_val);
-        if let Some(head) = value.strip_suffix("!important") {
-            (css_trim(head).to_string(), true)
+        if property.starts_with("--") {
+            match value.strip_suffix("!important") {
+                Some(head) => (css_trim(head).to_string(), true),
+                None => (value.to_string(), false),
+            }
         } else {
-            (value.to_string(), false)
+            split_css_important(value)
         }
     } else {
         split_important(raw_val.trim())
@@ -222,6 +225,37 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
         value,
         important,
     })
+}
+
+// Recognize the final top-level CSS priority without treating text inside a
+// string, function, or block as a declaration priority.
+fn split_css_important(value: &str) -> (String, bool) {
+    use cssparser::{parse_important, Delimiter, ParseError, Parser, ParserInput};
+    if !value.contains('!') {
+        return (value.to_owned(), false);
+    }
+    let mut input = ParserInput::new(value);
+    let mut parser = Parser::new(&mut input);
+    loop {
+        let scanned: Result<(), ParseError<'_, ()>> =
+            parser.parse_until_before(Delimiter::Bang, |part| {
+                while part.next().is_ok() {}
+                Ok(())
+            });
+        if scanned.is_err() || parser.is_exhausted() {
+            break;
+        }
+        let before = parser.position().byte_index();
+        if parser.try_parse(parse_important).is_ok() && parser.is_exhausted() {
+            let head =
+                value[..before].trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
+            return (head.to_string(), true);
+        }
+        if parser.next().is_err() {
+            break;
+        }
+    }
+    (value.to_owned(), false)
 }
 
 fn split_important(value: &str) -> (String, bool) {
@@ -444,6 +478,23 @@ pub fn parse_stylesheet(css: &str) -> Stylesheet {
 #[cfg(test)]
 mod relative_inset_whitespace_tests {
     use super::parse_declarations;
+
+    #[test]
+    fn css_priority_is_token_aware() {
+        let values = parse_declarations(
+            r#"width:calc(10px + 2px) ! IMPORTANT;inline-size:52px !/**/ImPoRtAnT;left:2px !\69mportant;--literal:"!important";--nested:var(--v, !important);top:1px !importantjunk;right:2px ! important"#,
+        );
+        assert_eq!(values[0].value, "calc(10px + 2px)");
+        assert!(values[0].important);
+        assert_eq!(values[1].value, "52px");
+        assert!(values[1].important);
+        assert!(values[2].important);
+        assert!(!values[3].important);
+        assert_eq!(values[3].value, "\"!important\"");
+        assert!(!values[4].important);
+        assert!(!values[5].important);
+        assert!(!values[6].important);
+    }
 
     #[test]
     fn inset_values_trim_only_css_whitespace() {
