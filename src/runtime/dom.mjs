@@ -2004,7 +2004,7 @@ function viablePreviousSibling(parent, child, nodes) {
 
 // childList records are batched by insertBatch while this is non-zero.
 let moQuiet = 0;
-const observed = (node) => { const d = node.ownerDocument; return d !== null && d.__mo != null && d.__mo.length !== 0; };
+const observed = (node) => { const d = node.ownerDocument, state = d && mutationDocumentState(d); return !!state && state.count !== 0; };
 
 // DOM "insert a fragment" / "replace all" for the multi-node APIs: the nodes leave their old
 // parents (recorded there), \`replaced\` children of \`parent\` go, and the nodes go in before
@@ -3240,6 +3240,7 @@ function adoptInto(node, doc) {
   const old = node.ownerDocument;
   // a document and its inert template document share one buffer: keep the lazy links
   if (old.__buf !== null && old.__buf === doc.__buf) { rehome(node, doc); return; }
+  transferMutationTarget(node, old, doc);
   if (node.__idx >= 0) old.__cache[node.__idx] = undefined; // the old document no longer holds it
   if (node.nodeType === ELEMENT_NODE) materializeElementAttrs(node);
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
@@ -3254,6 +3255,7 @@ function adoptInto(node, doc) {
 // Same buffer: switch the owner of the inflated nodes; the rest inflate in `doc` later
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
+  transferMutationTarget(node, node.ownerDocument, doc);
   node.ownerDocument = doc;
   rehomeAttributeOwners(node, doc);
   rehomeCollectionElement(node, doc);
@@ -3281,11 +3283,6 @@ function adopt(node, doc) {
 }
 
 // --- MutationObserver, wired to the mutation methods above via notifyMutation ---
-function isDescendant(node, ancestor) {
-  let n = node;
-  while (n) { if (n === ancestor) return true; n = n.parentNode; }
-  return false;
-}
 const EMPTY_NODES = []; // shared read-only addedNodes/removedNodes for empty records
 
 // Mutation notification — takes primitives (a single added/removed node, etc) so
@@ -3301,8 +3298,11 @@ function notifyMutation(target, type, added, removed, nextSibling, attributeName
   doc.__version = ++VERSION;
   updateDocumentBase(target, type, attributeName, added, removed);
   if (tracked) noteCssMutation(doc, target, previousVersion);
-  const mo = doc.__mo;
-  if (mo && mo.length !== 0) queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
+  const mo = mutationDocumentState(doc);
+  if (mo && mo.count !== 0) {
+    if (type === 'childList' && removed) registerTransientObservers(doc, target, removed);
+    queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace);
+  }
   // attributeChangedCallback: queued after the mutation record, like Chrome
   if (type === 'attributes' && doc.__ceRegistry !== undefined) attributeChanged(target, attributeName, oldValue, attributeNamespace);
 }
@@ -3314,40 +3314,152 @@ function updateDocumentBase(target, type, attributeName, added, removed) {
 function recordNodes(nodes) {
   return Array.isArray(nodes) ? nodes : nodes ? [nodes] : EMPTY_NODES;
 }
-// Does a registration observing `obsTarget` with `options` see a `type` change of `target`?
-function observes(options, obsTarget, target, type, attributeName, attributeNamespace) {
-  const onTarget = target === obsTarget;
-  const inSubtree = options.subtree && isDescendant(target, obsTarget);
-  if (!onTarget && !inSubtree) return false;
-  if (type === 'childList') return options.childList;
-  if (type === 'attributes') return options.attributes && (!options.attributeFilter || (attributeNamespace === null && options.attributeFilter.includes(attributeName)));
-  return type !== 'characterData' || options.characterData;
-}
 function recordOldValue(options, type, oldValue) {
   const wanted = (type === 'attributes' && options.attributeOldValue) ||
                  (type === 'characterData' && options.characterDataOldValue);
   return wanted ? (oldValue ?? null) : null;
 }
-function queueRecords(mo, doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace) {
-  const addedNodes = recordNodes(added);
-  const removedNodes = recordNodes(removed);
-  for (const reg of mo) {
-    const { obs, target: obsTarget, options } = reg;
-    if (!observes(options, obsTarget, target, type, attributeName, attributeNamespace)) continue;
-    const rec = {
-      type, target,
-      addedNodes, removedNodes,
-      previousSibling: previousSibling || null, nextSibling: nextSibling || null,
-      attributeName: attributeName || null, attributeNamespace,
-      oldValue: recordOldValue(options, type, oldValue),
-    };
-    obs.__enqueue(rec);
-    doc.__scheduleMO(obs);
+// Registration indexes keep subtree removal and delivery proportional to the
+// affected ancestor chain and observer, not every prior detached subtree.
+const MutationSet = Set, MutationWeakMap = WeakMap, MutationWeakSet = WeakSet;
+const moCreate = Object.create;
+const moSetAdd = Set.prototype.add, moSetDelete = Set.prototype.delete;
+const moSetForEach = Set.prototype.forEach, moSetClear = Set.prototype.clear;
+const moWeakGet = WeakMap.prototype.get, moWeakSet = WeakMap.prototype.set;
+const moWeakSetAdd = WeakSet.prototype.add, moWeakSetHas = WeakSet.prototype.has, moWeakSetDelete = WeakSet.prototype.delete;
+const moSort = Array.prototype.sort;
+const moResolved = Promise.resolve(), moThen = Promise.prototype.then;
+const moQueue = typeof queueMicrotask === 'function' ? queueMicrotask : callback => cssOriginApply(moThen, moResolved, [callback]);
+const moStates = new MutationWeakMap(), moDocuments = new MutationWeakMap();
+const setAdd = (set, value) => cssOriginApply(moSetAdd, set, [value]);
+const setDelete = (set, value) => cssOriginApply(moSetDelete, set, [value]);
+const setEach = (set, callback) => cssOriginApply(moSetForEach, set, [callback]);
+const weakGet = (map, key) => cssOriginApply(moWeakGet, map, [key]);
+const weakSet = (map, key, value) => cssOriginApply(moWeakSet, map, [key, value]);
+const observerState = observer => weakGet(moStates, observer);
+function mutationDocumentState(doc, create = false) {
+  let state = weakGet(moDocuments, doc);
+  if (!state && create) {
+    state = {registrations: new MutationSet(), targets: new MutationWeakMap(), count: 0};
+    weakSet(moDocuments, doc, state);
   }
+  return state;
+}
+function addMutationRegistration(doc, reg) {
+  const docState = mutationDocumentState(doc, true);
+  let entries = weakGet(docState.targets, reg.target);
+  if (!entries) { entries = new MutationSet(); weakSet(docState.targets, reg.target, entries); }
+  setAdd(entries, reg); setAdd(docState.registrations, reg); docState.count++;
+  reg.document = doc;
+  const state = observerState(reg.obs);
+  setAdd(state.registrations, reg);
+  if (reg.source) setAdd(state.transients, reg);
+}
+function removeMutationRegistration(reg, moving = false) {
+  const docState = mutationDocumentState(reg.document), state = observerState(reg.obs);
+  setDelete(weakGet(docState.targets, reg.target), reg);
+  if (setDelete(docState.registrations, reg)) docState.count--;
+  setDelete(state.registrations, reg);
+  if (reg.source) {
+    setDelete(state.transients, reg);
+    if (!moving && reg.source.transientTargets)
+      cssOriginApply(moWeakSetDelete, reg.source.transientTargets, [reg.target]);
+  }
+}
+function registerTransientObservers(doc, target, removed) {
+  const nodes = recordNodes(removed);
+  if (!nodes.length) return;
+  for (let ancestor = target; ancestor; ancestor = ancestor.parentNode) {
+    const entries = weakGet(mutationDocumentState(doc).targets, ancestor);
+    if (!entries) continue;
+    setEach(entries, reg => {
+      if (!reg.options.subtree) return;
+      const source = reg.source || reg;
+      if (!source.transientTargets) source.transientTargets = new MutationWeakSet();
+      for (let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        if (!cssOriginApply(moWeakSetHas, source.transientTargets, [node])) {
+          cssOriginApply(moWeakSetAdd, source.transientTargets, [node]);
+          addMutationRegistration(doc, {obs: reg.obs, target: node, options: reg.options, source});
+        }
+      }
+      scheduleMutationObserver(reg.obs);
+    });
+  }
+}
+function transferMutationTarget(node, oldDoc, newDoc) {
+  if (!oldDoc || oldDoc === newDoc) return;
+  const state = mutationDocumentState(oldDoc);
+  if (!state || !state.count) return;
+  const entries = weakGet(state.targets, node);
+  if (!entries) return;
+  const moved = moCreate(null); moved.length = 0;
+  setEach(entries, reg => { moved[moved.length++] = reg; });
+  for (let i = 0; i < moved.length; i++) {
+    removeMutationRegistration(moved[i], true);
+    addMutationRegistration(newDoc, moved[i]);
+  }
+}
+function queueRecords(doc, target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling, attributeNamespace) {
+  const byObserver = new MutationWeakMap(), interested = moCreate(null);
+  interested.length = 0;
+  for (let ancestor = target; ancestor; ancestor = ancestor.parentNode) {
+    const entries = weakGet(mutationDocumentState(doc).targets, ancestor);
+    if (!entries) continue;
+    setEach(entries, reg => {
+      const options = reg.options;
+      if (ancestor !== target && !options.subtree) return;
+      if (type === 'childList' && !options.childList) return;
+      if (type === 'attributes' && (!options.attributes || (options.attributeFilter && (attributeNamespace !== null || !options.attributeFilter.includes(attributeName))))) return;
+      if (type === 'characterData' && !options.characterData) return;
+      const value = recordOldValue(options, type, oldValue);
+      let entry = weakGet(byObserver, reg.obs);
+      if (!entry) {
+        entry = {observer: reg.obs, oldValue: value};
+        weakSet(byObserver, reg.obs, entry);
+        interested[interested.length++] = entry;
+      } else if (entry.oldValue === null && value !== null) entry.oldValue = value;
+    });
+  }
+  if (!interested.length) return;
+  const addedNodes = recordNodes(added), removedNodes = recordNodes(removed);
+  for (let i = 0; i < interested.length; i++) {
+    const {observer, oldValue: value} = interested[i];
+    observer.__enqueue({
+      type, target, addedNodes, removedNodes,
+      previousSibling: previousSibling || null, nextSibling: nextSibling || null,
+      attributeName: attributeName || null, attributeNamespace, oldValue: value,
+    });
+    scheduleMutationObserver(observer);
+  }
+}
+let nextMutationObserverId = 0;
+let mutationMicrotaskQueued = false;
+const pendingMutationObservers = new MutationSet();
+function scheduleMutationObserver(obs) {
+  setAdd(pendingMutationObservers, obs);
+  if (mutationMicrotaskQueued) return;
+  mutationMicrotaskQueued = true;
+  moQueue(() => {
+    mutationMicrotaskQueued = false;
+    const notify = moCreate(null); notify.length = 0;
+    setEach(pendingMutationObservers, observer => { notify[notify.length++] = observer; });
+    cssOriginApply(moSort, notify, [(a, b) => observerState(a).id - observerState(b).id]);
+    cssOriginApply(moSetClear, pendingMutationObservers, []);
+    for (let i = 0; i < notify.length; i++) {
+      const observer = notify[i], state = observerState(observer);
+      setEach(state.transients, reg => removeMutationRegistration(reg));
+      const records = observer.takeRecords();
+      if (records.length) { try { observer.__cb(records, observer); } catch (e) { /* report separately from the mutator */ } }
+    }
+  });
 }
 
 export class MutationObserver {
-  constructor(callback) { this.__cb = callback; this.__records = []; this.__regs = []; }
+  constructor(callback) {
+    this.__cb = callback; this.__records = [];
+    weakSet(moStates, this, {id: nextMutationObserverId++, registrations: new MutationSet(), transients: new MutationSet()});
+  }
   observe(target, options = {}) {
     const opts = {
       childList: !!options.childList,
@@ -3360,9 +3472,12 @@ export class MutationObserver {
     };
     const doc = target.ownerDocument || target;
     doc.__moRegister(this, target, opts);
-    this.__regs.push(doc);
   }
-  disconnect() { for (const doc of this.__regs) doc.__moUnregister(this); this.__regs = []; this.__records = []; }
+  disconnect() {
+    const state = observerState(this);
+    setEach(state.registrations, reg => removeMutationRegistration(reg));
+    this.__records = [];
+  }
   takeRecords() { const r = this.__records; this.__records = []; return r; }
   __enqueue(rec) { this.__records.push(rec); }
 }
@@ -3435,21 +3550,17 @@ export class Document extends Node {
 
   // ---- MutationObserver registry ----
   __moRegister(obs, target, options) {
-    // replace existing registration for (obs,target) per spec
-    if (!this.__mo) this.__mo = [];
-    else this.__mo = this.__mo.filter((r) => !(r.obs === obs && r.target === target));
-    this.__mo.push({ obs, target, options });
-  }
-  __moUnregister(obs) { if (this.__mo) this.__mo = this.__mo.filter((r) => r.obs !== obs); }
-  __scheduleMO(obs) {
-    if (!this.__moPending) this.__moPending = new Set();
-    if (this.__moPending.has(obs)) return;
-    this.__moPending.add(obs);
-    queueMicrotask(() => {
-      this.__moPending.delete(obs);
-      const recs = obs.takeRecords();
-      if (recs.length) { try { obs.__cb(recs, obs); } catch (e) { /* observer callbacks must not break the mutator */ } }
-    });
+    const state = mutationDocumentState(this);
+    const entries = state && weakGet(state.targets, target);
+    let previous;
+    if (entries) setEach(entries, reg => { if (reg.obs === obs && !reg.source) previous = reg; });
+    if (previous) {
+      setEach(observerState(obs).transients, reg => {
+        if (reg.source === previous) removeMutationRegistration(reg);
+      });
+      previous.transientTargets = null;
+      previous.options = options;
+    } else addMutationRegistration(this, { obs, target, options });
   }
 
   // nodeAt: one handle per buffer index, memoized → preserves === identity.
@@ -3491,7 +3602,9 @@ export class Document extends Node {
     this.__cache = cssNativeArray();       // drop node cache
     this.__active = null;
     this.#cssTracked &= 1;
-    this.__mo = [];          // drop observers
+    const mutationState = mutationDocumentState(this);
+    if (mutationState) setEach(mutationState.registrations, reg => removeMutationRegistration(reg));
+    this.__mo = [];          // retained for compatibility with the lazy runtime marker
     this.__moPending = null;
     this.__version = ++VERSION; // invalidate getElementsBy* caches
     this.__tagCache = null;
