@@ -4,7 +4,6 @@ import { Document } from '../../src/runtime/dom.mjs';
 import { createWindow } from '../../src/runtime/window.mjs';
 
 const HTML_NS='http://www.w3.org/1999/xhtml';
-const XMLNS_NS='http://www.w3.org/2000/xmlns/';
 export const XML_HOST_MODEL='saxes-preparsed-xml-split-window';
 export function createXmlEnvironment(source, mime, url, SaxesParser) {
   if(typeof SaxesParser!=='function') throw Error('XML parser unavailable');
@@ -24,7 +23,6 @@ export function createXmlEnvironment(source, mime, url, SaxesParser) {
     if(stack.length>1024)throw Error('XML depth limit');
     const node=document.createElementNS(tag.uri||null,tag.name);
     for(const attr of Object.values(tag.attributes)) {
-      if(attr.uri && attr.uri!==XMLNS_NS) throw Error('namespaced XML attributes are not supported by this host');
       node.setAttributeNS(attr.uri||null,attr.name,attr.value);
     }
     append(node);stack.push(node);
