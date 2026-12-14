@@ -1,6 +1,9 @@
 //! XML pseudo-attribute parsing for processing instructions.
 pub(super) type Attributes = Vec<(Vec<u16>, Vec<u16>)>;
 
+#[path = "pi_blink_order.rs"]
+mod blink_order;
+
 fn xml_char(c: char) -> bool {
     matches!(c as u32, 0x9 | 0xa | 0xd | 0x20..=0xd7ff | 0xe000..=0xfffd | 0x10000..=0x0010_ffff)
 }
@@ -78,7 +81,7 @@ pub(super) fn parse(units: &[u16]) -> Attributes {
     while at < bytes.len() {
         // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome stops at a tag terminator.
         if bytes[at] == b'>' || bytes.get(at..at + 2) == Some(b"/>") {
-            return attrs;
+            return blink_order::order(attrs);
         }
         let start = at;
         let Some(first) = text[at..].chars().next() else {
@@ -136,7 +139,7 @@ pub(super) fn parse(units: &[u16]) -> Attributes {
             at += 1;
         }
     }
-    attrs
+    blink_order::order(attrs)
 }
 pub(super) fn serialize(attrs: &[(Vec<u16>, Vec<u16>)], xml: bool) -> Vec<u16> {
     let mut out = Vec::new();
@@ -187,6 +190,40 @@ mod tests {
             assert!(parse(&u(invalid)).is_empty(), "{invalid}");
         }
     }
+    #[test]
+    fn parsed_attribute_order_matches_pinned_chrome() {
+        let sources = [
+            include_str!("pi_order_chrome158.json"),
+            include_str!("pi_order_edge_chrome158.json"),
+        ];
+        for (source, count) in sources.into_iter().zip([140, 384]) {
+            let control: serde_json::Value = serde_json::from_str(source).unwrap();
+            assert_eq!(control["version"], "158.0.8127.88");
+            assert_eq!(control["result"].as_array().unwrap().len(), count);
+            for row in control["result"].as_array().unwrap() {
+                let mut data = String::new();
+                for (index, name) in row["input"].as_array().unwrap().iter().enumerate() {
+                    if index != 0 {
+                        data.push(' ');
+                    }
+                    data.push_str(name.as_str().unwrap());
+                    data.push_str("=\"v\"");
+                }
+                let actual: Vec<String> = parse(&u(&data))
+                    .into_iter()
+                    .map(|(name, _)| String::from_utf16(&name).unwrap())
+                    .collect();
+                let expected: Vec<&str> = row["output"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|name| name.as_str().unwrap())
+                    .collect();
+                assert_eq!(actual, expected, "control {} {}", row["index"], row["mode"]);
+            }
+        }
+    }
+
     #[test]
     fn chrome_ends_at_unquoted_tag_terminator() {
         assert_eq!(parse(&u("a=\"p\">ignored")), vec![(u("a"), u("p"))]);

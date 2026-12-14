@@ -140,7 +140,7 @@
       "rationale": "The XML pseudo-attribute grammar rejects trailing raw markup. Pinned Chrome 158 instead keeps attributes before an unquoted tag terminator and ignores the trailing text; browser-env and npm intentionally follow Chrome.",
       "code": {
         "path": "crates/turbo-dom/src/rtdom/pi_pseudoattrs.rs",
-        "line": 79
+        "line": 82
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
@@ -156,6 +156,27 @@
           "line": 854
         }
       ]
+    },
+    {
+      "id": "pi-attribute-reparse-order",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-processinginstruction-getattributenames",
+      "test": {
+        "kind": "direct",
+        "id": "pi-attribute-reparse-order"
+      },
+      "rationale": "The standard preserves pseudo-attribute source order. Pinned Chrome 158 instead returns hash-bucket order after parsing; browser-env intentionally follows Chrome within a bounded collision-work budget.",
+      "code": {
+        "path": "crates/turbo-dom/src/rtdom/pi_blink_order.rs",
+        "line": 132
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/pi-attributes/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/pi-attribute-reparse-order-chrome-158.json",
+        "sha256": "5920bc22d04c6cb9ffcc369431bf0212b533bc259714658bf9fb6eedb2649ee7",
+        "controlId": "parsed-name-order"
+      }
     }
   ]
 }

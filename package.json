@@ -76,6 +76,7 @@
     "crates/turbo-dom-layout/assets/fonts/ibm-plex-mono/OFL.txt",
     "crates/turbo-dom-layout/src/text/Blink-font-metrics.LICENSE",
     "crates/turbo-dom-layout/src/layout/Blink-layout-unit.LICENSE",
+    "crates/turbo-dom/src/rtdom/pi_blink_order.LICENSE",
     "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-MIT",
     "crates/turbo-dom/src/rtdom/unit_tokenizer/LICENSE-APACHE",
     "css-wasm/*"

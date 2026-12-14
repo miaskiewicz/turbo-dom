@@ -21,6 +21,7 @@ test('every exports target is in the npm pack file list (or is a build output)',
   // pkg-web is a wasm-pack build output (absent in a source checkout); check the rest.
   const missing = targets(pkg.exports).filter((t) => !t.startsWith('pkg-web/') && !packed.has(t));
   assert.deepEqual(missing, []);
+  assert.ok(packed.has('crates/turbo-dom/src/rtdom/pi_blink_order.LICENSE'));
 });
 
 test('runtime index.d.ts declares every runtime export', async () => {
