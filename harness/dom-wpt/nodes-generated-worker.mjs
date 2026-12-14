@@ -1,3 +1,4 @@
+import { NPM_OBSERVER_ASYNC, OBSERVER_MICROTASK_MODEL, OBSERVER_ASSERTION_MODEL, verifyObserverHost } from './observer-npm-evidence.mjs';
 import { HANDLE_LOOKUP_SOURCE, HANDLE_LOOKUP_BLOB, SIGNAL_SOURCE, SIGNAL_BLOB, listenerThrowReachesHost, EVENT_CTOR_SOURCE, EVENT_CTOR_BLOB, EVENT_CTOR_TITLE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
 import { gitBlobHash, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { SOURCE as ABORT_ANY, HELPER as ABORT_HELPER, BLOBS as ABORT_BLOBS } from './abort-any-window.mjs';
@@ -5,6 +6,7 @@ import { snapshotResources } from './resource-snapshot.mjs';
 // Synchronous WPT generated-window scripts. A manifest review must admit each
 // source: metadata validation cannot prove parser, realm or event-loop needs.
 import { dirname, join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
@@ -32,6 +34,7 @@ export function generatedPlan(rootArg, file, variant, expected) {
   if (file === SIGNAL_SOURCE && gitBlobHash(source) !== SIGNAL_BLOB) throw new UnsupportedGenerated('unreviewed signal listener source');
   if (file === EVENT_CTOR_SOURCE && gitBlobHash(source) !== EVENT_CTOR_BLOB) throw new UnsupportedGenerated('unreviewed event constructor source');
   if (file === TOUCH_SOURCE && gitBlobHash(source) !== TOUCH_BLOB) throw new UnsupportedGenerated('unreviewed touch feature source');
+  if (NPM_OBSERVER_ASYNC.includes(file) && gitBlobHash(source) !== REVIEWED_ASYNC_BLOBS[file]) throw new UnsupportedGenerated('unreviewed async observer source');
   if (HOST_ABORT_ASYNC.includes(file) && gitBlobHash(source) !== (file === ABORT_ANY ? ABORT_BLOBS[file] : REVIEWED_ASYNC_BLOBS[file])) throw new UnsupportedGenerated('unreviewed async abort source');
   if (file === ABORT_ANY && gitBlobHash(read(ABORT_HELPER)) !== ABORT_BLOBS[ABORT_HELPER]) throw new UnsupportedGenerated('unreviewed async abort helper');
   if (file === HOST_ABORT_SOURCE && gitBlobHash(source) !== HOST_ABORT_BLOB) throw new UnsupportedGenerated('unreviewed host abort source');
@@ -52,6 +55,12 @@ export function generatedPlan(rootArg, file, variant, expected) {
       throw new UnsupportedGenerated(`unsupported META ${name}`);
     }
   }
+  if (NPM_OBSERVER_ASYNC.includes(file)) {
+    const expectedKeys=[file,'resources/testharness.js','resources/testharnessreport.js'].sort();
+    if (scripts.length || JSON.stringify(Object.keys(observed).sort())!==JSON.stringify(expectedKeys)) throw new UnsupportedGenerated('unexpected observer resource closure');
+    const digest=text=>createHash('sha256').update(text).digest('hex');
+    if (digest(read('resources/testharness.js'))!=='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || digest(read('resources/testharnessreport.js'))!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae') throw new UnsupportedGenerated('unreviewed observer harness');
+  }
   return { file, source, scripts, harness: read('resources/testharness.js'), resources:observed };
 }
 
@@ -59,6 +68,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
   const env = create(plan.file === EVENT_CTOR_SOURCE ? '<!doctype html><html><head><title>Event constructors</title></head><body></body></html>' : '<!doctype html><html><head></head><body></body></html>');
   try {
     if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,SIGNAL_SOURCE].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
+    if (NPM_OBSERVER_ASYNC.includes(plan.file) && !await verifyObserverHost(create,plan.harness)) throw new UnsupportedGenerated('observer host microtask or assertion sentinel failed');
     const touchFeature = plan.file === TOUCH_SOURCE ? ('ontouchstart' in env.document) : undefined;
     const sandbox = {};
     for (const key of env.globalKeys) if (typeof key === 'string') {
@@ -97,7 +107,7 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     // If a script calls an async WPT API, do not misreport a caught exception as
     // a DOM failure. The harness must report this source unsupported instead.
     let asyncRequested = false;
-    for (const name of ['async_test', 'promise_test', 'promise_setup']) if (!HOST_ABORT_ASYNC.includes(plan.file) && typeof context[name] === 'function') {
+    for (const name of ['async_test', 'promise_test', 'promise_setup']) if (!HOST_ABORT_ASYNC.includes(plan.file) && !NPM_OBSERVER_ASYNC.includes(plan.file) && typeof context[name] === 'function') {
       context[name] = () => { asyncRequested = true; throw new Error('async WPT unsupported'); };
     }
     try {
@@ -111,10 +121,10 @@ export async function executeGenerated(plan, create = createEnvironment, { timeo
     context.done();
     env.window.dispatchEvent(new env.window.Event('load'));
     // Allow synchronous harness completion scheduled through the event loop.
-    const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file);
+    const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file) || NPM_OBSERVER_ASYNC.includes(plan.file);
     const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
     while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async abort test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : {}) };
+    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : plan.file === EVENT_CTOR_SOURCE ? {windowHost:{model:'generated-title',title:EVENT_CTOR_TITLE,eventTypeErrorMatchesVm}} : plan.file === SIGNAL_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER,listenerThrowProbe:'passed',signalErrorRealm}} : plan.file === HANDLE_LOOKUP_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,windowBinding:'runtime-window',listenerThrowProbe:'passed'}} : NPM_OBSERVER_ASYNC.includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:OBSERVER_ASSERTION_MODEL}} : {}) };
   } finally { env.reset?.(); }
 }
 
@@ -129,7 +139,7 @@ async function main() {
     return;
   }
   const result = await executeGenerated(plan);
-  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC, TOUCH_SOURCE, EVENT_CTOR_SOURCE, SIGNAL_SOURCE, HANDLE_LOOKUP_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
+  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC,...NPM_OBSERVER_ASYNC, TOUCH_SOURCE, EVENT_CTOR_SOURCE, SIGNAL_SOURCE, HANDLE_LOOKUP_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
     // The abort fixtures may schedule real timers. After completion or timeout,
     // exit so the testharness watchdog and pending timers cannot hold the worker.
     await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));

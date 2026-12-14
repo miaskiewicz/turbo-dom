@@ -1,3 +1,4 @@
+import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { selectCommonPlan, selectedListDigest } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
@@ -147,7 +148,7 @@ export function isReviewedAsync(row, engine, bytes) {
   if (engine === 'chrome' && Object.hasOwn(WORKER_EXTRA_ASYNC_BLOBS, row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && WORKER_EXTRA_ASYNC_BLOBS[row.source] === blob) return true;
   if (engine === 'chrome' && ['dom/abort/AbortSignal.any.js','dom/abort/timeout.any.js','dom/events/AddEventListenerOptions-passive.any.js'].includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
   if (engine === 'chrome' && OBSERVABLE_ASYNC_CASES.includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
-  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && (HOST_ABORT_ASYNC.includes(row.source) || (row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
+  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && (HOST_ABORT_ASYNC.includes(row.source) || NPM_OBSERVER_ASYNC.includes(row.source) || (row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
 export function isReviewedSynchronousEvent(row, bytes) {
   return row.url === `/${row.source}` && reviewedEventSource(row.source, bytes.toString('utf8'));
