@@ -2090,3 +2090,19 @@ fn svg_group_singular_match_pinned_chrome() {
     let actual = surface_probe_result(include_str!("svg_group_singular_probe.js"));
     assert_eq!(actual, control["result"]);
 }
+
+#[test]
+fn svg_group_fractional_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_fractional_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_fractional_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_group_fractional_probe.js"));
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn svg_group_fractional_grid_and_sum_limits_are_enforced() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('y','0.015625');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(1 0)');const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}};r.setAttribute('x','131069.015625');const safe=read();r.setAttribute('x','131071.015625');const sum=read();r.setAttribute('x','1.001');const offgrid=read();return JSON.stringify([safe,sum,offgrid])})()"#);
+    assert_eq!(actual, serde_json::json!([[131070.015625, 0.015625, 1, 1], "NotSupportedError", "NotSupportedError"]));
+}

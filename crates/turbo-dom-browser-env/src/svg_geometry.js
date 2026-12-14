@@ -1140,7 +1140,9 @@
 						h = fround(box[3]);
 					if (groupBox ? box[4] === 1 : pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)) {
 						const x2 = fround(x + w),
-							y2 = fround(y + h);
+							y2 = fround(y + h),
+							grid = integer(x) && integer(y) && integer(w) &&
+								integer(h) && integer(x2) && integer(y2) ? 1 : 64;
 						if (transformed) {
 							if ((!monomial && transformedStates[level - 1]) || affineStates[level - 1]) {
 								let bound = max(abs(x), abs(y), abs(x2), abs(y2));
@@ -1150,7 +1152,7 @@
 										(abs(step[0]) + abs(step[2])) * bound + abs(step[4]),
 										(abs(step[1]) + abs(step[3])) * bound + abs(step[5]),
 									);
-									if (!finite(bound) || bound > 8388608)
+									if (!finite(bound) || bound * grid > 8388608)
 										throw new Exception("SVG group geometry unavailable", "NotSupportedError");
 								}
 							}
@@ -1176,12 +1178,25 @@
 								matrix[3] * y,
 								matrix[3] * y2,
 							];
-							for (let i = 0; i < values.length; i++)
-								if (!integer(values[i]) || abs(values[i]) > 8388608)
+							for (let i = 0; i < values.length; i++) {
+								const scaled = values[i] * (i >= 6 && i < 12 ? 1 : grid);
+								if (!integer(scaled) || abs(scaled) > 8388608)
 									throw new Exception(
 										"SVG group geometry unavailable",
 										"NotSupportedError",
 									);
+							}
+							if (grid === 64) {
+								const outputs = [
+									matrix[0] * x + matrix[2] * y + matrix[4],
+									matrix[0] * x2 + matrix[2] * y2 + matrix[4],
+									matrix[1] * x + matrix[3] * y + matrix[5],
+									matrix[1] * x2 + matrix[3] * y2 + matrix[5],
+								];
+								for (let i = 0; i < outputs.length; i++)
+									if (abs(outputs[i] * grid) > 8388608)
+										throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+							}
 						}
 						let l, t, r, b;
 						if (affineStates[level - 1]) {
@@ -1221,8 +1236,8 @@
 								];
 								for (let i = 0; i < sums.length; i++)
 									if (
-										abs(sums[i]) > 8388608 ||
-										abs(sums[i] + matrix[i < 4 ? 4 : 5]) > 8388608
+										abs(sums[i] * grid) > 8388608 ||
+										abs((sums[i] + matrix[i < 4 ? 4 : 5]) * grid) > 8388608
 									)
 										throw new Exception(
 											"SVG group geometry unavailable",
