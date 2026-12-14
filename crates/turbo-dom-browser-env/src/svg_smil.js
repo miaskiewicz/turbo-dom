@@ -35,11 +35,20 @@
 	const numberPattern =
 		/^[\t\n\f\r ]*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?[\t\n\f\r ]*$/;
 	const durationPattern =
-		/^[\t\n\f\r ]*(\d+(?:\.\d+)?|\.\d+)(ms|s)[\t\n\f\r ]*$/;
+		/^[\t\n\f\r ]*(\d+(?:\.\d+)?|\.\d+)(ms|min|h|s)?[\t\n\f\r ]*$/;
 	const exec = RegExp.prototype.exec;
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
 	const beginPattern =
-		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(ms|s)[\t\n\f\r ]*$/;
+		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(ms|min|h|s)?[\t\n\f\r ]*$/;
+	function clockScale(unit) {
+		return unit === "ms"
+			? 1000
+			: unit === "min"
+				? 60000000
+				: unit === "h"
+					? 3600000000
+					: 1000000;
+	}
 	const repeatPattern = /^[\t\n\f\r ]*(?:\d+(?:\.\d+)?|\.\d+)[\t\n\f\r ]*$/;
 	const attrs = [
 		"x",
@@ -422,7 +431,7 @@
 					return null;
 				const start = fround(+a),
 					end = fround(+b),
-					micros = trunc(+d[1] * (d[2] === "ms" ? 1000 : 1000000));
+					micros = trunc(+d[1] * clockScale(d[2]));
 				if (!finite(start) || !finite(end) || !finite(micros) || micros <= 0)
 					return null;
 				if (micros > 9007199254740991) return null;
@@ -432,7 +441,7 @@
 						: apply(exec, beginPattern, [values.begin]);
 				if (values.begin !== null && !beginMatch) return null;
 				const begin = beginMatch
-					? trunc(+beginMatch[1] * (beginMatch[2] === "ms" ? 1000 : 1000000))
+					? trunc(+beginMatch[1] * clockScale(beginMatch[2]))
 					: 0;
 				if (!finite(begin) || abs(begin) > 9007199254740991) return null;
 				const countText = values.repeatCount;
@@ -450,7 +459,7 @@
 				if (durText !== null && durText !== "indefinite" && !repeatMatch)
 					return null;
 				let limit = repeatMatch
-					? trunc(+repeatMatch[1] * (repeatMatch[2] === "ms" ? 1000 : 1000000))
+					? trunc(+repeatMatch[1] * clockScale(repeatMatch[2]))
 					: Infinity;
 				if (repeatMatch && !finite(limit)) return null;
 				const repeatDurationActive = durText !== null && limit > 0;
