@@ -138,3 +138,12 @@ test('inert image failure requires host evidence', () => {
   for(const engine of ['npm','browserEnv']){const [a,b]=pair(),file='dom/nodes/ParentNode-querySelectorAll-removed-elements.html';a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}
     assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'inert-image-document',imageHost:'unavailable'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');}
 });
+
+test('old npm takeRecords failures retain raw results but cannot be attributed', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';candidate.engine='npm';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  const failure=failureOracle(candidate,chrome).failures[0];
+  assert.equal(failure.attribution,'classic-host-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
+  assert.equal(candidate.reports[0].results[0].status,1);
+});

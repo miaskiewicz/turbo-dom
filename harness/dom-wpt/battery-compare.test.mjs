@@ -238,3 +238,12 @@ test('native MessageChannel requires provider limits and remains provisional', (
   chrome.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
 });
+
+test('old npm takeRecords reports cannot be compared', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  const result=compareBattery(candidate,chrome);
+  assert.equal(result.variants[0].outcome,'uncomparable');assert.equal(result.subtests.length,0);
+  assert.equal(candidate.reports[0].results[0].status,0);
+});

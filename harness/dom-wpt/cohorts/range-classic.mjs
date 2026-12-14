@@ -86,6 +86,8 @@ export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze
 // common.js includes document-rooted ranges and nodes, so host DOM matters.
 export const CLASSIC_ADAPTED_CASES = RANGE_CLASSIC_CASES;
 export function validClassicEvidence(host, source, engine) {
+  // Old npm takeRecords runs skipped parser-script microtask checkpoints.
+  if (engine === 'npm' && source === TAKE_RECORDS) return false;
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
   if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
     return host.messageChannelProvider === 'native-paired-ports' && host.transfer === 'unsupported' && host.queueBudget === 'post-serialization';
