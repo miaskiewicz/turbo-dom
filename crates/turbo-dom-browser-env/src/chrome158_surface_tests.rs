@@ -1456,9 +1456,9 @@ fn svg_text_collapsed_spaces_declines_preserve_mode() {
 fn svg_text_preformatted_spaces_match_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.style.whiteSpace='pre';
-      return JSON.stringify([' a  b ','  ','漢  😀'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+      return JSON.stringify([' a  b ','  ','漢  😀','a\nb','漢\n字','a\tb','a\r\nb'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
     })()"#);
-    assert_eq!(actual,serde_json::json!([6,2,5]));
+    assert_eq!(actual,serde_json::json!([6,2,5,3,3,3,4]));
 }
 
 #[test]
@@ -1483,6 +1483,18 @@ fn svg_text_ua_whitespace_tracks_siblings_and_mutation() {
       const n='http://www.w3.org/2000/svg',x='http://www.w3.org/XML/1998/namespace',svg=document.createElementNS(n,'svg'),a=document.createElementNS(n,'text'),b=document.createElementNS(n,'text');document.body.appendChild(svg);svg.append(a,b);b.setAttributeNS(x,'other:space','preserve');const read=e=>getComputedStyle(e).getPropertyValue('white-space-collapse');const out=[read(a),read(b),read(b),read(a)];b.removeAttributeNS(x,'space');a.setAttributeNS(x,'xml:space','preserve');out.push(read(b),read(a));return JSON.stringify(out);
     })()"#);
     assert_eq!(actual,serde_json::json!(["collapse","preserve","preserve","collapse","collapse","preserve"]));
+}
+
+#[test]
+fn svg_text_xml_preserve_line_breaks_match_chrome158() {
+    let actual=surface_probe_result(r#"(async()=>{
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);text.setAttributeNS('http://www.w3.org/XML/1998/namespace','xml:space','preserve');
+      return JSON.stringify(['a\nb','a\tb','a\r\nb','a\fb'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+    })()"#);
+    assert_eq!(actual[0],serde_json::json!(3));
+    assert_eq!(actual[1],serde_json::json!(3));
+    assert_eq!(actual[2],serde_json::json!(4));
+    assert_ne!(actual[3],serde_json::json!(3));
 }
 
 #[test]
