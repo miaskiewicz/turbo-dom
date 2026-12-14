@@ -487,9 +487,9 @@ fn child_fragments_and_duplicates() -> Value {
         t.append_child(f, b);
         t.start_recording();
         if fragment_first {
-            t.before(x, &[f, a, f])
+            t.before(x, &[f, a, f]);
         } else {
-            t.before(x, &[a, f, f])
+            t.before(x, &[a, f, f]);
         }
         let events = t.take_mutation_events();
         let added: Vec<_> = events
