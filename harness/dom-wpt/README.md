@@ -396,3 +396,10 @@ exact source and helper do not inspect the report tree.
 Both createDocument host results are provisional. The npm runtime and VM
 have distinct exception realms: runtime exceptions and VM
 TypeError have separate identities. The npm host also suppresses report output.
+
+The separate `surf-frame-worker.mjs` runs one pinned iframe fixture as provisional
+Surf evidence. It does not contribute to standalone browser-env totals. It records
+the binary hash, the appended harness capture, the permissive unload policy and
+the empty favicon response. Results stay incomplete until the Surf build and
+frame lifecycle are independently verified. Cleanup waits for the direct Surf
+process only; it does not prove that descendant processes have exited.
