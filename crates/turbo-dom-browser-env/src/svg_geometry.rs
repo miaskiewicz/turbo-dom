@@ -240,6 +240,43 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             let bounds = path.bounding_box();
             vec![bounds.x0, bounds.y0, bounds.width(), bounds.height()]
         }
+        5 => {
+            let mut bounds = path.segments().next().map(|_| path.bounding_box());
+            let mut start = None;
+            let mut last_move = None;
+            let mut has_draw = false;
+            for element in path.iter() {
+                match element {
+                    PathEl::MoveTo(point) => {
+                        start = Some(point);
+                        last_move = Some(point);
+                    }
+                    PathEl::LineTo(_) | PathEl::QuadTo(_, _) | PathEl::CurveTo(_, _, _) => {
+                        has_draw = true
+                    }
+                    PathEl::ClosePath => {
+                        if let Some(point) = start {
+                            bounds = Some(bounds.map_or_else(
+                                || kurbo::Rect::from_points(point, point),
+                                |box_| box_.union_pt(point),
+                            ));
+                        }
+                    }
+                }
+            }
+            if !has_draw {
+                if let Some(point) = last_move {
+                    bounds = Some(bounds.map_or_else(
+                        || kurbo::Rect::from_points(point, point),
+                        |box_| box_.union_pt(point),
+                    ));
+                }
+            }
+            bounds.map_or_else(
+                || vec![0.0, 0.0, 0.0, 0.0, 0.0],
+                |bounds| vec![bounds.x0, bounds.y0, bounds.width(), bounds.height(), 1.0],
+            )
+        }
         _ if width <= 0.0 => vec![f64::from(on_edge(&path, point))],
         _ => {
             let cap = match cap {

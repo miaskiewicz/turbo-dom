@@ -498,14 +498,22 @@
 		const result = fround(+value);
 		return finite(result) ? result : 0;
 	}
-	function query(element, tag, operation, x = 0, y = 0) {
+	function query(element, tag, operation, x = 0, y = 0, groupWork = null) {
 		let basis;
 		const getBasis = () => {
 			if (basis === undefined) basis = viewportBasis(element, "r");
 			return basis;
 		};
-		const data = shape(element, tag),
-			css = data.css,
+		const data = shape(element, tag);
+		if (groupWork) {
+			groupWork.used += data.d.length;
+			if (groupWork.used > 1_000_000)
+				throw new Exception(
+					"SVG group geometry exceeds the query budget",
+					"NotSupportedError",
+				);
+		}
+		const css = data.css,
 			calibration = pathLength(element),
 			dashes =
 				operation === 3 && calibration !== 0
@@ -882,6 +890,8 @@
 				"SVG group geometry unavailable",
 				"NotSupportedError",
 			);
+		const groupWork = create(null);
+		groupWork.used = 0;
 		let node = apply(firstElement, root, []),
 			level = 1,
 			visited = 0,
@@ -949,14 +959,24 @@
 					);
 				if (name === "g") descend = true;
 				else if (
-					name === "rect" || name === "circle" || name === "ellipse" || name === "line"
+					name === "rect" ||
+					name === "circle" ||
+					name === "ellipse" ||
+					name === "line" ||
+					name === "path" ||
+					name === "polyline" ||
+					name === "polygon"
 				) {
-					const box = query(node, name, 4),
+					const pathLike =
+						name === "path" || name === "polyline" || name === "polygon";
+					const box = query(node, name, pathLike ? 5 : 4, 0, 0, groupWork),
 						x = fround(box[0]),
 						y = fround(box[1]),
 						w = fround(box[2]),
 						h = fround(box[3]);
-					if (name === "line" || (w > 0 && h > 0)) {
+					if (
+						pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)
+					) {
 						const r = fround(x + w),
 							b = fround(y + h);
 						if (!finite(x) || !finite(y) || !finite(r) || !finite(b))
@@ -1017,7 +1037,11 @@
 				}
 				if (!geometry[tag]) return apply(originalBBox, this, arguments);
 				if (!rendered(this)) return ns.makeSVGRect();
-				const values = query(this, tag, 4);
+				const values = query(
+					this,
+					tag,
+					tag === "path" || tag === "polyline" || tag === "polygon" ? 5 : 4,
+				);
 				return svgValue(rectPrototype, [
 					fround(values[0]),
 					fround(values[1]),
