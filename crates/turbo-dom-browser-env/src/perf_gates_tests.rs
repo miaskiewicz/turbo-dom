@@ -4269,3 +4269,34 @@ fn computed_namespace_memo_preserves_svg_adoption_and_ignores_page_properties() 
     }
     clear_interface_records(isolate);
 }
+
+#[test]
+fn optimized_has_attribute_uses_xml_owner_document_case() {
+    tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    {
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        install_with_html(scope, "<body></body>");
+        let before = FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(
+            run(
+                scope,
+                r"(()=>{
+          const d=document.implementation.createDocument('http://www.w3.org/1999/xhtml','div',null),x=d.documentElement;
+          x.setAttributeNS(null,'NAME','upper');x.setAttributeNS(null,'name','lower');
+          const call=(node,name)=>node.hasAttribute(name);%PrepareFunctionForOptimization(call);call(x,'NAME');%OptimizeFunctionOnNextCall(call);
+          return String(call(x,'NAME') && call(x,'name') && !call(x,'Name'));
+        })()"
+            ),
+            "true"
+        );
+        assert!(
+            FAST_HAS_ATTRIBUTE_CALLS.load(std::sync::atomic::Ordering::Relaxed) > before,
+            "XML control did not enter fast callback"
+        );
+        reset();
+    }
+    clear_interface_records(isolate);
+}

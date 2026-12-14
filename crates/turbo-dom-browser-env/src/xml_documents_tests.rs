@@ -389,3 +389,24 @@ fn xml_toggle_document_mode_matches_pinned_chrome() {
     assert_eq!(control["collectorSha256"], hex);
     assert_eq!(run(probe), control["result"]);
 }
+
+#[test]
+fn xml_attribute_lookup_document_mode_matches_pinned_chrome() {
+    let probe = include_str!("xml_attribute_lookup_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("xml_attribute_lookup_chrome158.json")).unwrap();
+    assert_eq!(control["browserVersion"], "158.0.8127.88");
+    assert_eq!(
+        control["chromeSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    let digest = sha2::Sha256::digest(probe.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["sourceSha256"], hex);
+    let collector =
+        include_str!("../../../harness/dom-wpt/oracles/xml-attribute-lookup-chrome.mjs");
+    let digest = sha2::Sha256::digest(collector.as_bytes());
+    let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+    assert_eq!(control["collectorSha256"], hex);
+    assert_eq!(run(probe), control["result"]);
+}

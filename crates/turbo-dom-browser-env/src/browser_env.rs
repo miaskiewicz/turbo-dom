@@ -3708,23 +3708,39 @@ fn attr_get(t: &Tree, h: Handle, name: &str) -> Option<String> {
     None
 }
 
+// DOM qualified-name folding requires both HTML namespace and HTML document.
+fn folds_html_attribute_names(scope: &mut v8::PinScope, h: Handle) -> bool {
+    with_tree(|tree| tree.namespace_id(h) == 0).unwrap_or(false)
+        && with_tree(Tree::root).is_some_and(|root| {
+            let document = wrap(scope, root);
+            !dom_implementation::is_xml_document(scope, document)
+        })
+}
+
 fn el_get_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     args: v8::FunctionCallbackArguments<'s>,
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    if receiver_handle(scope, &args, &[1]).is_none() {
         return;
-    };
+    }
     if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
+    // Name coercion can adopt the receiver into another document.
+    drop(_dom);
+    let _dom = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+        return;
+    };
+    let fold_name = folds_html_attribute_names(scope, h);
     let val = with_tree(|t| {
-        if t.namespace_id(h) == 0 {
+        if fold_name {
             lower_ascii_units(&mut name);
         }
         t.get_attribute_units(h, &name)
@@ -3748,16 +3764,23 @@ fn el_get_attribute_node<'s, 'i>(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(owner) = receiver_handle(scope, &args, &[1]) else {
+    if receiver_handle(scope, &args, &[1]).is_none() {
         return;
-    };
+    }
     if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
-    if with_tree(|tree| tree.namespace_id(owner) == 0).unwrap_or(false) {
+    // Name coercion can adopt the receiver into another document.
+    drop(_dom);
+    let _dom = DomScope::for_object(scope, args.this());
+    let Some(owner) = receiver_handle(scope, &args, &[1]) else {
+        return;
+    };
+    let fold_name = folds_html_attribute_names(scope, owner);
+    if fold_name {
         lower_ascii_units(&mut name);
     }
     let data = with_tree(|tree| {
@@ -4109,17 +4132,24 @@ fn el_has_attribute<'s>(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+    if receiver_handle(scope, &args, &[1]).is_none() {
         return;
-    };
+    }
     if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(mut name) = dom_units(scope, args.get(0)) else {
         return;
     };
+    // Name coercion can adopt the receiver into another document.
+    drop(_dom);
+    let _dom = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[1]) else {
+        return;
+    };
+    let fold_name = folds_html_attribute_names(scope, h);
     let has = with_tree(|t| {
-        if t.namespace_id(h) == 0 {
+        if fold_name {
             lower_ascii_units(&mut name);
         }
         t.get_attribute_units(h, &name).is_some()
@@ -4160,11 +4190,13 @@ fn fast_has_attribute(
             let Some(h) = receiver_handle_object(scope, receiver, &[1]) else {
                 return false;
             };
-            // The copied bytes are Latin-1 code units, not UTF-8.
+            // The copied bytes are Latin-1 code units, not UTF-8. No document
+            // lookup is needed when ASCII folding cannot change the name.
+            let fold_name = bytes.iter().any(u8::is_ascii_uppercase)
+                && folds_html_attribute_names(scope, h);
             with_tree(|tree| {
                 if bytes.is_ascii() {
-                    let html = tree.namespace_id(h) == 0;
-                    if html && bytes.iter().any(u8::is_ascii_uppercase) {
+                    if fold_name {
                         let mut lower = [0u8; 64];
                         if bytes.len() <= lower.len() {
                             for (output, input) in lower.iter_mut().zip(bytes) {
@@ -4183,7 +4215,7 @@ fn fast_has_attribute(
                     .iter()
                     .map(|&byte| u16::from(byte))
                     .collect::<Vec<_>>();
-                if tree.namespace_id(h) == 0 {
+                if fold_name {
                     lower_ascii_units(&mut units);
                 }
                 tree.get_attribute_units(h, &units).is_some()
