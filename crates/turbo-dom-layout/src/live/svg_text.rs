@@ -1,0 +1,350 @@
+//! Conservative live SVG text evidence. Unsupported cases are omitted.
+use super::{source_id, LiveCapture, LiveStyle};
+use crate::layout_snapshot::SourceId;
+use crate::style::ComputedStyle;
+use crate::svg_text_sources::{SvgTextSimpleGeometry, SvgTextSource, SvgTextSourceMap};
+use crate::{FontRegistry, StyledElement, StyledNode};
+use std::collections::BTreeMap;
+
+// Exact font bytes used by the pinned Chrome 158 web-font controls. Other faces
+// need their own parity evidence before they can certify geometry.
+const CERTIFIED_FONT: &[u8] =
+    include_bytes!("../../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+const MAX_RUNS: usize = 128;
+const MAX_RUN_UNITS: usize = 512;
+const MAX_TOTAL_UNITS: usize = 8192;
+
+pub(super) fn collect(
+    style: &LiveStyle,
+    capture: &LiveCapture,
+    styled: &[StyledNode],
+    fonts: &FontRegistry,
+    layout_scale: f32,
+) -> BTreeMap<SourceId, SvgTextSimpleGeometry> {
+    let mut out = BTreeMap::new();
+    if !matches!(layout_scale, 1.0 | 2.0) || !fonts.has_web_font_bytes(CERTIFIED_FONT) {
+        return out;
+    }
+    let mut total_units = 0usize;
+    let mut pending: Vec<_> = styled
+        .iter()
+        .rev()
+        .map(|node| (node, true, false))
+        .collect();
+    while let Some((node, ancestors_visible, in_svg)) = pending.pop() {
+        let StyledNode::Element(element) = node else {
+            continue;
+        };
+        let Some(handle) = element.source else {
+            continue;
+        };
+        let namespace = style.tree.tree.namespace_uri(handle);
+        let local = style.tree.tree.local_name(handle).unwrap_or("");
+        let is_svg = namespace == Some("http://www.w3.org/2000/svg");
+        let visible = ancestors_visible
+            && visible_style(&element.style)
+            && !element.attrs.iter().any(|a| {
+                a.name == "transform" || (is_svg && local == "svg" && a.name == "viewBox")
+            })
+            && !(is_svg && local == "foreignObject")
+            && !(is_svg && local == "svg" && in_svg);
+        let svg = is_svg && (local == "svg" || in_svg && matches!(local, "g" | "text"));
+        if visible && svg && is_svg && local == "text" && out.len() < MAX_RUNS {
+            if let Some(run) = simple_run(element, capture, fonts) {
+                total_units = total_units.saturating_add(run.characters.len());
+                if total_units > MAX_TOTAL_UNITS {
+                    break;
+                }
+                out.insert(source_id(capture.document, handle), run);
+            }
+        }
+        pending.extend(
+            element
+                .children
+                .iter()
+                .rev()
+                .map(|child| (child, visible, svg)),
+        );
+    }
+    out
+}
+
+fn visible_style(style: &ComputedStyle) -> bool {
+    !matches!(style.get("display"), Some("none" | "contents"))
+        && !matches!(style.get("content-visibility"), Some("hidden" | "auto"))
+        && normal(style, "transform", &["none"])
+        && normal(style, "translate", &["none"])
+        && normal(style, "rotate", &["none"])
+        && normal(style, "scale", &["none"])
+        && normal(style, "zoom", &["normal", "1", "1.0", "100%"])
+}
+fn normal(style: &ComputedStyle, name: &str, values: &[&str]) -> bool {
+    style
+        .get(name)
+        .is_none_or(|value| values.contains(&value.trim()))
+}
+fn simple_run(
+    element: &StyledElement,
+    capture: &LiveCapture,
+    fonts: &FontRegistry,
+) -> Option<SvgTextSimpleGeometry> {
+    let style = &element.style;
+    if !normal(style, "text-transform", &["none"])
+        || !normal(style, "direction", &["ltr"])
+        || !normal(style, "writing-mode", &["horizontal-tb"])
+        || !normal(style, "font-style", &["normal"])
+        || !normal(style, "font-weight", &["normal", "400"])
+        || !normal(style, "font-stretch", &["normal", "100%"])
+        || !normal(style, "font-variant", &["normal"])
+        || !normal(style, "font-variant-caps", &["normal"])
+        || !normal(style, "font-variant-ligatures", &["normal"])
+        || !normal(style, "font-variant-numeric", &["normal"])
+        || !normal(style, "font-variant-east-asian", &["normal"])
+        || !normal(style, "font-language-override", &["normal"])
+        || !normal(style, "font-optical-sizing", &["auto"])
+        || !normal(
+            style,
+            "font-synthesis",
+            &["weight style small-caps", "auto"],
+        )
+        || !normal(style, "font-size-adjust", &["none"])
+        || !normal(style, "dominant-baseline", &["auto"])
+        || !normal(style, "alignment-baseline", &["auto", "baseline"])
+        || !normal(style, "baseline-shift", &["baseline", "0", "0px"])
+        || !normal(style, "text-orientation", &["mixed"])
+        || !normal(style, "unicode-bidi", &["normal"])
+        || !normal(style, "text-rendering", &["auto"])
+        || !normal(style, "text-decoration-line", &["none"])
+        || !normal(style, "font-feature-settings", &["normal"])
+        || !normal(style, "font-variation-settings", &["normal"])
+        || !normal(style, "font-kerning", &["auto", "normal"])
+        || !normal(style, "letter-spacing", &["normal", "0", "0px"])
+        || !normal(style, "word-spacing", &["normal", "0", "0px"])
+        || !normal(style, "text-anchor", &["start"])
+        || !normal(style, "transform", &["none"])
+        || style.get("x").is_some()
+        || style.get("y").is_some()
+        || style.get("dx").is_some()
+        || style.get("dy").is_some()
+        || style.get("rotate").is_some()
+    {
+        return None;
+    }
+    if element.attrs.iter().any(|a| {
+        !matches!(
+            a.name.as_str(),
+            "id" | "class" | "style" | "x" | "y" | "fill" | "stroke"
+        )
+    }) {
+        return None;
+    }
+    let coordinate = |name| -> Option<f32> {
+        element
+            .attrs
+            .iter()
+            .find(|a| a.name == name)
+            .map_or(Some(0.0), |a| a.value.parse::<f32>().ok())
+    };
+    let x = coordinate("x")?;
+    let y = coordinate("y")?;
+    let size = match style.get("font-size") {
+        Some(v) => v.strip_suffix("px")?.parse::<f32>().ok()?,
+        None => 16.0,
+    };
+    let family = style.get("font-family")?.trim().trim_matches(['\'', '"']);
+    if family.contains(',') {
+        return None;
+    }
+    if !fonts.has_single_family_face(family) {
+        return None;
+    }
+    let face = fonts.select(&[family], 400, false)?;
+    if !face.is_web_font()
+        || !face.svg_text_metrics_certified()
+        || face.index() != 0
+        || face.weight() != 400
+        || face.is_italic()
+        || !face.family().eq_ignore_ascii_case(family)
+        || face.data() != CERTIFIED_FONT
+    {
+        return None;
+    }
+    let mut sources = Vec::new();
+    for child in &element.children {
+        let StyledNode::Text(text) = child else {
+            return None;
+        };
+        let id = source_id(capture.document, text.source?);
+        let units = capture.original_text.get(&id)?;
+        sources.push(SvgTextSource { id, units });
+    }
+    if sources
+        .iter()
+        .map(|source| source.units.len())
+        .sum::<usize>()
+        > MAX_RUN_UNITS
+    {
+        return None;
+    }
+    SvgTextSourceMap::new(&sources)
+        .ok()?
+        .simple_geometry(face, size, x, y)
+        .ok()?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::live::testing::{capture_light, light_children, DOCUMENT};
+    use crate::live::{LiveStyle, LiveTree};
+    use turbo_dom::Tree;
+
+    fn captured(html: &str) -> (Tree, BTreeMap<SourceId, SvgTextSimpleGeometry>) {
+        let tree = Tree::parse(html);
+        let children = light_children(&tree);
+        let capture = capture_light(&tree, &children);
+        let provider = |node| children.get(&node).map_or(&[][..], Vec::as_slice);
+        let live = LiveTree {
+            tree: &tree,
+            document: DOCUMENT,
+            children: &provider,
+        };
+        let style = LiveStyle {
+            tree: live,
+            origins: &[],
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let styled = super::super::style::style(&style, &capture).unwrap();
+        let mut fonts = FontRegistry::new();
+        fonts.add(
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+                .unwrap()
+                .with_certified_svg_text_metrics(),
+        );
+        let output = collect(&style, &capture, &styled, &fonts, 1.0);
+        (tree, output)
+    }
+
+    #[test]
+    fn captures_direct_text_source_and_glyph_geometry() {
+        let (tree, runs) = captured(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>",
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        let run = &runs[&source_id(DOCUMENT, text)];
+        assert_eq!(run.length, 41.125);
+        assert_eq!(
+            (run.characters[0].start_x, run.characters[0].end_x),
+            (10.0, 24.453125)
+        );
+        assert_eq!(
+            run.characters[0].source.id,
+            source_id(DOCUMENT, tree.children(text)[0])
+        );
+    }
+
+    #[test]
+    fn live_snapshot_exposes_source_mapped_text_geometry() {
+        let mut fonts = FontRegistry::new();
+        fonts.add(
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+                .unwrap()
+                .with_certified_svg_text_metrics(),
+        );
+        let (tree, snapshot, _) = super::super::testing::layout_with_fonts(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>",
+            "",
+            (800.0, 600.0),
+            Some(1.0),
+            |_| {},
+            &fonts,
+        );
+        let text = tree.get_element_by_id("t").unwrap();
+        let run = snapshot
+            .svg_text_simple(source_id(DOCUMENT, text))
+            .expect("certified run");
+        assert_eq!(run.length, 41.125);
+        assert_eq!(
+            run.characters[0].source.id,
+            source_id(DOCUMENT, tree.children(text)[0])
+        );
+    }
+
+    #[test]
+    fn omits_uncertified_and_ambiguous_faces() {
+        let markup =
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>";
+        let make = || {
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+                .unwrap()
+        };
+        let mut fonts = FontRegistry::new();
+        fonts.add(make());
+        let (tree, snapshot, _) = super::super::testing::layout_with_fonts(
+            markup,
+            "",
+            (800.0, 600.0),
+            Some(1.0),
+            |_| {},
+            &fonts,
+        );
+        assert!(snapshot
+            .svg_text_simple(source_id(DOCUMENT, tree.get_element_by_id("t").unwrap()))
+            .is_none());
+        let mut fonts = FontRegistry::new();
+        fonts.add(make().with_certified_svg_text_metrics());
+        fonts.add(make());
+        let (tree, snapshot, _) = super::super::testing::layout_with_fonts(
+            markup,
+            "",
+            (800.0, 600.0),
+            Some(1.0),
+            |_| {},
+            &fonts,
+        );
+        assert!(snapshot
+            .svg_text_simple(source_id(DOCUMENT, tree.get_element_by_id("t").unwrap()))
+            .is_none());
+    }
+
+    #[test]
+    fn omits_uncertified_device_scale() {
+        let mut fonts = FontRegistry::new();
+        fonts.add(
+            crate::FontFace::from_web_font_bytes(CERTIFIED_FONT.to_vec(), "Probe", 400, false)
+                .unwrap()
+                .with_certified_svg_text_metrics(),
+        );
+        let (tree, snapshot, _) = super::super::testing::layout_with_fonts(
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>",
+            "",
+            (800.0, 600.0),
+            Some(3.0),
+            |_| {},
+            &fonts,
+        );
+        assert!(snapshot
+            .svg_text_simple(source_id(DOCUMENT, tree.get_element_by_id("t").unwrap()))
+            .is_none());
+    }
+
+    #[test]
+    fn omits_unverified_fonts_styles_and_nested_text() {
+        for markup in [
+            "<svg><text id=t x=10 y=30 style='font-family:serif;font-size:20px'>ABC</text></svg>",
+            "<svg><text id=t x=10 y=30 style='font-family:Missing;font-size:20px'>ABC</text></svg>",
+            "<svg viewBox='0 0 100 100'><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg>",
+            "<div style='transform:scale(2)'><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></div>",
+            "<svg><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></svg>",
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px;letter-spacing:1px'>ABC</text></svg>",
+            "<svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'><tspan>ABC</tspan></text></svg>",
+            "<div style='display:none'><svg><text id=t x=10 y=30 style='font-family:Probe;font-size:20px'>ABC</text></svg></div>",
+        ] {
+            let (tree,runs)=captured(markup);
+            let text=tree.get_element_by_id("t").unwrap();
+            assert!(!runs.contains_key(&source_id(DOCUMENT,text)),"{markup}");
+        }
+    }
+}

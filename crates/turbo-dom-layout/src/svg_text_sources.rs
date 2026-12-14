@@ -1,0 +1,625 @@
+//! Bounded source provenance for shaped SVG text runs.
+//!
+//! This module maps the shaper's UTF-8 cluster offsets back to the original DOM
+//! UTF-16 text nodes. It does not claim that a run was rendered or assign glyph
+//! positions; those facts must come from SVG text layout.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::layout_snapshot::SourceId;
+use crate::text::{FontFace, ShapedGlyph};
+
+const MAX_UNITS: usize = 1_000_000;
+const MAX_GLYPHS: usize = 100_000;
+const MAX_SHAPING_SCALARS: usize = 8_192;
+const MAX_SOURCES: usize = 100_000;
+const MAX_MAPPED_RANGES: usize = 1_000_000;
+
+/// One original text node in composed order.
+#[derive(Debug, Clone, Copy)]
+pub struct SvgTextSource<'a> {
+    pub id: SourceId,
+    pub units: &'a [u16],
+}
+
+/// A half-open UTF-16 range belonging to one original text node.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SvgTextSourceRange {
+    pub id: SourceId,
+    pub start: usize,
+    pub end: usize,
+}
+
+/// A shaped glyph and the DOM ranges covered by its complete cluster.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SvgTextMappedGlyph {
+    pub glyph: ShapedGlyph,
+    pub sources: Vec<SvgTextSourceRange>,
+}
+
+/// One positioned character in a certified simple horizontal SVG text run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SvgTextSimpleCharacter {
+    pub source: SvgTextSourceRange,
+    pub start_x: f64,
+    pub end_x: f64,
+    pub baseline_y: f64,
+    pub extent_y: f64,
+    pub extent_height: f64,
+}
+
+/// Geometry for a simple run, before any ancestor transformation.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SvgTextSimpleGeometry {
+    pub length: f64,
+    pub characters: Vec<SvgTextSimpleCharacter>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum SvgTextSourceError {
+    #[error("SVG text exceeds the source or glyph budget")]
+    Budget,
+    #[error("SVG text contains unpaired UTF-16 surrogates")]
+    InvalidUtf16,
+    #[error("SVG text contains a duplicate source identity")]
+    DuplicateSource,
+    #[error("SVG text shaper returned an invalid or incomplete cluster offset")]
+    InvalidCluster,
+}
+
+/// Source text and the mapping needed to relate a shaped run to its DOM nodes.
+pub struct SvgTextSourceMap {
+    text: String,
+    byte_units: BTreeMap<usize, usize>,
+    sources: Vec<(SourceId, usize, usize)>,
+    units: usize,
+}
+
+impl SvgTextSourceMap {
+    /// Join original UTF-16 sources without losing boundaries or surrogate pairs.
+    pub fn new(sources: &[SvgTextSource<'_>]) -> Result<Self, SvgTextSourceError> {
+        if sources.len() > MAX_SOURCES {
+            return Err(SvgTextSourceError::Budget);
+        }
+        let mut seen = BTreeSet::new();
+        let mut units = Vec::new();
+        let mut ranges = Vec::with_capacity(sources.len());
+        for source in sources {
+            if !seen.insert(source.id) {
+                return Err(SvgTextSourceError::DuplicateSource);
+            }
+            let start = units.len();
+            if source.units.len() > MAX_UNITS.saturating_sub(start) {
+                return Err(SvgTextSourceError::Budget);
+            }
+            units.extend_from_slice(source.units);
+            ranges.push((source.id, start, units.len()));
+        }
+        let text = String::from_utf16(&units).map_err(|_| SvgTextSourceError::InvalidUtf16)?;
+        let mut byte_units = BTreeMap::new();
+        let mut offset = 0;
+        for (byte, ch) in text.char_indices() {
+            byte_units.insert(byte, offset);
+            offset += ch.len_utf16();
+        }
+        byte_units.insert(text.len(), offset);
+        Ok(Self {
+            text,
+            byte_units,
+            sources: ranges,
+            units: units.len(),
+        })
+    }
+
+    /// The exact concatenated run to supply to the shaper.
+    #[must_use]
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// Shape the exact source run and retain its original DOM provenance.
+    pub fn shape(
+        &self,
+        face: &FontFace,
+        rtl: bool,
+    ) -> Result<Vec<SvgTextMappedGlyph>, SvgTextSourceError> {
+        if self.text.chars().count() > MAX_SHAPING_SCALARS {
+            return Err(SvgTextSourceError::Budget);
+        }
+        let glyphs = face.shape_in(&self.text, rtl);
+        self.map_glyphs(&glyphs)
+    }
+
+    /// Lay out a restricted left-to-right run using Blink's font advances.
+    ///
+    /// The caller must prove there are no per-character positions, rotations,
+    /// length adjustments, text paths, spacing, CSS transforms or other style
+    /// effects, and certify the face and host profile against its rendering
+    /// engine. This returns `None` for ligatures, fallback glyphs, offsets,
+    /// non-ASCII text or coordinates outside the verified integral subset.
+    pub fn simple_geometry(
+        &self,
+        face: &FontFace,
+        size: f32,
+        x: f32,
+        y: f32,
+    ) -> Result<Option<SvgTextSimpleGeometry>, SvgTextSourceError> {
+        if !size.is_finite()
+            || size <= 0.0
+            || size > 512.0
+            || size.fract() != 0.0
+            || !x.is_finite()
+            || x.abs() > 100_000.0
+            || x.fract() != 0.0
+            || !y.is_finite()
+            || y.abs() > 100_000.0
+            || y.fract() != 0.0
+            || !self.text.bytes().all(|b| b.is_ascii_alphanumeric())
+        {
+            return Ok(None);
+        }
+        if self.text.chars().any(|ch| !face.has_glyph(ch)) {
+            return Ok(None);
+        }
+        let glyphs = self.shape(face, false)?;
+        if glyphs.len() != self.text.len() {
+            return Ok(None);
+        }
+        let metrics = face.html_metrics(size);
+        if !metrics.ascent.is_finite()
+            || !metrics.descent.is_finite()
+            || metrics.ascent < 0.0
+            || metrics.descent < 0.0
+        {
+            return Ok(None);
+        }
+        let mut cursor = f64::from(x);
+        let origin = cursor;
+        let mut characters = Vec::with_capacity(glyphs.len());
+        for (index, glyph) in glyphs.into_iter().enumerate() {
+            if glyph.glyph.cluster as usize != index
+                || glyph.glyph.x_offset != 0
+                || glyph.glyph.y_offset != 0
+                || glyph.glyph.x_advance < 0
+                || glyph.sources.len() != 1
+                || glyph.sources[0].end - glyph.sources[0].start != 1
+            {
+                return Ok(None);
+            }
+            let start_x = (cursor * 64.0).floor() / 64.0;
+            cursor += face.blink_glyph_advance(size, glyph.glyph.x_advance);
+            let end_x = (cursor * 64.0).ceil() / 64.0;
+            if !cursor.is_finite() || !start_x.is_finite() || !end_x.is_finite() {
+                return Ok(None);
+            }
+            characters.push(SvgTextSimpleCharacter {
+                source: glyph.sources[0].clone(),
+                start_x,
+                end_x,
+                baseline_y: f64::from(y),
+                extent_y: f64::from(y - metrics.ascent),
+                extent_height: f64::from(metrics.ascent + metrics.descent),
+            });
+        }
+        Ok(Some(SvgTextSimpleGeometry {
+            length: ((cursor - origin) * 64.0).ceil() / 64.0,
+            characters,
+        }))
+    }
+
+    /// Map glyphs in their original visual order. Repeated cluster offsets share
+    /// a source range; descending offsets (RTL) are accepted.
+    pub fn map_glyphs(
+        &self,
+        glyphs: &[ShapedGlyph],
+    ) -> Result<Vec<SvgTextMappedGlyph>, SvgTextSourceError> {
+        if glyphs.len() > MAX_GLYPHS {
+            return Err(SvgTextSourceError::Budget);
+        }
+        if self.units == 0 {
+            return if glyphs.is_empty() {
+                Ok(Vec::new())
+            } else {
+                Err(SvgTextSourceError::InvalidCluster)
+            };
+        }
+        let mut starts = BTreeSet::new();
+        for glyph in glyphs {
+            let byte = glyph.cluster as usize;
+            if byte >= self.text.len() || !self.byte_units.contains_key(&byte) {
+                return Err(SvgTextSourceError::InvalidCluster);
+            }
+            starts.insert(byte);
+        }
+        if starts.first().copied() != Some(0) {
+            return Err(SvgTextSourceError::InvalidCluster);
+        }
+        let starts: Vec<_> = starts.into_iter().collect();
+        let mut spans = BTreeMap::new();
+        for (index, &byte) in starts.iter().enumerate() {
+            let end_byte = starts.get(index + 1).copied().unwrap_or(self.text.len());
+            let start = self.byte_units[&byte];
+            let end = self.byte_units[&end_byte];
+            let mut covered = Vec::new();
+            let first = self
+                .sources
+                .partition_point(|&(_, _, source_end)| source_end <= start);
+            for &(id, source_start, source_end) in &self.sources[first..] {
+                if source_start >= end {
+                    break;
+                }
+                let a = start.max(source_start);
+                let b = end.min(source_end);
+                if a < b {
+                    covered.push(SvgTextSourceRange {
+                        id,
+                        start: a - source_start,
+                        end: b - source_start,
+                    });
+                }
+            }
+            spans.insert(byte, covered);
+        }
+        let mut total_ranges = 0usize;
+        for glyph in glyphs {
+            total_ranges = total_ranges.saturating_add(spans[&(glyph.cluster as usize)].len());
+            if total_ranges > MAX_MAPPED_RANGES {
+                return Err(SvgTextSourceError::Budget);
+            }
+        }
+        Ok(glyphs
+            .iter()
+            .map(|glyph| SvgTextMappedGlyph {
+                glyph: *glyph,
+                sources: spans[&(glyph.cluster as usize)].clone(),
+            })
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn glyph(cluster: u32) -> ShapedGlyph {
+        ShapedGlyph {
+            glyph_id: 1,
+            x_advance: 1,
+            x_offset: 0,
+            y_offset: 0,
+            cluster,
+        }
+    }
+    #[test]
+    fn maps_ligatures_and_rtl_without_losing_source_boundaries() {
+        let a = "of".encode_utf16().collect::<Vec<_>>();
+        let b = "fice".encode_utf16().collect::<Vec<_>>();
+        let map = SvgTextSourceMap::new(&[
+            SvgTextSource {
+                id: SourceId(1),
+                units: &a,
+            },
+            SvgTextSource {
+                id: SourceId(2),
+                units: &b,
+            },
+        ])
+        .unwrap();
+        let mapped = map
+            .map_glyphs(&[glyph(3), glyph(1), glyph(1), glyph(0)])
+            .unwrap();
+        assert_eq!(
+            mapped[1].sources,
+            vec![
+                SvgTextSourceRange {
+                    id: SourceId(1),
+                    start: 1,
+                    end: 2
+                },
+                SvgTextSourceRange {
+                    id: SourceId(2),
+                    start: 0,
+                    end: 1
+                }
+            ]
+        );
+        assert_eq!(mapped[2].sources, mapped[1].sources);
+        assert_eq!(
+            mapped[0].sources,
+            vec![SvgTextSourceRange {
+                id: SourceId(2),
+                start: 1,
+                end: 4
+            }]
+        );
+    }
+    #[test]
+    fn maps_a_surrogate_pair_split_between_dom_nodes() {
+        let map = SvgTextSourceMap::new(&[
+            SvgTextSource {
+                id: SourceId(1),
+                units: &[0xd83d],
+            },
+            SvgTextSource {
+                id: SourceId(2),
+                units: &[0xde00, 0x61],
+            },
+        ])
+        .unwrap();
+        assert_eq!(map.text(), "😀a");
+        let mapped = map.map_glyphs(&[glyph(0), glyph(4)]).unwrap();
+        assert_eq!(
+            mapped[0].sources,
+            vec![
+                SvgTextSourceRange {
+                    id: SourceId(1),
+                    start: 0,
+                    end: 1
+                },
+                SvgTextSourceRange {
+                    id: SourceId(2),
+                    start: 0,
+                    end: 1
+                }
+            ]
+        );
+        assert_eq!(
+            mapped[1].sources,
+            vec![SvgTextSourceRange {
+                id: SourceId(2),
+                start: 1,
+                end: 2
+            }]
+        );
+        assert_eq!(
+            map.map_glyphs(&[glyph(1)]),
+            Err(SvgTextSourceError::InvalidCluster)
+        );
+    }
+    #[test]
+    fn simple_geometry_matches_pinned_chrome_web_font() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let units = "ABC".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        let actual = source
+            .simple_geometry(&face, 20.0, 10.0, 30.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(actual.length, 41.125);
+        assert_eq!(
+            actual
+                .characters
+                .iter()
+                .map(|c| (c.start_x, c.end_x, c.extent_y, c.extent_height))
+                .collect::<Vec<_>>(),
+            vec![
+                (10.0, 24.453125, 12.0, 22.0),
+                (24.4375, 37.796875, 12.0, 22.0),
+                (37.78125, 51.125, 12.0, 22.0)
+            ]
+        );
+    }
+
+    #[test]
+    fn simple_geometry_matches_more_pinned_chrome_cases() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        for (size, text, width) in [
+            (10.0, "A", 7.234375),
+            (16.0, "ABC", 32.90625),
+            (20.0, "AV", 26.3125),
+            (23.0, "iii", 19.171875),
+        ] {
+            let units = text.encode_utf16().collect::<Vec<_>>();
+            let source = SvgTextSourceMap::new(&[SvgTextSource {
+                id: SourceId(9),
+                units: &units,
+            }])
+            .unwrap();
+            let actual = source
+                .simple_geometry(&face, size, 10.0, 30.0)
+                .unwrap()
+                .unwrap();
+            assert_eq!(actual.length, width, "{size} {text}");
+        }
+    }
+
+    #[test]
+    fn simple_geometry_matches_pinned_chrome_boundary_cases() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let units = "ABC".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        for (size, x, y, width, ascent, height) in [
+            (1.0, -100000.0, -100000.0, 2.0625, 1.0, 1.0),
+            (512.0, 100000.0, 100000.0, 1052.75, 456.0, 567.0),
+            (256.0, 0.0, 0.0, 526.375, 228.0, 283.0),
+        ] {
+            let actual = source.simple_geometry(&face, size, x, y).unwrap().unwrap();
+            assert_eq!(actual.length, width);
+            assert_eq!(actual.characters[0].extent_y, f64::from(y - ascent));
+            assert_eq!(actual.characters[0].extent_height, height);
+        }
+    }
+
+    #[test]
+    fn simple_geometry_matches_chrome_across_verified_scales() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let control: serde_json::Value = serde_json::from_str(include_str!(
+            "../tests/fixtures/svg-text-simple-scales-chrome158.json"
+        ))
+        .unwrap();
+        use sha2::Digest;
+        assert_eq!(control["browser"], "158.0.8127.88");
+        assert_eq!(
+            format!("{:x}", sha2::Sha256::digest(font)),
+            control["fontSha256"]
+        );
+        assert_eq!(control["deviceScales"], serde_json::json!([1, 2]));
+        for row in control["result"].as_array().unwrap() {
+            let size = row[0].as_f64().unwrap() as f32;
+            let text = row[1].as_str().unwrap();
+            let units = text.encode_utf16().collect::<Vec<_>>();
+            let source = SvgTextSourceMap::new(&[SvgTextSource {
+                id: SourceId(9),
+                units: &units,
+            }])
+            .unwrap();
+            let run = source
+                .simple_geometry(&face, size, 10.0, 30.0)
+                .unwrap()
+                .unwrap();
+            assert_eq!(run.length, row[2].as_f64().unwrap(), "{size} {text}");
+            for (character, expected) in run.characters.iter().zip(row[3].as_array().unwrap()) {
+                let got = [
+                    character.start_x,
+                    character.end_x,
+                    character.extent_y,
+                    character.end_x - character.start_x,
+                    character.extent_height,
+                ];
+                for (value, want) in got.into_iter().zip(expected.as_array().unwrap()) {
+                    assert_eq!(value, want.as_f64().unwrap(), "{size} {text}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn simple_geometry_declines_unverified_inputs() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let units = "A😀".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        assert_eq!(
+            source.simple_geometry(&face, 20.0, 10.0, 30.0).unwrap(),
+            None
+        );
+        let units = "ABC".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        assert_eq!(
+            source.simple_geometry(&face, 20.5, 10.0, 30.0).unwrap(),
+            None
+        );
+        assert_eq!(
+            source.simple_geometry(&face, 20.0, 10.5, 30.0).unwrap(),
+            None
+        );
+        assert_eq!(
+            source.simple_geometry(&face, 513.0, 10.0, 30.0).unwrap(),
+            None
+        );
+    }
+
+    #[cfg(feature = "bundled-fonts")]
+    #[test]
+    fn maps_real_shaped_run_to_original_utf16() {
+        let registry = crate::FontRegistry::new();
+        let face = registry
+            .select(&["sans-serif"], 400, false)
+            .expect("bundled face");
+        let units = "office".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        let mapped = source.shape(face, false).unwrap();
+        let covered: BTreeSet<_> = mapped
+            .iter()
+            .flat_map(|glyph| glyph.sources.iter().flat_map(|span| span.start..span.end))
+            .collect();
+        assert_eq!(covered, (0..units.len()).collect());
+    }
+
+    #[cfg(feature = "bundled-fonts")]
+    #[test]
+    fn maps_real_rtl_shaper_output_without_reordering_it() {
+        let registry = crate::FontRegistry::new();
+        let face = registry
+            .select(&["sans-serif"], 400, false)
+            .expect("bundled face");
+        let units = "אבג".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(10),
+            units: &units,
+        }])
+        .unwrap();
+        let glyphs = face.shape_in(source.text(), true);
+        let mapped = source.shape(face, true).unwrap();
+        assert_eq!(
+            mapped.iter().map(|g| g.glyph.cluster).collect::<Vec<_>>(),
+            glyphs.iter().map(|g| g.cluster).collect::<Vec<_>>()
+        );
+        let covered: BTreeSet<_> = mapped
+            .iter()
+            .flat_map(|glyph| glyph.sources.iter().flat_map(|span| span.start..span.end))
+            .collect();
+        assert_eq!(covered, (0..units.len()).collect());
+    }
+
+    #[test]
+    fn bounds_repeated_cluster_source_expansion() {
+        let units = [b'a' as u16];
+        let sources = (0..2000)
+            .map(|id| SvgTextSource {
+                id: SourceId(id),
+                units: &units,
+            })
+            .collect::<Vec<_>>();
+        let map = SvgTextSourceMap::new(&sources).unwrap();
+        let glyphs = vec![glyph(0); 1000];
+        assert_eq!(map.map_glyphs(&glyphs), Err(SvgTextSourceError::Budget));
+    }
+
+    #[test]
+    fn rejects_invalid_and_unmapped_inputs() {
+        assert!(matches!(
+            SvgTextSourceMap::new(&[SvgTextSource {
+                id: SourceId(1),
+                units: &[0xd800]
+            }]),
+            Err(SvgTextSourceError::InvalidUtf16)
+        ));
+        assert!(matches!(
+            SvgTextSourceMap::new(&[
+                SvgTextSource {
+                    id: SourceId(1),
+                    units: &[]
+                },
+                SvgTextSource {
+                    id: SourceId(1),
+                    units: &[]
+                }
+            ]),
+            Err(SvgTextSourceError::DuplicateSource)
+        ));
+        let map = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(1),
+            units: &[65, 66],
+        }])
+        .unwrap();
+        assert_eq!(map.map_glyphs(&[]), Err(SvgTextSourceError::InvalidCluster));
+        assert_eq!(
+            map.map_glyphs(&[glyph(1)]),
+            Err(SvgTextSourceError::InvalidCluster)
+        );
+    }
+}

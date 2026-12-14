@@ -37,6 +37,7 @@
 mod capture;
 mod style;
 mod svg_cssom;
+mod svg_text;
 
 use std::collections::HashMap;
 
@@ -394,6 +395,13 @@ fn snapshot_with_optional_layers<T>(
         no_generated_content,
     )?;
     snapshot.certify_svg_without_css_box(svg_cssom::classify(&style.tree, capture, &styled));
+    snapshot.set_svg_text_simple(svg_text::collect(
+        style,
+        capture,
+        &styled,
+        inputs.fonts,
+        options.layout_scale,
+    ));
     Ok((snapshot, collected))
 }
 

@@ -615,7 +615,8 @@
 	function textQuery(element, operation, args) {
 		const provider = textGeometryProvider(element);
 		if (typeof provider !== "function") return undefined;
-		return { value: apply(provider, undefined, [element, operation, args]) };
+		const value = apply(provider, undefined, [element, operation, args]);
+		return value === undefined ? undefined : { value };
 	}
 	function textNumber(value) {
 		if (typeof value !== "number" || !finite(value))

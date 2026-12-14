@@ -142,6 +142,7 @@ pub struct FontFace {
     /// Set for an `@font-face` face ([`FontFace::from_web_font_bytes`]): Chrome's metrics
     /// for it. `None` for an installed (or otherwise caller-supplied) face.
     web: Option<WebMetrics>,
+    svg_text_metrics_certified: bool,
     /// Declared `unicode-range` descriptor (miaskiewicz/turbo-dom#539, CSS Fonts 4 §4.5).
     /// Empty = the browser default (every codepoint). Shared via `Arc` so an added range
     /// does not re-parse the font program or duplicate its shape cache.
@@ -279,6 +280,19 @@ impl FontFace {
         Some(face)
     }
 
+    /// Mark a web face whose descriptor defaults were verified by the trusted host.
+    #[must_use]
+    pub fn with_certified_svg_text_metrics(mut self) -> Self {
+        self.svg_text_metrics_certified = true;
+        self
+    }
+
+    /// Whether the trusted host certified this face's SVG text descriptors.
+    #[must_use]
+    pub fn svg_text_metrics_certified(&self) -> bool {
+        self.svg_text_metrics_certified
+    }
+
     /// Whether this is an `@font-face` face ([`FontFace::from_web_font_bytes`]).
     #[must_use]
     pub fn is_web_font(&self) -> bool {
@@ -322,6 +336,7 @@ impl FontFace {
             line_gap,
             mac_ascent_adjustment,
             web: None,
+            svg_text_metrics_certified: false,
             unicode_range: Arc::from(Vec::new()),
             shape_cache: Arc::new(Mutex::new(ShapeCache::default())),
         })
