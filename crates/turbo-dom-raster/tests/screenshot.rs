@@ -954,3 +954,63 @@ fn static_planar_transform_does_not_change_unsafe_3d_paint_path() {
     );
 }
 
+#[test]
+fn ordered_author_css_controls_static_screenshot() {
+    let html = "<style>#x{background:red;width:10px;height:10px}</style><div id=x></div>";
+    let css = "#x{background:red;width:10px;height:10px}#x{background:blue;width:20px;height:10px}";
+    let mut options = turbo_dom_raster::ScreenshotOptions::default();
+    options.ordered_author_css = Some(css);
+    let svg = turbo_dom_raster::screenshot_svg_with_options(
+        html,
+        "#x{background:green}",
+        Viewport::DEFAULT,
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    assert!(svg.contains("#0000ff"), "{svg}");
+    assert!(!svg.contains("#ff0000"), "{svg}");
+    assert!(!svg.contains("#008000"), "{svg}");
+    let original = screenshot_svg(html, Viewport::DEFAULT).unwrap();
+    assert!(original.contains("#ff0000"));
+}
+
+#[test]
+fn ordered_author_css_controls_svg_and_element_rects() {
+    let html = "<style>#x{width:10px;height:10px}rect{fill:red}</style><svg id=x xmlns='http://www.w3.org/2000/svg'><rect width='100%' height='100%'/></svg>";
+    let css = "body{margin:0}#x{width:20px;height:20px}rect{fill:blue}";
+    let mut options = turbo_dom_raster::ScreenshotOptions::default();
+    options.ordered_author_css = Some(css);
+    let viewport = Viewport {
+        width: 40,
+        height: 40,
+    };
+    let png = turbo_dom_raster::screenshot_png_with_options(
+        html,
+        "",
+        viewport,
+        &ImageAssets::new(),
+        &options,
+    )
+    .unwrap();
+    let image = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let pixel = image.pixel(5, 5).unwrap();
+    assert_eq!((pixel.red(), pixel.green(), pixel.blue()), (0, 0, 255));
+    let tree = turbo_dom_layout::parse_html_tree(html);
+    let element = tree.query_selector("#x").unwrap();
+    let index = tree
+        .query_selector_all("*")
+        .iter()
+        .position(|&item| item == element)
+        .unwrap();
+    let rects = turbo_dom_raster::screenshot_element_rects(
+        html,
+        "",
+        viewport,
+        &ImageAssets::new(),
+        &options,
+        &[index],
+    )
+    .unwrap();
+    assert_eq!(rects[0].unwrap().width, 20.0);
+}

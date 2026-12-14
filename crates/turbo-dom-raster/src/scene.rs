@@ -271,7 +271,11 @@ impl PreparedPaintScene {
         }
         let mut decoded = crate::image_paint::decode_all(images);
         crate::capture_resources::add_metadata(&mut decoded, options.image_metadata);
-        crate::image_paint::add_data_uri_images(&mut decoded, css, html);
+        crate::image_paint::add_data_uri_images(
+            &mut decoded,
+            options.ordered_author_css.unwrap_or(css),
+            html,
+        );
         let tree = crate::parse_document(html, css, viewport, &mut decoded, options);
         #[cfg(test)]
         tests::observe_image_storage(&decoded);
@@ -281,8 +285,10 @@ impl PreparedPaintScene {
             uncapped_images: true,
             ..Default::default()
         };
-        let mut styled = turbo_dom_layout::with_media_environment(options.media, || {
-            turbo_dom_layout::style_html_tree(&tree, "", viewport.width as f32, &html_options)
+        let mut styled = crate::with_author_css(&tree, options, |tree| {
+            turbo_dom_layout::with_media_environment(options.media, || {
+                turbo_dom_layout::style_html_tree(tree, "", viewport.width as f32, &html_options)
+            })
         });
         crate::apply_idl_states(&mut styled, options.idl_states);
         let mut identities = Vec::new();
