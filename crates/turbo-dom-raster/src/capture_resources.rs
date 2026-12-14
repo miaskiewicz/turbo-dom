@@ -33,7 +33,11 @@ pub fn capture_resources(
 ) -> CaptureResources {
     let mut decoded = image_paint::DecodedAssets::new();
     add_metadata(&mut decoded, Some(metadata));
-    image_paint::add_data_uri_images(&mut decoded, css, html);
+    image_paint::add_data_uri_images(
+        &mut decoded,
+        options.ordered_author_css.unwrap_or(css),
+        html,
+    );
     let tree = crate::parse_document(html, css, viewport, &mut decoded, options);
     let galley =
         options.with_fonts(|fonts| crate::lay_out(&tree, css, viewport, &decoded, fonts, options));

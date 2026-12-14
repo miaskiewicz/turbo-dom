@@ -40,7 +40,7 @@ pub use html_layout::{
     layout_html_tree_capture_in_viewport_with, layout_html_tree_in_viewport,
     layout_html_tree_in_viewport_with, layout_html_tree_in_viewport_with_optional_sources,
     layout_html_tree_recorded_in_viewport_with, layout_html_with_images, parse_html_tree,
-    style_html_tree, CidBox, HtmlOptions,
+    style_html_tree, with_document_author_css, CidBox, HtmlOptions,
 };
 pub use image::{ImageResolver, NoImages};
 pub use layout::canvas_content::{canvas_bitmap_size, canvas_image_name};

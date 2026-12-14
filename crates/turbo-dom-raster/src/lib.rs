@@ -371,6 +371,9 @@ pub struct ScreenshotOptions<'a> {
     /// (miaskiewicz/turbo-dom#293, #371; see [`IdlStates`]). `None`: no IDL state is set,
     /// every control paints from its markup alone (today's default).
     pub idl_states: Option<&'a IdlStates>,
+    /// Complete active author CSS in document order, replacing automatic collection
+    /// of inline styles and `external_css`. Inline style attributes still apply.
+    pub ordered_author_css: Option<&'a str>,
     /// Media preferences used by the screenshot cascade.
     pub media: turbo_dom_layout::MediaEnvironment,
 }
@@ -403,6 +406,7 @@ impl Default for ScreenshotOptions<'_> {
             canvases: None,
             fonts: None,
             idl_states: None,
+            ordered_author_css: None,
             media: turbo_dom_layout::MediaEnvironment::default(),
         }
     }
@@ -631,7 +635,7 @@ fn prepare_document(
         canvas_content::add_canvases(decoded, &tree, canvases);
     }
     let inline_svgs = if turbo_dom_layout::with_media_environment(options.media, || {
-        image_paint::resolve_inline_svg_styles(&mut tree, css, viewport)
+        image_paint::resolve_inline_svg_styles(&mut tree, css, viewport, options.ordered_author_css)
     }) {
         match replaced {
             Some(replaced) => image_paint::inline_svg_to_img_with(&mut tree, replaced),
@@ -708,7 +712,7 @@ fn lay_out_with_shadow_layers(
     // IDL state (today: the `indeterminate` checkbox flag) a screenshot has no
     // script to set onto the matching styled boxes (miaskiewicz/turbo-dom#371).
     let mut layers = shadow_layers::SourceLayers::new();
-    let (galley, sources) =
+    let (galley, sources) = with_author_css(tree, screenshot_options, |tree| {
         turbo_dom_layout::with_media_environment(screenshot_options.media, || {
             turbo_dom_layout::with_fractional_css_geometry(|| {
                 turbo_dom_layout::layout_html_tree_in_viewport_with_optional_sources(
@@ -727,9 +731,17 @@ fn lay_out_with_shadow_layers(
                     &mut diags,
                 )
             })
-        });
+        })
+    });
     let layers = shadow_layers::remap(sources.as_ref(), &layers, &galley);
     (galley, layers)
+}
+
+fn with_author_css<T>(tree: &Tree, options: &ScreenshotOptions, f: impl FnOnce(&Tree) -> T) -> T {
+    match options.ordered_author_css {
+        Some(css) => turbo_dom_layout::with_document_author_css(tree, css, f),
+        None => f(tree),
+    }
 }
 
 /// Push [`INDETERMINATE_ATTR`] onto each `<input>` whose tree-order index among the
