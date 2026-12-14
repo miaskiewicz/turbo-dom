@@ -6,7 +6,7 @@ import {dirname,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {createEnvironment} from '../../src/runtime/index.mjs';
-import {NPM_OBSERVER_ASYNC,OBSERVER_MICROTASK_MODEL,OBSERVER_ASSERTION_MODEL,verifyObserverHost} from './observer-npm-evidence.mjs';
+import {NPM_OBSERVER_ASYNC,OBSERVER_MICROTASK_MODEL,OBSERVER_ASSERTION_MODEL,verifyObserverHost,validObserverEvidence} from './observer-npm-evidence.mjs';
 import {generatedPlan,executeGenerated} from './nodes-generated-worker.mjs';
 import {validWindowHost,WINDOW_HOST_MODEL} from './cohorts/npm-window-events.mjs';
 import {dispatch} from './dispatch.mjs';
@@ -19,6 +19,7 @@ test('observer variants require exact provisional host evidence',()=>{
     assert.equal(dispatch(row,'npm',{}),null);
     assert.equal(dispatch({...row,url:row.url+'?x=1'},'npm',{}),null);
     const host={model:WINDOW_HOST_MODEL,microtasks:OBSERVER_MICROTASK_MODEL};assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
+    host.observerAssertion='recorded-failure';assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
     host.observerAssertion=OBSERVER_ASSERTION_MODEL;assert.equal(validWindowHost('npm',{file,windowHost:host}),false);
   }
 });
@@ -61,4 +62,10 @@ test('full cohort plan holds npm observer variants', async()=>{
     assert.equal(row.support.browserEnv,'reviewed');
     assert.equal(row.support.chrome,'reviewed');
   }
+});
+
+test('observer evidence rejects pre-hardening marker',()=>{
+  const host={microtasks:OBSERVER_MICROTASK_MODEL,observerAssertion:'recorded-failure'};
+  assert.equal(validObserverEvidence(host),false);
+  host.observerAssertion=OBSERVER_ASSERTION_MODEL;assert.equal(validObserverEvidence(host),true);
 });

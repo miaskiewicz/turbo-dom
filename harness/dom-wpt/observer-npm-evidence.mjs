@@ -7,7 +7,8 @@ export const NPM_OBSERVER_ASYNC=Object.freeze([
   'dom/nodes/MutationObserver-transient-registered-observers.window.js',
 ]);
 export const OBSERVER_MICROTASK_MODEL='node-shared-promise-queue';
-export const OBSERVER_ASSERTION_MODEL='recorded-failure';
+export const OBSERVER_ASSERTION_MODEL='callback-assertion-v2';
+export const validObserverEvidence=host=>host?.microtasks===OBSERVER_MICROTASK_MODEL && host?.observerAssertion===OBSERVER_ASSERTION_MODEL;
 
 export async function verifyObserverHost(create,harness) {
   const env=create('<!doctype html><html><head></head><body></body></html>');
