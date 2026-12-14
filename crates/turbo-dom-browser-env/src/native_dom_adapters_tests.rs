@@ -518,3 +518,22 @@ fn processing_instruction_replacement_character_matches_chrome() {
         "InvalidCharacterError"
     );
 }
+
+#[test]
+fn processing_instruction_replacement_character_matches_recorded_chrome_control() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../harness/dom-wpt/oracles/xml-pi-name-chrome-158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["chromeVersion"], "158.0.8127.88");
+    let control = &oracle["controls"][0];
+    assert_eq!(control["id"], "replacement-character");
+    assert_eq!(control["standardExpected"]["result"], "accepted");
+    assert_eq!(control["chromeObserved"]["name"], "InvalidCharacterError");
+    assert_eq!(
+        evaluate(
+            r#"JSON.stringify([document,new DOMParser().parseFromString('<root/>','application/xml'),new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"/>','application/xhtml+xml')].map(d=>{try{d.createProcessingInstruction('\ufffd','x');return 'accepted'}catch(e){return e.name}}))"#
+        ),
+        r#"["InvalidCharacterError","InvalidCharacterError","InvalidCharacterError"]"#
+    );
+}
