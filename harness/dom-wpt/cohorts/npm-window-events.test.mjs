@@ -101,21 +101,20 @@ test('listener assertion sources require a passed sentinel', () => {
   }
 });
 
-test('initEvent requires split exception-realm evidence', async()=>{
+test('initEvent route stays held despite old realm evidence', async()=>{
  const {CASES}=await import('./events-synchronous-async.mjs');
  const entry=CASES.find(row=>row.path===INIT_EVENT_SOURCE), url='/'+entry.path;
  const [row]=plan([{path:entry.path,type:'testharness',variants:[{url}]}],[entry]);
- assert.equal(dispatch(row,'npm',{}).script,'npm-window-event-worker.mjs');
+ assert.equal(dispatch(row,'npm',{}),null);
  assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
- assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}}),true);
+ assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}}),false);
 });
 
-test('initEvent failures stay provisional and require realm evidence',async()=>{
-  const {prepareBatteryReport,summarizeBatteryReports}=await import('../battery-run.mjs');
+test('old initEvent failures remain unverified despite realm evidence',async()=>{
+  const {prepareBatteryReport}=await import('../battery-run.mjs');
   const file=INIT_EVENT_SOURCE,row={source:file,url:'/'+file,type:'testharness'},results=[{name:'a',status:1}];
   const report=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:'split-vm-global-real-window',exceptionRealm:'vm-runtime-split'}},'npm',row,{});
-  assert.equal(report.outcome,'complete');assert.deepEqual(report.results,results);
-  const totals=summarizeBatteryReports([row],[report],'npm');assert.equal(totals.fail,0);assert.equal(totals.windowHostFail,1);
+  assert.equal(report.outcome,'harness-error');assert.deepEqual(report.results,results);
   const missing=prepareBatteryReport({file,results,complete:{status:0},windowHost:{model:'split-vm-global-real-window'}},'npm',row,{});
   assert.equal(missing.outcome,'harness-error');assert.deepEqual(missing.results,results);
 });
