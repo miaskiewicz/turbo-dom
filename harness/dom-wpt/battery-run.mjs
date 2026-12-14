@@ -8,6 +8,7 @@ import { dispatch } from './dispatch.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
+import { validVirtualClock } from './virtual-clock-evidence.mjs';
 import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './generated-window.mjs';
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
@@ -45,6 +46,39 @@ export function batteryOutcome(result) {
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
   return resultOutcome(result);
 }
+export function checkedBatteryOutcome(result, engine, source) {
+  const outcome = batteryOutcome(result);
+  if (outcome === 'complete' && !validVirtualClock(engine, { ...result, file:source })) return 'harness-error';
+  return outcome;
+}
+
+export function prepareBatteryReport(result, engine, row, resources) {
+  const outcome = checkedBatteryOutcome(result, engine, row.source);
+  const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
+  return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
+    ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
+}
+
+export function summarizeBatteryReports(variants, reports, engine) {
+  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
+  for (const report of reports) {
+    if (report.outcome === 'complete') totals.complete++;
+    else if (report.outcome === 'unsupported') totals.unsupported++;
+    else if (report.outcome === 'timeout') totals.timeout++;
+    else if (report.outcome === 'incomplete') totals.incompleteVariants++;
+    else totals.harnessError++;
+    for (const result of report.results) {
+      if (result.status === 0) { if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
+      else if (result.status === 1) { if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
+      else if (result.status === 2) totals.timeoutSubtests++;
+      else if (result.status === 3) totals.notRunSubtests++;
+      else if (result.status === 4) totals.preconditionSkipped++;
+      else totals.unknownSubtests++;
+    }
+  }
+  return totals;
+}
+
 function trackedResource(root, name, revision = WPT_REVISION) {
   const path = realpathSync(resolve(root, name));
   if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
@@ -207,31 +241,15 @@ async function cli(args) {
       const result = JSON.parse(run.stdout);
       if (engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validClassicEvidence(result.classicHost)) throw new Error('missing or invalid classic host evidence');
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
-      const outcome = batteryOutcome(result);
-      reports.push({ ...result, file: row.source, variant: row.url, type: row.type, resources, outcome });
+      reports.push(prepareBatteryReport(result, engine, row, resources));
     } catch (error) {
       reports.push({ file: row.source, variant: row.url, type: row.type, resources, outcome: run.error?.code === 'ETIMEDOUT' ? 'timeout' : 'harness-error', error: error.message, results: [] });
     }
   }
-  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
-  for (const report of reports) {
-    if (report.outcome === 'complete') totals.complete++;
-    else if (report.outcome === 'unsupported') totals.unsupported++;
-    else if (report.outcome === 'timeout') totals.timeout++;
-    else if (report.outcome === 'incomplete') totals.incompleteVariants++;
-    else totals.harnessError++;
-    for (const result of report.results) {
-      if (result.status === 0) totals.pass++;
-      else if (result.status === 1) totals.fail++;
-      else if (result.status === 2) totals.timeoutSubtests++;
-      else if (result.status === 3) totals.notRunSubtests++;
-      else if (result.status === 4) totals.preconditionSkipped++;
-      else totals.unknownSubtests++;
-    }
-  }
+  const totals = summarizeBatteryReports(variants, reports, engine);
   console.log(JSON.stringify({ sourceState, kind: 'WPT variant battery', revision: WPT_REVISION, scope, engine,
     implementation, node: process.version,
-    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totals, reports }, null, 2));
+    binaryHashes, binaryNote: 'Build source identity must be verified separately.', totalsNote: 'Pass/fail totals exclude virtual-clock outcomes, which remain provisional and need browser-host confirmation.', totals, reports }, null, 2));
   if (totals.harnessError || totals.timeout || totals.incompleteVariants) process.exitCode = 2;
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) await cli(process.argv.slice(2));

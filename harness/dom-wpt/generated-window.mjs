@@ -8,6 +8,13 @@ export class UnsupportedGeneratedTest extends Error {}
 
 // Only exact WPT blobs reviewed for ordinary-window timers may use async WPT APIs.
 export const REVIEWED_ASYNC_BLOBS = Object.freeze({
+  'dom/observable/tentative/observable-catch.any.js': 'a1555225b46a57e3f84f8a4a5b3c8fa134576fd3',
+  'dom/observable/tentative/observable-every.any.js': '74a344b8f78559ad9d23247a4d2dc87cf095320d',
+  'dom/observable/tentative/observable-find.any.js': '0e09060fc5ac199f976f952b50e048546627b850',
+  'dom/observable/tentative/observable-first.any.js': 'e6551ed3783b5cb003e768f98f8a025e17d22a92',
+  'dom/observable/tentative/observable-last.any.js': '0acdafed92ec6a949c7ef6ff212a93820e368674',
+  'dom/observable/tentative/observable-reduce.any.js': '18f91e34fca244505cff8f1d858192eb57ddcbe9',
+  'dom/observable/tentative/observable-take.any.js': '736a08abe31ae6eaf0780e745d1dbedeb5e4d834',
   'dom/abort/AbortSignal.any.js': 'ab238ebc0cd581f090906c66b1464374f3c4d8bc',
   'dom/abort/timeout.any.js': '61b595e717c844259b6f75d9bd8b1cbd9b66d8d2',
   'dom/events/AddEventListenerOptions-passive.any.js': '8e59cf5b379f2e806fa52b82d87dd09f90c212d7',

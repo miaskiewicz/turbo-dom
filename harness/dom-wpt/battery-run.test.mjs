@@ -195,3 +195,30 @@ test('preflight rejects modified tracked fixture or helper bytes', async () => {
     assert.match(preflightResource(realRoot,row,'chrome',new Set(),'HEAD').reason,/differs from pinned revision/);
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+test('virtual result ingestion requires clock evidence', async () => {
+  const { checkedBatteryOutcome, prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/observable/tentative/observable-every.any.js';
+  const result={complete:{status:0},results:[{name:'a',status:0}]};
+  assert.equal(checkedBatteryOutcome(result,'browserEnv',source),'harness-error');
+  const failed={complete:{status:0},results:[{name:'failure',status:1}]};
+  assert.equal(checkedBatteryOutcome(failed,'browserEnv',source),'harness-error');
+  const row={source,url:'/dom/observable/tentative/observable-every.any.html',type:'testharness'};
+  const report=prepareBatteryReport(failed,'browserEnv',row,{});
+  assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'missing virtual clock evidence');
+  assert.deepEqual(report.results,[{name:'failure',status:1}]);
+  assert.equal(checkedBatteryOutcome({...result,clock:'virtual'},'browserEnv',source),'complete');
+  assert.equal(checkedBatteryOutcome(result,'chrome',source),'complete');
+  assert.equal(checkedBatteryOutcome({outcome:'unsupported',results:[]},'browserEnv',source),'unsupported');
+});
+
+test('virtual and missing-clock results do not inflate ordinary totals', async () => {
+  const { summarizeBatteryReports } = await import('./battery-run.mjs');
+  const source='dom/observable/tentative/observable-every.any.js';
+  const totals=summarizeBatteryReports([{type:'testharness'}],[
+    {file:source,outcome:'complete',clock:'virtual',results:[{status:0},{status:1}]},
+    {file:source,outcome:'harness-error',results:[{status:1}]},
+  ],'browserEnv');
+  assert.equal(totals.pass,0);assert.equal(totals.fail,0);
+  assert.equal(totals.virtualClockPass,1);assert.equal(totals.virtualClockFail,2);
+});
