@@ -82,6 +82,7 @@ export function workerBudget(worker, row) {
   if(worker?.script==='events-document-worker.mjs' && row.source==='dom/events/window-event-restored-after-throwing-onerror.html') return 30000;
   if(worker?.script === 'events-document-worker.mjs' && ['dom/events/Event-dispatch-bubble-canceled.html','dom/events/Event-dispatch-propagation-stopped.html'].includes(row.source)) return 30000;
   if(worker?.script==='events-document-worker.mjs' && row.source==='dom/events/window-composed-path.html') return 30000;
+  if(worker?.script==='events-document-worker.mjs' && row.source==='dom/events/Event-dispatch-detached-input-and-change.html') return 30000;
   if(worker?.script === 'events-synchronous-async-worker.mjs' && ['dom/events/Event-initEvent.html','dom/events/Event-init-while-dispatching.html'].includes(row.source)) return 30000;
   if(worker?.script === 'events-document-worker.mjs' && ['dom/events/EventTarget-this-of-listener.html','dom/events/Event-cancelBubble.html','dom/events/EventListenerOptions-capture.html'].includes(row.source)) return 30000;
   if(worker?.script === 'events-document-worker.mjs' && row.source === 'dom/events/event-src-element-nullable.html') return 30000;

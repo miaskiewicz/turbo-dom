@@ -25,6 +25,7 @@ import { NPM_TAGNAME } from './cohorts/npm-tagname.mjs';
 import { TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
 import { WINDOW_ERROR_SOURCE } from './window-error-guard.mjs';
 import { CLASSLIST_SOURCE } from './classlist-observer-proof.mjs';
+import { DETACHED_SOURCE } from './detached-activation-guard.mjs';
 import { preflightResource } from './battery-run.mjs';
 
 const ENGINES = ['npm', 'browserEnv', 'chrome'];
@@ -39,6 +40,7 @@ export function provisionalHost(engine, route) {
   if (engine==='npm' && route?.args?.[0]===THIS_SOURCE) return 'listener-this-assertion-probe';
 
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CAPTURE_SOURCE) return 'capture-listener-guard';
+  if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===DETACHED_SOURCE) return 'attached-input-activation';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CANCEL_SOURCE) return 'cancel-bubble-guard';
   if (['npm','browserEnv'].includes(engine) && PRESTOP_SOURCES.includes(route?.args?.[0])) return 'unstopped-foo-path';
   if (['npm','browserEnv'].includes(engine) && route?.args?.[0]===CONSTRUCTIBLE_SOURCE) return 'constructible-listener-guard';

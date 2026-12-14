@@ -58,7 +58,7 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/non-cancelable-when-passive/synthetic-events-cancelable.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/legacy-pre-activation-behavior.window.js').variants[0].support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-other-document.html').support.npm, 'reviewed');
-  assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'unsupported');
+  assert.equal(find('dom/events/Event-dispatch-detached-input-and-change.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/remove-all-listeners.html').support.npm, 'reviewed');
   assert.equal(find('dom/events/passive-by-default.html').support.npm, 'unsupported');
   assert.equal(find('dom/events/passive-by-default.html').support.browserEnv, 'reviewed');
@@ -128,11 +128,5 @@ test('npm-only listener hold keeps native guard and Chrome route',async()=>{
  const [row]=plan([{path,type:'testharness',variants:[{url}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'npm',{}).script,'worker.mjs');
 });
 
-test('direct workers hold detached activation fixture', async()=>{
- const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
- const file='dom/events/Event-dispatch-detached-input-and-change.html';
- for(const [worker,args] of [['../worker.mjs',['/private/tmp',file]],['../events-document-worker.mjs',['/private/tmp',file,'/unused']]]) {
-  const run=spawnSync(process.execPath,[fileURLToPath(new URL(worker,import.meta.url)),...args],{encoding:'utf8',timeout:5000});
-  assert.equal(run.status,0,run.stderr);assert.equal(JSON.parse(run.stdout).outcome,'unsupported');
- }
-});
+
+test('combined plan admits guarded detached activation for all engines', async()=>{const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');const file='dom/events/Event-dispatch-detached-input-and-change.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);assert.deepEqual(row.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}).script,'events-document-worker.mjs');assert.ok(dispatch(row,'npm',{}));});
