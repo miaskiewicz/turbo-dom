@@ -88,7 +88,13 @@ fn spacing(
             .unwrap_or(segment.len()),
     };
     let text = segment.get(start.min(end)..start.max(end)).unwrap_or("");
-    let chars = text.chars().count() as f32;
+    let chars = if rtl_clusters.is_some() {
+        text.chars()
+            .filter(|ch| ('\u{05d0}'..='\u{05ea}').contains(ch))
+            .count() as f32
+    } else {
+        text.chars().count() as f32
+    };
     let spaces = text.matches(' ').count() as f32;
     f64::from(options.letter_spacing * chars + options.word_spacing * spaces)
 }
@@ -135,12 +141,19 @@ impl FontFace {
             let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
             let rtl_clusters = if options.letter_spacing != 0.0
-                && !segment.is_empty()
                 && segment.len() <= 8192
                 && segment
                     .chars()
-                    .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
-            {
+                    .next()
+                    .is_some_and(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
+                && (options.shaping != CanvasShaping::NoKerning
+                    || !segment
+                        .chars()
+                        .any(|ch| ('\u{05b0}'..='\u{05bd}').contains(&ch)))
+                && segment.chars().all(|ch| {
+                    ('\u{05d0}'..='\u{05ea}').contains(&ch)
+                        || ('\u{05b0}'..='\u{05bd}').contains(&ch)
+                }) {
                 let mut clusters: Vec<_> =
                     glyphs.iter().map(|glyph| glyph.cluster as usize).collect();
                 clusters.sort_unstable();
