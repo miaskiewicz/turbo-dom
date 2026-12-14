@@ -10,4 +10,14 @@ export const CASES = Object.freeze([
     support: { npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' },
     reason: 'Synchronous feature-dependent check; reviewed pinned Chrome and native hosts both have ontouchstart absent.',
   },
+  ...[
+    'dom/nodes/insertion-removing-steps/blur-event.window.js',
+    'dom/nodes/insertion-removing-steps/script-does-not-run-on-child-removal.window.js',
+    'dom/nodes/Node-appendChild-cereactions-vs-script.window.js',
+    'dom/nodes/Node-cloneNode-document-allow-declarative-shadow-roots.window.js',
+  ].map(path => ({
+    path,
+    support: { npm:'unreviewed', browserEnv:'unreviewed', chrome:'reviewed' },
+    reason: 'Chrome executes the real focus, script or parser behavior. Native host equivalence is not yet reviewed.',
+  })),
 ]);
