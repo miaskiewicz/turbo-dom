@@ -135,7 +135,6 @@ impl FontFace {
             let glyphs = self.canvas_shape(segment, options);
             let advances = self.blink_advances(&glyphs, font_size, 1.0);
             let rtl_clusters = if options.letter_spacing != 0.0
-                && (options.shaping != CanvasShaping::NoKerning || options.word_spacing == 0.0)
                 && !segment.is_empty()
                 && segment.len() <= 8192
                 && segment
@@ -216,8 +215,7 @@ impl FontFace {
             rustybuzz::Feature::new(rustybuzz::ttf_parser::Tag::from_bytes(b"kern"), 0, ..);
         let shaped = rustybuzz::shape(&self.faces.borrow_dependent().rb, &[no_kern], buffer);
         let mut glyphs = super::collect_glyphs(&shaped);
-        if options.word_spacing == 0.0
-            && !text.is_empty()
+        if !text.is_empty()
             && text
                 .chars()
                 .all(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch))
