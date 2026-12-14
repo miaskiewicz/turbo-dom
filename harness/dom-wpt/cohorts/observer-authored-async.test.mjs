@@ -12,8 +12,8 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(isObserverHelper(row.path,url,Buffer.from('changed'),OBSERVER_HELPER,Buffer.from('changed')),false);
     const [normal,query]=plan([{path:row.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}], CASES);
     const route=dispatch(normal,'browserEnv',{asyncProbe:'/probe'});
-    if(row.path===TAKE_RECORDS) assert.equal(route,null);
-    else { assert.equal(route.script,'observer-authored-async-worker.mjs'); assert.equal(provisionalHost('browserEnv',route),'virtual-clock'); }
+    assert.equal(route.script,'observer-authored-async-worker.mjs');
+    assert.equal(provisionalHost('browserEnv',route),'virtual-clock');
     assert.equal(dispatch(query,'browserEnv',{asyncProbe:'/probe'}),null);
     if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}),null);
     else if(row.path===HISTORICAL_MUTATION) { const npm=dispatch(normal,'npm',{});assert.equal(npm.script,'npm-window-event-worker.mjs');assert.equal(provisionalHost('npm',npm),'split-window');assert.equal(dispatch(query,'npm',{}),null); }
@@ -21,6 +21,7 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(expectsVirtualClock('browserEnv',row.path),true);
     assert.equal(validVirtualClock('browserEnv',{file:row.path}),false);
     assert.equal(validVirtualClock('browserEnv',{file:row.path,clock:'virtual'}),row.path!==TAKE_RECORDS);
+    if(row.path===TAKE_RECORDS) assert.equal(validVirtualClock('browserEnv',{file:row.path,clock:'virtual',observerHost:{scriptCheckpoints:'virtual-tasks-with-microtask-drain'}}),true);
   }
   assert.equal(unsupportedCapability('async_test(()=>{})'),'asynchronous behavior');
 });
@@ -108,4 +109,22 @@ test('native takeRecords old virtual results are rejected', async () => {
   const old={file:TAKE_RECORDS,clock:'virtual',results:[{name:'a',status:0}],complete:{status:0}};
   assert.equal(checkedBatteryOutcome(old,'browserEnv',TAKE_RECORDS),'harness-error');
   assert.equal(validVirtualClock('browserEnv',old),false);
+});
+
+
+test('native checkpoint drains nested observer microtasks before the next script', {skip:!process.env.WPT_ROOT || !process.env.WPT_ASYNC_PROBE}, async () => {
+  const {readFileSync,mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');const {makeAsyncProbe}=await import('../browser-env-async.mjs');
+  const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');
+  const first=`var broken=async_test("broken callback"); class BrokenObserver { observe(){Promise.resolve().then(()=>Promise.resolve().then(broken.unreached_func("observer callback fired")))} takeRecords(){return []} } var observer=new BrokenObserver(); observer.observe(); observer.takeRecords();`;
+  const second=`broken.done();`,dir=mkdtempSync(join(tmpdir(),'wpt-native-checkpoint-'));
+  try {for(const [enabled,status] of [[false,0],[true,1]]){const path=join(dir,`${enabled}.js`);writeFileSync(path,makeAsyncProbe([harness,first,second],{scriptCheckpoints:enabled}));const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.complete.status,0);assert.equal(data.results[0].status,status);}} finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+
+test('native script tasks preserve classic fixture globals and microtask ordering', {skip:!process.env.WPT_ROOT || !process.env.WPT_ASYNC_PROBE}, async () => {
+  const {readFileSync,mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');const {makeAsyncProbe}=await import('../browser-env-async.mjs');
+  const harness=readFileSync(join(process.env.WPT_ROOT,'resources/testharness.js'),'utf8');
+  const helper=`var sharedNumber=41; function sharedHelper(){return sharedNumber+1}; var order=[]; Promise.resolve().then(()=>{order.push(1);Promise.resolve().then(()=>order.push(2));});`;
+  const testScript=`test(()=>{assert_equals(sharedHelper(),42);assert_array_equals(order,[1,2]);},"classic globals and drained microtasks");`;
+  const dir=mkdtempSync(join(tmpdir(),'wpt-native-globals-'));try {const path=join(dir,'probe.js');writeFileSync(path,makeAsyncProbe([harness,helper,testScript],{scriptCheckpoints:true}));const run=spawnSync(process.env.WPT_ASYNC_PROBE,[path],{encoding:'utf8',timeout:12000});assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.complete.status,0);assert.equal(data.results[0].status,0,data.results[0].message);assert.equal(makeAsyncProbe([harness]),makeAsyncProbe([harness],{scriptCheckpoints:false}));} finally {rmSync(dir,{recursive:true,force:true});}
 });
