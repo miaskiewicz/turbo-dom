@@ -108,7 +108,7 @@ test('only exact reviewed synchronous event sources permit async_test', async ()
   assert.equal(isReviewedSynchronousEvent(row, Buffer.from('async_test()')), false);
   if (process.env.WPT_ROOT) {
     const source = readFileSync(`${process.env.WPT_ROOT}/${file}`);
-    assert.equal(isReviewedSynchronousEvent(row, source), false);
+    assert.equal(isReviewedSynchronousEvent(row, source), true);
     assert.equal(isReviewedSynchronousEvent({ ...row, url:row.url + '?x' }, source), false);
     assert.equal(isReviewedSynchronousEvent(row, Buffer.concat([source, Buffer.from(' ')])), false);
   }
