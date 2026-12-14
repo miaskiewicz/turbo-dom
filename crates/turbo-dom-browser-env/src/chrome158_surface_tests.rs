@@ -1436,9 +1436,9 @@ fn svg_text_unicode_count_declines_unresolved_text_transforms() {
 fn svg_text_collapsed_spaces_match_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);
-      return JSON.stringify(['a   b','漢  字','a  😀','   a  b   ','   '].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+      return JSON.stringify(['a   b','漢  字','a  😀','   a  b   ','   ','a\nb','漢\n字','a\tb','a\r\nb','a\fb'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
     })()"#);
-    assert_eq!(actual,serde_json::json!([3,3,4,3,0]));
+    assert_eq!(actual,serde_json::json!([3,3,4,3,0,3,3,3,3,3]));
 }
 
 #[test]
