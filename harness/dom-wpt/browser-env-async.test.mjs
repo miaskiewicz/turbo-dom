@@ -60,3 +60,26 @@ test('synthetic AbortSignal timer completes in the real WPT harness', {skip:!pro
     assert.equal(data.complete.status,0);
   } finally {rmSync(root,{recursive:true,force:true})}
 });
+
+test('virtual-clock worker rejects changed source and helpers before probe', async () => {
+  const {createHash}=await import('node:crypto');
+  const {mkdirSync,writeFileSync,existsSync}=await import('node:fs');
+  const {dirname}=await import('node:path');
+  const root=mkdtempSync(join(tmpdir(),'wpt-async-input-'));
+  try {
+    const file='dom/observable/tentative/observable-every.any.js';
+    const inputs={[file]:'// META: script=/resources/helper.js\npromise_test(async()=>{})','resources/testharness.js':'','resources/testharnessreport.js':'','resources/helper.js':''};
+    for(const [name,value] of Object.entries(inputs)){mkdirSync(dirname(join(root,name)),{recursive:true});writeFileSync(join(root,name),value)}
+    const expected=Object.fromEntries(Object.entries(inputs).map(([name,value])=>[name,createHash('sha256').update(value).digest('hex')]));
+    const marker=join(root,'called'),probe=join(root,'probe');
+    writeFileSync(probe,`#!/bin/sh\ntouch '${marker}'\nexit 1\n`,{mode:0o755});
+    const worker=new URL('./browser-env-async.mjs',import.meta.url);
+    for(const name of Object.keys(inputs)){
+      writeFileSync(join(root,name),inputs[name]+' ');
+      const run=spawnSync(process.execPath,[worker.pathname,root,file,'/dom/observable/tentative/observable-every.any.html',probe,JSON.stringify(expected)],{encoding:'utf8',timeout:3000});
+      assert.equal(run.status,0,run.stderr);
+      const result=JSON.parse(run.stdout);assert.equal(result.resourceMismatch,true,name);assert.deepEqual(result.results,[]);assert.equal(existsSync(marker),false);
+      writeFileSync(join(root,name),inputs[name]);
+    }
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
