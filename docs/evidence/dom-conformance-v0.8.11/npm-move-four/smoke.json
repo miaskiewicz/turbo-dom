@@ -1,0 +1,229 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/getElementById-namespaced-id.html",
+      "sourceSha256": "fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47",
+      "npm": {
+        "file": "dom/nodes/getElementById-namespaced-id.html",
+        "results": [
+          {
+            "name": "append a namespaced ID preserves ID lookup and form association",
+            "status": 1,
+            "message": "assert_equals: expected Element node <form id=\"unrelated\"></form> but got null"
+          },
+          {
+            "name": "change a namespaced ID preserves ID lookup and form association",
+            "status": 1,
+            "message": "assert_equals: expected Element node <form id=\"unrelated\"></form> but got null"
+          },
+          {
+            "name": "remove a namespaced ID preserves ID lookup and form association",
+            "status": 1,
+            "message": "assert_equals: expected Element node <form></form> but got null"
+          },
+          {
+            "name": "replace a namespaced ID preserves ID lookup and form association",
+            "status": 1,
+            "message": "document.createAttributeNS is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/getElementById-namespaced-id.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "append a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "change a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "remove a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "replace a namespaced ID preserves ID lookup and form association",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/moveBefore/listed-form-element-reset.html",
+      "sourceSha256": "7caf114ce0ee7bb2b901063d5e1cbfd19597290ed697963c9a88f3f533c67f92",
+      "npm": {
+        "file": "dom/nodes/moveBefore/listed-form-element-reset.html",
+        "results": [
+          {
+            "name": "Listed form element form owner is reset when a new form is moved closer before the listed element",
+            "status": 1,
+            "message": "assert_equals: button.form is correctly associated expected Element node <form id=\"form1\"></form> but got null"
+          },
+          {
+            "name": "Moving a non-form ID match updates form owners in a document",
+            "status": 1,
+            "message": "container.moveBefore is not a function"
+          },
+          {
+            "name": "Moving a non-form ID match updates form owners in a shadow tree",
+            "status": 1,
+            "message": "root.moveBefore is not a function"
+          },
+          {
+            "name": "Moving an ancestor of an ID match across a shadow boundary updates form owners in both trees",
+            "status": 1,
+            "message": "assert_equals: expected Element node <form id=\"moving-owner\"></form> but got null"
+          },
+          {
+            "name": "Moving an input without an ID across a shadow boundary resets its form owner",
+            "status": 1,
+            "message": "container.moveBefore is not a function"
+          },
+          {
+            "name": "Moving an ancestor without an ID across a shadow boundary resets a descendant input's form owner",
+            "status": 1,
+            "message": "container.moveBefore is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/moveBefore/listed-form-element-reset.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Listed form element form owner is reset when a new form is moved closer before the listed element",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Moving a non-form ID match updates form owners in a document",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Moving a non-form ID match updates form owners in a shadow tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Moving an ancestor of an ID match across a shadow boundary updates form owners in both trees",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Moving an input without an ID across a shadow boundary resets its form owner",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Moving an ancestor without an ID across a shadow boundary resets a descendant input's form owner",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+      "sourceSha256": "b3ef362c0fa7a2e5c51aef25c9542103f69f848d0067eb7a933430350a33857f",
+      "npm": {
+        "file": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+        "results": [
+          {
+            "name": "moveBefore() runs NodeIterator pre-remove steps",
+            "status": 1,
+            "message": "assert_equals: expected \"oldParent\" but got \"a\""
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/moveBefore/moveBefore-nodeiterator.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "moveBefore() runs NodeIterator pre-remove steps",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/moveBefore/select-option-optgroup.html",
+      "sourceSha256": "ef6c997fdce8990c02b3385aef99a59865d6443e033356c1a5acccb28fa00262",
+      "npm": {
+        "file": "dom/nodes/moveBefore/select-option-optgroup.html",
+        "results": [
+          {
+            "name": "Option selectedness is updated on option and optgroup DOM moves",
+            "status": 1,
+            "message": "document.body.moveBefore is not a function"
+          },
+          {
+            "name": "Selected index is updated when an option moves within the same select",
+            "status": 1,
+            "message": "select.moveBefore is not a function"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/moveBefore/select-option-optgroup.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Option selectedness is updated on option and optgroup DOM moves",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Selected index is updated when an option moves within the same select",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}

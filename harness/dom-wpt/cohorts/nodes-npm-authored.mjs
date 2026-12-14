@@ -26,6 +26,10 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Document-getElementById.html':'30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd',
   'dom/nodes/Node-isConnected-shadow-dom.html':'6e198b5beaab8dbae9912a1df9f209797601ffcfe0608e6dbdb78a5c9dcd4ad9',
   'dom/nodes/Element-removeAttributeNS.html':'faed67fa57a1e3fa21cd10f304a944189c625e018805c576506d09655e405828',
+  'dom/nodes/getElementById-namespaced-id.html':'fff60d61f29088f5e7444fd0c159c5d112bc5ac4db9afa7fd43e8e912843bb47',
+  'dom/nodes/moveBefore/listed-form-element-reset.html':'7caf114ce0ee7bb2b901063d5e1cbfd19597290ed697963c9a88f3f533c67f92',
+  'dom/nodes/moveBefore/moveBefore-nodeiterator.html':'b3ef362c0fa7a2e5c51aef25c9542103f69f848d0067eb7a933430350a33857f',
+  'dom/nodes/moveBefore/select-option-optgroup.html':'ef6c997fdce8990c02b3385aef99a59865d6443e033356c1a5acccb28fa00262',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
