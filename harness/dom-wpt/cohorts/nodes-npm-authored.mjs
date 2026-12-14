@@ -1,6 +1,8 @@
 // Synchronous authored node fixtures reviewed for the existing npm HTML host.
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
+  'dom/nodes/DocumentType-remove.html':'85c800bf2bd6eab0849db20b214e479ecb46e03ad7145b4a1d269dfe980b3083',
+  'dom/nodes/CharacterData-remove.html':'8ffa934299a92e24f1bf9ab475eed69370755e44b3630d4e9a50924d92603a29',
   'dom/ranges/Range-intersectsNode-shadow.html':'4eedddc27963a581e4c223f67a4b4e1b45914df4e20cc5c70ca83a37cdd44150',
   'dom/ranges/Range-stringifier.html':'a951fdf9827b6e12fc4f241fd56454f572ca6ea3c95fb359eb5b8c8a3889464e',
   'dom/nodes/Element-nextElementSibling.html':'ae24a546df385d7c7d562ff45484caf1267cfe85c29cae59cb567addea897bfe',
@@ -35,6 +37,8 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Element-children.html':'8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
+  'dom/nodes/DocumentType-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
+  'dom/nodes/CharacterData-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
   'dom/nodes/Node-constants.html': Object.freeze({path:'dom/constants.js',sha256:'d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777'}),
   'dom/nodes/Attr-prefix.html': Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),
