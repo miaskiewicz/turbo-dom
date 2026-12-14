@@ -199,23 +199,26 @@ fn measure(
         }
         metrics
     };
-    // Keep complex shaping on its existing path. Printable ASCII can be split at
-    // CSS unicode-range boundaries without breaking bidi or combining clusters.
+    // Keep complex shaping on its existing path. ASCII and precomposed Latin-1
+    // letters can be split without breaking bidi or combining clusters.
     if !text.is_empty()
         && text.len() <= 8192
-        && text.bytes().all(|byte| (b' '..=b'~').contains(&byte))
-        && text.chars().any(|ch| !face.covers_unicode_range(ch))
+        && text.chars().all(|ch| matches!(ch, ' '..='~' | '\u{00c0}'..='\u{00d6}' | '\u{00d8}'..='\u{00f6}' | '\u{00f8}'..='\u{00ff}'))
+        && text.chars().any(|ch| !face.has_glyph(ch))
     {
         let mut runs: Vec<(usize, &FontFace)> = Vec::new();
+        let mut fallbacks = std::collections::HashMap::new();
         for (offset, ch) in text.char_indices() {
             let selected = if ch == ' ' && !face.has_glyph(ch) {
                 box_face
-            } else if face.covers_unicode_range(ch) {
+            } else if face.has_glyph(ch) {
                 face
             } else {
-                registry
-                    .resolve_glyph(&families, font.weight, font.italic, ch)
-                    .unwrap_or(face)
+                *fallbacks.entry(ch).or_insert_with(|| {
+                    registry
+                        .resolve_glyph(&families, font.weight, font.italic, ch)
+                        .unwrap_or(face)
+                })
             };
             if runs
                 .last()
