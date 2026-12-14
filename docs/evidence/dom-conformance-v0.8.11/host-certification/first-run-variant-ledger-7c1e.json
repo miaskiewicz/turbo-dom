@@ -5656,6 +5656,7 @@
     {
       "source": "dom/nodes/Document-getElementsByTagName.html",
       "variant": "/dom/nodes/Document-getElementsByTagName.html",
+      "auditEvidence": "tagname-four/README.md (partial helper/query control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -5704,6 +5705,7 @@
     {
       "source": "dom/nodes/Document-getElementsByTagNameNS.html",
       "variant": "/dom/nodes/Document-getElementsByTagNameNS.html",
+      "auditEvidence": "tagname-four/README.md (partial helper/query control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7139,6 +7141,7 @@
     {
       "source": "dom/nodes/Element-getElementsByTagName.html",
       "variant": "/dom/nodes/Element-getElementsByTagName.html",
+      "auditEvidence": "tagname-four/README.md (partial helper/query control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7187,6 +7190,7 @@
     {
       "source": "dom/nodes/Element-getElementsByTagNameNS.html",
       "variant": "/dom/nodes/Element-getElementsByTagNameNS.html",
+      "auditEvidence": "tagname-four/README.md (partial helper/query control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
