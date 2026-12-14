@@ -642,19 +642,34 @@ fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]
     }
     let [x, y] = point;
     let mut winding = 0i32;
-    for index in 0..polygon.points.len() {
-        let [ax, ay] = polygon.points[index].map(f64::from);
-        let [bx, by] = polygon.points[(index + 1) % polygon.points.len()].map(f64::from);
-        let cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
-        if cross == 0.0 && x >= ax.min(bx) && x <= ax.max(bx) && y >= ay.min(by) && y <= ay.max(by)
-        {
-            return true;
+    for (contour, &start) in polygon.contour_starts.iter().enumerate() {
+        let end = polygon
+            .contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(polygon.points.len());
+        if end.saturating_sub(start) < 3 {
+            continue;
         }
-        if ay <= y && by > y && cross > 0.0 {
-            winding += 1;
-        }
-        if by <= y && ay > y && cross < 0.0 {
-            winding -= 1;
+        for index in start..end {
+            let [ax, ay] = polygon.points[index].map(f64::from);
+            let [bx, by] =
+                polygon.points[if index + 1 == end { start } else { index + 1 }].map(f64::from);
+            let cross = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+            if cross == 0.0
+                && x >= ax.min(bx)
+                && x <= ax.max(bx)
+                && y >= ay.min(by)
+                && y <= ay.max(by)
+            {
+                return true;
+            }
+            if ay <= y && by > y && cross > 0.0 {
+                winding += 1;
+            }
+            if by <= y && ay > y && cross < 0.0 {
+                winding -= 1;
+            }
         }
     }
     if polygon.even_odd {
@@ -1168,6 +1183,51 @@ mod clip_tests {
             let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
             assert_eq!(hits.contains(&source), expected, "point {x},{y}");
         }
+    }
+
+    #[test]
+    fn certified_path_holes_match_chrome158_hit() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:130px;height:100px;clip-path:path(evenodd, &quot;M0 0 H130 V100 H0 Z M30 25 H100 V75 H30 Z&quot;)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.0);
+        for (x, y, expected) in [
+            (30.0, 30.0, true),
+            (70.0, 60.0, false),
+            (140.0, 30.0, true),
+            (140.0, 90.0, true),
+            (30.0, 90.0, true),
+            (100.0, 70.0, false),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn path_contours_apply_nonzero_orientation() {
+        let html = "<!doctype html><body><div id=a style='clip-path:path(&quot;M0 0 H130 V100 H0 Z M30 25 H100 V75 H30 Z&quot;)'></div>";
+        let (tree, _, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.0);
+        let path = crate::layout::value::polygon_clip(&entry.style, 130.0, 100.0, 1.0).unwrap();
+        assert!(super::polygon_contains(&path, [50.0, 50.0]));
+        let mut reversed = entry.style.clone();
+        reversed.set(
+            "clip-path",
+            "path(\"M0 0 H130 V100 H0 Z M30 25 V75 H100 V25 Z\")".into(),
+        );
+        reversed = reversed.with_native_clip_context_from(&entry.style, 1.0);
+        let path = crate::layout::value::polygon_clip(&reversed, 130.0, 100.0, 1.0).unwrap();
+        assert!(!super::polygon_contains(&path, [50.0, 50.0]));
     }
 
     #[test]

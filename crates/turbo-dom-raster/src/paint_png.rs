@@ -470,12 +470,22 @@ fn paint_polygon_mask<T: RasterTarget>(
         return;
     }
     let mut builder = tiny_skia::PathBuilder::new();
-    let [x, y] = polygon.points[0];
-    builder.move_to(fragment.x + x, fragment.y + y);
-    for [x, y] in polygon.points.iter().copied().skip(1) {
-        builder.line_to(fragment.x + x, fragment.y + y);
+    for (contour, &start) in polygon.contour_starts.iter().enumerate() {
+        let end = polygon
+            .contour_starts
+            .get(contour + 1)
+            .copied()
+            .unwrap_or(polygon.points.len());
+        if end.saturating_sub(start) < 3 {
+            continue;
+        }
+        let [x, y] = polygon.points[start];
+        builder.move_to(fragment.x + x, fragment.y + y);
+        for [x, y] in polygon.points[start + 1..end].iter().copied() {
+            builder.line_to(fragment.x + x, fragment.y + y);
+        }
+        builder.close();
     }
-    builder.close();
     let Some(path) = builder.finish() else {
         return;
     };

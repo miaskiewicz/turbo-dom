@@ -1343,6 +1343,7 @@ fn rectangular_shape_clip_region(
 #[derive(Clone, Debug, PartialEq)]
 pub struct PolygonSpec {
     points: Vec<[LengthPct; 2]>,
+    contour_starts: Vec<usize>,
     even_odd: bool,
     path_zoom: Option<f32>,
 }
@@ -1351,6 +1352,8 @@ pub struct PolygonSpec {
 #[derive(Clone, Debug, PartialEq)]
 pub struct PolygonClip {
     pub points: Vec<[f32; 2]>,
+    /// Inclusive starting vertex of each closed fill contour.
+    pub contour_starts: Vec<usize>,
     pub even_odd: bool,
     pub bounds: super::fragment::ClipRect,
 }
@@ -1361,6 +1364,7 @@ impl PolygonSpec {
     pub fn unavailable() -> Self {
         Self {
             points: Vec::new(),
+            contour_starts: Vec::new(),
             even_odd: false,
             path_zoom: None,
         }
@@ -1382,6 +1386,12 @@ impl PolygonSpec {
     #[must_use]
     pub fn point_count(&self) -> usize {
         self.points.len()
+    }
+
+    /// Number of retained contour start indices.
+    #[must_use]
+    pub fn contour_count(&self) -> usize {
+        self.contour_starts.len()
     }
 
     /// Resolve percentages against the reference box and lengths at `scale`.
@@ -1418,6 +1428,7 @@ impl PolygonSpec {
         }
         Some(PolygonClip {
             points,
+            contour_starts: self.contour_starts.clone(),
             even_odd: self.even_odd,
             bounds: super::fragment::ClipRect {
                 x: left,
@@ -1430,8 +1441,7 @@ impl PolygonSpec {
     }
 }
 
-// Only one linear subpath is admitted. Curves and multiple subpaths need a
-// shared curve-aware paint and hit representation.
+// Curves need a shared curve-aware paint and hit representation.
 fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     use svgtypes::PathSegment;
     if inner.len() > 16_384 {
@@ -1457,38 +1467,51 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         return None;
     }
     let mut points = Vec::new();
+    let mut contour_starts = Vec::new();
     let mut current = [0.0_f64; 2];
+    let mut origin = current;
     let mut started = false;
     let mut closed = false;
-    for segment in svgtypes::PathParser::from(data) {
-        if points.len() >= 256 || closed {
+    for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
+        if count >= 512 || points.len() >= 256 {
             return None;
         }
-        let point = match segment.ok()? {
-            PathSegment::MoveTo { abs, x, y } if !started => {
-                started = true;
+        let segment = segment.ok()?;
+        if matches!(segment, PathSegment::ClosePath { .. }) {
+            if !started {
+                return None;
+            }
+            current = origin;
+            closed = true;
+            continue;
+        }
+        let is_move = matches!(segment, PathSegment::MoveTo { .. });
+        if !is_move && !started {
+            return None;
+        }
+        if closed && !is_move {
+            contour_starts.push(points.len());
+            points.push([
+                LengthPct::Px(current[0] as f32),
+                LengthPct::Px(current[1] as f32),
+            ]);
+            if points.len() >= 256 {
+                return None;
+            }
+        }
+        let point = match segment {
+            PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
                 if abs {
                     [x, y]
                 } else {
                     [current[0] + x, current[1] + y]
                 }
             }
-            PathSegment::LineTo { abs, x, y } if started => {
-                if abs {
-                    [x, y]
-                } else {
-                    [current[0] + x, current[1] + y]
-                }
-            }
-            PathSegment::HorizontalLineTo { abs, x } if started => {
+            PathSegment::HorizontalLineTo { abs, x } => {
                 [if abs { x } else { current[0] + x }, current[1]]
             }
-            PathSegment::VerticalLineTo { abs, y } if started => {
+            PathSegment::VerticalLineTo { abs, y } => {
                 [current[0], if abs { y } else { current[1] + y }]
-            }
-            PathSegment::ClosePath { .. } if started => {
-                closed = true;
-                continue;
             }
             _ => return None,
         };
@@ -1498,7 +1521,13 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         {
             return None;
         }
+        if is_move {
+            contour_starts.push(points.len());
+            origin = point;
+            started = true;
+        }
         current = point;
+        closed = false;
         points.push([
             LengthPct::Px(point[0] as f32),
             LengthPct::Px(point[1] as f32),
@@ -1506,12 +1535,13 @@ fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     }
     (!points.is_empty()).then_some(PolygonSpec {
         points,
+        contour_starts,
         even_odd,
         path_zoom: Some(zoom),
     })
 }
 
-/// Parse a bounded HTML polygon or certified single-linear-subpath clip.
+/// Parse a bounded HTML polygon or certified linear-path clip.
 /// Missing zoom proof and unsupported grammar return `None`; this does not
 /// certify complete CSS clip-path coverage.
 #[must_use]
@@ -1578,6 +1608,7 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
     }
     Some(PolygonSpec {
         points,
+        contour_starts: vec![0],
         even_odd,
         path_zoom: None,
     })
@@ -4159,6 +4190,8 @@ mod clip_tests {
         let mut changed = certified.clone();
         changed.set("clip-path", "path(\"M0 0 L1 0 L0 1z\")".into());
         assert!(super::polygon_spec(&changed).is_none());
+        let repeated_close = format!("\"M0 0 {}\"", "Z ".repeat(4_000));
+        assert!(super::linear_path_spec(&repeated_close, 1.0).is_none());
         let path = super::polygon_spec(&certified).unwrap();
         let one = path.resolve(300.0, 300.0, 1.0).unwrap();
         let hit = path.resolve(300.0, 300.0, 1.5).unwrap();
@@ -4179,12 +4212,7 @@ mod clip_tests {
                 .unwrap()
                 .even_odd
         );
-        for invalid in [
-            "M0 0 C1 1 2 2 3 3",
-            "M0 0 L2 2 M3 3 L4 4",
-            "M0 0 Z L2 2",
-            "M0 0 LNaN 2",
-        ] {
+        for invalid in ["M0 0 C1 1 2 2 3 3", "M0 0 LNaN 2"] {
             assert!(
                 super::linear_path_spec(&format!("\"{invalid}\""), 1.0).is_none(),
                 "{invalid}"
