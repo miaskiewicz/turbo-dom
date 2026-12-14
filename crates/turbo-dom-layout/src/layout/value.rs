@@ -1541,6 +1541,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
     let mut origin = current;
     let mut started = false;
     let mut closed = false;
+    let mut previous_cubic: Option<[f64; 2]> = None;
+    let mut previous_quadratic: Option<[f64; 2]> = None;
     for (count, segment) in svgtypes::PathParser::from(data).enumerate() {
         if count >= 512 || points.len() >= 256 {
             return None;
@@ -1551,6 +1553,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 return None;
             }
             current = origin;
+            previous_cubic = None;
+            previous_quadratic = None;
             closed = true;
             continue;
         }
@@ -1570,6 +1574,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
             }
         }
         let mut controls = None;
+        let mut next_cubic = None;
+        let mut next_quadratic = None;
         let point = match segment {
             PathSegment::CurveTo {
                 abs,
@@ -1590,6 +1596,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 let a = fix(x1, y1);
                 let b = fix(x2, y2);
                 controls = Some([a, b]);
+                next_cubic = Some(b);
                 fix(x, y)
             }
             PathSegment::Quadratic { abs, x1, y1, x, y } => {
@@ -1602,6 +1609,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 };
                 let q = fix(x1, y1);
                 let end = fix(x, y);
+                next_quadratic = Some(q);
                 controls = Some([
                     [
                         current[0] + (q[0] - current[0]) * 2.0 / 3.0,
@@ -1612,6 +1620,44 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                         end[1] + (q[1] - end[1]) * 2.0 / 3.0,
                     ],
                 ]);
+                end
+            }
+            PathSegment::SmoothCurveTo { abs, x2, y2, x, y } => {
+                let fix = |x: f64, y: f64| {
+                    if abs {
+                        [x, y]
+                    } else {
+                        [current[0] + x, current[1] + y]
+                    }
+                };
+                let a = previous_cubic.map_or(current, |p| {
+                    [2.0 * current[0] - p[0], 2.0 * current[1] - p[1]]
+                });
+                let b = fix(x2, y2);
+                controls = Some([a, b]);
+                next_cubic = Some(b);
+                fix(x, y)
+            }
+            PathSegment::SmoothQuadratic { abs, x, y } => {
+                let q = previous_quadratic.map_or(current, |p| {
+                    [2.0 * current[0] - p[0], 2.0 * current[1] - p[1]]
+                });
+                let end = if abs {
+                    [x, y]
+                } else {
+                    [current[0] + x, current[1] + y]
+                };
+                controls = Some([
+                    [
+                        current[0] + (q[0] - current[0]) * 2.0 / 3.0,
+                        current[1] + (q[1] - current[1]) * 2.0 / 3.0,
+                    ],
+                    [
+                        end[0] + (q[0] - end[0]) * 2.0 / 3.0,
+                        end[1] + (q[1] - end[1]) * 2.0 / 3.0,
+                    ],
+                ]);
+                next_quadratic = Some(q);
                 end
             }
             PathSegment::MoveTo { abs, x, y } | PathSegment::LineTo { abs, x, y } => {
@@ -1650,6 +1696,8 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
         }
         curves.push(controls.map(|pair| pair.map(|p| p.map(|v| v as f32))));
         current = point;
+        previous_cubic = next_cubic;
+        previous_quadratic = next_quadratic;
         closed = false;
         points.push([
             LengthPct::Px(point[0] as f32),
@@ -4343,6 +4391,44 @@ mod clip_tests {
                 super::path_clip_spec(&format!("\"{invalid}\""), 1.0).is_none(),
                 "{invalid}"
             );
+        }
+    }
+
+    #[test]
+    fn smooth_commands_reflect_only_compatible_predecessors() {
+        let pairs = [
+            (
+                "M0 0 C10 20 30 40 50 50 S80 60 100 50",
+                "M0 0 C10 20 30 40 50 50 C70 60 80 60 100 50",
+            ),
+            ("M0 0 Q20 30 40 40 T80 40", "M0 0 Q20 30 40 40 Q60 50 80 40"),
+            (
+                "M0 0 Q20 30 40 40 S60 50 80 40",
+                "M0 0 Q20 30 40 40 C40 40 60 50 80 40",
+            ),
+            (
+                "M0 0 C10 20 30 40 50 50 T80 40",
+                "M0 0 C10 20 30 40 50 50 Q50 50 80 40",
+            ),
+            (
+                "M10 10 c10 20 30 40 40 40 s30 10 40 0",
+                "M10 10 C20 30 40 50 50 50 C60 50 80 60 90 50",
+            ),
+            (
+                "M0 0 Q20 30 40 40 Z t80 40",
+                "M0 0 Q20 30 40 40 Z Q0 0 80 40",
+            ),
+        ];
+        for (smooth, explicit) in pairs {
+            let a = super::path_clip_spec(&format!("\"{smooth}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            let b = super::path_clip_spec(&format!("\"{explicit}\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(a, b, "{smooth}");
         }
     }
 
