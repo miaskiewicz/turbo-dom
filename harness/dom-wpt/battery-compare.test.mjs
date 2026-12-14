@@ -233,7 +233,7 @@ test('native MessageChannel requires provider limits and remains provisional', (
   for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
   assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing classic host evidence');
-  Object.assign(candidate.reports[0].classicHost,{messageChannelProvider:'native-paired-ports',transfer:'unsupported',queueBudget:'post-serialization'});
+  Object.assign(candidate.reports[0].classicHost,{messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-only',queueBudget:'post-serialization'});
   for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');}
   chrome.reports[0].results[0].status=1;
   assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
