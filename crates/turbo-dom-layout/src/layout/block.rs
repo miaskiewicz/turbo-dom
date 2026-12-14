@@ -3615,7 +3615,13 @@ fn layout_box_sized_impl(
             .flatten(),
         is_positioned: bs.position != Position::Static,
         establishes_stacking_context: super::paint::style_context(&lb.style, bs.position),
-        clip: super::value::clip_region(&lb.style, bbw, bbh, 1.0),
+        clip: super::value::clip_region_with_inset(
+            &lb.style,
+            bbw,
+            bbh,
+            1.0,
+            lb.style.has_html_clip_reference(),
+        ),
         overflow_clip,
         opacity: bs.opacity,
     };
@@ -4208,7 +4214,13 @@ fn image_fragment(lb: &LayoutBox, bx: f32, by: f32, sized: &SizedImage, bs: &Box
             .flatten(),
         is_positioned: bs.position != Position::Static,
         establishes_stacking_context: super::paint::style_context(&lb.style, bs.position),
-        clip: super::value::clip_region(&lb.style, sized.width, sized.height, 1.0),
+        clip: super::value::clip_region_with_inset(
+            &lb.style,
+            sized.width,
+            sized.height,
+            1.0,
+            lb.style.has_html_clip_reference(),
+        ),
         overflow_clip: None,
         opacity: bs.opacity,
     }

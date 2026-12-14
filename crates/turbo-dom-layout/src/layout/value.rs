@@ -995,24 +995,117 @@ fn font_px(style: &ComputedStyle) -> f32 {
 /// The region of a `width` x `height` border box an absolutely positioned box's
 /// `clip: rect()` keeps, from the border box's top-left (`auto` = the edge; empty when an
 /// edge passes its opposite one), `scale`d (a live layout's `zoom`). `None`: no clip.
+#[cfg(test)]
 pub(crate) fn clip_region(
     style: &ComputedStyle,
     width: f32,
     height: f32,
     scale: f32,
 ) -> Option<super::fragment::ClipRect> {
-    let [top, right, bottom, left] = clip_offsets(style)?;
-    let at = |offset: LengthPct, auto: f32| match offset {
-        LengthPct::Px(px) => px * scale,
-        _ => auto,
+    clip_region_with_inset(style, width, height, scale, false)
+}
+
+/// The `allow_inset` flag requires an HTML border-box reference.
+pub(crate) fn clip_region_with_inset(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+    allow_inset: bool,
+) -> Option<super::fragment::ClipRect> {
+    let legacy = clip_offsets(style).map(|[top, right, bottom, left]| {
+        let at = |offset: LengthPct, auto: f32| match offset {
+            LengthPct::Px(px) => px * scale,
+            _ => auto,
+        };
+        let (top, right) = (at(top, 0.0), at(right, width));
+        let (bottom, left) = (at(bottom, height), at(left, 0.0));
+        super::fragment::ClipRect {
+            x: left,
+            y: top,
+            width: (right - left).max(0.0),
+            height: (bottom - top).max(0.0),
+            radii: super::fragment::BorderRadii::ZERO,
+        }
+    });
+    let inset = allow_inset
+        .then(|| inset_clip_region(style, width, height, scale))
+        .flatten();
+    match (legacy, inset) {
+        (None, clip) | (clip, None) => clip,
+        (Some(a), Some(b)) => {
+            let x = a.x.max(b.x);
+            let y = a.y.max(b.y);
+            Some(super::fragment::ClipRect {
+                x,
+                y,
+                width: ((a.x + a.width).min(b.x + b.width) - x).max(0.0),
+                height: ((a.y + a.height).min(b.y + b.height) - y).max(0.0),
+                radii: super::fragment::BorderRadii::ZERO,
+            })
+        }
+    }
+}
+
+// Rectangular border-box inset only. Rounded, reference-box and other shapes
+// remain unsupported and are not represented by this native clip.
+fn inset_clip_region(
+    style: &ComputedStyle,
+    width: f32,
+    height: f32,
+    scale: f32,
+) -> Option<super::fragment::ClipRect> {
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let value = style.get("clip-path")?.trim_matches(css_space);
+    let inner = value.strip_prefix("inset(")?.strip_suffix(')')?;
+    if inner.len() > 1024 {
+        return None;
+    }
+    let offsets: Vec<_> = inner
+        .split(css_space)
+        .filter(|edge| !edge.is_empty())
+        .take(5)
+        .map(|edge| {
+            let mut input = cssparser::ParserInput::new(edge);
+            let mut parser = cssparser::Parser::new(&mut input);
+            let token = parser.next().ok()?.clone();
+            parser.expect_exhausted().ok()?;
+            match token {
+                cssparser::Token::Number { value: 0.0, .. } => Some(LengthPct::Px(0.0)),
+                cssparser::Token::Dimension { .. } | cssparser::Token::Percentage { .. } => {
+                    parse_length_pct(edge, font_px(style))
+                }
+                _ => None,
+            }
+        })
+        .collect::<Option<_>>()?;
+    let edges: [LengthPct; 4] = match offsets.as_slice() {
+        [a] => [*a, *a, *a, *a],
+        [a, b] => [*a, *b, *a, *b],
+        [a, b, c] => [*a, *b, *c, *b],
+        [a, b, c, d] => [*a, *b, *c, *d],
+        _ => return None,
     };
-    let (top, right) = (at(top, 0.0), at(right, width));
-    let (bottom, left) = (at(bottom, height), at(left, 0.0));
+    let resolve = |value: LengthPct, basis: f32| {
+        match value {
+            LengthPct::Auto => None,
+            LengthPct::Px(px) => Some(px * scale),
+            LengthPct::Pct(pct) => Some(pct * basis / 100.0),
+            LengthPct::Calc { pct, px } => Some(pct * basis / 100.0 + px * scale),
+        }
+        .filter(|value| value.is_finite())
+    };
+    let [top, right, bottom, left] = [
+        resolve(edges[0], height)?,
+        resolve(edges[1], width)?,
+        resolve(edges[2], height)?,
+        resolve(edges[3], width)?,
+    ];
     Some(super::fragment::ClipRect {
         x: left,
         y: top,
-        width: (right - left).max(0.0),
-        height: (bottom - top).max(0.0),
+        width: (width - left - right).max(0.0),
+        height: (height - top - bottom).max(0.0),
         radii: super::fragment::BorderRadii::ZERO,
     })
 }
@@ -3444,7 +3537,7 @@ mod display_tests {
 
 #[cfg(test)]
 mod clip_tests {
-    use super::{clip_keeps_nothing, clip_region, ComputedStyle};
+    use super::{clip_keeps_nothing, clip_region, clip_region_with_inset, ComputedStyle};
     use crate::layout::fragment::ClipRect;
 
     fn style(pairs: &[(&str, &str)]) -> ComputedStyle {
@@ -3511,6 +3604,50 @@ mod clip_tests {
             1.0
         )
         .is_some());
+    }
+
+    #[test]
+    fn rectangular_inset_path_resolves_and_intersects_legacy_clip() {
+        let rect = |x, y, width, height| {
+            Some(ClipRect {
+                x,
+                y,
+                width,
+                height,
+                radii: crate::layout::fragment::BorderRadii::ZERO,
+            })
+        };
+        let region =
+            |value| clip_region_with_inset(&style(&[("clip-path", value)]), 100.0, 80.0, 1.0, true);
+        assert_eq!(region("inset(10px)"), rect(10.0, 10.0, 80.0, 60.0));
+        assert_eq!(region("inset(10% 20%)"), rect(20.0, 8.0, 60.0, 64.0));
+        assert_eq!(
+            region("inset(10px 20px 30px 40px)"),
+            rect(40.0, 10.0, 40.0, 40.0)
+        );
+        assert_eq!(region("inset(90px)"), rect(90.0, 90.0, 0.0, 0.0));
+        assert_eq!(region("inset(10px round 5px)"), None);
+        assert_eq!(region("inset(auto)"), None);
+        assert!(!style(&[("clip-path", "inset(5px)")]).has_html_clip_reference());
+        assert_eq!(region("inset(5)"), None);
+        assert_eq!(region("inset(1.px)"), None);
+        assert_eq!(region("inset(1px\u{a0}2px)"), None);
+        assert_eq!(region("inset(1px\u{b}2px)"), None);
+        assert_eq!(region("circle(50%)"), None);
+        assert_eq!(
+            clip_region_with_inset(
+                &style(&[
+                    ("position", "absolute"),
+                    ("clip", "rect(20px,80px,60px,10px)"),
+                    ("clip-path", "inset(10px 30px 10px 20px)")
+                ]),
+                100.0,
+                80.0,
+                1.0,
+                true
+            ),
+            rect(20.0, 20.0, 50.0, 40.0)
+        );
     }
 
     #[test]

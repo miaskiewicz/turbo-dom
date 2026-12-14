@@ -256,6 +256,9 @@ impl Styler<'_, '_> {
             style.set("display", "none".to_string());
         }
         self.mark_quirks(node, local, &mut style);
+        if tree.namespace_uri(node) == Some("http://www.w3.org/1999/xhtml") {
+            style.certify_html_clip_reference();
+        }
         let children = self.children(node, &style)?;
         Ok(StyledElement {
             tag: Tag::Html(local.to_string()),

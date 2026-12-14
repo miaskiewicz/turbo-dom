@@ -558,8 +558,13 @@ fn clip_rect_excludes(
 /// clip: `clip: auto`, an invalid value, or a box that is not absolutely positioned
 /// (`clip` does not apply). The parse is layout's (`value::clip_region`).
 fn clip_rect(style: &SourceStyle, border: Rect) -> Option<Rect> {
-    let clip =
-        crate::layout::value::clip_region(&style.style, border.width, border.height, style.zoom)?;
+    let clip = crate::layout::value::clip_region_with_inset(
+        &style.style,
+        border.width,
+        border.height,
+        style.zoom,
+        style.style.has_html_clip_reference(),
+    )?;
     Some(Rect {
         x: border.x + clip.x,
         y: border.y + clip.y,
@@ -758,6 +763,44 @@ mod tests {
 mod clip_tests {
     use super::*;
     use crate::live::testing;
+
+    #[test]
+    fn inset_reference_requires_native_html_namespace() {
+        let html = "<body><div id=html style='clip-path:inset(5px)'></div><svg id=svg style='clip-path:inset(5px)' width=80 height=60></svg></body>";
+        let (tree, _, styles) = testing::layout(html, "", (200.0, 200.0), Some(1.0));
+        let html_id = testing::id(&tree, "#html");
+        let svg_id = testing::id(&tree, "#svg");
+        assert!(styles[&html_id].style.has_html_clip_reference());
+        assert!(!styles[&svg_id].style.has_html_clip_reference());
+        assert!(!crate::ComputedStyle::from_pairs([
+            ("clip-path", "inset(5px)"),
+            ("-internal-html-clip-reference", "true")
+        ])
+        .has_html_clip_reference());
+    }
+
+    #[test]
+    fn inset_clip_hit_uses_transformed_border_box() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10% 20%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (200.0, 200.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (49.0, 40.0, false),
+            (50.0, 40.0, true),
+            (127.0, 40.0, true),
+            (128.0, 40.0, false),
+            (60.0, 35.0, false),
+            (60.0, 36.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(
+                hits.contains(&source),
+                expected,
+                "point {x},{y} hits {hits:?} source {:?}",
+                snapshot.source(source)
+            );
+        }
+    }
 
     #[test]
     fn containment_inverts_a_scaled_translated_matrix_after_the_scroll_translation() {
