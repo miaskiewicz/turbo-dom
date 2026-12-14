@@ -349,9 +349,9 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// Strong LTR letters keep logical order in an RTL paragraph only without neutrals.
+// Interior spaces between strong LTR letters resolve to LTR in an RTL paragraph.
 fn can_split_mixed_direction(text: &str, direction: &str) -> bool {
-    direction == "ltr" || (direction == "rtl" && !text.contains(' '))
+    direction == "ltr" || (direction == "rtl" && !text.starts_with(' ') && !text.ends_with(' '))
 }
 
 // The mixed-script path admits strong LTR letters and separately shaped spaces.
@@ -415,7 +415,9 @@ mod tests {
         assert!(super::can_split_canvas_text("Ж Я 123"));
         assert!(super::can_split_canvas_text("α β 123"));
         assert!(super::can_split_mixed_direction("αЖW", "rtl"));
-        assert!(!super::can_split_mixed_direction("αЖ W", "rtl"));
+        assert!(super::can_split_mixed_direction("αЖ W", "rtl"));
+        assert!(!super::can_split_mixed_direction(" αЖW", "rtl"));
+        assert!(!super::can_split_mixed_direction("αЖW ", "rtl"));
         assert!(!super::can_split_mixed_direction("αЖW", "inherit"));
         assert!(super::can_split_mixed_ltr(
             "αЖW",
