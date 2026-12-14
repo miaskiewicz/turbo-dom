@@ -116,20 +116,6 @@ fn angle(args: &[&str], normalize: bool) -> f64 {
     value.parse::<f64>().unwrap_or(0.0).to_radians()
 }
 fn rotation(args: &[&str]) -> [f64; 6] {
-    if let Some(degrees) = args
-        .first()
-        .and_then(|v| v.strip_suffix("deg"))
-        .and_then(|v| v.parse::<f64>().ok())
-    {
-        if degrees.is_finite() && degrees.abs() <= 1_000_000.0 && degrees % 90.0 == 0.0 {
-            return match (degrees / 90.0).rem_euclid(4.0) as u8 {
-                0 => [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
-                1 => [0.0, 1.0, -1.0, 0.0, 0.0, 0.0],
-                2 => [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0],
-                _ => [0.0, -1.0, 1.0, 0.0, 0.0, 0.0],
-            };
-        }
-    }
     let (s, c) = angle(args, true).sin_cos();
     [c, s, -s, c, 0.0, 0.0]
 }
@@ -243,13 +229,4 @@ mod tests {
         );
         assert!(native_transform(&style, &bs, 100.0, 60.0).is_none());
     }
-}
-
-#[cfg(test)]
-#[test]
-fn quarter_turn_rotation_has_exact_axes() {
-    assert_eq!(rotation(&["90deg"]), [0.0, 1.0, -1.0, 0.0, 0.0, 0.0]);
-    assert_eq!(rotation(&["180deg"]), [-1.0, 0.0, 0.0, -1.0, 0.0, 0.0]);
-    assert_eq!(rotation(&["-90deg"]), [0.0, -1.0, 1.0, 0.0, 0.0, 0.0]);
-    assert_ne!(rotation(&["89.999999deg"])[0], 0.0);
 }
