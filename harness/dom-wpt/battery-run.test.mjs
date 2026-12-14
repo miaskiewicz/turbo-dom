@@ -222,3 +222,12 @@ test('virtual and missing-clock results do not inflate ordinary totals', async (
   assert.equal(totals.pass,0);assert.equal(totals.fail,0);
   assert.equal(totals.virtualClockPass,1);assert.equal(totals.virtualClockFail,2);
 });
+
+test('virtual worker resource mismatch preserves observed failures', async () => {
+  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/observable/tentative/observable-every.any.js',row={source,url:'/dom/observable/tentative/observable-every.any.html',type:'testharness'};
+  const result={clock:'virtual',complete:{status:0},resources:{[source]:'wrong'},results:[{name:'failure',status:1}]};
+  const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'});
+  assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'virtual worker resource mismatch');
+  assert.deepEqual(report.observedResources,{[source]:'wrong'});assert.deepEqual(report.results,result.results);
+});

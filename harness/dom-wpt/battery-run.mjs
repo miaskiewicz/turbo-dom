@@ -7,7 +7,8 @@ import { plan, readCohorts } from './battery-plan.mjs';
 import { dispatch } from './dispatch.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
-import { validVirtualClock } from './virtual-clock-evidence.mjs';
+import { expectsVirtualClock, validVirtualClock } from './virtual-clock-evidence.mjs';
+import { OBSERVABLE_ASYNC_CASES } from './cohorts/observable-async-window.mjs';
 import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './generated-window.mjs';
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
@@ -52,9 +53,16 @@ export function checkedBatteryOutcome(result, engine, source) {
 }
 
 export function prepareBatteryReport(result, engine, row, resources) {
-  const outcome = checkedBatteryOutcome(result, engine, row.source);
+  let outcome = checkedBatteryOutcome(result, engine, row.source);
   const missingClock = !validVirtualClock(engine, { ...result, file:row.source });
+  const expectedVirtual = expectsVirtualClock(engine, row.source);
+  const observed = result.resources;
+  const sameResources = observed && JSON.stringify(Object.keys(observed).sort()) === JSON.stringify(Object.keys(resources).sort())
+    && Object.keys(resources).every(name => observed[name] === resources[name]);
+  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && expectedVirtual && !sameResources;
+  if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
+    ...(resourceMismatch ? {reason:'virtual worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
 }
 
@@ -91,7 +99,7 @@ function trackedResource(root, name, revision = WPT_REVISION) {
 }
 export function isReviewedAsync(row, engine, bytes) {
   const blob = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
-  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB)) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
+  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && ((row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
 export function isReviewedSynchronousEvent(row, bytes) {
   return row.url === `/${row.source}` && reviewedEventSource(row.source, bytes.toString('utf8'));

@@ -1,4 +1,5 @@
 import { COHORT } from './cohort.mjs';
+import { OBSERVABLE_ASYNC_CASES } from './cohorts/observable-async-window.mjs';
 import { RANGE_CLASSIC_CASES } from './cohorts/range-classic.mjs';
 import { DOCUMENT_CASES } from './browser-env-document.mjs';
 import { EVENT_DOCUMENT_CASES } from './events-document-worker.mjs';
@@ -25,6 +26,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   const generated = /\.(?:any|window)\.js$/.test(row.source);
   if (generated) {
     if (row.url !== `/${row.source.replace(/\.js$/, '.html')}`) return null;
+    if (engine === 'npm' && OBSERVABLE_ASYNC_CASES.includes(row.source)) return { script:'observable-async-npm.mjs', args:[row.source,row.url] };
     if (row.source === PASSIVE_SOURCE && engine === 'npm') return { script:'events-passive-npm.mjs', args:[row.source,row.url] };
     if (row.source === ABORT_SOURCE && engine === 'browserEnv') return tools.asyncProbe ? { script:'abort-any-window.mjs', args:[engine,row.source,row.url,tools.asyncProbe] } : null;
     if (row.source === ABORT_SOURCE && engine === 'chrome') return tools.chrome && tools.playwright ? { script:'abort-any-window.mjs', args:[engine,row.source,row.url,tools.chrome,tools.playwright] } : null;
