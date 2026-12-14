@@ -2652,3 +2652,106 @@ fn frame_script_text_removes_new_child_added_by_unload() {
         crate::browser_env::host_internals::set_frame_removal_handler(context, None);
     });
 }
+
+#[test]
+fn frame_inner_text_stages_removal_and_keeps_added_child() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(scope, "const target=document.querySelector('#target');const mo=new MutationObserver(()=>{});mo.observe(target,{childList:true})");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(append_frame_during_text_removal),
+            );
+            assert_eq!(json(scope, "(()=>{target.innerText='end';return [target.innerHTML,mo.takeRecords().map(r=>[Array.from(r.addedNodes,n=>n.nodeName),Array.from(r.removedNodes,n=>n.nodeName),r.previousSibling?.nodeName??null,r.nextSibling?.nodeName??null])]})()"), "[\"<iframe></iframe>end\",[[[],[\"IFRAME\"],null,null],[[\"IFRAME\",\"#text\"],[],\"IFRAME\",null]]]");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+fn move_child_during_text_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(
+        scope,
+        "document.querySelector('aside').append(document.querySelector('b'))",
+    );
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+fn reorder_child_during_text_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(scope, "(()=>{let root=document.querySelector('#target');root.insertBefore(root.querySelector('i'),root.querySelector('b'))})()");
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+#[test]
+fn frame_inner_text_stages_moved_and_reordered_children() {
+    for (handler, expected) in [
+        (move_child_during_text_removal as crate::browser_env::host_internals::FrameRemovalHandler, "[\"end\",\"<b>B</b>\",\"DIV\",0,[[[],[\"IFRAME\",\"B\",\"I\"],null,null],[[],[\"B\"],\"IFRAME\",\"I\"],[[\"#text\"],[],null,null]]]"),
+        (reorder_child_during_text_removal as crate::browser_env::host_internals::FrameRemovalHandler, "[\"end\",\"\",\"DIV\",0,[[[],[\"IFRAME\",\"B\",\"I\"],null,null],[[],[\"I\"],\"B\",null],[[\"I\"],[],\"IFRAME\",\"B\"],[[\"#text\"],[],null,null]]]"),
+    ] {
+        with_page("<!doctype html><body><div id=target><iframe></iframe><b>B</b><i>I</i></div><aside></aside></body>", |scope| {
+            eval(scope, "const target=document.querySelector('#target'),b=target.querySelector('b'),range=document.createRange(),mo=new MutationObserver(()=>{});range.setStart(b.firstChild,1);range.collapse(true);mo.observe(target,{childList:true})");
+            let context=scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(context,Some(handler));
+            assert_eq!(json(scope,"(()=>{target.innerText='end';return [target.innerHTML,document.querySelector('aside').innerHTML,range.startContainer.nodeName,range.startOffset,mo.takeRecords().map(r=>[Array.from(r.addedNodes,n=>n.nodeName),Array.from(r.removedNodes,n=>n.nodeName),r.previousSibling?.nodeName??null,r.nextSibling?.nodeName??null])]})()"),expected);
+            crate::browser_env::host_internals::set_frame_removal_handler(context,None);
+        });
+    }
+}
+
+#[test]
+fn frame_inner_text_aborts_and_can_retry() {
+    for terminating in [false, true] {
+        with_page(
+            "<!doctype html><body><div id=target><iframe></iframe><b>B</b></div></body>",
+            |scope| {
+                eval(scope,"const target=document.querySelector('#target'),b=target.querySelector('b'),range=document.createRange(),mo=new MutationObserver(()=>{});range.setStart(b.firstChild,1);range.collapse(true);mo.observe(target,{childList:true})");
+                let context = scope.get_current_context();
+                let handler = if terminating {
+                    terminate_frame_removal
+                } else {
+                    reject_frame_removal
+                };
+                crate::browser_env::host_internals::set_frame_removal_handler(
+                    context,
+                    Some(handler),
+                );
+                if terminating {
+                    let source = v8::String::new(scope, "target.innerText='end'").unwrap();
+                    let script = v8::Script::compile(scope, source, None).unwrap();
+                    assert!(script.run(scope).is_none());
+                    scope.cancel_terminate_execution();
+                } else {
+                    assert_eq!(
+                        json(
+                            scope,
+                            "(()=>{try{target.innerText='end'}catch(e){return e.message}})()"
+                        ),
+                        "\"frame scan failed\""
+                    );
+                }
+                crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+                assert_eq!(
+                    json(
+                        scope,
+                        "[target.children.length,range.startContainer.nodeName,range.startOffset]"
+                    ),
+                    "[2,\"#text\",1]"
+                );
+                assert_eq!(json(scope,"(()=>{mo.takeRecords();target.innerText='end';return [target.innerHTML,range.startContainer.nodeName,range.startOffset,mo.takeRecords().length]})()"),"[\"end\",\"DIV\",0,1]", "terminating={terminating}");
+            },
+        );
+    }
+}

@@ -155,7 +155,18 @@ pub(super) fn insert(
     reference: Option<Handle>,
     remove: &[Handle],
 ) -> bool {
-    insert_mode(scope, parent, incoming, reference, remove, false, None)
+    insert_mode(
+        scope, parent, incoming, reference, remove, false, false, None,
+    )
+}
+
+pub(super) fn replace_children_snapshot(
+    scope: &mut v8::PinScope,
+    parent: Handle,
+    incoming: &[Handle],
+) -> bool {
+    let removed = with_tree(|tree| tree.children(parent)).unwrap_or_default();
+    insert_mode(scope, parent, incoming, None, &removed, true, true, None)
 }
 
 fn owned_handle(
@@ -451,6 +462,7 @@ fn replan_after_focus<'s>(
     parent_object: v8::Local<'s, v8::Object>,
     original: Plan,
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
 ) -> Option<Plan> {
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
@@ -461,6 +473,7 @@ fn replan_after_focus<'s>(
         parent_object,
         original,
         replace_all,
+        snapshot_children,
         method,
         &mut staged,
     );
@@ -496,6 +509,7 @@ fn replan_after_focus_inner<'s>(
     parent_object: v8::Local<'s, v8::Object>,
     original: Plan,
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
     staged: &mut Option<StagedRemoval>,
 ) -> Option<Plan> {
@@ -536,11 +550,17 @@ fn replan_after_focus_inner<'s>(
     if replace_all {
         // RemoveChildren clears the current destination, not old children moved
         // elsewhere by a blur handler. The semantic snapshot was announced above.
+        let mut original_children = removed.iter().copied();
         loop {
             if scope.is_execution_terminating() {
                 return None;
             }
-            let node = {
+            let node = if snapshot_children {
+                let Some(node) = original_children.next() else {
+                    break;
+                };
+                node
+            } else {
                 let _owner = DomScope::for_object(scope, parent_object);
                 let parent = handle_of(scope, parent_object)?;
                 let Some(child) = with_tree(|tree| tree.first_child(parent))? else {
@@ -626,6 +646,7 @@ fn insert_mode(
     reference: Option<Handle>,
     remove: &[Handle],
     replace_all: bool,
+    snapshot_children: bool,
     method: Option<InsertionMethod<'_>>,
 ) -> bool {
     // Mutations run inside an entered, installed DOM.
@@ -659,9 +680,14 @@ fn insert_mode(
     let needs_lifecycle = needs_focus;
     let parent_object = wrap(scope, parent);
     let plan = if needs_lifecycle {
-        let Some(plan) =
-            replan_after_focus(scope, parent_object, prepared_plan, replace_all, method)
-        else {
+        let Some(plan) = replan_after_focus(
+            scope,
+            parent_object,
+            prepared_plan,
+            replace_all,
+            snapshot_children,
+            method,
+        ) else {
             return false;
         };
         plan
@@ -1374,6 +1400,7 @@ fn insert_inputs_mode<'s>(
         reference,
         &remove,
         replace_all,
+        false,
         method,
     )
 }
