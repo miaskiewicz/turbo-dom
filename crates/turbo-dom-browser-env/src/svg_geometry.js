@@ -895,11 +895,12 @@
 		const groupWork = create(null),
 			matrices = create(null),
 			transformedStates = create(null),
-			translationOnlyStates = create(null);
+			invertibleStates = create(null),
+			localMatrices = create(null);
 		groupWork.used = 0;
 		matrices[0] = [1, 0, 0, 1, 0, 0];
 		transformedStates[0] = false;
-		translationOnlyStates[0] = true;
+		invertibleStates[0] = true;
 		let node = apply(firstElement, root, []),
 			level = 1,
 			visited = 0,
@@ -1102,10 +1103,10 @@
 					descend = true;
 					matrices[level] = matrix;
 					transformedStates[level] = transformed;
-					translationOnlyStates[level] =
-						translationOnlyStates[level - 1] &&
-						local[0] === 1 && local[1] === 0 &&
-						local[2] === 0 && local[3] === 1;
+					invertibleStates[level] =
+						invertibleStates[level - 1] &&
+						local[0] * local[3] - local[1] * local[2] !== 0;
+					localMatrices[level] = local;
 				} else if (
 					name === "rect" ||
 					name === "circle" ||
@@ -1118,7 +1119,7 @@
 					const monomial =
 						(matrix[1] === 0 && matrix[2] === 0) ||
 						(matrix[0] === 0 && matrix[3] === 0);
-					if (!monomial && !translationOnlyStates[level - 1])
+					if (!monomial && !invertibleStates[level - 1])
 						throw new Exception(
 							"SVG group geometry unavailable",
 							"NotSupportedError",
@@ -1134,6 +1135,18 @@
 						const x2 = fround(x + w),
 							y2 = fround(y + h);
 						if (transformed) {
+							if (!monomial && transformedStates[level - 1]) {
+								let bound = max(abs(x), abs(y), abs(x2), abs(y2));
+								for (let depth = level; depth > 0; depth--) {
+									const step = depth === level ? local : localMatrices[depth];
+									bound = max(
+										(abs(step[0]) + abs(step[2])) * bound + abs(step[4]),
+										(abs(step[1]) + abs(step[3])) * bound + abs(step[5]),
+									);
+									if (!finite(bound) || bound > 8388608)
+										throw new Exception("SVG group geometry unavailable", "NotSupportedError");
+								}
+							}
 							const values = [
 								x,
 								y,

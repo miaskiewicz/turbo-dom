@@ -2010,7 +2010,24 @@ fn svg_group_affine_translated_match_pinned_chrome() {
 }
 
 #[test]
-fn svg_group_affine_rejects_non_translation_history() {
+fn svg_group_affine_accepts_cancelling_rotations() {
     let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),a=document.createElementNS(ns,'g'),b=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(a);a.appendChild(b);b.appendChild(r);a.setAttribute('transform','rotate(90)');b.setAttribute('transform','rotate(-90)');r.setAttribute('transform','matrix(1 1 1 2 0 0)');r.setAttribute('width','10');r.setAttribute('height','20');try{root.getBBox();return JSON.stringify('accepted')}catch(e){return JSON.stringify(e.name)}})()"#);
-    assert_eq!(actual, serde_json::json!("NotSupportedError"));
+    assert_eq!(actual, serde_json::json!("accepted"));
+}
+
+
+#[test]
+fn svg_group_affine_monomial_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_affine_monomial_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_affine_monomial_probe.js"))), control["probeSha256"]);
+    let actual = surface_probe_result(include_str!("svg_group_affine_monomial_probe.js"));
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn svg_group_affine_bounds_intermediate_transforms() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),a=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(a);a.appendChild(r);r.setAttribute('transform','matrix(1 1 1 2 0 0)');r.setAttribute('width','10');r.setAttribute('height','20');function read(){try{root.getBBox();return 'accepted'}catch(e){return e.name}}a.setAttribute('transform','scale(0 1)');const zero=read();a.setAttribute('transform','scale(2 2)');r.setAttribute('x','4500000');const bound=read();return JSON.stringify([zero,bound])})()"#);
+    assert_eq!(actual, serde_json::json!(["NotSupportedError", "NotSupportedError"]));
 }
