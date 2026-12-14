@@ -1,5 +1,5 @@
 // Build a bounded XML document with npm's DOM classes. This host deliberately
-// excludes DTDs: it measures DOM operations after parse, not XML parser parity.
+// admits only a bare html doctype; it does not measure XML parser parity.
 import { Document } from '../../src/runtime/dom.mjs';
 import { createWindow } from '../../src/runtime/window.mjs';
 
@@ -16,7 +16,10 @@ export function createXmlEnvironment(source, mime, url, SaxesParser) {
   const stack=[document];let nodes=0;
   const parser=new SaxesParser({xmlns:true});
   const append=node=>{if(++nodes>100_000)throw Error('XML node limit');stack.at(-1).appendChild(node)};
-  parser.on('doctype',()=>{throw Error('XML DTD is not supported by this host')});
+  parser.on('doctype',value=>{
+    if(value.trim()!=='html')throw Error('XML DTD is not supported by this host');
+    append(impl.createDocumentType('html','',''));
+  });
   parser.on('opentag',tag=>{
     if(stack.length>1024)throw Error('XML depth limit');
     const node=document.createElementNS(tag.uri||null,tag.name);
