@@ -917,6 +917,37 @@ mod tests {
     use crate::text::FontRegistry;
     use crate::Diagnostics;
 
+    #[test]
+    fn variable_budget_is_reported_without_unbounded_fallback() {
+        let mut css = String::from("--x0:1px;");
+        for n in 1..24 {
+            css.push_str(&format!("--x{n}:var(--x{}) var(--x{});", n - 1, n - 1));
+        }
+        css.push_str("inline-size:var(--x23)");
+        let html = format!("<div style=\"{css}\"></div>");
+        let tree = parse_html_tree(&html);
+        let styled = super::style_html_tree(&tree, "", 300.0, &super::HtmlOptions::default());
+        assert!(crate::style::has_variable_failure(&styled));
+        let fonts = FontRegistry::new();
+        let images = crate::layout::ImageCtx::none();
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 300.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let mut diags = Diagnostics::default();
+        assert!(matches!(
+            crate::layout_snapshot::snapshot_styled_tree(&styled, &[], &inputs, &mut diags),
+            Err(crate::layout_snapshot::SnapshotError::VariableComputation)
+        ));
+        let _ = super::layout_html(&html, "", 300.0, &fonts, &mut diags).unwrap();
+        assert!(diags
+            .lints
+            .iter()
+            .any(|lint| lint.message.contains("variable computation")));
+    }
+
     /// The `<style>` text of `html`'s `<body>` content.
     fn body_css(html: &str) -> String {
         let tree = parse_html_tree(html);

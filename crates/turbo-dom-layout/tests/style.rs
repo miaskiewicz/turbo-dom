@@ -472,8 +472,8 @@ fn var_references_inside_functions_fallbacks_and_unclosed() {
     assert_eq!(prop(&styled, "c", "width").as_deref(), Some("10px"));
     assert_eq!(
         prop(&styled, "d", "height").as_deref(),
-        Some("var(--w"),
-        "an unclosed var() is kept verbatim"
+        Some("10px"),
+        "CSS closes the function at EOF for computed values"
     );
     assert_eq!(
         prop(&styled, "e", "width").as_deref(),
@@ -482,8 +482,8 @@ fn var_references_inside_functions_fallbacks_and_unclosed() {
     );
     assert_eq!(
         prop(&styled, "f", "width").as_deref(),
-        Some("5px"),
-        "a self-reference falls back"
+        None,
+        "a self-cycle invalidates the custom property"
     );
 }
 

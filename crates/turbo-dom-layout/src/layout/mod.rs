@@ -128,6 +128,14 @@ impl ImageCtx<'_> {
     }
 }
 
+fn report_variable_failure(styled: &[StyledNode], diags: &mut Diagnostics) {
+    if crate::style::has_variable_failure(styled) {
+        diags.push(crate::error::LintCode::UnsupportedCss,
+            "CSS variable computation exceeded its limits or could not be resolved; affected values are invalid",
+            crate::error::Span::default());
+    }
+}
+
 /// Lay out a styled tree into the galley (Stage 3): box generation followed by
 /// block/inline/flex/table layout into one continuous top-down fragment tree of
 /// content width `cb_width` px. Missing-glyph and similar issues are collected
@@ -141,6 +149,7 @@ pub fn layout(
     fonts: &FontRegistry,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let tree = boxgen::build_box_tree(styled);
     block::layout_tree(&tree, cb_width, fonts, diags)
 }
@@ -157,6 +166,7 @@ pub fn layout_with_images(
     images: &ImageCtx,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let tree = boxgen::build_box_tree(styled);
     block::layout_tree_with_images(&tree, cb_width, fonts, images, diags)
 }
@@ -189,6 +199,7 @@ pub fn layout_in_viewport(
     options: &LayoutOptions,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let (tree, _, _) = boxgen::build_box_tree_with(styled, build_options(options, false));
@@ -211,6 +222,7 @@ pub(crate) fn layout_geometry(
     options: &LayoutOptions,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let build = geometry_build_options(options);
@@ -231,6 +243,7 @@ pub(crate) fn layout_capture(
     keep_zero_area_clips: bool,
     diags: &mut Diagnostics,
 ) -> Fragment {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let build = boxgen::BuildOptions {
@@ -304,6 +317,7 @@ pub(crate) fn layout_recorded_with_clips(
     viewport_flow: bool,
     diags: &mut Diagnostics,
 ) -> LaidOut {
+    report_variable_failure(styled, diags);
     let _cmyk = value::cmyk_scope(options.accept_cmyk);
     let _caps = imgsize::uncapped_scope(options.uncapped_images);
     let build = boxgen::BuildOptions {

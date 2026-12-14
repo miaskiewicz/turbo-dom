@@ -336,6 +336,36 @@ fn border(snapshot: &LayoutSnapshot, node: Handle) -> (f32, f32) {
 }
 
 #[test]
+fn variable_budget_fails_before_post_cascade_can_erase_evidence() {
+    let doc = Styled::new("<div id='subject'></div>");
+    let subject = doc.el("subject");
+    let mut css = String::from("--x0:1px;");
+    for n in 1..24 {
+        css.push_str(&format!("--x{n}:var(--x{}) var(--x{});", n - 1, n - 1));
+    }
+    css.push_str("inline-size:var(--x23)");
+    let rules = [rule(&css, &[subject], (0, 0, 1))];
+    let origins = [OriginRules {
+        origin: CascadeOrigin::Author,
+        rules: rules.iter().map(Some).collect(),
+    }];
+    let called = std::cell::Cell::new(false);
+    let result = doc.run(&origins, &[], &|_| Ok(0), |_| {
+        called.set(true);
+        Ok(())
+    });
+    assert!(!called.get());
+    assert!(matches!(
+        result,
+        Err(LiveError::Snapshot(SvgSnapshotError::Text(
+            crate::layout_snapshot::TextSnapshotError::Snapshot(
+                crate::layout_snapshot::SnapshotError::VariableComputation
+            )
+        )))
+    ));
+}
+
+#[test]
 fn explicit_context_evidence_survives_post_cascade_reconstruction_without_css_markers() {
     let doc = Styled::new(
         "<body>before<div id='subject'>inside<div id='inner'></div></div><div id='cover'></div>after",

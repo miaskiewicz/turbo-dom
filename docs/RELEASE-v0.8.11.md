@@ -13,6 +13,10 @@ Status: unreleased.
 - Add a scoped DOM conformance harness for npm, browser-env, and Rust core.
 - Calibrate SVG dashed-stroke queries using pathLength (partial #650).
 
+## Rust source compatibility
+
+`SnapshotError` adds `VariableComputation` for bounded CSS variable computation failures. Rust callers with exhaustive matches on this enum must add an arm. Static layout APIs report the failure through diagnostics.
+
 ## Validation
 
 Local npm test and coverage gate passed for release setup and #665.

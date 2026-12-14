@@ -119,6 +119,8 @@ pub struct SnapshotInputs<'a> {
 
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SnapshotError {
+    #[error("CSS variable computation exceeded its limits or could not be resolved")]
+    VariableComputation,
     #[error("viewport dimensions must be finite and greater than zero")]
     InvalidViewport,
     #[error("native HTML viewport dimensions must be finite and non-negative")]
@@ -756,6 +758,9 @@ fn capture_styled_with_plan(
     (original_text, no_generated_content): (&[SourceTextUnits<'_>], bool),
 ) -> Result<(LayoutSnapshot, bool), SnapshotError> {
     validate_capture_viewport(inputs, html_text_metrics)?;
+    if crate::style::has_variable_failure(styled) {
+        return Err(SnapshotError::VariableComputation);
+    }
     crate::style::set_layout_viewport(inputs.width, inputs.height);
     let planar_live_enabled = fixed_containing::validate(styled, false, no_generated_content)?;
     let (mut build_sources, mut sources) = sources::prepare(
