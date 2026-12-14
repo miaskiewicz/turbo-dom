@@ -1510,3 +1510,57 @@ fn fractional_scaled_clip_chain_labels_layout_transform_without_claiming_raster(
         "hit={hit:?} layout={layout:?}"
     );
 }
+
+#[test]
+fn large_layer_capture_records_cost_and_enforces_output_bound() {
+    use turbo_dom_layout::layout_snapshot::LayerCaptureIdentity;
+    let forest = (0..1500)
+        .map(|index| {
+            node(&[
+                ("position", "relative"),
+                ("z-index", if index % 2 == 0 { "1" } else { "2" }),
+            ])
+        })
+        .collect::<Vec<_>>();
+    let identities = (0..forest.len())
+        .map(|index| SourceIdentity {
+            id: SourceId(index as u64 + 1),
+            path: vec![index],
+        })
+        .collect::<Vec<_>>();
+    let snapshot = paint_capture(&forest, &identities);
+    let started = std::time::Instant::now();
+    let result = snapshot.capture_layer_stack(
+        LayerCaptureIdentity {
+            snapshot_id: 1,
+            frame_id: 1,
+            document_id: 1,
+            revision: 1,
+        },
+        128,
+    );
+    let elapsed = started.elapsed();
+    assert!(!result.work_budget_exceeded);
+    assert!(result.items_truncated);
+    assert_eq!(result.items.len(), 128);
+    assert!(result.total_items >= 1500);
+    #[cfg(feature = "serde")]
+    {
+        let bytes = serde_json::to_vec(&result).unwrap().len();
+        assert!(bytes < 1024 * 1024);
+        eprintln!(
+            "large layer capture: {} fragments, {} items, {} bytes, {:?}",
+            snapshot.fragments().len(),
+            result.items.len(),
+            bytes,
+            elapsed
+        );
+    }
+    #[cfg(not(feature = "serde"))]
+    eprintln!(
+        "large layer capture: {} fragments, {} items, {:?}",
+        snapshot.fragments().len(),
+        result.items.len(),
+        elapsed
+    );
+}

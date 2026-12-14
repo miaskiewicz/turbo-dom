@@ -249,6 +249,12 @@ schedule, not browser pixel parity or a compositor-layer inventory. The optional
 `serde` feature enables serialization. A host must capture coherent frames and
 validate revisions before constructing cross-frame results.
 
+`large_layer_capture_records_cost_and_enforces_output_bound` records the cost of
+copying 128 items from a 1,501-fragment layered snapshot. A local macOS arm64
+debug run took 1.76 ms and serialized to 89,071 bytes. Timing excludes layout,
+varies by machine, and is not a performance guarantee. The separate 10,000
+fragment and 64-level work ceilings apply before building the paint schedule.
+
 ### Coordinating host frame evidence
 
 `layout_snapshot::coordinate_frame_layers` joins bounded `FrameLayerRecord` values
