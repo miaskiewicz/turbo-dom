@@ -1,4 +1,8 @@
 //! Message ports backed by a host task scheduler and V8 structured clone.
+//!
+//! Transfer lists with entries are unsupported. Hosts must capture their task
+//! scheduler to deliver queued messages. The 4 MiB limit bounds queued serialized
+//! bytes after V8 serialization; it does not bound temporary serialization memory.
 use super::*;
 
 struct CloneDelegate;

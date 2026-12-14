@@ -156,6 +156,10 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 eval(scope, "(() => {const c=document.createElement('canvas').getContext('2d'); const image=CSSStyleValue.parse('background-image', 'url(test.png)'); let rejected=false; try{c.createPattern({},'repeat')}catch(e){rejected=e.name==='TypeError'} return [c.createPattern(image,'repeat') instanceof CanvasPattern,rejected,c.createPattern(document.createElement('img'),'repeat')===null].join()})()"),
                 "true,true,true"
             );
+            assert_eq!(
+                eval(scope, "(()=>{const c=new MessageChannel();let count=0;c.port1.addEventListener('x',()=>count++);c.port1.dispatchEvent(new Event('x'));c.port2.postMessage({x:1});try{c.port2.postMessage(()=>{})}catch(e){return [count,e.name,e instanceof DOMException].join()}})()"),
+                "1,DataCloneError,true"
+            );
             let host_image = v8::Object::new(scope);
             set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
             let global = scope.get_current_context().global(scope);
