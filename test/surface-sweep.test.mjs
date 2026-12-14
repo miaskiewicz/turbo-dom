@@ -1047,7 +1047,7 @@ test('radio pre-click activation undone when click is preventDefault-ed', () => 
   document.body.innerHTML =
     '<form><input type=radio name=g value=1><input type=radio name=g value=2></form>';
   const [r1, r2] = document.body.getElementsByTagName('input');
-  r1.__checked = true; // start with r1 checked (direct field, no React tracker)
+  r1.checked = true; // Start with r1 checked before installing the listener.
   // clicking r2 with a preventDefault listener must roll back to r1 checked
   r2.addEventListener('click', (e) => e.preventDefault());
   r2.click();

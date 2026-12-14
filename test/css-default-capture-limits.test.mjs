@@ -165,9 +165,9 @@ test('selector state follows genuine control data and rejects unknown state desc
  bump();assert.throws(()=>window.getComputedStyle(control),/unknown native state __checked/);
  assert.equal(calls,0);
  Object.defineProperty(control,'__checked',{value:false,writable:true,configurable:true});
- bump();assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
+ bump();assert.equal(window.getComputedStyle(control).color,'rgb(255, 0, 0)');
  Object.defineProperty(control,'nodeType',{value:1,configurable:true});
- bump();assert.equal(window.getComputedStyle(control).color,'rgb(0, 0, 255)');
+ bump();assert.equal(window.getComputedStyle(control).color,'rgb(255, 0, 0)');
  Object.defineProperty(control,'nodeType',{value:3,configurable:true});
  bump();assert.throws(()=>window.getComputedStyle(control),/changed native nodeType/);
 });

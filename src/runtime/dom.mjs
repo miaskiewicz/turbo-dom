@@ -330,6 +330,12 @@ const cssNativeElementKind = {};
 const collectionForeignOwners = new WeakSet();
 const visibilityPrototypeSupported = element => cssOriginApply(cssNativeHasInstance, Element, [element]);
 const cssOriginApply = Reflect.apply, cssOriginAdd = WeakSet.prototype.add, cssOriginHas = WeakSet.prototype.has;
+const controlStateGet = WeakMap.prototype.get, controlStateSet = WeakMap.prototype.set;
+const checkedState = new WeakMap(), selectedState = new WeakMap();
+const readChecked = node => cssOriginApply(controlStateGet, checkedState, [node]);
+const writeChecked = (node, value) => cssOriginApply(controlStateSet, checkedState, [node, value]);
+const readSelected = node => cssOriginApply(controlStateGet, selectedState, [node]);
+const writeSelected = (node, value) => cssOriginApply(controlStateSet, selectedState, [node, value]);
 const cssOriginDescriptor = Object.getOwnPropertyDescriptor, cssOriginDefine = Object.defineProperty;
 function cssNativeArray(source) {
   const result = [];
@@ -1442,8 +1448,8 @@ export class Element extends Node {
     if (supportsTextSelection(this)) writeTextSelection(this, 0, textControlValue(this).length);
   }
 
-  get checked() { return this.__checked !== undefined ? this.__checked : this.hasAttribute('checked'); }
-  set checked(x) { this.__checked = !!x; touchCssState(this.ownerDocument); }
+  get checked() { const value = readChecked(this); return value !== undefined ? value : this.hasAttribute('checked'); }
+  set checked(x) { writeChecked(this, !!x); touchCssState(this.ownerDocument); }
   get defaultChecked() { return this.hasAttribute('checked'); }
   set defaultChecked(x) { if (x) this.setAttribute('checked', ''); else this.removeAttribute('checked'); }
 
@@ -1509,17 +1515,17 @@ export class Element extends Node {
   get selected() {
     // WHATWG selectedness: in a single <select> with no explicitly-selected option,
     // the first non-disabled option is selected and all others are not — this governs
-    // every option regardless of a stale `__selected === false` an exclusive select
+    // every option regardless of a stale false selection an exclusive select
     // left behind. `undefined` = regime not applicable (multiple select, no <select>
     // parent, or some option explicitly selected) → honor the option's own state.
     if (this.localName === 'option') {
       const auto = autoSelectedOption(this);
       if (auto !== undefined) return auto === this;
     }
-    return this.__selected !== undefined ? this.__selected : this.hasAttribute('selected');
+    const value = readSelected(this); return value !== undefined ? value : this.hasAttribute('selected');
   }
   set selected(x) {
-    this.__selected = !!x;
+    writeSelected(this, !!x);
     touchCssState(this.ownerDocument);
     // explicit selectedness changed: invalidate the parent <select>'s auto-default
     // memo (these state writes don't bump Document.__version). Single-select also
@@ -1530,7 +1536,7 @@ export class Element extends Node {
       if (sel) {
         sel.__autoSelected = undefined;
         if (x && !sel.multiple) {
-          for (const o of sel.getElementsByTagName('option')) if (o !== this) o.__selected = false;
+          for (const o of sel.getElementsByTagName('option')) if (o !== this) writeSelected(o, false);
         }
       }
     }
@@ -1672,18 +1678,18 @@ export class Element extends Node {
     // React wraps with its value-tracker. Going through the setter would update
     // React's tracked value too, hiding the change and suppressing onChange.
     if (t === 'checkbox') {
-      const old = this.checked; this.__checked = !old;
+      const old = this.checked; writeChecked(this, !old);
       touchCssState(this.ownerDocument);
-      return { undo: () => { this.__checked = old; touchCssState(this.ownerDocument); }, fireChange: true };
+      return { undo: () => { writeChecked(this, old); touchCssState(this.ownerDocument); }, fireChange: true };
     }
     if (t === 'radio') {
       if (this.checked) return null;
       const group = this.__radioGroup();
       const prev = group.find((r) => r.checked) || null;
-      group.forEach((r) => { r.__checked = false; });
-      this.__checked = true;
+      group.forEach((r) => { writeChecked(r, false); });
+      writeChecked(this, true);
       touchCssState(this.ownerDocument);
-      return { undo: () => { this.__checked = false; if (prev) prev.__checked = true; touchCssState(this.ownerDocument); }, fireChange: true };
+      return { undo: () => { writeChecked(this, false); if (prev) writeChecked(prev, true); touchCssState(this.ownerDocument); }, fireChange: true };
     }
     return null;
   }
@@ -2433,12 +2439,12 @@ function resetControl(el) {
   const tag = el.localName;
   if (tag === 'input') {
     const t = (el.getAttribute('type') || 'text').toLowerCase();
-    if (t === 'checkbox' || t === 'radio') el.__checked = el.hasAttribute('checked');
+    if (t === 'checkbox' || t === 'radio') writeChecked(el, el.hasAttribute('checked'));
     else el.__value = undefined;
   } else if (tag === 'textarea') {
     el.__value = undefined;
   } else if (tag === 'select') {
-    for (const o of el.getElementsByTagName('option')) o.__selected = o.hasAttribute('selected');
+    for (const o of el.getElementsByTagName('option')) writeSelected(o, o.hasAttribute('selected'));
     el.__autoSelected = undefined; // explicit selectedness reset; __version unchanged
   }
 }
@@ -2465,7 +2471,7 @@ function selectValue(el) {
 // The WHATWG "selectedness setting algorithm" default for the single <select> that
 // contains `option`. Returns `undefined` when the regime does not apply — a `multiple`
 // select, no <select> ancestor, or some option explicitly selected (attribute, or
-// script-set `__selected === true`) — so the caller honors the option's own state.
+// script-set selectedness) — so the caller honors the option's own state.
 // Otherwise returns the first non-disabled option (the one that is selected), or `null`
 // when every option is disabled (nothing selected). Memoized on the <select> keyed by
 // Document.__version (like cascade.mjs / synthetic geometry); script-state changes that
@@ -2490,7 +2496,8 @@ function computeAutoSelected(sel) {
   for (let i = 0; i < options.length; i++) {
     const o = options[i];
     // any explicitly-selected option turns the default regime off
-    if (o.__selected !== undefined ? o.__selected : o.hasAttribute('selected')) return undefined;
+    const selected = readSelected(o);
+    if (selected !== undefined ? selected : o.hasAttribute('selected')) return undefined;
     if (first === null && disabledState(o) !== true) first = o;
   }
   return first; // the chosen default, or null when every option is disabled

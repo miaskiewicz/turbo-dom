@@ -1,0 +1,20 @@
+{
+  "version": "158.0.8127.88",
+  "result": {
+    "fakeData": [
+      true,
+      true
+    ],
+    "fakeGetters": [
+      true,
+      true,
+      0
+    ],
+    "afterWrite": [
+      false,
+      false,
+      0
+    ]
+  },
+  "probeSha256": "b237dd08868e064333a97edee549d6f7abe403e38c874066bb0818d889380230"
+}
