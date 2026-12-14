@@ -43,8 +43,8 @@ receives `[x, y]`. The host must apply SVG text shaping, layout, selection and
 range errors. The host can return `undefined` when an operation is not certified;
 the binding then uses its no-host behavior. Without this seam text methods
 retain the existing no-layout stubs, with out-of-range errors for empty or
-unrendered text. Simple rendered alphanumeric text without child elements also
-reports its character count. The paired Surf host serves source-mapped lengths,
+unrendered text. Simple rendered text without whitespace or child elements also reports its
+UTF-16 character count when text transforms and text security are inactive. The paired Surf host serves source-mapped lengths,
 positions and bounds only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
 integral sizes up to 512px and coordinates within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
