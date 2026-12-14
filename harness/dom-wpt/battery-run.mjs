@@ -8,6 +8,7 @@ import { dispatch } from './dispatch.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { loadOfficialManifest, WPT_REVISION } from './official-manifest.mjs';
 import { resultOutcome } from './result-status.mjs';
+import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 import { expectsVirtualClock, validVirtualClock } from './virtual-clock-evidence.mjs';
 import { OBSERVABLE_ASYNC_CASES } from './cohorts/observable-async-window.mjs';
 import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './generated-window.mjs';
@@ -164,7 +165,8 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
       const item = src.startsWith('/') ? src.slice(1) : join(dirname(row.source), src);
       const [key, value] = trackedResource(root, item, revision);
       if (!key.startsWith('resources/testharness')) {
-        const danger = unsupportedCapability(readFileSync(resolve(root, key), 'utf8'), { allowAsync: exactAbort && key === ABORT_HELPER });
+        const helperSource = readFileSync(resolve(root, key), 'utf8');
+        const danger = isReviewedHelper(row.source, authored, key, helperSource, row.url) ? null : unsupportedCapability(helperSource, { allowAsync: exactAbort && key === ABORT_HELPER });
         if (danger) throw new UnsupportedCapability(`helper: ${danger}`);
       }
       resources[key] = value;
