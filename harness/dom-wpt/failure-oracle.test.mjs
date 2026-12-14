@@ -147,3 +147,10 @@ test('old npm takeRecords failures retain raw results but cannot be attributed',
   assert.equal(failure.attribution,'classic-host-evidence-missing');assert.equal(failure.controlState,'candidate-incomplete');
   assert.equal(candidate.reports[0].results[0].status,1);
 });
+
+test('checkpointed npm takeRecords failures need host confirmation', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';candidate.engine='npm';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;battery.reports[0].resources={[file]:'a'.repeat(64)};}
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
+  assert.equal(failureOracle(candidate,chrome).failures[0].attribution,'classic-host-needs-confirmation');
+});

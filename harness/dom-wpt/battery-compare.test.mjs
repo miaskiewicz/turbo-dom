@@ -247,3 +247,10 @@ test('old npm takeRecords reports cannot be compared', () => {
   assert.equal(result.variants[0].outcome,'uncomparable');assert.equal(result.subtests.length,0);
   assert.equal(candidate.reports[0].results[0].status,0);
 });
+
+test('checkpointed npm takeRecords outcomes stay provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/nodes/MutationObserver-takeRecords.html';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed',scriptCheckpoint:'node-drained-between-classic-scripts',brokenObserver:'detected'};
+  for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation');}
+});

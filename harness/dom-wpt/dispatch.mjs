@@ -1,3 +1,4 @@
+import { TAKE_RECORDS } from './cohorts/observer-authored-async.mjs';
 import { NPM_OBSERVER_ASYNC } from './observer-npm-evidence.mjs';
 import { HANDLE_LOOKUP_SOURCE, SIGNAL_SOURCE, EVENT_CTOR_SOURCE, HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
 import { NPM_XML_CASES } from './cohorts/npm-xml.mjs';
@@ -60,6 +61,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
   if (engine === 'browserEnv' && tools.documentProbe && Object.hasOwn(EVENT_SYNC_BLOBS, row.source)) return { script: 'events-synchronous-async-worker.mjs', args: [row.source, tools.documentProbe] };
   if (engine === 'npm' && Object.hasOwn(EVENT_WINDOW_BLOBS, row.source)) return { script: 'npm-window-event-worker.mjs', args: [row.source] };
   if (engine === 'npm' && Object.hasOwn(CLASSIC_NPM_BLOBS, row.source)) return { script:'npm-classic-worker.mjs', args:[row.source,row.url] };
+  if (engine === 'npm' && row.source === TAKE_RECORDS) return {script:'take-records-npm-worker.mjs',args:[row.source,row.url]};
   if (engine === 'npm' && Object.hasOwn(NODE_NPM_AUTHORED_BLOBS, row.source)) return { script: 'nodes-npm-authored-worker.mjs', args: [row.source] };
   if (engine === 'npm') return { script: 'worker.mjs', args: [row.source] };
   if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'chrome-worker.mjs', args: [row.source, tools.chrome, tools.playwright] };
