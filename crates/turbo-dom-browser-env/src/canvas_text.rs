@@ -178,6 +178,27 @@ fn measure(
         word_spacing: spacing_px(&attributes.word_spacing, face, font.size),
         shaping: shaping(&attributes.kerning, &attributes.rendering),
     };
+    // Chrome chooses the face covering a space for the canvas font box. If
+    // none of the requested families covers it, the default is serif.
+    let box_face = if face.is_web_font() && !face.has_glyph(' ') {
+        registry
+            .resolve_glyph_in_families(&families, font.weight, font.italic, ' ')
+            .or_else(|| registry.select(&["serif"], font.weight, font.italic))
+            .unwrap_or(face)
+    } else {
+        face
+    };
+    let box_metrics = (!std::ptr::eq(box_face, face))
+        .then(|| box_face.canvas_text_metrics_with("", font.size, options));
+    let with_box = |mut metrics: CanvasTextMetrics| {
+        if let Some(box_metrics) = box_metrics {
+            metrics.font_ascent = box_metrics.font_ascent;
+            metrics.font_descent = box_metrics.font_descent;
+            metrics.em_ascent = box_metrics.em_ascent;
+            metrics.em_descent = box_metrics.em_descent;
+        }
+        metrics
+    };
     // Keep complex shaping on its existing path. Printable ASCII can be split at
     // CSS unicode-range boundaries without breaking bidi or combining clusters.
     if !text.is_empty()
@@ -200,7 +221,7 @@ fn measure(
             {
                 runs.push((offset, selected));
                 if runs.len() > 256 {
-                    return face.canvas_text_metrics_with(text, font.size, options);
+                    return with_box(face.canvas_text_metrics_with(text, font.size, options));
                 }
             }
         }
@@ -236,9 +257,9 @@ fn measure(
             result.ink_ascent = ascent;
             result.ink_descent = descent;
         }
-        return result;
+        return with_box(result);
     }
-    face.canvas_text_metrics_with(text, font.size, options)
+    with_box(face.canvas_text_metrics_with(text, font.size, options))
 }
 
 /// How far the `textAlign` anchor sits right of the run's start.
