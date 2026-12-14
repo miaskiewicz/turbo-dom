@@ -529,22 +529,33 @@ pub fn snapshot_html_styled_tree_with_paint(
     diags: &mut Diagnostics,
 ) -> Result<LayoutSnapshot, TextSnapshotError> {
     let mut snapshot = snapshot_html_styled_tree_with_text(styled, identities, inputs, diags)?;
-    let mut metadata = paint_metadata::capture(styled, identities, inputs.width);
-    let owners = snapshot
-        .fragments
-        .iter()
-        .map(|fragment| {
-            (
-                fragment.layout_node_id,
-                fragment
-                    .source_id
-                    .or_else(|| fragment.source_ancestors.last().copied()),
-            )
-        })
-        .collect();
-    metadata.remap(&snapshot.galley, &owners);
-    snapshot.paint_metadata = Some(metadata);
+    snapshot.capture_paint_metadata(styled, identities, inputs.width);
     Ok(snapshot)
+}
+
+impl LayoutSnapshot {
+    pub(crate) fn capture_paint_metadata(
+        &mut self,
+        styled: &[StyledNode],
+        identities: &[SourceIdentity],
+        width: f32,
+    ) {
+        let mut metadata = paint_metadata::capture(styled, identities, width);
+        let owners = self
+            .fragments
+            .iter()
+            .map(|fragment| {
+                (
+                    fragment.layout_node_id,
+                    fragment
+                        .source_id
+                        .or_else(|| fragment.source_ancestors.last().copied()),
+                )
+            })
+            .collect();
+        metadata.remap(&self.galley, &owners);
+        self.paint_metadata = Some(metadata);
+    }
 }
 
 /// Style a live forest using the continuous HTML text geometry policy.

@@ -1339,3 +1339,77 @@ fn host_content_evidence_rejects_negative_dimensions() {
         );
     }
 }
+
+#[test]
+fn live_paint_snapshot_is_opt_in_and_keeps_source_identity() {
+    let doc = Styled::new("<body style='margin:0'><div id=a style='width:20px;height:20px;background:red'></div></body>");
+    let source = source_id(DOCUMENT, doc.el("a"));
+    let (ordinary, ()) = doc.run(&[], &[], &|_| Ok(0), |_| Ok(())).unwrap();
+    assert!(ordinary.paint_metadata().is_none());
+    let provider = |h: Handle| doc.children.get(&h).map_or(&[][..], Vec::as_slice);
+    let capture = capture_light(&doc.tree, &doc.children);
+    let style = LiveStyle {
+        tree: live(&doc.tree, &provider),
+        origins: &[],
+        scope_depth: &|_| Ok(0),
+        inline_override: &|_| None,
+        inline_declarations: &|text| Ok(parse_declarations(text)),
+    };
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 100.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let (painted, ()) = snapshot_with_paint(
+        &style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(painted.paint_metadata().unwrap().supports_component_paint());
+    assert_eq!(
+        painted.source(source).unwrap().fragment_indices,
+        ordinary.source(source).unwrap().fragment_indices
+    );
+    assert_eq!(
+        painted.source(source).unwrap().path,
+        ordinary.source(source).unwrap().path
+    );
+    let mut missing = capture_light(&doc.tree, &doc.children);
+    missing.identities.retain(|identity| identity.id != source);
+    if let Ok((partial, ())) = snapshot_with_paint(
+        &style,
+        &missing,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    ) {
+        assert!(!partial.paint_metadata().unwrap().supports_component_paint());
+    }
+    let override_style =
+        |node| (node == doc.el("a")).then_some("width:20px;height:20px;filter:blur(1px)");
+    let effect_style = LiveStyle {
+        inline_override: &override_style,
+        ..style
+    };
+    let (effect, ()) = snapshot_with_paint(
+        &effect_style,
+        &capture,
+        &LiveOptions { layout_scale: 1.0 },
+        |_| Ok(()),
+        &inputs,
+        &mut Diagnostics::default(),
+    )
+    .unwrap();
+    assert!(!effect.paint_metadata().unwrap().supports_component_paint());
+}
