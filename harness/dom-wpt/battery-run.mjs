@@ -3,7 +3,7 @@ import { selectCommonPlan, selectedListDigest } from './common-selection.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, TAKE_RECORDS, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
-import { expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
+import { HOST_ABORT_ASYNC, expectsWindowHost, validWindowHost } from './cohorts/npm-window-events.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
@@ -145,7 +145,7 @@ export function isReviewedAsync(row, engine, bytes) {
   if (engine === 'chrome' && Object.hasOwn(WORKER_EXTRA_ASYNC_BLOBS, row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && WORKER_EXTRA_ASYNC_BLOBS[row.source] === blob) return true;
   if (engine === 'chrome' && ['dom/abort/AbortSignal.any.js','dom/abort/timeout.any.js','dom/events/AddEventListenerOptions-passive.any.js'].includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
   if (engine === 'chrome' && OBSERVABLE_ASYNC_CASES.includes(row.source) && row.url === `/${row.source.replace(/\.js$/, '.worker.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob) return true;
-  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && ((row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
+  return (['chrome', 'browserEnv'].includes(engine) || (engine === 'npm' && (HOST_ABORT_ASYNC.includes(row.source) || (row.source === PASSIVE_SOURCE && blob === PASSIVE_BLOB) || OBSERVABLE_ASYNC_CASES.includes(row.source)))) && row.url === `/${row.source.replace(/\.js$/, '.html')}` && REVIEWED_ASYNC_BLOBS[row.source] === blob;
 }
 export function isReviewedSynchronousEvent(row, bytes) {
   return row.url === `/${row.source}` && reviewedEventSource(row.source, bytes.toString('utf8'));
@@ -163,7 +163,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   if (unsupportedServerFeatures(row.source, hasTrackedHeaders)) throw new UnsupportedCapability('WPT server origin, substitution or header behavior is unavailable');
   const bytes = readFileSync(resolve(root, row.source));
   let exactAbort = false, exactAbortWorker = false;
-  if (row.source === ABORT_SOURCE && ['browserEnv', 'chrome'].includes(engine) && row.url === `/${ABORT_SOURCE.replace(/\.js$/, '.html')}`) {
+  if (row.source === ABORT_SOURCE && ['browserEnv', 'chrome', 'npm'].includes(engine) && row.url === `/${ABORT_SOURCE.replace(/\.js$/, '.html')}`) {
     try { abortPlan(root, row.source, row.url); exactAbort = true; }
     catch (error) { if (error instanceof UnsupportedGeneratedTest) throw new UnsupportedCapability(error.message); throw error; }
   }
@@ -188,7 +188,7 @@ function resourcesFor(root, row, engine, hasTrackedHeaders, revision = WPT_REVIS
   }
   checkedSource = preflightOpaqueOffset(row, authored, checkedSource);
   checkedSource = preflightInertXmlBase(row, engine, authored, checkedSource);
-  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || ((['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
+  const danger = unsupportedCapability(checkedSource, { allowAsync: chromeNodeAsync || ((['chrome','browserEnv'].includes(engine) && row.source===HISTORICAL_MUTATION || ['chrome','browserEnv','npm'].includes(engine) && row.source===TAKE_RECORDS) && isObserverAuthored(row.source,row.url,bytes)) || exactAbort || isReviewedAsync(row, engine, bytes) || isReviewedSynchronousEvent(row, bytes) });
   if (danger) throw new UnsupportedCapability(danger);
   const [name, hash] = trackedResource(root, row.source, revision);
   const resources = { [name]: hash };
