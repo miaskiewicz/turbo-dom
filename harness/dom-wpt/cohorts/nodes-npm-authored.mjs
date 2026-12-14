@@ -1,6 +1,8 @@
 // Synchronous authored node fixtures reviewed for the existing npm HTML host.
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
+  'dom/nodes/ParentNode-append.html':'4669ba130ee70624b3b346ae50f1127831c8b650d7fa9a4a3153f1028db70c41',
+  'dom/nodes/ParentNode-prepend.html':'d87d1bf60021fe83d3073b3b8a564551cacd9c6aca1d8ec1e4f9275589d7c00b',
   'dom/nodes/append-on-Document.html':'e2549bfaedef603232f8a5e04979947de9faa33b6a3c8c1ac99a26aeebf8b82b',
   'dom/nodes/prepend-on-Document.html':'049bef9bd6a2d90e445d6347a931e5e8803ec6063aa06cb88af20a25f64ea855',
   'dom/nodes/processing-instruction-attributes.html':'548db2d2e27ec4258022dab01e475879290399b5f1281d5b5c9c189c8c6e166c',
@@ -63,6 +65,8 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Element-children.html':'8befc891e2a7bae11865d5c44535f11c0fcd29e692d362db11c3d926062caa34',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
+  'dom/nodes/ParentNode-append.html': Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'}),
+  'dom/nodes/ParentNode-prepend.html': Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'}),
   'dom/nodes/Node-replaceChild.html': Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}),
   'dom/nodes/DOMImplementation-createHTMLDocument.html': Object.freeze({path:'dom/nodes/DOMImplementation-createHTMLDocument.js',sha256:'380b8d707db8e3722374c1c5ae9094027c5df9cc60dcfc9d51a757ae9bf70f88'}),
   'dom/nodes/Node-insertBefore.html': Object.freeze([Object.freeze({path:'dom/nodes/pre-insertion-validation-notfound.js',sha256:'1e1f090cc205d301aaab57b7b40c23573097400f4f5ae91a232f9528baafd542'}), Object.freeze({path:'dom/nodes/pre-insertion-validation-hierarchy.js',sha256:'bfec5a1f731250895220a0d175e951553a8e77cd7ae0b2e953c53c1c3d44de28'})]),
