@@ -19,6 +19,7 @@ import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event
 // remain outside this adapter.
 export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
+export function validReviewedEvent(file, resources) { return ![INTERFACE_OBJECTS, 'dom/events/Event-dispatch-throwing.html'].includes(file) || resources[file] === EVENT_WINDOW_BLOBS[file]; }
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
 }
@@ -32,7 +33,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
-  if (file === INTERFACE_OBJECTS && observed[file] !== EVENT_WINDOW_BLOBS[file]) return unsupported(file, 'interface fixture bytes not reviewed');
+  if (!validReviewedEvent(file, observed)) return unsupported(file, 'event fixture bytes not reviewed');
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html); }

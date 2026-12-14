@@ -96,3 +96,12 @@ test('interface fixture retains its native load event after Event is deleted', {
   assert.deepEqual(result.loadHost,{model:'precreated-synthetic-load-event'});
   assert.deepEqual(result.resources,resources);
 });
+
+
+test('throwing listener fixture requires exact reviewed bytes', async () => {
+  const { validReviewedEvent } = await import('./events-document-worker.mjs');
+  const file='dom/events/Event-dispatch-throwing.html';
+  assert.ok(EVENT_DOCUMENT_CASES.includes(file));
+  assert.equal(validReviewedEvent(file, {[file]:'3dfd628b864a8d187819b8e3bb62a5c65d6d617af7478eecd449b64034a4eb7f'}), true);
+  assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
+});
