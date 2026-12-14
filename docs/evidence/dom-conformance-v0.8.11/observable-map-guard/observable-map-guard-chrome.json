@@ -1,0 +1,99 @@
+{
+  "sourceState": {
+    "dirty": true,
+    "status": " M harness/dom-wpt/battery-compare.test.mjs\n M harness/dom-wpt/battery-plan.mjs\n M harness/dom-wpt/battery-run.test.mjs\n M harness/dom-wpt/browser-env-generated.mjs\n M harness/dom-wpt/cohorts/events.test.mjs\n M harness/dom-wpt/cohorts/npm-window-events.mjs\n M harness/dom-wpt/failure-oracle.test.mjs\n M harness/dom-wpt/listener-held.mjs\n M harness/dom-wpt/nodes-generated-worker.mjs\n M harness/dom-wpt/uncovered-report.test.mjs\n?? INITEVENT-AUDIT-HANDOFF.local.md\n?? harness/dom-wpt/observable-map-guard.mjs\n?? harness/dom-wpt/observable-map-guard.test.mjs\n",
+    "trackedDiffSha256": "8a09dbad911dab5631c1836f4c2ed128c83c6143b9cb5b408a6382732601495d",
+    "addons": [
+      {
+        "name": "turbo-dom-parser.darwin-arm64.node",
+        "sha256": "4f7de29ee31a0a31cef3a9f0c60b7ac18d31347ea4cf32d60810dd5231da3a8a"
+      }
+    ],
+    "note": "Untracked content and binary-to-source identity are not proven by these hashes."
+  },
+  "kind": "WPT variant battery",
+  "revision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "scope": "dom",
+  "engine": "chrome",
+  "implementation": "81d2e9b36190f78997e8ba3ae1dd9cf671d68f4b",
+  "node": "v26.11.0",
+  "binaryHashes": {
+    "chrome": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+  },
+  "binaryNote": "Build source identity must be verified separately.",
+  "totalsNote": "Pass/fail totals exclude virtual-clock, split-Window, classic-host and precreated-load outcomes, which remain provisional.",
+  "totals": {
+    "variants": 1,
+    "testharnessVariants": 1,
+    "otherVariants": 0,
+    "complete": 1,
+    "unsupported": 0,
+    "harnessError": 0,
+    "timeout": 0,
+    "incompleteVariants": 0,
+    "pass": 6,
+    "fail": 0,
+    "virtualClockPass": 0,
+    "virtualClockFail": 0,
+    "windowHostPass": 0,
+    "windowHostFail": 0,
+    "loadHostPass": 0,
+    "loadHostFail": 0,
+    "classicHostPass": 0,
+    "classicHostFail": 0,
+    "timeoutSubtests": 0,
+    "notRunSubtests": 0,
+    "preconditionSkipped": 0,
+    "unknownSubtests": 0
+  },
+  "reports": [
+    {
+      "file": "dom/observable/tentative/observable-map.any.js",
+      "variant": "/dom/observable/tentative/observable-map.any.html",
+      "resources": {
+        "dom/observable/tentative/observable-map.any.js": "da0b81ddcdf6be7ca772013b6d3e3f98b3e2b00edd40c9eb58e8c3718b0a4a67",
+        "resources/testharness.js": "7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa",
+        "resources/testharnessreport.js": "3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae"
+      },
+      "browserVersion": "158.0.8127.88",
+      "results": [
+        {
+          "name": "map(): Maps values correctly",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "map(): Mapper errors are emitted to Observer error() handler",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "map(): Passes complete() through from source Observable",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "map(): Passes error() through from source Observable",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "map(): Upon source completion, source Observable teardown sequence happens before downstream mapper complete() is called",
+          "status": 0,
+          "message": null
+        },
+        {
+          "name": "map(): Map observable unsubscription causes source Observable unsubscription. Mapper Observer's complete()/error() are not called",
+          "status": 0,
+          "message": null
+        }
+      ],
+      "complete": {
+        "status": 0,
+        "message": null
+      },
+      "type": "testharness",
+      "outcome": "complete"
+    }
+  ]
+}

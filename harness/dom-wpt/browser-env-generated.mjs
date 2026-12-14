@@ -1,3 +1,4 @@
+import {OBSERVABLE_MAP_SOURCE,OBSERVABLE_MAP_GUARD,guardObservableMap} from './observable-map-guard.mjs';
 import {OBSERVABLE_PASSIVE_SOURCE,OBSERVABLE_PASSIVE_GUARD,guardObservablePassive} from './observable-passive-guard.mjs';
 import { SIGNAL_GUARD_SOURCE,SIGNAL_GUARD,guardSignal } from './signal-listener-guard.mjs';
 import { CONSTRUCTIBLE_SOURCE, CONSTRUCTIBLE_GUARD, guardConstructible } from './constructible-listener-guard.mjs';
@@ -144,7 +145,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     if (/\b(?:async_test|promise_test|promise_setup|fetch|importScripts|Worker|SharedWorker|ServiceWorker|setTimeout|setInterval)\s*\(/.test(script)) { process.stdout.write(JSON.stringify({ file, variant, outcome: 'unsupported', reason: 'asynchronous helper script is unsupported', results: [] })); return; }
     scripts.push(script);
   }
-  try { scripts.push(file===OBSERVABLE_PASSIVE_SOURCE ? guardObservablePassive(source,observed) : file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : file===SIGNAL_GUARD_SOURCE ? guardSignal(source,observed) : source); }
+  try { scripts.push(file===OBSERVABLE_MAP_SOURCE ? guardObservableMap(source,observed) : file===OBSERVABLE_PASSIVE_SOURCE ? guardObservablePassive(source,observed) : file===CONSTRUCTIBLE_SOURCE ? guardConstructible(source,observed) : file===SIGNAL_GUARD_SOURCE ? guardSignal(source,observed) : source); }
   catch(error) { process.stdout.write(JSON.stringify({file,variant,outcome:'unsupported',reason:error.message,results:[]})); return; }
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-window-'));
   try {
@@ -155,7 +156,7 @@ function cli([rootArg, file, variant, executable, expectedArg]) {
     if (timeout) { process.stdout.write(JSON.stringify(timeout)); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));
+    process.stdout.write(JSON.stringify({ file, variant, host: run.stderr.trim(), resources:observed, ...data, ...(file===OBSERVABLE_MAP_SOURCE ? {windowHost:{model:'observable-map-guard',assertion:OBSERVABLE_MAP_GUARD}} : file===OBSERVABLE_PASSIVE_SOURCE ? {windowHost:{model:'observable-passive-guard',assertion:OBSERVABLE_PASSIVE_GUARD}} : file===CONSTRUCTIBLE_SOURCE ? {windowHost:{model:'constructible-listener-guard',assertion:CONSTRUCTIBLE_GUARD}} : file===SIGNAL_GUARD_SOURCE ? {windowHost:{model:'signal-listener-guard',assertion:SIGNAL_GUARD}} : {}) }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));
