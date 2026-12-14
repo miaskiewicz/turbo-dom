@@ -11,6 +11,31 @@ pub type FrameRemovalHandler =
 
 struct Handler(FrameRemovalHandler);
 
+/// A nonthrowing host-only check. It must not run guest code and may return
+/// false only when this document has no active child frame contexts.
+pub type FrameRemovalInterest = for<'s, 'i> fn(&mut v8::PinScope<'s, 'i>) -> bool;
+struct Interest(FrameRemovalInterest);
+
+/// Install a conservative fast check; absent means lifecycle work may exist.
+pub fn set_frame_removal_interest(
+    context: v8::Local<v8::Context>,
+    interest: Option<FrameRemovalInterest>,
+) {
+    if let Some(interest) = interest {
+        context.set_slot(std::rc::Rc::new(Interest(interest)));
+    } else {
+        context.remove_slot::<Interest>();
+    }
+}
+
+fn interested(scope: &mut v8::PinScope, context: v8::Local<v8::Context>) -> bool {
+    let Some(interest) = context.get_slot::<Interest>().map(|interest| interest.0) else {
+        return true;
+    };
+    let scope = &mut v8::ContextScope::new(scope, context);
+    interest(scope)
+}
+
 /// Register a host callback in this document's context; `None` clears it.
 /// The function pointer retains neither guest objects nor contexts.
 pub fn set_frame_removal_handler(
@@ -28,10 +53,10 @@ pub(super) fn before_removal<'s>(
     scope: &mut v8::PinScope<'s, '_>,
     node: v8::Local<'s, v8::Object>,
     include_root: bool,
-) {
+) -> bool {
     let _owner = DomScope::for_object(scope, node);
     let Some(handle) = handle_of(scope, node) else {
-        return;
+        return false;
     };
     let id = DOM_ID.with(std::cell::Cell::get);
     let Some(context) = DOM_CONTEXTS.with(|contexts| {
@@ -40,11 +65,14 @@ pub(super) fn before_removal<'s>(
             .get(&id)
             .and_then(|context| context.to_local(scope))
     }) else {
-        return;
+        return false;
     };
     let Some(handler) = context.get_slot::<Handler>().map(|handler| handler.0) else {
-        return;
+        return false;
     };
+    if !interested(scope, context) {
+        return false;
+    }
     let active = DOM.with(|dom| {
         let dom = dom.borrow();
         let Some(state) = dom.as_ref() else {
@@ -58,16 +86,53 @@ pub(super) fn before_removal<'s>(
     });
     match active {
         Ok(true) => {}
-        Ok(false) => return,
+        Ok(false) => return false,
         Err(_) => {
             let message = v8::String::new(scope, "frame removal ancestry limit exceeded").unwrap();
             let error = v8::Exception::range_error(scope, message);
             scope.throw_exception(error);
-            return;
+            return false;
         }
     }
     let scope = &mut v8::ContextScope::new(scope, context);
     handler(scope, node, include_root);
+    true
+}
+
+pub(super) const HOST_REMOVAL_ABORTED: &str = "Host frame removal aborted";
+
+// Adoption has its own focus lifecycle and needs to revalidate after a host
+// callback without dispatching focus twice.
+pub(super) fn before_removal_checked<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    include_root: bool,
+    focus: Option<v8::Local<'s, v8::Object>>,
+) -> Result<bool, ()> {
+    let caught = std::pin::pin!(v8::TryCatch::new(scope));
+    let scope = &mut caught.init();
+    let called = before_removal(scope, node, include_root);
+    if scope.has_terminated() || scope.is_execution_terminating() {
+        scope.rethrow();
+        return Err(());
+    }
+    if scope.has_caught() {
+        let exception = scope.exception();
+        scope.reset();
+        if let Some(focus) = focus {
+            focus_removal_end(scope, focus);
+        }
+        if scope.has_terminated() || scope.is_execution_terminating() {
+            scope.rethrow();
+            return Err(());
+        }
+        if let Some(exception) = exception {
+            scope.throw_exception(exception);
+        }
+        scope.rethrow();
+        return Err(());
+    }
+    Ok(called)
 }
 
 /// A bounded shadow-including subtree scan could not be completed.
@@ -182,14 +247,15 @@ pub fn frame_hosts_in_removal_order<'s>(
 // focus removal: the host's unload handler may synchronously mutate the tree.
 pub(super) fn registered(scope: &mut v8::PinScope) -> bool {
     let id = DOM_ID.with(std::cell::Cell::get);
-    DOM_CONTEXTS
-        .with(|contexts| {
-            contexts
-                .borrow()
-                .get(&id)
-                .and_then(|context| context.to_local(scope))
-        })
-        .is_some_and(|context| context.get_slot::<Handler>().is_some())
+    let Some(context) = DOM_CONTEXTS.with(|contexts| {
+        contexts
+            .borrow()
+            .get(&id)
+            .and_then(|context| context.to_local(scope))
+    }) else {
+        return false;
+    };
+    context.get_slot::<Handler>().is_some() && interested(scope, context)
 }
 
 pub(super) fn needs_replan(scope: &mut v8::PinScope, node: Handle) -> bool {

@@ -130,6 +130,8 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
             hyperlink_activation::set_hyperlink_activation_handler(context, None);
             #[cfg(feature = "host-internals")]
             frame_removal::set_frame_removal_handler(context, None);
+            #[cfg(feature = "host-internals")]
+            frame_removal::set_frame_removal_interest(context, None);
             event_listeners::clear_context(context);
             range_contents::clear_context(context);
         }
