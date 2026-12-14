@@ -1,3 +1,4 @@
+import {heldTokenListIteration} from './tokenlist-iteration-hold.mjs';
 import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
 import { expectsRangeLoad, rangeLoadHost, validRangeResources } from './range-load-evidence.mjs';
 import { THIS_SOURCE,THIS_GUARD,validThisResources,npmThisSentinel } from './npm-listener-this-guard.mjs';
@@ -31,6 +32,7 @@ import vm from 'node:vm';
 import { createEnvironment } from '../../src/runtime/index.mjs';
 
 const [rootArg, file, thirdArg, fourthArg] = process.argv.slice(2);
+if(heldTokenListIteration('npm',file)) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'DOMTokenList iteration proof missing',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 if (heldListener('npm',file) || file === INIT_EVENT_SOURCE) { process.stdout.write(JSON.stringify({file,outcome:'unsupported',reason:'listener assertion delivery is not verified',results:[],complete:null}),()=>process.exit(0)); await new Promise(()=>{}); }
 
 const variant = fourthArg ? thirdArg : null, expectedArg = fourthArg ?? thirdArg;

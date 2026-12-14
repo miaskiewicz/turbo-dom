@@ -1,3 +1,4 @@
+import {heldTokenListIteration} from './tokenlist-iteration-hold.mjs';
 import { NODELIST_ITERABLE_SOURCE, NODELIST_PROOF_EVIDENCE, validNodeListResources, guardNodeListScript, NODELIST_SENTINEL, consumeNodeListSentinel } from './nodelist-iteration-proof.mjs';
 import { CLONE_NODE_SOURCE, validCloneNodeResources } from './cohorts/npm-clonenode.mjs';
 import { CREATE_DOCUMENT, validCreateDocument, CREATE_HTML_DOCUMENT, validCreateHtmlDocument } from './cohorts/create-document.mjs';
@@ -114,6 +115,7 @@ function unsupported(file, reason) {
 export function documentProbeTimedOut(run) { return run.error?.code === 'ETIMEDOUT'; }
 function cli([rootArg, file, executable, expectedArg]) {
   if (!rootArg || !file || !executable) throw new Error('usage: nodes-document-worker.mjs WPT_ROOT SOURCE DOCUMENT_PROBE');
+  if (heldTokenListIteration('browserEnv',file)) { unsupported(file, 'DOMTokenList iteration proof missing'); return; }
   if (!allowed.has(file)) { unsupported(file, 'fixture has not been reviewed for the node document adapter'); return; }
   let snapshot;
   try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
