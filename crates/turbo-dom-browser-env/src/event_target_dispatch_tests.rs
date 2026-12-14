@@ -2111,7 +2111,7 @@ fn abort_any_retains_only_live_abort_listeners() {
       globalThis.cleared=new WeakRef(cleared);
       globalThis.otherSource=new AbortController();let once=AbortSignal.any([source.signal,otherSource.signal]);
       once.addEventListener('abort',()=>{},{once:true});globalThis.once=new WeakRef(once);otherSource.abort();
-      globalThis.target=new EventTarget();globalThis.targetCalls=0;
+      globalThis.target=document.body;globalThis.targetCalls=0;
       let bound=AbortSignal.any([source.signal]);target.addEventListener('probe',()=>targetCalls++,{signal:bound});
       globalThis.bound=new WeakRef(bound);
     })()"#,
