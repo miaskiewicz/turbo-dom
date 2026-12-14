@@ -1086,6 +1086,7 @@
     return record.rate > 0 ? effectEnd(record) !== Infinity : record.rate < 0;
   }
   function schedule() {
+    if (ns.smilHasLive && ns.smilHasLive()) return requestFrame();
     if (queue.length) return requestFrame();
     for (let at = 0, all = list(); at < all.length; at++) if (wantsFrame(animations.get(all[at]))) return requestFrame();
   }
@@ -1287,6 +1288,7 @@
   }
   function frameUpdate() {
     frameRequested = false;
+    if (ns.smilFrame && ns.smilHasLive && ns.smilHasLive()) ns.smilFrame(clock());
     const ordered = sortBy(list(), animation => animations.get(animation).seq);
     for (let i = 0; i < ordered.length; i++) {
       const record = animations.get(ordered[i]);
@@ -3368,6 +3370,9 @@
   // once; otherwise a timer-driven default keeps document timelines advancing.
   const installHost = value => { host = value; lastClock = -Infinity; schedule(); };
   ns.installAnimationHost = value => { delete ns.installAnimationHost; installHost(value); };
+  ns.smilHostNow = clock;
+  ns.smilRequestFrame = requestFrame;
+  if (ns.smilHasLive && ns.smilHasLive()) requestFrame();
   const timer = typeof g.setTimeout === 'function' ? g.setTimeout : null;
   const performance = g.performance, perfNow = performance && typeof performance.now === 'function' ? performance.now : null;
   if (timer && perfNow) {
@@ -3384,6 +3389,7 @@
       task(callback) { apply(timer, g, [callback, 0]); },
     };
   }
+  if (ns.smilHasLive && ns.smilHasLive()) requestFrame();
   const recoverComputedInspection = ns.recoverComputedInspection;
   g.__captureTerminationRecovery = function () {
     inspectingEffects = false; inspectionUnavailable = false; inspectionTarget = null;

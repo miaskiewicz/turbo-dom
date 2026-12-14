@@ -72,5 +72,6 @@
   "scripts/svg-smil-realms-chrome-control.mjs": "c69df8094c01df7981398145693402b50bad2587f845aa47d1a20d2e1e88f594",
   "scripts/svg-smil-lifecycle-chrome-control.mjs": "177c7d3b7b766e4a38971448f6f5b75cccb9d0d9740cfae7b337463e88e04cd9",
   "scripts/svg-smil-repeat-chrome-control.mjs": "1dc8f0b1e116f17f62c008ecb0c67e8237b1e85c0559308086355ae777d8d887",
-  "scripts/takerecords-checkpoint-chrome-control.mjs": "eec57e98cd005fff3b13e281ae3a5fb710ffe051299987e627343039b1fe0ad8"
+  "scripts/takerecords-checkpoint-chrome-control.mjs": "eec57e98cd005fff3b13e281ae3a5fb710ffe051299987e627343039b1fe0ad8",
+  "scripts/svg-smil-live-chrome-control.mjs": "9dd4baae0e2b1dda002e1c29bf7801ac91a345644d29c61638de5fa785d8a97e"
 }

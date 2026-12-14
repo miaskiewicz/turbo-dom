@@ -425,3 +425,428 @@ fn paused_smil_repeat_duration_overflow_fails_closed() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn smil_live_clock_advances_and_pauses_with_trusted_frame_host() {
+    let probe = include_str!("svg_smil_live_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_smil_live_chrome158.json")).unwrap();
+    assert_eq!(control["browser"], "Chrome/158.0.8127.88");
+    assert_eq!(
+        control["executableSha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", Sha256::digest(probe.as_bytes()))
+    );
+    for key in [
+        "unattached",
+        "advanced",
+        "paused",
+        "sought",
+        "resumed",
+        "detached",
+        "reattached",
+        "reactivated",
+    ] {
+        assert_eq!(control["result"][key], true);
+    }
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0, pending=null;
+      __tsNs.installAnimationHost({now:()=>now,frame:handler=>{pending=handler;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const frame=pending;pending=null;if(frame){frame.update();frame.dispatch();frame.commit();}};
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');
+      globalThis.rect=document.createElementNS(n,'rect');const a=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');a.setAttribute('attributeName','x');a.setAttribute('from','10');a.setAttribute('to','110');a.setAttribute('dur','2s');
+      rect.appendChild(a);root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code = r#"(() => {
+      const initial=root.getCurrentTime();step();step();const first=root.getCurrentTime(),value=rect.x.animVal.value;
+      root.pauseAnimations();step();const paused=root.getCurrentTime();root.unpauseAnimations();step();const resumed=root.getCurrentTime();
+      root.remove();step();const detached=root.getCurrentTime();document.body.appendChild(root);const reattached=rect.x.animVal.value;step();const active=rect.x.animVal.value;
+      root.setCurrentTime(1);const sought=root.getCurrentTime();step();const after=root.getCurrentTime();
+      return initial===0 && first>0 && value>10 && first===paused && resumed>paused && detached>resumed && reattached===5 && active>10 && sought===1 && after>1;
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn static_svg_does_not_keep_requesting_frames() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let pending=null; __tsNs.installAnimationHost({now:()=>100,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.runFrame=()=>{const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      globalThis.hasFrame=()=>pending!==null;
+      document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg','svg'));
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(scope, "hasFrame() && (runFrame(), !hasFrame())").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn untracked_shadow_svg_clock_does_not_report_a_fake_live_time() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const host=document.createElement('div');document.body.appendChild(host);
+      const shadow=host.attachShadow({mode:'closed'}),root=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      const rect=document.createElementNS('http://www.w3.org/2000/svg','rect'),anim=document.createElementNS('http://www.w3.org/2000/svg','animate');
+      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);root.appendChild(rect);shadow.appendChild(root);
+      let clock=false,value=false;try{root.getCurrentTime();}catch(e){clock=e.name==='NotSupportedError';}try{rect.x.animVal.value;}catch(e){value=e.name==='NotSupportedError';}return clock && value;
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn live_smil_frame_budget_is_shared_and_rotates_between_roots() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      globalThis.roots=[];globalThis.rects=[];const n='http://www.w3.org/2000/svg';
+      for(let i=0;i<2;i++) {const root=document.createElementNS(n,'svg');
+        root.innerHTML='<g></g>'.repeat(4100)+'<rect x="5"><animate attributeName="x" from="10" to="110" dur="2s"/></rect>';
+        roots.push(root);rects.push(root.lastElementChild);document.body.appendChild(root);
+      }
+      globalThis.read=i=>{try{return rects[i].x.animVal.value;}catch(e){return e.name;}};
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code = "step();const first=[read(0),read(1)];step();const second=[read(0),read(1)];JSON.stringify([first,second])";
+    let source = v8::String::new(scope, code).unwrap();
+    let result = v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap();
+    let actual: serde_json::Value =
+        serde_json::from_str(&result.to_rust_string_lossy(scope)).unwrap();
+    assert!(
+        actual[0][0].is_number() && actual[0][1] == "NotSupportedError",
+        "{actual}"
+    );
+    assert!(
+        actual[1][0] == "NotSupportedError" && actual[1][1].is_number(),
+        "{actual}"
+    );
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn live_smil_insertion_scan_budget_is_shared_across_fragment_children() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const n='http://www.w3.org/2000/svg',fragment=document.createDocumentFragment(),roots=[];
+      for(let i=0;i<257;i++){const root=document.createElementNS(n,'svg');roots.push(root);fragment.appendChild(root);}
+      document.body.appendChild(fragment);
+      try { roots[256].getCurrentTime(); return false; } catch(e) { return e.name==='NotSupportedError'; }
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn live_smil_unscanned_animation_fails_closed_until_next_frame() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');
+      globalThis.rect=document.createElementNS(n,'rect');rect.setAttribute('x','5');root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    run_engine_script(scope, r#"(() => {
+      step();const n='http://www.w3.org/2000/svg',f=document.createDocumentFragment();
+      for(let i=0;i<256;i++)f.appendChild(document.createTextNode('x'));
+      const a=document.createElementNS(n,'animate');a.setAttribute('attributeName','x');a.setAttribute('from','10');a.setAttribute('to','110');a.setAttribute('dur','2s');f.appendChild(a);rect.appendChild(f);
+      try{rect.x.animVal.value;throw Error('missing budget error');}catch(e){if(e.name!=='NotSupportedError')throw e;}
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code = "(step(), rect.x.animVal.value >= 10)";
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn smil_registration_does_not_call_host_during_dom_mutation() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let mutating=true;globalThis.reentered=false;
+      __tsNs.installAnimationHost({now:()=>{if(mutating)reentered=true;return 0;},frame:()=>{if(mutating)reentered=true;},task:()=>{}});
+      document.body.appendChild(document.createElementNS('http://www.w3.org/2000/svg','svg'));mutating=false;
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(scope, "!reentered").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn smil_removed_node_overflow_invalidates_until_explicit_rescan() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    let code = r#"(() => {
+      const n='http://www.w3.org/2000/svg',root=document.createElementNS(n,'svg'),rect=document.createElementNS(n,'rect'),group=document.createElementNS(n,'g'),anim=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);
+      group.innerHTML='<g></g>'.repeat(257);root.appendChild(rect);root.appendChild(group);document.body.appendChild(root);root.pauseAnimations();root.setCurrentTime(1);
+      if(rect.x.animVal.value!==60) return false;group.replaceChildren();let rejected=false;try{rect.x.animVal.value;}catch(e){rejected=e.name==='NotSupportedError';}
+      root.setCurrentTime(1);return rejected && rect.x.animVal.value===60;
+    })()"#;
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn finished_live_smil_stops_frames_and_timing_change_restarts_it() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      globalThis.hasFrame=()=>pending!==null;
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');const rect=document.createElementNS(n,'rect');globalThis.anim=document.createElementNS(n,'animate');
+      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');anim.setAttribute('fill','freeze');rect.appendChild(anim);root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    run_engine_script(scope,"root.setCurrentTime(3);step();if(hasFrame())throw Error('finished animation kept scheduling');anim.setAttribute('dur','4s');").unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(scope, "hasFrame() && (step(),hasFrame())").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn frame_budget_deferral_keeps_unseen_animation_eligible_for_rescan() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
+      const n='http://www.w3.org/2000/svg',first=document.createElementNS(n,'svg'),second=document.createElementNS(n,'svg');
+      first.innerHTML='<g></g>'.repeat(4100);
+      second.innerHTML='<rect x="5"><animate attributeName="x" from="10" to="110" dur="2s"/></rect>'+'<g></g>'.repeat(4100);
+      globalThis.rect=second.firstElementChild;document.body.appendChild(first);document.body.appendChild(second);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code="step();const again=hasFrame();let blocked=false;try{rect.x.animVal.value;}catch(e){blocked=e.name==='NotSupportedError';}step();again && blocked && rect.x.animVal.value>=10";
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn invalid_smil_host_clock_stops_frame_requests() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let pending=null;__tsNs.installAnimationHost({now:()=>NaN,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');const rect=document.createElementNS(n,'rect'),anim=document.createElementNS(n,'animate');
+      anim.setAttribute('attributeName','x');anim.setAttribute('from','10');anim.setAttribute('to','110');anim.setAttribute('dur','2s');rect.appendChild(anim);root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let code="step();let blocked=false;try{root.getCurrentTime();}catch(e){blocked=e.name==='NotSupportedError';}blocked && !hasFrame()";
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn detached_finite_smil_stops_and_rescans_when_reattached() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};globalThis.hasFrame=()=>pending!==null;
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');globalThis.rect=document.createElementNS(n,'rect');const a=document.createElementNS(n,'animate');
+      rect.setAttribute('x','5');a.setAttribute('attributeName','x');a.setAttribute('from','10');a.setAttribute('to','110');a.setAttribute('dur','0.1s');a.setAttribute('fill','freeze');rect.appendChild(a);root.appendChild(rect);document.body.appendChild(root);root.remove();
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    run_engine_script(scope,"step();step();if(hasFrame())throw Error('detached animation kept scheduling');document.body.appendChild(root);").unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(
+        scope,
+        "hasFrame() && (step(),rect.x.animVal.value===110) && !hasFrame()",
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn wide_smil_subtree_overflow_schedules_affected_root_rescan() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      let now=0,pending=null;__tsNs.installAnimationHost({now:()=>now,frame:h=>{pending=h;},task:()=>{}});
+      globalThis.step=()=>{now+=100;const f=pending;pending=null;if(f){f.update();f.dispatch();f.commit();}};
+      const n='http://www.w3.org/2000/svg';globalThis.root=document.createElementNS(n,'svg');globalThis.rect=document.createElementNS(n,'rect');rect.setAttribute('x','5');root.appendChild(rect);document.body.appendChild(root);
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    run_engine_script(scope, r#"(() => {
+      step();const n='http://www.w3.org/2000/svg',wide=document.createElementNS(n,'g');
+      wide.innerHTML='<g></g>'.repeat(257)+'<rect x="5"><animate attributeName="x" from="10" to="110" dur="2s"/></rect>';
+      globalThis.target=wide.lastElementChild;root.appendChild(wide);
+      try{target.x.animVal.value;throw Error('missing budget error');}catch(e){if(e.name!=='NotSupportedError')throw e;}
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    let source = v8::String::new(scope, "(step(),target.x.animVal.value>=10)").unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}
+
+#[test]
+fn discarded_paused_svg_roots_do_not_exhaust_live_clock_capacity() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
+    run_engine_script(scope, r#"(() => {
+      const n='http://www.w3.org/2000/svg';
+      for(let i=0;i<1024;i++){const root=document.createElementNS(n,'svg');document.body.appendChild(root);root.pauseAnimations();root.remove();}
+    })()"#).unwrap();
+    scope.perform_microtask_checkpoint();
+    scope.low_memory_notification();
+    scope.perform_microtask_checkpoint();
+    scope.low_memory_notification();
+    let code="(()=>{const root=document.createElementNS('http://www.w3.org/2000/svg','svg');document.body.appendChild(root);return root.getCurrentTime()===0;})()";
+    let source = v8::String::new(scope, code).unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    branch_coverage::save(scope);
+    reset();
+}

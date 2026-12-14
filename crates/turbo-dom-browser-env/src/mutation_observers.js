@@ -100,6 +100,7 @@
     if(sources.length)native('schedule',observer);
   }
   function enqueue(observer,value,event,interested,old,groups) {
+    if(value.smilImmediate){if(interested)apply(value.smilImmediate,undefined,[event]);return;}
     if(event.type==='childList'&&event.removed.length)addTransients(observer,value,event,groups);
     if(!interested)return;
     const record=create(recordPrototype);
@@ -129,8 +130,9 @@
     native('register',observer,event=>queue(observer,value,event),()=>{
       const rows=value.queue;value.queue=[];removeTransients(observer,value);
       if(rows.length)apply(value.callback,observer,[rows,observer]);
-    },event=>captureChildList(observer,value,event),event=>addTransients(observer,value,event,[value.registrations,value.transients]));
+    },event=>captureChildList(observer,value,event),event=>{if(!value.smilImmediate)addTransients(observer,value,event,[value.registrations,value.transients]);});
   },'MutationObserver',1,true,true);
+  ns.setSmilMutationObserver=(observer,callback)=>{state(observer).smilImmediate=callback;};
   const prototype=MutationObserver.prototype;
   function method(name,length,fn){define(prototype,name,{__proto__:null,value:make(fn,name,length),writable:true,enumerable:true,configurable:true});}
   method('observe',1,function(target,init){

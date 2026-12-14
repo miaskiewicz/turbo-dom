@@ -12,6 +12,7 @@
 	const getAttr = Element.prototype.getAttribute,
 		getAttrNS = Element.prototype.getAttributeNS;
 	const brand = ns.domAccessor("nodeType", false, "SVGElement");
+	const nodeType = ns.domAccessor("nodeType", false, "Node");
 	const local = ns.domAccessor("localName", false, "Element");
 	const namespace = ns.domAccessor("namespaceURI", false, "Element");
 	const parent = ns.domAccessor("parentElement", false, "Node");
@@ -39,6 +40,23 @@
 	const exec = RegExp.prototype.exec,
 		split = String.prototype.split;
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
+	const roots = create(null),
+		tracker = create(null);
+	roots.length = 0;
+	let trackingOverflow = false;
+	const resolved = Promise.resolve(),
+		promiseThen = Promise.prototype.then;
+	let frameQueued = false;
+	function deferFrame() {
+		if (frameQueued) return;
+		frameQueued = true;
+		apply(promiseThen, resolved, [
+			function () {
+				frameQueued = false;
+				if (ns.smilRequestFrame) ns.smilRequestFrame();
+			},
+		]);
+	}
 	const beginPattern =
 		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
 	function clockScale(unit) {
@@ -114,7 +132,10 @@
 				value: {
 					__proto__: null,
 					paused: false,
-					time: null,
+					time: 0,
+					micros: 0,
+					started: false,
+					lastClock: null,
 					generation: 0,
 					removed: null,
 					observer: null,
@@ -156,8 +177,14 @@
 	method("pauseAnimations", 0, function () {
 		const state = checkedRoot(this);
 		if (!state.paused) {
+			if (
+				(state.started && !state.animationPresent && !state.firstFrame) ||
+				(!state.started && apply(connected, this, []))
+			) {
+				state.time = null;
+				state.clockUnsupported = true;
+			}
 			state.paused = true;
-			state.time = null;
 			invalidate();
 		}
 	});
@@ -165,13 +192,25 @@
 		const state = checkedRoot(this);
 		if (state.paused) {
 			state.paused = false;
-			state.time = null;
+			state.lastClock = ns.smilHostNow ? ns.smilHostNow() : null;
+			if (state.started && ns.smilRequestFrame) ns.smilRequestFrame();
 			invalidate();
 		}
 	});
 	method("getCurrentTime", 0, function () {
 		const state = checkedRoot(this);
-		if (!state.paused || state.time === null) return unsupported();
+		if (
+			state.clockUnsupported ||
+			(state.capacityUnsupported && !state.paused) ||
+			state.time === null ||
+			(!state.paused && !state.started && apply(connected, this, [])) ||
+			(trackingOverflow && !state.started && !state.paused) ||
+			(!state.paused &&
+				state.started &&
+				!state.animationPresent &&
+				!state.firstFrame)
+		)
+			return unsupported();
 		return state.time;
 	});
 	method("setCurrentTime", 1, function (value) {
@@ -180,10 +219,14 @@
 		const time = fround(+value);
 		if (!finite(time))
 			throw new ErrorType("The provided float value is non-finite");
-		if (!state.paused) return unsupported();
+		state.clockUnsupported = false;
+		state.capacityUnsupported = false;
+		state.lastClock = ns.smilHostNow ? ns.smilHostNow() : null;
 		state.micros = min(9223372036854775807, trunc(max(0, time) * 1000000));
 		state.time = fround(state.micros / 1000000);
 		activate(this, state);
+		if (!state.paused && state.started && ns.smilRequestFrame)
+			ns.smilRequestFrame();
 		invalidate();
 	});
 	function consume(shared, records) {
@@ -201,6 +244,205 @@
 			}
 		}
 	}
+	function registerRoot(root) {
+		const state = rootState(root);
+		state.dirty = true;
+		if (state.clockOwner === tracker) {
+			if (!state.paused) {
+				state.needsRescan = true;
+				deferFrame();
+			}
+			return;
+		}
+		if (roots.length >= 1024) {
+			let write = 0;
+			for (let i = 0; i < roots.length; i++)
+				if (apply(deref, roots[i].root, [])) roots[write++] = roots[i];
+			roots.length = write;
+		}
+		if (roots.length >= 1024) {
+			state.capacityUnsupported = true;
+			return;
+		}
+		state.clockOwner = tracker;
+		state.started = true;
+		state.firstFrame = true;
+		state.lastClock = null;
+		roots[roots.length++] = {
+			__proto__: null,
+			root: new WeakRefValue(root),
+			state,
+		};
+		if (!state.paused) deferFrame();
+	}
+	function registerTree(element, budget) {
+		if (!budget) budget = { __proto__: null, remaining: 256 };
+		const stack = create(null);
+		stack.length = 1;
+		stack[0] = element;
+		while (stack.length && budget.remaining > 0) {
+			budget.remaining--;
+			const node = stack[--stack.length];
+			if (apply(namespace, node, []) === svgNS) {
+				const tag = apply(local, node, []);
+				if (tag === "svg") registerRoot(node);
+				else if (tag === "animate") {
+					const root = svgRoot(node);
+					if (root) {
+						const state = rootState(root);
+						state.animationPresent = true;
+						state.dirty = true;
+						if (!state.paused) deferFrame();
+					}
+				}
+			}
+			for (
+				let child = apply(first, node, []);
+				child;
+				child = apply(next, child, [])
+			) {
+				if (stack.length >= 256) {
+					trackingOverflow = true;
+					return false;
+				}
+				stack[stack.length++] = child;
+			}
+		}
+		if (stack.length) { trackingOverflow = true; return false; }
+		return true;
+	}
+	function smilMutation(event, budget) {
+		if (!apply(connected, event.target, [])) return;
+		if (event.type === "attributes") {
+			const target = event.target;
+			if (
+				apply(namespace, target, []) === svgNS &&
+				apply(local, target, []) === "animate"
+			) {
+				const root = svgRoot(target);
+				if (root) {
+					const state = rootState(root);
+					state.dirty = true;
+					state.animationPresent = true;
+					if (!state.paused) deferFrame();
+				}
+			}
+			return;
+		}
+		if (event.type !== "childList") return;
+		let affected = null;
+		if (apply(nodeType, event.target, []) === 1) {
+			const root = svgRoot(event.target);
+			if (root) {
+				affected = rootState(root);
+				affected.dirty = true;
+				if (affected.tooLarge && !affected.paused) deferFrame();
+			}
+		}
+		let scanFailed = false;
+		for (let i = 0; i < event.added.length; i++) {
+			if (budget.remaining <= 0) {
+				trackingOverflow = true;
+				if (affected) {
+					affected.samplingUnsupported = true;
+					affected.needsRescan = true;
+					if (!affected.paused) deferFrame();
+				}
+				break;
+			}
+			budget.remaining--;
+			const node = event.added[i];
+			if (apply(nodeType, node, []) === 1 && !registerTree(node, budget)) scanFailed = true;
+		}
+		if (affected && (scanFailed || budget.remaining <= 0)) {
+			affected.samplingUnsupported = true;
+			affected.needsRescan = true;
+			if (!affected.paused) deferFrame();
+		}
+	}
+	let frameCursor = 0;
+	ns.smilHasLive = function () {
+		for (let i = 0; i < roots.length; i++) {
+			const root = apply(deref, roots[i].root, []),
+				state = roots[i].state;
+			if (
+				root &&
+				state.clockOwner === tracker &&
+				!state.paused &&
+				!state.clockUnsupported &&
+				!state.capacityUnsupported &&
+				(state.firstFrame ||
+					(state.needsRescan && apply(connected, root, [])) ||
+					(state.animationPresent && (!state.tooLarge || state.dirty)))
+			)
+				return true;
+		}
+		return false;
+	};
+	ns.smilFrame = function (now) {
+		if (now === null || !finite(now)) {
+			for (let i = 0; i < roots.length; i++)
+				if (!roots[i].state.paused) roots[i].state.clockUnsupported = true;
+			return;
+		}
+		let write = 0,
+			changed = false;
+		for (let i = 0; i < roots.length; i++) {
+			const entry = roots[i],
+				root = apply(deref, entry.root, []),
+				state = entry.state;
+			if (!root || state.clockOwner !== tracker) continue;
+			roots[write++] = entry;
+			if (state.paused) continue;
+			if (state.lastClock !== null)
+				state.micros = min(
+					9223372036854775807,
+					state.micros + max(0, trunc((now - state.lastClock) * 1000)),
+				);
+			state.lastClock = now;
+			state.firstFrame = false;
+			state.time = fround(state.micros / 1000000);
+			if (
+				!apply(connected, root, []) &&
+				state.animationPresent &&
+				state.animationEnd !== undefined &&
+				state.micros >= state.animationEnd
+			)
+				state.animationPresent = false;
+		}
+		roots.length = write;
+		const budget = { __proto__: null, remaining: 8192 },
+			length = roots.length,
+			start = length ? frameCursor % length : 0;
+		for (let i = 0; i < length; i++) {
+			const entry = roots[(start + i) % length],
+				root = apply(deref, entry.root, []),
+				state = entry.state;
+			if(root && !state.paused && !apply(connected,root,[]) && state.animationPresent && state.animationEnd===undefined) {
+				if(budget.remaining>0) activate(root,state,budget);
+				state.samplingUnsupported=true;
+				continue;
+			}
+			if (
+				!root ||
+				state.paused ||
+				!apply(connected, root, []) ||
+				(!state.dirty && !state.animationPresent && !state.needsRescan) ||
+				(state.tooLarge && !state.dirty)
+			)
+				continue;
+			if (budget.remaining <= 0) {
+				state.samplingUnsupported = true;
+				state.needsRescan = true;
+				state.generation++;
+				continue;
+			}
+			activate(root, state, budget);
+			changed = true;
+		}
+		if (length) frameCursor = (start + 1) % length;
+		if (changed) invalidate();
+	};
 	function documentObserver(document) {
 		let record = getRecord(document);
 		if (!record) {
@@ -212,14 +454,28 @@
 			__proto__: null,
 			removed: new WeakMapValue(),
 			revision: 0,
+			epoch: 0,
 			overflow: false,
 		};
 		const observer = new Observer(function (records) {
 			consume(shared, records);
 		});
+		ns.setSmilMutationObserver(observer, function (event) {
+			const budget = { __proto__: null, remaining: 256 };
+			for (let i = 0; i < event.removed.length; i++) {
+				if (budget.remaining <= 0 || shared.revision >= 9007199254740991) {
+					shared.overflow = true;
+					break;
+				}
+				budget.remaining--;
+				const node = event.removed[i];
+				apply(weakSet, shared.removed, [node, ++shared.revision]);
+			}
+			smilMutation(event, budget);
+		});
 		apply(observe, observer, [
 			document,
-			{ __proto__: null, childList: true, subtree: true },
+			{ __proto__: null, childList: true, attributes: true, subtree: true },
 		]);
 		shared.drain = function () {
 			consume(shared, apply(take, observer, []));
@@ -227,13 +483,19 @@
 		define(record, "svgSmilObserver", { value: shared, configurable: true });
 		return shared;
 	}
-	function activate(root, state) {
+	function activate(root, state, budget) {
 		if (!Observer) {
 			state.generation++;
 			return;
 		}
 		const shared = documentObserver(apply(ownerDocument, root, []));
 		shared.drain();
+		if (shared.overflow) {
+			shared.removed = new WeakMapValue();
+			shared.revision = 0;
+			shared.epoch++;
+			shared.overflow = false;
+		}
 		state.shared = shared;
 		state.generation++;
 		const generation = state.generation,
@@ -253,16 +515,32 @@
 		}
 		if (ancestor) {
 			state.generation++;
+			state.tooLarge = true;
+			state.dirty = false;
+			state.needsRescan = false;
+			state.samplingUnsupported = true;
 			return;
 		}
 		stack.length = 1;
 		stack[0] = { __proto__: null, node: root, path: ancestors, depth: 0 };
-		let count = 0;
+		let count = 0,
+			animationPresent = false,
+			animationEnd = -Infinity;
 		while (stack.length && count++ < 8192) {
+			if (budget && budget.remaining-- <= 0) {
+				state.samplingUnsupported = true;
+				state.needsRescan = true;
+				state.generation++;
+				return;
+			}
 			const entry = stack[--stack.length],
 				node = entry.node;
 			if (entry.depth > 512) {
 				state.generation++;
+				state.tooLarge = true;
+				state.dirty = false;
+				state.needsRescan = false;
+				state.samplingUnsupported = true;
 				return;
 			}
 			if (
@@ -311,6 +589,11 @@
 					"http://www.w3.org/1999/xlink",
 					"href",
 				]);
+				const end = animationDeadline(values);
+				if (end !== null) {
+					animationEnd = max(animationEnd, end);
+					if (state.micros < end) animationPresent = true;
+				}
 				define(record, "svgSmilActivation", {
 					value: {
 						__proto__: null,
@@ -328,6 +611,10 @@
 			while (child) {
 				if (stack.length >= 8192) {
 					state.generation++;
+					state.tooLarge = true;
+					state.dirty = false;
+					state.needsRescan = false;
+					state.samplingUnsupported = true;
 					return;
 				}
 				stack[stack.length++] = {
@@ -339,7 +626,21 @@
 				child = apply(next, child, []);
 			}
 		}
-		if (stack.length) state.generation++;
+		if (stack.length) {
+			state.generation++;
+			state.tooLarge = true;
+			state.dirty = false;
+			state.needsRescan = false;
+			state.samplingUnsupported = true;
+		} else {
+			state.dirty = false;
+			state.tooLarge = false;
+			state.samplingUnsupported = false;
+			state.needsRescan = false;
+			state.sharedEpoch = shared.epoch;
+			state.animationPresent = animationPresent;
+			state.animationEnd = animationEnd;
+		}
 	}
 	function active(node, state) {
 		const record = getRecord(node),
@@ -376,6 +677,10 @@
 			item = NodeList.prototype.item;
 			weakSet = WeakMap.prototype.set;
 			weakGet = WeakMap.prototype.get;
+			documentObserver(document);
+			const docElement = ns.domAccessor("documentElement", false, "Document"),
+				root = apply(docElement, document, []);
+			if (root) registerTree(root);
 		},
 	});
 	function svgRoot(element) {
@@ -391,6 +696,80 @@
 			node = apply(parent, node, []);
 		}
 		return null;
+	}
+	function animationDeadline(values) {
+		const mode = values.calcMode,
+			type = values.attributeType,
+			fill = values.fill;
+		if (
+			!known(values.attributeName) ||
+			values.href !== null ||
+			values.xlink !== null ||
+			values.end !== null ||
+			values.keySplines !== null ||
+			values.additive !== null ||
+			values.accumulate !== null ||
+			(mode !== null && mode !== "linear" && mode !== "discrete") ||
+			(type !== null && type !== "auto" && type !== "CSS" && type !== "XML") ||
+			(fill !== null && fill !== "remove" && fill !== "freeze") ||
+			numericFrames(values, 0, mode) === null
+		)
+			return null;
+		const duration =
+				values.dur === null ? null : clockMicros(values.dur, false),
+			begin = values.begin === null ? 0 : clockMicros(values.begin, true);
+		if (
+			duration === null ||
+			!finite(duration) ||
+			duration <= 0 ||
+			duration > 9007199254740991 ||
+			begin === null ||
+			!finite(begin) ||
+			abs(begin) > 9007199254740991
+		)
+			return null;
+		const countText = values.repeatCount,
+			durText = values.repeatDur;
+		if (
+			countText !== null &&
+			countText !== "indefinite" &&
+			(!apply(exec, repeatPattern, [countText]) || !finite(+countText))
+		)
+			return null;
+		const repeatMicros =
+			durText === null || durText === "indefinite"
+				? null
+				: clockMicros(durText, false);
+		if (
+			durText !== null &&
+			durText !== "indefinite" &&
+			(repeatMicros === null || !finite(repeatMicros))
+		)
+			return null;
+		let limit = repeatMicros === null ? Infinity : repeatMicros;
+		const durationActive = durText !== null && limit > 0;
+		if (limit <= 0) limit = Infinity;
+		let repeats =
+			countText === "indefinite"
+				? Infinity
+				: countText === null
+					? durationActive
+						? Infinity
+						: 1
+					: +countText;
+		if (repeats === 0) repeats = durationActive ? Infinity : 1;
+		const countDuration = trunc(repeats * duration);
+		if (repeats !== Infinity && !finite(countDuration) && limit === Infinity)
+			return null;
+		const activeDuration = min(limit, countDuration);
+		if (
+			activeDuration !== Infinity &&
+			(!finite(activeDuration) ||
+				activeDuration <= 0 ||
+				activeDuration > 9007199254740991)
+		)
+			return null;
+		return activeDuration === Infinity ? Infinity : begin + activeDuration;
 	}
 	function numericFrames(values, progress, mode) {
 		let parts;
@@ -460,7 +839,38 @@
 		const root = svgRoot(element);
 		if (!root) return null;
 		const timeline = rootState(root);
-		if (!timeline.paused || timeline.time === null) return null;
+		if (
+			timeline.samplingUnsupported ||
+			(timeline.shared &&
+				(timeline.shared.overflow ||
+					timeline.sharedEpoch !== timeline.shared.epoch))
+		)
+			throw new Exception(
+				"SVG animation sampling exceeds available work",
+				"NotSupportedError",
+			);
+		if (timeline.clockUnsupported || (!timeline.started && !timeline.paused)) {
+			let child = apply(first, element, []),
+				count = 0;
+			while (child && count++ < 1024) {
+				if (
+					apply(namespace, child, []) === svgNS &&
+					apply(local, child, []) === "animate" &&
+					read(child, "attributeName") === name
+				)
+					throw new Exception(
+						"SVG animation clock is unavailable",
+						"NotSupportedError",
+					);
+				child = apply(next, child, []);
+			}
+			if (child)
+				throw new Exception(
+					"SVG animation clock is unavailable",
+					"NotSupportedError",
+				);
+			return null;
+		}
 		let child = apply(first, element, []),
 			count = 0,
 			result = null,
