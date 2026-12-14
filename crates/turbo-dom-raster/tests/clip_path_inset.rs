@@ -730,6 +730,22 @@ fn fractional_polygon_edge_matches_chrome158() {
     )
     .unwrap();
     let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    let svg = turbo_dom_raster::screenshot_svg(
+        html,
+        Viewport {
+            width: 400,
+            height: 400,
+        },
+    )
+    .unwrap();
+    let tree = resvg::usvg::Tree::from_str(&svg, &resvg::usvg::Options::default()).unwrap();
+    let mut svg_pixels = resvg::tiny_skia::Pixmap::new(400, 400).unwrap();
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut svg_pixels.as_mut(),
+    );
+
     for (x, y, expected) in [
         (20, 30, [128, 127, 127]),
         (21, 30, [255, 0, 0]),
@@ -737,6 +753,14 @@ fn fractional_polygon_edge_matches_chrome158() {
         (20, 20, [64, 191, 191]),
     ] {
         let p = pixels.pixel(x, y).unwrap();
+        let s = svg_pixels.pixel(x, y).unwrap();
+        for (actual, expected) in [s.red(), s.green(), s.blue()].into_iter().zip(expected) {
+            assert!(
+                actual.abs_diff(expected) <= 1,
+                "SVG {x},{y}: {actual} vs {expected}"
+            );
+        }
+
         for (actual, expected) in [p.red(), p.green(), p.blue()].into_iter().zip(expected) {
             assert!(
                 actual.abs_diff(expected) <= 1,
