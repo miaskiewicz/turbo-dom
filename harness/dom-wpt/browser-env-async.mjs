@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-export function makeAsyncProbe(scripts) {
+export function makeAsyncProbe(scripts, {scriptCheckpoints = false} = {}) {
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
     globalThis.setTimeout=(fn,delay=0,...args)=>{
@@ -30,6 +30,7 @@ export function makeAsyncProbe(scripts) {
     let completed; const completion=new Promise(resolve=>{completed=resolve});
     const scripts=${JSON.stringify(scripts)};
     for(let i=0;i<scripts.length;i++){
+      if (${scriptCheckpoints} && i > 0) await new Promise(resolve=>setTimeout(resolve,0));
       (0,eval)(scripts[i]);
       if(i===0){
         setup({explicit_done:true});

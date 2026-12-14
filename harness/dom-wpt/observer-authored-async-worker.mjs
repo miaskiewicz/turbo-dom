@@ -18,7 +18,6 @@ function cli([rootArg,file,variant,executable,expectedArg]) {
   try { snapshot=snapshotResources(rootArg,file,JSON.parse(expectedArg)); }
   catch(error) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{},results:[],complete:null})); return; }
   const {frozen,observed:resources}=snapshot, source=frozen.get('/'+file);
-  if(file===TAKE_RECORDS) return unsupported(file,variant,'native inter-script microtask checkpoint unavailable');
   if(!isObserverAuthored(file,variant,source)) return unsupported(file,variant,'observer fixture bytes or variant not reviewed');
   const scripts=[];
   for(const block of documentScripts(source.toString('utf8'))) {
@@ -36,11 +35,11 @@ function cli([rootArg,file,variant,executable,expectedArg]) {
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-observer-'));
   try {
     const probe=join(dir,'probe.js'), html=join(dir,'fixture.html');
-    writeFileSync(probe,makeAsyncProbe(scripts)); writeFileSync(html,source);
+    writeFileSync(probe,makeAsyncProbe(scripts,{scriptCheckpoints:file===TAKE_RECORDS})); writeFileSync(html,source);
     const run=spawnSync(executable,[probe,html],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,variant,outcome:'timeout',reason:'native observer probe timed out',results:[],complete:null})); return; }
     if(run.error||run.status!==0) throw Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,variant,host:run.stderr.trim(),clock:'virtual',resources,...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,variant,host:run.stderr.trim(),clock:'virtual',resources,...(file===TAKE_RECORDS?{observerHost:{scriptCheckpoints:'virtual-tasks-with-microtask-drain'}}:{}),...JSON.parse(run.stdout)}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));

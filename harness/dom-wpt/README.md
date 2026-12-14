@@ -462,3 +462,8 @@ remain provisional and uncovered. Install dev dependencies to use this adapter.
 The `npm-xml-tree-control.mjs WPT_ROOT CHROME PLAYWRIGHT_DIR` command compares
 reviewed trees with scripts blocked; it compares attribute names and values, not
 attribute namespace metadata. Input-encoding metadata is not modeled.
+
+The native `MutationObserver-takeRecords.html` route schedules each pinned
+fixture script in a separate zero-delay virtual task. The V8 host drains its
+microtasks between tasks. Its results remain provisional: these task boundaries
+are a host adaptation, and old results without checkpoint evidence are invalid.

@@ -10,6 +10,6 @@ export function expectsVirtualClock(engine, source) {
     || engine === 'npm' && OBSERVABLE_ASYNC_CASES.includes(source);
 }
 export function validVirtualClock(engine, row) {
-  if (engine === 'browserEnv' && row.file === TAKE_RECORDS) return false;
+  if (engine === 'browserEnv' && row.file === TAKE_RECORDS) return row.clock === 'virtual' && row.observerHost?.scriptCheckpoints === 'virtual-tasks-with-microtask-drain';
   return !expectsVirtualClock(engine, row.file) || row.clock === 'virtual';
 }
