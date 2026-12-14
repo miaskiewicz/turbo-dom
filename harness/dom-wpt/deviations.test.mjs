@@ -44,3 +44,22 @@ test('tracked code deviation markers must have matching registry entries', () =>
     assert.doesNotThrow(()=>validateCodeMarkers(root,{records:[{id:'marker-test',code:{path:'src/code.mjs',line:1}}]}));
   } finally { rmSync(root,{recursive:true,force:true}); }
 });
+
+test('direct-only identity requires a pinned, distinct control and exact docs', () => {
+  const root=mkdtempSync(join(tmpdir(),'dom-direct-deviation-'));
+  try {
+    mkdirSync(join(root,'src')); mkdirSync(join(root,'docs')); mkdirSync(join(root,'harness/dom-wpt/oracles'),{recursive:true});
+    writeFileSync(join(root,'src/code.mjs'),'// DOM-DEVIATION:direct-case\n');
+    const collector='// exact collector\n';writeFileSync(join(root,'harness/dom-wpt/oracles/collector.mjs'),collector);
+    const identity={kind:'direct',id:'case-one'};
+    const makeOracle=(observed)=>JSON.stringify({schema:1,chromeVersion:'158.0.8127.88',chromeExecutableSha256:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97',collector:{path:'harness/dom-wpt/oracles/collector.mjs',sha256:sha(collector)},controls:[{id:'one',test:identity,standardExpected:'a',chromeObserved:observed}]});
+    let oracle=makeOracle('b');writeFileSync(join(root,'harness/dom-wpt/oracles/control.json'),oracle);
+    writeFileSync(join(root,'docs/deviation.md'),'direct-case https://dom.spec.whatwg.org/#example case-one harness/dom-wpt/oracles/control.json');
+    const row={documentation:{path:'docs/deviation.md'},id:'direct-case',specUrl:'https://dom.spec.whatwg.org/#example',test:identity,code:{path:'src/code.mjs',line:1},rationale:'Chrome has a verified different observable result in this exact situation, and the difference is retained for compatibility.',oracle:{path:'harness/dom-wpt/oracles/control.json',sha256:sha(oracle),controlId:'one'}};
+    assert.equal(validateDeviations(root,{schema:1,records:[row]}),1);
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,test:{...identity,extra:'x'}}]}));
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,test:{...identity,id:'other'}}]}));
+    oracle=makeOracle('a');writeFileSync(join(root,'harness/dom-wpt/oracles/control.json'),oracle);
+    assert.throws(()=>validateDeviations(root,{schema:1,records:[{...row,oracle:{...row.oracle,sha256:sha(oracle)}}]}));
+  } finally { rmSync(root,{recursive:true,force:true}); }
+});

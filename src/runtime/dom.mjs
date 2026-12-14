@@ -15,7 +15,7 @@ import {
   EventTarget, Event, CustomEvent,
   UIEvent, MouseEvent, KeyboardEvent, FocusEvent,
 } from './events.mjs';
-import { liveNodeList, liveHTMLCollection, liveNamedNodeMap } from './collections.mjs';
+import { liveNodeList, liveHTMLCollection, liveNamedNodeMap, installCollectionAccessors } from './collections.mjs';
 import { disabledState, matchesSelector, querySelector as qsel, querySelectorAll as qselAll } from './selectors.mjs';
 import { serializeInner, serializeOuter } from './html-serialize.mjs';
 import { CSSStyleSheet, createObservedCssSheet, styleSheetList } from './cssom.mjs';
@@ -759,7 +759,24 @@ function attributeSnapshot(owner, row, source) {
   return row;
 }
 
+let rehomeCollectionElement;
 export class Element extends Node {
+  #collectionDocument;
+  #collectionNamespace;
+  static {
+    rehomeCollectionElement = (node, document) => {
+      if (#collectionDocument in node) node.#collectionDocument = document;
+    };
+    installCollectionAccessors((element, name) => {
+      const attrs = element.__attrs;
+      if (attrs !== undefined) {
+        for (const entry of attrs) if (entry.name === name) return entry.value;
+        return null;
+      }
+      const buffer = element.#collectionDocument?.__buf;
+      return element.__attrIdx >= 0 && buffer ? buffer.attrGet(element.__attrIdx, name) : null;
+    }, element => element.#collectionNamespace === '');
+  }
   constructor(ownerDocument, localName, namespace = '') {
     // HTMLElement (=== Element here) as a custom element constructor: `new C()` / an
     // upgrade's super() for a defined C (custom-elements.mjs); internal construction never
@@ -769,6 +786,8 @@ export class Element extends Node {
       if (custom !== null) return custom;
     }
     super(ownerDocument, cssNativeElementKind);
+    this.#collectionDocument = ownerDocument;
+    this.#collectionNamespace = namespace;
     if (localName === 'base' && namespace === '') cssOriginApply(cssOriginAdd, documentBaseElements, [this]);
     registerLabelKind(this, localName, namespace);
     this.localName = localName;
@@ -2891,6 +2910,7 @@ function adoptInto(node, doc) {
   const kids = node.__children ? node.__children() : []; // inflate off the OLD buffer
   node.__idx = -1;
   node.ownerDocument = doc;
+  rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   for (const c of kids) adoptInto(c, doc);
   if (node.__shadow) adoptInto(node.__shadow, doc); // shadow-including descendants
@@ -2899,6 +2919,7 @@ function adoptInto(node, doc) {
 // (a node's children only exist once its __kids is built, so none is left behind).
 function rehome(node, doc) {
   node.ownerDocument = doc;
+  rehomeCollectionElement(node, doc);
   documentBaseShadowOwnerChanged(node, doc);
   const kids = node.__kids;
   if (kids) for (let i = 0; i < kids.length; i++) rehome(kids[i], doc);

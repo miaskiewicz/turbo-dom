@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "chromeVersion": "158.0.8127.88",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "collector": {
+    "path": "scripts/htmlcollection-priority-chrome-control.mjs",
+    "sha256": "6f734d54ac20765c3b531fdffcb6e426403909b3f848249abb5ee5332dfe6ec9"
+  },
+  "controls": [
+    {
+      "id": "name-before-id",
+      "test": {
+        "kind": "direct",
+        "id": "htmlcollection-name-before-id"
+      },
+      "standardExpected": {
+        "namedItem": "i",
+        "property": "i"
+      },
+      "chromeObserved": {
+        "namedItem": "b",
+        "property": "b"
+      }
+    }
+  ]
+}

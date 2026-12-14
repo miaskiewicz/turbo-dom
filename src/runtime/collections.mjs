@@ -17,38 +17,71 @@ function stringKeyMethod(key, getArray, extra, tag) {
   return undefined;
 }
 
-function makeLive(getArray, extra = {}, tag = 'NodeList') {
+let collectionAttribute, collectionIsHtml;
+export function installCollectionAccessors(attribute, isHtml) {
+  if (!collectionAttribute) { collectionAttribute = attribute; collectionIsHtml = isHtml; }
+}
+function attr(element, name) { return collectionAttribute(element, name); }
+function htmlElement(element) { return collectionIsHtml(element); }
+function collectionIndex(key) {
+  const value = Number(key);
+  return Number.isInteger(value) && value >= 0 && value < 4294967295 && String(value) === key ? value : null;
+}
+function collectionNames(elements) {
+  const names = [], seen = new Set();
+  for (const element of elements) {
+    const id = attr(element, 'id');
+    const name = htmlElement(element) ? attr(element, 'name') : null;
+    for (const key of [id, name]) if (key && !seen.has(key)) { seen.add(key); names.push(key); }
+  }
+  return names;
+}
+function collectionNamedItem(elements, name) {
+  if (!name) return null;
+  // DOM-DEVIATION:htmlcollection-id-priority: Chrome 158 prefers a matching ID; see npm-htmlcollection-names evidence.
+  return elements.find(element => attr(element, 'id') === name) ??
+    elements.find(element => htmlElement(element) && attr(element, 'name') === name) ?? null;
+}
+function makeLive(getArray, extra = {}, tag = 'NodeList', named = false) {
   const target = {};
   return new Proxy(target, {
     get(_t, key, receiver) {
       if (typeof key === 'string') {
-        const c = key.charCodeAt(0);
-        if (c >= 48 && c <= 57) return getArray()[+key];
+        const index = collectionIndex(key);
+        if (index !== null) return getArray()[index];
         const value = stringKeyMethod(key, getArray, extra, tag);
-        return value === undefined ? Reflect.get(_t, key, receiver) : value;
+        if (value !== undefined) return value;
+        if (Reflect.has(_t, key)) return Reflect.get(_t, key, receiver);
+        if (named) return collectionNamedItem(getArray(), key) ?? undefined;
+        return undefined;
       }
       if (key === Symbol.iterator) return () => getArray()[Symbol.iterator]();
       return undefined;
     },
     has(_t, key) {
       if (typeof key === 'string') {
-        const c = key.charCodeAt(0);
-        if (c >= 48 && c <= 57) return +key < getArray().length;
-        return key === 'length' || key === 'item' || key === 'forEach' || Object.hasOwn(extra, key) || Reflect.has(_t, key);
+        const index = collectionIndex(key);
+        if (index !== null) return index < getArray().length;
+        return key === 'length' || key === 'item' || key === 'forEach' || Object.hasOwn(extra, key) || Reflect.has(_t, key) || (named && collectionNamedItem(getArray(), key) !== null);
       }
       return false;
     },
     ownKeys() {
       const arr = getArray();
-      return [...arr.keys()].map(String).concat('length');
+      const indices = [...arr.keys()].map(String);
+      if (!named) return indices.concat('length');
+      const seen = new Set(indices);
+      return indices.concat(collectionNames(arr).filter(name => !seen.has(name)));
     },
     getOwnPropertyDescriptor(_t, key) {
       const arr = getArray();
-      if (key === 'length') return { configurable: true, enumerable: false, value: arr.length };
+      if (key === 'length' && !named) return { configurable: true, enumerable: false, value: arr.length };
       if (typeof key === 'string') {
-        const c = key.charCodeAt(0);
-        if (c >= 48 && c <= 57 && +key < arr.length) {
-          return { configurable: true, enumerable: true, value: arr[+key] };
+        const index = collectionIndex(key);
+        if (index !== null) return index < arr.length ? { configurable: true, enumerable: true, value: arr[index] } : undefined;
+        if (named && !['length','item','forEach','entries','keys','values','toString'].includes(key) && !Object.hasOwn(extra, key) && !Reflect.has(_t, key)) {
+          const value = collectionNamedItem(arr, key);
+          if (value !== null) return { configurable: true, enumerable: false, writable: false, value };
         }
       }
       return undefined;
@@ -62,9 +95,12 @@ export function liveNodeList(getArray) {
 
 export function liveHTMLCollection(getArray) {
   return makeLive(getArray, {
-    namedItem: (arr) => (name) =>
-      arr.find((el) => el.getAttribute('id') === name || el.getAttribute('name') === name) ?? null,
-  });
+    namedItem: () => function namedItem(name) {
+      if (arguments.length === 0 || typeof name === 'symbol') throw new TypeError('namedItem requires a string');
+      const key = `${name}`;
+      return collectionNamedItem(getArray(), key);
+    },
+  }, 'HTMLCollection', true);
 }
 
 // Live NamedNodeMap for Element.attributes. length/indexing read getArray() on

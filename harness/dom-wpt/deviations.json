@@ -27,9 +27,30 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 3209
+          "line": 3230
         }
       ]
+    },
+    {
+      "id": "htmlcollection-id-priority",
+      "specUrl": "https://dom.spec.whatwg.org/#dom-htmlcollection-nameditem",
+      "test": {
+        "kind": "direct",
+        "id": "htmlcollection-name-before-id"
+      },
+      "rationale": "The DOM algorithm chooses the first element matching either ID or name. The pinned direct Chrome 158 control instead chooses a later matching ID before an earlier HTML name. The npm collection intentionally follows this observed Chrome behavior for compatibility.",
+      "code": {
+        "path": "src/runtime/collections.mjs",
+        "line": 41
+      },
+      "documentation": {
+        "path": "docs/evidence/dom-conformance-v0.8.11/npm-htmlcollection-names/README.md"
+      },
+      "oracle": {
+        "path": "harness/dom-wpt/oracles/htmlcollection-priority-chrome-158.json",
+        "sha256": "dd599c173b1732d03026eb992c31fdb9fce7a99eef0f4f00cddfc6849fd80c58",
+        "controlId": "name-before-id"
+      }
     }
   ]
 }
