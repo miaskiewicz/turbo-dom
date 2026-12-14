@@ -991,9 +991,13 @@
 					local = transformNative(attribute, true);
 					if (
 						!local ||
-						local[1] !== 0 ||
-						local[2] !== 0 ||
+						!(
+							(local[1] === 0 && local[2] === 0) ||
+							(local[0] === 0 && local[3] === 0)
+						) ||
 						!integer(local[0]) ||
+						!integer(local[1]) ||
+						!integer(local[2]) ||
 						!integer(local[3]) ||
 						!integer(local[4]) ||
 						!integer(local[5])
@@ -1006,12 +1010,22 @@
 				const prior = matrices[level - 1];
 				const factors = [
 					local[0],
+					local[1],
+					local[2],
 					local[3],
 					local[4],
 					local[5],
 					prior[0] * local[0],
+					prior[2] * local[1],
+					prior[1] * local[0],
+					prior[3] * local[1],
+					prior[0] * local[2],
+					prior[2] * local[3],
+					prior[1] * local[2],
 					prior[3] * local[3],
 					prior[0] * local[4],
+					prior[2] * local[5],
+					prior[1] * local[4],
 					prior[3] * local[5],
 				];
 				for (let i = 0; i < factors.length; i++)
@@ -1021,6 +1035,16 @@
 							"NotSupportedError",
 						);
 				const matrix = matrixProduct(prior, local);
+				if (
+					!(
+						(matrix[1] === 0 && matrix[2] === 0) ||
+						(matrix[0] === 0 && matrix[3] === 0)
+					)
+				)
+					throw new Exception(
+						"SVG group geometry unavailable",
+						"NotSupportedError",
+					);
 				for (let i = 0; i < 6; i++)
 					if (!integer(matrix[i]) || abs(matrix[i]) > 8388608)
 						throw new Exception(
@@ -1030,6 +1054,8 @@
 				const transformed =
 					transformedStates[level - 1] ||
 					local[0] !== 1 ||
+					local[1] !== 0 ||
+					local[2] !== 0 ||
 					local[3] !== 1 ||
 					local[4] !== 0 ||
 					local[5] !== 0;
@@ -1065,11 +1091,17 @@
 								x2,
 								y2,
 								matrix[0],
+								matrix[1],
+								matrix[2],
 								matrix[3],
 								matrix[4],
 								matrix[5],
 								matrix[0] * x,
 								matrix[0] * x2,
+								matrix[1] * x,
+								matrix[1] * x2,
+								matrix[2] * y,
+								matrix[2] * y2,
 								matrix[3] * y,
 								matrix[3] * y2,
 							];
@@ -1080,10 +1112,10 @@
 										"NotSupportedError",
 									);
 						}
-						const xa = fround(matrix[0] * x + matrix[4]),
-							xb = fround(matrix[0] * x2 + matrix[4]),
-							ya = fround(matrix[3] * y + matrix[5]),
-							yb = fround(matrix[3] * y2 + matrix[5]),
+						const xa = fround(matrix[0] * x + matrix[2] * y + matrix[4]),
+							xb = fround(matrix[0] * x2 + matrix[2] * y2 + matrix[4]),
+							ya = fround(matrix[1] * x + matrix[3] * y + matrix[5]),
+							yb = fround(matrix[1] * x2 + matrix[3] * y2 + matrix[5]),
 							l = min(xa, xb),
 							t = min(ya, yb),
 							r = max(xa, xb),
