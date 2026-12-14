@@ -74,3 +74,16 @@ test('split Window failures stay provisional and require evidence', () => {
   a.reports[0].windowHost={model:'split-vm-global-real-window'};
   assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
+
+test('npm classic failures retain provisional totals and evidence', () => {
+  const [a,b]=pair(),file='dom/ranges/Range-collapse.html';a.engine='npm';
+  a.reports[0].file=b.reports[0].file=file;
+  a.reports[0].resources=b.reports[0].resources={[file]:'a'.repeat(64)};
+  a.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
+  a.totals={fail:0,classicHostFail:1};
+  assert.equal(failureOracle(a,b).failures[0].attribution,'classic-host-needs-confirmation');
+  delete a.reports[0].classicHost;
+  const missing=failureOracle(a,b).failures[0];
+  assert.equal(missing.attribution,'classic-host-evidence-missing');
+  assert.equal(missing.controlState,'candidate-incomplete');
+});

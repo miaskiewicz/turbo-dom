@@ -20,7 +20,7 @@ import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
 import { BLOBS as FRAME_BLOBS, framePlan, validFrameEvidence } from './frame-realm-document.mjs';
-import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
+import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 export { dispatch } from './dispatch.mjs';
 
@@ -66,15 +66,19 @@ export function prepareBatteryReport(result, engine, row, resources) {
   const observed = result.resources;
   const sameResources = observed && JSON.stringify(Object.keys(observed).sort()) === JSON.stringify(Object.keys(resources).sort())
     && Object.keys(resources).every(name => observed[name] === resources[name]);
-  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && expectedVirtual && !sameResources;
+  const classic = expectsClassicHost(engine, row.source);
+  const missingClassic = classic && !validClassicEvidence(result.classicHost);
+  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || (classic && engine === 'npm')) && !sameResources;
+  if (missingClassic && outcome === 'complete') outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
-    ...(resourceMismatch ? {reason:'virtual worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
+    ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : 'classic worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
+    ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
 }
 
 export function summarizeBatteryReports(variants, reports, engine) {
-  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
+  const totals = { variants: variants.length, testharnessVariants: variants.filter(row => row.type === 'testharness').length, otherVariants: variants.filter(row => row.type !== 'testharness').length, complete: 0, unsupported: 0, harnessError: 0, timeout: 0, incompleteVariants: 0, pass: 0, fail: 0, virtualClockPass: 0, virtualClockFail: 0, windowHostPass: 0, windowHostFail: 0, classicHostPass: 0, classicHostFail: 0, timeoutSubtests: 0, notRunSubtests: 0, preconditionSkipped: 0, unknownSubtests: 0 };
   for (const report of reports) {
     if (report.outcome === 'complete') totals.complete++;
     else if (report.outcome === 'unsupported') totals.unsupported++;
@@ -82,8 +86,8 @@ export function summarizeBatteryReports(variants, reports, engine) {
     else if (report.outcome === 'incomplete') totals.incompleteVariants++;
     else totals.harnessError++;
     for (const result of report.results) {
-      if (result.status === 0) { if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
-      else if (result.status === 1) { if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
+      if (result.status === 0) { if (expectsWindowHost(engine, report.file)) totals.windowHostPass++; else if (expectsClassicHost(engine, report.file)) totals.classicHostPass++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockPass++; else totals.pass++; }
+      else if (result.status === 1) { if (expectsWindowHost(engine, report.file)) totals.windowHostFail++; else if (expectsClassicHost(engine, report.file)) totals.classicHostFail++; else if (report.clock === 'virtual' || !validVirtualClock(engine, report)) totals.virtualClockFail++; else totals.fail++; }
       else if (result.status === 2) totals.timeoutSubtests++;
       else if (result.status === 3) totals.notRunSubtests++;
       else if (result.status === 4) totals.preconditionSkipped++;
@@ -259,7 +263,6 @@ async function cli(args) {
       if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
       const result = JSON.parse(run.stdout);
       if (expectsWindowHost(engine, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validWindowHost(engine, result)) throw new Error('missing split-Window host evidence');
-      if (engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && result.outcome !== 'harness-error' && !validClassicEvidence(result.classicHost)) throw new Error('missing or invalid classic host evidence');
       if (engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source) && result.outcome !== 'unsupported' && result.outcome !== 'timeout' && !validFrameEvidence(result.frameHost, framePlan(root, row.source, row.url))) throw new Error('missing or invalid staged-frame evidence');
       reports.push(prepareBatteryReport(result, engine, row, resources));
     } catch (error) {

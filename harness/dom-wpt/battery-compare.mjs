@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
 import { validVirtualClock } from './virtual-clock-evidence.mjs';
 import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
-import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
+import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 const CHROME_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
 const CHROME_VERSION = '158.0.8127.88';
@@ -32,7 +32,7 @@ export function compareBattery(candidate, chrome) {
     if (!validWindowHost(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing split-Window host evidence'}); continue; }
     if (!validVirtualClock(candidate.engine, row)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing virtual clock evidence'}); continue; }
     if (other.browserVersion !== CHROME_VERSION) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'Chrome version mismatch' }); continue; }
-    if (candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file) && !validClassicEvidence(row.classicHost)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
+    if (expectsClassicHost(candidate.engine, row.file) && !validClassicEvidence(row.classicHost)) { variants.push({variant:row.variant, outcome:'uncomparable', reason:'missing classic host evidence'}); continue; }
     const frame = candidate.engine === 'browserEnv' ? frameRequirements(row.file) : null;
     if (frame && !validFrameEvidence(row.frameHost, frame)) { variants.push({ variant:row.variant, outcome:'uncomparable', reason:'missing or invalid staged-frame evidence' }); continue; }
     if (JSON.stringify(row.resources) !== JSON.stringify(other.resources)) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: 'resource mismatch' }); continue; }
@@ -47,7 +47,7 @@ export function compareBattery(candidate, chrome) {
     if (!invalid) for (const test of row.results) {
       if (!controls.has(test.name) || ![0, 1].includes(test.status)) { invalid = 'different, duplicate or incomplete subtest'; break; }
       controls.delete(test.name);
-      const classic = candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file);
+      const classic = expectsClassicHost(candidate.engine, row.file);
       const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
       checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: expectsWindowHost(candidate.engine, row.file) ? 'window-host-needs-confirmation' : classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });

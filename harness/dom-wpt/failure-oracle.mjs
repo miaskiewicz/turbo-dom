@@ -5,7 +5,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resultOutcome } from './result-status.mjs';
 import { frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
-import { CLASSIC_ADAPTED_CASES, validClassicEvidence } from './cohorts/range-classic.mjs';
+import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 const CHROME_VERSION = '158.0.8127.88';
 const CHROME_SHA256 = '61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97';
@@ -35,7 +35,7 @@ export function failureOracle(candidate, chrome) {
     seen.add(id);
     const match = controls.get(row.variant);
     if (!row.file || !row.variant || !test.name) throw new Error('incomplete candidate test identity');
-    const classic = candidate.engine === 'browserEnv' && CLASSIC_ADAPTED_CASES.includes(row.file);
+    const classic = expectsClassicHost(candidate.engine, row.file);
     const splitWindow = expectsWindowHost(candidate.engine, row.file), invalidWindow = !validWindowHost(candidate.engine, row);
     const invalidClock = !validVirtualClock(candidate.engine, row);
     const invalidClassic = classic && !validClassicEvidence(row.classicHost);
@@ -57,7 +57,7 @@ export function failureOracle(candidate, chrome) {
     } else if (match) record.controlState = 'incomplete-or-mismatched-control';
     failures.push(record);
   }
-  if (failures.length !== candidate.totals.fail + (candidate.totals.virtualClockFail ?? 0) + (candidate.totals.windowHostFail ?? 0)) throw new Error('candidate failure count mismatch');
+  if (failures.length !== candidate.totals.fail + (candidate.totals.virtualClockFail ?? 0) + (candidate.totals.windowHostFail ?? 0) + (candidate.totals.classicHostFail ?? 0)) throw new Error('candidate failure count mismatch');
   return { schema: 1, revision: candidate.revision, scope: candidate.scope, engine: candidate.engine,
     candidateImplementation: candidate.implementation, chromeImplementation: chrome.implementation,
     chromeVersion: CHROME_VERSION, chromeExecutableSha256: CHROME_SHA256,

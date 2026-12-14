@@ -1,5 +1,27 @@
 import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
 
+export const CLASSIC_NPM_BLOBS = Object.freeze({
+  'dom/traversal/NodeIterator.html': 'fb81676cc5bb1094ee52148f949316fa7285d3fe',
+  'dom/traversal/TreeWalker.html': '093c78144708842d842a71b9dbd1f6af98ce3901',
+  'dom/ranges/Range-collapse.html': '141dbdf610cf75383ee86ab86475ae9230f00493',
+  'dom/ranges/Range-cloneRange.html': '6c736df29f04006585193f935d92ba140c958281',
+  'dom/ranges/Range-commonAncestorContainer.html': '7882ccc31fe4cfb57a1ef13562f2fd0c28269f82',
+  'dom/ranges/Range-comparePoint.html': 'e18ac95c4ca42d5651c824efe5a7622cff7e4ae7',
+  'dom/ranges/Range-intersectsNode.html': '97e10f6f0d893fb8ded1067c83c2b0b4262f796a',
+  'dom/ranges/Range-isPointInRange.html': '80db97e844cafc49d83aeca3f12134e9db0cd15f',
+  'dom/ranges/Range-set.html': '694fc607497381cd042fbd9ec4cabc6811de6d32',
+  'dom/ranges/Range-mutations-appendChild.html': '5b5b5a55df849c1bb7dcec7b68e31282e0cc0ebd',
+  'dom/ranges/Range-mutations-insertBefore.html': 'c71b239547c006fa7b39cd7c2c48348cb896e39f',
+  'dom/ranges/Range-mutations-removeChild.html': 'a8d23812530a9da99a1dcaaff8de5d64f3640f39',
+  'dom/ranges/Range-mutations-replaceChild.html': 'a4ef0c365e647b3627366ba77bcaae771cc79e65',
+  'dom/ranges/Range-mutations-splitText.html': 'fbb4c8d9b6d77fcfcfa02b690fb10337e22aba02',
+});
+export const CLASSIC_NPM_CASES = Object.freeze(Object.keys(CLASSIC_NPM_BLOBS));
+
+export function expectsClassicHost(engine, source) {
+  return engine === 'browserEnv' ? CLASSIC_ADAPTED_CASES.includes(source) : engine === 'npm' && Object.hasOwn(CLASSIC_NPM_BLOBS, source);
+}
+
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
 // This helper needs true classic-script globals and cannot run in indirect eval.
 export const RANGE_CLASSIC_CASES = Object.freeze([
@@ -26,7 +48,7 @@ export const RANGE_CLASSIC_CASES = Object.freeze([
 ]);
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
   path,
-  support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
+  support: Object.freeze({ npm:Object.hasOwn(CLASSIC_NPM_BLOBS, path) ? 'reviewed' : 'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
   reason:'Synchronous Range or traversal fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
 

@@ -242,3 +242,19 @@ test('split Window results are kept out of ordinary totals', async () => {
   delete report.windowHost;
   assert.equal(checkedBatteryOutcome(report,'npm',file),'harness-error');
 });
+
+test('npm classic evidence and resource mismatches retain failed subtests', async () => {
+  const { prepareBatteryReport, summarizeBatteryReports } = await import('./battery-run.mjs');
+  const source='dom/ranges/Range-collapse.html', row={source,url:'/'+source,type:'testharness'};
+  const result={complete:{status:0},results:[{name:'failure',status:1}],resources:{[source]:'wrong'},classicHost:{model:'preparsed-document-output-suppressed'}};
+  const report=prepareBatteryReport(result,'npm',row,{[source]:'expected'});
+  assert.equal(report.outcome,'harness-error');
+  assert.equal(report.reason,'classic worker resource mismatch');
+  assert.equal(report.results[0].name,'failure');
+  const missing=prepareBatteryReport({...result,resources:{[source]:'expected'},classicHost:null},'npm',row,{[source]:'expected'});
+  assert.equal(missing.outcome,'harness-error');
+  assert.equal(missing.reason,'missing classic host evidence');
+  const totals=summarizeBatteryReports([row],[missing],'npm');
+  assert.equal(totals.fail,0);
+  assert.equal(totals.classicHostFail,1);
+});
