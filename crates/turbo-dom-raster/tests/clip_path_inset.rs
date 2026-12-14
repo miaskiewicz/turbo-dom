@@ -307,3 +307,111 @@ fn ellipse_shape_clip_matches_chrome158_pixels() {
         );
     }
 }
+
+#[test]
+fn xywh_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-xywh-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "16916a727bb4667d4535b64ba54d394de42e549d8632b87eef853f0ddcdddb6a"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (38, 47, false),
+        (63, 47, true),
+        (38, 56, true),
+        (101, 47, false),
+        (76, 65, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn rect_shape_clip_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-rect-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "f89bde7b15a1a0d2c055982f3575a44c45392a00e7970d363c168bcf04218b72"
+    );
+    let png = screenshot_png(
+        html,
+        Viewport {
+            width: 400,
+            height: 300,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [
+        (45, 37, false),
+        (54, 37, true),
+        (45, 46, true),
+        (127, 37, false),
+        (100, 60, true),
+    ] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
+
+#[test]
+fn fractional_zoomed_xywh_matches_chrome158_pixels() {
+    use sha2::Digest;
+    let html = include_str!("fixtures/clip-path-xywh-zoom-chrome158.html");
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
+        "36fcfb4351863deb4c1bb1ee8855f49393f85d5d161727f26b0fb7f639a90649"
+    );
+    // Native static screenshot does not apply host CSS zoom, so present the
+    // equivalent pre-scaled geometry to its renderer.
+    let scaled = html
+        .replace(
+            "left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px",
+            "left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px",
+        )
+        .replace(
+            "zoom:1.5;transform:translate(4px,6px)",
+            "transform:translate(6px,9px)",
+        )
+        .replace(
+            "xywh(10.25px 20.5px 50.25px 40.25px)",
+            "xywh(15.375px 30.75px 75.375px 60.375px)",
+        );
+    let png = screenshot_png(
+        &scaled,
+        Viewport {
+            width: 400,
+            height: 400,
+        },
+    )
+    .unwrap();
+    let pixels = tiny_skia::Pixmap::decode_png(&png).unwrap();
+    for (x, y, red) in [(52, 72, true), (127, 72, false), (100, 100, true)] {
+        let pixel = pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [pixel.red(), pixel.green(), pixel.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] },
+            "{x},{y}"
+        );
+    }
+}
