@@ -487,3 +487,17 @@ fn sequential_focus_rejects_a_non_document_target() {
     ));
     crate::browser_env::reset();
 }
+
+#[test]
+fn smil_mutations_do_not_read_patched_promise_species() {
+    let actual = run(r#"(async()=>{
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      document.body.appendChild(svg);
+      svg.innerHTML='<rect><animate attributeName="x" from="0" to="10" dur="1s"/></rect>';
+      await Promise.resolve();
+      const descriptor=Object.getOwnPropertyDescriptor(Promise,Symbol.species);let hits=0,error='';
+      try{Object.defineProperty(Promise,Symbol.species,{configurable:true,get(){hits++;return Promise;}});svg.innerHTML='<rect><animate attributeName="x" from="0" to="20" dur="1s"/></rect>';}catch(e){error=e.name}finally{Object.defineProperty(Promise,Symbol.species,descriptor)}
+      return {hits,error};
+    })()"#);
+    assert_eq!(actual, serde_json::json!({"hits":0,"error":""}));
+}

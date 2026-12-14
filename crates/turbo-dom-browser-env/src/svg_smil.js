@@ -59,6 +59,8 @@
 	let trackingOverflow = false;
 	const resolved = Promise.resolve(),
 		promiseThen = Promise.prototype.then;
+	// Keep the private frame queue off page-patched Promise species.
+	define(resolved, "constructor", { value: undefined });
 	let frameQueued = false;
 	function deferFrame() {
 		if (frameQueued) return;
