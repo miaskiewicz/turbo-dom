@@ -27,7 +27,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 3843
+          "line": 3938
         }
       ]
     },
@@ -65,7 +65,7 @@
       "rationale": "The DOM dispatch algorithm invokes capture listeners before non-capture listeners at target. Pinned Chrome 158 instead invokes standalone EventTarget listeners in registration order; the fallback intentionally preserves this observed behavior.",
       "code": {
         "path": "crates/turbo-dom-browser-env/src/event_listeners.js",
-        "line": 347
+        "line": 351
       },
       "documentation": {
         "path": "docs/evidence/dom-conformance-v0.8.11/event-target-order/README.md"
@@ -99,7 +99,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 965
+          "line": 982
         }
       ]
     },
@@ -126,7 +126,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 918
+          "line": 935
         }
       ]
     },
@@ -153,7 +153,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 855
+          "line": 872
         }
       ]
     },
@@ -180,7 +180,7 @@
       "additionalCode": [
         {
           "path": "src/runtime/dom.mjs",
-          "line": 875
+          "line": 892
         }
       ]
     }

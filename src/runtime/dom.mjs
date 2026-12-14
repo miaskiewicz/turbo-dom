@@ -111,7 +111,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, isRuntimeDocument, setXmlDocument, isDocumentType, isCharacterData, isRuntimeText, isRuntimeFragment;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -454,15 +454,21 @@ export class Node extends EventTarget {
   appendChild(node) { return this.insertBefore(node, null); }
 
   insertBefore(node, ref) {
-    if (this.#cssNative === undefined && isCharacterData(this)) {
-      if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
-      throw domError('HierarchyRequestError', 'CharacterData cannot have children.');
+    if (this.#cssNative === undefined) {
+      if (isCharacterData(this) || isDocumentType(this)) {
+        if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
+        throw domError('HierarchyRequestError', 'This node cannot have children.');
+      }
+      if (isRuntimeDocument(this)) {
+        if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
+        return insertBeforeDocument(this, node, ref == null ? null : ref);
+      }
     }
     if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);
     // DOM "pre-insert": check the reference child before touching the tree, and a node
     // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
     assertNotAncestor(this, node);
-    if (ref && ref.parentNode !== this) throw new Error('NotFoundError: ref is not a child');
+    if (ref && ref.parentNode !== this) throw domError('NotFoundError', 'The reference is not a child.');
     assertDoctypeParent(this, node);
     if (ref === node) ref = node.nextSibling;
     if (node.nodeType === DOCUMENT_FRAGMENT_NODE) { insertBatch(this, [node], ref, EMPTY_NODES); return node; }
@@ -493,12 +499,16 @@ export class Node extends EventTarget {
   // next sibling (or the new node's own next sibling when that is it) — so replacing a
   // node with itself leaves it in place (miaskiewicz/turbo-dom#34)
   replaceChild(newNode, oldNode) {
+    if (this.#cssNative === undefined && isRuntimeDocument(this)
+        && (arguments.length < 2 || !cssNativeNodeBrand(newNode) || !cssNativeNodeBrand(oldNode))) throw new TypeError('Expected Node');
     if ((this.ownerDocument.__ceRegistry !== undefined || newNode.ownerDocument.__ceRegistry !== undefined) && reactionDepth === 0) return withReactions(METHOD.replaceChild, this, [newNode, oldNode]);
     assertNotAncestor(this, newNode);
-    if (oldNode.parentNode !== this) throw new Error('NotFoundError: node is not a child');
+    if (oldNode.parentNode !== this) throw domError('NotFoundError', 'The node is not a child.');
     assertDoctypeParent(this, newNode);
-    let ref = oldNode.nextSibling;
-    if (ref === newNode) ref = newNode.nextSibling;
+    const documentParent = this.#cssNative === undefined && isRuntimeDocument(this);
+    let ref = documentParent ? documentNextSibling(this, oldNode) : oldNode.nextSibling;
+    if (ref === newNode) ref = documentParent ? documentNextSibling(this, newNode) : newNode.nextSibling;
+    if (documentParent) assertDocumentInsertion(this, [newNode], ref, [oldNode]);
     this.removeChild(oldNode);
     this.insertBefore(newNode, ref);
     return oldNode;
@@ -563,7 +573,12 @@ export class Node extends EventTarget {
     nodes = convertNodeArguments(nodes);
     if (ceScope(this.ownerDocument)) return withReactions(METHOD.replaceChildren, this, nodes);
     for (const n of nodes) { assertNotAncestor(this, n); assertDoctypeParent(this, n); }
-    const doc = this.ownerDocument, added = nodes.map((n) => toNode(doc, n));
+    const doc = this.ownerDocument;
+    let added = nodes.map((n) => toNode(doc, n));
+    if (isRuntimeDocument(this)) {
+      added = prepareDocumentVariadic(added);
+      assertDocumentInsertion(this, added, null, EMPTY_NODES);
+    }
     if (observed(this)) { insertBatch(this, added, null, this.__children().slice()); return; }
     const removedBases = this.__detachKids(); this.__kids = cssNativeArray(); this.__touch(null, removedBases); for (const n of added) this.appendChild(n);
   }
@@ -756,6 +771,8 @@ export class CharacterData extends Node {
 }
 
 export class Text extends CharacterData {
+  #textBrand;
+  static { isRuntimeText = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #textBrand in value; }
   get nodeType() { return TEXT_NODE; }
   get nodeName() { return '#text'; }
   get assignedSlot() {
@@ -1931,6 +1948,8 @@ function newElement(doc, tag, ns) {
 
 // ---------------------------------------------------- DocumentFragment ----
 export class DocumentFragment extends Node {
+  #fragmentBrand;
+  static { isRuntimeFragment = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #fragmentBrand in value; }
   get nodeType() { return DOCUMENT_FRAGMENT_NODE; }
   get nodeName() { return '#document-fragment'; }
   querySelector(sel) { return cachedQS(this, sel); }
@@ -2114,12 +2133,18 @@ function replaceAllWithMarkup(target, context, html) {
 function parentAppend(parent, nodes) {
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentAppend, null, [parent, nodes]); return; }
-  insertBatch(parent, nodes.map((n) => toNode(parent.ownerDocument, n)), null, EMPTY_NODES);
+  let added = nodes.map((n) => toNode(parent.ownerDocument, n));
+  const documentParent = isRuntimeDocument(parent);
+  if (documentParent) added = prepareDocumentVariadic(added);
+  insertBatch(parent, added, null, EMPTY_NODES, false, documentParent);
 }
 function parentPrepend(parent, nodes) {
   nodes = convertNodeArguments(nodes);
   if (ceScope(parent.ownerDocument)) { withReactions(parentPrepend, null, [parent, nodes]); return; }
-  insertBatch(parent, nodes.map(n => toNode(parent.ownerDocument, n)), viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true);
+  let added = nodes.map(n => toNode(parent.ownerDocument, n));
+  const documentParent = isRuntimeDocument(parent);
+  if (documentParent) added = prepareDocumentVariadic(added);
+  insertBatch(parent, added, viablePreviousSibling(parent, null, nodes), EMPTY_NODES, true, documentParent);
 }
 function childBefore(child, nodes) {
   nodes = convertNodeArguments(nodes);
@@ -2225,10 +2250,10 @@ function inflateNestedKids(doc, raw, node) {
 }
 // The nodes to insert, in order: a fragment's children (emptied, ONE record on the
 // fragment) or the node itself (removed from its old parent).
-function detachForInsert(nodes) {
+function detachForInsert(nodes, documentParent = false) {
   const flat = [];
   for (const n of nodes) {
-    if (n.nodeType === DOCUMENT_FRAGMENT_NODE) {
+    if (documentParent ? isRuntimeFragment(n) : n.nodeType === DOCUMENT_FRAGMENT_NODE) {
       const kids = n.__children().slice();
       moQuiet++;
       try { for (const k of kids) n.removeChild(k); } finally { moQuiet--; }
@@ -2514,9 +2539,77 @@ function resolveBefore(parent, ref, afterRef) {
   if (!afterRef) return ref;
   return ref === null ? parent.firstChild : ref.nextSibling;
 }
-function insertBatch(parent, nodes, ref, replaced, afterRef = false) {
+function documentNextSibling(parent, node) {
+  const children = cssOriginApply(namespaceChildren, parent, []);
+  let index = 0; while (index < children.length && children[index] !== node) index++;
+  return children[index + 1] ?? null;
+}
+function insertBeforeDocument(parent, node, ref) {
+  if (insertNeedsReactions(parent, node)) return withReactions(METHOD.insertBefore, parent, [node, ref]);
+  assertNotAncestor(parent, node);
+  if (ref && ref.parentNode !== parent) throw domError('NotFoundError', 'The reference is not a child.');
+  assertDocumentInsertion(parent, [node], ref, EMPTY_NODES);
+  if (ref === node) {
+    ref = documentNextSibling(parent, node);
+  }
+  if (isRuntimeFragment(node)) { insertBatch(parent, [node], ref, EMPTY_NODES); return node; }
+  if (node.parentNode) node.parentNode.removeChild(node);
+  insertSingle(parent, node, ref);
+  return node;
+}
+// Chrome empties fragment and multi-argument inputs before Document validation.
+function prepareDocumentVariadic(nodes) {
+  return nodes.length > 1 || (nodes.length === 1 && isRuntimeFragment(nodes[0])) ? detachForInsert(nodes, true) : nodes;
+}
+// Check a Document's prospective children before detaching anything. Private
+// brands keep page-overridden nodeType getters out of the decision.
+const documentSet = Set, documentSetAdd = Set.prototype.add, documentSetHas = Set.prototype.has;
+function documentAppend(array, value) { cssOriginDefine(array, array.length, {__proto__:null, value, writable:true, enumerable:true, configurable:true}); }
+function assertDocumentInsertion(parent, nodes, ref, replaced, afterRef = false) {
+  const added = [];
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (!cssNativeNodeBrand(node) || isRuntimeDocument(node)) throw domError('HierarchyRequestError', 'Invalid child type.');
+    if (isRuntimeFragment(node)) {
+      const children = cssOriginApply(namespaceChildren, node, []);
+      for (let j = 0; j < children.length; j++) documentAppend(added, children[j]);
+    } else documentAppend(added, node);
+  }
+  const removed = new documentSet(), original = cssOriginApply(namespaceChildren, parent, []);
+  for (let i = 0; i < replaced.length; i++) cssOriginApply(documentSetAdd, removed, [replaced[i]]);
+  let originalIndex = original.length;
+  if (ref !== null) {
+    originalIndex = 0;
+    while (originalIndex < original.length && original[originalIndex] !== ref) originalIndex++;
+    if (originalIndex === original.length) throw domError('NotFoundError', 'The reference is not a child.');
+    if (afterRef) originalIndex++;
+  } else if (afterRef) originalIndex = 0;
+  const remaining = []; let index = 0;
+  for (let i = 0; i < original.length; i++) {
+    if (i < originalIndex && !cssOriginApply(documentSetHas, removed, [original[i]])) index++;
+    if (!cssOriginApply(documentSetHas, removed, [original[i]])) documentAppend(remaining, original[i]);
+  }
+  // Repeated nodes occupy the last supplied position.
+  const seen = new documentSet(), unique = [];
+  for (let i = added.length - 1; i >= 0; i--) if (!cssOriginApply(documentSetHas, seen, [added[i]])) {
+    cssOriginApply(documentSetAdd, seen, [added[i]]);documentAppend(unique, added[i]);
+  }
+  let elements = 0, doctypes = 0, hasElement = false;
+  function check(node) {
+    if (isRuntimeText(node)) throw domError('HierarchyRequestError', 'A document cannot contain text.');
+    if (cssNativeElementBrand(node)) { if (++elements > 1) throw domError('HierarchyRequestError', 'A document has at most one element.'); hasElement = true; }
+    else if (isDocumentType(node)) { if (++doctypes > 1 || hasElement) throw domError('HierarchyRequestError', 'Invalid document type order.'); }
+    else if (!isCharacterData(node)) throw domError('HierarchyRequestError', 'Invalid child type.');
+  }
+  for (let i = 0; i < index; i++) check(remaining[i]);
+  for (let i = unique.length - 1; i >= 0; i--) check(unique[i]);
+  for (let i = index; i < remaining.length; i++) check(remaining[i]);
+}
+function insertBatch(parent, nodes, ref, replaced, afterRef = false, documentParent = undefined) {
+  if (documentParent === undefined) documentParent = isRuntimeDocument(parent);
+  if (documentParent) assertDocumentInsertion(parent, nodes, ref, replaced, afterRef);
   for (const n of nodes) { assertNotAncestor(parent, n); assertDoctypeParent(parent, n); }
-  const flat = detachForInsert(nodes);
+  const flat = detachForInsert(nodes, documentParent);
   const before = resolveBefore(parent, ref, afterRef);
   const gone = replaced.filter((c) => c.parentNode === parent);
   let previous;
@@ -3697,6 +3790,8 @@ export class Document extends Node {
     doc.__version = ++VERSION;
     return (this.__inert = doc);
   }
+  append(...nodes) { parentAppend(this, nodes); }
+  prepend(...nodes) { parentPrepend(this, nodes); }
   get nodeType() { return DOCUMENT_NODE; }
   get nodeName() { return '#document'; }
   // a document clone is a new document; its children are cloned into it

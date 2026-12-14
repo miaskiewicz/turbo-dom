@@ -18,7 +18,7 @@ test('real snapshot admits measured exact counts and refuses each one-short quot
 test('empty genuine no-buffer Document admits zero text and attrs then resets world identity',()=>{
  const document=new Document(),capture=createDefaultCssCapture();assert.equal(document.__buf,null);
  assert.throws(()=>capture.capture(document,policy),/unknown __version/);
- const temporary=document.createTextNode('');document.appendChild(temporary);document.removeChild(temporary);
+ const temporary=document.createComment('');document.appendChild(temporary);document.removeChild(temporary);
  const snapshot=capture.capture(document,{...policy,maxNodes:1,maxPathUnits:2,maxDepth:0,maxTextUnits:0,maxAttributes:0,maxAttributeUnits:0});assert.equal(snapshot.records.length,1);assert.equal(snapshot.records[0].kind,'document');
  capture.reset(document);const next=capture.capture(document,policy);assert.notEqual(next.world.identity,snapshot.world.identity);assert.throws(()=>snapshot.nodeId(new Document()),/outside snapshot/);
 });
