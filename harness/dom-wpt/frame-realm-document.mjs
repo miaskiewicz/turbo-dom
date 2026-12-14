@@ -7,12 +7,16 @@ import { join, resolve, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
+import { validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 import { makeGeneratedProbe } from './browser-env-generated.mjs';
 import { assertSynchronousSource, gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 export const SOURCE='dom/nodes/node-creation-realm.html';
 export const BLOBS=Object.freeze({
   [SOURCE]:'91953b015003f3e1a245257a3ba5d863fd8155ef',
+  'dom/nodes/moveBefore/moveBefore-dir.html':'ea50e234e9da693f3c3de81978c0a862f70cdf7a',
+  'dom/nodes/moveBefore/moveBefore-lang.html':'7ea13ad65a379ba6579f81175962969aced71366',
+  'dom/nodes/moveBefore/nonce.html':'50bbdca2ecd510720cba09ade9f8f14a0d06c952',
   'dom/nodes/node-realm-preserved-across-adoption.html':'cc75af8477e33141bb969c2e54ed2cd475f1546e',
   'dom/nodes/node-realm-preserved-across-frameless-adoption.html':'b2f2b651a58436de4defa68572f7f3b0543cf2a6',
   'dom/nodes/node-realm-mixed-across-adoption.html':'c2cced88e2d9148ce219500b779cb6dccf00f0ec',
@@ -23,11 +27,13 @@ export const BLOBS=Object.freeze({
 });
 export function frameRequirements(file) {
   if (!Object.hasOwn(BLOBS, file)) return null;
+  if (file.endsWith('/moveBefore-dir.html') || file.endsWith('/moveBefore-lang.html')) return {ids:[], named:['target','inner','dest']};
+  if (file.endsWith('/nonce.html')) return {ids:[], named:['new_parent']};
   return { ids:file.endsWith('node-realm-mixed-across-adoption.html')?['a','b']:file==='dom/abort/reason-constructor.html'?['iframe']:[null],
     named:file==='dom/abort/reason-constructor.html'?['iframe']:[] };
 }
 export function validFrameEvidence(host, plan) {
-  return Boolean(plan && host?.model === 'native-same-origin-blank-frame' && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
+  return Boolean(plan && host?.model === (plan.ids.length ? 'native-same-origin-blank-frame' : 'native-document-named-globals') && Array.isArray(host.frames) && Array.isArray(host.namedGlobals) &&
     host.frames.length === plan.ids.length && host.frames.every((frame, i) => frame?.id === plan.ids[i] && typeof frame.replaced === 'boolean') &&
     JSON.stringify(host.namedGlobals) === JSON.stringify(plan.named));
 }
@@ -58,7 +64,12 @@ export function makeFrameProbe(scripts, ids=[null], named=[]) {
       }
       seen.push(child);staged.push({id,replaced});
     }
-    globalThis.__wptFrameHost={model:'native-same-origin-blank-frame',frames:staged,namedGlobals:named};
+    if(!ids.length) for(const id of named) {
+      const descriptor=Object.getOwnPropertyDescriptor(globalThis,id);
+      if(descriptor&&!descriptor.configurable)throw Error('named global cannot be staged');
+      Object.defineProperty(globalThis,id,{get(){return document.getElementById(id) ?? undefined},configurable:true,enumerable:true});
+    }
+    globalThis.__wptFrameHost={model:ids.length?'native-same-origin-blank-frame':'native-document-named-globals',frames:staged,namedGlobals:named};
   })();\n`;
   const probe=makeGeneratedProbe([stage+scripts[0],...scripts.slice(1)]);
   return `(async()=>{const result=JSON.parse(await ${probe});result.frameHost=globalThis.__wptFrameHost;return JSON.stringify(result)})()`;
@@ -74,6 +85,7 @@ export function framePlan(rootArg,file,variant) {
   if(blocks.length!==3||blocks[0].source!=='/resources/testharness.js'||blocks[1].source!=='/resources/testharnessreport.js'||blocks[2].source)throw new UnsupportedGeneratedTest('unexpected frame fixture scripts');
   assertSynchronousSource(blocks[2].inline);
   const harness=read('resources/testharness.js'),report=read('resources/testharnessreport.js');
+  if(!validChromeAsyncHelper('/resources/testharness.js',harness) || !validChromeAsyncHelper('/resources/testharnessreport.js',report)) throw new UnsupportedGeneratedTest('frame harness bytes changed');
   const resources=Object.fromEntries([[file,htmlBytes],['resources/testharness.js',harness],['resources/testharnessreport.js',report]].map(([path,bytes])=>[path,createHash('sha256').update(bytes).digest('hex')]));
   const {ids,named}=frameRequirements(file);
   return {file,variant,html,ids,named,scripts:[harness.toString('utf8'),blocks[2].inline],resources};

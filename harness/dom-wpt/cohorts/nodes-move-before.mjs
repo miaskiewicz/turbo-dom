@@ -11,14 +11,18 @@ export const NODE_MOVE_BEFORE_CASES = Object.freeze([
 // The document probe does not yet model those names faithfully.
 export const NODE_MOVE_BEFORE_CHROME_CASES = Object.freeze([
   'dom/nodes/moveBefore/live-range-updates.html',
-  'dom/nodes/moveBefore/moveBefore-dir.html',
   'dom/nodes/moveBefore/moveBefore-id-map.html',
-  'dom/nodes/moveBefore/moveBefore-lang.html',
   'dom/nodes/moveBefore/moveBefore-shadow-boundary-id-change.html',
+]);
+
+export const NAMED_GLOBAL_CASES = Object.freeze([
+  'dom/nodes/moveBefore/moveBefore-dir.html',
+  'dom/nodes/moveBefore/moveBefore-lang.html',
   'dom/nodes/moveBefore/nonce.html',
 ]);
 
 export const CASES = Object.freeze([
+  ...NAMED_GLOBAL_CASES.map(path => Object.freeze({path, support:Object.freeze({npm:'unreviewed',browserEnv:'reviewed',chrome:'reviewed'}), reason:'Pinned synchronous fixture with a staged named-ID shim; native results remain provisional.'})),
   ...NODE_MOVE_BEFORE_CASES.map(path => Object.freeze({
     path,
     support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),

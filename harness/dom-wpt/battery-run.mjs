@@ -19,7 +19,7 @@ import { REVIEWED_ASYNC_BLOBS, UnsupportedGeneratedTest, gitBlobHash } from './g
 import { reviewedEventSource } from './events-synchronous-async-worker.mjs';
 import { abortPlan, SOURCE as ABORT_SOURCE, HELPER as ABORT_HELPER } from './abort-any-window.mjs';
 import { SOURCE as PASSIVE_SOURCE, BLOB as PASSIVE_BLOB } from './events-passive-npm.mjs';
-import { BLOBS as FRAME_BLOBS, framePlan, validFrameEvidence } from './frame-realm-document.mjs';
+import { BLOBS as FRAME_BLOBS, framePlan, frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 import { expectsClassicHost, validClassicEvidence } from './cohorts/range-classic.mjs';
 
 export { dispatch } from './dispatch.mjs';
@@ -47,7 +47,7 @@ export { validFrameEvidence } from './frame-realm-document.mjs';
 
 export function batteryOutcome(result) {
   if (result.outcome === 'unsupported' || result.outcome === 'timeout') return result.outcome;
-  if (Object.hasOwn(FRAME_BLOBS, result.file) && result.frameHost !== undefined && (result.frameHost?.model !== 'native-same-origin-blank-frame' || !Array.isArray(result.frameHost.frames) || !Array.isArray(result.frameHost.namedGlobals))) return 'harness-error';
+  if (Object.hasOwn(FRAME_BLOBS, result.file) && result.frameHost !== undefined && !validFrameEvidence(result.frameHost, frameRequirements(result.file))) return 'harness-error';
   if (result.complete?.status !== 0 || !Array.isArray(result.results) || !result.results.length) return 'harness-error';
   if (result.results.some(row => [2, 3, 4].includes(row.status))) return 'incomplete';
   return resultOutcome(result);
@@ -68,11 +68,12 @@ export function prepareBatteryReport(result, engine, row, resources) {
     && Object.keys(resources).every(name => observed[name] === resources[name]);
   const classic = expectsClassicHost(engine, row.source);
   const missingClassic = classic && !validClassicEvidence(result.classicHost);
-  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || (classic && engine === 'npm')) && !sameResources;
+  const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
+  const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || (classic && engine === 'npm') || frame) && !sameResources;
   if (missingClassic && outcome === 'complete') outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
-    ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : 'classic worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
+    ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : 'classic worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}) };
 }

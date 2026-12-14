@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { framePlan, makeFrameProbe, executeFrame, SOURCE, BLOBS } from './frame-realm-document.mjs';
+import { framePlan, makeFrameProbe, executeFrame, SOURCE, BLOBS, frameRequirements, validFrameEvidence } from './frame-realm-document.mjs';
 
 test('admits only the pinned blank-frame document', {skip:!process.env.WPT_ROOT},()=>{
   for (const file of Object.keys(BLOBS)) assert.equal(framePlan(process.env.WPT_ROOT,file,`/${file}`).file,file);
@@ -60,4 +60,11 @@ test('reports the static frame named-global shim', {skip:!process.env.WPT_DOCUME
     const run=spawnSync(process.env.WPT_DOCUMENT_PROBE,[probe,html],{encoding:'utf8',timeout:12000});
     assert.equal(run.status,0,run.stderr);assert.deepEqual(JSON.parse(run.stdout).frameHost.namedGlobals,['iframe']);
   } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('named document host needs exact evidence', () => {
+  const file='dom/nodes/moveBefore/moveBefore-dir.html', plan=frameRequirements(file);
+  assert.deepEqual(plan,{ids:[],named:['target','inner','dest']});
+  assert.equal(validFrameEvidence({model:'native-document-named-globals',frames:[],namedGlobals:plan.named},plan),true);
+  assert.equal(validFrameEvidence({model:'native-document-named-globals',frames:[],namedGlobals:['target']},plan),false);
 });
