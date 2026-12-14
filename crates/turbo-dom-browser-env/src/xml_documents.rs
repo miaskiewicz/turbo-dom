@@ -889,6 +889,7 @@ fn unshift(error: &xml::reader::Error, insertions: &[Insertion]) -> xml::reader:
 pub(crate) fn parse(source: &str) -> ParsedXml {
     // A no-quirks document (XML documents report CSS1Compat) without children.
     let mut tree = Tree::parse("<!doctype html>");
+    tree.set_html_document(false);
     let root = tree.root();
     for child in tree.children(root) {
         tree.remove_child(root, child);

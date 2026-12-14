@@ -136,6 +136,7 @@ pub(super) fn initialize<'s>(
     {
         let _owner = DomScope::for_object(scope, doc);
         with_tree_mut(|tree| {
+            tree.set_html_document(content_type == "text/html");
             tree.set_null_fragment_scripts(
                 content_type != "text/html" && content_type != "application/xhtml+xml",
             )

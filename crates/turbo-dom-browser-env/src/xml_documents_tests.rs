@@ -410,3 +410,35 @@ fn xml_attribute_lookup_document_mode_matches_pinned_chrome() {
     assert_eq!(control["collectorSha256"], hex);
     assert_eq!(run(probe), control["result"]);
 }
+
+#[test]
+fn selector_type_names_follow_document_mode_chrome158() {
+    let result = run(r#"(() => {
+      const xml = __parseXML('<elem><Test><my-tag/></Test><test/></elem>', 'text/xml');
+      const upper = xml.querySelector('Test'), lower = xml.querySelector('test');
+      const xhtml = __parseXML('<html xmlns="http://www.w3.org/1999/xhtml"><Foo/><foo/></html>', 'application/xhtml+xml');
+      const made = document.implementation.createDocument(null, 'Root');
+      const child = made.createElement('Ab'); made.documentElement.append(child);
+      const adoptedSvg = document.createElementNS('http://www.w3.org/2000/svg', 'linearGradient');
+      xml.documentElement.append(xml.adoptNode(adoptedSvg));
+      const adoptedXml = xml.createElement('Ab'); document.body.append(document.adoptNode(adoptedXml));
+      const cloned = xml.cloneNode(true);
+      const matches = Element.prototype.matches, query = Document.prototype.querySelector;
+      let openError; try { xml.open(); } catch (e) { openError = e.name; }
+      document.body.innerHTML = '<svg><linearGradient id="g"></linearGradient></svg>';
+      const svg = document.querySelector('#g');
+      return [upper !== null, lower !== null && lower !== upper,
+        xml.querySelector('TEST') === null, xml.querySelector('Test>my-tag') === upper.firstElementChild,
+        upper.matches('Test'), !upper.matches('test'),
+        xhtml.querySelector('Foo') === xhtml.documentElement.firstElementChild,
+        xhtml.querySelector('foo') === xhtml.documentElement.lastElementChild,
+        made.querySelector('Ab') === child, made.querySelector('ab') === null,
+        matches.call(adoptedSvg, 'linearGradient'), !matches.call(adoptedSvg, 'lineargradient'),
+        matches.call(adoptedXml, 'Ab'), matches.call(adoptedXml, 'ab'),
+        query.call(cloned, 'linearGradient') !== null, query.call(cloned, 'lineargradient') === null,
+        openError === 'InvalidStateError',
+        document.querySelector('LINEARGRADIENT') === svg,
+        document.querySelector('linearGradient') === svg];
+    })()"#);
+    assert_eq!(result, serde_json::json!(vec![true; 19]));
+}

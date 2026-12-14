@@ -1543,7 +1543,7 @@ pub trait Navigator {
         let index = same.iter().position(|&s| s == h).map_or(0, |i| i + 1);
         (index, same.len())
     }
-    /// The name type selectors compare against (ASCII case-insensitively); `None` means no
+    /// The local name used by type selectors; `None` means no
     /// type selector matches `h`.
     fn type_name(&self, h: Handle) -> Option<&str>;
     /// `:root`.
@@ -1992,10 +1992,13 @@ fn matches_compound<N: Navigator + ?Sized>(nav: &N, h: Handle, c: &Compound) -> 
         TypeNamespace::Null | TypeNamespace::Invalid => return false,
     }
     if let Some(tag) = &c.tag {
-        if !nav
-            .type_name(h)
-            .is_some_and(|name| name.eq_ignore_ascii_case(tag))
-        {
+        if !nav.type_name(h).is_some_and(|name| {
+            if tree.is_html_document() {
+                name.eq_ignore_ascii_case(tag)
+            } else {
+                name == tag
+            }
+        }) {
             return false;
         }
     }

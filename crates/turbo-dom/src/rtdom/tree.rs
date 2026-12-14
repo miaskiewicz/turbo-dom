@@ -603,6 +603,7 @@ pub struct Tree {
     source_positions: FxHashMap<Handle, SourcePosition>,
     source_attribute_positions: FxHashMap<Handle, FxHashMap<Box<[u16]>, SourcePosition>>,
     compat_mode: &'static str,
+    html_document: bool,
     /// Chrome-mode processing instructions in fragment parsing (`parser_units.rs`).
     processing_instructions: bool,
     null_fragment_scripts: bool,
@@ -757,6 +758,19 @@ impl Tree {
         Self::from_soa(buf, compat_mode)
     }
 
+    /// Set the document type used for selector name matching.
+    /// XML documents compare element names case-sensitively.
+    pub fn set_html_document(&mut self, html: bool) {
+        if self.html_document != html {
+            self.html_document = html;
+            self.bump();
+        }
+    }
+
+    pub(super) fn is_html_document(&self) -> bool {
+        self.html_document
+    }
+
     /// A fresh tree viewing a parsed `SoA` buffer (no overlays yet).
     fn from_soa(buf: Soa, compat_mode: &'static str) -> Tree {
         let buf_len = buf.node_type.len() as u32;
@@ -766,6 +780,7 @@ impl Tree {
             source_positions: FxHashMap::default(),
             source_attribute_positions: FxHashMap::default(),
             compat_mode,
+            html_document: true,
             processing_instructions: false,
             null_fragment_scripts: false,
             buf_len,
