@@ -935,6 +935,78 @@ mod clip_tests {
     }
 
     #[test]
+    fn rectangular_shape_edges_match_chrome158_hit() {
+        let points = [(24.0, 26.0), (63.0, 30.0), (64.0, 30.0), (100.0, 60.0)];
+        for (shape, expected) in [
+            ("rect(auto auto auto auto)", [true, true, true, true]),
+            ("rect(0px 10px 20px 30px)", [false, false, false, false]),
+            ("xywh(-10px -5px 50px 40px)", [true, true, false, false]),
+            ("xywh(10px 10px 0px 10px)", [false, false, false, false]),
+        ] {
+            let html = format!("<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:{shape}'></div>");
+            let (tree, snapshot, styles) = testing::layout(&html, "", (400.0, 300.0), Some(1.0));
+            let source = testing::id(&tree, "#a");
+            for ((x, y), expected) in points.into_iter().zip(expected) {
+                let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+                assert_eq!(hits.contains(&source), expected, "{shape} point {x},{y}");
+            }
+        }
+    }
+
+    #[test]
+    fn fractional_zoomed_xywh_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px solid red;transform:translate(6px,9px);clip-path:xywh(10.25px 20.5px 50.25px 40.25px)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        styles.get_mut(&source).unwrap().zoom = 1.5;
+        for (x, y, expected) in [
+            (51.0, 70.0, false),
+            (52.0, 70.0, true),
+            (126.0, 70.0, true),
+            (127.0, 70.0, false),
+            (52.0, 69.0, false),
+            (52.0, 72.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn rect_shape_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:rect(10px 80% 70% 20px round 10px)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (45.0, 37.0, false),
+            (54.0, 37.0, true),
+            (45.0, 46.0, true),
+            (127.0, 37.0, false),
+            (100.0, 60.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn xywh_clip_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:xywh(10% 20% 50% 40% round 20% / 10%)'></div>";
+        let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        for (x, y, expected) in [
+            (38.0, 47.0, false),
+            (63.0, 47.0, true),
+            (38.0, 56.0, true),
+            (101.0, 47.0, false),
+            (76.0, 65.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
     fn circle_clip_hit_matches_chrome158() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:circle(30px at 40% 60%)'></div>";
         let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
