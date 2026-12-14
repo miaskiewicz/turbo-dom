@@ -24,6 +24,8 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Document-contentType/contentType/createHTMLDocument.html':'90f61c5d8946faf6455269ce38e7204509ad02a8589cb24f87446e29b6ac3b2c',
   'dom/nodes/Document-implementation.html':'4c8cd1d250e0412bad36ecb0956abbbcc52504ab71cc3d4f75b5a93882c840ae',
   'dom/nodes/Document-getElementById.html':'30ede0f548ce8a925e84606bac0cd2d5233f0380f31054bea5c585ea896ccccd',
+  'dom/nodes/Node-isConnected-shadow-dom.html':'6e198b5beaab8dbae9912a1df9f209797601ffcfe0608e6dbdb78a5c9dcd4ad9',
+  'dom/nodes/Element-removeAttributeNS.html':'faed67fa57a1e3fa21cd10f304a944189c625e018805c576506d09655e405828',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
@@ -31,6 +33,7 @@ export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Attr-prefix.html': Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),
   'dom/nodes/Document-createComment.html': Object.freeze({path:'dom/nodes/Document-createComment-createTextNode.js',sha256:'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167'}),
   'dom/nodes/Document-createTextNode.html': Object.freeze({path:'dom/nodes/Document-createComment-createTextNode.js',sha256:'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167'}),
+  'dom/nodes/Element-removeAttributeNS.html': Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),
 });
 export const CASES = Object.freeze(Object.keys(NODE_NPM_AUTHORED_BLOBS).map(path => Object.freeze({
   path,

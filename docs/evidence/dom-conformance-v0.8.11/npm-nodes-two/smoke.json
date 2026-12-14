@@ -1,0 +1,83 @@
+{
+  "wptRevision": "e4262470e942d456c363f674c6b5eec749845aca",
+  "chromeExecutableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "nodeVersion": "v26.11.0",
+  "cases": [
+    {
+      "file": "dom/nodes/Node-isConnected-shadow-dom.html",
+      "sourceSha256": "6e198b5beaab8dbae9912a1df9f209797601ffcfe0608e6dbdb78a5c9dcd4ad9",
+      "npm": {
+        "file": "dom/nodes/Node-isConnected-shadow-dom.html",
+        "results": [
+          {
+            "name": "Node.isConnected in a closed shadow tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Node.isConnected in a open shadow tree",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Node-isConnected-shadow-dom.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "Node.isConnected in a closed shadow tree",
+            "status": 0,
+            "message": null
+          },
+          {
+            "name": "Node.isConnected in a open shadow tree",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    },
+    {
+      "file": "dom/nodes/Element-removeAttributeNS.html",
+      "sourceSha256": "faed67fa57a1e3fa21cd10f304a944189c625e018805c576506d09655e405828",
+      "npm": {
+        "file": "dom/nodes/Element-removeAttributeNS.html",
+        "results": [
+          {
+            "name": "removeAttributeNS should take a local name.",
+            "status": 1,
+            "message": "assert_equals: nodeValue expected (string) \"pass\" but got (undefined) undefined"
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      },
+      "chrome": {
+        "file": "dom/nodes/Element-removeAttributeNS.html",
+        "browserVersion": "158.0.8127.88",
+        "results": [
+          {
+            "name": "removeAttributeNS should take a local name.",
+            "status": 0,
+            "message": null
+          }
+        ],
+        "complete": {
+          "status": 0,
+          "message": null
+        }
+      }
+    }
+  ]
+}
