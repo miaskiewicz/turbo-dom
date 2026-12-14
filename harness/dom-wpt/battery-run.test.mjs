@@ -430,3 +430,8 @@ test('listener assertion guard gets bounded headroom for two probes', async () =
   assert.equal(workerBudget({script:'other.mjs'},row),15000);
   assert.equal(workerBudget({script:'events-document-worker.mjs'},{source:'dom/other.html'}),15000);
 });
+
+test('old window error listener results are rejected on both local engines', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/window-event-restored-after-throwing-onerror.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
+});

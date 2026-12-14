@@ -174,3 +174,7 @@ test('old srcElement failures are not attributed', () => {
 test('listener assertion failure requires native guard', () => {
  const [a,b]=pair(),file='dom/events/EventTarget-this-of-listener.html';for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');a.reports[0].windowHost={model:'listener-assertion-probe',assertions:'ten-reported'};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
 });
+
+test('old window error failures are not attributed', () => {
+  const file='dom/events/window-event-restored-after-throwing-onerror.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].resources={[file]:'a'.repeat(64)};}assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
+});
