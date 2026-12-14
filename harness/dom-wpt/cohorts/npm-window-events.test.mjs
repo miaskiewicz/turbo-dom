@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost } from './npm-window-events.mjs';
+import { EVENT_WINDOW_BLOBS, expectsWindowHost, validWindowHost, validRuntimeChannelProvider } from './npm-window-events.mjs';
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
   const cases=EVENTS.filter(x=>Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,20);
+  assert.equal(cases.length,21);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
@@ -22,7 +22,8 @@ test('only reviewed variants select the provisional Window host',()=>{
     assert.equal(dispatch(query,'npm',{}),null);
     assert.equal(expectsWindowHost('npm',entry.path),true);
     assert.equal(validWindowHost('npm',{file:entry.path}),false);
-    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),true);
+    assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window',messageChannelProvider:'npm-runtime-message-channel'}}),true);
+    if (entry.path.endsWith('Event-dispatch-order-at-target.html')) assert.equal(validWindowHost('npm',{file:entry.path,windowHost:{model:'split-vm-global-real-window'}}),false);
   }
 });
 test('worker refuses modified source or harness', {skip:!root},()=>{
@@ -38,4 +39,13 @@ test('worker refuses modified source or harness', {skip:!root},()=>{
     run=spawnSync(process.execPath,[worker,dir,file],{encoding:'utf8'});
     assert.notEqual(run.status,0); assert.match(run.stderr,/unreviewed fixture or harness/);
   } finally { rmSync(dir,{recursive:true,force:true}); }
+});
+
+
+test('MessageChannel evidence requires exact runtime provider', () => {
+  class Channel {}
+  const env={window:{MessageChannel:Channel},globalKeys:['MessageChannel']};
+  assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:Channel}}),true);
+  assert.equal(validRuntimeChannelProvider(env,{window:{MessageChannel:class Other {}}}),false);
+  assert.equal(validRuntimeChannelProvider({...env,globalKeys:[]},{window:{MessageChannel:Channel}}),false);
 });

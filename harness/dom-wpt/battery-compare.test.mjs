@@ -153,3 +153,14 @@ test('native event subclass host requires evidence and is provisional', () => {
   candidate.reports[0].classicHost={model:'preparsed-document-output-suppressed'};
   for(const status of [0,1]) { candidate.reports[0].results[0].status=status; assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'classic-host-needs-confirmation'); }
 });
+
+test('runtime MessageChannel needs provider evidence and stays provisional', () => {
+  const [candidate,chrome]=pair(),file='dom/events/Event-dispatch-order-at-target.html';
+  for(const battery of [candidate,chrome]) {battery.reports[0].file=file;battery.reports[0].variant='/'+file;}
+  candidate.reports[0].windowHost={model:'split-vm-global-real-window'};
+  assert.equal(compareBattery(candidate,chrome).variants[0].reason,'missing split-Window host evidence');
+  candidate.reports[0].windowHost.messageChannelProvider='npm-runtime-message-channel';
+  for(const status of [0,1]) {candidate.reports[0].results[0].status=status;assert.equal(compareBattery(candidate,chrome).subtests[0].outcome,'window-host-needs-confirmation');}
+  chrome.reports[0].results[0].status=1;
+  assert.equal(compareBattery(candidate,chrome).variants[0].outcome,'uncomparable');
+});
