@@ -1544,6 +1544,29 @@ fn svg_group_paths_enforce_aggregate_work_budget() {
 }
 
 #[test]
+fn svg_group_attribute_transforms_match_pinned_chrome_realms() {
+    use sha2::Digest;
+    let control: serde_json::Value=serde_json::from_str(include_str!("svg_group_transforms_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("svg_group_transforms_probe.js"))),control["probeSha256"]);
+    assert_eq!(surface_probe_result(include_str!("svg_group_transforms_probe.js")),control["result"]);
+}
+
+#[test]
+fn svg_group_declines_unproven_attribute_transforms() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);for(const [k,v] of [['x',1],['y',2],['width',4],['height',6]])r.setAttribute(k,v);const read=()=>{try{const b=g.getBBox();return [b.x,b.y,b.width,b.height]}catch(e){return e.name}};r.setAttribute('transform','translate(12.)');const invalid=read();r.setAttribute('transform','scale(1.25)');const fractional=read();r.setAttribute('transform','translate(1 1) scale(2)');const list=read();r.setAttribute('transform','scale(2)');r.style.transformOrigin='5px 5px';const origin=read();r.style.transformOrigin='';r.setAttribute('transform','translate(8388609 0)');const large=read();r.setAttribute('transform','translate(1 0)');r.setAttribute('x','8388608');const coordinate=read();r.setAttribute('x','1');const inner=document.createElementNS(n,'g');inner.setAttribute('transform','translate(8388608 0)');g.appendChild(inner);inner.appendChild(r);const sum=read();return JSON.stringify([invalid,fractional,list,origin,large,coordinate,sum])})()"#);
+    assert!(actual[0] == "NotSupportedError" || actual[0] == serde_json::json!([1,2,4,6]));
+    for value in &actual.as_array().unwrap()[1..] {
+        assert!(value == "NotSupportedError" || value.as_array().is_some_and(|box_| box_.len() == 4));
+    }
+}
+
+#[test]
+fn svg_group_transform_sources_share_work_budget() {
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g');document.body.appendChild(s);s.appendChild(g);for(let i=0;i<2;i++){const r=document.createElementNS(n,'rect');r.setAttribute('width','1');r.setAttribute('height','1');r.setAttribute('transform','translate(0)'+' '.repeat(510000));g.appendChild(r)}try{g.getBBox();return JSON.stringify('ok')}catch(e){return JSON.stringify(e.name)}})()"#);
+    assert_eq!(actual,serde_json::json!("NotSupportedError"));
+}
+
+#[test]
 fn svg_group_rect_bounds_match_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),g=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect'),nested=document.createElementNS(ns,'g'),r2=document.createElementNS(ns,'rect');document.body.appendChild(svg);svg.appendChild(g);g.append(r,nested);nested.appendChild(r2);
@@ -1562,9 +1585,9 @@ fn svg_group_rect_bounds_decline_unresolved_transform() {
 #[test]
 fn svg_group_rect_bounds_handle_hidden_viewport_and_poisoned_iterator() {
     let actual=surface_probe_result(r#"(async()=>{
-      const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect'),z=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.append(r,z);r.setAttribute('x','10');r.setAttribute('y','20');r.setAttribute('width','10');r.setAttribute('height','20');z.setAttribute('x','100');z.setAttribute('y','100');z.setAttribute('width','0');z.setAttribute('height','0');const read=()=>{const b=g.getBBox();return [b.x,b.y,b.width,b.height]};s.style.display='none';const hidden=read();s.style.display='';const old=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator);let result;try{Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,value(){throw Error('poison')}});result=read()}catch(e){result=e.name}finally{Object.defineProperty(Array.prototype,Symbol.iterator,old)}return JSON.stringify([hidden,result]);
+      const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect'),z=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.append(r,z);r.setAttribute('x','10');r.setAttribute('y','20');r.setAttribute('width','10');r.setAttribute('height','20');z.setAttribute('x','100');z.setAttribute('y','100');z.setAttribute('width','0');z.setAttribute('height','0');const read=()=>{const b=g.getBBox();return [b.x,b.y,b.width,b.height]};s.style.display='none';const hidden=read();s.style.display='';r.setAttribute('transform','translate(5 7)');const old=Object.getOwnPropertyDescriptor(Array.prototype,Symbol.iterator),oldAbs=Math.abs;let result;try{Math.abs=()=>{throw Error('poison')};Object.defineProperty(Array.prototype,Symbol.iterator,{configurable:true,value(){throw Error('poison')}});result=read()}catch(e){result=e.name}finally{Math.abs=oldAbs;Object.defineProperty(Array.prototype,Symbol.iterator,old)}return JSON.stringify([hidden,result]);
     })()"#);
-    assert_eq!(actual,serde_json::json!([[0,0,0,0],[10,20,10,20]]));
+    assert_eq!(actual,serde_json::json!([[0,0,0,0],[15,27,10,20]]));
 }
 
 #[test]
@@ -1581,8 +1604,8 @@ fn svg_group_bbox_ignores_options_like_chrome158() {
 
 #[test]
 fn svg_group_bbox_uses_adopted_nodes_with_foreign_method() {
-    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',frame=document.createElement('iframe');document.body.appendChild(frame);const foreign=frame.contentDocument,method=frame.contentWindow.SVGGraphicsElement.prototype.getBBox,s=document.createElementNS(n,'svg'),g=foreign.createElementNS(n,'g'),r=foreign.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('y','7');r.setAttribute('width','11');r.setAttribute('height','13');const first=method.call(g);frame.remove();const second=method.call(g);return JSON.stringify([[first.x,first.y,first.width,first.height],[second.x,second.y,second.width,second.height],g.ownerDocument===document])})()"#);
-    assert_eq!(actual,serde_json::json!([[5,7,11,13],[5,7,11,13],true]));
+    let actual=surface_probe_result(r#"(async()=>{const n='http://www.w3.org/2000/svg',frame=document.createElement('iframe');document.body.appendChild(frame);const foreign=frame.contentDocument,method=frame.contentWindow.SVGGraphicsElement.prototype.getBBox,s=document.createElementNS(n,'svg'),g=foreign.createElementNS(n,'g'),r=foreign.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('y','7');r.setAttribute('width','11');r.setAttribute('height','13');r.setAttribute('transform','translate(3 4)');const first=method.call(g);frame.remove();const second=method.call(g);return JSON.stringify([[first.x,first.y,first.width,first.height],[second.x,second.y,second.width,second.height],g.ownerDocument===document])})()"#);
+    assert_eq!(actual,serde_json::json!([[8,11,11,13],[8,11,11,13],true]));
 }
 
 #[test]

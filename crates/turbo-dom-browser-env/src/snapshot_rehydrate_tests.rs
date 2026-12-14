@@ -481,6 +481,6 @@ fn snapshot_restores_svg_group_bbox() {
         scope,
         Tree::parse_with_processing_instructions("<!doctype html><body></body>"),
     );
-    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('width','10');r.setAttribute('height','20');const b=g.getBBox();return [b.x,b.y,b.width,b.height].join(',')})()"),"5,0,10,20");
+    assert_eq!(eval(scope,"(()=>{const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg'),g=document.createElementNS(n,'g'),r=document.createElementNS(n,'rect');document.body.appendChild(s);s.appendChild(g);g.appendChild(r);r.setAttribute('x','5');r.setAttribute('width','10');r.setAttribute('height','20');r.setAttribute('transform','translate(3 4)');const b=g.getBBox();return [b.x,b.y,b.width,b.height].join(',')})()"),"8,4,10,20");
     reset();
 }

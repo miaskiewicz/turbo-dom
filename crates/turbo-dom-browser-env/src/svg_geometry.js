@@ -11,6 +11,7 @@
 		finite = Number.isFinite,
 		integer = Number.isInteger;
 	const sqrt = Math.sqrt,
+		abs = Math.abs,
 		max = Math.max,
 		min = Math.min,
 		fround = Math.fround;
@@ -890,8 +891,12 @@
 				"SVG group geometry unavailable",
 				"NotSupportedError",
 			);
-		const groupWork = create(null);
+		const groupWork = create(null),
+			matrices = create(null),
+			transformedStates = create(null);
 		groupWork.used = 0;
+		matrices[0] = [1, 0, 0, 1, 0, 0];
+		transformedStates[0] = false;
 		let node = apply(firstElement, root, []),
 			level = 1,
 			visited = 0,
@@ -946,19 +951,93 @@
 				}
 				const zoom = apply(property, style, ["zoom"]);
 				if (
-					read(node, "transform") ||
-					(zoom &&
-						zoom !== "1" &&
-						zoom !== "1.0" &&
-						zoom !== "normal" &&
-						zoom !== "100%")
+					zoom &&
+					zoom !== "1" &&
+					zoom !== "1.0" &&
+					zoom !== "normal" &&
+					zoom !== "100%"
 				)
 					throw new Exception(
 						"SVG group geometry unavailable",
 						"NotSupportedError",
 					);
-				if (name === "g") descend = true;
-				else if (
+				let local = [1, 0, 0, 1, 0, 0];
+				const authored = ns.svgTransformAuthored(style),
+					attribute = read(node, "transform");
+				if (attribute && !authored) {
+					groupWork.used += attribute.length;
+					if (groupWork.used > 1_000_000)
+						throw new Exception(
+							"SVG group geometry exceeds the query budget",
+							"NotSupportedError",
+						);
+					if (
+						!apply(
+							exec,
+							/^[ \t\n\r\f]*(?:matrix|translate|scale)\([^()]*\)[ \t\n\r\f]*$/,
+							[attribute],
+						)
+					)
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+					const origin = apply(property, style, ["transform-origin"]);
+					if (origin && origin !== "0px 0px" && origin !== "0px 0px 0px")
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+					local = transformNative(attribute, true);
+					if (
+						!local ||
+						local[1] !== 0 ||
+						local[2] !== 0 ||
+						!integer(local[0]) ||
+						!integer(local[3]) ||
+						!integer(local[4]) ||
+						!integer(local[5])
+					)
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+				}
+				const prior = matrices[level - 1];
+				const factors = [
+					local[0],
+					local[3],
+					local[4],
+					local[5],
+					prior[0] * local[0],
+					prior[3] * local[3],
+					prior[0] * local[4],
+					prior[3] * local[5],
+				];
+				for (let i = 0; i < factors.length; i++)
+					if (!integer(factors[i]) || abs(factors[i]) > 8388608)
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+				const matrix = matrixProduct(prior, local);
+				for (let i = 0; i < 6; i++)
+					if (!integer(matrix[i]) || abs(matrix[i]) > 8388608)
+						throw new Exception(
+							"SVG group geometry unavailable",
+							"NotSupportedError",
+						);
+				const transformed =
+					transformedStates[level - 1] ||
+					local[0] !== 1 ||
+					local[3] !== 1 ||
+					local[4] !== 0 ||
+					local[5] !== 0;
+				if (name === "g") {
+					descend = true;
+					matrices[level] = matrix;
+					transformedStates[level] = transformed;
+				} else if (
 					name === "rect" ||
 					name === "circle" ||
 					name === "ellipse" ||
@@ -974,25 +1053,55 @@
 						y = fround(box[1]),
 						w = fround(box[2]),
 						h = fround(box[3]);
-					if (
-						pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)
-					) {
-						const r = fround(x + w),
-							b = fround(y + h);
-						if (!finite(x) || !finite(y) || !finite(r) || !finite(b))
+					if (pathLike ? box[4] === 1 : name === "line" || (w > 0 && h > 0)) {
+						const x2 = fround(x + w),
+							y2 = fround(y + h);
+						if (transformed) {
+							const values = [
+								x,
+								y,
+								w,
+								h,
+								x2,
+								y2,
+								matrix[0],
+								matrix[3],
+								matrix[4],
+								matrix[5],
+								matrix[0] * x,
+								matrix[0] * x2,
+								matrix[3] * y,
+								matrix[3] * y2,
+							];
+							for (let i = 0; i < values.length; i++)
+								if (!integer(values[i]) || abs(values[i]) > 8388608)
+									throw new Exception(
+										"SVG group geometry unavailable",
+										"NotSupportedError",
+									);
+						}
+						const xa = fround(matrix[0] * x + matrix[4]),
+							xb = fround(matrix[0] * x2 + matrix[4]),
+							ya = fround(matrix[3] * y + matrix[5]),
+							yb = fround(matrix[3] * y2 + matrix[5]),
+							l = min(xa, xb),
+							t = min(ya, yb),
+							r = max(xa, xb),
+							b = max(ya, yb);
+						if (!finite(l) || !finite(t) || !finite(r) || !finite(b))
 							throw new Exception(
 								"SVG group geometry unavailable",
 								"NotSupportedError",
 							);
 						if (!have) {
-							left = x;
-							top = y;
+							left = l;
+							top = t;
 							right = r;
 							bottom = b;
 							have = true;
 						} else {
-							left = min(left, x);
-							top = min(top, y);
+							left = min(left, l);
+							top = min(top, t);
 							right = max(right, r);
 							bottom = max(bottom, b);
 						}
