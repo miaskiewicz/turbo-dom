@@ -160,6 +160,7 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 eval(scope, "(()=>{const c=new MessageChannel();let count=0;c.port1.addEventListener('x',()=>count++);c.port1.dispatchEvent(new Event('x'));c.port2.postMessage({x:1});try{c.port2.postMessage(()=>{})}catch(e){return [count,e.name,e instanceof DOMException].join()}})()"),
                 "1,DataCloneError,true"
             );
+            assert_eq!(eval(scope, "(()=>{const c=new MessageChannel(),p=new MessageChannel();c.port2.postMessage(p.port1,[p.port1]);try{c.port2.postMessage(0,[p.port1])}catch(e){return e.name}})()"), "DataCloneError");
             let host_image = v8::Object::new(scope);
             set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
             let global = scope.get_current_context().global(scope);
