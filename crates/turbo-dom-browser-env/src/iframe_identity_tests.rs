@@ -210,6 +210,7 @@ fn iframe_setup_uses_captured_basic_intrinsics() {
       const saved=[]; for(let i=0;i<targets.length;i++) saved[i]=get(targets[i][0],targets[i][1]);
       let calls=0, result=false, failure;
       const poison=()=>{calls++;throw Error('page intrinsic')};
+      for(const key of ['src','srcdoc','name','getAttribute']) define(frame,key,{configurable:true,get:poison});
       try {
         for(let i=0;i<targets.length;i++) define(targets[i][0],targets[i][1],{...saved[i],value:poison});
         result=!!frame.contentWindow;
