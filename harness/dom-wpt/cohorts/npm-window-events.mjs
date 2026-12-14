@@ -4,6 +4,8 @@ import { NPM_XML_CASES, XML_PARSER_SHA256, XML_DEPENDENCY_SHA256 } from './npm-x
 import { DOMCONTENT_SOURCE } from './events-synchronous-async.mjs';
 export const INIT_EVENT_SOURCE = 'dom/events/Event-initEvent.html';
 export const EVENT_WINDOW_BLOBS = Object.freeze({
+  'dom/nodes/moveBefore/moveBefore-dir.html':'d5dde1db6083d1c13994fe18021f1eb58bc816f032e67a9588a32de4e55d471a',
+  'dom/nodes/moveBefore/moveBefore-lang.html':'462f134566092d3dc599965c85fcc01c033f36935bd1b339b8afb042b094558e',
   'dom/historical-mutation-events.html':'4cfe12b5d7c145797869312f95b2aeed89a9a172740a35219d757c124056fb93',
   [INIT_EVENT_SOURCE]:'053c70ec17a994c038eb91f11952258a9198aa823fd9af0b439aad3b457287c2',
   [DOMCONTENT_SOURCE]:'eab3c16fe04011aab013c4454f80bd56b7117e4d6e01c3b182dd18a2386b0bbf',
@@ -35,6 +37,20 @@ export const EVENT_WINDOW_BLOBS = Object.freeze({
 });
 export const HISTORICAL_MUTATION_SOURCE = 'dom/historical-mutation-events.html';
 export function historicalTimeout(file, complete) { return file === HISTORICAL_MUTATION_SOURCE && !complete ? {outcome:'timeout',reason:'historical mutation test did not complete before deadline'} : {}; }
+export const NAMED_WINDOW_IDS = Object.freeze({
+  'dom/nodes/moveBefore/moveBefore-dir.html':Object.freeze(['target','inner','dest']),
+  'dom/nodes/moveBefore/moveBefore-lang.html':Object.freeze(['target','inner','dest']),
+});
+export function stageNamedGlobals(file, context, window, document) {
+  const names=NAMED_WINDOW_IDS[file];
+  if(!names) return undefined;
+  for(const name of names) {
+    const matches=document.querySelectorAll(`[id="${name}"]`);
+    if(matches.length!==1 || name in context || name in window) throw Error('named global cannot be staged');
+    context[name]=matches[0];
+  }
+  return names;
+}
 export const CHANNEL_SOURCE = 'dom/events/Event-dispatch-order-at-target.html';
 export const CHANNEL_PROVIDER = 'npm-runtime-message-channel';
 export function validRuntimeChannelProvider(env, reference) { return typeof env.window.MessageChannel === 'function' && env.globalKeys.includes('MessageChannel') && env.window.MessageChannel === reference.window.MessageChannel && env.window.MessageChannel !== globalThis.MessageChannel; }
@@ -68,6 +84,6 @@ export const HOST_ABORT_ASYNC = Object.freeze(['dom/abort/AbortSignal.any.js','d
 export const HOST_ABORT_BLOB = '00ff74af05b9eb4e2c342637c5ada6bdedadf58a';
 export const HOST_ABORT_PROVIDER = 'node-host-abort-constructors';
 export function expectsWindowHost(engine, file) { return (engine === 'npm' && (Object.hasOwn(EVENT_WINDOW_BLOBS, file) || (file === HOST_ABORT_SOURCE || HOST_ABORT_ASYNC.includes(file)) || file === TOUCH_SOURCE || file === SIGNAL_SOURCE || file === HANDLE_LOOKUP_SOURCE || NPM_XML_CASES.includes(file))) || (['npm','browserEnv'].includes(engine) && file === EVENT_CTOR_SOURCE); }
-export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.file === EVENT_CTOR_SOURCE ? row.windowHost?.model === 'generated-title' && row.windowHost?.title === EVENT_CTOR_TITLE && typeof row.windowHost?.eventTypeErrorMatchesVm === 'boolean' : (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== DOMCONTENT_SOURCE || row.windowHost?.domContentLoaded === 'synthetic-after-scripts') && (!([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(row.file)) || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean') && (row.file !== HANDLE_LOOKUP_SOURCE || (row.windowHost?.listenerThrowProbe === 'passed' && row.windowHost?.windowBinding === 'runtime-window')) && (row.file !== SIGNAL_SOURCE || (row.windowHost?.abortProvider === HOST_ABORT_PROVIDER && row.windowHost?.listenerThrowProbe === 'passed' && ['vm','other','none'].includes(row.windowHost?.signalErrorRealm))) && (!NPM_XML_CASES.includes(row.file) || row.windowHost?.xmlParser === 'saxes-6.0.0-preparsed' && row.windowHost?.namespaceAttributes === 'name-only' && row.windowHost?.parserSha256 === XML_PARSER_SHA256 && row.windowHost?.mime === 'application/xhtml+xml' && Object.entries(XML_DEPENDENCY_SHA256).every(([name,hash])=>row.windowHost?.parserDependencies?.[name]===hash)))); }
+export function validWindowHost(engine, row) { return !expectsWindowHost(engine, row.file) || (row.file === EVENT_CTOR_SOURCE ? row.windowHost?.model === 'generated-title' && row.windowHost?.title === EVENT_CTOR_TITLE && typeof row.windowHost?.eventTypeErrorMatchesVm === 'boolean' : (row.windowHost?.model === WINDOW_HOST_MODEL && (![SINGLE_ERROR_SOURCE, WINDOW_PATH_SOURCE].includes(row.file) || row.windowHost?.listenerThrowProbe === 'passed') && (row.file !== SINGLE_ERROR_SOURCE || row.windowHost?.errorForwarding === 'synthetic-error-event') && (!Object.hasOwn(NAMED_WINDOW_IDS,row.file) || JSON.stringify(row.windowHost?.namedGlobals) === JSON.stringify(NAMED_WINDOW_IDS[row.file])) && (row.file !== CHANNEL_SOURCE || row.windowHost?.messageChannelProvider === CHANNEL_PROVIDER) && (row.file !== INIT_EVENT_SOURCE || row.windowHost?.exceptionRealm === 'vm-runtime-split') && (row.file !== DOMCONTENT_SOURCE || row.windowHost?.domContentLoaded === 'synthetic-after-scripts') && (!([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(row.file)) || row.windowHost?.abortProvider === HOST_ABORT_PROVIDER) && (row.file !== TOUCH_SOURCE || typeof row.windowHost?.touchFeature === 'boolean') && (row.file !== HANDLE_LOOKUP_SOURCE || (row.windowHost?.listenerThrowProbe === 'passed' && row.windowHost?.windowBinding === 'runtime-window')) && (row.file !== SIGNAL_SOURCE || (row.windowHost?.abortProvider === HOST_ABORT_PROVIDER && row.windowHost?.listenerThrowProbe === 'passed' && ['vm','other','none'].includes(row.windowHost?.signalErrorRealm))) && (!NPM_XML_CASES.includes(row.file) || row.windowHost?.xmlParser === 'saxes-6.0.0-preparsed' && row.windowHost?.namespaceAttributes === 'name-only' && row.windowHost?.parserSha256 === XML_PARSER_SHA256 && row.windowHost?.mime === 'application/xhtml+xml' && Object.entries(XML_DEPENDENCY_SHA256).every(([name,hash])=>row.windowHost?.parserDependencies?.[name]===hash)))); }
 
 export const CASES = Object.freeze([]);

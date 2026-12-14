@@ -22,7 +22,7 @@ export const NAMED_GLOBAL_CASES = Object.freeze([
 ]);
 
 export const CASES = Object.freeze([
-  ...NAMED_GLOBAL_CASES.map(path => Object.freeze({path, support:Object.freeze({npm:'unreviewed',browserEnv:'reviewed',chrome:'reviewed'}), reason:'Pinned synchronous fixture with a staged named-ID shim; native results remain provisional.'})),
+  ...NAMED_GLOBAL_CASES.map(path => Object.freeze({path, support:Object.freeze({npm:path.endsWith('/nonce.html')?'unreviewed':'reviewed',browserEnv:'reviewed',chrome:'reviewed'}), reason:path.endsWith('/nonce.html')?'Fixture requires CSP response headers that npm does not model.':'Pinned synchronous fixture with staged named-ID bindings; native and npm results remain provisional.'})),
   ...NODE_MOVE_BEFORE_CASES.map(path => Object.freeze({
     path,
     support: Object.freeze({ npm:'unreviewed', browserEnv:'reviewed', chrome:'reviewed' }),
