@@ -377,6 +377,14 @@ Complete CSS clip paths, frame clips, native raster
 placement and pixel visibility remain unavailable. Callers must use unmodified
 producer output.
 
+`LayerStackSnapshot::native_rect_clip_aabb_observation` compares one native
+fragment AABB with the transformed AABBs of its validated native rectangle clip
+chain. It requires the host to certify matching identity and zero root/nested
+scroll. Empty targets and clips are distinct; singular transforms fail closed.
+This is layout-space AABB evidence only. Rounded corners, CSS/vector and frame
+clips, raster snapping, effects and pixel visibility are not established;
+intersecting every AABB does not prove that any pixels survive.
+
 `LayerStackSnapshot::native_viewport_aabb_observations` compares captured native
 document-space AABBs with the local frame viewport. The host must supply matching
 identity and certify zero root and nested scroll for that revision; nonzero or

@@ -25,6 +25,10 @@ pub use frame_layers::{
 };
 mod geometry;
 mod hit_geometry;
+mod layer_clip_aabb;
+pub use layer_clip_aabb::{
+    NativeLayerClipAabbError, NativeLayerClipAabbObservation, NativeLayerClipAabbRelation,
+};
 mod layer_clip_chain;
 pub use layer_clip_chain::{
     NativeLayerClipChain, NativeLayerClipChainError, NativeLayerClipEntry, NativeLayerClipKind,
