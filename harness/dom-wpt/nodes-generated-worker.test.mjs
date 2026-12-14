@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { executeGenerated, generatedPlan, validateGeneratedUrl } from './nodes-generated-worker.mjs';
 
 const path = 'dom/nodes/NodeList-live-mutations.window.js';
@@ -110,4 +110,54 @@ test('touch fixture records the observed feature branch', async () => {
     assert.equal(result.windowHost.touchFeature,present);
     assert.deepEqual(result.results.map(row=>row.name),['one']);
   }
+});
+
+test('async abort routes reject unreviewed bytes and providers', async () => {
+  const {HOST_ABORT_ASYNC}=await import('./cohorts/npm-window-events.mjs');
+  for(const file of HOST_ABORT_ASYNC){
+    await assert.rejects(executeGenerated({file},()=>({window:{},reset(){}})),/host abort provider unavailable/);
+    const root=mkdtempSync(join(tmpdir(),'wpt-async-abort-'));
+    try {
+      mkdirSync(join(root,'dom/abort/resources'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+      const files={[file]:'tampered','resources/testharness.js':'harness','resources/testharnessreport.js':'report'};
+      if(file.endsWith('abort-signal-any.any.js')) files['dom/abort/resources/abort-signal-any-tests.js']='tampered';
+      for(const [name,text] of Object.entries(files))writeFileSync(join(root,name),text);
+      const expected=Object.fromEntries(Object.entries(files).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')]));
+      assert.throws(()=>generatedPlan(root,file,'/'+file.replace(/\.js$/,'.html'),expected),/unreviewed async abort source/);
+    } finally {rmSync(root,{recursive:true,force:true})}
+  }
+});
+
+test('async abort route waits for its real timer and records host evidence', async () => {
+  const {HOST_ABORT_ASYNC,HOST_ABORT_PROVIDER}=await import('./cohorts/npm-window-events.mjs');
+  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController,AbortSignal});
+  const asyncHarness=`let result,complete,remaining=0,doneCalled=false;function setup(){}function add_result_callback(fn){result=fn}function add_completion_callback(fn){complete=fn}function async_test(fn,name){remaining++;fn({done(){result({name,status:0});remaining--;if(doneCalled&&!remaining)complete([],{status:0})}})}function done(){doneCalled=true;if(!remaining)complete([],{status:0})}`;
+  const result=await executeGenerated({file:HOST_ABORT_ASYNC[1],harness:asyncHarness,source:"async_test(t=>setTimeout(()=>t.done(),5),'timer');",scripts:[],resources:{}},()=>env);
+  assert.deepEqual(result.results.map(({name,status})=>[name,status]),[['timer',0]]);
+  assert.equal(result.complete.status,0);assert.equal(result.windowHost.abortProvider,HOST_ABORT_PROVIDER);
+});
+
+test('async abort timeout keeps completed results and does not invent completion', async () => {
+  const {HOST_ABORT_ASYNC}=await import('./cohorts/npm-window-events.mjs');
+  const env=fakeEnv();Object.assign(env.window,{DOMException,AbortController,AbortSignal});
+  const asyncHarness=`let result;function setup(){}function add_result_callback(fn){result=fn}function add_completion_callback(){}function test(fn,name){fn();result({name,status:0})}function async_test(){}function done(){}`;
+  const result=await executeGenerated({file:HOST_ABORT_ASYNC[1],harness:asyncHarness,source:"test(()=>{},'first');async_test(()=>{},'pending');",scripts:[],resources:{}},()=>env,{timeoutMs:20});
+  assert.equal(result.outcome,'timeout');assert.equal(result.complete,null);assert.deepEqual(result.results.map(({name,status})=>[name,status]),[['first',0]]);
+});
+
+test('async abort resource snapshots reject changed harness and helper', {skip:!process.env.WPT_TEST_ROOT}, async () => {
+  const {HOST_ABORT_ASYNC}=await import('./cohorts/npm-window-events.mjs');
+  const source=HOST_ABORT_ASYNC.find(file=>file.endsWith('abort-signal-any.any.js'));
+  const helper='dom/abort/resources/abort-signal-any-tests.js', harness='resources/testharness.js', reporter='resources/testharnessreport.js';
+  const root=mkdtempSync(join(tmpdir(),'wpt-async-abort-resources-'));
+  try {
+    for(const file of [source,helper,harness,reporter]) {mkdirSync(dirname(join(root,file)),{recursive:true});writeFileSync(join(root,file),readFileSync(join(process.env.WPT_TEST_ROOT,file)));}
+    const files=[source,helper,harness,reporter], expected=Object.fromEntries(files.map(file=>[file,createHash('sha256').update(readFileSync(join(root,file))).digest('hex')]));
+    const variant='/'+source.replace(/\.js$/,'.html');
+    assert.doesNotThrow(()=>generatedPlan(root,source,variant,expected));
+    writeFileSync(join(root,harness),'changed');assert.throws(()=>generatedPlan(root,source,variant,expected),/resource differs from preflight/);
+    writeFileSync(join(root,harness),readFileSync(join(process.env.WPT_TEST_ROOT,harness)));
+    writeFileSync(join(root,helper),'changed');expected[helper]=createHash('sha256').update('changed').digest('hex');
+    assert.throws(()=>generatedPlan(root,source,variant,expected),/unreviewed async abort helper/);
+  } finally {rmSync(root,{recursive:true,force:true})}
 });

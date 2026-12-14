@@ -1,4 +1,4 @@
-import { HOST_ABORT_SOURCE, TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
+import { HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, TOUCH_SOURCE } from './cohorts/npm-window-events.mjs';
 import { isShadowQuery } from './range-shadow-query.mjs';
 import { OBSERVER_AUTHORED_BLOBS } from './cohorts/observer-authored-async.mjs';
 import { EVENT_WINDOW_BLOBS } from './cohorts/npm-window-events.mjs';
@@ -35,7 +35,7 @@ export function dispatch(row, engine, tools, nodesDocuments = []) {
     if (row.source === PASSIVE_SOURCE && engine === 'npm') return { script:'events-passive-npm.mjs', args:[row.source,row.url] };
     if (row.source === ABORT_SOURCE && engine === 'browserEnv') return tools.asyncProbe ? { script:'abort-any-window.mjs', args:[engine,row.source,row.url,tools.asyncProbe] } : null;
     if (row.source === ABORT_SOURCE && engine === 'chrome') return tools.chrome && tools.playwright ? { script:'abort-any-window.mjs', args:[engine,row.source,row.url,tools.chrome,tools.playwright] } : null;
-    if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url], ...(row.source === HOST_ABORT_SOURCE ? {provisional:'node-host-abort'} : row.source === TOUCH_SOURCE ? {provisional:'touch-feature'} : {}) };
+    if (engine === 'npm') return { script: 'nodes-generated-worker.mjs', args: [row.source, row.url], ...((row.source === HOST_ABORT_SOURCE || HOST_ABORT_ASYNC.includes(row.source)) ? {provisional:'node-host-abort'} : row.source === TOUCH_SOURCE ? {provisional:'touch-feature'} : {}) };
     if (engine === 'chrome' && tools.chrome && tools.playwright) return { script: 'generated-chrome-worker.mjs', args: [row.source, row.url, tools.chrome, tools.playwright] };
     if (engine === 'browserEnv' && Object.hasOwn(REVIEWED_ASYNC_BLOBS, row.source)) return tools.asyncProbe ? { script: 'browser-env-async.mjs', args: [row.source, row.url, tools.asyncProbe] } : null;
     if (engine === 'browserEnv' && tools.probe) return { script: 'browser-env-generated.mjs', args: [row.source, row.url, tools.probe] };

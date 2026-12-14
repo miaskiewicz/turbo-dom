@@ -1,5 +1,6 @@
-import { HOST_ABORT_SOURCE, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
-import { gitBlobHash } from './generated-window.mjs';
+import { HOST_ABORT_SOURCE, HOST_ABORT_ASYNC, HOST_ABORT_BLOB, HOST_ABORT_PROVIDER, WINDOW_HOST_MODEL, TOUCH_SOURCE, TOUCH_BLOB } from './cohorts/npm-window-events.mjs';
+import { gitBlobHash, REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
+import { SOURCE as ABORT_ANY, HELPER as ABORT_HELPER, BLOBS as ABORT_BLOBS } from './abort-any-window.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Synchronous WPT generated-window scripts. A manifest review must admit each
 // source: metadata validation cannot prove parser, realm or event-loop needs.
@@ -28,6 +29,8 @@ export function generatedPlan(rootArg, file, variant, expected) {
   const read = path => { const bytes=frozen.get('/'+path); if (!bytes) throw new UnsupportedGenerated('helper absent from preflight resource closure'); return bytes.toString('utf8'); };
   const source = read(file);
   if (file === TOUCH_SOURCE && gitBlobHash(source) !== TOUCH_BLOB) throw new UnsupportedGenerated('unreviewed touch feature source');
+  if (HOST_ABORT_ASYNC.includes(file) && gitBlobHash(source) !== (file === ABORT_ANY ? ABORT_BLOBS[file] : REVIEWED_ASYNC_BLOBS[file])) throw new UnsupportedGenerated('unreviewed async abort source');
+  if (file === ABORT_ANY && gitBlobHash(read(ABORT_HELPER)) !== ABORT_BLOBS[ABORT_HELPER]) throw new UnsupportedGenerated('unreviewed async abort helper');
   if (file === HOST_ABORT_SOURCE && gitBlobHash(source) !== HOST_ABORT_BLOB) throw new UnsupportedGenerated('unreviewed host abort source');
   const scripts = [];
   for (const match of source.matchAll(/^\/\/\s*META:\s*([^=\s]+)\s*=\s*(.*?)\s*$/gm)) {
@@ -49,10 +52,10 @@ export function generatedPlan(rootArg, file, variant, expected) {
   return { file, source, scripts, harness: read('resources/testharness.js'), resources:observed };
 }
 
-export async function executeGenerated(plan, create = createEnvironment) {
+export async function executeGenerated(plan, create = createEnvironment, { timeoutMs = 8000 } = {}) {
   const env = create('<!doctype html><html><head></head><body></body></html>');
   try {
-    if (plan.file === HOST_ABORT_SOURCE && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
+    if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) && (typeof globalThis.DOMException !== 'function' || env.window.DOMException !== globalThis.DOMException || env.window.AbortController !== globalThis.AbortController || env.window.AbortSignal !== globalThis.AbortSignal)) throw new UnsupportedGenerated('host abort provider unavailable');
     const touchFeature = plan.file === TOUCH_SOURCE ? ('ontouchstart' in env.document) : undefined;
     const sandbox = {};
     for (const key of env.globalKeys) if (typeof key === 'string') {
@@ -76,7 +79,7 @@ export async function executeGenerated(plan, create = createEnvironment) {
     // If a script calls an async WPT API, do not misreport a caught exception as
     // a DOM failure. The harness must report this source unsupported instead.
     let asyncRequested = false;
-    for (const name of ['async_test', 'promise_test', 'promise_setup']) if (typeof context[name] === 'function') {
+    for (const name of ['async_test', 'promise_test', 'promise_setup']) if (!HOST_ABORT_ASYNC.includes(plan.file) && typeof context[name] === 'function') {
       context[name] = () => { asyncRequested = true; throw new Error('async WPT unsupported'); };
     }
     try {
@@ -90,8 +93,10 @@ export async function executeGenerated(plan, create = createEnvironment) {
     context.done();
     env.window.dispatchEvent(new env.window.Event('load'));
     // Allow synchronous harness completion scheduled through the event loop.
-    for (let i = 0; i < 10 && !complete; i++) await new Promise(resolve => setTimeout(resolve, 10));
-    return { file: plan.file, results, complete, resources:plan.resources, ...(plan.file === HOST_ABORT_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : {}) };
+    const asyncAbort = HOST_ABORT_ASYNC.includes(plan.file);
+    const deadline = Date.now() + (asyncAbort ? timeoutMs : 100);
+    while (!complete && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10));
+    return { file: plan.file, results, complete, resources:plan.resources, ...(asyncAbort && !complete ? {outcome:'timeout',reason:'async abort test did not complete before deadline'} : {}), ...([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC].includes(plan.file) ? {windowHost:{model:WINDOW_HOST_MODEL,abortProvider:HOST_ABORT_PROVIDER}} : plan.file === TOUCH_SOURCE ? {windowHost:{model:WINDOW_HOST_MODEL,touchFeature}} : {}) };
   } finally { env.reset?.(); }
 }
 
@@ -106,9 +111,9 @@ async function main() {
     return;
   }
   const result = await executeGenerated(plan);
-  if ([HOST_ABORT_SOURCE, TOUCH_SOURCE].includes(file) && result.complete?.status === 0) {
-    // The pinned fixture is synchronous and schedules no tasks. Only the
-    // harness watchdog remains after completion.
+  if ([HOST_ABORT_SOURCE,...HOST_ABORT_ASYNC, TOUCH_SOURCE].includes(file) && (result.complete?.status === 0 || result.outcome === 'timeout')) {
+    // The abort fixtures may schedule real timers. After completion or timeout,
+    // exit so the testharness watchdog and pending timers cannot hold the worker.
     await new Promise(resolve => process.stdout.write(JSON.stringify(result), resolve));
     process.exit(0);
   }
