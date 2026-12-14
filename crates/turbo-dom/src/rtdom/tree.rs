@@ -2379,7 +2379,7 @@ impl Tree {
     // ---- CharacterData mutation (text/comment nodes) -------------------------------------------
     // The DOM's CharacterData methods use UTF-16 offsets/counts. Records a
     // characterData mutation so a MutationObserver (Lexical's editor model) sees the edit.
-    /// Set the text of a text/comment node directly (`CharacterData.data` / `nodeValue` setter).
+    /// Set a character-data node value directly, including processing instructions.
     pub fn set_node_value(&mut self, h: Handle, text: &str) {
         let nt = self.node_type(h);
         if nt == NodeType::Attribute {
@@ -2388,7 +2388,10 @@ impl Tree {
         }
         if !matches!(
             nt,
-            NodeType::Text | NodeType::CDataSection | NodeType::Comment
+            NodeType::Text
+                | NodeType::CDataSection
+                | NodeType::Comment
+                | NodeType::ProcessingInstruction
         ) {
             return;
         }
@@ -4391,6 +4394,24 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn processing_instruction_node_value_updates_and_records_lossless_old_value() {
+        let mut tree = t("<main></main>");
+        let root = tree.query_selector("main").unwrap();
+        let pi = tree.create_processing_instruction_utf16("pi", &[0xd800, 65]);
+        tree.append_child(root, pi);
+        tree.start_recording();
+        tree.set_node_value(pi, "new");
+        tree.set_node_value(root, "ignored");
+        assert_eq!(tree.processing_instruction_target(pi), Some("pi"));
+        assert_eq!(tree.node_value_utf16(pi), Some(vec![110, 101, 119]));
+        assert_eq!(tree.children(root), [pi]);
+        let records = tree.take_mutation_events_utf16();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].event.record.target(), pi);
+        assert_eq!(records[0].old_value, Some(vec![0xd800, 65]));
     }
 
     #[test]

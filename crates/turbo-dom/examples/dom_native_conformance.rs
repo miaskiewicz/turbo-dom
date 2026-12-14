@@ -854,6 +854,18 @@ fn adjacent_element_move_records() -> Value {
     json!({"placed":placed,"order":ids(&t,&t.children(root)),"count":events.len(),"removed":events.first().is_some_and(|e|e.record.target()==root&&e.record.removed()==[a]&&e.previous_sibling.is_none()&&e.next_sibling==Some(target)),"added":events.get(1).is_some_and(|e|e.record.target()==root&&e.record.added()==[a]&&e.previous_sibling==Some(target)&&e.next_sibling==Some(b))})
 }
 
+fn processing_instruction_node_value() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let pi = t.create_processing_instruction_utf16("pi", &[0xd800, 65]);
+    t.append_child(root, pi);
+    t.start_recording();
+    t.set_node_value(pi, "new");
+    t.set_node_value(root, "ignored");
+    let events = t.take_mutation_events_utf16();
+    json!({"value":t.node_value_utf16(pi),"target":t.processing_instruction_target(pi),"same_parent":t.parent(pi)==Some(root),"child_count":t.children(root).len(),"count":events.len(),"record_target":events.first().is_some_and(|e|e.event.record.target()==pi),"old":events.first().and_then(|e|e.old_value.clone())})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -881,6 +893,7 @@ fn main() {
         Case{id:"html-adjacent-element-move-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacentelement",expected:json!({"placed":true,"order":["target","a","b"],"count":2,"removed":true,"added":true}),run:adjacent_element_move_records},
         Case{id:"html-adjacent-positions",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"outer":["before","target","after"],"inner":["start","old","end"],"invalid_absent":true,"document_stable":true}),run:adjacent_html_positions},
         Case{id:"html-adjacent-utf16-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"count":1,"children":3,"text":[55296],"batch":true,"tail":true}),run:adjacent_html_utf16_records},
+        Case{id:"dom-pi-node-value",spec:"https://dom.spec.whatwg.org/#dom-node-nodevalue",expected:json!({"value":[110,101,119],"target":"pi","same_parent":true,"child_count":1,"count":1,"record_target":true,"old":[55296,65]}),run:processing_instruction_node_value},
         Case{id:"dom-split-text-record-order",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"head":[65,55357],"tail":[56832,66],"adjacent":true,"count":2,"character_first":true,"insert_second":true}),run:split_text_record_order},
         Case{id:"dom-adjacent-text-mutations",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"first":[66,67,56320],"second":[90],"adjacent":true,"old_values":[[55296,65,56320],[55296,66,67,56320]],"targets":[true,true]}),run:adjacent_text_mutations},
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
@@ -943,6 +956,7 @@ fn main() {
         "Adjacent element move mutation records",
         "Adjacent HTML insertion positions",
         "Adjacent HTML UTF-16 mutation batch",
+        "Processing instruction nodeValue and records",
         "Split inside surrogate pair records",
         "Adjacent text mutation isolation",
         "CharacterData substring boundaries",
