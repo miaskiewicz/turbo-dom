@@ -591,6 +591,7 @@ OWNED="$OWNED top_layer_order_chrome158.json top_layer_order_probe.js ui_capabil
 # 1d2f64a5, 21f3df02, f3ebba23, 78e9ac28, 9d0b290d, 74f623f6, 572ed72a).
 # Crate-authored cubic traversal control (79653ce6).
 OWNED="$OWNED canvas_pattern_brands_chrome158.json canvas_pattern_brands_probe.js"
+OWNED="$OWNED counter_descriptor_whitespace_chrome158.json counter_descriptor_whitespace_probe.js"
 OWNED="$OWNED cdata_split_chrome158.json cdata_split_probe.js"
 OWNED="$OWNED xml_attribute_lookup_chrome158.json xml_attribute_lookup_probe.js"
 OWNED="$OWNED xml_toggle_chrome158.json xml_toggle_probe.js"
