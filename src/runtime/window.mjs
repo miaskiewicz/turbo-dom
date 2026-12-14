@@ -23,7 +23,7 @@ import { makeCustomElements, constructCustomElement } from './custom-elements.mj
 import { CSSStyleSheet } from './cssom.mjs';
 import { expand, longhandValue, canonical, longhandAlias } from './css-shorthand.mjs';
 import {
-  Node, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Event, CustomEvent,
+  Node, Element, SVGElement, MathMLElement, CharacterData, Text, CDATASection, Comment, ProcessingInstruction, Document, XMLDocument, DOMImplementation, DocumentFragment, DocumentType, Range, Event, CustomEvent,
   MutationObserver, DOMParser, XMLSerializer, ShadowRoot,
 } from './dom.mjs';
 import {
@@ -265,6 +265,11 @@ export function createWindow(document, { url = 'http://localhost/', cssBackend =
   const base = {
     document,
     // Each constructor keeps the document of its own window.
+    Range: new Proxy(Range, {
+      construct(target, _args, newTarget) {
+        return Reflect.construct(target, [document], newTarget);
+      },
+    }),
     DocumentFragment: new Proxy(DocumentFragment, {
       construct(target, _args, newTarget) {
         return Reflect.construct(target, [document], newTarget);
