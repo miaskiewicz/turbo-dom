@@ -1,0 +1,142 @@
+{
+  "03": {
+    "fixture": "bca06b36eaf00320f1d3e855db4e5fe7088b2fe176f935f186def23e9b6e94e3",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "04": {
+    "fixture": "237505f925376c0cf6e5324cf6a13a2deaaf2f7be2c45c3780b755de12894c97",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "05": {
+    "fixture": "afd9a56f5f2d80e6b37567d6500e11adc3ca7e2c2ed843f7cad05ba5a87cbed8",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): changing classes",
+            1
+          ]
+        ]
+      }
+    }
+  },
+  "06": {
+    "fixture": "c35c2192f6e0bb05d3ce794aaa3a52f2f92fbc3e22eb36a5071fae1c242c054c",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): adding element with class",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): adding element with class",
+            1
+          ]
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "normal": [
+          [
+            "document.getElementsByClassName(): adding element with class",
+            0
+          ]
+        ],
+        "static": [
+          [
+            "document.getElementsByClassName(): adding element with class",
+            1
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -8431,6 +8431,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-01.htm",
       "variant": "/dom/nodes/getElementsByClassName-01.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8477,6 +8478,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-02.htm",
       "variant": "/dom/nodes/getElementsByClassName-02.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8523,6 +8525,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-03.htm",
       "variant": "/dom/nodes/getElementsByClassName-03.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8569,6 +8572,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-04.htm",
       "variant": "/dom/nodes/getElementsByClassName-04.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8615,6 +8619,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-05.htm",
       "variant": "/dom/nodes/getElementsByClassName-05.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8661,6 +8666,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-06.htm",
       "variant": "/dom/nodes/getElementsByClassName-06.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8707,6 +8713,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-07.htm",
       "variant": "/dom/nodes/getElementsByClassName-07.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8753,6 +8760,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-08.htm",
       "variant": "/dom/nodes/getElementsByClassName-08.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -8799,6 +8807,7 @@
     {
       "source": "dom/nodes/getElementsByClassName-09.htm",
       "variant": "/dom/nodes/getElementsByClassName-09.htm",
+      "auditEvidence": "classname-01-09/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
