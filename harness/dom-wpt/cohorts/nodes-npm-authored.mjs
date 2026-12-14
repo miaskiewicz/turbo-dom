@@ -1,6 +1,7 @@
 // Synchronous authored node fixtures reviewed for the existing npm HTML host.
 // Each source and its testharness resources must match the pinned WPT revision.
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
+  'dom/nodes/Document-constructor.html':'01a310b769085a1671638dfe6f010642c5e6bcf8e654c272bb537b6211c7a0a1',
   'dom/nodes/Node-baseURI.html':'280e1fe8a3718084f8d574046e662ea4f0ce0a7c3bcb11592c212e8e32fac878',
   'dom/nodes/Document-createTreeWalker.html':'12885fbbc80b1d1e35815b925eacb50ae5cc5cfcb2b047a62b3ba53f1409826d',
   'dom/nodes/DOMImplementation-createDocument.html':'fe6561433c7e7d748c2c5df2ffe2c07f52740158d931ebf9c1e9808f53813916',
