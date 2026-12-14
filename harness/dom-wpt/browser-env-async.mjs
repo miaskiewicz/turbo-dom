@@ -1,4 +1,5 @@
 import { heldListener } from './listener-held.mjs';
+import { HISTORICAL_PROOF_MODEL, HISTORICAL_PROOF_SCRIPT, consumeHistoricalProof } from './historical-mutation-proof.mjs';
 import { ABORT_PROOF_SOURCES, ABORT_PROOF_MODEL, ABORT_PROOF_SCRIPT, consumeAbortProof, validAbortProofResources } from './abort-listener-proof.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Bounded virtual-timer adapter for exact, reviewed generated Window tests.
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { chromeAsyncNode, validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
-export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentinel = false} = {}) {
+export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentinel = false, historicalSentinel = false} = {}) {
   return `(async()=>{
     const queue=[]; let now=0, nextId=0;
     globalThis.setTimeout=(fn,delay=0,...args)=>{
@@ -38,6 +39,11 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
         setup({explicit_done:true});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>{__wptComplete={status:s.status,message:s.message};completed()});
+        if (${historicalSentinel}) {
+          const before=__wptResults.length;
+          (0,eval)(${JSON.stringify(HISTORICAL_PROOF_SCRIPT)});
+          if (!(${consumeHistoricalProof.toString()})(__wptResults,before)) throw new Error('historical event delivery proof failed');
+        }
         if (${abortSentinel}) {
           const before=__wptResults.length;
           (0,eval)(${JSON.stringify(ABORT_PROOF_SCRIPT)});
@@ -47,7 +53,7 @@ export function makeAsyncProbe(scripts, {scriptCheckpoints = false, abortSentine
     }
     done();dispatchEvent(new Event('load'));
     await completion;
-    return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {})});
+    return JSON.stringify({results:__wptResults,complete:__wptComplete,...(${abortSentinel} ? {windowHost:{model:'abort-listener-sentinel',abortSentinel:${JSON.stringify(ABORT_PROOF_MODEL)}}} : {}),...(${historicalSentinel} ? {windowHost:{model:'historical-mutation-sentinel',historicalMutationProof:${JSON.stringify(HISTORICAL_PROOF_MODEL)}}} : {})});
   })()`;
 }
 

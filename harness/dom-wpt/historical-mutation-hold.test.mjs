@@ -1,11 +1,9 @@
 import { test } from 'node:test';
-import { spawnSync } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { HISTORICAL_MUTATION as file } from './cohorts/observer-authored-async.mjs';
 import { validWindowHost } from './cohorts/npm-window-events.mjs';
-import { prepareBatteryReport } from './battery-run.mjs';
+import { HISTORICAL_PROOF_MODEL } from './historical-mutation-proof.mjs';
+import { prepareBatteryReport, summarizeBatteryReports, workerRequiresResources } from './battery-run.mjs';
 import { compareBattery } from './battery-compare.mjs';
 import { failureOracle } from './failure-oracle.mjs';
 import { applyRuntimeReports } from './uncovered-report.mjs';
@@ -30,16 +28,26 @@ test('historical mutation saved local outcomes are held without hiding failures'
  }
  assert.equal(validWindowHost('chrome',chrome.reports[0]),true);
 });
-test('combined plan holds local historical mutation routes',{skip:!process.env.WPT_ROOT},async()=>{
+test('combined plan restores proven local historical mutation routes',{skip:!process.env.WPT_ROOT},async()=>{
  const root=process.env.WPT_ROOT,files=loadOfficialManifest(new URL('./official-dom-manifest.json',import.meta.url).pathname,root),rows=plan(files,await readCohorts(new URL('./cohorts',import.meta.url).pathname));
- const found=rows.find(x=>x.source===file&&x.url===variant);assert.ok(found);assert.deepEqual(found.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
+ const found=rows.find(x=>x.source===file&&x.url===variant);assert.ok(found);assert.deepEqual(found.support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
 });
 
-test('direct workers refuse held source before loading or executing it',()=>{
- const native=fileURLToPath(new URL('./observer-authored-async-worker.mjs',import.meta.url));
- const npm=fileURLToPath(new URL('./npm-window-event-worker.mjs',import.meta.url));
- for(const [worker,args] of [[native,[tmpdir(),file,variant,'/unused','{}']],[npm,[tmpdir(),file]]]) {
-  const run=spawnSync(process.execPath,[worker,...args],{encoding:'utf8',timeout:5000});assert.equal(run.status,0,run.stderr);
-  const result=JSON.parse(run.stdout);assert.equal(result.outcome,'unsupported');assert.deepEqual(result.results,[]);
+
+test('measured proof is required for local historical outcomes',()=>{
+ for(const [engine,host] of [['npm',{model:'split-vm-global-real-window'}],['browserEnv',{model:'historical-mutation-sentinel'}]]){
+  for(const proof of [undefined,'wrong'])assert.equal(validWindowHost(engine,{file,windowHost:{...host,historicalMutationProof:proof}}),false);
+  assert.equal(validWindowHost(engine,{file,windowHost:{...host,historicalMutationProof:HISTORICAL_PROOF_MODEL}}),true);
  }
+});
+
+test('proof-backed outcomes stay provisional and resource mismatches keep failures',()=>{
+ for(const [engine,host] of [['npm',{model:'split-vm-global-real-window'}],['browserEnv',{model:'historical-mutation-sentinel'}]]){
+  const saved={...item,clock:'virtual',windowHost:{...host,historicalMutationProof:HISTORICAL_PROOF_MODEL}};
+  const report=prepareBatteryReport(saved,engine,row,resources,true);assert.equal(report.outcome,'complete');
+  const totals=summarizeBatteryReports([row],[report],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
+  const bad=prepareBatteryReport({...saved,resources:{...resources,[file]:'f'.repeat(64)}},engine,row,resources,true);assert.equal(bad.outcome,'harness-error');assert.deepEqual(bad.results,results);
+ }
+ assert.equal(workerRequiresResources('npm-window-event-worker.mjs',row),true);
+ assert.equal(workerRequiresResources('npm-window-event-worker.mjs',{source:'dom/events/other.html'}),false);
 });

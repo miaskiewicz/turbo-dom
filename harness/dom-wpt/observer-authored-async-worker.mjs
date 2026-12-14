@@ -14,7 +14,6 @@ function unsupported(file, variant, reason) {
 }
 function cli([rootArg,file,variant,executable,expectedArg]) {
   if(!rootArg||!file||!variant||!executable) throw Error('usage: observer-authored-async-worker WPT_ROOT SOURCE VARIANT PROBE RESOURCE_HASHES_JSON');
-  if(file===HISTORICAL_MUTATION) return unsupported(file,variant,'historical event delivery is not verified');
   let snapshot;
   try { snapshot=snapshotResources(rootArg,file,JSON.parse(expectedArg)); }
   catch(error) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{},results:[],complete:null})); return; }
@@ -36,7 +35,7 @@ function cli([rootArg,file,variant,executable,expectedArg]) {
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-observer-'));
   try {
     const probe=join(dir,'probe.js'), html=join(dir,'fixture.html');
-    writeFileSync(probe,makeAsyncProbe(scripts,{scriptCheckpoints:file===TAKE_RECORDS})); writeFileSync(html,source);
+    writeFileSync(probe,makeAsyncProbe(scripts,{scriptCheckpoints:file===TAKE_RECORDS,historicalSentinel:file===HISTORICAL_MUTATION})); writeFileSync(html,source);
     const run=spawnSync(executable,[probe,html],{encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,variant,outcome:'timeout',reason:'native observer probe timed out',results:[],complete:null})); return; }
     if(run.error||run.status!==0) throw Error(run.error?.message||run.stderr||`exit ${run.status}`);

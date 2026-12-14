@@ -361,9 +361,9 @@ argument. Use `battery-run.mjs --execute --only` for a single variant; the
 battery supplies this map. The worker snapshots and verifies the closure
 before launching Chrome, and serves only those frozen bytes.
 
-The exact `dom/historical-mutation-events.html` fixture remains reviewed in
-pinned Chrome. Native and npm outcomes are held until exact-type event delivery
-is proven; absent listeners could otherwise hide mutation events.
+The exact `dom/historical-mutation-events.html` fixture requires nine event
+delivery sentinels in the local hosts. Old results without this proof are
+unverified; native and npm outcomes remain provisional.
 
 The native `dom/interface-objects.html` adapter creates its synthetic load event
 before the fixture deletes the `Event` global. Its results are provisional and
