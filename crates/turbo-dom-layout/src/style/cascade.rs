@@ -899,9 +899,8 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         if !matches!(property, "writing-mode" | "direction") {
             return true;
         }
-        let value = substitute_vars(&cand.value, &variables, 0, &[])
-            .trim()
-            .to_ascii_lowercase();
+        let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
+        let value = css_trim(&resolved).to_ascii_lowercase();
         let valid = matches!(
             value.as_str(),
             "inherit" | "initial" | "unset" | "revert" | "revert-layer"
@@ -972,7 +971,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         }
         let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
         let invalid = matches!(
-            turbo_dom::rtdom::css_shorthand::longhand_value(&cand.property, &resolved),
+            turbo_dom::rtdom::css_shorthand::longhand_value_css(&cand.property, &resolved),
             turbo_dom::rtdom::css_shorthand::Spelled::Invalid
         );
         if !invalid {
@@ -1225,8 +1224,12 @@ fn logical_box_property(property: &str, style: &ComputedStyle) -> Option<&'stati
     Some(if vertical { sizes.1 } else { sizes.0 })
 }
 
+fn css_trim(value: &str) -> &str {
+    value.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+}
+
 fn is_revert_keyword(value: &str) -> bool {
-    let value = value.trim();
+    let value = css_trim(value);
     value.eq_ignore_ascii_case("revert") || value.eq_ignore_ascii_case("revert-layer")
 }
 
@@ -1241,7 +1244,7 @@ fn resolve_all_reverts(cands: &mut Vec<Cand>) {
     }
     for cand in cands.iter_mut() {
         if properties.contains(&cand.property) && is_revert_keyword(&cand.value) {
-            cand.value = cand.value.trim().to_ascii_lowercase();
+            cand.value = css_trim(&cand.value).to_ascii_lowercase();
         }
     }
     let refs: Vec<_> = properties.iter().map(String::as_str).collect();
@@ -1260,7 +1263,7 @@ fn resolve_computed_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec
                 continue;
             }
             let value = substitute_vars(&cand.value, &variables, 0, &[]);
-            let keyword = value.trim().to_ascii_lowercase();
+            let keyword = css_trim(&value).to_ascii_lowercase();
             if matches!(keyword.as_str(), "revert" | "revert-layer") {
                 cand.value = keyword;
             }
@@ -1460,12 +1463,12 @@ const INITIAL: &[(&str, &str)] = &[
 fn resolve_wide_keywords(map: &mut BTreeMap<String, String>) {
     let keys: Vec<String> = map
         .iter()
-        .filter(|(_, v)| matches!(v.trim(), "unset" | "initial"))
+        .filter(|(_, v)| matches!(css_trim(v), "unset" | "initial"))
         .map(|(k, _)| k.clone())
         .collect();
     for k in keys {
         let inherited = k.starts_with("--") || INHERITED.contains(&k.as_str());
-        if inherited && map[&k].trim() == "unset" {
+        if inherited && css_trim(&map[&k]) == "unset" {
             map.insert(k, "inherit".to_string());
             continue;
         }
@@ -1484,7 +1487,7 @@ fn resolve_wide_keywords(map: &mut BTreeMap<String, String>) {
 fn resolve_explicit_inherit(map: &mut BTreeMap<String, String>, parent: &ComputedStyle) {
     let keys: Vec<String> = map
         .iter()
-        .filter(|(_, v)| v.trim() == "inherit")
+        .filter(|(_, v)| css_trim(v) == "inherit")
         .map(|(k, _)| k.clone())
         .collect();
     for k in keys {
@@ -1579,11 +1582,15 @@ fn resolve_one_var(
     chain: &[&str],
 ) -> String {
     let (name, fallback) = match inner.find(',') {
-        Some(c) => (inner[..c].trim(), inner[c + 1..].trim()),
-        None => (inner.trim(), ""),
+        Some(c) => (css_trim(&inner[..c]), css_trim(&inner[c + 1..])),
+        None => (css_trim(inner), ""),
     };
     let cyclic = chain.contains(&name);
-    match vars.get(name).map(|v| v.trim()).filter(|v| !v.is_empty()) {
+    match vars
+        .get(name)
+        .map(|v| css_trim(v))
+        .filter(|v| !v.is_empty())
+    {
         Some(v) if !cyclic => {
             let mut next: Vec<&str> = chain.to_vec();
             next.push(name);
@@ -1757,14 +1764,19 @@ fn expanded_font(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand>
 /// for a failed `var()` — every longhand set to `wide`.
 fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
     let name = cand.property.as_str();
-    turbo_dom::rtdom::css_shorthand::expand(name, value)
+    let expand = if matches!(name, "inset-block" | "inset-inline") {
+        turbo_dom::rtdom::css_shorthand::expand_css
+    } else {
+        turbo_dom::rtdom::css_shorthand::expand
+    };
+    expand(name, value)
         .or_else(|| {
             // Invalid at computed-value time: a failed `var()` unsets every longhand
             // (every `font` / `list-style` longhand is inherited, so `unset` is `inherit`;
             // the others, `background` / `border-radius`, reset to `initial`).
             cand.value
                 .contains("var(")
-                .then(|| turbo_dom::rtdom::css_shorthand::expand(name, wide))
+                .then(|| expand(name, wide))
                 .flatten()
         })
         .unwrap_or_default()

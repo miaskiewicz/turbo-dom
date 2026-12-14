@@ -134,6 +134,12 @@ fn length_value(value: &str, percentage: bool) -> Option<f32> {
 }
 
 fn components(value: &str) -> Option<Vec<&str>> {
+    if value
+        .chars()
+        .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
+    {
+        return None;
+    }
     let mut parts = Vec::new();
     let mut start = 0;
     let mut depth = 0;

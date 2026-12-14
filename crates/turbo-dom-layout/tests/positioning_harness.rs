@@ -142,3 +142,11 @@ fn logical_size_controls_image_box() {
     let bounds = rect(&f, RED).expect("image box");
     assert_eq!(&bounds[2..], &[52.0, 52.0]);
 }
+
+#[test]
+fn logical_box_invalid_whitespace_preserves_cascade_semantics() {
+    let html = "<style>body{margin:0}.parent{--v:1px\u{a0};width:100px}.child{width:40px;inline-size:var(--v);height:10px;background:red}.placed{position:absolute;left:40px;inset-inline-start:1px\u{a0};top:20px;width:10px;height:10px;background:#00ff00}</style><div class=parent><div class=child></div></div><div class=placed></div>";
+    let f = lay(html, 400.0);
+    assert_eq!(rect(&f, RED), Some([0.0, 0.0, 100.0, 10.0]));
+    assert_eq!(rect(&f, GREEN), Some([40.0, 20.0, 10.0, 10.0]));
+}

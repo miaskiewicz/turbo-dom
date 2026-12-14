@@ -473,6 +473,79 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn logical_size_rejects_non_css_whitespace() {
+        let parent = ComputedStyle::default();
+        let decls = declarations(CascadeOrigin::Author, "width:40px;inline-size:1px\u{a0}");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("40px"));
+        let decls = declarations(
+            CascadeOrigin::Author,
+            "--v:1px\u{a0};width:40px;inline-size:var(--v)",
+        );
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), None);
+        let decls = declarations(
+            CascadeOrigin::Author,
+            "left:40px;inset-inline-start:1px\u{a0}",
+        );
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("left"), Some("40px"));
+        let parent_decls = declarations(CascadeOrigin::Author, "--v:1px\u{a0}");
+        let inherited = resolve_matched_style(&parent, &parent_decls);
+        let child_decls = declarations(CascadeOrigin::Author, "width:40px;inline-size:var(--v)");
+        let child = resolve_matched_style(&inherited, &child_decls);
+        assert_eq!(child.get("width"), None);
+        let decls = declarations(CascadeOrigin::Author, "direction:rtl;direction:ltr\u{a0};writing-mode:vertical-rl;writing-mode:horizontal-tb\u{a0};inset-inline-start:5px");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("direction"), Some("rtl"));
+        assert_eq!(style.get("writing-mode"), Some("vertical-rl"));
+        assert_eq!(style.get("bottom"), Some("5px"));
+        let decls = declarations(CascadeOrigin::Author, "left:40px;inset-inline:1px\u{a0}");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("left"), Some("40px"));
+        let decls = declarations(
+            CascadeOrigin::Author,
+            "--v:1px\u{a0};left:40px;inset-inline:var(--v)",
+        );
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("left"), None);
+        let decls = declarations(CascadeOrigin::Author, "left:40px;inset:1px\u{a0}");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("left"), Some("40px"));
+        let layered: Vec<_> =
+            declarations(CascadeOrigin::Author, "width:40px;inline-size:1px\u{a0}")
+                .into_iter()
+                .enumerate()
+                .map(|(index, mut matched)| {
+                    matched.inline = false;
+                    LayeredMatchedDeclaration {
+                        matched,
+                        layer: Some(index),
+                    }
+                })
+                .collect();
+        let style = resolve_layered_matched_style(&parent, &layered);
+        assert_eq!(style.get("width"), Some("40px"));
+        let decls = declarations(
+            CascadeOrigin::Author,
+            "--v\u{a0}:1px;width:40px;inline-size:var(--v)",
+        );
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), None);
+        let decls = declarations(CascadeOrigin::Author, "inline-size:40px;width\u{a0}:1px");
+        let style = resolve_matched_style(&parent, &decls);
+        assert_eq!(style.get("width"), Some("40px"));
+        let parent_decls = declarations(CascadeOrigin::Author, "--v:7px");
+        let inherited = resolve_matched_style(&parent, &parent_decls);
+        for keyword in ["inherit", "initial", "unset", "revert", "revert-layer"] {
+            let css = format!("--v:{keyword}\u{a0};width:40px;inline-size:var(--v)");
+            let child_decls = declarations(CascadeOrigin::Author, &css);
+            let child = resolve_matched_style(&inherited, &child_decls);
+            assert_eq!(child.get("width"), None, "{keyword}");
+        }
+    }
+
+    #[test]
     fn logical_box_properties_follow_cascade_and_flow() {
         use CascadeOrigin::Author;
         let parent = ComputedStyle::default();
