@@ -43,6 +43,12 @@ surface with **no JavaScript DOM implementation**:
 - XML internal DTD subsets: ATTLIST defaults (attributes and namespace declarations),
   with entity expansion bounded like Chrome ("Entity too big").
 
+Counter-style calculated integers use a bounded evaluator for numeric arithmetic,
+`min()`, `max()`, `clamp()`, `abs()` and `sign()`. It accepts up to 64 nested
+levels and 1,024 tokens, within a shared per-descriptor work budget. Other math
+functions nested beyond 12 levels are declined while their bounded evaluation
+remains unsupported.
+
 Scoped CSS animation discovery reads the element's native shadow root (open or
 closed), its live stylesheet records and adopted sheets. Host lifecycle snapshots
 therefore identify the actual scoped animation names; missing keyframes remain

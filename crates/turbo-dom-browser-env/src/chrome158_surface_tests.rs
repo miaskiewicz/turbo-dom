@@ -946,6 +946,18 @@ fn counter_descriptors_validate_css_grammar() {
 }
 
 #[test]
+fn counter_deep_math_matches_chrome158() {
+    use sha2::Digest;
+    let expected:serde_json::Value=serde_json::from_str(include_str!("counter_deep_math_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}",sha2::Sha256::digest(include_bytes!("counter_deep_math_probe.js"))),expected["probeSha256"]);
+    assert_eq!(expected["browser"],"158.0.8127.88");
+    assert_eq!(expected["result"].as_array().unwrap().len(),243);
+    let actual=surface_probe_result(include_str!("counter_deep_math_probe.js"));
+    let diffs=super::interface_parity_tests::mismatches("counterDeepMath",&actual,&expected["result"]);
+    assert!(diffs.is_empty(),"{}",diffs.join("\n"));
+}
+
+#[test]
 fn counter_nonfinite_math_matches_chrome158() {
     use sha2::Digest;
     let expected:serde_json::Value=serde_json::from_str(include_str!("counter_nonfinite_chrome158.json")).unwrap();

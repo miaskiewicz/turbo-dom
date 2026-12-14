@@ -1170,6 +1170,13 @@ mod tests {
     fn counter_nonfinite_fallback_limits_depth_and_work() {
         let many = format!("calc(1 / 0{}) \"x\"", " * 1".repeat(1100));
         assert!(super::parse_counter_descriptor("pad", &many).is_none());
+        let finite = format!("{}1 + 1{} \"x\"", "calc(".repeat(64), ")".repeat(64));
+        assert_eq!(
+            super::parse_counter_descriptor("pad", &finite).as_deref(),
+            Some("calc(2) \"x\"")
+        );
+        let trig = format!("{}sin(1){} \"x\"", "calc(".repeat(13), ")".repeat(13));
+        assert!(super::parse_counter_descriptor("pad", &trig).is_none());
         let within = format!("{}1 / 0{} \"x\"", "calc(".repeat(40), ")".repeat(40));
         assert_eq!(
             super::parse_counter_descriptor("pad", &within).as_deref(),
@@ -1187,6 +1194,9 @@ mod tests {
             parsed += 1;
         }
         assert!(parsed > 0 && parsed < 10, "shared budget: {parsed}");
+        let leaves = vec!["max(1,2)"; 240].join(" + ");
+        let delegated = format!("{}{}{} \"x\"", "calc(".repeat(13), leaves, ")".repeat(13));
+        assert!(super::parse_counter_descriptor("pad", &delegated).is_none());
     }
 
     #[test]
@@ -1589,6 +1599,39 @@ struct CounterCalcBudget {
     exceptional: bool,
 }
 
+// Preserve CSS numeric precision; cssparser exposes a rounded f32 token.
+fn counter_numeric_literal(source: &str) -> Option<f64> {
+    let bytes = source.as_bytes();
+    let mut i = 0;
+    if matches!(bytes.get(i), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+        i += 1;
+    }
+    if bytes.get(i) == Some(&b'.') {
+        i += 1;
+        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+            i += 1;
+        }
+    }
+    if matches!(bytes.get(i), Some(b'e' | b'E')) {
+        let exponent = i;
+        i += 1;
+        if matches!(bytes.get(i), Some(b'+' | b'-')) {
+            i += 1;
+        }
+        let digits = i;
+        while bytes.get(i).is_some_and(u8::is_ascii_digit) {
+            i += 1;
+        }
+        if i == digits {
+            i = exponent;
+        }
+    }
+    source.get(..i)?.parse().ok()
+}
+
 fn counter_calc_value<'i>(
     input: &mut cssparser::Parser<'i, '_>,
     depth: usize,
@@ -1599,13 +1642,22 @@ fn counter_calc_value<'i>(
         return Err(input.new_custom_error(()));
     }
     budget.remaining -= 1;
-    match input.next()?.clone() {
-        Token::Number { value, .. } => Ok(if value.is_infinite() {
-            budget.exceptional = true;
-            f64::from(f32::MAX).copysign(f64::from(value))
-        } else {
-            f64::from(value)
-        }),
+    input.skip_whitespace();
+    let start = input.position();
+    let token = input.next()?.clone();
+    match token {
+        Token::Number { value, .. } => {
+            let raw = counter_numeric_literal(input.slice_from(start)).unwrap_or(f64::from(value));
+            if raw.abs() > f64::from(f32::MAX) {
+                budget.exceptional = true;
+                Ok(f64::from(f32::MAX).copysign(raw))
+            } else {
+                if value == 0.0 && raw != 0.0 {
+                    budget.exceptional = true;
+                }
+                Ok(raw)
+            }
+        }
         Token::Ident(name) if name.eq_ignore_ascii_case("infinity") => {
             budget.exceptional = true;
             Ok(f64::INFINITY)
@@ -1630,6 +1682,21 @@ fn counter_calc_value<'i>(
                 let value = counter_calc_sum(nested, depth + 1, budget)?;
                 nested.expect_exhausted()?;
                 return Ok(value);
+            }
+            if name.eq_ignore_ascii_case("abs") || name.eq_ignore_ascii_case("sign") {
+                let value = counter_calc_sum(nested, depth + 1, budget)?;
+                nested.expect_exhausted()?;
+                return Ok(if name.eq_ignore_ascii_case("abs") {
+                    value.abs()
+                } else if value == 0.0 {
+                    value
+                } else if value > 0.0 {
+                    1.0
+                } else if value < 0.0 {
+                    -1.0
+                } else {
+                    f64::NAN
+                });
             }
             if name.eq_ignore_ascii_case("clamp") {
                 let lower = counter_calc_sum(nested, depth + 1, budget)?;
@@ -1771,6 +1838,7 @@ fn counter_integer(
             let fallback = parser
                 .try_parse(|input| counter_calc_value(input, 0, &mut budget))
                 .ok();
+            *work = work.checked_sub(COUNTER_CALC_TOKENS - budget.remaining)?;
             parser.reset(&state);
             let number = if budget.exceptional {
                 counter_calc_value(
@@ -1785,7 +1853,18 @@ fn counter_integer(
             } else {
                 // The dependency can take exponential time on nested math.
                 if scan.max_depth > COUNTER_LIGHTNING_DEPTH {
-                    return None;
+                    let value = fallback?;
+                    counter_calc_value(
+                        parser,
+                        0,
+                        &mut CounterCalcBudget {
+                            remaining: COUNTER_CALC_TOKENS,
+                            exceptional: false,
+                        },
+                    )
+                    .ok()?;
+                    let text = counter_css_number(value);
+                    return Some(((value + 0.5).floor() as i32, format!("calc({text})"), true));
                 }
                 *work = work.checked_sub(1usize << scan.max_depth)?;
                 match parser.try_parse(|input| f32::parse(input)).ok() {
