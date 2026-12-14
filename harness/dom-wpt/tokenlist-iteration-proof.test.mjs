@@ -9,7 +9,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {makeDocumentProbe} from './nodes-document-worker.mjs';
 import {TOKENLIST_ITERATION_SOURCE as file,guardTokenListScript,validTokenListResources} from './tokenlist-iteration-proof.mjs';
 const names=[file,'resources/testharness.js','resources/testharnessreport.js'],hash=x=>createHash('sha256').update(x).digest('hex');
-const modes={healthy:'',entries:`Object.defineProperty(list,'entries',{value:function*(){}});`,callback:`Object.defineProperty(list,'forEach',{value(){}});`,swallow:'swallow',swallowCallback:`Object.defineProperty(list,'forEach',{value(fn){for(let i=0;i<2;i++){try{fn('a',i,list)}catch{}}}});`};
+const modes={healthy:'',entries:`Object.defineProperty(list,'entries',{value:function*(){},configurable:true});`,callback:`Object.defineProperty(list,'forEach',{value(){},configurable:true});`,swallow:'swallow',swallowCallback:`Object.defineProperty(list,'forEach',{value(fn){for(let i=0;i<2;i++){try{fn('a',i,list)}catch{}}},configurable:true});`};
 function check(result,mode){
  if(mode==='swallow'||mode==='callback'||mode==='swallowCallback'){ assert.equal(result.outcome,'harness-error');assert.equal(result.reason,'DOMTokenList assertion sentinel failed');assert.equal(result.results.length,6);return;}
  assert.equal(result.complete.status,0);
@@ -24,6 +24,17 @@ test('native real harness catches empty entries, skipped callback and swallowed 
    const injected=mode==='swallow'?'assert_equals=()=>{};':`{const list=document.querySelector('span').classList;${patch}}`;
    const probe=join(dir,mode+'.js');writeFileSync(probe,makeDocumentProbe([harness,injected,...scripts],false,0,false,false,false,false,true));
    const run=spawnSync(process.env.WPT_NATIVE_DOCUMENT_PROBE,[probe,doc],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);check(JSON.parse(run.stdout),mode);
+  }
+ }finally{rmSync(dir,{recursive:true,force:true})}
+});
+test('npm real harness rejects skipped or swallowed callback assertions',{skip:!process.env.WPT_ROOT,timeout:30000},()=>{
+ const root=process.env.WPT_ROOT,dir=mkdtempSync(join(tmpdir(),'wpt-tokenlist-npm-')),worker=fileURLToPath(new URL('./worker.mjs',import.meta.url));
+ const resources=Object.fromEntries(names.map(name=>[name,hash(readFileSync(join(root,name)))]));assert.equal(validTokenListResources(resources),true);
+ try{const runtime=pathToFileURL(fileURLToPath(new URL('../../src/runtime/index.mjs',import.meta.url))).href;
+  for(const [mode,patch] of Object.entries(modes)){
+   const preload=join(dir,mode+'.mjs');
+   const source=mode==='swallow'?`import vm from 'node:vm';const old=vm.runInContext;vm.runInContext=function(code,ctx,opts){const value=Reflect.apply(old,this,[code,ctx,opts]);if(opts?.filename==='resources/testharness.js')Reflect.apply(old,this,['assert_equals=()=>{}',ctx]);return value};`:`import {Document} from ${JSON.stringify(runtime)};const old=Document.prototype.querySelector;Document.prototype.querySelector=function(s){const el=Reflect.apply(old,this,[s]);if(s==='span'&&el){const list=el.classList;${patch}}return el};`;
+   writeFileSync(preload,source);const run=spawnSync(process.execPath,['--import',preload,worker,root,file,JSON.stringify(resources)],{encoding:'utf8',timeout:8000});assert.equal(run.status,0,run.stderr);check(JSON.parse(run.stdout),mode);
   }
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
