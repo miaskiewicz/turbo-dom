@@ -6,8 +6,17 @@ re-creation, and empty namespace normalization. Chrome 158.0.8127.88 keeps
 `p:flag` when an existing namespace/local-name pair is updated using `q:flag`.
 Replacing the Attr node itself uses the new node and its name.
 
-The 43 direct core actuals match pinned Chrome. The Rust probe was built from
-the local checkout; executable SHA-256 was
+The 43 direct core actuals match pinned Chrome. The Rust probe was built at
+commit `b7e5e21f24286642b1b65f9eb01eb4217be78993`, with tracked files clean
+and one untracked handoff file (`INITEVENT-AUDIT-HANDOFF.local.md`). Ignored
+build artifacts were not inventoried. The command was:
+
+```sh
+source /private/tmp/turbo-surf-v0810-sdk/env.sh
+CARGO_TARGET_DIR=/private/tmp/turbo-dom-core-characterdata-target cargo run --offline -p turbo-dom --example dom_native_conformance
+```
+
+The executable SHA-256 was
 `67fcfca0f3ed678e089615afb61cbd8457b52220579b2edc820cb9ea34087151`.
 This executable is not established as the final release build. The independent
 browser control also covers lone-surrogate namespace and value code units.
