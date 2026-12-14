@@ -2586,3 +2586,69 @@ fn frame_outer_html_orders_focus_before_unload_and_stops_on_termination() {
         },
     );
 }
+
+#[test]
+fn frame_removal_hook_covers_text_writes_and_aborts_on_error() {
+    for (tag, property) in [("script", "text"), ("div", "outerText")] {
+        with_page("<!doctype html><body></body>", |scope| {
+            assert_eq!(json(scope, &format!("(()=>{{const n=document.createElement('{tag}');n.id='target';document.body.appendChild(n);n.appendChild(document.createElement('iframe'));return n.firstChild.isConnected}})()")), "true");
+            FRAME_REMOVAL_TRACE.with(|trace| trace.borrow_mut().clear());
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_frame_removal),
+            );
+            assert_eq!(json(scope, &format!("(()=>{{document.querySelector('#target').{property}='hello';return document.querySelector('iframe')===null}})()")), "true");
+            assert_eq!(
+                FRAME_REMOVAL_TRACE.with(|trace| trace.borrow().clone()),
+                vec![(true, property == "outerText")],
+                "{property}"
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        });
+    }
+    for (tag, property) in [("script", "text")] {
+        with_page("<!doctype html><body></body>", |scope| {
+            json(scope, &format!("(()=>{{const n=document.createElement('{tag}');n.id='target';document.body.appendChild(n);n.appendChild(document.createElement('iframe'))}})()"));
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope, &format!("(()=>{{try{{document.querySelector('#target').{property}='hello';return 'none'}}catch(e){{return e.message}}}})()")), "\"frame scan failed\"");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+            assert_eq!(
+                json(scope, "document.querySelector('iframe').isConnected"),
+                "true"
+            );
+        });
+    }
+}
+
+fn append_frame_during_text_removal<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _node: v8::Local<'s, v8::Object>,
+    _include_root: bool,
+) {
+    eval(
+        scope,
+        "document.querySelector('#target').append(document.createElement('iframe'))",
+    );
+}
+
+#[test]
+fn frame_script_text_removes_new_child_added_by_unload() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope, "let target=document.createElement('script');target.id='target';document.body.append(target);target.append(document.createElement('iframe'))");
+        let context = scope.get_current_context();
+        crate::browser_env::host_internals::set_frame_removal_handler(
+            context,
+            Some(append_frame_during_text_removal),
+        );
+        assert_eq!(
+            json(scope, "(()=>{target.text='end';return target.innerHTML})()"),
+            "\"end\""
+        );
+        crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+    });
+}
