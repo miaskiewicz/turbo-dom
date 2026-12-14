@@ -5,7 +5,7 @@ use turbo_dom::Tree;
 
 use super::{
     GeometryKind, LayerCaptureIdentity, LayerNestedScrollEvidence, LayerStackSnapshot,
-    LayoutSnapshot, SourceId,
+    LayoutSnapshot, SourceId, SourceKind,
 };
 use crate::cssom_view::scroll::SourceStyles;
 
@@ -184,6 +184,7 @@ impl LayoutSnapshot {
             || layers.items.len() != layers.total_items
             || layers.items.len() > 10_000
             || self.fragments().len() > 10_000
+            || self.sources().len() > 4096
             || self.text_runs().len() > 10_000
             || styles.len() > 4096
         {
@@ -199,6 +200,8 @@ impl LayoutSnapshot {
             return Err(Error::StyleMismatch);
         }
         let mut tree_nodes = BTreeSet::new();
+        let mut text_nodes = BTreeSet::new();
+        let mut text_bytes = 0usize;
         let mut pending = vec![(tree.root(), 0usize)];
         let mut visited = 0usize;
         let mut style_bytes = 0usize;
@@ -256,6 +259,34 @@ impl LayoutSnapshot {
                         return Err(Error::UnsupportedStyle);
                     }
                 }
+                3 => {
+                    let id = crate::live::source_id(document, node);
+                    let Some(value) = tree.node_value_borrowed(node) else {
+                        return Err(Error::StyleMismatch);
+                    };
+                    text_bytes = text_bytes.saturating_add(value.len());
+                    if value.len() > 4096 || text_bytes > 65_536 {
+                        return Err(Error::UnsupportedDocument);
+                    }
+                    let source = self
+                        .source(id)
+                        .filter(|source| source.kind == SourceKind::Text)
+                        .ok_or(Error::StyleMismatch)?;
+                    let parent = tree
+                        .parent(node)
+                        .filter(|parent| tree.node_type_id(*parent) == 1)
+                        .ok_or(Error::StyleMismatch)?;
+                    let parent_id = crate::live::source_id(document, parent);
+                    let parent_source = self.source(parent_id).ok_or(Error::StyleMismatch)?;
+                    if source.path.len() != parent_source.path.len() + 1
+                        || !source.path.starts_with(&parent_source.path)
+                        || self.text_original_units(id).is_none()
+                        || self.text_original_units(id) != tree.node_value_utf16(node).as_deref()
+                        || !text_nodes.insert(id)
+                    {
+                        return Err(Error::StyleMismatch);
+                    }
+                }
                 _ => return Err(Error::UnsupportedDocument),
             }
             let mut child = tree.first_child(node);
@@ -270,6 +301,27 @@ impl LayoutSnapshot {
         if tree_nodes.len() != styles.len() || styles.keys().any(|id| !tree_nodes.contains(id)) {
             return Err(Error::StyleMismatch);
         }
+        if self
+            .sources()
+            .iter()
+            .filter(|source| source.kind == SourceKind::Text)
+            .any(|source| !text_nodes.contains(&source.id))
+        {
+            return Err(Error::StyleMismatch);
+        }
+        let mut text_runs = BTreeMap::new();
+        let mut glyphs = 0usize;
+        for run in self.text_runs() {
+            glyphs = glyphs.saturating_add(run.glyphs.len());
+            if glyphs > 10_000
+                || run.source_id.is_none_or(|id| !text_nodes.contains(&id))
+                || text_runs
+                    .insert(run.fragment_index, run.source_id)
+                    .is_some()
+            {
+                return Err(Error::UnsupportedDocument);
+            }
+        }
         let mut captured_sources = BTreeSet::new();
         let mut fragment_ids = BTreeSet::new();
         for item in &layers.items {
@@ -281,11 +333,20 @@ impl LayoutSnapshot {
             }
         }
         for fragment in self.fragments() {
-            if fragment.kind != GeometryKind::BorderBox {
-                return Err(Error::UnsupportedDocument);
-            }
-            if fragment.source_id.is_none() && fragment.parent.is_some() {
-                return Err(Error::UnsupportedDocument);
+            match fragment.kind {
+                GeometryKind::BorderBox => {
+                    if fragment.source_id.is_none() && fragment.parent.is_some() {
+                        return Err(Error::UnsupportedDocument);
+                    }
+                }
+                GeometryKind::TextLineContainer => {
+                    if fragment.source_id.is_none()
+                        || text_runs.get(&fragment.index) != Some(&fragment.source_id)
+                    {
+                        return Err(Error::UnsupportedDocument);
+                    }
+                }
+                _ => return Err(Error::UnsupportedDocument),
             }
         }
         let hits = crate::cssom_view::hit::elements_at_point(self, styles, &BTreeMap::new(), point)
@@ -417,7 +478,6 @@ mod tests {
                 "<div style='contain:paint;width:20px;height:20px'></div>",
                 LayerNativeHitError::UnsupportedStyle,
             ),
-            ("<div>text</div>", LayerNativeHitError::UnsupportedDocument),
             ("<svg></svg>", LayerNativeHitError::UnsupportedDocument),
             (
                 "<iframe></iframe>",
@@ -595,6 +655,135 @@ mod tests {
                 256
             ),
             Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+    #[test]
+    fn guarded_hits_bind_text_units_and_parent_source() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'>hello world</div></body>";
+        let (mut tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let call = |tree: &Tree| {
+            snapshot.native_layer_hit_observation(
+                &layers,
+                tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256,
+            )
+        };
+        let hit = call(&tree).unwrap();
+        let target = testing::id(&tree, "#a").0;
+        assert_eq!(hit.native_top_source_id, Some(target));
+        assert_eq!(
+            hit.source_ids_front_to_back,
+            vec![
+                target,
+                testing::id(&tree, "body").0,
+                testing::id(&tree, "html").0
+            ]
+        );
+        let element = crate::live::source_handle(testing::id(&tree, "#a"));
+        let text = tree.first_child(element).unwrap();
+        tree.set_node_value(text, "changed");
+        assert_eq!(call(&tree), Err(LayerNativeHitError::StyleMismatch));
+    }
+    #[test]
+    fn guarded_hits_refuse_reparented_and_over_budget_text() {
+        let html = "<!doctype html><body><div id=a>same</div><div id=b></div></body>";
+        let (mut tree, snapshot, styles) = testing::layout(html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let a = crate::live::source_handle(testing::id(&tree, "#a"));
+        let b = crate::live::source_handle(testing::id(&tree, "#b"));
+        let text = tree.first_child(a).unwrap();
+        tree.remove_child(a, text);
+        tree.append_child(b, text);
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::StyleMismatch)
+        );
+        let html = format!(
+            "<!doctype html><body><div>{}</div></body>",
+            "x".repeat(4097)
+        );
+        let (tree, snapshot, styles) = testing::layout(&html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::UnsupportedDocument)
+        );
+    }
+    #[test]
+    fn guarded_hits_preserve_lone_surrogate_text_provenance() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='width:100px;height:40px'></div></body>";
+        let (tree, snapshot, styles) =
+            testing::layout_with(html, "", (150.0, 100.0), Some(1.0), |tree| {
+                let node = tree.query_selector("#a").unwrap();
+                let text = tree.create_text_node_utf16(&[b'x' as u16, 0xd800]);
+                tree.append_child(node, text);
+            });
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        let hit = snapshot
+            .native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [5.0, 5.0],
+                256,
+            )
+            .unwrap();
+        assert_eq!(hit.native_top_source_id, Some(testing::id(&tree, "#a").0));
+    }
+    #[test]
+    fn guarded_hits_refuse_over_budget_source_inventory() {
+        let html = format!("<!doctype html><body>{}</body>", "<div></div>".repeat(4100));
+        let (tree, snapshot, styles) = testing::layout(&html, "", (150.0, 100.0), Some(1.0));
+        let layers = snapshot.capture_layer_stack(identity(), 10_000);
+        assert_eq!(
+            snapshot.native_layer_hit_observation(
+                &layers,
+                &tree,
+                testing::DOCUMENT,
+                &styles,
+                &identity(),
+                4,
+                [0.0, 0.0],
+                LayerNestedScrollEvidence::AllZero,
+                [10.0, 10.0],
+                256
+            ),
+            Err(LayerNativeHitError::CaptureUnavailable)
         );
     }
 }

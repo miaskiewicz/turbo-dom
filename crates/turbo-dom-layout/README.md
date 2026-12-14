@@ -381,9 +381,11 @@ producer output.
 front-to-back hit list for a deliberately narrow single-frame HTML light-DOM
 capture. It checks the complete layer capture, native tree, exact captured source
 styles and parent joins. The host must validate the physical document/revision
-and certify zero root/nested scroll. Text, shadow trees, frames, inert/top-layer
-participants, transforms, clips, filters, rounded borders and other unsupported
-states are refused. The first native hit is retained even when the hit-list limit
+and certify zero root/nested scroll. Bounded native text nodes must match the
+snapshot's original UTF-16 and parent identity; generated or ambiguous text
+fragments are refused. Shadow trees, frames, inert/top-layer participants,
+transforms, clips, filters, rounded borders and other unsupported states are
+refused. The first native hit is retained even when the hit-list limit
 is zero. This is native hit evidence, not browser parity, retargeting or an
 interactability guarantee.
 
