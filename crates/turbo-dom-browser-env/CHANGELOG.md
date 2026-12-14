@@ -4,7 +4,11 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
-Release notes are being prepared.
+- Improve event constructor and MessageEvent source conversion, Path2D copy branding, TextDecoder streaming and encoding support, observer margins and counter descriptors.
+- Extend bounded SVG geometry, animated lengths and SMIL sampling. General SVG and animation work remains in [#667](https://github.com/miaskiewicz/turbo-dom/issues/667); remaining counter math is tracked in [#669](https://github.com/miaskiewicz/turbo-dom/issues/669).
+- Validate CanvasImageSource brands and host-published state. Real pixel providers and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673); genuine ServiceWorker MessageEvent sources remain unsupported.
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

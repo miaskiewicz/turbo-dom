@@ -4,14 +4,24 @@ Status: unreleased.
 
 ## Changes
 
-- Bind constructed DocumentFragments to their window document (#665).
-- Resolve screenshot root heights against the viewport (#664).
-- Evaluate screenshot color scheme and forced colors media queries (#660, #663).
-- Fix Path2D copy brands and constructor conversion (#658).
-- Add streaming TextDecoder support for WHATWG encodings and preserve host codecs (#659).
-- Fix logical box properties (#662); improve observer margins and counter descriptors (#656).
-- Add a scoped DOM conformance harness for npm, browser-env, and Rust core.
-- Improve SVG geometry and dashed-stroke queries (#650). Remaining parity work is deferred to #667 for v0.9.0.
+- Fix npm `new DocumentFragment()` ownership (#665), screenshot viewport-height flex layout (#664), and `prefers-color-scheme` and `forced-colors` media evaluation (#660, #663).
+- Resolve logical sizes and insets in the cascade and layout, including bounded variable and layer handling (#662).
+- Correct Path2D copy branding and constructor coercion (#658); support WHATWG TextDecoder encodings and streaming without replacing a host codec (#659).
+- Improve constructed event and Window specimen parity (#648), including MessageEvent Window and MessagePort source conversion. Genuine ServiceWorker sources remain unsupported.
+- Improve observer margins, counter descriptor handling, CanvasImageSource branding and bounded CanvasPattern replay (#656). Host pixels and unsupported raster cases remain explicit limitations.
+- Add bounded transformed fixed-owner layout profiles for block, flex and grid cases (#661). The no-generated-content entry points require host proof and snapshot invalidation on live changes.
+- Expose bounded native layer, frame and visibility evidence (#640). Host-fed evidence is not a complete browser frame census, clip chain, occlusion result or paint-order guarantee.
+- Improve bounded SVG geometry, animated lengths and SMIL sampling (#650). Unsupported geometry and timeline cases do not imply general SVG parity.
+- Add a DOM WPT measurement harness and targeted Rust, npm and browser-env fixes. Some routes are provisional or unsupported; the full battery and final release gates remain pending.
+
+## Deferred to v0.9.0
+
+- [#667](https://github.com/miaskiewicz/turbo-dom/issues/667): remaining SVG geometry, animation and host integration.
+- [#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and [#674](https://github.com/miaskiewicz/turbo-dom/issues/674): complex transforms and general flex, grid and auto-height fixed-owner layout.
+- [#669](https://github.com/miaskiewicz/turbo-dom/issues/669): remaining bounded counter-style math.
+- [#670](https://github.com/miaskiewicz/turbo-dom/issues/670): complete frame-aware layer and visibility evidence.
+- [#671](https://github.com/miaskiewicz/turbo-dom/issues/671): npm DOMTokenList validation, indexed properties and realm parity.
+- [#672](https://github.com/miaskiewicz/turbo-dom/issues/672) and [#673](https://github.com/miaskiewicz/turbo-dom/issues/673): remaining CanvasPattern raster sampling and real CanvasImageSource providers.
 
 ## Rust source compatibility
 
@@ -19,9 +29,11 @@ Status: unreleased.
 
 ## Validation
 
-Local npm test and coverage gate passed for release setup and #665.
-Merged layout/raster style and screenshot suites passed (21 + 7 + 31 tests).
-The Path2D Chrome parity test passed with the patched V8 SDK. Full release checks remain pending.
+Individual feature branches have local tests and pinned Chrome 158 controls. The
+full DOM WPT battery, final release gates and consumer validation are still
+pending. See [the WPT harness](../harness/dom-wpt/README.md) for admission and
+provisional-result limits; do not infer whole-browser conformance from targeted
+controls.
 
 ## Work checklist
 
@@ -31,16 +43,16 @@ The Path2D Chrome parity test passed with the patched V8 SDK. Full release check
 - [x] Fix #664: viewport-height flex footer.
 - [x] Fix #663: forced-colors media queries.
 - [x] Fix #662: logical sizes and insets (turbo-dom controls pass; Surf consumer check remains in the release candidate checklist).
-- [ ] Fix #661: general flex/grid and auto-height transformed fixed containing blocks. Vertical writing, 3D and mixed transforms are deferred to #668 for v0.9.0.
+- [x] Deliver bounded #661 profiles; remaining general and complex profiles are tracked by #674 and #668.
 - [x] Fix #660: prefers-color-scheme media queries.
-- [ ] Complete #656 and #640. #648, #658 and #659 are fixed; remaining #650 work is deferred to #667 for v0.9.0.
+- [x] Deliver bounded #656 and #640 work; remaining scope is tracked by #669, #670, #672 and #673. #648, #658 and #659 are fixed; remaining #650 work is tracked by #667.
 - [x] Download and verify the pinned Chrome 158.0.8127.88 oracle.
 - [x] Use the pinned oracle for behavior controls.
 - [ ] Run relevant local tests and release checks.
 - [ ] Merge feature branches into the local release branch.
 
 - [x] Build an initial DOM WPT measurement harness.
-- [ ] Extend the harness beyond its initial TreeWalker and native tree cohorts.
+- [x] Extend the harness beyond its initial TreeWalker and native tree cohorts.
 - [ ] Reach about 450 common WPT variants runnable in browser-env, npm and Chrome; count provisional routes separately.
 - [ ] Validate both host adapters against pinned Chrome, including negative controls; mark unproven cases provisional or unsupported.
 - [ ] Record uncovered WPT variants and reasons in Markdown and JSON; link both in a GitHub issue.

@@ -66,7 +66,9 @@ contracts, bounded local SVG geometry and paced no-layout frame fallbacks.
 SVG shape animated-length reflections cover physical units for rect, circle, ellipse,
 line, use and image. Percentages use the shared SVG viewport seam; `em` uses the host-reported
 used font size. Missing host data and `ex` resolution report `NotSupportedError`.
-Animation sampling remains unavailable.
+Bounded SMIL sampling is available for supported timeline and geometry cases;
+initial parsed and shadow-tree discovery and broader animation parity remain in
+[#667](https://github.com/miaskiewicz/turbo-dom/issues/667).
 `SVGMatrix` supports branded affine value operations. Layout-backed CTM and
 screen coordinate calculation remain unavailable in the bare environment.
 The default key-order profile remains Chrome 156; `install_chrome158_surface`
@@ -75,7 +77,12 @@ one coherent graph. This crate does not supply page layout, networking or full
 canvas rasterization. The saved controls pin supported cases and known gaps;
 they do not certify every member of each exposed interface.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+Version 0.8.11 improves event conversion, Path2D and TextDecoder behavior.
+Canvas source brands and host-published state are checked, while real pixel
+providers remain host work ([#673](https://github.com/miaskiewicz/turbo-dom/issues/673)).
+Genuine ServiceWorker MessageEvent sources remain unsupported.
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in

@@ -22,7 +22,15 @@ positioned flex geometry, scroll/hit-clip and stacking-context fixes. Since
 0.8.10 memoizes repeated space advances within a run. Neither cache removes the
 host's live-state, resource or geometry admission checks.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+Version 0.8.11 adds logical sizing and bounded transformed fixed-owner and
+frame/layer evidence. Host-proven paths require the documented evidence and
+invalidation when the live tree changes. `SnapshotError::VariableComputation`
+is a new variant; exhaustive matches must handle it. General fixed-owner and
+frame visibility work remains in [#674](https://github.com/miaskiewicz/turbo-dom/issues/674),
+[#668](https://github.com/miaskiewicz/turbo-dom/issues/668) and
+[#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in

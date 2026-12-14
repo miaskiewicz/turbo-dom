@@ -5,9 +5,9 @@ The npm package supplies a DOM environment for Vitest and Jest, backed by a
 native Rust HTML parser with a WASM fallback. Rust crates add the DOM, layout,
 painting and a V8 browser environment.
 
-Release **0.8.11**. Package availability and platform validation are tracked by
+Release **0.8.11 (unreleased)**. Package availability and platform validation are tracked by
 the release workflow.
-See [what's new in 0.8.10](docs/RELEASE-v0.8.10.md) and the [changelog](CHANGELOG.md).
+See [0.8.11 release notes](docs/RELEASE-v0.8.11.md) and the [changelog](CHANGELOG.md). Release validation is still in progress.
 
 Used by [turbo-test](https://github.com/miaskiewicz/turbo-test),
 [turbo-html2pdf](https://github.com/miaskiewicz/turbo-html2pdf) and
@@ -107,6 +107,15 @@ The v0.8.10 native graph uses Chrome 158/V8 15.8.62.31 with matching explicit
 SDK/bindings. The published 150.4.2 fork is not a substitute. Packaging and source
 identity are covered in [the build guide](docs/BUILDING.md) and
 [dependency architecture](docs/CONSOLIDATION.md).
+
+## New in v0.8.11
+
+This release improves npm fragment ownership, screenshot viewport and media
+handling, logical CSS sizing, event and codec behavior, and bounded SVG and
+canvas paths. It adds scoped transformed fixed-owner layout and frame/layer
+evidence. These have explicit limits and host evidence requirements; the
+[release notes](docs/RELEASE-v0.8.11.md) link the remaining v0.9.0 work.
+The DOM WPT harness is expanded; its full battery is still pending.
 
 ## New in v0.8.10
 

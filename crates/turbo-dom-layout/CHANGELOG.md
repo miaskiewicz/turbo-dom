@@ -6,7 +6,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 - Resolve nested CSS variables, empty values, cycles and rollback before logical sizing. Variable computation is bounded; snapshots return `SnapshotError::VariableComputation` when computation cannot finish. This new public enum variant requires downstream exhaustive matches to add an arm.
 
-Release notes are being prepared.
+- Resolve logical dimensions and insets, media preferences and bounded cascade-layer cases; fix viewport-relative root sizing.
+- Support proven transformed fixed-owner block, flex and grid profiles and expose bounded layer/frame evidence. The host must supply the documented evidence and invalidate stale snapshots. General profiles remain in [#674](https://github.com/miaskiewicz/turbo-dom/issues/674) and [#668](https://github.com/miaskiewicz/turbo-dom/issues/668); wider frame and visibility evidence is in [#670](https://github.com/miaskiewicz/turbo-dom/issues/670).
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

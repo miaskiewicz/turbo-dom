@@ -18,7 +18,10 @@ owned mutable data must clone the map explicitly. In 0.8.10,
 `core::Soa.attr_count` uses `Vec<u32>`; packed native/WASM readers must match the
 parser version. This crate performs no browser layout or script execution.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+Version 0.8.11 improves document-mode attribute and DOM mutation behavior with
+targeted controls. The full DOM WPT battery remains pending.
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in
@@ -26,7 +29,7 @@ DOM-family crates to one reviewed release commit as described in
 
 ## Where it sits
 
-The base of the turbo-dom crate family (0.8.10)
+The base of the turbo-dom crate family (0.8.11)
 ([docs/CONSOLIDATION.md](../../docs/CONSOLIDATION.md)):
 
 ```

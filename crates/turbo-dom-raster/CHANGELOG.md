@@ -4,7 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
-Release notes are being prepared.
+- Fix screenshot viewport-height and media preference handling; improve bounded CanvasPattern replay and raster evidence.
+- Unsupported sampling and alpha cases remain explicit; see [#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels and lifecycle remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

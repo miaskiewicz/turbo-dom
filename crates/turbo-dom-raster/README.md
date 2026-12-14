@@ -15,7 +15,12 @@ does not introduce a new renderer. The tiny-skia derivative stays at 0.11.4 and
 the optional unwind-safe rav1d derivative at 1.1.0. Their Rust type identities
 and release versions are independent of this crate.
 
-See the [crate changelog](CHANGELOG.md), [0.8.10 release notes](../../docs/RELEASE-v0.8.10.md)
+Version 0.8.11 improves viewport and media handling and supports bounded
+CanvasPattern replay. Some transforms and alpha cases remain unsupported; see
+[#672](https://github.com/miaskiewicz/turbo-dom/issues/672). Host source pixels
+and lifecycle integration remain in [#673](https://github.com/miaskiewicz/turbo-dom/issues/673).
+
+See the [crate changelog](CHANGELOG.md), [0.8.11 release notes](../../docs/RELEASE-v0.8.11.md)
 and [migration guide](../../docs/MIGRATION-v0.8.10.md). Install examples below
 describe registry use after publication. Before publication, pin all required
 DOM-family crates to one reviewed release commit as described in

@@ -4,7 +4,10 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
-Release notes are being prepared.
+- Correct document-mode attribute reads and toggles, processing-instruction values, adjacent insertion and other DOM mutation paths against targeted controls.
+- Expand DOM WPT measurement and node/collection regression coverage; the full battery remains pending.
+
+See the [release notes](../../docs/RELEASE-v0.8.11.md) for validation status and deferred work.
 
 ## 0.8.10 — 2026-12-09
 

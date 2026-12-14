@@ -7,8 +7,10 @@ at the time); this file reconstructs them from history.
 
 ## [0.8.11] - Unreleased
 
-- Fix constructed fragment ownership (#665), screenshot viewport heights (#664), media preferences (#660, #663), and Path2D copy brands (#658).
-- Add a scoped DOM Web Platform Tests measurement harness. See [release notes](docs/RELEASE-v0.8.11.md) for status.
+- Fix npm DocumentFragment ownership, viewport-height flex layout, color media queries, logical box properties, Path2D construction and TextDecoder streaming (#665, #664, #660, #663, #662, #658, #659).
+- Improve event conversion, DOM behavior, bounded SVG geometry and animation, observer margins, counter descriptors and canvas source handling (#648, #650, #656).
+- Add bounded transformed fixed-owner layout and native frame/layer evidence (#661, #640). These APIs require host evidence and retain explicit unsupported cases.
+- Expand the DOM WPT measurement harness. The full battery and release validation remain pending. See [release notes](docs/RELEASE-v0.8.11.md) for scope and v0.9.0 follow-ups.
 
 <a id="unreleased--v0810"></a>
 <a id="v0810"></a>
