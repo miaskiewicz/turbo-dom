@@ -3,6 +3,8 @@
 export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Element-insertAdjacentText.html':'4b5837b18071314ed8119565954497ae3cf3317e0ebb6ec622888a9b0d38a836',
   'dom/nodes/Node-replaceChild.html':'76563c92fecbc343b2a491fe92bade807833514f883f272006438d36b176c60d',
+  'dom/nodes/Element-tagName.html':'4d4158fd5a709e6e22a179856017b4f3c5bd62118f3a3bb6027d3b01b1ec0a09',
+  'dom/nodes/Document-contentType/contentType/createDocument.html':'214c832f5fbad387d8b37082194ca3264690bfbedf8ff035ecf89046a454d46f',
   'dom/nodes/DOMImplementation-createHTMLDocument.html':'4494f6f78f81e836eae1b8d7f7fee4fd77845a9d958a293aa33f5cb04ea7c16f',
   'dom/nodes/Node-insertBefore.html':'112f48c4720212da3fa8ac41d450dd72d0a478b856c4f3cd20d4f217f78ad05d',
   'dom/nodes/Node-childNodes.html':'fc7abdb60f2ac3abaa8e370e797893d4b0e03e9310a4eddb64587938f14f5666',
