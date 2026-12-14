@@ -792,6 +792,46 @@ fn linear_path_clip_matches_chrome158() {
         format!("{:x}", sha2::Sha256::digest(html.as_bytes())),
         "7ae82cde191cf564ea22ea21d37f790d3d55e989732fc71d0bd918450a97722c"
     );
+    let viewport = Viewport {
+        width: 400,
+        height: 400,
+    };
+    let static_png = screenshot_png(html, viewport).unwrap();
+    let static_pixels = tiny_skia::Pixmap::decode_png(&static_png).unwrap();
+    for (x, y, red) in [
+        (30, 30, true),
+        (140, 30, false),
+        (140, 90, false),
+        (30, 90, true),
+    ] {
+        let p = static_pixels.pixel(x, y).unwrap();
+        assert_eq!(
+            [p.red(), p.green(), p.blue()],
+            if red { [255, 0, 0] } else { [0, 255, 255] }
+        );
+    }
+    let scene = turbo_dom_raster::PreparedPaintScene::from_html(
+        html,
+        "",
+        viewport,
+        &turbo_dom_raster::ImageAssets::new(),
+        &turbo_dom_raster::ScreenshotOptions::default(),
+    )
+    .unwrap();
+    assert!(scene
+        .screenshot(400, 400, turbo_dom_layout::Rgba::new(0, 255, 255, 255), 1.0)
+        .unwrap()
+        .svg()
+        .is_ok());
+    let sibling = html.replace("<div id=a>", "<div style='zoom:2'></div><div id=a>");
+    assert!(screenshot_png(&sibling, viewport).is_ok());
+    let zoomed = html
+        .replace("<div id=a>", "<div style='zoom:1.5'><div id=a>")
+        .replace("</div>\n", "</div></div>\n");
+    assert_eq!(
+        screenshot_png(&zoomed, viewport).unwrap_err(),
+        "path clip representation unavailable"
+    );
     let tree = turbo_dom_layout::parse_html_tree(html);
     let mut styled = turbo_dom_layout::style_html_tree(
         &tree,

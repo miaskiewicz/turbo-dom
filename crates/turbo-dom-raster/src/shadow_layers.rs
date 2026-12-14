@@ -10,6 +10,42 @@ pub(crate) type SourceLayers = HashMap<Handle, Vec<BoxShadow>>;
 pub(crate) type PolygonStyles = HashMap<NodeId, turbo_dom_layout::layout::value::PolygonSpec>;
 pub(crate) type SourcePolygons = HashMap<Handle, turbo_dom_layout::layout::value::PolygonSpec>;
 
+/// Prove unzoomed path coordinates only for this owned static HTML capture.
+/// Every styled element must still be the same node under the same Tree parent.
+pub(crate) fn certify_static_paths(
+    nodes: &mut [StyledNode],
+    tree: &turbo_dom_layout::turbo_dom::Tree,
+) {
+    fn walk(
+        nodes: &mut [StyledNode],
+        tree: &turbo_dom_layout::turbo_dom::Tree,
+        parent: Handle,
+        unzoomed: bool,
+    ) {
+        for node in nodes {
+            let StyledNode::Element(element) = node else {
+                continue;
+            };
+            let Some(source) = element.source else {
+                continue;
+            };
+            let valid = tree.parent(source) == Some(parent);
+            let unzoomed = unzoomed && valid && element.style.get("zoom").is_none();
+            if unzoomed
+                && tree.namespace_uri(source) == Some("http://www.w3.org/1999/xhtml")
+                && turbo_dom_layout::layout::value::has_path_clip(&element.style)
+            {
+                element.style = element
+                    .style
+                    .clone()
+                    .with_native_clip_context_from(&element.style, 1.0);
+            }
+            walk(&mut element.children, tree, source, unzoomed);
+        }
+    }
+    walk(nodes, tree, tree.root(), true);
+}
+
 pub(crate) fn collect_polygons(
     nodes: &[StyledNode],
     out: &mut SourcePolygons,
@@ -293,6 +329,61 @@ mod tests {
             children,
             source,
         })
+    }
+
+    #[test]
+    fn static_path_proof_checks_parent_namespace_and_zoom() {
+        fn find_mut(nodes: &mut [StyledNode], source: Handle) -> Option<&mut StyledElement> {
+            for node in nodes {
+                if let StyledNode::Element(element) = node {
+                    if element.source == Some(source) {
+                        return Some(element);
+                    }
+                    if let Some(found) = find_mut(&mut element.children, source) {
+                        return Some(found);
+                    }
+                }
+            }
+            None
+        }
+        let html = "<body><div id=p><div id=a style='clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></div></div><div id=q><div id=b></div></div><svg id=s style='clip-path:path(&quot;M0 0 L50 0 L0 50 Z&quot;)'></svg></body>";
+        let tree = turbo_dom_layout::parse_html_tree(html);
+        let a = tree.query_selector("#a").unwrap();
+        let b = tree.query_selector("#b").unwrap();
+        let svg = tree.query_selector("#s").unwrap();
+        let make = || {
+            turbo_dom_layout::style_html_tree(
+                &tree,
+                "",
+                200.0,
+                &turbo_dom_layout::HtmlOptions::default(),
+            )
+        };
+        let mut normal = make();
+        certify_static_paths(&mut normal, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut normal, a).unwrap().style
+        )
+        .is_some());
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut normal, svg).unwrap().style
+        )
+        .is_none());
+        let mut changed_parent = make();
+        find_mut(&mut changed_parent, a).unwrap().source = Some(b);
+        certify_static_paths(&mut changed_parent, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut changed_parent, b).unwrap().style
+        )
+        .is_none());
+        let mut zoomed = make();
+        let parent = tree.query_selector("#p").unwrap();
+        find_mut(&mut zoomed, parent).unwrap().style = ComputedStyle::from_pairs([("zoom", "2")]);
+        certify_static_paths(&mut zoomed, &tree);
+        assert!(turbo_dom_layout::layout::value::polygon_spec(
+            &find_mut(&mut zoomed, a).unwrap().style
+        )
+        .is_none());
     }
 
     #[test]

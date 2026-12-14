@@ -732,6 +732,7 @@ fn lay_out_with_shadow_layers(
                     screenshot_options.full_page,
                     |styled: &mut [StyledNode]| {
                         apply_idl_states(styled, screenshot_options.idl_states);
+                        shadow_layers::certify_static_paths(styled, tree);
                         shadow_layers::collect(styled, 16.0, width as f32, &mut layers);
                         shadow_layers::collect_polygons(
                             styled,

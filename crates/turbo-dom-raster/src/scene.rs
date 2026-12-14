@@ -300,6 +300,7 @@ impl PreparedPaintScene {
             })
         });
         crate::apply_idl_states(&mut styled, options.idl_states);
+        crate::shadow_layers::certify_static_paths(&mut styled, &tree);
         let mut identities = Vec::new();
         capture_identities(&styled, &mut Vec::new(), &mut identities);
         let snapshot = options
