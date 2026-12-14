@@ -41,7 +41,9 @@
   var scheduleForward=function(controller,target,reason){
     g.setTimeout(function(){if(!localAborted(target))controller.abort(reason);},0);
   };
+  var fallbackAny=__tsNs.abortAny;delete __tsNs.abortAny;
   var anyImpl=function any(signals){
+    if(fallbackAny)return apply(fallbackAny,undefined,arguments);
     var controller=new NativeAbortController();
     var target=controller.signal;
     var list=slice(signals==null?[]:signals);

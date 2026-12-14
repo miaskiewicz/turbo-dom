@@ -36,6 +36,7 @@
     define(g,'ErrorEvent',{value:ErrorCtor,writable:true,configurable:true});
   }
   let signalGetter=Object.getOwnPropertyDescriptor(g.AbortSignal.prototype,'aborted')?.get;
+  let abortListenerChanged=()=>{},abortSubscription=()=>false;
   // Preserve an embedding runtime's genuine implementation. The standalone DOM
   // supplies a real abort primitive instead of its old empty constructor shells.
   if(!signalGetter){
@@ -48,7 +49,77 @@
     const Controller=make(function(){const signal=new NativeTarget();setPrototype(signal,Signal.prototype);native('signalSet',signal,{aborted:false,reason:undefined});native('controllerSet',this,{signal});},'AbortController',0,true,true);
     const controller=receiver=>{const record=native('controllerGet',receiver);if(!record)throw new ErrorType('Illegal invocation');return record;};
     getter(Controller.prototype,'signal',function(){return controller(this).signal;});
-    method(Controller.prototype,'abort',function(reason){const signal=controller(this).signal,record=read(signal);if(record.aborted)return;record.aborted=true;record.reason=reason===undefined?new Exception('signal is aborted without reason','AbortError'):reason;dispatchTarget(new EventType('abort'),signal,true);},0);
+    const weakDeref=WeakRef.prototype.deref,WeakRefValue=WeakRef,SetValue=Set,setAdd=Set.prototype.add,setDelete=Set.prototype.delete,setHas=Set.prototype.has;
+    function updateRetention(signal,state,active){
+      if(!state.sources)return;
+      for(let index=0;index<state.sources.length;index++){
+        const source=apply(weakDeref,state.sources[index],[]);if(!source)continue;
+        const sourceState=read(source);if(sourceState.aborted)continue;
+        if(active){if(!sourceState.retained)sourceState.retained=new SetValue();apply(setAdd,sourceState.retained,[signal]);}
+        else if(sourceState.retained)apply(setDelete,sourceState.retained,[signal]);
+      }
+    }
+    abortListenerChanged=(signal,target)=>{
+      const state=native('signalGet',signal);if(!state||state.aborted||!state.sources)return;
+      updateRetention(signal,state,!!state.algorithms?.length||some(target.listeners,item=>!item.removed&&item.type==='abort'));
+    };
+    abortSubscription=(signal,hook,subscribe)=>{
+      const state=native('signalGet',signal);if(!state)return false;
+      if(subscribe){
+        if(state.aborted){apply(hook,undefined,[]);return true;}
+        if(!state.algorithms)state.algorithms=[];push(state.algorithms,hook);
+      }else if(state.algorithms){const at=indexOf(state.algorithms,hook);if(at>=0)splice(state.algorithms,at);}
+      abortListenerChanged(signal,targetRecord(signal));return true;
+    };
+    function abortSignal(signal,reason){
+      const first=read(signal);if(first.aborted)return;
+      if(reason===undefined)reason=new Exception('signal is aborted without reason','AbortError');
+      const pending=[signal];first.aborted=true;first.reason=reason;
+      for(let index=0;index<pending.length;index++){
+        const record=read(pending[index]),links=record.dependents;
+        if(!links)continue;
+        record.dependents=null;record.retained=null;
+        for(let at=0;at<links.length;at++){
+          const dependent=apply(weakDeref,links[at],[]);if(!dependent)continue;
+          const state=read(dependent);if(state.aborted)continue;
+          updateRetention(dependent,state,false);state.aborted=true;state.reason=reason;push(pending,dependent);
+        }
+      }
+      for(let index=0;index<pending.length;index++){
+        const state=read(pending[index]),algorithms=state.algorithms;state.algorithms=null;
+        if(algorithms)for(let at=0;at<algorithms.length;at++)apply(algorithms[at],undefined,[]);
+      }
+      for(let index=0;index<pending.length;index++)dispatchTarget(new EventType('abort'),pending[index],true);
+    }
+    method(Controller.prototype,'abort',function(reason){abortSignal(controller(this).signal,reason);},0);
+    ns.abortAny=function(signals){
+      if(arguments.length===0||signals==null)throw new ErrorType('AbortSignal.any requires a sequence');
+      const inputs=[];for(const signal of signals){read(signal);push(inputs,signal);}
+      const dependent=new Controller().signal,record=read(dependent);
+      for(let index=0;index<inputs.length;index++){
+        const state=read(inputs[index]);if(state.aborted){record.aborted=true;record.reason=state.reason;return dependent;}
+      }
+      const sources=[],seen=new SetValue();
+      for(let index=0;index<inputs.length;index++){
+        const input=inputs[index],state=read(input);
+        if(state.sources){
+          for(let at=0;at<state.sources.length;at++){
+            const source=apply(weakDeref,state.sources[at],[]);
+            if(source&&!apply(setHas,seen,[source])){apply(setAdd,seen,[source]);push(sources,source);}
+          }
+        }else if(!apply(setHas,seen,[input])){apply(setAdd,seen,[input]);push(sources,input);}
+      }
+      record.sources=[];
+      for(let index=0;index<sources.length;index++){
+        const source=sources[index],state=read(source);if(!state.dependents)state.dependents=[];
+        if(state.dependents.length >= (state.dependentLimit||32)){
+          const live=[];for(let at=0;at<state.dependents.length;at++)if(apply(weakDeref,state.dependents[at],[]))push(live,state.dependents[at]);
+          state.dependents=live;state.dependentLimit=live.length*2+32;
+        }
+        push(state.dependents,new WeakRefValue(dependent));push(record.sources,new WeakRefValue(source));
+      }
+      return dependent;
+    };
     define(Controller.prototype,Symbol.toStringTag,{value:'AbortController',configurable:true});define(Controller,'prototype',{writable:false});
     method(Signal,'abort',function(reason){const controller=new Controller();controller.abort(reason);return controller.signal;},0);
     define(g,'AbortSignal',{value:Signal,writable:true,configurable:true});define(g,'AbortController',{value:Controller,writable:true,configurable:true});
@@ -74,10 +145,10 @@
   }
   ns.eventTargetNativeBrand=receiver=>!!native('targetGet',receiver);
   function targetRecord(receiver){const record=native('targetGet',receiver);if(!record)throw new ErrorType('Illegal invocation');return record;}
-  function targetRemove(target,state,record){record.removed=true;const index=indexOf(state.listeners,record);if(index>=0)splice(state.listeners,index);if(record.signal&&record.abortHook)native('subscription',record.signal,record.abortHook,false);native('targetChanged',target);}
-  function targetHandler(target,type,value){const state=targetRecord(target);value=typeof value==='function'?value:null;const previous=state.handlers[type];if(previous){if(value===null){targetRemove(target,state,previous);delete state.handlers[type];}else previous.callback=value;}else if(value){const record={__proto__:null,type,callback:value,capture:false,once:false,passive:false,signal:null,removed:false,handler:true};state.handlers[type]=record;push(state.listeners,record);native('targetChanged',target);}}
+  function targetRemove(target,state,record){record.removed=true;const index=indexOf(state.listeners,record);if(index>=0)splice(state.listeners,index);if(record.signal&&record.abortHook)native('subscription',record.signal,record.abortHook,false);if(record.type==='abort')abortListenerChanged(target,state);native('targetChanged',target);}
+  function targetHandler(target,type,value){const state=targetRecord(target);value=typeof value==='function'?value:null;const previous=state.handlers[type];if(previous){if(value===null){targetRemove(target,state,previous);delete state.handlers[type];}else previous.callback=value;}else if(value){const record={__proto__:null,type,callback:value,capture:false,once:false,passive:false,signal:null,removed:false,handler:true};state.handlers[type]=record;push(state.listeners,record);if(type==='abort')abortListenerChanged(target,state);native('targetChanged',target);}}
   ns.messagePortHandler=(target,type,value,set)=>{if(set)targetHandler(target,type,value);return targetRecord(target).handlers[type]?.callback??null;};
-  function targetListen(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('addEventListener requires 2 arguments');const record=flatten(type,callback,options);if(record.callback===null||record.signal&&aborted(record.signal))return;if(record.type==='unload'&&!native('windowUnloadAllowed',this))return;if(some(state.listeners,item=>!item.handler&&!item.removed&&item.type===record.type&&item.callback===record.callback&&item.capture===record.capture))return;record.removed=false;push(state.listeners,record);if(record.signal){const target=this;record.abortHook=()=>targetRemove(target,state,record);native('subscription',record.signal,record.abortHook,true);}native('targetChanged',this);}
+  function targetListen(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('addEventListener requires 2 arguments');const record=flatten(type,callback,options);if(record.callback===null||record.signal&&aborted(record.signal))return;if(record.type==='unload'&&!native('windowUnloadAllowed',this))return;if(some(state.listeners,item=>!item.handler&&!item.removed&&item.type===record.type&&item.callback===record.callback&&item.capture===record.capture))return;record.removed=false;push(state.listeners,record);if(record.type==='abort')abortListenerChanged(this,state);if(record.signal){const target=this;record.abortHook=()=>targetRemove(target,state,record);native('subscription',record.signal,record.abortHook,true);}native('targetChanged',this);}
   function targetUnlisten(type,callback,options){const state=targetRecord(this);if(arguments.length<2)throw new ErrorType('removeEventListener requires 2 arguments');const wanted=flatten(type,callback,options,true);for(let index=0,list=slice(state.listeners);index<list.length;index++){const record=list[index];if(!record.handler&&!record.removed&&record.type===wanted.type&&record.callback===wanted.callback&&record.capture===wanted.capture)targetRemove(this,state,record);}}
   // turbo-dom#381: build the dispatch path by walking the embedder-set parent hook up the chain
   // (`request -> tx -> db` for IDB). Each hop reads its own target record; a missing or null
@@ -353,5 +424,5 @@
   // polyfill captures its dependencies from globalThis / AbortSignal.prototype
   // independently.
   g.__captureWindowEventPhase=(event,capture)=>invoke(event,capture,capture?1:3);
-  g.__captureListenerOptions=flatten;g.__captureSignalAborted=localAborted;g.__captureSignalSubscription=(signal,hook,subscribe)=>apply(subscribe?signalAdd:signalRemove,signal,['abort',hook,subscribe?{once:true}:undefined]);
+  g.__captureListenerOptions=flatten;g.__captureSignalAborted=localAborted;g.__captureSignalSubscription=(signal,hook,subscribe)=>abortSubscription(signal,hook,subscribe)||apply(subscribe?signalAdd:signalRemove,signal,['abort',hook,subscribe?{once:true}:undefined]);
 })();
