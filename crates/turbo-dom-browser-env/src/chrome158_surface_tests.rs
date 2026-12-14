@@ -1995,3 +1995,22 @@ fn svg_group_affine_shapes_match_pinned_chrome() {
     let actual = surface_probe_result(include_str!("svg_group_affine_shapes_probe.js"));
     assert_eq!(actual, control["result"]);
 }
+
+#[test]
+fn svg_group_affine_translated_match_pinned_chrome() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_group_affine_translated_chrome158.json")).unwrap();
+    assert_eq!(
+        format!("{:x}", sha2::Sha256::digest(include_bytes!("svg_group_affine_translated_probe.js"))),
+        control["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_group_affine_translated_probe.js"));
+    assert_eq!(actual, control["result"]);
+}
+
+#[test]
+fn svg_group_affine_rejects_non_translation_history() {
+    let actual = surface_probe_result(r#"(async()=>{const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),root=document.createElementNS(ns,'g'),a=document.createElementNS(ns,'g'),b=document.createElementNS(ns,'g'),r=document.createElementNS(ns,'rect');document.body.appendChild(s);s.appendChild(root);root.appendChild(a);a.appendChild(b);b.appendChild(r);a.setAttribute('transform','rotate(90)');b.setAttribute('transform','rotate(-90)');r.setAttribute('transform','matrix(1 1 1 2 0 0)');r.setAttribute('width','10');r.setAttribute('height','20');try{root.getBBox();return JSON.stringify('accepted')}catch(e){return JSON.stringify(e.name)}})()"#);
+    assert_eq!(actual, serde_json::json!("NotSupportedError"));
+}

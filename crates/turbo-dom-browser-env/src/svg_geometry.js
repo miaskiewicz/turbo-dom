@@ -894,10 +894,12 @@
 			);
 		const groupWork = create(null),
 			matrices = create(null),
-			transformedStates = create(null);
+			transformedStates = create(null),
+			translationOnlyStates = create(null);
 		groupWork.used = 0;
 		matrices[0] = [1, 0, 0, 1, 0, 0];
 		transformedStates[0] = false;
+		translationOnlyStates[0] = true;
 		let node = apply(firstElement, root, []),
 			level = 1,
 			visited = 0,
@@ -1100,6 +1102,10 @@
 					descend = true;
 					matrices[level] = matrix;
 					transformedStates[level] = transformed;
+					translationOnlyStates[level] =
+						translationOnlyStates[level - 1] &&
+						local[0] === 1 && local[1] === 0 &&
+						local[2] === 0 && local[3] === 1;
 				} else if (
 					name === "rect" ||
 					name === "circle" ||
@@ -1112,7 +1118,7 @@
 					const monomial =
 						(matrix[1] === 0 && matrix[2] === 0) ||
 						(matrix[0] === 0 && matrix[3] === 0);
-					if (!monomial && transformedStates[level - 1])
+					if (!monomial && !translationOnlyStates[level - 1])
 						throw new Exception(
 							"SVG group geometry unavailable",
 							"NotSupportedError",
