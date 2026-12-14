@@ -769,6 +769,16 @@ fn release_branch_public_contracts_match_chrome158() {
     assert!(differences.is_empty(), "{}", differences.join("\n"));
 }
 
+#[test]
+fn canvas_pattern_source_brands_and_repetition_match_chrome158() {
+    use sha2::Digest;
+    let expected: serde_json::Value = serde_json::from_str(include_str!("canvas_pattern_brands_chrome158.json")).unwrap();
+    assert_eq!(format!("{:x}", sha2::Sha256::digest(include_bytes!("canvas_pattern_brands_probe.js"))), expected["probeSha256"]);
+    let actual=surface_probe_result(include_str!("canvas_pattern_brands_probe.js"));
+    let differences=super::interface_parity_tests::mismatches("canvasPatternBrands",&actual,&expected["result"]);
+    assert!(differences.is_empty(),"{}",differences.join("\n"));
+}
+
 #[path = "release_host_contract_tests.rs"]
 mod release_host_contract_tests;
 
