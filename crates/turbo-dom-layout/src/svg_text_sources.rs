@@ -147,7 +147,7 @@ impl SvgTextSourceMap {
         y: f32,
     ) -> Result<Option<SvgTextSimpleGeometry>, SvgTextSourceError> {
         if !size.is_finite()
-            || size <= 0.0
+            || size < 0.0
             || size.fract() != 0.0
             || (size < 3.0 && (x.fract() != 0.0 || y.fract() != 0.0))
             || size > 512.0
@@ -204,7 +204,9 @@ impl SvgTextSourceMap {
                 extent_height: f64::from(metrics.ascent + metrics.descent),
             });
         }
-        let bbox = if let (Some(first), Some(last)) = (characters.first(), characters.last()) {
+        let bbox = if size == 0.0 && !characters.is_empty() {
+            [f64::from(x), f64::from(y), 0.0, 0.0]
+        } else if let (Some(first), Some(last)) = (characters.first(), characters.last()) {
             let ink = face.canvas_text_metrics(&self.text, size);
             if ![ink.ink_left, ink.ink_right, ink.ink_ascent, ink.ink_descent]
                 .into_iter()
@@ -540,6 +542,25 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(run.bbox, [9.423828125, 12.0, 6.138671875, 22.2578125]);
+    }
+
+    #[test]
+    fn simple_geometry_zero_size_keeps_addressable_characters() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let units = "ABC".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        let run = source
+            .simple_geometry(&face, 0.0, 10.0, 30.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(run.characters.len(), 3);
+        assert_eq!(run.length, 0.0);
+        assert_eq!(run.bbox, [10.0, 30.0, 0.0, 0.0]);
     }
 
     #[test]
