@@ -310,6 +310,22 @@
       walk(event.target, (node) => visit(node, null, false));
       return;
     }
+    if (event.type === "prepareParsed") {
+      const prepared = [];
+      for (let i = 0; i < event.nodes.length; i++)
+        walk(event.nodes[i], (node) => {
+          if (kind(node) !== 1 || wget(elementStates, node)) return;
+          const definition = definitionFor(node, registryFor(node));
+          if (definition) push(prepared, [node, definition]);
+        });
+      event.prepared = prepared;
+      return;
+    }
+    if (event.type === "parsed" && event.prepared) {
+      for (let i = 0; i < event.prepared.length; i++)
+        upgraded(event.prepared[i][0], event.prepared[i][1]);
+      return;
+    }
     if (event.type === "parsed") {
       // The fragment parser creates its elements (queueing their upgrades) before
       // innerHTML / outerHTML / setHTMLUnsafe remove the old children (turbo-dom#43).

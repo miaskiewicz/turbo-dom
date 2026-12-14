@@ -2783,7 +2783,7 @@ impl Tree {
     }
 
     /// Import parser intermediates on a heap stack, retaining native parent links.
-    fn import_node(&mut self, node: &core::Node) -> Handle {
+    pub(super) fn import_node(&mut self, node: &core::Node) -> Handle {
         let root = self.import_scalar_shallow(node);
         let mut pending = vec![(node, root)];
         while let Some((source, target)) = pending.pop() {

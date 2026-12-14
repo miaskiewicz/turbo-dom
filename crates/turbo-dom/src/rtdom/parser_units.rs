@@ -432,6 +432,37 @@ impl Tree {
         };
         target
     }
+    /// Parse detached children using the innerHTML setter's exact tokenizer options.
+    pub fn parse_inner_html_utf16(&mut self, node: Handle, units: &[u16]) -> Vec<Handle> {
+        if let Some(source) = String::from_utf16(units)
+            .ok()
+            .filter(|_| !units.contains(&0xfeff) && !self.needs_instruction_tokenizer(units))
+        {
+            let fragment = self.parse_scalar_fragment(node, &source);
+            let children = fragment
+                .children
+                .iter()
+                .map(|child| self.import_node(child))
+                .collect();
+            core::discard_node(fragment);
+            return children;
+        }
+        let fragment = parsed_fragment(
+            units,
+            self.fragment_context(node, true),
+            false,
+            (false, self.processing_instructions),
+            QuirksMode::NoQuirks,
+        );
+        let children = fragment
+            .children
+            .iter()
+            .map(|child| self.import_units_node(child))
+            .collect();
+        core::discard_node(fragment);
+        children
+    }
+
     pub fn set_inner_html_utf16(&mut self, node: Handle, units: &[u16]) {
         if let Some(source) = String::from_utf16(units)
             .ok()
