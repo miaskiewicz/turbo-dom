@@ -16,10 +16,18 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/NonDocumentTypeChildNode-sibling-element.html':'2b46dd04f80fe603df39560f3d5c56593111829ec6367e73a31992b02cb24824',
   'dom/nodes/ParentNode-children.html':'c93adbd19495e6d75ae68afa9663cd8ca06584c8e6bf26d3c828ca1deda73e7d',
   'dom/nodes/ParentNode-properties.html':'e93152e2f12afc7611de5d52bacc7a1a4ca976b29153d891277eae69ac0806ba',
+  'dom/nodes/Attr-prefix.html':'57e69d9b5bf883beadaac2d8d98e655af86ec505f288b7a18fe65203c1c5be9c',
+  'dom/nodes/Document-createComment.html':'7c779fb3a3e847a7b776f1a014b2f24781ef3a9bd0228edcc68805a57e7bdab8',
+  'dom/nodes/Document-createTextNode.html':'939a6330119af3ba4d91b255668771473ea390803560df8ad83c02aaebe5a3db',
+  'dom/nodes/Node-cloneNode-parser-created-names.html':'3d5a40d0fde0ba543d496bb94ec07fb8239244370ffd253cf48dc76f39dc66c2',
+  'dom/nodes/Node-cloneNode-svg.html':'ee883a6303b30c29c59497e4f4a91ce1068625ed7e3df109ced519308d032da2',
  });
 export const NODE_NPM_AUTHORED_HELPERS = Object.freeze({
   'dom/nodes/Element-remove.html': Object.freeze({path:'dom/nodes/ChildNode-remove.js',sha256:'f921fbaa1427298c3969ab4e6d33fe970593bf7f9c803e86749b232160de4820'}),
   'dom/nodes/Node-constants.html': Object.freeze({path:'dom/constants.js',sha256:'d234258f5a4a56afb58094e08e53a079f30a8e2f2932531b0f9cd873918e7777'}),
+  'dom/nodes/Attr-prefix.html': Object.freeze({path:'dom/nodes/attributes.js',sha256:'9a84bd003ff5e9ef28fc8df7183a4e59cc4227ff1281f90f3d8b7222e314bfdf'}),
+  'dom/nodes/Document-createComment.html': Object.freeze({path:'dom/nodes/Document-createComment-createTextNode.js',sha256:'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167'}),
+  'dom/nodes/Document-createTextNode.html': Object.freeze({path:'dom/nodes/Document-createComment-createTextNode.js',sha256:'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167'}),
 });
 export const CASES = Object.freeze(Object.keys(NODE_NPM_AUTHORED_BLOBS).map(path => Object.freeze({
   path,
