@@ -366,3 +366,6 @@ provisional because timer semantics are virtual; npm remains unsupported.
 The native `dom/interface-objects.html` adapter creates its synthetic load event
 before the fixture deletes the `Event` global. Its results are provisional and
 need confirmation in a browser host; they do not count as confirmed parity.
+
+The classic host also admits the pinned Node.compareDocumentPosition fixture.
+Its pre-parsed document makes npm and native results provisional.

@@ -2,6 +2,7 @@ import { SOURCE as SHADOW_QUERY_SOURCE } from '../range-shadow-query.mjs';
 import { SOURCE as OPAQUE_UNSUPPORTED_SOURCE } from './opaque-unsupported-helper.mjs';
 
 export const CLASSIC_NPM_BLOBS = Object.freeze({
+  'dom/nodes/Node-compareDocumentPosition.html': '158eb4d8641718fb6b82919609311fe5febf222d',
   'dom/traversal/NodeIterator-removal.html': '4649811dbe1815775ef5a866bc9249cd0dca0972',
   'dom/traversal/NodeIterator.html': 'fb81676cc5bb1094ee52148f949316fa7285d3fe',
   'dom/traversal/TreeWalker.html': '093c78144708842d842a71b9dbd1f6af98ce3901',
@@ -32,6 +33,7 @@ export function expectsClassicHost(engine, source) {
 // Reviewed synchronous authored-document Range and traversal cases using pinned helpers.
 // This helper needs true classic-script globals and cannot run in indirect eval.
 export const RANGE_CLASSIC_CASES = Object.freeze([
+  'dom/nodes/Node-compareDocumentPosition.html',
   OPAQUE_UNSUPPORTED_SOURCE,
   'dom/traversal/NodeIterator-removal.html',
   'dom/traversal/NodeIterator.html',
@@ -66,7 +68,7 @@ const NPM_ONLY_CASES = new Set([
 export const CASES = Object.freeze(RANGE_CLASSIC_CASES.map(path => Object.freeze({
   path,
   support: Object.freeze({ npm:Object.hasOwn(CLASSIC_NPM_BLOBS, path) ? 'reviewed' : 'unreviewed', browserEnv:NPM_ONLY_CASES.has(path) ? 'unreviewed' : 'reviewed', chrome:'reviewed' }),
-  reason:'Synchronous Range or traversal fixture with common.js; needs separate classic scripts and does not test global error delivery.',
+  reason:'Synchronous DOM fixture with common.js; needs separate classic scripts and does not test global error delivery.',
 })));
 
 // Native suppresses harness output and parses the full fixture before scripts.
