@@ -44,9 +44,10 @@ range errors. The host can return `undefined` when an operation is not certified
 the binding then uses its no-host behavior. Without this seam text methods
 retain the existing no-layout stubs, with out-of-range errors for empty or
 unrendered text. Simple rendered text without child elements or whitespace other
-than ASCII spaces reports its UTF-16 character count when text transforms and
-text security are inactive. Space runs collapse and leading/trailing spaces are
-removed when the computed white-space mode supports it and the text has no explicit `xml:space`. Inline
+than ASCII whitespace reports its UTF-16 character count when text transforms and
+text security are inactive. ASCII whitespace runs collapse and leading/trailing
+whitespace is removed when the computed white-space mode supports it and the text
+has no explicit `xml:space`. Inline
 preformatted text and own `xml:space="preserve"` preserve ASCII spaces. The paired Surf host serves source-mapped lengths,
 positions and bounds only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
