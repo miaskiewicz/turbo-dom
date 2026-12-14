@@ -2477,7 +2477,7 @@ fn hoist_top_layer(root: &mut BoxKind, ids: &mut Ids) {
     }
     for mut element in layer {
         element.style.set("z-index", TOP_LAYER_Z.to_string());
-        let backdrop = backdrop_box(ids.alloc());
+        let backdrop = backdrop_box(ids.alloc(), element.style.native_top_layer_backdrop());
         for b in [backdrop, element] {
             // `root` is `build_flow`'s result (`build_root`, the only caller), which is
             // always `Lines` or `Block`.
@@ -2543,7 +2543,12 @@ fn take_top_layer_items(items: &mut Vec<InlineItem>, out: &mut Vec<LayoutBox>) -
 
 /// The fullscreen element's `::backdrop` (Chrome 156: `position: fixed; inset: 0;
 /// background: black`), an anonymous box under it in the top layer.
-fn backdrop_box(node_id: NodeId) -> LayoutBox {
+fn backdrop_box(node_id: NodeId, backdrop: Option<crate::NativeTopLayerBackdrop>) -> LayoutBox {
+    let color = match backdrop {
+        Some(crate::NativeTopLayerBackdrop::Transparent) => "rgba(0, 0, 0, 0)",
+        Some(crate::NativeTopLayerBackdrop::ModalDialog) => "rgba(0, 0, 0, 0.1)",
+        Some(crate::NativeTopLayerBackdrop::Fullscreen) | None => "rgb(0, 0, 0)",
+    };
     let mut style = ComputedStyle::default();
     for (property, value) in [
         ("display", "block"),
@@ -2552,7 +2557,7 @@ fn backdrop_box(node_id: NodeId) -> LayoutBox {
         ("right", "0"),
         ("bottom", "0"),
         ("left", "0"),
-        ("background-color", "rgb(0, 0, 0)"),
+        ("background-color", color),
         ("z-index", TOP_LAYER_Z),
     ] {
         style.set(property, value.to_string());
@@ -2802,6 +2807,46 @@ mod tests {
         let root = build_box_tree(&forged);
         let top = kids(&root);
         assert_eq!((top[1].node_id, top[3].node_id), (NodeId(1), NodeId(2)));
+    }
+
+    #[test]
+    fn native_top_layer_backdrops_use_certified_defaults() {
+        let mut styled = vec![
+            styled_div(&[("position", "fixed")], vec![]),
+            styled_div(&[("position", "fixed")], vec![]),
+        ];
+        for (node, (rank, backdrop)) in styled.iter_mut().zip([
+            (0, crate::NativeTopLayerBackdrop::ModalDialog),
+            (1, crate::NativeTopLayerBackdrop::Transparent),
+        ]) {
+            let StyledNode::Element(element) = node else {
+                unreachable!()
+            };
+            element.style = element
+                .style
+                .clone()
+                .with_native_top_layer_backdrop(rank, backdrop);
+        }
+        if let StyledNode::Element(element) = &styled[0] {
+            assert_eq!(
+                element
+                    .style
+                    .clone()
+                    .with_native_top_layer_order(2)
+                    .native_top_layer_backdrop(),
+                None
+            );
+        }
+        let root = build_box_tree(&styled);
+        let top = kids(&root);
+        assert_eq!(
+            top[0].style.get("background-color"),
+            Some("rgba(0, 0, 0, 0.1)")
+        );
+        assert_eq!(
+            top[2].style.get("background-color"),
+            Some("rgba(0, 0, 0, 0)")
+        );
     }
 
     #[test]

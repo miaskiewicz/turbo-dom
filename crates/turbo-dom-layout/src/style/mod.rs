@@ -22,8 +22,9 @@ mod token;
 pub use cascade::{
     cascade_matched_tokens, ordered_matched_declarations, presentational_declarations,
     resolve_layered_matched_style, resolve_matched_style, style_input, Cascade, CascadeOrigin,
-    ComputedStyle, LayeredMatchedDeclaration, LeveledRule, MatchedDeclaration, Navigator, Roots,
-    SiblingPosition, StyleInput, StyleOptions, StyledElement, StyledNode, StyledText, TreeView,
+    ComputedStyle, LayeredMatchedDeclaration, LeveledRule, MatchedDeclaration,
+    NativeTopLayerBackdrop, Navigator, Roots, SiblingPosition, StyleInput, StyleOptions,
+    StyledElement, StyledNode, StyledText, TreeView,
 };
 pub(crate) use cascade::{
     presentational_declarations_of, resolve_layered_paragraph_style,
