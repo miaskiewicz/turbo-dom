@@ -1,3 +1,5 @@
+import { INTERFACE_OBJECTS } from './cohorts/interface-objects.mjs';
+import { EVENT_WINDOW_BLOBS } from './cohorts/npm-window-events.mjs';
 import { snapshotResources } from './resource-snapshot.mjs';
 // Run only reviewed synchronous event fixtures with their authored HTML in the
 // native browser-env document probe. Parser-time-sensitive files remain unsupported.
@@ -15,7 +17,7 @@ import { EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET } from './cohorts/event
 // The source's test scripts run after its authored DOM. Files depending on
 // parser-time lifecycle, asynchronous callbacks, or host-only MessageChannel
 // remain outside this adapter.
-export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
+export const EVENT_DOCUMENT_CASES = Object.freeze([EVENT_PATH_REMOVED, WINDOW_EXTENDS_EVENT_TARGET, INTERFACE_OBJECTS, ...CASES.filter(row => row.support.browserEnv === 'reviewed' && row.path.endsWith('.html')).map(row => row.path)]);
 const allowed = new Set(EVENT_DOCUMENT_CASES);
 function unsupported(file, reason) {
   process.stdout.write(JSON.stringify({ file, outcome: 'unsupported', reason, results: [] }));
@@ -30,6 +32,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     return;
   }
   const {frozen,observed} = snapshot;
+  if (file === INTERFACE_OBJECTS && observed[file] !== EVENT_WINDOW_BLOBS[file]) return unsupported(file, 'interface fixture bytes not reviewed');
   const html = frozen.get('/'+file).toString('utf8');
   let blocks;
   try { blocks = documentScripts(html); }
@@ -50,12 +53,18 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-events-'));
   try {
     const probe = join(dir, 'probe.js'), document = join(dir, 'fixture.html');
-    writeFileSync(probe, makeGeneratedProbe(scripts));
+    let code=makeGeneratedProbe(scripts);
+    if(file===INTERFACE_OBJECTS) {
+      const marker="done();dispatchEvent(new Event('load'));";
+      if(!code.startsWith('(async()=>{') || !code.includes(marker)) throw Error('load event probe shape changed');
+      code=code.replace('(async()=>{',"(async()=>{const __wptLoadEvent=new Event('load');").replace(marker,'done();dispatchEvent(__wptLoadEvent);');
+    }
+    writeFileSync(probe, code);
     writeFileSync(document, html);
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

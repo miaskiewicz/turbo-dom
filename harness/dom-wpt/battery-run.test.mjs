@@ -302,3 +302,14 @@ test('npm authored wrapper requires expected resources', async () => {
   for (const script of ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs']) assert.equal(workerRequiresResources(script),true);
   assert.equal(workerRequiresResources('npm-classic-worker.mjs'),false);
 });
+
+test('precreated load totals stay provisional even without evidence', async () => {
+  const { prepareBatteryReport, summarizeBatteryReports }=await import('./battery-run.mjs');
+  const source='dom/interface-objects.html',row={source,url:'/'+source,type:'testharness'};
+  const result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+  const missing=prepareBatteryReport(result,'browserEnv',row,result.resources);
+  assert.equal(missing.outcome,'harness-error');assert.equal(missing.reason,'missing precreated load-event evidence');
+  assert.deepEqual(missing.results,result.results);
+  const totals=summarizeBatteryReports([row],[missing],'browserEnv');
+  assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.loadHostPass,1);assert.equal(totals.loadHostFail,1);
+});
