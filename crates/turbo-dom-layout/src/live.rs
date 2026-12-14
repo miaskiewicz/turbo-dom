@@ -407,6 +407,11 @@ fn snapshot_with_optional_layers<T>(
     } else {
         style::style(style, capture)?
     };
+    if crate::style::has_variable_failure(&styled) {
+        return Err(LiveError::Snapshot(
+            crate::layout_snapshot::SnapshotError::VariableComputation.into(),
+        ));
+    }
     let collected = post_cascade(&mut styled).map_err(LiveError::Embedder)?;
     mark_contexts(&mut styled, capture.document, &contexts);
     let original: Vec<_> = capture

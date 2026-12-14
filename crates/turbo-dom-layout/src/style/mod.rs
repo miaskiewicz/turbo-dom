@@ -27,7 +27,7 @@ pub use cascade::{
     StyledElement, StyledNode, StyledText, TreeView,
 };
 pub(crate) use cascade::{
-    presentational_declarations_of, resolve_layered_paragraph_style,
+    has_variable_failure, presentational_declarations_of, resolve_layered_paragraph_style,
     resolve_matched_paragraph_style, AUTHOR_BORDER,
 };
 pub use layer_order::{LayerId, LayerOrder};

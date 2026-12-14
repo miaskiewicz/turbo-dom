@@ -25,6 +25,7 @@ pub enum NativeTopLayerBackdrop {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ComputedStyle {
     map: Arc<BTreeMap<String, String>>,
+    variable_error: bool,
     presentation_context: bool,
     html_clip_reference: bool,
     native_top_layer_order: Option<usize>,
@@ -32,6 +33,12 @@ pub struct ComputedStyle {
 }
 
 impl ComputedStyle {
+    /// Whether variable computation exceeded its limits or could not be resolved.
+    #[must_use]
+    pub fn has_variable_error(&self) -> bool {
+        self.variable_error
+    }
+
     pub(crate) fn certify_html_clip_reference(&mut self) {
         self.html_clip_reference = true;
     }
@@ -107,6 +114,7 @@ impl ComputedStyle {
     /// metrics can validate their declaration identity without rescanning values.
     pub(crate) fn same_storage(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.map, &other.map)
+            && self.variable_error == other.variable_error
             && self.presentation_context == other.presentation_context
             && self.native_top_layer_order == other.native_top_layer_order
             && self.native_top_layer_backdrop == other.native_top_layer_backdrop
@@ -194,6 +202,7 @@ impl ComputedStyle {
             .collect();
         ComputedStyle {
             map: Arc::new(map),
+            variable_error: false,
             presentation_context: false,
             html_clip_reference: false,
             native_top_layer_order: None,
@@ -263,6 +272,21 @@ impl From<&str> for StyledText {
 pub enum StyledNode {
     Element(StyledElement),
     Text(StyledText),
+}
+
+pub(crate) fn has_variable_failure(nodes: &[StyledNode]) -> bool {
+    let mut pending = vec![nodes];
+    while let Some(nodes) = pending.pop() {
+        for node in nodes {
+            if let StyledNode::Element(element) = node {
+                if element.style.has_variable_error() {
+                    return true;
+                }
+                pending.push(&element.children);
+            }
+        }
+    }
+    false
 }
 
 impl StyledNode {
@@ -428,6 +452,7 @@ fn origin_rank(important: bool, level: u8) -> u16 {
     }
 }
 
+#[derive(Clone)]
 struct Cand {
     key: Key,
     flow_origin: u8,
@@ -879,7 +904,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         matches!(cand.property.as_str(), "inset-block" | "inset-inline")
             || logical_box_property(&cand.property, parent).is_some()
             || (physical_box_property(&cand.property)
-                && (cand.value.contains("var(")
+                && (may_reference_vars(&cand.value)
                     || matches!(
                         cand.value.trim().to_ascii_lowercase().as_str(),
                         "revert" | "revert-layer"
@@ -924,7 +949,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
         if valid {
             cand.value = value;
             true
-        } else if cand.value.contains("var(") {
+        } else if may_reference_vars(&cand.value) {
             cand.value = "unset".into();
             true
         } else {
@@ -970,11 +995,14 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             return true;
         }
         let resolved = substitute_vars(&cand.value, &variables, 0, &[]);
-        let invalid = matches!(
-            turbo_dom::rtdom::css_shorthand::longhand_value_css(&cand.property, &resolved),
-            turbo_dom::rtdom::css_shorthand::Spelled::Invalid
-        );
+        let parsed = turbo_dom::rtdom::css_shorthand::longhand_value_css(&cand.property, &resolved);
+        let invalid = matches!(parsed, turbo_dom::rtdom::css_shorthand::Spelled::Invalid);
         if !invalid {
+            if resolved.contains("/*") {
+                if let turbo_dom::rtdom::css_shorthand::Spelled::Valid(normalized) = &parsed {
+                    cand.value.clone_from(normalized);
+                }
+            }
             if matches!(
                 resolved.trim().to_ascii_lowercase().as_str(),
                 "inherit" | "initial" | "unset" | "revert" | "revert-layer"
@@ -983,7 +1011,7 @@ fn expand_logical_candidates(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Ve
             }
             return true;
         }
-        if cand.value.contains("var(") {
+        if may_reference_vars(&cand.value) {
             cand.value = "unset".into();
             true
         } else {
@@ -1251,15 +1279,87 @@ fn resolve_all_reverts(cands: &mut Vec<Cand>) {
     resolve_reverts(cands, &refs);
 }
 
+/// Retry custom-property cascade when substitution produces a rollback keyword.
+fn resolve_custom_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> (Vec<Cand>, bool) {
+    const MAX_ROLLBACKS: usize = 16;
+    use turbo_dom::rtdom::computed_css::{
+        compute_custom_properties_detailed, CustomComputation, RollbackKeyword,
+    };
+    if !cands
+        .iter()
+        .any(|cand| cand.property.starts_with("--") && (may_reference_vars(&cand.value)))
+    {
+        return (cands, false);
+    }
+    let inherited = parent
+        .map
+        .iter()
+        .filter(|(name, _)| name.starts_with("--"))
+        .map(|(name, value)| (name.clone(), css_text(value)))
+        .collect();
+    let names: std::collections::BTreeSet<_> = cands
+        .iter()
+        .filter(|cand| cand.property.starts_with("--") && is_revert_keyword(&cand.value))
+        .map(|cand| cand.property.clone())
+        .collect();
+    for cand in &mut cands {
+        if names.contains(&cand.property) && is_revert_keyword(&cand.value) {
+            cand.value = css_trim(&cand.value).to_ascii_lowercase();
+        }
+    }
+    let names: Vec<_> = names.iter().map(String::as_str).collect();
+    resolve_reverts(&mut cands, &names);
+    // Bound the aggregate work even when every layer rolls back.
+    for retry in 0..=MAX_ROLLBACKS {
+        let own = pick_winners(
+            cands
+                .iter()
+                .filter(|cand| cand.property.starts_with("--"))
+                .cloned()
+                .collect(),
+        );
+        let own = own
+            .into_iter()
+            .map(|(name, value)| (name, css_text(&value)))
+            .collect();
+        let (property, keyword) =
+            match compute_custom_properties_detailed(&inherited, &own, VARIABLE_LIMITS) {
+                Ok(CustomComputation::Computed(_)) => return (cands, false),
+                Ok(CustomComputation::RequiresCascade { property, keyword })
+                    if retry < MAX_ROLLBACKS =>
+                {
+                    (property, keyword)
+                }
+                Ok(CustomComputation::RequiresCascade { .. }) | Err(_) => return (cands, true),
+            };
+        let Some(index) = cands
+            .iter()
+            .enumerate()
+            .filter(|(_, cand)| cand.property == property)
+            .max_by_key(|(index, cand)| (cand.key, *index))
+            .map(|(index, _)| index)
+        else {
+            return (cands, true);
+        };
+        cands[index].value = match keyword {
+            RollbackKeyword::Revert => "revert",
+            RollbackKeyword::RevertLayer => "revert-layer",
+        }
+        .to_string();
+        resolve_reverts(&mut cands, &[&property]);
+    }
+    (cands, true)
+}
+
 /// Resolve CSS-wide rollback keywords produced by `var()` before choosing winners.
 fn resolve_computed_reverts(mut cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
     if cands
         .iter()
-        .any(|cand| !cand.property.starts_with("--") && cand.value.contains("var("))
+        .any(|cand| !cand.property.starts_with("--") && may_reference_vars(&cand.value))
     {
         let variables = quad_variable_context(&cands, parent);
         for cand in &mut cands {
-            if cand.property.starts_with("--") || !cand.value.contains("var(") {
+            if cand.property.starts_with("--") || !may_reference_vars(&cand.value) {
                 continue;
             }
             let value = substitute_vars(&cand.value, &variables, 0, &[]);
@@ -1373,6 +1473,18 @@ fn font_size_px(value: &str, parent_px: f32) -> f32 {
 }
 
 fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> ComputedStyle {
+    let parent_vars = parent
+        .map
+        .iter()
+        .filter(|(name, _)| name.starts_with("--"))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    let own_vars = own
+        .iter()
+        .filter(|(name, _)| name.starts_with("--"))
+        .map(|(name, value)| (name.clone(), value.clone()))
+        .collect();
+    let variables = variable_values(&parent_vars, &own_vars);
     let mut map = BTreeMap::new();
     for prop in INHERITED {
         if let Some(v) = parent.get(prop) {
@@ -1388,10 +1500,11 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
     map.extend(own);
     resolve_wide_keywords(&mut map);
     resolve_explicit_inherit(&mut map, parent);
-    resolve_var_refs(&mut map);
+    let variable_error = resolve_var_refs(&mut map, &variables) || parent.variable_error;
     resolve_font_size(&mut map, parent);
     ComputedStyle {
         map: Arc::new(map),
+        variable_error,
         presentation_context: false,
         html_clip_reference: false,
         native_top_layer_order: None,
@@ -1502,105 +1615,96 @@ fn resolve_explicit_inherit(map: &mut BTreeMap<String, String>, parent: &Compute
 /// custom-property value (or the fallback). Custom properties are read from the
 /// same map (already inherited), so `var()` sees the cascaded value. Runs after
 /// inheritance so a child's `var()` picks up an ancestor's custom property.
-fn resolve_var_refs(map: &mut BTreeMap<String, String>) {
-    let vars: BTreeMap<String, String> = map
-        .iter()
-        .filter(|(k, _)| k.starts_with("--"))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
-    for (key, value) in map.iter_mut() {
-        if value.contains("var(") {
-            *value = substitute_vars(value, &vars, 0, &[]);
-            let _ = key;
+const VARIABLE_LIMITS: turbo_dom::rtdom::computed_css::ComputationLimits =
+    turbo_dom::rtdom::computed_css::ComputationLimits {
+        max_nesting: 32,
+        max_output_units: 1024 * 1024,
+        max_total_units: 4 * 1024 * 1024,
+    };
+
+struct VariableValues {
+    raw: BTreeMap<String, String>,
+    computed: Option<turbo_dom::rtdom::computed_css::CustomProperties>,
+    failed: std::cell::Cell<bool>,
+}
+
+fn may_reference_vars(value: &str) -> bool {
+    value.to_ascii_lowercase().contains("var(") || value.contains('\\')
+}
+
+fn css_text(value: &str) -> turbo_dom::rtdom::computed_css::CssText {
+    turbo_dom::rtdom::computed_css::CssText::from_units(value.encode_utf16().collect())
+}
+
+fn variable_values(
+    parent: &BTreeMap<String, String>,
+    own: &BTreeMap<String, String>,
+) -> VariableValues {
+    use turbo_dom::rtdom::computed_css::compute_custom_properties;
+    let source = |values: &BTreeMap<String, String>| {
+        values
+            .iter()
+            .map(|(name, value)| (name.clone(), css_text(value)))
+            .collect()
+    };
+    let computed = compute_custom_properties(&source(parent), &source(own), VARIABLE_LIMITS).ok();
+    let mut raw = parent.clone();
+    raw.extend(own.clone());
+    let failed = computed.is_none();
+    VariableValues {
+        raw,
+        computed,
+        failed: std::cell::Cell::new(failed),
+    }
+}
+
+fn resolve_var_refs(map: &mut BTreeMap<String, String>, vars: &VariableValues) -> bool {
+    if let Some(computed) = &vars.computed {
+        map.retain(|name, _| !name.starts_with("--") || computed.get(name).is_some());
+        for (name, value) in map.iter_mut() {
+            if name.starts_with("--") {
+                if let Some(resolved) = computed
+                    .get(name)
+                    .and_then(|v| String::from_utf16(v.as_units()).ok())
+                {
+                    *value = resolved;
+                }
+            } else if may_reference_vars(value) {
+                *value = substitute_vars(value, vars, 0, &[]);
+            }
+        }
+    } else {
+        for value in map.values_mut() {
+            if may_reference_vars(value) {
+                *value = substitute_vars(value, vars, 0, &[]);
+            }
         }
     }
+    vars.failed.get()
 }
 
 /// Replace `var(--name[, fallback])` references in `value` using `vars`. Balanced
 /// parens (a fallback may itself contain `var()` / functions); a missing or empty
 /// custom property falls back. Depth-limited against a cyclic `--a: var(--a)`.
-fn substitute_vars(
-    value: &str,
-    vars: &BTreeMap<String, String>,
-    depth: u8,
-    chain: &[&str],
-) -> String {
-    if depth > 16 || !value.contains("var(") {
-        return value.to_string();
+fn substitute_vars(value: &str, vars: &VariableValues, _depth: u8, _chain: &[&str]) -> String {
+    if !value.to_ascii_lowercase().contains("var(") && !value.contains('\\') {
+        return value.to_owned();
     }
-    let bytes = value.as_bytes();
-    let mut out = String::with_capacity(value.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if value[i..].starts_with("var(") {
-            let inner_start = i + 4;
-            let Some(close) = matching_paren(value, inner_start) else {
-                out.push_str(&value[i..]);
-                break;
-            };
-            let inner = &value[inner_start..close];
-            out.push_str(&resolve_one_var(inner, vars, depth, chain));
-            i = close + 1;
-        } else {
-            let ch = value[i..].chars().next().unwrap();
-            out.push(ch);
-            i += ch.len_utf8();
+    if let Some(computed) = &vars.computed {
+        match turbo_dom::rtdom::computed_css::substitute(
+            &css_text(value),
+            computed,
+            VARIABLE_LIMITS,
+        ) {
+            Ok(Some(text)) => return String::from_utf16(text.as_units()).unwrap_or_default(),
+            Ok(None) => return String::new(),
+            Err(_) => vars.failed.set(true),
         }
     }
-    out
+    String::new()
 }
 
-/// The index of the `)` matching the `(` that opened just before `open` (i.e. the
-/// close of the `var(` at `open-4`), accounting for nested parens.
-fn matching_paren(s: &str, open: usize) -> Option<usize> {
-    let mut depth = 1i32;
-    for (rel, ch) in s[open..].char_indices() {
-        match ch {
-            '(' => depth += 1,
-            ')' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(open + rel);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// Resolve one `var()` body (`--name` or `--name, fallback`) to its value. `chain`
-/// is the stack of custom properties currently being resolved: a name that appears
-/// again is a reference cycle (`--a: var(--a, 1rem)` — Codex's "redefine a token
-/// from its inherited value" idiom, which we flatten and so cannot follow up the
-/// tree), so it resolves to the fallback instead of spinning to the depth cap and
-/// leaving an unresolved `var()` that breaks the surrounding `calc()`.
-fn resolve_one_var(
-    inner: &str,
-    vars: &BTreeMap<String, String>,
-    depth: u8,
-    chain: &[&str],
-) -> String {
-    let (name, fallback) = match inner.find(',') {
-        Some(c) => (css_trim(&inner[..c]), css_trim(&inner[c + 1..])),
-        None => (css_trim(inner), ""),
-    };
-    let cyclic = chain.contains(&name);
-    match vars
-        .get(name)
-        .map(|v| css_trim(v))
-        .filter(|v| !v.is_empty())
-    {
-        Some(v) if !cyclic => {
-            let mut next: Vec<&str> = chain.to_vec();
-            next.push(name);
-            substitute_vars(v, vars, depth + 1, &next)
-        }
-        _ => substitute_vars(fallback, vars, depth + 1, chain),
-    }
-}
-
-fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<String, String> {
+fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> VariableValues {
     let custom: Vec<_> = cands
         .iter()
         .filter(|cand| cand.property.starts_with("--"))
@@ -1615,15 +1719,37 @@ fn quad_variable_context(cands: &[Cand], parent: &ComputedStyle) -> BTreeMap<Str
             value: cand.value.clone(),
         })
         .collect();
-    let mut variables: BTreeMap<_, _> = parent
+    let inherited: BTreeMap<_, _> = parent
         .map
         .iter()
         .filter(|(name, _)| name.starts_with("--"))
         .map(|(name, value)| (name.clone(), value.clone()))
         .collect();
-    variables.extend(pick_winners(custom));
-    resolve_explicit_inherit(&mut variables, parent);
-    variables
+    let own = pick_winners(custom);
+    let mut values = variable_values(&inherited, &own);
+    resolve_explicit_inherit(&mut values.raw, parent);
+    values
+}
+
+fn variable_computation_failed(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    if !cands.iter().any(|cand| may_reference_vars(&cand.value)) {
+        return parent.variable_error;
+    }
+    let variables = quad_variable_context(cands, parent);
+    let mut total = 0usize;
+    for cand in cands {
+        if !cand.property.starts_with("--") && (may_reference_vars(&cand.value)) {
+            let value = substitute_vars(&cand.value, &variables, 0, &[]);
+            total = total.saturating_add(value.encode_utf16().count());
+            if total > VARIABLE_LIMITS.max_total_units {
+                return true;
+            }
+        }
+        if variables.failed.get() {
+            return true;
+        }
+    }
+    parent.variable_error || variables.failed.get()
 }
 
 fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand> {
@@ -1661,7 +1787,7 @@ fn expand_quad_candidates(cands: Vec<Cand>, parent: &ComputedStyle) -> Vec<Cand>
 /// origin, importance, specificity and order like Chrome; the shorthand itself is never
 /// stored. `background-position-x` / `-y` are rejoined, per layer, into the
 /// `background-position` the painter reads.
-fn expanded_background(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand> {
+fn expanded_background(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
     let value = substitute_vars(&cand.value, variables, 0, &[]);
     // html2pdf's print colour: a `cmyk(...)` the grammar does not know parses as a
     // stand-in colour and is put back as the `background-color`.
@@ -1737,7 +1863,7 @@ fn take_longhand(longhands: &mut Vec<Cand>, name: &str) -> Option<String> {
 /// cascade position. An invalid value (or a system-font keyword, which has no
 /// longhand values here) contributes nothing; one whose `var()` fails is
 /// invalid at computed-value time and unsets every longhand.
-fn expanded_font(cand: &Cand, variables: &BTreeMap<String, String>) -> Vec<Cand> {
+fn expanded_font(cand: &Cand, variables: &VariableValues) -> Vec<Cand> {
     let name = cand.property.as_str();
     if !matches!(
         name,
@@ -1774,8 +1900,7 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
             // Invalid at computed-value time: a failed `var()` unsets every longhand
             // (every `font` / `list-style` longhand is inherited, so `unset` is `inherit`;
             // the others, `background` / `border-radius`, reset to `initial`).
-            cand.value
-                .contains("var(")
+            may_reference_vars(&cand.value)
                 .then(|| expand(name, wide))
                 .flatten()
         })
@@ -1795,7 +1920,7 @@ fn shorthand_longhands(cand: &Cand, wide: &str, value: &str) -> Vec<Cand> {
         .collect()
 }
 
-fn expanded_quad(cand: &Cand, variables: &BTreeMap<String, String>) -> Option<[Cand; 4]> {
+fn expanded_quad(cand: &Cand, variables: &VariableValues) -> Option<[Cand; 4]> {
     if !super::quad_shorthand::is_quad(&cand.property) {
         return None;
     }
@@ -1822,8 +1947,7 @@ fn resolved_quad<'a>(
     super::quad_shorthand::expand(property, value).or_else(|| {
         // Invalid-at-computed-value-time variables unset the winning longhands;
         // they do not resurrect earlier declarations.
-        original
-            .contains("var(")
+        may_reference_vars(original)
             .then(|| super::quad_shorthand::expand(property, "unset"))
             .flatten()
     })
@@ -1849,15 +1973,18 @@ fn resolve_style(
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
     });
+    let (cands, rollback_error) = resolve_custom_reverts(cands, parent);
+    let variable_error = rollback_error || variable_computation_failed(&cands, parent);
     let cands = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(cands, parent), parent),
         parent,
     );
-    let style = if element.tag == Some("p") {
+    let mut style = if element.tag == Some("p") {
         resolve_paragraph_style(cands, parent)
     } else {
         inherit(pick_winners(cands), parent)
     };
+    style.variable_error |= variable_error;
     mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -1900,7 +2027,7 @@ fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
                     | "overflow-y"
                     | "transform"
                     | "align-self"
-            ) && (cand.value.contains("var(")
+            ) && (may_reference_vars(&cand.value)
                 || matches!(cand.property.as_str(), "flex" | "flex-flow"))
         })
 }
@@ -1919,7 +2046,7 @@ fn has_inset_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
                 cand.property.as_str(),
                 "left" | "right" | "top" | "bottom" | "inset"
             ) || cand.property.starts_with("inset-"))
-                && cand.value.contains("var(")
+                && may_reference_vars(&cand.value)
         })
 }
 

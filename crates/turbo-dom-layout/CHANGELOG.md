@@ -4,6 +4,8 @@ Selected crate changes backfilled from the repository release history. Omitted v
 
 ## [0.8.11] - Unreleased
 
+- Resolve nested CSS variables, empty values, cycles and rollback before logical sizing. Variable computation is bounded; snapshots return `SnapshotError::VariableComputation` when computation cannot finish. This new public enum variant requires downstream exhaustive matches to add an arm.
+
 Release notes are being prepared.
 
 ## 0.8.10 — 2026-12-09

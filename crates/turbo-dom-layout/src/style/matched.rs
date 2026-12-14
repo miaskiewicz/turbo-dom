@@ -3,8 +3,8 @@ use super::{
     collect_presentational, expand_logical_candidates, expand_quad_candidates,
     has_column_flex_variable, has_inset_variable, inherit, is_border_property, mark_author_border,
     mark_column_flex_variable, mark_inset_variable, origin_rank, pick_winners,
-    resolve_computed_reverts, resolve_paragraph_style, sync_logical_box_values, Attrs, Cand,
-    Subject,
+    resolve_computed_reverts, resolve_custom_reverts, resolve_paragraph_style,
+    sync_logical_box_values, variable_computation_failed, Attrs, Cand, Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -158,15 +158,18 @@ fn resolve_layered_matched_style_impl(
         .collect();
     let inset_variable = has_inset_variable(&candidates, parent);
     let flex_variable = has_column_flex_variable(&candidates, parent);
+    let (candidates, rollback_error) = resolve_custom_reverts(candidates, parent);
+    let variable_error = rollback_error || variable_computation_failed(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
     );
-    let style = if paragraph {
+    let mut style = if paragraph {
         resolve_paragraph_style(candidates, parent)
     } else {
         inherit(pick_winners(candidates), parent)
     };
+    style.variable_error |= variable_error;
     let style = mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -226,15 +229,18 @@ fn resolve_matched_style_impl(
     let candidates = matched_candidates(declarations);
     let inset_variable = has_inset_variable(&candidates, parent);
     let flex_variable = has_column_flex_variable(&candidates, parent);
+    let (candidates, rollback_error) = resolve_custom_reverts(candidates, parent);
+    let variable_error = rollback_error || variable_computation_failed(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
     );
-    let style = if paragraph {
+    let mut style = if paragraph {
         resolve_paragraph_style(candidates, parent)
     } else {
         inherit(pick_winners(candidates), parent)
     };
+    style.variable_error |= variable_error;
     let style = mark_column_flex_variable(
         mark_inset_variable(
             mark_author_border(sync_logical_box_values(style), author_border),
@@ -555,6 +561,124 @@ mod paragraph_origin_tests {
     }
 
     #[test]
+    fn logical_variables_distinguish_empty_missing_and_cycles() {
+        let parent = ComputedStyle::default();
+        for (css, expected) in [
+            ("--v:var(--missing);inline-size:var(--v,7px)", Some("7px")),
+            ("--v:var(--v);inline-size:var(--v,7px)", Some("7px")),
+            ("--a:;--b:var(--a);inline-size:var(--b,7px)", None),
+            (
+                "--a:var(--b,1px);--b:var(--a);inline-size:var(--a,7px)",
+                Some("7px"),
+            ),
+            (
+                "--b:var(--b);--a:var(--b,10px);inline-size:var(--a,20px)",
+                Some("10px"),
+            ),
+            (
+                "--a:var(--b,var(--a));--b:1px;inline-size:var(--a,7px)",
+                Some("1px"),
+            ),
+            ("--Foo:11px;--foo:13px;inline-size:var(--Foo)", Some("11px")),
+            ("--a:var(--missing,);inline-size:var(--a,7px)", None),
+            (
+                "--a:var(--missing, initial);inline-size:var(--a,7px)",
+                Some("7px"),
+            ),
+            (r"--\66 oo:13px;inline-size:var(--\66 oo)", Some("13px")),
+            (r"--\66 oo:13px;inline-size:v\61 r(--\66 oo)", Some("13px")),
+            (
+                r"--a:v\61 r(--missing,initial);inline-size:var(--a,7px)",
+                Some("7px"),
+            ),
+            ("--v:7px;--v: ! IMPORTANT;inline-size:var(--v,7px)", None),
+        ] {
+            let decls = declarations(CascadeOrigin::Author, css);
+            let style = resolve_matched_style(&parent, &decls);
+            assert_eq!(style.get("width"), expected, "{css}");
+        }
+    }
+
+    #[test]
+    fn quoted_and_commented_variable_text_is_not_a_reference() {
+        let parent = ComputedStyle::default();
+        for css in [
+            r#"--x:'var(';content:var(--x);inline-size:12px"#,
+            "--x:/*var(*/12px;inline-size:var(--x)",
+            r#"content:'a\';b';inline-size:12px"#,
+            "/*:*/inline-size:12px",
+        ] {
+            let style = resolve_matched_style(&parent, &declarations(CascadeOrigin::Author, css));
+            assert!(!style.has_variable_error(), "{css}");
+            assert_eq!(style.get("width"), Some("12px"), "{css}");
+        }
+        let mut entries = declarations(CascadeOrigin::Author, "--x:12px;inline-size:var(--x)");
+        entries[0].declaration.value = "/*var(*/12px".to_string();
+        let style = resolve_matched_style(&parent, &entries);
+        assert!(!style.has_variable_error());
+        assert_eq!(style.get("width"), Some("12px"));
+        entries[0].declaration.value = "1/**/px".to_string();
+        let style = resolve_matched_style(&parent, &entries);
+        assert_eq!(style.get("width"), None);
+    }
+
+    #[test]
+    fn logical_variables_preserve_inherited_computed_values_and_names() {
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(CascadeOrigin::Author, "--a:1px;--b:var(--a)"),
+        );
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(CascadeOrigin::Author, "--a:2px;inline-size:var(--b)"),
+        );
+        assert_eq!(child.get("width"), Some("1px"));
+        let parent = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(CascadeOrigin::Author, "--a:19px"),
+        );
+        let child = resolve_matched_style(
+            &parent,
+            &declarations(
+                CascadeOrigin::Author,
+                r"--a:v\61 r(--missing,inherit);inline-size:var(--a)",
+            ),
+        );
+        assert_eq!(child.get("width"), Some("19px"));
+        let child = resolve_matched_style(
+            &ComputedStyle::default(),
+            &declarations(
+                CascadeOrigin::Author,
+                r"--\66 oo:13px;inline-size:var(--foo)",
+            ),
+        );
+        assert_eq!(child.get("width"), Some("13px"));
+    }
+
+    #[test]
+    fn custom_rollback_chain_is_bounded() {
+        let mut entries = Vec::new();
+        for layer in 0..100 {
+            let mut matched =
+                declarations(CascadeOrigin::Author, "--x:var(--missing,revert-layer)").remove(0);
+            matched.inline = false;
+            matched.order = layer;
+            entries.push(LayeredMatchedDeclaration {
+                matched,
+                layer: Some(layer),
+            });
+        }
+        let mut matched = declarations(CascadeOrigin::Author, "inline-size:var(--x)").remove(0);
+        matched.order = 101;
+        entries.push(LayeredMatchedDeclaration {
+            matched,
+            layer: None,
+        });
+        let style = resolve_layered_matched_style(&ComputedStyle::default(), &entries);
+        assert!(style.has_variable_error());
+    }
+
+    #[test]
     fn logical_box_properties_follow_cascade_and_flow() {
         use CascadeOrigin::Author;
         let parent = ComputedStyle::default();
@@ -858,6 +982,14 @@ mod paragraph_origin_tests {
                 .unwrap()
                 .to_owned()
         }
+        assert_eq!(
+            width(vec![
+                entry("--x:10px", Some(0), 0),
+                entry(r"--x:v\61 r(--missing,revert-layer)", Some(1), 1),
+                entry("inline-size:var(--x)", Some(1), 2),
+            ]),
+            "10px"
+        );
         assert_eq!(
             width(vec![
                 entry("width:10px", Some(1), 0),

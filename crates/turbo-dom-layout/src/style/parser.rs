@@ -150,10 +150,13 @@ pub fn strip_comments(css: &str) -> String {
 
 /// Parse a single declaration like `font-weight: 700 !important`.
 fn parse_declaration(text: &str) -> Option<Declaration> {
-    let (raw_prop, raw_val) = text.split_once(':')?;
-    let name = raw_prop.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
+    let mut input = cssparser::ParserInput::new(text);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let name = parser.expect_ident_cloned().ok()?;
+    parser.expect_colon().ok()?;
+    let raw_val = &text[parser.position().byte_index()..];
     let property = if name.starts_with("--") {
-        name.to_owned()
+        name.to_string()
     } else {
         name.to_ascii_lowercase()
     };
@@ -206,18 +209,11 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
         }
         let value = css_trim(raw_val);
-        if property.starts_with("--") {
-            match value.strip_suffix("!important") {
-                Some(head) => (css_trim(head).to_string(), true),
-                None => (value.to_string(), false),
-            }
-        } else {
-            split_css_important(value)
-        }
+        split_css_important(value)
     } else {
         split_important(raw_val.trim())
     };
-    if value.is_empty() {
+    if value.is_empty() && !property.starts_with("--") {
         return None;
     }
     Some(Declaration {
@@ -268,55 +264,28 @@ fn split_important(value: &str) -> (String, bool) {
 /// Parse a `;`-separated declaration block body. Splits on top-level `;` only —
 /// a `;` inside `url(...)` (a `data:image/svg+xml;utf8,<svg…>` mask) or a quoted
 /// string is part of the value, not a declaration separator.
+#[must_use]
 pub fn parse_declarations(body: &str) -> Vec<Declaration> {
-    split_top_level(body, ';')
-        .into_iter()
-        .filter_map(parse_declaration)
-        .collect()
-}
-
-/// Split `s` on `sep` at the top level, skipping any `sep` nested inside parentheses
-/// or a `'`/`"` string.
-fn split_top_level(s: &str, sep: char) -> Vec<&str> {
+    use cssparser::{Delimiter, ParseError, Parser, ParserInput};
+    let mut input = ParserInput::new(body);
+    let mut parser = Parser::new(&mut input);
     let mut out = Vec::new();
-    let (mut depth, mut quote, mut start) = (0i32, None::<char>, 0usize);
-    for (i, c) in s.char_indices() {
-        if top_level_sep(c, sep, &mut depth, &mut quote) {
-            out.push(&s[start..i]);
-            start = i + c.len_utf8();
+    loop {
+        let start = parser.position().byte_index();
+        let scan: Result<(), ParseError<'_, ()>> =
+            parser.parse_until_before(Delimiter::Semicolon, |part| {
+                while part.next().is_ok() {}
+                Ok(())
+            });
+        let end = parser.position().byte_index();
+        if let Some(declaration) = parse_declaration(&body[start..end]) {
+            out.push(declaration);
+        }
+        if scan.is_err() || parser.next_including_whitespace_and_comments().is_err() {
+            break;
         }
     }
-    out.push(&s[start..]);
     out
-}
-
-/// Advance the quote/paren nesting state by one char; returns `true` when `c` is
-/// a top-level `sep` — outside any `'`/`"` string and any parentheses — i.e. a
-/// real split point.
-fn top_level_sep(c: char, sep: char, depth: &mut i32, quote: &mut Option<char>) -> bool {
-    match *quote {
-        Some(q) => {
-            if c == q {
-                *quote = None;
-            }
-            false
-        }
-        None => match c {
-            '\'' | '"' => {
-                *quote = Some(c);
-                false
-            }
-            '(' => {
-                *depth += 1;
-                false
-            }
-            ')' => {
-                *depth = (*depth - 1).max(0);
-                false
-            }
-            _ => c == sep && *depth == 0,
-        },
-    }
 }
 
 /// A top-level chunk of the stylesheet: either a qualified rule or an at-rule.
