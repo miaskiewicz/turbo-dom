@@ -32,6 +32,8 @@ test('classic plan rejects unreviewed sources and variants', () => {
 });
 
 test('changed classic and mutation helper bytes are rejected', () => {
+  assert.throws(() => checkClassicHelper('resources/testharness.js','tampered',true), /unreviewed WPT harness/);
+  assert.throws(() => checkClassicHelper('resources/testharnessreport.js','tampered',true), /unreviewed WPT harness/);
   assert.throws(() => checkClassicHelper('dom/common.js','tampered',true), /unreviewed classic helper/);
   assert.throws(() => checkClassicHelper('dom/ranges/Range-mutations.js','tampered',true), /unreviewed mutation helper/);
   assert.throws(() => checkClassicHelper('dom/ranges/Range-mutations.js','tampered',false), /unreviewed mutation helper/);

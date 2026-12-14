@@ -11,9 +11,14 @@ import { gitBlobHash, UnsupportedGeneratedTest } from './generated-window.mjs';
 
 // Only these bytes and their exact helper may run in this host.
 import { CLASSIC_NPM_BLOBS } from './cohorts/range-classic.mjs';
+const HARNESS_BLOBS = Object.freeze({
+  'resources/testharness.js':'dd841a084662637b32b7f064b1816ab0b35f89d1',
+  'resources/testharnessreport.js':'405a2d8b06f00fe8292e0e9d5b917e193cfd416c',
+});
 const MUTATION_BLOB = '23c013ac6a1d7a1563739afe50f151af49b4ffa6';
 const COMMON_BLOB = '97d7da542bc74d6a4c0b60eb84b529d0435908be';
 export function checkClassicHelper(item, content, mutation) {
+  if (Object.hasOwn(HARNESS_BLOBS, item) && gitBlobHash(content) !== HARNESS_BLOBS[item]) throw new UnsupportedGeneratedTest('unreviewed WPT harness bytes');
   if (item === 'dom/common.js' && gitBlobHash(content) !== COMMON_BLOB) throw new UnsupportedGeneratedTest('unreviewed classic helper bytes');
   if (item === 'dom/ranges/Range-mutations.js' && (!mutation || gitBlobHash(content) !== MUTATION_BLOB)) throw new UnsupportedGeneratedTest('unreviewed mutation helper bytes');
 }
@@ -35,9 +40,9 @@ export function classicPlan(rootArg, file, variant) {
     if (!source) { scripts.push({name:file, source:inline}); continue; }
     const item = source.startsWith('/') ? source.slice(1) : join(dirname(file), source);
     const content = read(item);
+    checkClassicHelper(item, content, mutation);
     if (item === 'resources/testharnessreport.js') continue;
     if (item !== 'resources/testharness.js' && item !== 'dom/common.js' && !(mutation && item === 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unreviewed classic helper');
-    checkClassicHelper(item, content, mutation);
     scripts.push({name:item, source:content});
   }
   if (scripts.length !== (mutation ? 4 : 3) || scripts[0].name !== 'resources/testharness.js' || scripts[1].name !== 'dom/common.js' || (mutation && scripts[2].name !== 'dom/ranges/Range-mutations.js')) throw new UnsupportedGeneratedTest('unexpected classic scripts');
