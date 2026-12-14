@@ -12,6 +12,7 @@ export const NPM_XML_HELPERS=Object.freeze({
  'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml':Object.freeze({path:'dom/nodes/Document-createProcessingInstruction.js',sha256:'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65'}),
 });
 export const NPM_XML_CASES=Object.freeze([
+ 'dom/nodes/Node-lookupPrefix.xhtml',
  'dom/nodes/ProcessingInstruction-literal-1.xhtml',
  'dom/nodes/Attr-prefix-xhtml.xhtml',
  'dom/nodes/getElementsByClassName-11.xml',
