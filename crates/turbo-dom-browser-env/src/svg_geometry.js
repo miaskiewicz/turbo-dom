@@ -622,11 +622,12 @@
 		}
 		return node === null;
 	}
+	function hasExplicitXmlSpace(element) {
+		return apply(attr, element, ["xml:space"]) !== null ||
+			apply(attrNS, element, ["http://www.w3.org/XML/1998/namespace", "space"]) !== null;
+	}
 	function simpleTextCollapsesSpaces(element) {
-		if (
-			apply(attr, element, ["xml:space"]) !== null ||
-			apply(attrNS, element, ["http://www.w3.org/XML/1998/namespace", "space"]) !== null
-		) return false;
+		if (hasExplicitXmlSpace(element)) return false;
 		if (apply(property, styles(element), ["white-space-collapse"]) !== "collapse") return false;
 		let node = element, depth = 0;
 		while (node && ++depth <= 512) {
@@ -731,6 +732,16 @@
 										apply(exec, /^[^\s\u0000-\u001f\u007f-\u009f]+(?: [^\s\u0000-\u001f\u007f-\u009f]+)*$/, [source])))
 							)
 								return source.length;
+							if (
+								display !== "contents" && source.length <= 1_000_000 &&
+								apply(property, styles(this), ["text-transform"]) === "none" &&
+								simpleTextSecurityNone(this) && !hasExplicitXmlSpace(this) &&
+								(apply(property, ns.makeInlineStyleDeclaration(this), ["white-space"]) !== "" ||
+									apply(property, ns.makeInlineStyleDeclaration(this), ["white-space-collapse"]) !== "") &&
+								apply(property, styles(this), ["white-space-collapse"]) === "preserve" &&
+								apply(property, styles(this), ["text-wrap-mode"]) === "nowrap" &&
+								!apply(exec, /[^\S ]|[\u0000-\u001f\u007f-\u009f]/, [source])
+							) return source.length;
 							if (
 								display !== "contents" && source.length <= 1_000_000 &&
 								apply(property, styles(this), ["text-transform"]) === "none" &&
