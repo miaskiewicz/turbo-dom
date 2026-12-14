@@ -2440,14 +2440,22 @@ fn definite_inline_block_fixed_geometry_matches_chrome158() {
         if case["after"] == true {
             identities.push(identity(4, &[0, owner_index + 1]));
         }
-        let snapshot = snapshot_live_tree(
+        let result = snapshot_live_tree(
             &tree.input(),
             &identities,
             &build_cascade("", "", turbo_dom_layout::style::TokenSet::default()),
             &inputs,
             &mut Diagnostics::default(),
-        )
-        .unwrap();
+        );
+        let owner_css = case["owner"].as_str().unwrap();
+        if !owner_css.contains("vertical-align:top") {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{case}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap();
         for (index, expected) in case["rects"].as_array().unwrap().iter().enumerate() {
             let id = (index + 1) as u64;
             let rect = border(&snapshot, id).transformed_bounds;
@@ -2481,7 +2489,8 @@ fn unverified_inline_block_fixed_profiles_fail_closed() {
     for css in [
         "height:80px;vertical-align:top",
         "width:100px;height:auto;min-height:80px;max-height:80px;vertical-align:top",
-        "width:100px;height:80px",
+        "width:100px;height:80px;vertical-align:middle",
+        "width:100px;height:80px;position:relative;vertical-align:baseline",
         "width:100px;height:80px;vertical-align:top;position:sticky",
         "width:100px;height:80px;vertical-align:top;position:relative;left:10%",
         "width:100px;height:80px;vertical-align:top;position:relative;left:1em",

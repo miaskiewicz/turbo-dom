@@ -87,6 +87,14 @@ fn validate_nodes(
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
+        // Generated boxes can change the inline-block baseline and its position.
+        let unsupported_baseline = css_transform
+            && (!scope.allow_auto || planar_too_large)
+            && display == Display::InlineBlock
+            && element
+                .style
+                .get("vertical-align")
+                .is_none_or(|v| v.trim().eq_ignore_ascii_case("baseline"));
         let unsupported_relative = planar_too_large
             && css_transform
             && safe_inline_block(&element.style)
@@ -120,6 +128,7 @@ fn validate_nodes(
                     || scope.auto_direct_only
                     || unsupported_planar
                     || unsupported_relative
+                    || unsupported_baseline
                     || (scope.parent_flex_or_grid && !safe_flex)
                     || (transform && !supported_transform && !auto_direct && !auto_nested),
                 complex_context,
@@ -341,15 +350,21 @@ pub(crate) fn supported_containing_block(style: &ComputedStyle) -> bool {
 }
 
 // The inline placement pass has separate baseline, float, and shrink-to-fit paths.
-// Admit only the definite top-aligned profile covered by Chrome controls.
+// Admit the definite top-aligned and static baseline profiles covered by Chrome.
 fn safe_inline_block(style: &ComputedStyle) -> bool {
     display_of(style) == Display::InlineBlock
         && style.get("width").is_some_and(finite_nonnegative_px)
         && style.get("height").is_some_and(finite_nonnegative_px)
         && relative_inline_insets_safe(style)
-        && style
+        && (style
             .get("vertical-align")
             .is_some_and(|v| v.trim().eq_ignore_ascii_case("top"))
+            || (style
+                .get("vertical-align")
+                .is_none_or(|v| v.trim().eq_ignore_ascii_case("baseline"))
+                && style
+                    .get("position")
+                    .is_none_or(|v| v.trim().eq_ignore_ascii_case("static"))))
         && style.get("position").is_none_or(|v| {
             matches!(
                 v.trim().to_ascii_lowercase().as_str(),
