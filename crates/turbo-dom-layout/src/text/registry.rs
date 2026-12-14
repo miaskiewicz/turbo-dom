@@ -511,6 +511,21 @@ impl FontRegistry {
         })
     }
 
+    /// Find a character within the requested families, without global fallback.
+    #[must_use]
+    pub fn resolve_glyph_in_families(
+        &self,
+        families: &[&str],
+        weight: u16,
+        italic: bool,
+        ch: char,
+    ) -> Option<&FontFace> {
+        families
+            .iter()
+            .flat_map(|family| expand_family(family))
+            .find_map(|family| self.glyph_in_family(family, weight, italic, ch))
+    }
+
     /// Resolve the face that should render `ch`, walking the (expanded) family
     /// list then any available face. Returns `None` if no face covers it.
     #[must_use]
@@ -521,12 +536,8 @@ impl FontRegistry {
         italic: bool,
         ch: char,
     ) -> Option<&FontFace> {
-        for fam in families.iter().flat_map(|fam| expand_family(fam)) {
-            if let Some(face) = self.glyph_in_family(fam, weight, italic, ch) {
-                return Some(face);
-            }
-        }
-        self.all().find(|f| f.has_glyph(ch))
+        self.resolve_glyph_in_families(families, weight, italic, ch)
+            .or_else(|| self.all().find(|f| f.has_glyph(ch)))
     }
 }
 
