@@ -258,3 +258,12 @@ test('npm classic evidence and resource mismatches retain failed subtests', asyn
   assert.equal(totals.fail,0);
   assert.equal(totals.classicHostFail,1);
 });
+
+test('frame worker resource mismatch preserves results', async () => {
+  const { prepareBatteryReport } = await import('./battery-run.mjs');
+  const source='dom/nodes/moveBefore/moveBefore-dir.html',row={source,url:'/'+source,type:'testharness'};
+  const result={complete:{status:0},resources:{[source]:'wrong'},results:[{name:'failure',status:1}]};
+  const report=prepareBatteryReport(result,'browserEnv',row,{[source]:'expected'});
+  assert.equal(report.outcome,'harness-error');assert.equal(report.reason,'frame worker resource mismatch');
+  assert.deepEqual(report.observedResources,result.resources);assert.deepEqual(report.results,result.results);
+});

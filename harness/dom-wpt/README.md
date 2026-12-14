@@ -290,7 +290,8 @@ implementation and tracked source diff. Generator and runtime identities remain
 separate. Report and binary hashes are retained for review; untracked content
 and binary build provenance are not proven by those hashes.
 
-Eight exact blank-frame fixtures can use the native staged-frame adapter. Its
+Eight exact blank-frame fixtures and three moveBefore fixtures with named-ID shims
+can use the native staged-frame adapter. Its
 `frameHost` evidence records each replacement and named-global shim. This tests
 realm behavior after staging, not parser-created frame lifecycle or Window named
 properties. All subtests with replacement or a shim, including passes, are
