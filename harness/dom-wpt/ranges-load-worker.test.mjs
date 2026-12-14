@@ -36,7 +36,7 @@ test('only the reviewed Range fixtures are admitted', () => {
   assert.ok(!RANGE_LOAD_CASES.includes('dom/ranges/Range-collapse.html'));
 });
 
-test('range worker passes fixture and scripts to the document probe', async () => {
+test('range worker rejects unpinned fixture and scripts', async () => {
   const { chmodSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
@@ -131,4 +131,16 @@ test('all range load pins match the pinned checkout and exact closure', {skip:!p
     assert.equal(validRangeResources(file,{...resources,'unexpected.js':'0'.repeat(64)}),false);
     delete resources['resources/testharnessreport.js'];assert.equal(validRangeResources(file,resources),false);
   }
+});
+
+test('range worker forwards pinned fixture and harness to the probe', {skip:!process.env.WPT_ROOT}, async () => {
+  const {chmodSync,mkdtempSync,writeFileSync,rmSync}=await import('node:fs');const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {spawnSync}=await import('node:child_process');const {fileURLToPath}=await import('node:url');
+  const {RANGE_LOAD_SHA256,RANGE_LOAD_HARNESS,rangeLoadHost}=await import('./range-load-evidence.mjs');
+  const file='dom/ranges/Range-cloneContents-around-shadow.html',dir=mkdtempSync(join(tmpdir(),'wpt-range-positive-'));
+  try {
+    const probe=join(dir,'probe');writeFileSync(probe,`#!/usr/bin/env node\nconst fs=require('node:fs'),js=fs.readFileSync(process.argv[2],'utf8'),html=fs.readFileSync(process.argv[3],'utf8');if(!js.includes('add_completion_callback')||!js.includes('Range.cloneContents()')||!js.includes("dispatchEvent(new Event('load'))")||!html.includes('id="container"'))process.exit(2);process.stdout.write(JSON.stringify({results:[{name:'fixture',status:0}],complete:{status:0}}));`);chmodSync(probe,0o755);
+    const resources={...RANGE_LOAD_HARNESS,[file]:RANGE_LOAD_SHA256[file]},worker=fileURLToPath(new URL('./ranges-load-worker.mjs',import.meta.url));
+    const run=spawnSync(process.execPath,[worker,process.env.WPT_ROOT,file,probe,JSON.stringify(resources)],{encoding:'utf8',timeout:12000});
+    assert.equal(run.status,0,run.stderr);const data=JSON.parse(run.stdout);assert.equal(data.results[0].name,'fixture');assert.deepEqual(data.loadHost,rangeLoadHost('browserEnv',file));
+  } finally {rmSync(dir,{recursive:true,force:true});}
 });
