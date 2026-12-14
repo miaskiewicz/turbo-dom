@@ -1151,8 +1151,24 @@ pub fn with_media_environment<T>(environment: MediaEnvironment, f: impl FnOnce()
     f()
 }
 
-/// Evaluate a media query list. Unknown features yield unknown, including under
-/// negation, so unsupported conditions do not accidentally apply.
+/// Evaluate static screenshot media using the renderer's explicit environment.
+#[must_use]
+pub fn screenshot_media_matches(
+    query: &str,
+    width: f32,
+    height: f32,
+    environment: MediaEnvironment,
+) -> bool {
+    with_media_environment(environment, || media_matches(query, width, height))
+}
+
+/// Evaluate a static screenshot supports condition using the renderer's CSS support.
+#[must_use]
+pub fn screenshot_supports_matches(condition: &str) -> bool {
+    supports_matches(condition)
+}
+
+/// Unknown features yield unknown, including under negation.
 fn media_matches(query: &str, width: f32, height: f32) -> bool {
     let query = query.to_ascii_lowercase();
     MEDIA_ENVIRONMENT.with(|environment| {
