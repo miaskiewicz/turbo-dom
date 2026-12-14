@@ -686,3 +686,56 @@ fn every_species_getter_used_by_iframe_install_is_captured_at_bootstrap() {
     );
     reset();
 }
+
+#[test]
+fn doctype_equality_compares_private_public_and_system_ids() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const create = (name, pub, sys) => document.implementation.createDocumentType(name, pub, sys);
+      const a = create('q', 'a\ud800', 's'), equal = create('q', 'a\ud800', 's');
+      const differentPublic = create('q', 'a\ud801', 's');
+      const differentSystem = create('q', 'a\ud800', 't');
+      const differentName = create('r', 'a\ud800', 's');
+      const clone = a.cloneNode();
+      const frame = document.createElement('iframe'); document.body.append(frame);
+      const foreign = frame.contentDocument.implementation.createDocumentType('q', 'a\ud800', 's');
+      let calls = 0;
+      for (const key of ['name', 'publicId', 'systemId']) Object.defineProperty(a, key, {get(){calls++; throw Error('guest getter')}});
+      const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, '1');
+      Object.defineProperty(Array.prototype, '1', { configurable: true, get(){calls++; throw Error('guest array getter')}, set(){calls++; throw Error('guest array setter')} });
+      try {
+        return a.isEqualNode(equal) && equal.isEqualNode(a) && a.isEqualNode(clone)
+          && a.isEqualNode(foreign) && foreign.isEqualNode(a)
+          && !a.isEqualNode(differentName) && !a.isEqualNode(differentPublic)
+          && !a.isEqualNode(differentSystem) && calls === 0;
+      } finally {
+        if (descriptor) Object.defineProperty(Array.prototype, '1', descriptor);
+        else delete Array.prototype[1];
+      }
+    })()"#).unwrap();
+    v8::tc_scope!(let catch, scope);
+    let result = v8::Script::compile(catch, source, None)
+        .and_then(|script| script.run(catch))
+        .unwrap_or_else(|| panic!("{}", thrown(catch.exception(), catch)));
+    assert!(result.is_true());
+}
+
+#[test]
+fn doctype_equality_survives_snapshot_rehydration() {
+    super::tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    doctype_equality_compares_private_public_and_system_ids();
+}

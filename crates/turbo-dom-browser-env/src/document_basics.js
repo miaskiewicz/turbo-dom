@@ -430,6 +430,7 @@
   Object.defineProperty(documentType, 'prototype', { writable: false });
   Object.defineProperty(g, 'DocumentType', { value: documentType, writable: true, configurable: true });
   for (const [index, name] of ['name', 'publicId', 'systemId'].entries()) property(documentTypeProto, name, function () { return native('doctypeFields', this)[index]; });
+  ns.doctypeFields = function (node) { return native('doctypeFields', node); };
   function installDoctypeChildNode() {
   // ChildNode: DocumentType's own copies brand-check a doctype receiver (turbo-dom#114).
   for (const name of ['before', 'after', 'remove', 'replaceWith']) {

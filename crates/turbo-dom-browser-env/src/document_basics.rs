@@ -858,12 +858,8 @@ pub fn dispatch<'s>(
             })
             // invariant: value produced by engine code, never page input
             .unwrap();
-            let array = v8::Array::new(scope, 3);
-            for (index, value) in fields.iter().enumerate() {
-                let value = unit_string(scope, value);
-                array.set_index(scope, index as u32, value.into());
-            }
-            rv.set(array.into());
+            let values = fields.each_ref().map(|value| unit_string(scope, value).into());
+            rv.set(v8::Array::new_with_elements(scope, &values).into());
         }
         "nonce" if kind == 1 => {
             let value = nonce_units(scope, node).unwrap_or_default();

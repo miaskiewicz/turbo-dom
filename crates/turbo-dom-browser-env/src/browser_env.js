@@ -5217,6 +5217,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (type !== $call($N.nodeType, b) || $call($N.nodeName, a) !== $call($N.nodeName, b)) return false;
         if (type === 1) {
           if (!__nodeAttrsEq(a, b)) return false;
+        } else if (type === 10) {
+          var ad = __ns.doctypeFields(a), bd = __ns.doctypeFields(b);
+          if (ad[1] !== bd[1] || ad[2] !== bd[2]) return false;
         } else if (($call($N.nodeValue, a) || '') !== ($call($N.nodeValue, b) || '')) {
           return false;
         }
