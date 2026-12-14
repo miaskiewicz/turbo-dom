@@ -1,0 +1,49 @@
+{
+  "Document": {
+    "fixture": "f115283cd0bd6cc4cce5a473e79a30ee58e9e47deb02787dc08abb44261c0baf",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [
+          "getElementsByClassName() should be a live collection"
+        ],
+        "new_failures": []
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 1,
+        "normal_failures": [],
+        "new_failures": [
+          "getElementsByClassName() should be a live collection"
+        ]
+      }
+    }
+  },
+  "Element": {
+    "fixture": "ead371428d6e577461717fcb02416631684cd995c56558be14b342726dfa5a83",
+    "summary": {
+      "npm": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [
+          "Interface should be correct.",
+          "getElementsByClassName() should be a live collection"
+        ],
+        "new_failures": [
+          "getElementsByClassName should work on disconnected subtrees."
+        ]
+      },
+      "native": {
+        "ids_match": true,
+        "rows": 3,
+        "normal_failures": [],
+        "new_failures": [
+          "getElementsByClassName should work on disconnected subtrees.",
+          "Interface should be correct.",
+          "getElementsByClassName() should be a live collection"
+        ]
+      }
+    }
+  }
+}

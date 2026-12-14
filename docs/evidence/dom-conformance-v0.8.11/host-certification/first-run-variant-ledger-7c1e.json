@@ -5562,6 +5562,7 @@
     {
       "source": "dom/nodes/Document-getElementsByClassName.html",
       "variant": "/dom/nodes/Document-getElementsByClassName.html",
+      "auditEvidence": "classname-live/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
@@ -7090,6 +7091,7 @@
     {
       "source": "dom/nodes/Element-getElementsByClassName.html",
       "variant": "/dom/nodes/Element-getElementsByClassName.html",
+      "auditEvidence": "classname-live/README.md (partial query-failure control; not certification)",
       "hosts": {
         "npm": {
           "route": "worker.mjs",
