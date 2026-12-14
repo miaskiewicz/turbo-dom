@@ -2228,3 +2228,57 @@ fn empty_flex_items_with_content_proof_match_chrome() {
         assert_eq!([r.x, r.y, r.width, r.height].as_slice(), want);
     }
 }
+
+#[test]
+fn multi_flex_rejects_malformed_ancestor_frame_whitespace() {
+    for (name, space) in [("nbsp", '\u{a0}'), ("vt", '\u{b}')] {
+        for property in [
+            "padding",
+            "padding-left",
+            "margin",
+            "margin-left",
+            "border-width",
+            "border-left-width",
+        ] {
+            let html = format!("<body style='margin:0'><div style='position:absolute;left:40px;top:30px;{property}:10px;{property}:0px{space}'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>");
+            assert!(
+                grid_snapshot_with_proof(&html).is_err(),
+                "{name} {property}"
+            );
+        }
+    }
+    let html="<body style='margin:0'><div style='height:80px;transform:translate(1px,0px);--x:none;transform:var(--x)'><div style='display:flex;width:100px;height:80px'><div style='width:60px;height:80px'></div><div style='width:60px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>";
+    assert!(grid_snapshot_with_proof(html).is_err());
+}
+
+#[test]
+fn malformed_multi_flex_frame_whitespace_matches_chrome_control() {
+    use sha2::{Digest, Sha256};
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../tests/fixtures/multi-flex-whitespace-chrome158.json"
+    ))
+    .unwrap();
+    assert_eq!(oracle["browser"], "158.0.8127.88");
+    assert_eq!(
+        oracle["binarySha256"],
+        "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97"
+    );
+    assert_eq!(
+        oracle["probeSha256"],
+        format!(
+            "{:x}",
+            Sha256::digest(include_bytes!(
+                "../../../../scripts/multi-flex-whitespace-chrome-control.mjs"
+            ))
+        )
+    );
+    for case in oracle["cases"].as_array().unwrap() {
+        assert_eq!(case["value"], "10px");
+        assert!(
+            grid_snapshot_with_proof(case["html"].as_str().unwrap()).is_err(),
+            "{} {}",
+            case["name"],
+            case["property"]
+        );
+    }
+}

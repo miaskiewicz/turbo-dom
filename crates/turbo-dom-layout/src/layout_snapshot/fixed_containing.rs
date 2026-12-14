@@ -548,6 +548,7 @@ fn simple_flex_parent(
 
 fn safe_multi_row_ancestor(style: &ComputedStyle) -> bool {
     if !safe_grid_ancestor(style)
+        || style.get("-internal-grid-owner-uncertain").is_some()
         || style.get("-internal-relative-inset-variable").is_some()
         || !initial_or(style, "transform", &["none"])
     {

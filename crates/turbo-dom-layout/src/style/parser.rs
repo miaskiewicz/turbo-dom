@@ -164,6 +164,9 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
         return None;
     }
     let (value, important) = if property.starts_with("--")
+        || property.starts_with("margin")
+        || property.starts_with("padding")
+        || property.starts_with("border")
         || matches!(
             property.as_str(),
             "left"

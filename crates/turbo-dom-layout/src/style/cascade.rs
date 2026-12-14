@@ -2098,7 +2098,15 @@ fn has_uncertain_grid_owner(cands: &[Cand], parent: &ComputedStyle) -> bool {
                         | "direction"
                         | "zoom"
                 );
+            let frame = name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border");
+            let non_css_whitespace = cand
+                .value
+                .chars()
+                .any(|c| c.is_whitespace() && !matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'));
             shorthand
+                || (frame && non_css_whitespace)
                 || name == "inset"
                 || name.starts_with("inset-")
                 || (relevant && may_reference_vars(&cand.value))

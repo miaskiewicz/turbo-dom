@@ -1,0 +1,151 @@
+{
+  "browser": "158.0.8127.88",
+  "binarySha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "4873e4644262a1f46c469bec677883443160ffb72cefb202c41699a8110f09d5",
+  "cases": [
+    {
+      "name": "nbsp",
+      "property": "padding",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;padding:10px;padding:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "nbsp",
+      "property": "padding-left",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;padding-left:10px;padding-left:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "nbsp",
+      "property": "margin",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;margin:10px;margin:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "nbsp",
+      "property": "margin-left",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;margin-left:10px;margin-left:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "nbsp",
+      "property": "border-width",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;border-width:10px;border-width:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "nbsp",
+      "property": "border-left-width",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;border-left-width:10px;border-left-width:0px \"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "padding",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;padding:10px;padding:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "padding-left",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;padding-left:10px;padding-left:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "margin",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;margin:10px;margin:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "margin-left",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;margin-left:10px;margin-left:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "border-width",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;border-width:10px;border-width:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        80,
+        10,
+        40
+      ]
+    },
+    {
+      "name": "vt",
+      "property": "border-left-width",
+      "html": "<body style=\"margin:0\"><div id=w style=\"position:absolute;left:40px;top:30px;border:0 solid;border-left-width:10px;border-left-width:0px\u000b\"><div style=\"display:flex;width:100px;height:80px\"><div style=\"width:60px;height:80px\"></div><div style=\"width:60px;height:80px;transform:translate(1px,0px)\"><div id=f style=\"position:fixed;left:50%;top:50%;width:20%;height:50%\"></div></div></div></div></body>",
+      "value": "10px",
+      "rect": [
+        126,
+        70,
+        10,
+        40
+      ]
+    }
+  ]
+}

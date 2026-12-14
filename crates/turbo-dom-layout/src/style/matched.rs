@@ -1118,6 +1118,50 @@ mod paragraph_origin_tests {
         }
     }
     #[test]
+    fn grid_ancestor_frame_uncertainty_survives_matched_layers_and_inheritance() {
+        let parent = ComputedStyle::default();
+        for property in [
+            "margin",
+            "margin-left",
+            "padding",
+            "padding-left",
+            "border-width",
+            "border-left-width",
+        ] {
+            for space in ['\u{a0}', '\u{b}'] {
+                let raw = declarations(
+                    CascadeOrigin::Author,
+                    &format!("{property}:10px;{property}:0px{space}"),
+                );
+                let layered: Vec<_> = raw
+                    .iter()
+                    .cloned()
+                    .map(|matched| LayeredMatchedDeclaration {
+                        matched,
+                        layer: Some(0),
+                    })
+                    .collect();
+                for style in [
+                    resolve_matched_style(&parent, &raw),
+                    resolve_layered_matched_style(&parent, &layered),
+                ] {
+                    assert!(
+                        style.get("-internal-grid-owner-uncertain").is_some(),
+                        "{property}"
+                    );
+                    let child = resolve_matched_style(
+                        &style,
+                        &declarations(CascadeOrigin::Author, "display:block"),
+                    );
+                    assert!(
+                        child.get("-internal-grid-owner-uncertain").is_some(),
+                        "{property}"
+                    );
+                }
+            }
+        }
+    }
+    #[test]
     fn inset_variable_provenance_survives_matched_layers_and_inheritance() {
         let parent = ComputedStyle::default();
         for css in [
