@@ -131,25 +131,25 @@ fn attribute_namespace_prefix_identity() -> Value {
     t.set_attribute_ns(e, Some("urn:a"), "p:flag", "one");
     let attr = t.attribute_node(e, Some("urn:a"), "flag").unwrap();
     t.set_attribute_ns(e, Some("urn:a"), "q:flag", "two");
-    let same = t.attribute_node(e,Some("urn:a"),"flag")==Some(attr);
+    let same = t.attribute_node(e, Some("urn:a"), "flag") == Some(attr);
     let data = t.attribute_data(attr).unwrap();
     let updated = json!({"same":same,"name":data.qualified_name.to_string(),"prefix":data.prefix.as_deref(),"value":data.value.to_string(),"old":t.get_attribute(e,"p:flag"),"fresh":t.get_attribute(e,"q:flag")});
-    t.remove_attribute_ns(e,Some("urn:a"),"flag");
-    let detached=t.attribute_owner(attr).is_none();
-    t.set_attribute_ns(e,Some("urn:a"),"q:flag","three");
-    let next=t.attribute_node(e,Some("urn:a"),"flag").unwrap();
+    t.remove_attribute_ns(e, Some("urn:a"), "flag");
+    let detached = t.attribute_owner(attr).is_none();
+    t.set_attribute_ns(e, Some("urn:a"), "q:flag", "three");
+    let next = t.attribute_node(e, Some("urn:a"), "flag").unwrap();
     json!({"updated":updated,"detached":detached,"new_identity":next!=attr,"new_name":t.attribute_data(next).unwrap().qualified_name.to_string(),"old_value":t.node_value(attr)})
 }
 
 fn attribute_empty_namespace() -> Value {
     let mut t = Tree::parse("<div></div>");
-    let e=t.query_selector("div").unwrap();
-    t.set_attribute_ns(e,Some(""),"data-x","one");
-    let attr=t.attribute_node(e,None,"data-x").unwrap();
-    t.set_attribute_ns(e,None,"data-x","two");
-    let same=t.attribute_node(e,Some(""),"data-x")==Some(attr);
-    let value=t.get_attribute_ns(e,Some(""),"data-x");
-    t.remove_attribute_ns(e,Some(""),"data-x");
+    let e = t.query_selector("div").unwrap();
+    t.set_attribute_ns(e, Some(""), "data-x", "one");
+    let attr = t.attribute_node(e, None, "data-x").unwrap();
+    t.set_attribute_ns(e, None, "data-x", "two");
+    let same = t.attribute_node(e, Some(""), "data-x") == Some(attr);
+    let value = t.get_attribute_ns(e, Some(""), "data-x");
+    t.remove_attribute_ns(e, Some(""), "data-x");
     json!({"same":same,"value":value,"removed":t.get_attribute_ns(e,None,"data-x").is_none(),"detached":t.attribute_owner(attr).is_none(),"detached_value":t.node_value(attr)})
 }
 
@@ -591,6 +591,31 @@ fn self_insert_records() -> Value {
     json!({"count":events.len(),"order":ids(&t,&t.children(root)),"targets":[events[0].record.target()==root,events[1].record.target()==root],"removed":events[0].record.removed()==[b],"added":events[1].record.added()==[b],"neighbors":[events[0].previous_sibling==Some(a),events[0].next_sibling==Some(c),events[1].previous_sibling==Some(a),events[1].next_sibling==Some(c)]})
 }
 
+fn split_text_record_order() -> Value {
+    let mut t = Tree::parse("<main><i id=end></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let end = t.get_element_by_id("end").unwrap();
+    let text = t.create_text_node_utf16(&[65, 55357, 56832, 66]);
+    t.insert_before(root, text, Some(end));
+    t.start_recording();
+    let tail = t.split_text_utf16(text, 2);
+    let events = t.take_mutation_events_utf16();
+    json!({"head":t.node_value_utf16(text),"tail":t.node_value_utf16(tail),"adjacent":t.next_sibling(text)==Some(tail)&&t.next_sibling(tail)==Some(end),"count":events.len(),"character_first":events.first().is_some_and(|e|e.event.record.target()==text&&e.old_value.as_deref()==Some(&[65,55357,56832,66])),"insert_second":events.get(1).is_some_and(|e|e.event.record.target()==root&&e.event.record.added()==[tail]&&e.event.previous_sibling==Some(text)&&e.event.next_sibling==Some(end))})
+}
+fn adjacent_text_mutations() -> Value {
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let first = t.create_text_node_utf16(&[55296, 65, 56320]);
+    let second = t.create_text_node_utf16(&[90]);
+    t.append_child(root, first);
+    t.append_child(root, second);
+    t.start_recording();
+    t.replace_data_utf16(first, 1, 1, &[66, 67]);
+    t.replace_data_utf16(first, 0, 1, &[]);
+    let events = t.take_mutation_events_utf16();
+    json!({"first":t.node_value_utf16(first),"second":t.node_value_utf16(second),"adjacent":t.next_sibling(first)==Some(second),"old_values":events.iter().map(|e|e.old_value.clone()).collect::<Vec<_>>(),"targets":events.iter().map(|e|e.event.record.target()==first).collect::<Vec<_>>()})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -614,6 +639,8 @@ fn main() {
         Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
         Case{id:"dom-insertion-matrix",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"sequences":64,"failures":[]}),run:insertion_matrix},
         Case{id:"html-escaping-matrix",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"values":10,"failures":[]}),run:escaping_matrix},
+        Case{id:"dom-split-text-record-order",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"head":[65,55357],"tail":[56832,66],"adjacent":true,"count":2,"character_first":true,"insert_second":true}),run:split_text_record_order},
+        Case{id:"dom-adjacent-text-mutations",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"first":[66,67,56320],"second":[90],"adjacent":true,"old_values":[[55296,65,56320],[55296,66,67,56320]],"targets":[true,true]}),run:adjacent_text_mutations},
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
         Case{id:"dom-characterdata-split-edges",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"attached_head":[65,55357,56832],"attached_tail":[],"attached_order":true,"attached_parent":true,"detached_head":[],"detached_tail":[55296,66],"detached_parents":[true,true]}),run:character_data_split_edges},
         Case{id:"dom-characterdata-replace-edges",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"prefix":[55296,65,55357,56832,66],"appended":[55296,65,55357,56832,66,56320],"clamped_replacement":[55296,65,88]}),run:character_data_replace_edges},
@@ -661,6 +688,8 @@ fn main() {
         "Removal and insertion mutation records",
         "Sixty-four insertion sequences and identity checks",
         "Ten text and attribute escaping controls",
+        "Split inside surrogate pair records",
+        "Adjacent text mutation isolation",
         "CharacterData substring boundaries",
         "Text split at both edges",
         "CharacterData replacement boundaries",
