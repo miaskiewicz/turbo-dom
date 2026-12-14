@@ -55,6 +55,12 @@ export function generatedPlan(rootArg, file, variant, expected) {
       throw new UnsupportedGenerated(`unsupported META ${name}`);
     }
   }
+  if (HOST_ABORT_ASYNC.includes(file)) {
+    const expectedKeys=[file,'resources/testharness.js','resources/testharnessreport.js',...(file === ABORT_ANY ? [ABORT_HELPER] : [])].sort();
+    if (JSON.stringify(Object.keys(observed).sort())!==JSON.stringify(expectedKeys)) throw new UnsupportedGenerated('unexpected async abort resource closure');
+    const digest=text=>createHash('sha256').update(text).digest('hex');
+    if (digest(read('resources/testharness.js'))!=='7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa' || digest(read('resources/testharnessreport.js'))!=='3777176fc736b0a78cf7617b9613b220f635daae7536ec7ebb99c61dbb525aae') throw new UnsupportedGenerated('unreviewed async abort harness');
+  }
   if (NPM_OBSERVER_ASYNC.includes(file)) {
     const expectedKeys=[file,'resources/testharness.js','resources/testharnessreport.js'].sort();
     if (scripts.length || JSON.stringify(Object.keys(observed).sort())!==JSON.stringify(expectedKeys)) throw new UnsupportedGenerated('unexpected observer resource closure');

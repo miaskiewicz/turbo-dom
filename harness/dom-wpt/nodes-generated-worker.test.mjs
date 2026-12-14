@@ -157,6 +157,21 @@ test('async abort resource snapshots reject changed harness and helper', {skip:!
     assert.doesNotThrow(()=>generatedPlan(root,source,variant,expected));
     writeFileSync(join(root,harness),'changed');assert.throws(()=>generatedPlan(root,source,variant,expected),/resource differs from preflight/);
     writeFileSync(join(root,harness),readFileSync(join(process.env.WPT_TEST_ROOT,harness)));
+    for (const resource of [harness,reporter]) {
+      writeFileSync(join(root,resource),'changed');
+      expected[resource]=createHash('sha256').update('changed').digest('hex');
+      assert.throws(()=>generatedPlan(root,source,variant,expected),/unreviewed async abort harness/);
+      const original=readFileSync(join(process.env.WPT_TEST_ROOT,resource));
+      writeFileSync(join(root,resource),original);
+      expected[resource]=createHash('sha256').update(original).digest('hex');
+    }
+    const extra='resources/extra.js';writeFileSync(join(root,extra),'extra');
+    expected[extra]=createHash('sha256').update('extra').digest('hex');
+    assert.throws(()=>generatedPlan(root,source,variant,expected),/unexpected async abort resource closure/);
+    delete expected[extra];
+    delete expected[reporter];
+    assert.throws(()=>generatedPlan(root,source,variant,expected),/unexpected async abort resource closure/);
+    expected[reporter]=createHash('sha256').update(readFileSync(join(root,reporter))).digest('hex');
     writeFileSync(join(root,helper),'changed');expected[helper]=createHash('sha256').update('changed').digest('hex');
     assert.throws(()=>generatedPlan(root,source,variant,expected),/unreviewed async abort helper/);
   } finally {rmSync(root,{recursive:true,force:true})}
