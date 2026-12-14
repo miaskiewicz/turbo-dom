@@ -35,11 +35,11 @@
 	const numberPattern =
 		/^[\t\n\f\r ]*[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?[\t\n\f\r ]*$/;
 	const durationPattern =
-		/^[\t\n\f\r ]*(\d+(?:\.\d+)?|\.\d+)(ms|min|h|s)?[\t\n\f\r ]*$/;
+		/^[\t\n\f\r ]*((?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
 	const exec = RegExp.prototype.exec;
 	let Observer, observe, take, removedNodes, item, weakSet, weakGet;
 	const beginPattern =
-		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+))(ms|min|h|s)?[\t\n\f\r ]*$/;
+		/^[\t\n\f\r ]*([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?)(ms|min|h|s)?[\t\n\f\r ]*$/;
 	function clockScale(unit) {
 		return unit === "ms"
 			? 1000
@@ -48,6 +48,29 @@
 				: unit === "h"
 					? 3600000000
 					: 1000000;
+	}
+	const fullClockPattern =
+		/^[\t\n\f\r ]*([+-]?)(\d+):([0-5]\d):([0-5]\d(?:\.\d+)?)[\t\n\f\r ]*$/;
+	const partialClockPattern =
+		/^[\t\n\f\r ]*([+-]?)([0-5]\d):([0-5]\d(?:\.\d+)?)[\t\n\f\r ]*$/;
+	function clockMicros(text, signed) {
+		let match = apply(exec, signed ? beginPattern : durationPattern, [text]);
+		if (match) return trunc(+match[1] * clockScale(match[2]));
+		match = apply(exec, fullClockPattern, [text]);
+		if (match) {
+			if (!signed && match[1]) return null;
+			const value = trunc(
+				(+match[2] * 3600 + +match[3] * 60 + +match[4]) * 1000000,
+			);
+			return match[1] === "-" ? -value : value;
+		}
+		match = apply(exec, partialClockPattern, [text]);
+		if (match) {
+			if (!signed && match[1]) return null;
+			const value = trunc((+match[2] * 60 + +match[3]) * 1000000);
+			return match[1] === "-" ? -value : value;
+		}
+		return null;
 	}
 	const repeatPattern = /^[\t\n\f\r ]*(?:\d+(?:\.\d+)?|\.\d+)[\t\n\f\r ]*$/;
 	const attrs = [
@@ -419,30 +442,23 @@
 				const a = values.from,
 					b = values.to,
 					duration = values.dur;
-				const d =
-					duration === null ? null : apply(exec, durationPattern, [duration]);
+				const micros = duration === null ? null : clockMicros(duration, false);
 				if (
 					a === null ||
 					b === null ||
 					!apply(exec, numberPattern, [a]) ||
 					!apply(exec, numberPattern, [b]) ||
-					!d
+					micros === null
 				)
 					return null;
 				const start = fround(+a),
-					end = fround(+b),
-					micros = trunc(+d[1] * clockScale(d[2]));
+					end = fround(+b);
 				if (!finite(start) || !finite(end) || !finite(micros) || micros <= 0)
 					return null;
 				if (micros > 9007199254740991) return null;
-				const beginMatch =
-					values.begin === null
-						? null
-						: apply(exec, beginPattern, [values.begin]);
-				if (values.begin !== null && !beginMatch) return null;
-				const begin = beginMatch
-					? trunc(+beginMatch[1] * clockScale(beginMatch[2]))
-					: 0;
+				const begin =
+					values.begin === null ? 0 : clockMicros(values.begin, true);
+				if (begin === null) return null;
 				if (!finite(begin) || abs(begin) > 9007199254740991) return null;
 				const countText = values.repeatCount;
 				if (
@@ -452,16 +468,17 @@
 				)
 					return null;
 				const durText = values.repeatDur;
-				const repeatMatch =
+				const repeatMicros =
 					durText === null || durText === "indefinite"
 						? null
-						: apply(exec, durationPattern, [durText]);
-				if (durText !== null && durText !== "indefinite" && !repeatMatch)
+						: clockMicros(durText, false);
+				if (
+					durText !== null &&
+					durText !== "indefinite" &&
+					(repeatMicros === null || !finite(repeatMicros))
+				)
 					return null;
-				let limit = repeatMatch
-					? trunc(+repeatMatch[1] * clockScale(repeatMatch[2]))
-					: Infinity;
-				if (repeatMatch && !finite(limit)) return null;
+				let limit = repeatMicros === null ? Infinity : repeatMicros;
 				const repeatDurationActive = durText !== null && limit > 0;
 				if (limit <= 0) limit = Infinity;
 				let repeats =
