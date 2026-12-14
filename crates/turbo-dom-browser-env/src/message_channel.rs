@@ -1,7 +1,7 @@
 //! Message ports backed by a host task scheduler and V8 structured clone.
 //!
-//! ArrayBuffer and MessagePort transfers are supported. A port with queued
-//! messages cannot move to another realm; other transferables are unsupported.
+//! ArrayBuffer and MessagePort transfers are supported. Queued transferred
+//! ports cannot move across realms; other transferables are unsupported.
 //! Hosts must capture their scheduler to deliver queued messages. The 4 MiB
 //! queue limit is checked after V8 serialization and does not bound temporary
 //! serialization memory.
@@ -669,7 +669,7 @@ mod realm_tests {
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
         install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();p.port2.postMessage({x:1});globalThis.q=new MessageChannel();globalThis.buffer=new ArrayBuffer(4)");
+        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();globalThis.nested=new MessageChannel();p.port2.postMessage(0,[nested.port1]);globalThis.q=new MessageChannel();globalThis.buffer=new ArrayBuffer(4)");
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
@@ -705,6 +705,79 @@ mod realm_tests {
                 r#"[[true,true],"live"]"#
             );
         }
+        reset();
+    }
+    #[test]
+    fn queued_graph_moves_into_receiving_realm_with_buffer_aliases() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();const b=new ArrayBuffer(4),o={u:new Uint8Array(b),v:new DataView(b),date:new Date(17)};o.u[0]=42;o.self=o;p.port2.postMessage(o);let error;try{p.port2.postMessage(new SharedArrayBuffer(2))}catch(e){error=e.name}globalThis.sabError=error");
+        capture_popover_scheduler(scope);
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let send = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><body>");
+            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{const x=e.data;out.push([Object.getPrototypeOf(x)===Object.prototype,x.self===x,x.u instanceof Uint8Array,x.v instanceof DataView,x.u.buffer===x.v.buffer,x.u[0],x.date instanceof Date,x.date.getTime()])}}");
+            capture_popover_scheduler(scope);
+            let g = child.global(scope);
+            let k = v8::String::new(scope, "c").unwrap();
+            let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
+            let k = v8::String::new(scope, "port2").unwrap();
+            let send = c.get(scope, k.into()).unwrap();
+            v8::Global::new(scope, send)
+        };
+        let global = parent.global(scope);
+        let key = v8::String::new(scope, "send").unwrap();
+        let v = v8::Local::new(scope, &send);
+        global.set(scope, key.into(), v);
+        assert_eq!(
+            eval(scope, "send.postMessage(p.port1,[p.port1]);sabError"),
+            "Error"
+        );
+        {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            assert_eq!(
+                eval(
+                    scope,
+                    "while(tasks.length)tasks.shift()();JSON.stringify(out)"
+                ),
+                "[[true,true,true,true,true,42,true,17]]"
+            );
+        }
+        reset();
+    }
+    #[test]
+    fn queued_recopy_budget_failure_keeps_all_sources_attached() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(scope,"globalThis.a=new MessageChannel();globalThis.b=new MessageChannel();globalThis.buf=new ArrayBuffer(4);a.port2.postMessage(new Uint8Array(2200000));b.port2.postMessage(new Uint8Array(2200000));globalThis.local=new MessageChannel()");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let send = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><body>");
+            run_js(scope, "globalThis.c=new MessageChannel()");
+            let g = child.global(scope);
+            let k = v8::String::new(scope, "c").unwrap();
+            let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
+            let k = v8::String::new(scope, "port2").unwrap();
+            let send = c.get(scope, k.into()).unwrap();
+            v8::Global::new(scope, send)
+        };
+        let global = parent.global(scope);
+        let key = v8::String::new(scope, "send").unwrap();
+        let v = v8::Local::new(scope, &send);
+        global.set(scope, key.into(), v);
+        assert_eq!(eval(scope,"(()=>{let error;try{send.postMessage(0,[a.port1,b.port1,buf])}catch(e){error=e.name}local.port2.postMessage(0,[a.port1,b.port1]);return JSON.stringify([error,buf.byteLength])})()"),r#"["RangeError",4]"#);
         reset();
     }
     #[test]

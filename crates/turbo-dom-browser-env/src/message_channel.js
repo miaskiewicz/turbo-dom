@@ -44,10 +44,26 @@
       const other=s.peer;
       const admit=size=>{if(other&&!other.closed&&(other.count>=4096||other.bytes+size>4194304))throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');};
       const commit=(before,after)=>{
-        for(let i=0;i<before.length;i++){const old=record(before[i]);if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');if(old.head&&!sameRealm(before[i],after[i]))throw new Exception('Queued cross-realm port transfer is unavailable','NotSupportedError');}
+        const plans=[];setPrototype(plans,null);let copiedBytes=0;
         for(let i=0;i<before.length;i++){
-          const old=record(before[i]),next=record(after[i]);old.cancel();
-          next.peer=old.peer;next.head=old.head;next.tail=old.tail;next.bytes=old.bytes;next.count=old.count;next.closed=old.closed;
+          const old=record(before[i]);if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');
+          let plan=null;
+          if(old.head&&!sameRealm(before[i],after[i])){
+            plan={__proto__:null,head:null,tail:null,bytes:0};
+            for(let item=old.head;item;item=item.next){
+              if(item.ports.length)throw new Exception('Queued transferred ports cannot move across realms','NotSupportedError');
+              const empty=[];setPrototype(empty,null);let copy;
+              try{copy=clone(item.value,after[i],empty,()=>{},after[i],()=>{});}catch(error){throw new Exception('Queued value cannot move across realms','NotSupportedError');}
+              copiedBytes+=copy.bytes;if(copiedBytes>4194304)throw new RangeErrorValue('Queued transfer exceeds the copy budget');
+              const node={__proto__:null,value:copy.value,ports:copy.ports,bytes:copy.bytes,next:null};
+              if(plan.tail)plan.tail.next=node;else plan.head=node;plan.tail=node;plan.bytes+=copy.bytes;
+            }
+          }
+          plans[i]=plan;
+        }
+        for(let i=0;i<before.length;i++){
+          const old=record(before[i]),next=record(after[i]),plan=plans[i];old.cancel();
+          next.peer=old.peer;next.head=plan?plan.head:old.head;next.tail=plan?plan.tail:old.tail;next.bytes=plan?plan.bytes:old.bytes;next.count=old.count;next.closed=old.closed;
           if(next.peer)next.peer.peer=next;
           old.moved=true;old.closed=true;old.peer=null;old.head=old.tail=null;old.bytes=old.count=0;
         }
