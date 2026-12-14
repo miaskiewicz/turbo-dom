@@ -598,7 +598,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
     if !(2..=8).contains(&element.children.len())
         || !style.has_cascade_provenance()
         || !safe_column_parent(style)
-        || !initial_or(style, "flex-direction", &["row"])
+        || !initial_or(style, "flex-direction", &["row", "row-reverse"])
         || !initial_or(style, "writing-mode", &["horizontal-tb"])
         || style.get("flex-flow").is_some()
         || style.get("justify-content").is_some()
