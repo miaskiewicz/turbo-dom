@@ -70,7 +70,7 @@ fn validate_nodes(
         let other_owner = has_other_fixed_owner(&element.style, display, scope.parent_flex_or_grid);
         let safe_flex = scope.parent_simple_flex
             && simple_flex_item(element)
-            && (!scope.parent_column || safe_column_flex_item(&element.style));
+            && (!scope.parent_column || safe_column_flex_item(element));
         let contained = supported_containment_owner(&element.style, display, safe_flex)
             && (!scope.parent_flex_or_grid || safe_flex);
         let flex_here = matches!(
@@ -86,8 +86,13 @@ fn validate_nodes(
         {
             return Err(SnapshotError::UnsupportedFixedContainingBlock);
         }
-        let unsupported_owner =
-            has_individual_transform(&element.style) || (other_owner && !contained);
+        let malformed_transform = element
+            .style
+            .get("transform")
+            .is_some_and(|v| !css_whitespace_only(v));
+        let unsupported_owner = has_individual_transform(&element.style)
+            || (other_owner && !contained)
+            || malformed_transform;
         let css_transform = establishes_transform(&element.style);
         let transform = css_transform || other_owner || unsupported_owner;
         let preserve_3d = scope.preserve_3d || preserves_3d(&element.style);
@@ -190,17 +195,219 @@ fn simple_flex_parent(
     let direction = element.style.get("flex-direction").unwrap_or("row").trim();
     let wrap = element.style.get("flex-wrap").unwrap_or("nowrap").trim();
     (matches!(direction, "row" | "row-reverse")
-        || (no_generated_content && matches!(direction, "column" | "column-reverse")))
+        || (no_generated_content
+            && safe_column_parent(&element.style)
+            && matches!(direction, "column" | "column-reverse")))
         && wrap == "nowrap"
         && matches!(element.children.as_slice(), [StyledNode::Element(_)])
 }
 
-// Only the default flex factors and basis have been checked for this path.
-fn safe_column_flex_item(style: &ComputedStyle) -> bool {
-    valid_dimensions(style)
-        && ["flex", "flex-grow", "flex-shrink", "flex-basis"]
+// Limit the new column path to the parent profile covered by Chrome controls.
+fn safe_column_parent(style: &ComputedStyle) -> bool {
+    style.get("-internal-column-flex-variable").is_none()
+        && ["width", "height"]
             .into_iter()
-            .all(|name| style.get(name).is_none())
+            .all(|name| style.get(name).is_some_and(|v| finite_css_number(v, true)))
+        && [
+            "display",
+            "flex-direction",
+            "flex-wrap",
+            "justify-content",
+            "align-items",
+        ]
+        .into_iter()
+        .all(|name| style.get(name).is_none_or(css_whitespace_only))
+        && ["justify-content", "align-items"].into_iter().all(|name| {
+            style
+                .get(name)
+                .is_none_or(|v| v.trim().eq_ignore_ascii_case("center"))
+        })
+        && style
+            .get("direction")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("ltr"))
+        && style
+            .get("position")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && !style.iter().any(|(name, _)| {
+            name.starts_with("margin")
+                || name.starts_with("padding")
+                || name.starts_with("border")
+                || name.starts_with("mask-")
+                || matches!(
+                    name,
+                    "clip"
+                        | "clip-path"
+                        | "mask"
+                        | "backdrop-filter"
+                        | "translate"
+                        | "rotate"
+                        | "scale"
+                        | "zoom"
+                        | "min-width"
+                        | "max-width"
+                        | "min-height"
+                        | "max-height"
+                        | "aspect-ratio"
+                        | "gap"
+                        | "row-gap"
+                        | "column-gap"
+                        | "transform"
+                        | "filter"
+                        | "perspective"
+                        | "contain"
+                        | "content-visibility"
+                        | "will-change"
+                        | "overflow"
+                        | "overflow-x"
+                        | "overflow-y"
+                )
+        })
+}
+
+// Accept only finite literal factors and a definite pixel or automatic basis.
+fn safe_column_flex_item(element: &crate::style::StyledElement) -> bool {
+    let style = &element.style;
+    valid_dimensions(style)
+        && ["width", "height"]
+            .into_iter()
+            .all(|name| style.get(name).is_some_and(|v| finite_css_number(v, true)))
+        && style.get("-internal-column-flex-variable").is_none()
+        && style.get("flex").is_none()
+        && style.get("align-self").is_none()
+        && style.get("box-sizing").is_none()
+        && style
+            .get("float")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("none"))
+        && style
+            .get("position")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("static"))
+        && style
+            .get("overflow")
+            .is_none_or(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("hidden"))
+        && style.get("overflow-x").is_none()
+        && style.get("overflow-y").is_none()
+        && ["min-width", "max-width", "max-height", "aspect-ratio"]
+            .into_iter()
+            .all(|n| style.get(n).is_none())
+        && style
+            .get("min-height")
+            .is_none_or(|v| finite_css_number(v, true))
+        && safe_column_translate(style)
+        && element.children.iter().all(
+            |node| matches!(node, StyledNode::Element(child) if safe_column_fixed_child(child)),
+        )
+        && ["flex-grow", "flex-shrink"]
+            .into_iter()
+            .all(|name| style.get(name).is_none_or(|v| finite_css_number(v, false)))
+        && style.get("flex-basis").is_none_or(|v| {
+            css_whitespace_only(v)
+                && (v.trim().eq_ignore_ascii_case("auto") || finite_css_number(v, true))
+        })
+}
+
+fn safe_column_translate(style: &ComputedStyle) -> bool {
+    let Some(value) = style.get("transform") else {
+        return false;
+    };
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let Some((name, args, rest)) = function(value.trim()) else {
+        return false;
+    };
+    name.eq_ignore_ascii_case("translate")
+        && rest.trim().is_empty()
+        && (1..=2).contains(&args.split(',').count())
+        && args
+            .split(',')
+            .all(|value| finite_css_signed_length(value, false))
+}
+
+fn finite_css_signed_length(value: &str, percentage: bool) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let value = value.trim().to_ascii_lowercase();
+    let (number, unit) = if let Some(number) = value.strip_suffix("px") {
+        (number, true)
+    } else if percentage {
+        value
+            .strip_suffix('%')
+            .map_or((value.as_str(), false), |n| (n, true))
+    } else {
+        (value.as_str(), false)
+    };
+    if number.split('e').next().unwrap_or(number).ends_with('.') {
+        return false;
+    }
+    number
+        .parse::<f32>()
+        .is_ok_and(|v| v.is_finite() && (unit || v == 0.0))
+}
+
+fn safe_column_fixed_child(child: &crate::style::StyledElement) -> bool {
+    matches!(&child.tag, crate::Tag::Html(name) if matches!(name.as_str(), "div" | "span"))
+        && child.children.is_empty()
+        && child
+            .style
+            .get("-internal-relative-inset-variable")
+            .is_none()
+        && child.style.get("-internal-column-flex-variable").is_none()
+        && child
+            .style
+            .get("position")
+            .is_some_and(|v| css_whitespace_only(v) && v.trim().eq_ignore_ascii_case("fixed"))
+        && ["width", "height"].into_iter().all(|name| {
+            child.style.get(name).is_some_and(|v| {
+                finite_css_signed_length(v, true)
+                    && parse_length_pct(v, DEFAULT_FONT_SIZE)
+                        .and_then(|v| v.resolve(1.0))
+                        .is_some_and(|v| v >= 0.0)
+            })
+        })
+        && ["left", "top"].into_iter().all(|name| {
+            child
+                .style
+                .get(name)
+                .is_some_and(|v| finite_css_signed_length(v, true))
+        })
+        && [
+            "right",
+            "bottom",
+            "min-width",
+            "max-width",
+            "min-height",
+            "max-height",
+            "aspect-ratio",
+            "box-sizing",
+            "transform",
+            "translate",
+            "rotate",
+            "scale",
+        ]
+        .into_iter()
+        .all(|n| child.style.get(n).is_none())
+        && !child.style.iter().any(|(name, _)| {
+            name.starts_with("margin") || name.starts_with("padding") || name.starts_with("border")
+        })
+}
+
+fn finite_css_number(value: &str, length: bool) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let value = value.trim().to_ascii_lowercase();
+    let number = if length {
+        value.strip_suffix("px").unwrap_or(&value)
+    } else {
+        &value
+    };
+    if number.split('e').next().unwrap_or(number).ends_with('.') {
+        return false;
+    }
+    number
+        .parse::<f32>()
+        .is_ok_and(|v| v.is_finite() && v >= 0.0 && (!length || value.ends_with("px") || v == 0.0))
 }
 
 fn simple_flex_item(element: &crate::style::StyledElement) -> bool {
@@ -639,12 +846,14 @@ pub(super) fn contains_transformed_fixed(nodes: &[StyledNode], inherited: bool) 
 }
 
 fn finite_nonnegative_px(value: &str) -> bool {
-    matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.is_finite() && v >= 0.0)
+    css_whitespace_only(value)
+        && matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v)) if v.is_finite() && v >= 0.0)
 }
 
 fn finite_nonnegative_size(value: &str) -> bool {
-    matches!(value.trim(), "auto" | "none")
-        || matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite() && v >= 0.0)
+    css_whitespace_only(value)
+        && (matches!(value.trim(), "auto" | "none")
+            || matches!(parse_length_pct(value, DEFAULT_FONT_SIZE), Some(crate::layout::value::LengthPct::Px(v) | crate::layout::value::LengthPct::Pct(v)) if v.is_finite() && v >= 0.0))
 }
 
 fn valid_dimensions(style: &ComputedStyle) -> bool {

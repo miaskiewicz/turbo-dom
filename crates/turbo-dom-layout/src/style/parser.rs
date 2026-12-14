@@ -160,7 +160,38 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
     if property.is_empty() {
         return None;
     }
-    let (value, important) = if matches!(property.as_str(), "left" | "right" | "top" | "bottom") {
+    let (value, important) = if matches!(
+        property.as_str(),
+        "left"
+            | "right"
+            | "top"
+            | "bottom"
+            | "flex-grow"
+            | "flex-shrink"
+            | "flex-basis"
+            | "width"
+            | "height"
+            | "min-width"
+            | "max-width"
+            | "min-height"
+            | "max-height"
+            | "inline-size"
+            | "block-size"
+            | "min-inline-size"
+            | "max-inline-size"
+            | "min-block-size"
+            | "max-block-size"
+            | "display"
+            | "flex-direction"
+            | "flex-wrap"
+            | "justify-content"
+            | "align-items"
+            | "position"
+            | "overflow"
+            | "overflow-x"
+            | "overflow-y"
+            | "transform"
+    ) {
         fn css_trim(s: &str) -> &str {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
         }
@@ -411,5 +442,17 @@ mod relative_inset_whitespace_tests {
         assert!(values[0].important);
         assert_eq!(values[1].value, "2px\u{a0}");
         assert_eq!(values[2].value, "3px\x0b");
+        let flex =
+            parse_declarations("flex-grow: 1 !important;flex-shrink:1\u{a0};flex-basis:auto\x0b");
+        assert_eq!(flex[0].value, "1");
+        assert!(flex[0].important);
+        assert_eq!(flex[1].value, "1\u{a0}");
+        assert_eq!(flex[2].value, "auto\x0b");
+        let sizes = parse_declarations(
+            "width:100px\u{a0};inline-size:1px\x0b;transform:translate(1px,0px)\u{a0}",
+        );
+        assert_eq!(sizes[0].value, "100px\u{a0}");
+        assert_eq!(sizes[1].value, "1px\x0b");
+        assert_eq!(sizes[2].value, "translate(1px,0px)\u{a0}");
     }
 }

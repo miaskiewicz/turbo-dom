@@ -1817,6 +1817,7 @@ fn resolve_style(
     collect_tokens(element, cascade, &mut cands);
     collect_inline(element, &mut cands);
     let inset_variable = has_inset_variable(&cands, parent);
+    let flex_variable = has_column_flex_variable(&cands, parent);
     let author_border = cands.iter().any(|cand| {
         ![u16::from(UA_LEVEL), u16::from(u8::MAX)].contains(&cand.key.1)
             && is_border_property(&cand.property)
@@ -1830,10 +1831,58 @@ fn resolve_style(
     } else {
         inherit(pick_winners(cands), parent)
     };
-    mark_inset_variable(
-        mark_author_border(sync_logical_box_values(style), author_border),
-        inset_variable,
+    mark_column_flex_variable(
+        mark_inset_variable(
+            mark_author_border(sync_logical_box_values(style), author_border),
+            inset_variable,
+        ),
+        flex_variable,
     )
+}
+
+fn has_column_flex_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {
+    parent.get("-internal-column-flex-variable").is_some()
+        || cands.iter().any(|cand| {
+            matches!(
+                cand.property.as_str(),
+                "flex"
+                    | "flex-grow"
+                    | "flex-shrink"
+                    | "flex-basis"
+                    | "width"
+                    | "height"
+                    | "min-width"
+                    | "max-width"
+                    | "min-height"
+                    | "max-height"
+                    | "inline-size"
+                    | "block-size"
+                    | "min-inline-size"
+                    | "max-inline-size"
+                    | "min-block-size"
+                    | "max-block-size"
+                    | "display"
+                    | "flex-direction"
+                    | "flex-wrap"
+                    | "flex-flow"
+                    | "justify-content"
+                    | "align-items"
+                    | "position"
+                    | "overflow"
+                    | "overflow-x"
+                    | "overflow-y"
+                    | "transform"
+                    | "align-self"
+            ) && (cand.value.contains("var(")
+                || matches!(cand.property.as_str(), "flex" | "flex-flow"))
+        })
+}
+
+fn mark_column_flex_variable(mut style: ComputedStyle, present: bool) -> ComputedStyle {
+    if present {
+        style.set("-internal-column-flex-variable", "1".to_string());
+    }
+    style
 }
 
 fn has_inset_variable(cands: &[Cand], parent: &ComputedStyle) -> bool {

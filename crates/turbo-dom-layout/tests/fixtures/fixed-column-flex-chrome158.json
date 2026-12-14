@@ -1,6 +1,6 @@
 {
   "browser": "158.0.8127.88",
-  "probeSha256": "3eb9a43526a95a24282de72b951b1171461c0ad8f6ac81b8e066a098b518c8c5",
+  "probeSha256": "1691327a4018154f4c73040267af4e4e790c1e956797b72cd3e0f58e1ee06bec",
   "cases": [
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:50px",
@@ -59,7 +59,6 @@
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:120px",
       "item": "width:100px;height:80px;flex-grow:1;transform:translate(1px,0px)",
-      "unsupported": true,
       "rects": [
         [
           1,
@@ -114,6 +113,60 @@
     },
     {
       "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;flex-shrink:0;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          80
+        ],
+        [
+          51,
+          40,
+          20,
+          40
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px",
+      "item": "width:100px;height:80px;flex-basis:40px;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          40
+        ],
+        [
+          51,
+          20,
+          20,
+          20
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px",
+      "item": "width:100px;height:80px;flex-basis:0px;flex-grow:1;transform:translate(1px,0px)",
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          120
+        ],
+        [
+          51,
+          60,
+          20,
+          60
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
       "item": "width:100px;height:80px;transform:translate(1px,0px)",
       "pseudo": true,
       "rects": [
@@ -128,6 +181,216 @@
           40,
           20,
           40
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:120px",
+      "item": "width:100px;height:80px;flex-basis:20%;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          24
+        ],
+        [
+          51,
+          12,
+          20,
+          12
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px ;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          150,
+          50
+        ],
+        [
+          76,
+          25,
+          30,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "--x:100px ;width:var(--x);height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          150,
+          50
+        ],
+        [
+          76,
+          25,
+          30,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:100px ;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;--x:100px ;width:var(--x);height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-flow:column nowrap;width:150px;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px;position:relative",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;align-self:center;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          26,
+          0,
+          100,
+          50
+        ],
+        [
+          76,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;overflow:hidden ;transform:translate(1px,0px)",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          20,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px)",
+      "fixed": "position:fixed;left:50%;top:50%;--x:20% ;width:var(--x);height:50%",
+      "unsupported": true,
+      "rects": [
+        [
+          1,
+          0,
+          100,
+          50
+        ],
+        [
+          51,
+          25,
+          0,
+          25
+        ]
+      ]
+    },
+    {
+      "parent": "display:flex;flex-direction:column;width:150px;height:50px",
+      "item": "width:100px;height:80px;transform:translate(1px,0px) ",
+      "unsupported": true,
+      "rects": [
+        [
+          0,
+          0,
+          100,
+          50
+        ],
+        [
+          100,
+          100,
+          40,
+          100
         ]
       ]
     },
