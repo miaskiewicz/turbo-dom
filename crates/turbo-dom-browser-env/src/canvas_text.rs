@@ -213,6 +213,7 @@ fn measure(
         && options.shaping != CanvasShaping::NoKerning
         && options.letter_spacing == 0.0
         && options.word_spacing == 0.0
+        && (!text.contains(' ') || options.shaping != CanvasShaping::WholeRun)
         && can_split_bidi(text);
     if bidi || ((single_script || mixed || hebrew) && text.chars().any(|ch| !face.has_glyph(ch))) {
         use unicode_script::UnicodeScript;
@@ -250,9 +251,10 @@ fn measure(
                 unicode_bidi::Level::ltr()
             };
             let info = unicode_bidi::BidiInfo::new(text, Some(base));
+            let resolved = info.reordered_levels(&info.paragraphs[0], 0..text.len());
             let levels: Vec<_> = runs
                 .iter()
-                .map(|(offset, _, _)| info.levels[*offset])
+                .map(|(offset, _, _)| resolved[*offset])
                 .collect();
             order = unicode_bidi::BidiInfo::reorder_visual(&levels);
         } else if hebrew {
@@ -398,12 +400,12 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// Only strong Latin and Hebrew letters are admitted: no marks or neutrals.
+// Strong Latin and Hebrew letters and ASCII spaces; no marks or other neutrals.
 fn can_split_bidi(text: &str) -> bool {
     text.len() <= 8192
-        && text
-            .chars()
-            .all(|ch| ch.is_ascii_alphabetic() || ('\u{05d0}'..='\u{05ea}').contains(&ch))
+        && text.chars().all(|ch| {
+            ch == ' ' || ch.is_ascii_alphabetic() || ('\u{05d0}'..='\u{05ea}').contains(&ch)
+        })
         && text.chars().any(|ch| ch.is_ascii_alphabetic())
         && text
             .chars()
@@ -483,7 +485,8 @@ mod tests {
     #[test]
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_bidi("Aאב"));
-        assert!(!super::can_split_bidi("A אב"));
+        assert!(super::can_split_bidi("A אב"));
+        assert!(!super::can_split_bidi("A.אב"));
         assert!(!super::can_split_bidi("Aא\u{05b0}"));
         assert!(super::can_split_hebrew("אבג"));
         assert!(!super::can_split_hebrew("אב A"));
