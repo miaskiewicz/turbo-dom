@@ -30,9 +30,17 @@ async function runNested(engine, options = {}) {
     return result;
   } finally { await browser.close(); }
 }
-if (mode === 'google') {
-  const browser = await surf.launch();
+if (mode === 'google' || mode === 'chrome-google') {
+  let engine = surf;
+  let options = {};
+  if (mode === 'chrome-google') {
+    if (!process.env.PLAYWRIGHT_CORE || !process.env.CHROME_PATH) throw new Error('Set PLAYWRIGHT_CORE and CHROME_PATH');
+    engine = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE).chromium;
+    options = { executablePath: process.env.CHROME_PATH };
+  }
+  const browser = await engine.launch(options);
   try {
+    if (mode === 'chrome-google') assert.equal(browser.version(), '158.0.8127.88');
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     if (process.env.GOOGLE_CONSENT === '1') {
       await page.context().addCookies([{ name: 'SOCS', value: 'CAI', domain: '.google.com', path: '/' }]);
