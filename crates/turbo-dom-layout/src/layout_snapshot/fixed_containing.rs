@@ -1596,27 +1596,59 @@ fn individual_identity_value(property: &str, value: &str) -> bool {
     }
 }
 
-// Only finite literal pixel translations enter the certified owner path.
+// Only bounded literal translations with a known reference box enter this path.
 pub(crate) fn individual_translate_px(style: &ComputedStyle) -> Option<[f32; 2]> {
     let value = style.get("translate")?;
     if !css_whitespace_only(value) {
         return None;
     }
     let mut parts = value.split_ascii_whitespace();
-    let parse = |value: &str| {
-        if !finite_css_signed_length(value, false) {
+    let parse = |value: &str, dimension: &str| {
+        if !finite_css_signed_length(value, true) {
             return None;
         }
         let lower = value.to_ascii_lowercase();
-        let n = lower
+        let number = lower
             .strip_suffix("px")
+            .or_else(|| lower.strip_suffix('%'))
             .unwrap_or(&lower)
             .parse::<f32>()
             .ok()?;
-        (n.abs() <= 1_000_000.0).then_some(n)
+        if number.abs() > 1_000_000.0 {
+            return None;
+        }
+        let resolved = if lower.ends_with('%') {
+            // Owners on this path have definite border-box dimensions and no
+            // border, padding, box-sizing, min/max or zoom adjustments.
+            if style.get("transform-box").is_some() {
+                return None;
+            }
+            let basis = style.get(dimension)?;
+            if !finite_css_number(basis, true) {
+                return None;
+            }
+            let crate::layout::value::LengthPct::Px(basis) =
+                parse_length_pct(basis, DEFAULT_FONT_SIZE)?
+            else {
+                return None;
+            };
+            // Blink quantizes layout dimensions to 1/64 px before resolving
+            // percentages. Keep non-aligned sizes guarded until used-size
+            // quantization is shared with this path.
+            if !basis.is_finite() || basis > 1_000_000.0 || (f64::from(basis) * 64.0).fract() != 0.0
+            {
+                return None;
+            }
+            (f64::from(number) * f64::from(basis) / 100.0) as f32
+        } else {
+            number
+        };
+        (resolved.is_finite() && resolved.abs() <= 1_000_000.0).then_some(resolved)
     };
-    let x = parse(parts.next()?)?;
-    let y = parts.next().map_or(Some(0.0), parse)?;
+    let x = parse(parts.next()?, "width")?;
+    let y = parts
+        .next()
+        .map_or(Some(0.0), |value| parse(value, "height"))?;
     if parts.next().is_some() {
         return None;
     }

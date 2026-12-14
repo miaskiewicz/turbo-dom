@@ -3578,7 +3578,8 @@ fn individual_translation_rejects_unproven_profiles_with_source_ids() {
     };
     let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
     for declaration in [
-        "translate:1%",
+        "translate:1% 2% 3%",
+        "transform-box:content-box;translate:1%",
         "translate:1px 2px 3px",
         "translate:1.px",
         "translate:1e100px",
@@ -3615,5 +3616,64 @@ fn individual_translation_rejects_unproven_profiles_with_source_ids() {
             matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
             "{declaration}"
         );
+    }
+}
+
+#[test]
+fn individual_percent_translate_uses_chrome_reference_box() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "fixtures/individual-percent-owner-chrome158.json"
+    ))
+    .unwrap();
+    let fonts = FontRegistry::new();
+    let images = ImageCtx {
+        resolver: &NoImages,
+        body_height: None,
+    };
+    let inputs = SnapshotInputs {
+        width: 200.0,
+        height: 200.0,
+        fonts: &fonts,
+        images: &images,
+    };
+    let cascade = build_cascade("", "", turbo_dom_layout::style::TokenSet::default());
+    for case in oracle["referenceCases"].as_array().unwrap() {
+        let style = case["style"].as_str().unwrap();
+        let child = element(
+            "div",
+            "position:fixed;left:5px;top:7px;width:20px;height:10px",
+            Vec::new(),
+        );
+        let nodes = vec![element(
+            "div",
+            &format!("display:block;{style}"),
+            vec![child],
+        )];
+        let result = snapshot_live_tree(
+            &literal::tree(&nodes).input(),
+            &[identity(1, &[0]), identity(2, &[0, 0])],
+            &cascade,
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        if style.contains("10.01px") || style.contains("0.001px") || style.contains("1000000000px")
+        {
+            assert!(
+                matches!(result, Err(SnapshotError::UnsupportedFixedContainingBlock)),
+                "{style}"
+            );
+            continue;
+        }
+        let snapshot = result.unwrap_or_else(|e| panic!("{style}: {e:?}"));
+        let rect = border(&snapshot, 2).transformed_bounds;
+        for (actual, expected) in [rect.x, rect.y, rect.width, rect.height]
+            .into_iter()
+            .zip(case["rect"].as_array().unwrap())
+        {
+            assert!(
+                (f64::from(actual) - expected.as_f64().unwrap()).abs() < 0.001,
+                "{style}"
+            );
+        }
     }
 }
