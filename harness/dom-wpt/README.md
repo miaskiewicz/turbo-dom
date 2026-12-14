@@ -376,3 +376,7 @@ The pinned `Document-cloneNode-base-url-xml.window.js` source has an inert
 `<base>` in XML parsed by `DOMParser`. Its source-specific preflight exception
 only changes scanning. Chrome 158 fails the XHTML clone subtest, so that subtest
 cannot serve as a passing parity control.
+
+The native name-validation fixture disables WPT report drawing for speed. Its
+exact source does not inspect the report or document tree. The result records
+`outputSuppressed`; original tests and resource bytes remain unchanged.
