@@ -753,6 +753,9 @@ impl Tree {
         None
     }
     pub fn get_element_by_id_units(&self, id: &[u16]) -> Option<Handle> {
+        if id.is_empty() {
+            return None;
+        }
         let mut stack = vec![self.root()];
         while let Some(node) = stack.pop() {
             if self.node_type(node) == NodeType::Element

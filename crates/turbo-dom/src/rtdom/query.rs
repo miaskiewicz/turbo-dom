@@ -2456,6 +2456,9 @@ impl Tree {
     /// confirmed miss stored as `None`), so a warm hit allocates no synthetic key.
     /// Mirrors the JS `__idCache`.
     pub fn get_element_by_id(&self, id: &str) -> Option<Handle> {
+        if id.is_empty() {
+            return None;
+        }
         {
             let mut cache = self.qcache.borrow_mut();
             if cache.version != self.version {
@@ -2662,6 +2665,18 @@ mod tests {
         assert_eq!(tree.query_selector_all("a[class~='btn']").len(), 2);
         assert_eq!(tree.query_selector_all("a[lang|='en']").len(), 2); // en + en-US
         assert_eq!(tree.query_selector_all("a[href^='/x']").len(), 0);
+    }
+
+    #[test]
+    fn get_element_by_id_ignores_empty_ids() {
+        let mut tree = Tree::parse("<div id=''></div><div id='a'></div>");
+        let nonempty = tree.get_element_by_id("a").unwrap();
+        assert_eq!(tree.get_element_by_id(""), None);
+        assert_eq!(tree.get_element_by_id_units(&[]), None);
+        assert_eq!(tree.get_element_by_id_units(&[97]), Some(nonempty));
+        tree.set_attribute(nonempty, "id", "");
+        assert_eq!(tree.get_element_by_id(""), None);
+        assert_eq!(tree.get_element_by_id_units(&[]), None);
     }
 
     #[test]

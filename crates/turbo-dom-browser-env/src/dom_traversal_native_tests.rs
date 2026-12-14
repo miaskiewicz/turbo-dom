@@ -45,3 +45,34 @@ fn malformed_and_foreign_registry_entries_do_not_break_removal() {
     branch_coverage::save(scope);
     reset();
 }
+
+#[test]
+fn document_get_element_by_id_ignores_empty_id_after_conversion() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(
+        scope,
+        "<!doctype html><body><div id=''></div><div id='ok'></div>",
+    );
+    let source = v8::String::new(
+        scope,
+        r#"(() => {
+      let calls = 0;
+      const value = { toString() { calls++; return ''; } };
+      const ok = document.getElementById('ok');
+      if (document.getElementById(value) !== null || calls !== 1 || !ok) return false;
+      ok.id = '';
+      return document.getElementById('') === null && document.getElementById('ok') === null;
+    })()"#,
+    )
+    .unwrap();
+    assert!(v8::Script::compile(scope, source, None)
+        .unwrap()
+        .run(scope)
+        .unwrap()
+        .is_true());
+    reset();
+}
