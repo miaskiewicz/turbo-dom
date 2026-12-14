@@ -210,7 +210,10 @@ fn measure(
         && options.word_spacing == 0.0
         && can_split_hebrew(text);
     let bidi = matches!(direction, "ltr" | "rtl")
-        && options.shaping != CanvasShaping::NoKerning
+        && (options.shaping != CanvasShaping::NoKerning
+            || !text
+                .chars()
+                .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch)))
         && options.letter_spacing == 0.0
         && options.word_spacing == 0.0
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
