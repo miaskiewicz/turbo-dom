@@ -1,0 +1,26 @@
+{
+  "browser": "Chrome/158.0.8127.88",
+  "executableSha256": "61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97",
+  "probeSha256": "808f8a037b5037e9dd839ec304660356e4753ff80556169f4de023dfdf85f056",
+  "result": {
+    "foreignInstance": false,
+    "foreignView": false,
+    "borrowedIdentity": true,
+    "parentGetter": true,
+    "foreignGetter": true,
+    "own": [
+      true,
+      false,
+      true,
+      true
+    ],
+    "spoof": "TypeError",
+    "proxy": "TypeError",
+    "values": [
+      4,
+      5,
+      6,
+      255
+    ]
+  }
+}

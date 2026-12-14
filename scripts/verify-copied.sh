@@ -572,7 +572,7 @@ OWNED="$OWNED key_order_deep_chrome158.json key_order_deep_chrome158_probe.js"
 # d899b7a5 and b27f2715, respectively.
 OWNED="$OWNED clipboard_event_chrome158.json clipboard_event_probe.js legacy_event_tests.rs"
 OWNED="$OWNED composition_dictionary_chrome158.json composition_dictionary_probe.js composition_event_chrome158_v2.json composition_event_probe.js"
-OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_style_forwarding_shadow_chrome158.json css_style_forwarding_shadow_probe.js image_data_own_property_chrome158.json image_data_own_property_probe.js"
+OWNED="$OWNED atrule_forwarding_chrome158.json atrule_forwarding_probe.js css_style_forwarding_shadow_chrome158.json css_style_forwarding_shadow_probe.js image_data_own_property_chrome158.json image_data_own_property_probe.js image_data_realms_648_chrome158.json image_data_realms_648_probe.js"
 # Crate-authored ImageData shape and specimen controls (#656); 68e9f619,
 # 52825d16 and 69c62c5d.
 OWNED="$OWNED image_data_constructor_chrome158.json image_data_constructor_probe.js image_data_getter_chrome158.json image_data_getter_probe.js image_data_specimen_chrome158.json image_data_specimen_probe.js"
@@ -589,6 +589,8 @@ OWNED="$OWNED top_layer_order_chrome158.json top_layer_order_probe.js ui_capabil
 # Release-authored SVG geometry controls (#650), added after the original move
 # (3b47dfdc, 82d16c34, 34ea4915, 3be3e963, f9e7ccb7, a4148208,
 # 1d2f64a5, 21f3df02, f3ebba23, 78e9ac28, 9d0b290d, 74f623f6, 572ed72a).
+# Crate-authored cubic traversal control (79653ce6).
+OWNED="$OWNED svg_cubic_length_chrome158.json svg_cubic_length_probe.js"
 OWNED="$OWNED svg_css_path_chrome158_v4.json svg_dash_units_chrome158.json svg_dash_units_chrome158_v2.json svg_dash_units_probe.js"
 OWNED="$OWNED svg_group_bbox_chrome158.json svg_group_bbox_probe.js svg_group_paths_chrome158.json svg_group_paths_probe.js"
 OWNED="$OWNED svg_group_shapes_chrome158.json svg_group_shapes_probe.js svg_group_transforms_chrome158.json svg_group_transforms_probe.js"

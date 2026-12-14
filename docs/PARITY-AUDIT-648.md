@@ -145,3 +145,8 @@ instance has a configurable own `data` value; float16 inherits its getter. For
 both, an own shadow does not change the prototype getter's backing data, and
 deleting the shadow exposes that data again. The existing Chrome-156 profile
 remains unchanged.
+
+A pinned Chrome 158 iframe control and two V8 contexts also agree on foreign
+ImageData instance and typed-array brands, borrowed data getters in both realm
+directions, backing-array identity, and proxy/fake receiver rejection. This is
+a constructed specimen check; it does not cover every host lifecycle.
