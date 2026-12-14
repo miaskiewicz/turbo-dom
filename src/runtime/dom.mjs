@@ -778,25 +778,76 @@ export class DocumentType extends Node {
 }
 
 // ------------------------------------------------------------ Element ----
-class ClassList {
-  constructor(el) { this.__el = el; }
-  __list() { return (this.__el.getAttributeNS(null, 'class') || '').split(/\s+/).filter(Boolean); }
-  __set(list) { this.__el.setAttributeNS(null, 'class', list.join(' ')); }
-  contains(c) { return this.__list().includes(c); }
-  add(...cs) { const l = this.__list(); for (const c of cs) if (!l.includes(c)) l.push(c); this.__set(l); }
-  remove(...cs) { this.__set(this.__list().filter((c) => !cs.includes(c))); }
-  toggle(c, force) {
-    const has = this.contains(c);
-    if (force === true || (force === undefined && !has)) { this.add(c); return true; }
-    this.remove(c); return false;
-  }
-  replace(a, b) { const l = this.__list(); const i = l.indexOf(a); if (i === -1) return false; l[i] = b; this.__set(l); return true; }
-  get length() { return this.__list().length; }
-  item(i) { return this.__list()[i] ?? null; }
-  get value() { return this.__el.getAttributeNS(null, 'class') || ''; }
-  toString() { return this.value; }
-  [Symbol.iterator]() { return this.__list()[Symbol.iterator](); }
+const classListOwners = new WeakMap();
+const classListCache = new WeakMap();
+let classListGetAttribute, classListSetAttribute;
+function classListOwner(list) {
+  const owner = classListOwners.get(list);
+  if (!owner) throw new TypeError('Illegal invocation');
+  return owner;
 }
+function classListIndex(key) {
+  if (typeof key !== 'string' || !/^(?:0|[1-9][0-9]*)$/.test(key)) return -1;
+  const index = Number(key);
+  return Number.isSafeInteger(index) && index < 4294967295 ? index : -1;
+}
+function classListRead(list) { return [...new Set((Reflect.apply(classListGetAttribute, classListOwner(list), [null, 'class']) || '').split(/[\t\n\f\r ]+/).filter(Boolean))]; }
+function classListWrite(list, tokens) { Reflect.apply(classListSetAttribute, classListOwner(list), [null, 'class', tokens.join(' ')]); }
+const classListProxy = {
+  get(target, key, receiver) {
+    const index = classListIndex(key);
+    if (index >= 0) return classListRead(target)[index];
+    return Reflect.get(target, key, receiver);
+  },
+  has(target, key) {
+    const index = classListIndex(key);
+    return index >= 0 ? index < classListRead(target).length : Reflect.has(target, key);
+  },
+  ownKeys(target) {
+    return [...classListRead(target).map((_, index) => String(index)), ...Reflect.ownKeys(target)];
+  },
+  getOwnPropertyDescriptor(target, key) {
+    const index = classListIndex(key);
+    if (index >= 0) {
+      const list = classListRead(target);
+      return index < list.length ? {value:list[index], writable:false, enumerable:true, configurable:true} : undefined;
+    }
+    return Reflect.getOwnPropertyDescriptor(target, key);
+  },
+  preventExtensions() { return false; },
+  deleteProperty(target, key) { const index = classListIndex(key); return index >= 0 ? index >= classListRead(target).length : Reflect.deleteProperty(target, key); },
+  defineProperty(target, key, descriptor) { return classListIndex(key) >= 0 ? false : Reflect.defineProperty(target, key, descriptor); },
+  set(target, key, value, receiver) {
+    if (classListIndex(key) >= 0) return true;
+    return Reflect.set(target, key, value, receiver);
+  },
+};
+class ClassList {
+  constructor(el) {
+    classListOwners.set(this, el);
+    const proxy = new Proxy(this, classListProxy);
+    classListOwners.set(proxy, el);
+    return proxy;
+  }
+  __list() { return classListRead(this); }
+  __set(list) { classListWrite(this, list); }
+  contains(c) { return classListRead(this).includes(c); }
+  add(...cs) { const l = classListRead(this); for (const c of cs) if (!l.includes(c)) l.push(c); classListWrite(this, l); }
+  remove(...cs) { classListWrite(this, classListRead(this).filter((c) => !cs.includes(c))); }
+  toggle(c, force) {
+    const list = classListRead(this), has = list.includes(c);
+    if (force === true || (force === undefined && !has)) { if (!has) list.push(c); classListWrite(this, list); return true; }
+    classListWrite(this, list.filter(token => token !== c)); return false;
+  }
+  replace(a, b) { const l = classListRead(this); const i = l.indexOf(a); if (i === -1) return false; l[i] = b; classListWrite(this, l); return true; }
+  get length() { return classListRead(this).length; }
+  item(i) { return classListRead(this)[i] ?? null; }
+  get value() { return Reflect.apply(classListGetAttribute, classListOwner(this), [null, 'class']) || ''; }
+  toString() { return this.value; }
+}
+for (const name of ['keys', 'values', 'entries', 'forEach'])
+  Object.defineProperty(ClassList.prototype, name, {value:Array.prototype[name], writable:true, enumerable:true, configurable:true});
+Object.defineProperty(ClassList.prototype, Symbol.iterator, {value:Array.prototype.values, writable:true, configurable:true});
 
 // Keep the existing Attr snapshot reads while routing writes through the same
 // conversion, mutation and lifecycle hooks as setAttribute.
@@ -1071,7 +1122,7 @@ export class Element extends Node {
   }
   get className() { return this.getAttributeNS(null, 'class') || ''; }
   set className(v) { this.setAttributeNS(null, 'class', v); }
-  get classList() { return new ClassList(this); }
+  get classList() { let list = classListCache.get(this); if (!list) { list = new ClassList(this); classListCache.set(this, list); } return list; }
 
   get dataset() {
     if (!this.__dataset) this.__dataset = makeDataset(this);
@@ -1619,6 +1670,9 @@ export class Element extends Node {
 // not the plain strings/numbers HTML uses. A real subclass keeps these off every HTML
 // element (zero regression, zero hot-path cost — the wrappers are built on access only).
 // Instantiated by newElement() whenever the namespace is "svg".
+classListGetAttribute = Element.prototype.getAttributeNS;
+classListSetAttribute = Element.prototype.setAttributeNS;
+
 export class SVGElement extends Element {
   // className is a readonly SVGAnimatedString in the spec; we still allow assigning a
   // string (common habit) by writing the class attribute, but reads return the wrapper.
