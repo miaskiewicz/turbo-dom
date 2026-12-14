@@ -15,7 +15,7 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(route.script,'observer-authored-async-worker.mjs');
     assert.equal(provisionalHost('browserEnv',route),'virtual-clock');
     assert.equal(dispatch(query,'browserEnv',{asyncProbe:'/probe'}),null);
-    if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}).script,'nodes-npm-authored-worker.mjs');
+    if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}),null);
     else if(row.path===HISTORICAL_MUTATION) { const npm=dispatch(normal,'npm',{});assert.equal(npm.script,'npm-window-event-worker.mjs');assert.equal(provisionalHost('npm',npm),'split-window');assert.equal(dispatch(query,'npm',{}),null); }
     else assert.equal(dispatch(normal,'npm',{}),null);
     assert.equal(expectsVirtualClock('browserEnv',row.path),true);
@@ -41,7 +41,7 @@ test('historical mutation event fixture is exact and virtual on native', {skip:!
   assert.equal(preflightResource(root,row,'npm',tracked).status,'ready');
 });
 
-test('takeRecords is a pinned shared route with provisional host evidence', {skip:!process.env.WPT_ROOT}, async () => {
+test('takeRecords npm route fails closed until script checkpoints are modeled', {skip:!process.env.WPT_ROOT}, async () => {
   const { readFileSync }=await import('node:fs');
   const { loadOfficialManifest }=await import('../official-manifest.mjs');
   const { preflightResource, checkedBatteryOutcome }=await import('../battery-run.mjs');
@@ -51,7 +51,11 @@ test('takeRecords is a pinned shared route with provisional host evidence', {ski
   assert.equal(isObserverAuthored(file,url,Buffer.concat([bytes,Buffer.from(' ')])),false);
   assert.equal(isObserverHelper(file,url,bytes,OBSERVER_HELPER,Buffer.from('changed')),false);
   const files=loadOfficialManifest(new URL('../official-dom-manifest.json',import.meta.url).pathname,root),tracked=new Set(files.map(x=>x.path));
-  for(const engine of ['npm','browserEnv','chrome']) assert.equal(preflightResource(root,{source:file,url,type:'testharness'},engine,tracked).status,'ready',engine);
+  for(const engine of ['browserEnv','chrome']) assert.equal(preflightResource(root,{source:file,url,type:'testharness'},engine,tracked).status,'ready',engine);
+  const {readCohorts}=await import('../battery-plan.mjs');
+  const cohorts=await readCohorts(new URL('.',import.meta.url).pathname);
+  const [row]=plan([{path:file,type:'testharness',variants:[{url}]}],cohorts);
+  assert.equal(row.support.npm,'unsupported');assert.equal(dispatch(row,'npm',{}),null);
   assert.equal(expectsClassicHost('npm',file),true);
   assert.equal(validClassicEvidence({model:'preparsed-document-output-suppressed'}),true);
   assert.equal(checkedBatteryOutcome({file,results:[{name:'a',status:0}],complete:{status:0}},'browserEnv',file),'harness-error');
