@@ -739,3 +739,65 @@ fn doctype_equality_survives_snapshot_rehydration() {
     let _restore = Restore(previous);
     doctype_equality_compares_private_public_and_system_ids();
 }
+
+#[test]
+fn element_equality_uses_expanded_names_and_private_attributes() {
+    super::tests::init_v8();
+    let isolate = &mut crate::browser_env::tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    crate::browser_env::install_independent_html_checked(scope, "<!doctype html><body></body>");
+    let source = v8::String::new(scope, r#"(() => {
+      const make = (ns, name, attrNs, attrName, val) => {
+        const e = document.createElementNS(ns, name);
+        if (attrName) e.setAttributeNS(attrNs, attrName, val);
+        return e;
+      };
+      const a = make('urn:a', 'p:item', 'urn:attr', 'p:id', 'value');
+      const b = make('urn:a', 'p:item', 'urn:attr', 'other:id', 'value');
+      const badNs = make('urn:b', 'p:item', 'urn:attr', 'p:id', 'value');
+      const badPrefix = make('urn:a', 'q:item', 'urn:attr', 'p:id', 'value');
+      const badLocal = make('urn:a', 'p:other', 'urn:attr', 'p:id', 'value');
+      const badAttrNs = make('urn:a', 'p:item', 'urn:other', 'p:id', 'value');
+      const badAttrLocal = make('urn:a', 'p:item', 'urn:attr', 'p:other', 'value');
+      const badValue = make('urn:a', 'p:item', 'urn:attr', 'p:id', 'wrong');
+      const frame = document.createElement('iframe'); document.body.append(frame);
+      const foreign = frame.contentDocument.createElementNS('urn:a', 'p:item');
+      foreign.setAttributeNS('urn:attr', 'z:id', 'value');
+      let calls = 0;
+      for (const key of ['namespaceURI','prefix','localName','attributes'])
+        Object.defineProperty(a, key, {get(){calls++; throw Error('guest getter')}});
+      Object.defineProperty(b, 'getAttributeNodeNS', {value(){calls++; throw Error('guest method')}});
+      const descriptor = Object.getOwnPropertyDescriptor(Array.prototype, '0');
+      Object.defineProperty(Array.prototype, '0', {configurable:true,get(){calls++;throw Error('guest array getter')},set(){calls++;throw Error('guest array setter')}});
+      try {
+        return a.isEqualNode(b) && b.isEqualNode(a) && a.isEqualNode(foreign) && foreign.isEqualNode(a)
+          && !a.isEqualNode(badNs) && !a.isEqualNode(badPrefix) && !a.isEqualNode(badLocal)
+          && !a.isEqualNode(badAttrNs) && !a.isEqualNode(badAttrLocal) && !a.isEqualNode(badValue)
+          && calls === 0;
+      } finally {
+        if (descriptor) Object.defineProperty(Array.prototype, '0', descriptor); else delete Array.prototype[0];
+      }
+    })()"#).unwrap();
+    v8::tc_scope!(let catch, scope);
+    let result = v8::Script::compile(catch, source, None)
+        .and_then(|script| script.run(catch))
+        .unwrap_or_else(|| panic!("{}", thrown(catch.exception(), catch)));
+    assert!(result.is_true());
+}
+
+#[test]
+fn element_equality_survives_snapshot_rehydration() {
+    super::tests::init_v8();
+    snapshot_blob().expect("browser environment snapshot");
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SNAPSHOT_PATH_FOR_TEST.with(|value| value.set(self.0));
+        }
+    }
+    let previous = SNAPSHOT_PATH_FOR_TEST.with(|value| value.replace(true));
+    let _restore = Restore(previous);
+    element_equality_uses_expanded_names_and_private_attributes();
+}

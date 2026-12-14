@@ -5201,7 +5201,9 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         var aa = $call($N.nativeAttributes, a), ba = $call($N.nativeAttributes, b);
         if (aa.length !== ba.length) return false;
         for (var i = 0; i < aa.length; i++) {
-          if ($call($N.getAttribute, b, $call($N['attr.name'], aa[i])) !== $call($N['attr.value'], aa[i])) return false;
+          var attr = aa[i];
+          var other = $call($N.getAttributeNodeNS, b, $call($N['attr.namespaceURI'], attr), $call($N['attr.localName'], attr));
+          if (other === null || $call($N['attr.value'], other) !== $call($N['attr.value'], attr)) return false;
         }
         return true;
       };
@@ -5214,9 +5216,13 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
         if (a === b) return true;
         if (!a || !b) return false;
         var type = $call($N.nodeType, a);
-        if (type !== $call($N.nodeType, b) || $call($N.nodeName, a) !== $call($N.nodeName, b)) return false;
+        if (type !== $call($N.nodeType, b)) return false;
         if (type === 1) {
-          if (!__nodeAttrsEq(a, b)) return false;
+          if ($call($N['element.namespaceURI'], a) !== $call($N['element.namespaceURI'], b) ||
+              $call($N['element.prefix'], a) !== $call($N['element.prefix'], b) ||
+              $call($N['element.localName'], a) !== $call($N['element.localName'], b) || !__nodeAttrsEq(a, b)) return false;
+        } else if ($call($N.nodeName, a) !== $call($N.nodeName, b)) {
+          return false;
         } else if (type === 10) {
           var ad = __ns.doctypeFields(a), bd = __ns.doctypeFields(b);
           if (ad[1] !== bd[1] || ad[2] !== bd[2]) return false;
@@ -7690,7 +7696,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     // fails installation if any entry is still not a function.
     function captureNodeIntrinsics(missingOnly){
       var member=function(proto,name,getter){for(var o=proto;o;o=Object.getPrototypeOf(o)){var d=$gopd(o,name);if(d)return getter?d.get:d.value;}};
-      var getters=[[g.Node.prototype,['nodeType','nodeName','nodeValue','parentNode','parentElement','firstChild','nextSibling','childNodes','ownerDocument']],[g.Document.prototype,['documentElement']],[g.Attr.prototype,['ownerElement','prefix','namespaceURI','value','localName','name']],[elementProto,['namespaceURI','prefix','attributes']]];
+      var getters=[[g.Node.prototype,['nodeType','nodeName','nodeValue','parentNode','parentElement','firstChild','nextSibling','childNodes','ownerDocument']],[g.Document.prototype,['documentElement']],[g.Attr.prototype,['ownerElement','prefix','namespaceURI','value','localName','name']],[elementProto,['namespaceURI','prefix','localName','attributes']]];
       for(var i=0;i<getters.length;i++)for(var k=0;k<getters[i][1].length;k++){var name=getters[i][1][k],key=(getters[i][0]===g.Attr.prototype?'attr.':getters[i][0]===elementProto?'element.':'')+name;if(!missingOnly||typeof $N[key]!=='function')$N[key]=member(getters[i][0],name,true);}
       var methods=[[g.Document.prototype,['createTextNode']],[g.Node.prototype,['getRootNode','contains','insertBefore','appendChild']],[elementProto,['getAttribute','getAttributeNode','getAttributeNodeNS','setAttributeNode','setAttributeNodeNS','removeAttributeNode','getBoundingClientRect']]];
       for(i=0;i<methods.length;i++)for(k=0;k<methods[i][1].length;k++)if(!missingOnly||typeof $N[methods[i][1][k]]!=='function')$N[methods[i][1][k]]=member(methods[i][0],methods[i][1][k],false);
