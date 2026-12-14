@@ -595,9 +595,12 @@ fn multi_row_aligned_translate(style: &ComputedStyle) -> bool {
 // the multi-item path. The live witness binds all siblings to the capture.
 pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bool {
     let style = &element.style;
+    let mut parent_style = style.clone();
+    parent_style.remove("column-gap");
     if !(2..=8).contains(&element.children.len())
         || !style.has_cascade_provenance()
-        || !safe_column_parent(style)
+        || !safe_column_parent(&parent_style)
+        || style.get("-internal-flex-gap-uncertain").is_some()
         || !initial_or(style, "flex-direction", &["row", "row-reverse"])
         || !initial_or(style, "writing-mode", &["horizontal-tb"])
         || style.get("flex-flow").is_some()
@@ -625,6 +628,31 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         return false;
     };
     if !aligned(parent_width) || !aligned(parent_height) {
+        return false;
+    }
+    let gap = match style.get("column-gap") {
+        None => 0.0,
+        Some(value) => {
+            if !css_whitespace_only(value)
+                || !finite_css_number(value, true)
+                || (!value.trim().ends_with("px") && value.trim() != "0")
+            {
+                return false;
+            }
+            let Some(crate::layout::value::LengthPct::Px(gap)) =
+                parse_length_pct(value, DEFAULT_FONT_SIZE)
+            else {
+                return false;
+            };
+            if !aligned(gap) {
+                return false;
+            }
+            gap
+        }
+    };
+    let gap_total = f64::from(gap) * (element.children.len() - 1) as f64;
+    let available = f64::from(parent_width) - gap_total;
+    if available < 0.0 {
         return false;
     }
     let mut sizes = Vec::with_capacity(element.children.len());
@@ -680,7 +708,7 @@ pub(crate) fn safe_multi_row_parent(element: &crate::style::StyledElement) -> bo
         return false;
     }
     let total_width: f64 = sizes.iter().map(|(width, _)| f64::from(*width)).sum();
-    let ratio = (f64::from(parent_width) / total_width).min(1.0);
+    let ratio = (available / total_width).min(1.0);
     for (node, (item_width, item_height)) in element.children.iter().zip(sizes) {
         let StyledNode::Element(owner) = node else {
             return false;

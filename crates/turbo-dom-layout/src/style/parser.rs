@@ -212,6 +212,9 @@ fn parse_declaration(text: &str) -> Option<Declaration> {
                 | "scale"
                 | "will-change"
                 | "grid-template-columns"
+                | "column-gap"
+                | "row-gap"
+                | "gap"
         ) {
         fn css_trim(s: &str) -> &str {
             s.trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | '\x0c'))
