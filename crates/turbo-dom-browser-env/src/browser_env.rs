@@ -87,6 +87,8 @@ pub use script_state::{
 
 #[path = "mutation_observers.rs"]
 mod mutation_observers;
+#[path = "message_channel.rs"]
+mod message_channel;
 pub use event_brands::{
     is_native_abort_object, is_native_event, is_native_event_target, native_event_record,
     native_event_target_has_listener, register_native_event_target,
@@ -99,6 +101,7 @@ pub use mutation_observers::{install_mutation_consumer, remove_mutation_consumer
 /// Guest code cannot install or replace this private lifecycle capability.
 pub fn capture_popover_scheduler(scope: &mut v8::PinScope) {
     html_popover::capture_scheduler(scope);
+    message_channel::resume(scope);
 }
 /// Capture the host's rendering seam for view transitions: `host("frame", step)` runs
 /// `step(timestamp)` after the next frame's animation frame callbacks, `host("suppress",
@@ -120,6 +123,10 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
         .unwrap_or_default();
     for context in contexts {
         if let Some(context) = context.to_local(scope) {
+            {
+                let context_scope = &mut v8::ContextScope::new(scope, context);
+                message_channel::retire(context_scope);
+            }
             context.remove_slot::<EventRecordAccessor>();
             context.remove_slot::<InputCapabilityBrand>();
             context.remove_slot::<HostEventDispatcher>();
@@ -12501,6 +12508,7 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     capture_bootstrap_callback::<EngineTaskScope>(scope, global, "__engineTaskScope");
     event_handlers::install(scope, None, "about:blank");
     window_history::install(scope);
+    message_channel::install(scope);
     custom_elements::install(scope);
     element_internals::install(scope);
     // After custom_elements re-creates the HTML constructors, so static members stay on them.

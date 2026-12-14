@@ -1,0 +1,87 @@
+// Entangled ports use the embedder's trusted task scheduler and V8 cloning.
+(() => {
+  'use strict';
+  const g=globalThis, ns=__tsNs, schedule=g.__messageChannelSchedule,
+    dispatch=g.__messageChannelDispatch, record=g.__messageChannelRecord,
+    clone=g.__messageChannelClone, Base=ns.eventTargetConstructor,
+    MessageEventType=g.MessageEvent, Exception=ns.DOMException,
+    define=Object.defineProperty, getDescriptor=Object.getOwnPropertyDescriptor, setPrototype=Object.setPrototypeOf, apply=Reflect.apply, TypeErrorValue=TypeError, RangeErrorValue=RangeError, iterator=Symbol.iterator,
+    setAdd=Set.prototype.add, setDelete=Set.prototype.delete, setEach=Set.prototype.forEach, setClear=Set.prototype.clear,
+    isArray=Array.isArray;
+  delete g.__messageChannelSchedule;delete g.__messageChannelDispatch;
+  delete g.__messageChannelRecord;delete g.__messageChannelClone;
+  const key={}, handler=ns.messagePortHandler, pending=new Set();
+  let active=true;
+  ns.retireMessagePorts=()=>{active=false;apply(setClear,pending,[]);};
+  ns.resumeMessagePorts=()=>{const list=[];setPrototype(list,null);apply(setEach,pending,[s=>{list[list.length]=s;}]);for(let i=0;i<list.length;i++)enqueue(list[i]);};
+  function state(port){const s=record(port);if(!s||s.kind!=='port')throw new TypeErrorValue('Illegal invocation');return s;}
+  function enqueue(s){
+    if(!active||!s.started||s.closed||s.scheduled||!s.head)return;
+    s.scheduled=true;
+    apply(setDelete,pending,[s]);
+    if(!schedule(()=>{
+      s.scheduled=false;
+      if(!active||s.closed){s.head=s.tail=null;s.bytes=s.count=0;return;}
+      const item=s.head;if(!item)return;
+      s.head=item.next;if(!s.head)s.tail=null;s.bytes-=item.bytes;s.count--;
+      const init={__proto__:null,data:item.value};
+      dispatch(new MessageEventType('message',init),s.port);
+      enqueue(s);
+    })){s.scheduled=false;apply(setAdd,pending,[s]);}
+  }
+  class MessagePort extends Base {
+    constructor(token){if(token!==key)throw new TypeErrorValue('Illegal constructor');super();}
+    postMessage(value,options){
+      const s=state(this);
+      if(!arguments.length)throw new TypeErrorValue('1 argument required');
+      let transfer=options;
+      if(options!==undefined&&options!==null&&!isArray(options)){if(typeof options!=='object'&&typeof options!=='function')throw new TypeErrorValue('Invalid options');transfer=options[iterator]===undefined?options.transfer:options;}
+      let hasTransfer=false;
+      if(transfer!==undefined&&transfer!==null){
+        let transferCount=0; for(const item of transfer){if((typeof item!=='object'&&typeof item!=='function')||item===null)throw new TypeErrorValue('Invalid transferable');if(++transferCount>4096)throw new RangeErrorValue('Transfer list exceeds budget');hasTransfer=true;}
+      }
+      if(s.closed)return;
+      if(hasTransfer)throw new Exception('MessagePort transfer is unavailable','NotSupportedError');
+      const other=s.peer;
+      let packet=clone(value,other?other.port:this);
+      if(!other||other.closed)return;
+      if(other.count>=4096||other.bytes+packet.bytes>4194304)throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');
+      const item={__proto__:null,value:packet.value,bytes:packet.bytes,next:null};
+      other.count++;other.bytes+=packet.bytes;
+      if(other.tail)other.tail.next=item;else other.head=item;
+      other.tail=item;other.wake();
+    }
+    start(){const s=state(this);s.started=true;s.wake();}
+    close(){const s=state(this);s.closed=true;s.cancel();s.head=s.tail=null;s.bytes=s.count=0;if(s.peer)s.peer.peer=null;s.peer=null;}
+    get onmessage(){state(this);return handler(this,'message',null,false);}
+    set onmessage(value){const s=state(this);handler(this,'message',value,true);s.started=true;s.wake();}
+    get onmessageerror(){state(this);return handler(this,'messageerror',null,false);}
+    set onmessageerror(value){state(this);handler(this,'messageerror',value,true);}
+  }
+  // Web IDL members are enumerable and the constructor follows the members.
+  const portNames=['onmessage','onmessageerror','close','postMessage','start'], portMembers=Object.create(null);
+  for(let i=0;i<portNames.length;i++){portMembers[i]=getDescriptor(MessagePort.prototype,portNames[i]);delete MessagePort.prototype[portNames[i]];}
+  delete MessagePort.prototype.constructor;
+  for(let i=0;i<portNames.length;i++){portMembers[i].enumerable=true;define(MessagePort.prototype,portNames[i],portMembers[i]);}
+  define(MessagePort.prototype,'constructor',{value:MessagePort,writable:true,configurable:true});
+  define(MessagePort,'length',{value:0,configurable:true});define(MessagePort.prototype.postMessage,'length',{value:1,configurable:true});
+  define(MessagePort.prototype,Symbol.toStringTag,{value:'MessagePort',configurable:true});
+  class MessageChannel {
+    constructor(){
+      const a=new MessagePort(key),b=new MessagePort(key),
+        sa={__proto__:null,kind:'port',port:a,peer:null,head:null,tail:null,bytes:0,count:0,started:false,closed:false,scheduled:false,wake:null,cancel:null},
+        sb={__proto__:null,kind:'port',port:b,peer:sa,head:null,tail:null,bytes:0,count:0,started:false,closed:false,scheduled:false,wake:null,cancel:null};
+      sa.peer=sb;sa.wake=()=>enqueue(sa);sb.wake=()=>enqueue(sb);sa.cancel=()=>apply(setDelete,pending,[sa]);sb.cancel=()=>apply(setDelete,pending,[sb]);record(a,sa);record(b,sb);
+      const pair={__proto__:null,kind:'channel',port1:a,port2:b};record(this,pair);
+    }
+    get port1(){const s=record(this);if(!s||s.kind!=='channel')throw new TypeErrorValue('Illegal invocation');return s.port1;}
+    get port2(){const s=record(this);if(!s||s.kind!=='channel')throw new TypeErrorValue('Illegal invocation');return s.port2;}
+  }
+  const port1=getDescriptor(MessageChannel.prototype,'port1'),port2=getDescriptor(MessageChannel.prototype,'port2');
+  delete MessageChannel.prototype.port1;delete MessageChannel.prototype.port2;delete MessageChannel.prototype.constructor;
+  port1.enumerable=port2.enumerable=true;define(MessageChannel.prototype,'port1',port1);define(MessageChannel.prototype,'port2',port2);
+  define(MessageChannel.prototype,'constructor',{value:MessageChannel,writable:true,configurable:true});
+  define(MessageChannel.prototype,Symbol.toStringTag,{value:'MessageChannel',configurable:true});
+  define(g,'MessagePort',{value:MessagePort,writable:true,configurable:true});
+  define(g,'MessageChannel',{value:MessageChannel,writable:true,configurable:true});
+})();
