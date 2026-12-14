@@ -9738,6 +9738,265 @@ fn native_dom_function_dispatch(
     }
 }
 
+/// A trusted host image source's current state for `createPattern`.
+/// The host must update this when its bitmap or frame is closed or resized.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[repr(i32)]
+pub enum CanvasImageSourceState {
+    CssImage = 1,
+    ImageBitmap = 2,
+    DetachedImageBitmap = 3,
+    OffscreenCanvas = 4,
+    EmptyOffscreenCanvas = 5,
+    VideoFrame = 6,
+    ClosedVideoFrame = 7,
+    /// A host-loaded SVG image with usable content.
+    SvgImage = 8,
+    /// An SVG image for which loading is not complete.
+    LoadingSvgImage = 9,
+    /// An SVG image whose resource could not be decoded.
+    BrokenSvgImage = 10,
+}
+
+/// Set private identity and state on a genuine embedder-owned image source.
+/// Never clear the brand on close: detached objects keep their type identity.
+pub fn set_canvas_image_source_state(
+    scope: &mut v8::PinScope,
+    source: v8::Local<v8::Object>,
+    state: CanvasImageSourceState,
+) {
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let value = v8::Integer::new(scope, state as i32);
+    source.set_private(scope, key, value.into());
+    // Any lifecycle update invalidates host pixels until the provider publishes
+    // a matching immutable snapshot. Existing patterns retain their old record.
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let pixels_key = v8::Private::for_api(scope, Some(name));
+    let empty = v8::null(scope);
+    source.set_private(scope, pixels_key, empty.into());
+}
+
+// Captured only in the document-private canvas host record. Page script never
+// receives this setter; it is for embedders that own and validate the source.
+fn native_canvas_host_set_source_state<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    if !args.get(1).is_string() {
+        return;
+    }
+    let state = match args.get(1).to_rust_string_lossy(scope).as_str() {
+        "image-bitmap" => CanvasImageSourceState::ImageBitmap,
+        "detached-image-bitmap" => CanvasImageSourceState::DetachedImageBitmap,
+        "offscreen-canvas" => CanvasImageSourceState::OffscreenCanvas,
+        "empty-offscreen-canvas" => CanvasImageSourceState::EmptyOffscreenCanvas,
+        "video-frame" => CanvasImageSourceState::VideoFrame,
+        "closed-video-frame" => CanvasImageSourceState::ClosedVideoFrame,
+        "svg-image" => CanvasImageSourceState::SvgImage,
+        "loading-svg-image" => CanvasImageSourceState::LoadingSvgImage,
+        "broken-svg-image" => CanvasImageSourceState::BrokenSvgImage,
+        _ => return,
+    };
+    if matches!(
+        state,
+        CanvasImageSourceState::SvgImage
+            | CanvasImageSourceState::LoadingSvgImage
+            | CanvasImageSourceState::BrokenSvgImage
+    ) {
+        let (_dom, handle) = enter_node(scope, source);
+        let valid = handle
+            .and_then(|id| {
+                with_tree(|tree| {
+                    tree.node_type_id(id) == 1
+                        && tree.namespace_id(id) == 1
+                        && tree.local_name(id) == Some("image")
+                })
+            })
+            .unwrap_or(false);
+        if !valid {
+            return;
+        }
+    }
+    set_canvas_image_source_state(scope, source, state);
+    rv.set_bool(true);
+}
+
+// Host-only immutable source snapshots. The JS bridge validates and copies the
+// bytes before setting this slot; callers cannot obtain this function from a page.
+fn native_canvas_host_pixel_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.pixels").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// VideoFrame metadata is isolated from mutable page properties and follows the
+// object across same-isolate realms, including after its pixel data is closed.
+fn native_canvas_frame_record(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.VideoFrame.metadata").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if args.length() == 2 && args.get(1).is_object() {
+        source.set_private(scope, key, args.get(1));
+    } else if let Some(record) = source.get_private(scope, key).filter(|v| v.is_object()) {
+        rv.set(record);
+    }
+}
+
+// Freeze only a verified tuple origin, before page script can relax a domain or
+// move nodes. Opaque and unknown contexts never share canvas pixels.
+fn native_canvas_capture_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    _rv: v8::ReturnValue,
+) {
+    let Ok(document) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    if document
+        .get_private(scope, key)
+        .is_some_and(|value| !value.is_undefined())
+    {
+        return;
+    }
+    if args.length() < 2 {
+        return;
+    }
+    let verified = document.get_creation_context(scope).and_then(|context| {
+        let token = context.get_security_token(scope);
+        if !token.is_string() {
+            return None;
+        }
+        let origin = args
+            .get(1)
+            .is_string()
+            .then(|| args.get(1).to_rust_string_lossy(scope));
+        (origin.as_deref() == Some(token.to_rust_string_lossy(scope).as_str())
+            && origin.as_deref() != Some("null"))
+        .then_some(token)
+    });
+    if let Some(token) = verified {
+        document.set_private(scope, key, token);
+    } else {
+        // Freeze an explicit opaque sentinel. A later token change must not
+        // upgrade an opaque document into a tuple origin.
+        let opaque = v8::null(scope);
+        document.set_private(scope, key, opaque.into());
+    }
+}
+
+fn native_canvas_same_document_origin(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let (Ok(first), Ok(second)) = (
+        v8::Local::<v8::Object>::try_from(args.get(0)),
+        v8::Local::<v8::Object>::try_from(args.get(1)),
+    ) else {
+        rv.set_bool(false);
+        return;
+    };
+    if first.strict_equals(second.into()) {
+        rv.set_bool(true);
+        return;
+    }
+    let name = v8::String::new(scope, "turbo-dom.CanvasDocument.origin").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let same = first
+        .get_private(scope, key)
+        .filter(|v| v.is_string())
+        .zip(second.get_private(scope, key).filter(|v| v.is_string()))
+        .is_some_and(|(a, b)| a.strict_equals(b));
+    rv.set_bool(same);
+}
+
+// Host image state is copied into a private, null-prototype record by html_image.js.
+fn native_canvas_image_readiness<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
+    mut rv: v8::ReturnValue,
+) {
+    let Some(state) = v8::Local::<v8::Object>::try_from(args.get(0))
+        .ok()
+        .and_then(|image| collection_records::get(scope, image))
+        .and_then(|record| v8::Local::<v8::Object>::try_from(record).ok())
+        .and_then(|record| {
+            let key = v8::String::new(scope, "imageState")?;
+            record.get(scope, key.into())
+        })
+        .and_then(|state| v8::Local::<v8::Object>::try_from(state).ok())
+    else {
+        rv.set_int32(0);
+        return;
+    };
+    fn read<'s>(
+        scope: &mut v8::PinScope<'s, '_>,
+        state: v8::Local<'s, v8::Object>,
+        name: &str,
+    ) -> Option<v8::Local<'s, v8::Value>> {
+        let key = v8::String::new(scope, name).unwrap();
+        state.get(scope, key.into())
+    }
+    let complete = read(scope, state, "complete").is_some_and(|v| v.is_true());
+    let width = read(scope, state, "naturalWidth")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let height = read(scope, state, "naturalHeight")
+        .and_then(|v| v.uint32_value(scope))
+        .unwrap_or(0);
+    let source =
+        read(scope, state, "currentSrc").is_some_and(|v| !v.to_rust_string_lossy(scope).is_empty());
+    rv.set_int32(if complete && width > 0 && height > 0 {
+        1
+    } else if complete && source {
+        2
+    } else {
+        0
+    });
+}
+
+fn native_canvas_image_source_brand(
+    scope: &mut v8::PinScope,
+    args: v8::FunctionCallbackArguments,
+    mut rv: v8::ReturnValue,
+) {
+    let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(0)) else {
+        rv.set_int32(0);
+        return;
+    };
+    let name = v8::String::new(scope, "turbo-dom.CanvasImageSource.brand").unwrap();
+    let key = v8::Private::for_api(scope, Some(name));
+    let state = source
+        .get_private(scope, key)
+        .and_then(|value| value.int32_value(scope))
+        .unwrap_or(0);
+    rv.set_int32(state);
+}
+
 // A V8 private slot carries the path across same-isolate realms without exposing
 // the operation list to script or relying on its prototype.
 fn native_path_record(
@@ -11918,6 +12177,48 @@ fn install_engine_body(scope: &mut v8::PinScope, mut tree: Tree) {
     );
     bind_method(scope, global, "__nativeRangeRecord", native_range_record);
     bind_method(scope, global, "__nativePathRecord", native_path_record);
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageSourceBrand",
+        native_canvas_image_source_brand,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasImageReadiness",
+        native_canvas_image_readiness,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostSetSourceState",
+        native_canvas_host_set_source_state,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasHostPixelRecord",
+        native_canvas_host_pixel_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasFrameRecord",
+        native_canvas_frame_record,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasCaptureOrigin",
+        native_canvas_capture_document_origin,
+    );
+    bind_method(
+        scope,
+        global,
+        "__nativeCanvasSameOrigin",
+        native_canvas_same_document_origin,
+    );
     range_contents::capture(scope);
     collection_records::register(scope);
     css_policy::register(scope);

@@ -456,6 +456,38 @@ These read canonical records and native dimensions, ignoring overwritten diagnos
 objects return `null`; snapshots are nondraining JSON. The seam is never a guest global
 or a document property.
 
+`canvasHost.setImageSourceState(source, state)` is a **trusted host** lifecycle seam.
+It accepts `image-bitmap`, `detached-image-bitmap`, `offscreen-canvas`,
+`empty-offscreen-canvas`, `video-frame`, `closed-video-frame`, `svg-image`,
+`loading-svg-image` and `broken-svg-image`. The host must register only genuine
+objects it owns and update state when the source loads, closes or resizes. SVG
+states require a genuine SVG `<image>`; unknown states and non-SVG impostors are
+refused. The private brand survives closure. A ready bitmap, offscreen canvas,
+video frame, SVG image or ready HTML image can receive copied RGBA8/sRGB bytes through
+`setImageSourcePixels(source, width, height, bytes)`, with a 4 MiB limit. Every
+state update clears the source's published bytes; publish pixels after the ready
+state. Existing patterns retain their creation-time snapshot. The host owns
+origin-clean checks and source lifetime; neither is inferred from this seam. A trusted host
+may call `setDocumentOrigin` once with its verified serialized tuple origin, or `"null"`
+for an opaque origin. The binding also checks the V8 context token, freezes the result,
+and permits cross-document pixel replay only for equal verified tuples. Without host
+initialization, replay is restricted to the same document. The binding does not load SVG
+images on its own: without host state they remain unready. `createPattern` state
+and brand checks alone do not provide pattern pixel replay or raster parity.
+
+For `CanvasPattern` backed by a blank or RGBA8 `putImageData`-only canvas,
+the host draw log carries `__canvasPattern` records with an immutable source
+snapshot, repetition, transform, smoothing and smoothing quality at each draw.
+Only the style used by a draw carries pattern bytes; path and state commands do not.
+Sources are capped at 4 MiB
+of RGBA and a host log snapshot at 16 MiB of pattern data. A trusted host may install
+`rasterPatternSource` and consume `rasterProofJSON`: this private proof admits only
+bounded opaque solid integer rectangles with default alpha, composite, shadow and
+filter state. Any unproven draw or state command disables that fallback until reset.
+Other drawings, and image types without trusted pixel providers, fail host snapshot
+with `NotSupportedError` instead of silently replaying the previous color.
+This transfer format is not by itself a raster or pixel-parity guarantee.
+
 `restoreJSON(canvas, text)` accepts one complete, unpositioned RGBA8/sRGB
 `putImageData` seed matching the canvas's native dimensions. A host must flatten old
 render operations into that bitmap first. Validation and pixel allocation complete

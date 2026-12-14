@@ -152,6 +152,56 @@ fn an_embedder_prelude_shares_the_blob_and_contexts_install_from_it() {
                 ),
                 "true,2"
             );
+            assert_eq!(
+                eval(scope, "(() => {const c=document.createElement('canvas').getContext('2d'); const image=CSSStyleValue.parse('background-image', 'url(test.png)'); let rejected=false; try{c.createPattern({},'repeat')}catch(e){rejected=e.name==='TypeError'} return [c.createPattern(image,'repeat') instanceof CanvasPattern,rejected,c.createPattern(document.createElement('img'),'repeat')===null].join()})()"),
+                "true,true,true"
+            );
+            let host_image = v8::Object::new(scope);
+            set_canvas_image_source_state(scope, host_image, CanvasImageSourceState::VideoFrame);
+            let global = scope.get_current_context().global(scope);
+            let name = v8::String::new(scope, "snapshotHostImage").unwrap();
+            global.set(scope, name.into(), host_image.into());
+            assert_eq!(eval(scope, "document.createElement('canvas').getContext('2d').createPattern(snapshotHostImage,'repeat') instanceof CanvasPattern"), "true");
+            set_canvas_image_source_state(
+                scope,
+                host_image,
+                CanvasImageSourceState::ClosedVideoFrame,
+            );
+            assert_eq!(eval(scope, "(() => {try{document.createElement('canvas').getContext('2d').createPattern(snapshotHostImage,'bad')}catch(e){return e.name}})()"), "InvalidStateError");
+            let document_key = v8::String::new(scope, "document").unwrap();
+            let document = global
+                .get(scope, document_key.into())
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let record = get_interface_record(scope, document)
+                .unwrap()
+                .to_object(scope)
+                .unwrap();
+            let host_key = v8::String::new(scope, "canvasHost").unwrap();
+            let canvas_host = record.get(scope, host_key.into()).unwrap();
+            let test_key = v8::String::new(scope, "snapshotCanvasHost").unwrap();
+            global.set(scope, test_key.into(), canvas_host);
+            let origin = v8::String::new(scope, "https://snapshot.example").unwrap();
+            scope
+                .get_current_context()
+                .set_security_token(origin.into());
+            assert_eq!(
+                eval(
+                    scope,
+                    "(snapshotCanvasHost.setDocumentOrigin('https://snapshot.example'),true)"
+                ),
+                "true"
+            );
+            assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');return document.createElement('canvas').getContext('2d').createPattern(svg,'repeat') instanceof CanvasPattern})()"), "true");
+            assert_eq!(eval(scope, "(() => {const svg=document.createElementNS('http://www.w3.org/2000/svg','image');snapshotCanvasHost.setImageSourceState(svg,'svg-image');snapshotCanvasHost.setImageSourcePixels(svg,1,1,new Uint8Array([9,8,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(svg,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "9,8,7,255");
+            let image_key = v8::String::new(scope, "imageHost").unwrap();
+            let image_host = record.get(scope, image_key.into()).unwrap();
+            let test_key = v8::String::new(scope, "snapshotImageHost").unwrap();
+            global.set(scope, test_key.into(), image_host);
+            assert_eq!(eval(scope, "(() => {const image=document.createElement('img');snapshotImageHost.setState(image,{complete:true,naturalWidth:1,naturalHeight:1,currentSrc:'data:x'});snapshotCanvasHost.setImageSourcePixels(image,1,1,new Uint8Array([5,6,7,255]));const c=document.createElement('canvas').getContext('2d');c.fillStyle=c.createPattern(image,'repeat');c.fillRect(0,0,1,1);return JSON.parse(snapshotCanvasHost.snapshotJSON(c))[0][2].__canvasPattern.rgba.join()})()"), "5,6,7,255");
+            assert_eq!(eval(scope, "(() => {const source={};snapshotCanvasHost.setImageSourceState(source,'video-frame');snapshotCanvasHost.frameRecord(source,{timestamp:7});snapshotCanvasHost.setImageSourceState(source,'closed-video-frame');return snapshotCanvasHost.frameRecord(source).timestamp})()"), "7");
+            assert_eq!(eval(scope, "(() => {const source={},backing=document.createElement('canvas');snapshotCanvasHost.setImageSourceState(source,'offscreen-canvas');return snapshotCanvasHost.bindOffscreen(source,backing)&&snapshotCanvasHost.offscreenBacking(source)===backing})()"), "true");
             let text = if page.contains("one") { "one" } else { "two" };
             assert_eq!(
                 eval(scope, "[__prelude, document.getElementById('x').textContent, document.body.firstChild instanceof HTMLParagraphElement].join()"),

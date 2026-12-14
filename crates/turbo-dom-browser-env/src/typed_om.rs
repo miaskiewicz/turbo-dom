@@ -36,6 +36,12 @@ fn dispatch(
     mut rv: v8::ReturnValue,
 ) {
     let operation = args.get(0).to_rust_string_lossy(scope);
+    if operation == "image-brand" {
+        if let Ok(source) = v8::Local::<v8::Object>::try_from(args.get(1)) {
+            set_canvas_image_source_state(scope, source, CanvasImageSourceState::CssImage);
+        }
+        return;
+    }
     if operation == "known" {
         let name = args.get(1).to_rust_string_lossy(scope);
         rv.set_bool(valid_value(&name, "").is_some());
