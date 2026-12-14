@@ -52,7 +52,7 @@ export function compareBattery(candidate, chrome) {
       const classic = expectsClassicHost(candidate.engine, row.file);
       const staged = row.frameHost?.frames?.some(frame => frame.replaced) || row.frameHost?.namedGlobals?.length;
       const heuristic = candidate.engine === 'npm' && test.status === 1 && test.message?.includes('expected instance of function');
-      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: expectsPrecreatedLoad(candidate.engine, row.file) ? 'precreated-load-needs-confirmation' : expectsWindowHost(candidate.engine, row.file) ? 'window-host-needs-confirmation' : classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
+      checked.push({ variant: row.variant, name: test.name, status: test.status, outcome: expectsPrecreatedLoad(candidate.engine, row.file) ? (row.loadHost?.model === 'synthetic-dom-content-loaded' ? 'synthetic-dom-content-loaded-needs-confirmation' : 'precreated-load-needs-confirmation') : expectsWindowHost(candidate.engine, row.file) ? 'window-host-needs-confirmation' : classic ? 'classic-host-needs-confirmation' : staged ? 'staged-frame-needs-confirmation' : row.clock === 'virtual' ? 'virtual-clock-needs-confirmation' : test.status === 0 ? 'pass' : heuristic ? 'adapter-confounded-heuristic' : 'fail', message: test.message });
     }
     if (invalid) { variants.push({ variant: row.variant, outcome: 'uncomparable', reason: invalid }); continue; }
     variants.push({ variant: row.variant, outcome: 'compared', cases: checked.length });
@@ -67,7 +67,7 @@ function cli(args) {
   const counts = { compared: 0, excluded: 0, uncomparable: 0, pass: 0, fail: 0, adapterConfoundedHeuristic: 0, virtualClockNeedsConfirmation: 0, stagedFrameNeedsConfirmation: 0, classicHostNeedsConfirmation: 0, windowHostNeedsConfirmation: 0, loadHostNeedsConfirmation: 0 };
   for (const row of data.variants) counts[row.outcome]++;
   for (const row of data.subtests) {
-    if (row.outcome === 'precreated-load-needs-confirmation') counts.loadHostNeedsConfirmation++;
+    if (row.outcome === 'precreated-load-needs-confirmation' || row.outcome === 'synthetic-dom-content-loaded-needs-confirmation') counts.loadHostNeedsConfirmation++;
     else if (row.outcome === 'window-host-needs-confirmation') counts.windowHostNeedsConfirmation++;
     else if (row.outcome === 'adapter-confounded-heuristic') counts.adapterConfoundedHeuristic++;
     else if (row.outcome === 'classic-host-needs-confirmation') counts.classicHostNeedsConfirmation++;

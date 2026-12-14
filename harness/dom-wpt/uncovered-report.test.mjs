@@ -158,3 +158,18 @@ test('precreated load event remains uncovered and needs evidence', async () => {
   assert.ok(run(item).records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-unverified'));
   for(const status of [0,1]) assert.ok(run({...item,loadHost:{model:'precreated-synthetic-load-event'},results:[{name:'a',status}]}).records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-precreated-load-needs-confirmation'));
 });
+
+test('synthetic DOMContentLoaded outcomes remain uncovered', async () => {
+  const {applyRuntimeReports}=await import('./uncovered-report.mjs');
+  const {WPT_REVISION}=await import('./official-manifest.mjs');
+  const source='dom/events/Event-dispatch-order.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  const chrome={...item,browserVersion:'158.0.8127.88'};
+  for(const status of [0,1]) {
+    const native={...item,loadHost:{model:'synthetic-dom-content-loaded'},results:[{name:'a',status}]};
+    const report=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[native]),npm:make('npm',[item]),chrome:make('chrome',[chrome])},expected);
+    assert.ok(report.records.some(row=>row.engine==='browserEnv'&&row.category==='runtime-synthetic-dom-content-loaded-needs-confirmation'));
+  }
+});

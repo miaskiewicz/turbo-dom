@@ -376,3 +376,7 @@ The pinned `Document-cloneNode-base-url-xml.window.js` source has an inert
 `<base>` in XML parsed by `DOMParser`. Its source-specific preflight exception
 only changes scanning. Chrome 158 fails the XHTML clone subtest, so that subtest
 cannot serve as a passing parity control.
+
+The native `Event-dispatch-order.html` adapter dispatches a synthetic
+`DOMContentLoaded` after installing the authored tree. Its outcomes stay
+provisional and require browser confirmation.

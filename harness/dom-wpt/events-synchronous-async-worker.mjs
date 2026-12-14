@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { makeDocumentProbe } from './nodes-document-worker.mjs';
 import { assertSynchronousSource, gitBlobHash } from './generated-window.mjs';
-import { EVENT_SYNC_BLOBS } from './cohorts/events-synchronous-async.mjs';
+import { EVENT_SYNC_BLOBS, DOMCONTENT_SOURCE } from './cohorts/events-synchronous-async.mjs';
 
 export function reviewedEventSource(file, source) {
   if (!Object.hasOwn(EVENT_SYNC_BLOBS, file) || gitBlobHash(source) !== EVENT_SYNC_BLOBS[file]) return false;
@@ -42,11 +42,17 @@ function cli([rootArg, file, executable, expectedArg]) {
   const dir=mkdtempSync(join(tmpdir(),'turbo-dom-wpt-event-sync-'));
   try {
     const probe=join(dir,'probe.js'), document=join(dir,'fixture.html');
-    writeFileSync(probe,makeDocumentProbe(scripts)); writeFileSync(document,html);
+    let code=makeDocumentProbe(scripts);
+    if(file===DOMCONTENT_SOURCE) {
+      const marker='if(!topLevelError) done();';
+      if(!code.includes(marker)) throw Error('document lifecycle probe shape changed');
+      code=code.replace(marker, "if(!topLevelError) { document.dispatchEvent(new Event('DOMContentLoaded', {bubbles:true})); done(); }");
+    }
+    writeFileSync(probe,code); writeFileSync(document,html);
     const run=spawnSync(executable,[probe,document],{encoding:'utf8',timeout:process.env.TURBO_WPT_TIMEOUT_CLASS === 'long' ? 70000 : 12000,maxBuffer:8*1024*1024});
     if(run.error?.code==='ETIMEDOUT') { process.stdout.write(JSON.stringify({file,outcome:'timeout',reason:'native probe timed out',resources:observed,results:[]})); return; }
     if(run.error||run.status!==0) throw new Error(run.error?.message||run.stderr||`exit ${run.status}`);
-    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...JSON.parse(run.stdout)}));
+    process.stdout.write(JSON.stringify({file,host:run.stderr.trim(),resources:observed,...(file===DOMCONTENT_SOURCE?{loadHost:{model:'synthetic-dom-content-loaded'}}:{}),...JSON.parse(run.stdout)}));
   } finally { rmSync(dir,{recursive:true,force:true}); }
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===realpathSync(process.argv[1])) cli(process.argv.slice(2));
