@@ -26,7 +26,7 @@ export function gitBlobHash(source) {
   return createHash('sha1').update(`blob ${Buffer.byteLength(source)}\0`).update(source).digest('hex');
 }
 
-export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASYNC_BLOBS) {
+export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASYNC_BLOBS, { allowInterval = false } = {}) {
   if (!/^dom\/[A-Za-z0-9_./-]+\.(?:any|window)\.js$/.test(file) || file.split('/').includes('..')) {
     throw new UnsupportedGeneratedTest('not a supported generated test path');
   }
@@ -67,7 +67,7 @@ export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASY
     }
   }
   const allowAsync = Object.hasOwn(asyncBlobs, file) && gitBlobHash(source) === asyncBlobs[file];
-  assertSynchronousSource(source, { allowAsync });
+  assertSynchronousSource(source, { allowAsync, allowInterval });
   const resources = ['/resources/testharness.js', '/resources/testharnessreport.js', ...scripts, `/${file}`];
   const global = file.endsWith('.any.js')
     ? '<script>self.GLOBAL={isWindow:function(){return true},isWorker:function(){return false},isShadowRealm:function(){return false}};</script>'
@@ -83,10 +83,10 @@ export function generatedWindow(file, variant, source, asyncBlobs = REVIEWED_ASY
 // False positives intentionally reject tests requiring closer review. This scan
 // does not prove execution is safe; callers must retain a timeout and review
 // selected source files and their helper closure.
-export function assertSynchronousSource(source, { allowAsync = false } = {}) {
-  const host = /\b(?:fetch|XMLHttpRequest|setInterval|test_driver|importScripts|Worker|SharedWorker|ServiceWorker|postMessage|MessageChannel)\b/;
+export function assertSynchronousSource(source, { allowAsync = false, allowInterval = false } = {}) {
+  const host = /\b(?:fetch|XMLHttpRequest|test_driver|importScripts|Worker|SharedWorker|ServiceWorker|postMessage|MessageChannel)\b/;
   const async = /\b(?:async_test|promise_test|promise_setup|setTimeout)\b|\basync\s+(?:function|\()/;
-  if (host.test(source) || (!allowAsync && async.test(source))) {
+  if (host.test(source) || (!allowInterval && /\bsetInterval\b/.test(source)) || (!allowAsync && async.test(source))) {
     throw new UnsupportedGeneratedTest('asynchronous or host-dependent test');
   }
 }

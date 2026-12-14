@@ -135,3 +135,13 @@ test('global-error Observable cases run only as exact Chrome workers', {skip: !p
     assert.equal(dispatch(row,'browserEnv',{asyncProbe:'/p'}),null);
   }
 });
+
+test('interval approval remains restricted to the exact worker source', {skip: !process.env.WPT_ROOT}, async () => {
+  const { assertSynchronousSource }=await import('./generated-window.mjs');
+  const file='dom/observable/tentative/observable-takeUntil.any.js',url=`/${file.replace(/\.js$/,'.worker.html')}`;
+  const source=readFileSync(`${process.env.WPT_ROOT}/${file}`,'utf8');
+  assert.ok(dedicatedWorker(file,url,source));
+  assert.throws(()=>dedicatedWorker(file,url,source+' '));
+  assert.throws(()=>assertSynchronousSource('setInterval(() => {}, 1)',{allowAsync:true}));
+  assert.throws(()=>assertSynchronousSource('fetch("/")',{allowAsync:true,allowInterval:true}));
+});
