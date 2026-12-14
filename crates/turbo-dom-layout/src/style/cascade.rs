@@ -28,6 +28,7 @@ pub struct ComputedStyle {
     variable_error: bool,
     presentation_context: bool,
     html_clip_reference: bool,
+    native_clip_zoom: Option<u32>,
     native_top_layer_order: Option<usize>,
     native_top_layer_backdrop: Option<NativeTopLayerBackdrop>,
 }
@@ -49,6 +50,22 @@ impl ComputedStyle {
 
     pub(crate) fn clear_html_clip_reference(&mut self) {
         self.html_clip_reference = false;
+        self.native_clip_zoom = None;
+    }
+
+    /// Carry clip provenance from the same element's native source style after
+    /// a host rebuilds used declarations. The host must supply its effective
+    /// zoom for that exact element. Invalid values leave the proof unavailable.
+    #[must_use]
+    pub fn with_native_clip_context_from(mut self, source: &Self, zoom: f32) -> Self {
+        self.html_clip_reference = source.html_clip_reference;
+        self.native_clip_zoom = (source.html_clip_reference && zoom.is_finite() && zoom > 0.0)
+            .then_some(zoom.to_bits());
+        self
+    }
+
+    pub(crate) fn native_clip_zoom(&self) -> Option<f32> {
+        self.native_clip_zoom.map(f32::from_bits)
     }
 
     /// Mark a context established by certified native presentation evidence, even
@@ -116,6 +133,8 @@ impl ComputedStyle {
         Arc::ptr_eq(&self.map, &other.map)
             && self.variable_error == other.variable_error
             && self.presentation_context == other.presentation_context
+            && self.html_clip_reference == other.html_clip_reference
+            && self.native_clip_zoom == other.native_clip_zoom
             && self.native_top_layer_order == other.native_top_layer_order
             && self.native_top_layer_backdrop == other.native_top_layer_backdrop
     }
@@ -150,6 +169,7 @@ impl ComputedStyle {
         if !self.map.contains_key(property) {
             return None;
         }
+        self.native_clip_zoom = None;
         Arc::make_mut(&mut self.map).remove(property)
     }
 
@@ -158,6 +178,7 @@ impl ComputedStyle {
         if self.map.get(property) == Some(&value) {
             return;
         }
+        self.native_clip_zoom = None;
         Arc::make_mut(&mut self.map).insert(property.to_string(), value);
     }
 
@@ -205,6 +226,7 @@ impl ComputedStyle {
             variable_error: false,
             presentation_context: false,
             html_clip_reference: false,
+            native_clip_zoom: None,
             native_top_layer_order: None,
             native_top_layer_backdrop: None,
         }
@@ -1507,6 +1529,7 @@ fn inherit(mut own: BTreeMap<String, String>, parent: &ComputedStyle) -> Compute
         variable_error,
         presentation_context: false,
         html_clip_reference: false,
+        native_clip_zoom: None,
         native_top_layer_order: None,
         native_top_layer_backdrop: None,
     }

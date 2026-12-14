@@ -571,7 +571,7 @@ fn clip_rect_excludes(
         &style.style,
         border.rect.width,
         border.rect.height,
-        style.zoom,
+        clip_length_scale(style),
     ) {
         return Ok(!polygon_contains(
             &polygon,
@@ -585,7 +585,7 @@ fn clip_rect_excludes(
         &style.style,
         border.rect.width,
         border.rect.height,
-        style.zoom,
+        clip_length_scale(style),
         style.style.has_html_clip_reference(),
     )
     .map(|clip| clip.radii)
@@ -669,12 +669,21 @@ fn polygon_contains(polygon: &crate::layout::value::PolygonClip, point: [f64; 2]
 /// border-box edge, commas optional, lengths in zoomed pixels. `None` when it does not
 /// clip: `clip: auto`, an invalid value, or a box that is not absolutely positioned
 /// (`clip` does not apply). The parse is layout's (`value::clip_region`).
+// Host-certified used declarations already include zoomed CSS lengths.
+fn clip_length_scale(style: &SourceStyle) -> f32 {
+    if style.style.native_clip_zoom().is_some() {
+        1.0
+    } else {
+        style.zoom
+    }
+}
+
 fn clip_rect(style: &SourceStyle, border: Rect) -> Option<Rect> {
     let clip = crate::layout::value::clip_region_with_inset(
         &style.style,
         border.width,
         border.height,
-        style.zoom,
+        clip_length_scale(style),
         style.style.has_html_clip_reference(),
     )?;
     Some(Rect {
@@ -915,6 +924,30 @@ mod clip_tests {
     }
 
     #[test]
+    fn certified_used_clip_lengths_are_not_zoomed_twice() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:150px;height:120px;padding:7.5px 15px;border:7.5px solid red;transform:translate(6px,9px);clip-path:inset(15px round 150px 30px 15px 120px / 30px 150px 45px 90px)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.5);
+        entry.zoom = 1.5;
+        for (x, y, expected) in [
+            (52.0, 55.0, false),
+            (145.0, 55.0, true),
+            (53.0, 80.0, true),
+            (215.0, 55.0, false),
+            (200.0, 100.0, true),
+            (100.0, 100.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
     fn zero_axis_inset_radius_matches_chrome158_hit() {
         let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:20px;top:20px;width:100px;height:80px;padding:5px 10px;border:5px solid red;transform:translate(4px,6px);clip-path:inset(10px round 40px / 0px)'></div>";
         let (tree, snapshot, styles) = testing::layout(html, "", (400.0, 300.0), Some(1.0));
@@ -1107,6 +1140,30 @@ mod clip_tests {
             (100.0, 100.0, true),
             (140.0, 100.0, false),
             (60.0, 130.0, true),
+        ] {
+            let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
+            assert_eq!(hits.contains(&source), expected, "point {x},{y}");
+        }
+    }
+
+    #[test]
+    fn certified_zoomed_linear_path_hit_matches_chrome158() {
+        let html = "<!doctype html><body style='margin:0'><div id=a style='position:absolute;left:30px;top:30px;width:195px;height:150px;clip-path:path(&quot;M 0 0 L 130 0 L 0 100 Z&quot;)'></div>";
+        let (tree, snapshot, mut styles) = testing::layout(html, "", (400.0, 400.0), Some(1.0));
+        let source = testing::id(&tree, "#a");
+        let entry = styles.get_mut(&source).unwrap();
+        entry.style = entry
+            .style
+            .clone()
+            .with_native_clip_context_from(&entry.style, 1.5);
+        entry.zoom = 1.5;
+        for (x, y, expected) in [
+            (40.0, 40.0, true),
+            (200.0, 40.0, true),
+            (200.0, 100.0, false),
+            (40.0, 160.0, true),
+            (120.0, 80.0, true),
+            (120.0, 130.0, false),
         ] {
             let hits = elements_at_point(&snapshot, &styles, &BTreeMap::new(), [x, y]).unwrap();
             assert_eq!(hits.contains(&source), expected, "point {x},{y}");

@@ -1344,6 +1344,7 @@ fn rectangular_shape_clip_region(
 pub struct PolygonSpec {
     points: Vec<[LengthPct; 2]>,
     even_odd: bool,
+    path_zoom: Option<f32>,
 }
 
 /// A resolved polygon clip in the source border-box coordinate space.
@@ -1361,6 +1362,7 @@ impl PolygonSpec {
         Self {
             points: Vec::new(),
             even_odd: false,
+            path_zoom: None,
         }
     }
 
@@ -1388,6 +1390,7 @@ impl PolygonSpec {
         if !width.is_finite() || !height.is_finite() || !scale.is_finite() || scale <= 0.0 {
             return None;
         }
+        let scale = self.path_zoom.unwrap_or(scale);
         let resolve = |length: LengthPct, basis: f32| -> Option<f32> {
             let value = match length {
                 LengthPct::Px(px) => px * scale,
@@ -1427,7 +1430,90 @@ impl PolygonSpec {
     }
 }
 
-/// Parse a bounded HTML `polygon()` clip. Unsupported grammar returns `None`.
+// Only one linear subpath is admitted. Curves and multiple subpaths need a
+// shared curve-aware paint and hit representation.
+fn linear_path_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
+    use svgtypes::PathSegment;
+    if inner.len() > 16_384 {
+        return None;
+    }
+    let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
+    let mut inner = inner.trim_matches(css_space);
+    let mut even_odd = false;
+    if let Some((rule, rest)) = inner.split_once(',') {
+        let rule = rule.trim_matches(css_space);
+        if rule.eq_ignore_ascii_case("evenodd") || rule.eq_ignore_ascii_case("nonzero") {
+            even_odd = rule.eq_ignore_ascii_case("evenodd");
+            inner = rest.trim_matches(css_space);
+        }
+    }
+    let quote = inner.as_bytes().first().copied()?;
+    if !matches!(quote, b'\'' | b'"') || inner.as_bytes().last() != Some(&quote) || inner.len() < 2
+    {
+        return None;
+    }
+    let data = &inner[1..inner.len() - 1];
+    if data.contains('\\') || data.contains(char::from(quote)) {
+        return None;
+    }
+    let mut points = Vec::new();
+    let mut current = [0.0_f64; 2];
+    let mut started = false;
+    let mut closed = false;
+    for segment in svgtypes::PathParser::from(data) {
+        if points.len() >= 256 || closed {
+            return None;
+        }
+        let point = match segment.ok()? {
+            PathSegment::MoveTo { abs, x, y } if !started => {
+                started = true;
+                if abs {
+                    [x, y]
+                } else {
+                    [current[0] + x, current[1] + y]
+                }
+            }
+            PathSegment::LineTo { abs, x, y } if started => {
+                if abs {
+                    [x, y]
+                } else {
+                    [current[0] + x, current[1] + y]
+                }
+            }
+            PathSegment::HorizontalLineTo { abs, x } if started => {
+                [if abs { x } else { current[0] + x }, current[1]]
+            }
+            PathSegment::VerticalLineTo { abs, y } if started => {
+                [current[0], if abs { y } else { current[1] + y }]
+            }
+            PathSegment::ClosePath { .. } if started => {
+                closed = true;
+                continue;
+            }
+            _ => return None,
+        };
+        if point
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+        {
+            return None;
+        }
+        current = point;
+        points.push([
+            LengthPct::Px(point[0] as f32),
+            LengthPct::Px(point[1] as f32),
+        ]);
+    }
+    (!points.is_empty()).then_some(PolygonSpec {
+        points,
+        even_odd,
+        path_zoom: Some(zoom),
+    })
+}
+
+/// Parse a bounded HTML polygon or certified single-linear-subpath clip.
+/// Missing zoom proof and unsupported grammar return `None`; this does not
+/// certify complete CSS clip-path coverage.
 #[must_use]
 pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
     if !style.has_html_clip_reference() {
@@ -1435,6 +1521,12 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
     }
     let css_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\r' | '\u{c}');
     let value = style.get("clip-path")?.trim_matches(css_space);
+    if let Some(inner) = value
+        .strip_prefix("path(")
+        .and_then(|v| v.strip_suffix(')'))
+    {
+        return linear_path_spec(inner, style.native_clip_zoom()?);
+    }
     let inner = value.strip_prefix("polygon(")?.strip_suffix(')')?;
     if inner.len() > 16_384 {
         return None;
@@ -1484,7 +1576,11 @@ pub fn polygon_spec(style: &ComputedStyle) -> Option<PolygonSpec> {
             clip_length(y, font_px(style))?,
         ]);
     }
-    Some(PolygonSpec { points, even_odd })
+    Some(PolygonSpec {
+        points,
+        even_odd,
+        path_zoom: None,
+    })
 }
 
 /// Resolve a bounded HTML `polygon()` clip against its reference box.
@@ -4036,6 +4132,64 @@ mod clip_tests {
 
     fn style(pairs: &[(&str, &str)]) -> ComputedStyle {
         ComputedStyle::from_pairs(pairs.iter().copied())
+    }
+
+    #[test]
+    fn linear_path_requires_exact_host_clip_context() {
+        let mut original = style(&[("clip-path", "path(\"M 10 10 h100 v80 l-100 -80z\")")]);
+        original.certify_html_clip_reference();
+        assert!(super::polygon_spec(&original).is_none());
+        let rebuilt = style(&[("clip-path", "path(\"M 10 10 h100 v80 l-100 -80z\")")]);
+        for zoom in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert!(super::polygon_spec(
+                &rebuilt
+                    .clone()
+                    .with_native_clip_context_from(&original, zoom)
+            )
+            .is_none());
+        }
+        let untrusted = style(&[]);
+        assert!(super::polygon_spec(
+            &rebuilt
+                .clone()
+                .with_native_clip_context_from(&untrusted, 1.0)
+        )
+        .is_none());
+        let certified = rebuilt.with_native_clip_context_from(&original, 1.5);
+        let mut changed = certified.clone();
+        changed.set("clip-path", "path(\"M0 0 L1 0 L0 1z\")".into());
+        assert!(super::polygon_spec(&changed).is_none());
+        let path = super::polygon_spec(&certified).unwrap();
+        let one = path.resolve(300.0, 300.0, 1.0).unwrap();
+        let hit = path.resolve(300.0, 300.0, 1.5).unwrap();
+        assert_eq!(
+            one.points,
+            vec![[15.0, 15.0], [165.0, 15.0], [165.0, 135.0], [15.0, 15.0]]
+        );
+        assert_eq!(one, hit);
+        for invalid in [
+            "\u{a0}\"M0 0L1 0L0 1z\"",
+            "\u{b}\"M0 0L1 0L0 1z\"",
+            "evenodd,\u{a0}\"M0 0L1 0L0 1z\"",
+        ] {
+            assert!(super::linear_path_spec(invalid, 1.0).is_none());
+        }
+        assert!(
+            super::linear_path_spec("evenodd , \"M0 0L1 0L0 1z\"", 1.0)
+                .unwrap()
+                .even_odd
+        );
+        for invalid in [
+            "M0 0 C1 1 2 2 3 3",
+            "M0 0 L2 2 M3 3 L4 4",
+            "M0 0 Z L2 2",
+            "M0 0 LNaN 2",
+        ] {
+            assert!(
+                super::linear_path_spec(&format!("\"{invalid}\""), 1.0).is_none(),
+                "{invalid}"
+            );
+        }
     }
 
     #[test]
