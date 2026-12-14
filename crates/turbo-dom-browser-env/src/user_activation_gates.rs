@@ -210,11 +210,20 @@ fn sync_fullscreen_tree() {
                 .map(|entry| entry.node)
                 .collect();
             dom.tree.set_fullscreen_stack(&nodes);
+            dom.reconcile_top_layer();
         }
     });
 }
 
 fn push_fullscreen(node: Handle, prefixed: bool) -> bool {
+    let moved = state(|state| {
+        state.fullscreen.iter().any(|entry| entry.node == node)
+            && state
+                .fullscreen
+                .last()
+                .is_some_and(|entry| entry.node != node)
+    })
+    .unwrap_or(false);
     let pushed = state(|state| {
         if state
             .fullscreen
@@ -228,6 +237,13 @@ fn push_fullscreen(node: Handle, prefixed: bool) -> bool {
         true
     })
     .unwrap_or(false);
+    if moved {
+        DOM.with(|dom| {
+            if let Some(dom) = dom.borrow_mut().as_mut() {
+                dom.top_layer_order_reliable = false;
+            }
+        });
+    }
     sync_fullscreen_tree();
     pushed
 }

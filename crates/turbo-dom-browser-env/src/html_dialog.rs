@@ -35,6 +35,7 @@ fn set_modal(node: Handle, value: bool) {
         if value {
             dom.dialog.modal.push(node);
         }
+        dom.reconcile_top_layer();
     });
     bump_style_state();
 }
@@ -74,6 +75,7 @@ pub(super) fn disconnect(root: Handle, include_root: bool) {
             }
             true
         });
+        dom.reconcile_top_layer();
     });
 }
 

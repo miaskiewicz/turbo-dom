@@ -1866,8 +1866,16 @@ fn canvas_host_private_pixels_and_size_resist_array_prototype_poisoning() {
 #[test]
 fn native_top_layer_membership_is_bounded_and_fail_closed() {
     use crate::host_internals as host;
+    use sha2::Digest;
+    let probe = include_str!("top_layer_order_probe.js");
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("top_layer_order_chrome158.json")).unwrap();
+    assert_eq!(
+        control["probeSha256"],
+        format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
+    );
     with_page(
-        "<!doctype html><dialog id=d></dialog><div id=p popover=manual></div>",
+        "<!doctype html><dialog id=d><div id=p popover=manual></div></dialog>",
         |scope| {
             let document = object(scope, "document");
             let dialog = object(scope, "document.querySelector('#d')");
@@ -1880,7 +1888,7 @@ fn native_top_layer_membership_is_bounded_and_fail_closed() {
             assert!(before.popovers.is_empty());
             assert!(
                 !before.membership_complete
-                    && !before.cross_kind_order_available
+                    && before.cross_kind_order_available
                     && !before.paint_order_available
                     && !before.backdrop_evidence_available
             );
@@ -1891,10 +1899,52 @@ fn native_top_layer_membership_is_bounded_and_fail_closed() {
             assert_eq!(current.modal_dialogs, vec![dialog_id]);
             assert_eq!(current.popovers, vec![popover_id]);
             assert!(!current.truncated);
+            assert_eq!(
+                current.tracked_order,
+                Some(vec![
+                    (dialog_id, host::NativeTopLayerKind::ModalDialog),
+                    (popover_id, host::NativeTopLayerKind::Popover),
+                ])
+            );
+            eval(scope, "document.querySelector('#p').hidePopover();document.querySelector('#d').close();document.querySelector('#p').showPopover();document.querySelector('#d').showModal()");
+            let reverse = host::top_layer_membership(scope, document, 100).unwrap();
+            assert_eq!(
+                reverse.tracked_order,
+                Some(vec![
+                    (popover_id, host::NativeTopLayerKind::Popover),
+                    (dialog_id, host::NativeTopLayerKind::ModalDialog),
+                ])
+            );
+            let front = |order: &[(Handle, host::NativeTopLayerKind)]| {
+                order
+                    .iter()
+                    .rev()
+                    .map(|(node, _)| if *node == dialog_id { "d" } else { "p" })
+                    .chain(["HTML"])
+                    .collect::<Vec<_>>()
+            };
+            assert_eq!(
+                serde_json::json!(front(current.tracked_order.as_ref().unwrap())),
+                control["result"][0]
+            );
+            assert_eq!(
+                serde_json::json!(front(reverse.tracked_order.as_ref().unwrap())),
+                control["result"][1]
+            );
+            eval(
+                scope,
+                "document.querySelector('#d').close();document.querySelector('#d').showModal()",
+            );
+            let reopened = host::top_layer_membership(scope, document, 100).unwrap();
+            assert_eq!(
+                serde_json::json!(front(reopened.tracked_order.as_ref().unwrap())),
+                control["result"][2]
+            );
             let limited = host::top_layer_membership(scope, document, 1).unwrap();
             assert_eq!(limited.modal_dialogs, vec![dialog_id]);
             assert!(limited.popovers.is_empty());
             assert!(limited.truncated);
+            assert!(limited.tracked_order.is_none());
             eval(
                 scope,
                 "document.querySelector('#p').remove();document.querySelector('#d').close()",
@@ -1902,6 +1952,26 @@ fn native_top_layer_membership_is_bounded_and_fail_closed() {
             let after = host::top_layer_membership(scope, document, 100).unwrap();
             assert!(after.modal_dialogs.is_empty());
             assert!(after.popovers.is_empty());
+            DOM.with(|state| {
+                state
+                    .borrow_mut()
+                    .as_mut()
+                    .unwrap()
+                    .top_layer_work_remaining = 1
+            });
+            eval(scope, "document.querySelector('#d').showModal();globalThis.q=document.createElement('div');q.popover='manual';document.body.appendChild(q);q.showPopover()");
+            // Exhausted history must fail closed until the top layer becomes empty.
+            let exhausted = host::top_layer_membership(scope, document, 100).unwrap();
+            assert!(!exhausted.cross_kind_order_available && exhausted.tracked_order.is_none());
+            eval(
+                scope,
+                "q.hidePopover();document.querySelector('#d').close()",
+            );
+            assert!(
+                host::top_layer_membership(scope, document, 100)
+                    .unwrap()
+                    .cross_kind_order_available
+            );
             eval(scope, "globalThis.other = document.implementation.createHTMLDocument('other'); document.querySelector('#d').showModal(); other.adoptNode(document.querySelector('#d'))");
             assert!(host::top_layer_membership(scope, document, 100)
                 .unwrap()
