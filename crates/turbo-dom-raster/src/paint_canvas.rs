@@ -93,7 +93,7 @@ pub(crate) fn replay_rgba(
 }
 
 // Most scaled, rotated or fractional patterns differ from Chrome. A nearest
-// 2x pattern matrix is supported alongside integer translations.
+// positive integer pattern scales up to 16 are supported with nearest sampling.
 fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     #[derive(Clone, Copy)]
     struct PatternState {
@@ -160,11 +160,13 @@ fn check_pattern_transform(
     if alpha != 0.0 && alpha != 1.0 {
         return Err("canvas pattern global alpha is unsupported".into());
     }
-    let double = |[a, b, c, d, e, f]: [f32; 6]| {
-        a == 2.0
+    let integer_scale = |[a, b, c, d, e, f]: [f32; 6]| {
+        a >= 2.0
+            && a <= 16.0
+            && a.fract() == 0.0
             && b == 0.0
             && c == 0.0
-            && d == 2.0
+            && d == a
             && e.is_finite()
             && f.is_finite()
             && e.fract() == 0.0
@@ -173,8 +175,8 @@ fn check_pattern_transform(
             && f.abs() <= 1_048_576.0
     };
     let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(ctm.then(pattern).0);
-    let doubled = !smoothing && double(pattern) && double(ctm.then(pattern).0);
-    if !supported_pattern_matrix(ctm.0) || !(normal || doubled) {
+    let scaled = !smoothing && integer_scale(pattern) && integer_scale(ctm.then(pattern).0);
+    if !supported_pattern_matrix(ctm.0) || !(normal || scaled) {
         return Err("canvas pattern transform is unsupported".into());
     }
     Ok(())
@@ -652,7 +654,7 @@ mod tests {
             .is_err()
         );
         for transform in [
-            [3.0, 0.0, 0.0, 3.0, 0.0, 0.0],
+            [17.0, 0.0, 0.0, 17.0, 0.0, 0.0],
             [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
             [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
             [1.0, 0.0, 0.0, 1.0, 16_777_217.0, 0.0],
