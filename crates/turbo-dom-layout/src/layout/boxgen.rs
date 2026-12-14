@@ -2811,6 +2811,14 @@ mod tests {
 
     #[test]
     fn native_top_layer_backdrops_use_certified_defaults() {
+        use sha2::Digest;
+        let probe = include_str!("top_layer_backdrop_probe.js");
+        let control: serde_json::Value =
+            serde_json::from_str(include_str!("top_layer_backdrop_chrome158.json")).unwrap();
+        assert_eq!(
+            control["probeSha256"],
+            format!("{:x}", sha2::Sha256::digest(probe.as_bytes()))
+        );
         let mut styled = vec![
             styled_div(&[("position", "fixed")], vec![]),
             styled_div(&[("position", "fixed")], vec![]),
@@ -2841,11 +2849,11 @@ mod tests {
         let top = kids(&root);
         assert_eq!(
             top[0].style.get("background-color"),
-            Some("rgba(0, 0, 0, 0.1)")
+            control["result"][0].as_str()
         );
         assert_eq!(
             top[2].style.get("background-color"),
-            Some("rgba(0, 0, 0, 0)")
+            control["result"][1].as_str()
         );
     }
 
