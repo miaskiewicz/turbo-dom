@@ -685,10 +685,33 @@ pub(super) fn parsed_fragment(
         .filter_map(|index| added.get_index(scope, index))
         .filter_map(|node| node.to_object(scope))
         .collect::<Vec<_>>();
-    parser_inserted(scope, fragment, &nodes, None);
+    parser_inserted(scope, fragment, &nodes, None, None);
     mutation(scope, event);
     reactions.flush(scope);
 }
+pub(super) fn prepare_parser_inserted<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    target: v8::Local<'s, v8::Object>,
+    nodes: &[v8::Local<'s, v8::Object>],
+) -> Option<v8::Local<'s, v8::Object>> {
+    if nodes.is_empty() || scope.get_slot::<DefinitionsActive>().is_none() {
+        return None;
+    }
+    let event = v8::Object::new(scope);
+    let null = v8::null(scope);
+    event.set_prototype(scope, null.into());
+    let kind = v8::String::new(scope, "prepareParsed").unwrap();
+    set_prop(scope, event, "type", kind.into());
+    set_prop(scope, event, "target", target.into());
+    let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
+    let values = v8::Array::new_with_elements(scope, &values);
+    set_prop(scope, event, "nodes", values.into());
+    deliver_mutation(scope, event);
+    let kind = v8::String::new(scope, "parsed").unwrap();
+    set_prop(scope, event, "type", kind.into());
+    Some(event)
+}
+
 /// The current [CEReactions] frame's event count: where a fragment-parser setter's own
 /// mutations start (see `parser_inserted`).
 pub(super) fn event_mark(scope: &mut v8::PinScope) -> Option<u32> {
@@ -705,6 +728,7 @@ pub(super) fn parser_inserted(
     target: v8::Local<v8::Object>,
     nodes: &[v8::Local<v8::Object>],
     mark: Option<u32>,
+    prepared: Option<v8::Local<v8::Object>>,
 ) {
     let handles = nodes
         .iter()
@@ -714,15 +738,18 @@ pub(super) fn parser_inserted(
     if nodes.is_empty() || scope.get_slot::<DefinitionsActive>().is_none() {
         return;
     }
-    let event = v8::Object::new(scope);
-    let null = v8::null(scope);
-    event.set_prototype(scope, null.into());
-    let kind = v8::String::new(scope, "parsed").unwrap();
-    set_prop(scope, event, "type", kind.into());
-    set_prop(scope, event, "target", target.into());
-    let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
-    let values = v8::Array::new_with_elements(scope, &values);
-    set_prop(scope, event, "nodes", values.into());
+    let event = prepared.unwrap_or_else(|| {
+        let event = v8::Object::new(scope);
+        let null = v8::null(scope);
+        event.set_prototype(scope, null.into());
+        let kind = v8::String::new(scope, "parsed").unwrap();
+        set_prop(scope, event, "type", kind.into());
+        set_prop(scope, event, "target", target.into());
+        let values = nodes.iter().map(|node| (*node).into()).collect::<Vec<_>>();
+        let values = v8::Array::new_with_elements(scope, &values);
+        set_prop(scope, event, "nodes", values.into());
+        event
+    });
     let queue = scope
         .get_slot::<Rc<ReactionFrames>>()
         .and_then(|frames| frames.0.borrow().last().cloned())
@@ -746,6 +773,13 @@ pub(super) fn parser_inserted(
         }
         _ => mutation(scope, event),
     }
+}
+pub(super) fn parsed_with_context(
+    scope: &mut v8::PinScope,
+    node: v8::Local<v8::Object>,
+    context: v8::Local<v8::Object>,
+) {
+    association_hook(scope, node, false, Some(context));
 }
 pub(super) fn parsed(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) {
     association_hook(scope, node, false, None);

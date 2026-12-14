@@ -2756,18 +2756,6 @@ fn frame_inner_text_aborts_and_can_retry() {
     }
 }
 
-fn adopt_target_during_markup<'s, 'i>(
-    scope: &mut v8::PinScope<'s, 'i>,
-    _: v8::Local<'s, v8::Object>,
-    _: bool,
-) {
-    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
-        return;
-    }
-    eval(scope, "targetDoc.adoptNode(target)");
-    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
-}
-
 #[test]
 fn frame_xml_markup_uses_checked_removal_after_parse() {
     for (property, root) in [("innerHTML", false), ("outerHTML", true)] {
@@ -2792,6 +2780,51 @@ fn frame_xml_markup_uses_checked_removal_after_parse() {
         crate::browser_env::host_internals::set_frame_removal_handler(context, None);
         reset();
     }
+}
+
+#[test]
+fn frame_inner_html_stages_removal_and_keeps_added_child() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(scope, "const target=document.querySelector('#target'),mo=new MutationObserver(()=>{});mo.observe(target,{childList:true})");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(append_frame_during_text_removal),
+            );
+            assert_eq!(json(scope,"(()=>{target.innerHTML='end';return [target.innerHTML,mo.takeRecords().map(r=>[Array.from(r.addedNodes,n=>n.nodeName),Array.from(r.removedNodes,n=>n.nodeName),r.previousSibling?.nodeName??null,r.nextSibling?.nodeName??null])]})()"),"[\"<iframe></iframe>end\",[[[],[\"IFRAME\"],null,null],[[\"IFRAME\",\"#text\"],[],\"IFRAME\",null]]]");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+fn adopt_target_during_markup<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    if FRAME_REMOVAL_REENTERING.with(|state| state.replace(true)) {
+        return;
+    }
+    eval(scope, "targetDoc.adoptNode(target)");
+    FRAME_REMOVAL_REENTERING.with(|state| state.set(false));
+}
+#[test]
+fn frame_inner_html_survives_target_adoption() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(scope, "const target=document.querySelector('#target'),targetDoc=document.implementation.createHTMLDocument(),log=[];customElements.define('x-probe',class extends HTMLElement{constructor(){super();log.push('construct')}connectedCallback(){log.push('connect')}adoptedCallback(){log.push('adopt')}})");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(adopt_target_during_markup),
+            );
+            assert_eq!(json(scope,"(()=>{target.innerHTML='<template><span>ok</span></template><x-probe></x-probe>';return [target.ownerDocument===targetDoc,target.innerHTML,target.querySelector('template')?.content.firstChild?.textContent??null,log]})()"),"[true,\"<template><span>ok</span></template><x-probe></x-probe>\",\"ok\",[\"construct\"]]");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
 }
 
 #[test]
@@ -2834,4 +2867,97 @@ fn frame_xml_inner_html_revalidates_adopted_target() {
     assert_eq!(json(scope,"(()=>{target.innerHTML='<p>ok</p>';return [target.ownerDocument===targetDoc,target.innerHTML,range.startContainer.nodeName,range.startOffset,mo.takeRecords().map(r=>[Array.from(r.addedNodes,n=>n.nodeName),Array.from(r.removedNodes,n=>n.nodeName)])]})()"),"[true,\"<p>ok</p>\",\"body\",0,[[[\"P\"],[\"IFRAME\",\"B\"]]]]");
     crate::browser_env::host_internals::set_frame_removal_handler(context, None);
     reset();
+}
+
+fn define_element_during_markup<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    eval(scope, "log.push('unload');customElements.define('x-late',class extends HTMLElement{constructor(){super();log.push('construct')}connectedCallback(){log.push('connected')}})");
+}
+#[test]
+fn frame_inner_html_respects_reentrant_custom_element_definition() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(
+                scope,
+                "const target=document.querySelector('#target'),log=[]",
+            );
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(define_element_during_markup),
+            );
+            assert_eq!(
+                json(
+                    scope,
+                    "(()=>{target.innerHTML='<x-late></x-late>';return log})()"
+                ),
+                "[\"unload\",\"construct\",\"connected\"]"
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+#[test]
+fn frame_inner_html_does_not_upgrade_after_host_abort() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(scope,"const target=document.querySelector('#target'),log=[];customElements.define('x-abort',class extends HTMLElement{constructor(){super();log.push('construct')}})");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(reject_frame_removal),
+            );
+            assert_eq!(json(scope,"(()=>{try{target.innerHTML='<x-abort></x-abort>'}catch(e){return [e.message,log,target.firstChild.nodeName]}})()"),"[\"frame scan failed\",[],\"IFRAME\"]");
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
+}
+
+#[test]
+fn frame_inner_html_scoped_registry_during_adoption() {
+    with_page("<!doctype html><body></body>", |scope| {
+        eval(scope,"const log=[],reg=new CustomElementRegistry();reg.define('x-scope',class extends HTMLElement{constructor(){super();log.push('construct')}});const targetDoc=document.implementation.createHTMLDocument(),host=document.createElement('div'),shadow=host.attachShadow({mode:'open',customElementRegistry:reg}),target=document.createElement('section'),frame=document.createElement('iframe');document.body.append(host);shadow.append(target);target.append(frame)");
+        let context = scope.get_current_context();
+        crate::browser_env::host_internals::set_frame_removal_handler(
+            context,
+            Some(adopt_target_during_markup),
+        );
+        assert_eq!(json(scope,"(()=>{target.innerHTML='<x-scope></x-scope>';return [log,target.ownerDocument===targetDoc,target.innerHTML]})()"),"[[],true,\"<x-scope></x-scope>\"]");
+        crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+    });
+}
+
+fn record_unload_for_markup<'s, 'i>(
+    scope: &mut v8::PinScope<'s, 'i>,
+    _: v8::Local<'s, v8::Object>,
+    _: bool,
+) {
+    eval(scope, "log.push('unload')");
+}
+#[test]
+fn frame_inner_html_upgrades_after_unload() {
+    with_page(
+        "<!doctype html><body><div id=target><iframe></iframe></div></body>",
+        |scope| {
+            eval(scope,"const target=document.querySelector('#target'),log=[];customElements.define('x-before',class extends HTMLElement{constructor(){super();log.push('construct')}connectedCallback(){log.push('connected')}})");
+            let context = scope.get_current_context();
+            crate::browser_env::host_internals::set_frame_removal_handler(
+                context,
+                Some(record_unload_for_markup),
+            );
+            assert_eq!(
+                json(
+                    scope,
+                    "(()=>{target.innerHTML='<x-before></x-before>';return log})()"
+                ),
+                "[\"unload\",\"construct\",\"connected\"]"
+            );
+            crate::browser_env::host_internals::set_frame_removal_handler(context, None);
+        },
+    );
 }

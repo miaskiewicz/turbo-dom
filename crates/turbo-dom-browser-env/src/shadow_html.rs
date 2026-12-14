@@ -449,7 +449,7 @@ pub(super) fn set_html_unsafe<'s>(
     for node in incoming.into_iter().chain(roots) {
         template_contents::mark_parsed(scope, node, true);
     }
-    custom_elements::parser_inserted(scope, target, &parsed, mark);
+    custom_elements::parser_inserted(scope, target, &parsed, mark, None);
 }
 
 /// Serialization options of `getHTML`.

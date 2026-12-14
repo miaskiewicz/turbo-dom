@@ -279,7 +279,7 @@ fn batch<'s>(
     } else {
         parser.roots.borrow_mut().clear();
     }
-    custom_elements::parser_inserted(scope, target_object, &nodes, None);
+    custom_elements::parser_inserted(scope, target_object, &nodes, None, None);
     reactions.flush(scope);
     if scope.is_execution_terminating() {
         parser.parser.borrow_mut().take();

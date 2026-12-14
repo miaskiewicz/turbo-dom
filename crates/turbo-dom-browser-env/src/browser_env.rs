@@ -3244,7 +3244,7 @@ fn el_insert_adjacent_html<'s>(
         }
         range_live::inserting(scope, parent, index, added);
     }
-    custom_elements::parser_inserted(scope, args.this(), &parsed, mark);
+    custom_elements::parser_inserted(scope, args.this(), &parsed, mark, None);
 }
 fn el_toggle_attribute<'s>(
     scope: &mut v8::PinScope<'s, '_>,
@@ -4864,24 +4864,29 @@ fn set_inner_html<'s>(
     if template_contents::set_html(scope, node, &html) {
         return;
     }
-    if !dom_mutations::disconnect_for_removal(scope, node, false) {
+    let children = with_tree_mut(|tree| tree.parse_inner_html_utf16(h, &html)).unwrap_or_default();
+    let parsed = children
+        .iter()
+        .map(|&child| wrap(scope, child))
+        .collect::<Vec<_>>();
+    for &object in &parsed {
+        custom_elements::parsed_with_context(scope, object, node);
+        template_contents::realize(scope, object);
+    }
+    let mark = custom_elements::event_mark(scope);
+    let prepared = custom_elements::prepare_parser_inserted(scope, node, &parsed);
+    if !dom_mutations::replace_children_snapshot(scope, h, &children) {
         return;
     }
     let _current_owner = DomScope::for_object(scope, args.holder());
     let h = handle_of(scope, args.holder()).expect("retained markup target");
-    range_live::replacing_children(scope, h);
-    let mark = custom_elements::event_mark(scope);
-    with_tree_mut(|t| t.set_inner_html_utf16(h, &html));
     form_checked_state::parsed(h);
     template_contents::realize(scope, node);
-    let mut parsed = Vec::new();
-    for child in with_tree(|tree| tree.children(h)).unwrap_or_default() {
-        let object = wrap(scope, child);
+    for &object in &parsed {
         template_contents::mark_parsed(scope, object, true);
-        parsed.push(object);
     }
     css_policy::invalidate_sheet(h);
-    custom_elements::parser_inserted(scope, node, &parsed, mark);
+    custom_elements::parser_inserted(scope, node, &parsed, mark, prepared);
 }
 fn get_outer_html(
     scope: &mut v8::PinScope,
@@ -4993,7 +4998,7 @@ fn set_outer_html<'s>(
         }
         range_live::inserting(scope, parent, index, added);
     }
-    custom_elements::parser_inserted(scope, object, &parsed, mark);
+    custom_elements::parser_inserted(scope, object, &parsed, mark, None);
 }
 
 /// `children` = element-only child nodes (HTMLCollection-ish array).
