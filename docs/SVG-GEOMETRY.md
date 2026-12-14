@@ -53,7 +53,7 @@ and line breaks; form feeds are omitted in preserved mode. Inline `pre-wrap` and
 `break-spaces` preserve whitespace when the text contains a non-whitespace character. The paired Surf host serves source-mapped lengths,
 positions and bounds only for the pinned Liberation Serif web font with default
 descriptors and one URL source, direct ASCII alphanumeric text with one glyph per character,
-integral sizes up to 512px and coordinates within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
+integral sizes up to 512px and coordinates on a 1/64-pixel grid within ±100000, scale 1 or 2, and no SVG viewBox, nested viewport, transforms or zoom. Other
 faces, styles, scripts, hit testing and selection remain unsupported.
 
 Results use the shape's local user coordinates. `getBBox` is a shape box, not a

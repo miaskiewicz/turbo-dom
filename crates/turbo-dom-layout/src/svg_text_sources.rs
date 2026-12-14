@@ -136,7 +136,8 @@ impl SvgTextSourceMap {
     /// length adjustments, text paths, spacing, CSS transforms or other style
     /// effects, and certify the face and host profile against its rendering
     /// engine. This returns `None` for ligatures, fallback glyphs, offsets,
-    /// non-ASCII text or coordinates outside the verified integral subset.
+    /// non-ASCII text, non-integral font sizes or coordinates outside the
+    /// verified 1/64-pixel grid.
     pub fn simple_geometry(
         &self,
         face: &FontFace,
@@ -146,14 +147,14 @@ impl SvgTextSourceMap {
     ) -> Result<Option<SvgTextSimpleGeometry>, SvgTextSourceError> {
         if !size.is_finite()
             || size <= 0.0
-            || size > 512.0
             || size.fract() != 0.0
+            || size > 512.0
             || !x.is_finite()
             || x.abs() > 100_000.0
-            || x.fract() != 0.0
+            || (x * 64.0).fract() != 0.0
             || !y.is_finite()
             || y.abs() > 100_000.0
-            || y.fract() != 0.0
+            || (y * 64.0).fract() != 0.0
             || !self.text.bytes().all(|b| b.is_ascii_alphanumeric())
         {
             return Ok(None);
@@ -519,9 +520,19 @@ mod tests {
             None
         );
         assert_eq!(
-            source.simple_geometry(&face, 20.0, 10.5, 30.0).unwrap(),
+            source.simple_geometry(&face, 20.0, 10.001, 30.0).unwrap(),
             None
         );
+        assert_eq!(
+            source.simple_geometry(&face, 20.0, 10.0, 30.001).unwrap(),
+            None
+        );
+        let fractional = source
+            .simple_geometry(&face, 20.0, 10.5, 30.25)
+            .unwrap()
+            .unwrap();
+        assert_eq!(fractional.characters[0].start_x, 10.5);
+        assert_eq!(fractional.characters[0].baseline_y, 30.25);
         assert_eq!(
             source.simple_geometry(&face, 513.0, 10.0, 30.0).unwrap(),
             None
