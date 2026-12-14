@@ -10,6 +10,7 @@
 		{ repeatCount: "2.5", fill: "freeze" },
 		{ repeatCount: ".5", fill: "freeze" },
 		{ repeatDur: "3s", fill: "freeze" },
+		{ repeatCount: "0", repeatDur: "3s", fill: "freeze" },
 		{ repeatCount: "indefinite", repeatDur: "3s", fill: "freeze" },
 		{ repeatDur: "0s", fill: "freeze" },
 		{ dur: "2", begin: "1", repeatCount: "2", fill: "freeze" },

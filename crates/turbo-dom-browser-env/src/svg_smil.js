@@ -492,8 +492,8 @@
 				if (repeats === 0) repeats = repeatDurationActive ? Infinity : 1;
 				if (
 					countText !== "indefinite" &&
-					repeats === Infinity &&
-					countText !== null
+					countText !== null &&
+					!finite(+countText)
 				)
 					return null;
 				if (repeats !== Infinity && (!finite(repeats) || repeats < 0))
