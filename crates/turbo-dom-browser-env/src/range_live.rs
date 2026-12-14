@@ -271,7 +271,13 @@ pub(super) fn splitting(scope: &mut v8::PinScope, node: Handle, next: Handle, of
     // Blink's editor moves only positions inside the split node; parent offsets are insertions.
     update(scope, Change::Split, |container, position, editor| {
         if container == node && position > offset {
-            Some((next, position - offset))
+            // Detached splits do not insert the new node. The data truncation
+            // leaves boundaries at the end of the original node.
+            if parent.is_none() {
+                Some((node, offset))
+            } else {
+                Some((next, position - offset))
+            }
         } else if !editor
             && parent.is_some_and(|(parent, index)| container == parent && position > index)
         {
@@ -360,6 +366,43 @@ pub(super) fn normalize(scope: &mut v8::PinScope, root: Handle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detached_split_clamps_ranges_and_attached_split_moves_them() {
+        super::super::tests::init_v8();
+        let isolate = &mut crate::browser_env::tests::new_isolate();
+        v8::scope!(let scope, isolate);
+        let context = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, context);
+        crate::browser_env::install_with_html_checked(scope, "<!doctype html><body></body>");
+        let source = v8::String::new(scope, r#"(()=>{
+          for(const attached of [false,true])for(const offset of [1,2,3]){
+            const n=document.createTextNode('A\uD834\uDD1EBC');if(attached)document.body.append(n);
+            const ranges=[[0,5],[offset,offset],[3,5]].map(([a,b])=>{const r=document.createRange();r.setStart(n,a);r.setEnd(n,b);return r});
+            const next=n.splitText(offset);
+            const actual=ranges.map(r=>[r.startContainer===n?'old':r.startContainer===next?'new':'other',r.startOffset,r.endContainer===n?'old':r.endContainer===next?'new':'other',r.endOffset]);
+            const expected=attached?[["old",0,"new",5-offset],["old",offset,"old",offset],[offset===3?"old":"new",offset===3?3:3-offset,"new",5-offset]]:[["old",0,"old",offset],["old",offset,"old",offset],["old",offset,"old",offset]];
+            if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({attached,offset,actual,expected}));
+            if(attached){n.remove();next.remove()}
+          }
+          const n=document.createTextNode('abcd'),r=document.createRange();r.setStart(n,0);r.setEnd(n,4);
+          const next=n.splitText({valueOf(){document.body.append(n);return 2}});
+          if(r.startContainer!==n||r.endContainer!==next||r.endOffset!==2)throw Error('reentrant attachment');
+          const fragment=document.createDocumentFragment(), f=document.createTextNode('abcd'),fr=document.createRange();fragment.append(f);fr.setStart(f,0);fr.setEnd(f,4);const fnext=f.splitText(2);if(fr.endContainer!==fnext||fr.endOffset!==2)throw Error('fragment parent');
+          for(const attach of [false,true]){const n=document.createTextNode('abcd'),r=document.createRange(),other=document.implementation.createHTMLDocument('');r.setStart(n,0);r.setEnd(n,4);const next=n.splitText({valueOf(){other.adoptNode(n);if(attach)other.body.append(n);return 2}});if(n.data!=='ab'||next.data!=='cd'||n.ownerDocument!==other||next.ownerDocument!==other||r.startContainer!==n||r.endContainer!==(attach?next:n)||r.endOffset!==2)throw Error('reentrant adoption '+attach);}
+          return true;
+        })()"#).unwrap();
+        let scope = std::pin::pin!(v8::TryCatch::new(scope));
+        let scope = &mut scope.init();
+        let result = v8::Script::compile(scope, source, None).and_then(|script| script.run(scope));
+        if !result.is_some_and(|value| value.is_true()) {
+            let error = scope
+                .exception()
+                .map(|value| value.to_rust_string_lossy(scope));
+            panic!("split fixture failed: {error:?}");
+        }
+        reset();
+    }
 
     #[test]
     fn live_boundaries_match_independent_chrome_mutation_control() {

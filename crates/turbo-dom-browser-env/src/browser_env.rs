@@ -2538,13 +2538,18 @@ fn el_split_text(
     mut rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());
-    let Some(h) = receiver_handle(scope, &args, &[3, 4]) else {
+    let Some(_) = receiver_handle(scope, &args, &[3, 4]) else {
         return;
     };
     if !require_arguments(scope, &args, 1) {
         return;
     }
     let Some(off) = arg_usize(scope, &args, 0) else {
+        return;
+    };
+    // Offset conversion can adopt the receiver into another document.
+    let _current_owner = DomScope::for_object(scope, args.this());
+    let Some(h) = receiver_handle(scope, &args, &[3, 4]) else {
         return;
     };
     if !checked_character_offset(scope, h, off) {
