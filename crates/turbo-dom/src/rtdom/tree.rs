@@ -2646,6 +2646,12 @@ impl Tree {
                 }
             }
         }
+        // Converting arguments to a fragment moves a repeated node to its last
+        // position. The insertion and its mutation record must use that final list.
+        let mut seen = FxHashSet::default();
+        flat.reverse();
+        flat.retain(|node| seen.insert(*node));
+        flat.reverse();
         let reference = match anchor {
             Anchor::Before(reference) => reference,
             Anchor::After(Some(previous)) => self.next_sibling(previous),
@@ -4234,6 +4240,21 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn child_node_duplicate_arguments_record_the_final_fragment_order() {
+        let mut tree = t("<main><i id=a></i><i id=b></i></main><aside><i id=x></i></aside>");
+        let dest = tree.query_selector("aside").unwrap();
+        let a = tree.get_element_by_id("a").unwrap();
+        let b = tree.get_element_by_id("b").unwrap();
+        let x = tree.get_element_by_id("x").unwrap();
+        tree.start_recording();
+        tree.before(x, &[a, b, a]);
+        assert_eq!(tree.children(dest), [b, a, x]);
+        let records = tree.take_mutation_events();
+        let added = records.iter().find(|e| e.record.target() == dest).unwrap();
+        assert_eq!(added.record.added(), [b, a]);
     }
 
     #[test]

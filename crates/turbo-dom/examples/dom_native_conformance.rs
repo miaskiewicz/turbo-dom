@@ -416,6 +416,101 @@ fn character_mutation_values() -> Value {
     json!({"count":events.len(),"targets":events.iter().map(|e|e.record.target()==text).collect::<Vec<_>>(),"old_values":events.iter().map(|e|e.record.old_value()).collect::<Vec<_>>(),"final_value":t.node_value(text)})
 }
 
+fn child_before_viable() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><i id=b></i><i id=c></i><i id=d></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.before(c, &[b, a]);
+    json!({"order":ids(&t,&t.children(root)),"parents":[t.parent(a)==Some(root),t.parent(b)==Some(root),t.parent(c)==Some(root)]})
+}
+fn child_after_viable() -> Value {
+    let mut t =
+        Tree::parse("<main><i id=a></i><i id=b></i><i id=c></i><i id=d></i><i id=e></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    let d = t.get_element_by_id("d").unwrap();
+    t.after(b, &[c, d, a]);
+    json!({"order":ids(&t,&t.children(root)),"parents":[t.parent(a)==Some(root),t.parent(c)==Some(root),t.parent(d)==Some(root)]})
+}
+fn child_replace_self_and_moves() -> Value {
+    let mut t =
+        Tree::parse("<main><i id=a></i><i id=b></i><i id=c></i><i id=d></i><i id=e></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let d = t.get_element_by_id("d").unwrap();
+    t.replace_with(b, &[b, d, a]);
+    json!({"order":ids(&t,&t.children(root)),"parents":[t.parent(a)==Some(root),t.parent(b)==Some(root),t.parent(d)==Some(root)]})
+}
+fn child_detached_noop() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><i id=b></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let detached = t.create_element("div");
+    t.before(detached, &[a]);
+    t.after(detached, &[b]);
+    t.replace_with(detached, &[a, b]);
+    json!({"order":ids(&t,&t.children(root)),"parents":[t.parent(a)==Some(root),t.parent(b)==Some(root),t.parent(detached).is_none()]})
+}
+
+fn child_duplicate_records() -> Value {
+    let mut t = Tree::parse("<main><i id=a></i><i id=b></i></main><aside><i id=x></i></aside>");
+    let dest = t.query_selector("aside").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let x = t.get_element_by_id("x").unwrap();
+    t.start_recording();
+    t.before(x, &[a, b, a]);
+    let records = t.take_mutation_events();
+    let added: Vec<_> = records
+        .iter()
+        .filter(|e| e.record.target() == dest)
+        .flat_map(|e| e.record.added().iter().copied())
+        .collect();
+    json!({"order":ids(&t,&t.children(dest)),"added":ids(&t,&added)})
+}
+
+fn child_fragments_and_duplicates() -> Value {
+    fn scenario(fragment_first: bool) -> Value {
+        let mut t = Tree::parse("<main><i id=x></i></main><aside><i id=a></i><i id=b></i></aside>");
+        let root = t.query_selector("main").unwrap();
+        let a = t.get_element_by_id("a").unwrap();
+        let b = t.get_element_by_id("b").unwrap();
+        let x = t.get_element_by_id("x").unwrap();
+        let f = t.create_document_fragment();
+        t.append_child(f, a);
+        t.append_child(f, b);
+        t.start_recording();
+        if fragment_first {
+            t.before(x, &[f, a, f])
+        } else {
+            t.before(x, &[a, f, f])
+        }
+        let events = t.take_mutation_events();
+        let added: Vec<_> = events
+            .iter()
+            .filter(|e| e.record.target() == root)
+            .flat_map(|e| e.record.added().iter().copied())
+            .collect();
+        json!({"order":ids(&t,&t.children(root)),"added":ids(&t,&added),"drained":t.children(f).is_empty()})
+    }
+    let mut t = Tree::parse("<main><i id=a></i><i id=b></i><i id=c></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    t.start_recording();
+    t.replace_children(root, &[a, b, a]);
+    let events = t.take_mutation_events();
+    let last = events.last().unwrap();
+    json!({"fragment_first":scenario(true),"node_first":scenario(false),"replace":{"order":ids(&t,&t.children(root)),"added":ids(&t,last.record.added()),"removed":ids(&t,last.record.removed()),"c_detached":t.parent(c).is_none()}})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -442,6 +537,12 @@ fn main() {
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
         Case{id:"dom-characterdata-split-edges",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"attached_head":[65,55357,56832],"attached_tail":[],"attached_order":true,"attached_parent":true,"detached_head":[],"detached_tail":[55296,66],"detached_parents":[true,true]}),run:character_data_split_edges},
         Case{id:"dom-characterdata-replace-edges",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"prefix":[55296,65,55357,56832,66],"appended":[55296,65,55357,56832,66,56320],"clamped_replacement":[55296,65,88]}),run:character_data_replace_edges},
+        Case{id:"dom-child-fragments-duplicates",spec:"https://dom.spec.whatwg.org/#concept-node-convert-nodes-into-node",expected:json!({"fragment_first":{"order":["b","a","x"],"added":["b","a"],"drained":true},"node_first":{"order":["a","b","x"],"added":["a","b"],"drained":true},"replace":{"order":["b","a"],"added":["b","a"],"removed":["c"],"c_detached":true}}),run:child_fragments_and_duplicates},
+        Case{id:"dom-child-duplicate-records",spec:"https://dom.spec.whatwg.org/#concept-node-convert-nodes-into-node",expected:json!({"order":["b","a","x"],"added":["b","a"]}),run:child_duplicate_records},
+        Case{id:"dom-child-before-viable",spec:"https://dom.spec.whatwg.org/#dom-childnode-before",expected:json!({"order":["b","a","c","d"],"parents":[true,true,true]}),run:child_before_viable},
+        Case{id:"dom-child-after-viable",spec:"https://dom.spec.whatwg.org/#dom-childnode-after",expected:json!({"order":["b","c","d","a","e"],"parents":[true,true,true]}),run:child_after_viable},
+        Case{id:"dom-child-replace-self-moves",spec:"https://dom.spec.whatwg.org/#dom-childnode-replacewith",expected:json!({"order":["b","d","a","c","e"],"parents":[true,true,true]}),run:child_replace_self_and_moves},
+        Case{id:"dom-child-detached-noop",spec:"https://dom.spec.whatwg.org/#dom-childnode-replacewith",expected:json!({"order":["a","b"],"parents":[true,true,true]}),run:child_detached_noop},
         Case{id:"dom-detached-subtree",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"detached":true,"lookup_absent":true,"restored":[true,true],"order":["a","c"]}),run:detached_subtree},
         Case{id:"dom-empty-fragment-insert",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"order":["a","b"],"fragment_empty":true,"fragment_detached":true,"neighbors":[true,true]}),run:empty_fragment},
         Case{id:"dom-fragment-transfer",spec:"https://dom.spec.whatwg.org/#concept-node-insert",expected:json!({"before":["b","a"],"after":["b","a"],"sources_empty":[true,true],"parents":[true,true],"fragment_empty":true}),run:fragment_transfer},
@@ -477,6 +578,12 @@ fn main() {
         "CharacterData substring boundaries",
         "Text split at both edges",
         "CharacterData replacement boundaries",
+        "Fragment and duplicate child arguments",
+        "Duplicate nodes appear once in mutation record",
+        "Before skips moved previous siblings",
+        "After skips moved next siblings",
+        "ReplaceWith moves its target and siblings",
+        "Detached ChildNode operations do nothing",
         "Detached subtree identity and reinsertion",
         "Empty fragment insertion preserves neighbors",
         "Fragment moves children across parents",
