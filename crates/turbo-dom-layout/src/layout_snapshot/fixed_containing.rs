@@ -1563,20 +1563,52 @@ pub(crate) fn establishes_transform(style: &ComputedStyle) -> bool {
 
 // These literal individual transforms are identity matrices but still create
 // a stacking context and containing block.
+fn individual_identity_value(property: &str, value: &str) -> bool {
+    if !css_whitespace_only(value) {
+        return false;
+    }
+    let mut parts = value.split_ascii_whitespace();
+    let Some(first) = parts.next() else {
+        return false;
+    };
+    let second = parts.next();
+    if parts.next().is_some() {
+        return false;
+    }
+    match property {
+        "translate" => {
+            let zero = |v: &str| {
+                ["0", "0px", "0%"]
+                    .iter()
+                    .any(|id| v.eq_ignore_ascii_case(id))
+            };
+            zero(first) && second.is_none_or(zero)
+        }
+        "rotate" => {
+            second.is_none()
+                && ["0deg", "0rad", "0grad", "0turn"]
+                    .iter()
+                    .any(|id| first.eq_ignore_ascii_case(id))
+        }
+        "scale" => first == "1" && second.is_none_or(|v| v == "1"),
+        _ => false,
+    }
+}
+
+fn individual_initial_value(value: &str) -> bool {
+    css_whitespace_only(value)
+        && ["none", "initial", "unset"]
+            .iter()
+            .any(|v| value.trim().eq_ignore_ascii_case(v))
+}
+
 pub(crate) fn literal_individual_identity(style: &ComputedStyle) -> bool {
     let mut any = false;
-    for (property, identity) in [("translate", "0px"), ("rotate", "0deg"), ("scale", "1")] {
+    for property in ["translate", "rotate", "scale"] {
         if let Some(value) = style.get(property) {
-            if !css_whitespace_only(value) {
-                return false;
-            }
-            let value = value.trim();
-            if value.eq_ignore_ascii_case(identity) {
+            if individual_identity_value(property, value) {
                 any = true;
-            } else if !["none", "initial", "unset"]
-                .iter()
-                .any(|v| value.eq_ignore_ascii_case(v))
-            {
+            } else if !individual_initial_value(value) {
                 return false;
             }
         }
@@ -1595,14 +1627,11 @@ fn redundant_individual_transforms(style: &ComputedStyle) -> bool {
     {
         return false;
     }
-    [("translate", "0px"), ("rotate", "0deg"), ("scale", "1")]
+    ["translate", "rotate", "scale"]
         .into_iter()
-        .all(|(property, identity)| {
+        .all(|property| {
             style.get(property).is_none_or(|value| {
-                css_whitespace_only(value)
-                    && ["none", "initial", "unset", identity]
-                        .iter()
-                        .any(|v| value.trim().eq_ignore_ascii_case(v))
+                individual_initial_value(value) || individual_identity_value(property, value)
             })
         })
 }
