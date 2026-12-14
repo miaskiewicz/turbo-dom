@@ -128,6 +128,8 @@ pub fn clear_context_capabilities(scope: &mut v8::PinScope) {
             context.remove_slot::<EngineTaskScope>();
             #[cfg(feature = "host-internals")]
             hyperlink_activation::set_hyperlink_activation_handler(context, None);
+            #[cfg(feature = "host-internals")]
+            frame_removal::set_frame_removal_handler(context, None);
             event_listeners::clear_context(context);
             range_contents::clear_context(context);
         }
@@ -202,6 +204,9 @@ pub use editing::{
 };
 #[path = "css_shorthand.rs"]
 mod css_shorthand;
+#[cfg(feature = "host-internals")]
+#[path = "frame_removal.rs"]
+pub(super) mod frame_removal;
 #[path = "html_dialog.rs"]
 mod html_dialog;
 #[path = "html_invokers.rs"]
@@ -5305,7 +5310,11 @@ fn focus_frame_chain(scope: &mut v8::PinScope) -> bool {
 
 /// Existing disconnection policies run before focus removal: interest/popover
 /// state must already reflect the removing steps while blur handlers still see a connected node.
-fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, include_root: bool) {
+fn disconnect_node<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+    include_root: bool,
+) {
     let _owner = DomScope::for_object(scope, node);
     if let Some(handle) = handle_of(scope, node) {
         html_popover::disconnect(scope, handle, include_root);
@@ -5314,6 +5323,8 @@ fn disconnect_node(scope: &mut v8::PinScope, node: v8::Local<v8::Object>, includ
     if let Some(handle) = handle_of(scope, node) {
         focus_removing(scope, handle, include_root);
     }
+    #[cfg(feature = "host-internals")]
+    frame_removal::before_removal(scope, node, include_root);
 }
 
 fn el_focus<'s>(
@@ -5556,9 +5567,9 @@ fn parent_insert<'s>(
         if prepend { "prepend" } else { "append" },
     );
 }
-fn el_remove_self(
-    scope: &mut v8::PinScope,
-    args: v8::FunctionCallbackArguments,
+fn el_remove_self<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    args: v8::FunctionCallbackArguments<'s>,
     _rv: v8::ReturnValue,
 ) {
     let _dom = DomScope::for_object(scope, args.this());

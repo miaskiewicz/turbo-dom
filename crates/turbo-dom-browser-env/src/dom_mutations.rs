@@ -208,12 +208,15 @@ fn source_parent<'s>(
 }
 // A nested listener's TryCatch can retain termination after V8 clears the
 // isolate's active flag. Keep the caught state at this lifecycle boundary too.
-fn disconnect_for_mutation(scope: &mut v8::PinScope, node: v8::Local<v8::Object>) -> bool {
+fn disconnect_for_mutation<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
+) -> bool {
     disconnect_for_removal(scope, node, true)
 }
-pub(super) fn disconnect_for_removal(
-    scope: &mut v8::PinScope,
-    node: v8::Local<v8::Object>,
+pub(super) fn disconnect_for_removal<'s>(
+    scope: &mut v8::PinScope<'s, '_>,
+    node: v8::Local<'s, v8::Object>,
     include_root: bool,
 ) -> bool {
     let caught = std::pin::pin!(v8::TryCatch::new(scope));
@@ -644,8 +647,18 @@ fn insert_mode(
         .iter()
         .chain(&prepared_plan.remove)
         .any(|&node| focus_removal_target(node, true).is_some());
+    #[cfg(feature = "host-internals")]
+    let needs_lifecycle = needs_focus
+        || (frame_removal::registered(scope)
+            && prepared_plan
+                .nodes
+                .iter()
+                .chain(&prepared_plan.remove)
+                .any(|&node| frame_removal::needs_replan(scope, node)));
+    #[cfg(not(feature = "host-internals"))]
+    let needs_lifecycle = needs_focus;
     let parent_object = wrap(scope, parent);
-    let plan = if needs_focus {
+    let plan = if needs_lifecycle {
         let Some(plan) =
             replan_after_focus(scope, parent_object, prepared_plan, replace_all, method)
         else {
@@ -657,7 +670,7 @@ fn insert_mode(
     };
     let _owner = DomScope::for_object(scope, parent_object);
     let parent = handle_of(scope, parent_object).expect("retained parent");
-    if !needs_focus {
+    if !needs_lifecycle {
         for &node in plan.remove.iter().chain(plan.nodes.iter()) {
             if with_tree(|tree| tree.parent(node).is_some()).unwrap_or(false) {
                 html_popover::disconnect(scope, node, true);

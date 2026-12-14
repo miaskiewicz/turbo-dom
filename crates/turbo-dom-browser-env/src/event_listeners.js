@@ -317,7 +317,7 @@
   function dispatch(event,host=false){
     const state=readEvent(event);if(state.dispatching||state.initialized===false)throw new Exception('The event is already being dispatched or uninitialized','InvalidStateError');
     state.dispatching=true;state.trusted=host;state.target=g;state.currentTarget=g;state.eventPhase=2;state.path=objectFreeze([g]);
-    const legacy=host&&(state.type==='load'||state.type==='pageshow');if(legacy)state.target=document;
+    const legacy=host&&(state.type==='load'||state.type==='pageshow'||state.type==='unload');if(legacy)state.target=document;
     try{invoke(event,null,2);}finally{if(!legacy){state.currentTarget=null;state.eventPhase=0;state.path=objectFreeze([]);state.dispatching=false;state.stop=false;state.stopImmediate=false;}state.passive=false;}
     return !state.defaultPrevented;
   }
