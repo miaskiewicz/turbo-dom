@@ -555,6 +555,35 @@ mod tests {
     }
 
     #[test]
+    fn bounded_ellipse_arc_matches_chrome158_samples() {
+        let html = "<!doctype html><body style='margin:0'><div style='position:absolute;left:10px;top:10px;width:100px;height:80px;background:red;clip-path:path(&quot;M0 30 A50 30 0 0 1 100 30 L100 80 L0 80 Z&quot;)'></div></body>";
+        let scene = PreparedScreenshot::new(
+            html,
+            "",
+            Viewport {
+                width: 120,
+                height: 120,
+            },
+            &ImageAssets::new(),
+            &ScreenshotOptions::default(),
+        );
+        let image = scene.rgba().unwrap();
+        for (x, y, expected) in [
+            (60, 12, [255, 0, 0, 255]),
+            (15, 15, [255, 255, 255, 255]),
+            (60, 50, [255, 0, 0, 255]),
+        ] {
+            assert_eq!(
+                &image.rgba()[(y * 120 + x) * 4..][..4],
+                &expected,
+                "{x},{y}"
+            );
+        }
+        let edge = image.rgba()[(22 * 120 + 100) * 4 + 1];
+        assert!((72..=136).contains(&edge), "edge {edge}");
+    }
+
+    #[test]
     fn repeated_paints_do_not_build_a_layout() {
         let before = crate::LAYOUT_PASSES.with(std::cell::Cell::get);
         let scene = PreparedScreenshot::new(

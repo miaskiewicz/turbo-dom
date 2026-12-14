@@ -1705,19 +1705,21 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                 if rx != 0.0 && ry != 0.0 && end != current {
                     if approximate_arc
                         || zoom != 1.0
-                        || rx != ry
                         || rx < 1.0
                         || rx > 64.0
+                        || ry < 1.0
+                        || ry > 64.0
                         || rx.fract() != 0.0
+                        || ry.fract() != 0.0
                         || x_axis_rotation != 0.0
                         || current
                             .iter()
                             .chain(end.iter())
                             .any(|v| !v.is_finite() || v.fract() != 0.0 || v.abs() > 512.0)
                         || !((end[0] - current[0]).abs() == 2.0 * rx && end[1] == current[1]
-                            || (end[1] - current[1]).abs() == 2.0 * rx && end[0] == current[0]
+                            || (end[1] - current[1]).abs() == 2.0 * ry && end[0] == current[0]
                             || ((end[0] - current[0]).abs() == rx
-                                && (end[1] - current[1]).abs() == rx))
+                                && (end[1] - current[1]).abs() == ry))
                     {
                         return None;
                     }
@@ -1754,7 +1756,7 @@ fn path_clip_spec(inner: &str, zoom: f32) -> Option<PolygonSpec> {
                         let theta = angle
                             + direction * turns * std::f64::consts::FRAC_PI_2 * f64::from(i)
                                 / f64::from(segments);
-                        let point = [center[0] + rx * theta.cos(), center[1] + rx * theta.sin()];
+                        let point = [center[0] + rx * theta.cos(), center[1] + ry * theta.sin()];
                         points.push([
                             LengthPct::Px(point[0] as f32),
                             LengthPct::Px(point[1] as f32),
@@ -4623,7 +4625,7 @@ mod clip_tests {
             assert!((shape.points[64][1] - middle[1]).abs() < 0.0001);
         }
         assert!(super::path_clip_spec("\"M0 50 A50 50 0 0 1 100 50 Z\"", 2.0).is_none());
-        assert!(super::path_clip_spec("\"M0 50 A50 49 0 0 1 100 50 Z\"", 1.0).is_none());
+        assert!(super::path_clip_spec("\"M0 50 A50 65 0 0 1 100 50 Z\"", 1.0).is_none());
     }
 
     #[test]
@@ -4644,6 +4646,29 @@ mod clip_tests {
             assert!((p[0] - middle[0]).abs() < 0.0001, "{large} {sweep}: {p:?}");
             assert!((p[1] - middle[1]).abs() < 0.0001, "{large} {sweep}: {p:?}");
         }
+    }
+
+    #[test]
+    fn bounded_elliptical_arc_uses_both_radii() {
+        for (large, middle, count) in [
+            (0, [35.355_34, 8.786_797], 65),
+            (1, [85.355_34, -21.213_203], 193),
+        ] {
+            let shape = super::path_clip_spec(&format!("\"M0 0 A50 30 0 {large} 1 50 30 Z\""), 1.0)
+                .unwrap()
+                .resolve(200.0, 200.0, 1.0)
+                .unwrap();
+            assert_eq!(shape.points.len(), count);
+            let point = shape.points[count / 2];
+            assert!((point[0] - middle[0]).abs() < 0.0001);
+            assert!((point[1] - middle[1]).abs() < 0.0001);
+        }
+        let vertical = super::path_clip_spec("\"M50 0 A50 30 0 0 1 50 60 Z\"", 1.0)
+            .unwrap()
+            .resolve(200.0, 200.0, 1.0)
+            .unwrap();
+        assert!((vertical.points[64][0] - 100.0).abs() < 0.0001);
+        assert!((vertical.points[64][1] - 30.0).abs() < 0.0001);
     }
 
     #[test]
