@@ -213,10 +213,20 @@ fn measure(
         && options.shaping != CanvasShaping::NoKerning
         && options.letter_spacing == 0.0
         && options.word_spacing == 0.0
-        && (!text.contains(' ') || options.shaping != CanvasShaping::WholeRun)
+        && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
+            || options.shaping != CanvasShaping::WholeRun)
         && can_split_bidi(text);
     if bidi || ((single_script || mixed || hebrew) && text.chars().any(|ch| !face.has_glyph(ch))) {
         use unicode_script::UnicodeScript;
+        let resolved = bidi.then(|| {
+            let base = if direction == "rtl" {
+                unicode_bidi::Level::rtl()
+            } else {
+                unicode_bidi::Level::ltr()
+            };
+            let info = unicode_bidi::BidiInfo::new(text, Some(base));
+            info.reordered_levels(&info.paragraphs[0], 0..text.len())
+        });
         let mut runs: Vec<(usize, &FontFace, Option<unicode_script::Script>)> = Vec::new();
         let mut fallbacks = std::collections::HashMap::new();
         for (offset, ch) in text.char_indices() {
@@ -231,9 +241,19 @@ fn measure(
                         .unwrap_or(face)
                 })
             };
-            let script = (mixed || bidi).then(|| ch.script());
-            if runs.last().is_none_or(|(_, previous, prior_script)| {
-                !std::ptr::eq(*previous, selected) || *prior_script != script
+            let script = (mixed || bidi).then(|| {
+                if bidi && ch.is_ascii_digit() {
+                    unicode_script::Script::Latin
+                } else {
+                    ch.script()
+                }
+            });
+            if runs.last().is_none_or(|(start, previous, prior_script)| {
+                !std::ptr::eq(*previous, selected)
+                    || *prior_script != script
+                    || resolved
+                        .as_ref()
+                        .is_some_and(|levels| levels[*start] != levels[offset])
             }) {
                 runs.push((offset, selected, script));
                 if runs.len() > 256 {
@@ -245,13 +265,7 @@ fn measure(
         let mut ink: Option<(f32, f32, f32, f32)> = None;
         let mut order: Vec<usize> = (0..runs.len()).collect();
         if bidi {
-            let base = if direction == "rtl" {
-                unicode_bidi::Level::rtl()
-            } else {
-                unicode_bidi::Level::ltr()
-            };
-            let info = unicode_bidi::BidiInfo::new(text, Some(base));
-            let resolved = info.reordered_levels(&info.paragraphs[0], 0..text.len());
+            let resolved = resolved.as_ref().expect("bidi levels");
             let levels: Vec<_> = runs
                 .iter()
                 .map(|(offset, _, _)| resolved[*offset])
@@ -400,11 +414,11 @@ fn can_split_canvas_text(text: &str) -> bool {
     true
 }
 
-// Strong Latin and Hebrew letters and ASCII spaces; no marks or other neutrals.
+// Strong Latin and Hebrew letters, ASCII digits and spaces; no marks or other neutrals.
 fn can_split_bidi(text: &str) -> bool {
     text.len() <= 8192
         && text.chars().all(|ch| {
-            ch == ' ' || ch.is_ascii_alphabetic() || ('\u{05d0}'..='\u{05ea}').contains(&ch)
+            ch == ' ' || ch.is_ascii_alphanumeric() || ('\u{05d0}'..='\u{05ea}').contains(&ch)
         })
         && text.chars().any(|ch| ch.is_ascii_alphabetic())
         && text
@@ -486,6 +500,7 @@ mod tests {
     fn split_font_gate_rejects_mixed_and_combining_text() {
         assert!(super::can_split_bidi("Aאב"));
         assert!(super::can_split_bidi("A אב"));
+        assert!(super::can_split_bidi("A 123אב"));
         assert!(!super::can_split_bidi("A.אב"));
         assert!(!super::can_split_bidi("Aא\u{05b0}"));
         assert!(super::can_split_hebrew("אבג"));
