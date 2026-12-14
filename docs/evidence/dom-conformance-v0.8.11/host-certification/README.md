@@ -91,3 +91,14 @@ A separate negative control found that `NodeList-Iterable.html` can report all
 eight subtests passing when a five-entry NodeList iterator yields no values.
 The local-host hold and an iteration proof are in progress. Do not treat this
 historical preflight entry as certified.
+
+At `26c71649`, the Observable passive Window fixture has a source-scoped
+subscriber count and WPT assertion wrapper. Its local outcomes require new
+proof and stay provisional; no missing Observable API is supplied by the host.
+The NodeList iteration case is held on both local hosts: a five-entry list with
+an empty iterator falsely passed its for-of subtest. The Observable map Window
+variant is also held: a broken source that skipped teardown and swallowed its
+subscriber assertion still produced a passing mapper-error subtest. Old local
+reports for both held cases are rejected. Chrome remains reviewed. Both exact
+pairs stay in the frozen 401; restore each only after its real-harness negative
+controls and source-scoped proof pass.
