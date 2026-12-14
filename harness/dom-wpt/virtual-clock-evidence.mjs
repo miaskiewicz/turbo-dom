@@ -1,4 +1,4 @@
-import { OBSERVER_AUTHORED_BLOBS } from './cohorts/observer-authored-async.mjs';
+import { OBSERVER_AUTHORED_BLOBS, TAKE_RECORDS } from './cohorts/observer-authored-async.mjs';
 import { REVIEWED_ASYNC_BLOBS } from './generated-window.mjs';
 import { SOURCE as ABORT_SOURCE } from './abort-any-window.mjs';
 import { OBSERVABLE_ASYNC_CASES } from './cohorts/observable-async-window.mjs';
@@ -10,5 +10,6 @@ export function expectsVirtualClock(engine, source) {
     || engine === 'npm' && OBSERVABLE_ASYNC_CASES.includes(source);
 }
 export function validVirtualClock(engine, row) {
+  if (engine === 'browserEnv' && row.file === TAKE_RECORDS) return false;
   return !expectsVirtualClock(engine, row.file) || row.clock === 'virtual';
 }

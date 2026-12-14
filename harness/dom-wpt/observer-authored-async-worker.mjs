@@ -18,6 +18,7 @@ function cli([rootArg,file,variant,executable,expectedArg]) {
   try { snapshot=snapshotResources(rootArg,file,JSON.parse(expectedArg)); }
   catch(error) { process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources??{},resources:error.observedResources??{},results:[],complete:null})); return; }
   const {frozen,observed:resources}=snapshot, source=frozen.get('/'+file);
+  if(file===TAKE_RECORDS) return unsupported(file,variant,'native inter-script microtask checkpoint unavailable');
   if(!isObserverAuthored(file,variant,source)) return unsupported(file,variant,'observer fixture bytes or variant not reviewed');
   const scripts=[];
   for(const block of documentScripts(source.toString('utf8'))) {
