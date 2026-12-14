@@ -377,3 +377,10 @@ test('signal listener results require host evidence', async () => {
   assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
   assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'}},'npm',file),'complete');
 });
+
+
+test('handleEvent lookup results need host evidence', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-global-set-before-handleEvent-lookup.window.js',result={file,complete:{status:0},results:[{name:'x',status:0}]};
+  assert.equal(checkedBatteryOutcome(result,'npm',file),'harness-error');
+  assert.equal(checkedBatteryOutcome({...result,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'}},'npm',file),'complete');
+});

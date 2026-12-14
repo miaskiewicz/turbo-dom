@@ -303,3 +303,15 @@ test('signal listener results stay uncovered with evidence', async () => {
   assert.equal(run(item).category,'runtime-unverified');
   for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',abortProvider:'node-host-abort-constructors',listenerThrowProbe:'passed',signalErrorRealm:'none'},results:[{name:'a',status}]}).category,'runtime-window-host-needs-confirmation');
 });
+
+
+test('handleEvent lookup stays uncovered with evidence', async () => {
+  const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');
+  const source='dom/events/event-global-set-before-handleEvent-lookup.window.js',url='/dom/events/event-global-set-before-handleEvent-lookup.window.html',resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'a',status:0}]};
+  const make=(engine,rows)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'a',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports:rows});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  const run=npm=>applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[item]),npm:make('npm',[npm]),chrome:make('chrome',[item])},expected).records.find(row=>row.engine==='npm');
+  assert.equal(run(item).category,'runtime-unverified');
+  for(const status of [0,1]) assert.equal(run({...item,windowHost:{model:'split-vm-global-real-window',windowBinding:'runtime-window',listenerThrowProbe:'passed'},results:[{name:'a',status}]}).category,'runtime-window-host-needs-confirmation');
+});
