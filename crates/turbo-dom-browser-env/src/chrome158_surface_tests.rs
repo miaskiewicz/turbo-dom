@@ -1415,9 +1415,9 @@ fn svg_ctm_matches_chrome158_controls() {
 fn svg_text_direct_unicode_count_matches_chrome158() {
     let actual=surface_probe_result(r#"(async()=>{
       const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),text=document.createElementNS(ns,'text');document.body.appendChild(svg);svg.appendChild(text);
-      return JSON.stringify(['漢字','é','e\u0301','😀','a\u200db','a\u200bb','\ud800','مرحبا','a\u00adb','a\u202eb'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
+      return JSON.stringify(['漢字','é','e\u0301','😀','a\u200db','a\u200bb','\ud800','مرحبا','a\u00adb','a\u202eb','a b','漢 字','😀 x'].map(value=>{text.textContent=value;return text.getNumberOfChars()}));
     })()"#);
-    assert_eq!(actual,serde_json::json!([2,1,2,2,3,3,1,5,3,3]));
+    assert_eq!(actual,serde_json::json!([2,1,2,2,3,3,1,5,3,3,3,3,4]));
 }
 
 #[test]
