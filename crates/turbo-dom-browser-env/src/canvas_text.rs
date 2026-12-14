@@ -205,14 +205,12 @@ fn measure(
         && text.len() <= 8192
         && text.bytes().all(|byte| (b' '..=b'~').contains(&byte))
         && text.chars().any(|ch| !face.covers_unicode_range(ch))
-        && (!text.contains(' ')
-            || registry
-                .resolve_glyph_in_families(&families, font.weight, font.italic, ' ')
-                .is_some())
     {
         let mut runs: Vec<(usize, &FontFace)> = Vec::new();
         for (offset, ch) in text.char_indices() {
-            let selected = if face.covers_unicode_range(ch) {
+            let selected = if ch == ' ' && !face.has_glyph(ch) {
+                box_face
+            } else if face.covers_unicode_range(ch) {
                 face
             } else {
                 registry
