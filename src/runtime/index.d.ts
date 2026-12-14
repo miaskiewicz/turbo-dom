@@ -68,6 +68,7 @@ export declare function parseDocument(html: string): Document;
 export declare const ELEMENT_NODE: 1;
 export declare const TEXT_NODE: 3;
 export declare const CDATA_SECTION_NODE: 4;
+export declare const PROCESSING_INSTRUCTION_NODE: 7;
 export declare const COMMENT_NODE: 8;
 export declare const DOCUMENT_NODE: 9;
 export declare const DOCUMENT_TYPE_NODE: 10;
@@ -88,9 +89,11 @@ export declare class Node {
   readonly nodeName: string;
   [key: string]: any;
 }
-export declare class Text extends Node {}
+declare class CharacterData extends Node {}
+export declare class Text extends CharacterData {}
 export declare class CDATASection extends Text { private constructor(); }
-export declare class Comment extends Node {}
+export declare class Comment extends CharacterData {}
+export declare class ProcessingInstruction extends CharacterData { private constructor(); readonly target: string; }
 export declare class DocumentType extends Node {}
 export interface CheckVisibilityOptions {
   checkOpacity?: boolean;
@@ -109,6 +112,18 @@ export declare class DocumentFragment extends Node {}
 export declare class ShadowRoot extends DocumentFragment {}
 export declare class Document extends Node {
   constructor();
+  readonly contentType: string;
+  readonly implementation: DOMImplementation;
+  createProcessingInstruction(target: string, data: string): ProcessingInstruction;
+}
+
+export declare class XMLDocument extends Document { private constructor(); }
+export declare class DOMImplementation {
+  private constructor();
+  createDocument(namespace: string | null, qualifiedName: string | null, doctype?: DocumentType | null): XMLDocument;
+  createDocumentType(name: string, publicId: string, systemId: string): DocumentType;
+  createHTMLDocument(title?: string): Document;
+  hasFeature(): boolean;
 }
 
 export declare class DOMParser {

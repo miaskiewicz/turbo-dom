@@ -110,7 +110,7 @@ const METHOD = {};
 // another document: a node adopted into another document cannot hit a cache entry (keyed on
 // its old document's version) by coincidence (miaskiewicz/turbo-dom#29 item 2).
 let VERSION = 0;
-let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument;
+let cssTrackingEnabled, cssFocusStatus, cssMarkFocus, isHtmlDocument, setXmlDocument, isDocumentType;
 const cssNodeDescriptor = Object.getOwnPropertyDescriptor;
 function touchCssState(document) { if (cssTrackingEnabled(document)) noteCssStateChange(document); }
 function trackedSheetOwner(element) {
@@ -120,6 +120,7 @@ function trackedSheetOwner(element) {
 
 export const ELEMENT_NODE = 1;
 export const TEXT_NODE = 3;
+export const PROCESSING_INSTRUCTION_NODE = 7;
 export const CDATA_SECTION_NODE = 4;
 export const COMMENT_NODE = 8;
 export const DOCUMENT_NODE = 9;
@@ -351,6 +352,7 @@ export class Node extends EventTarget {
   static ELEMENT_NODE = ELEMENT_NODE;
   static TEXT_NODE = TEXT_NODE;
   static CDATA_SECTION_NODE = CDATA_SECTION_NODE;
+  static PROCESSING_INSTRUCTION_NODE = PROCESSING_INSTRUCTION_NODE;
   static COMMENT_NODE = COMMENT_NODE;
   static DOCUMENT_NODE = DOCUMENT_NODE;
   static DOCUMENT_TYPE_NODE = DOCUMENT_TYPE_NODE;
@@ -684,7 +686,26 @@ export class Comment extends CharacterData {
   __clone(doc) { return new Comment(doc, this._data); }
 }
 
+const processingInstructionToken = Symbol('ProcessingInstruction');
+// XML Name per https://www.w3.org/TR/xml/#NT-Name; the U+FFFD exception is
+// deliberately shared with Chrome 158.0.8127.88 (see the deviation registry).
+const processingInstructionName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
+export class ProcessingInstruction extends CharacterData {
+  #target;
+  constructor(...args) {
+    const [token, ownerDocument, target, data] = args;
+    if (token !== processingInstructionToken) throw new TypeError('Illegal constructor');
+    super(ownerDocument, data); this.#target = target;
+  }
+  get target() { return this.#target; }
+  get nodeType() { return PROCESSING_INSTRUCTION_NODE; }
+  get nodeName() { return this.#target; }
+  __clone(doc) { return new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data); }
+}
+
 export class DocumentType extends Node {
+  #documentTypeBrand;
+  static { isDocumentType = value => value !== null && (typeof value === 'object' || typeof value === 'function') && #documentTypeBrand in value; }
   constructor(ownerDocument, name, publicId, systemId) {
     super(ownerDocument);
     this.name = name; this.publicId = publicId || ''; this.systemId = systemId || '';
@@ -788,7 +809,7 @@ export class Element extends Node {
   // the qualified name, uppercased for HTML elements (an HTML document)
   get tagName() {
     const p = this.__prefix, q = p === undefined ? this.localName : `${p}:${this.localName}`;
-    return this.__ns ? q : q.toUpperCase();
+    return this.__ns || !isHtmlDocument(this.ownerDocument) ? q : q.replace(/[a-z]/g, c => String.fromCharCode(c.charCodeAt(0) - 32));
   }
   get nodeName() { return this.tagName; }
   get namespaceURI() { return nsUri(this.__ns); }
@@ -2149,7 +2170,7 @@ function nodeIndex(node) {
 // Boundary points are (node, offset); offsets are child indices, or code-unit offsets in a
 // CharacterData node. Not live: a mutation made outside the range's own methods does not
 // update its boundary points. Zero geometry (no layout).
-const isCharData = (n) => isTextNode(n) || n.nodeType === COMMENT_NODE;
+const isCharData = (n) => isTextNode(n) || n.nodeType === COMMENT_NODE || n.nodeType === PROCESSING_INSTRUCTION_NODE;
 const nodeLength = (n) => (n.nodeType === DOCUMENT_TYPE_NODE ? 0 : isCharData(n) ? n.length : n.__children().length);
 function rootOf(n) { while (n.parentNode) n = n.parentNode; return n; }
 const isInclusiveAncestor = (a, n) => { for (; n; n = n.parentNode) if (n === a) return true; return false; };
@@ -2470,7 +2491,7 @@ class TreeWalker {
     this.referenceNode = root; this.pointerBeforeReferenceNode = true;
   }
   __show(node) {
-    const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === CDATA_SECTION_NODE ? 8 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
+    const bit = node.nodeType === ELEMENT_NODE ? 1 : node.nodeType === TEXT_NODE ? 4 : node.nodeType === CDATA_SECTION_NODE ? 8 : node.nodeType === PROCESSING_INSTRUCTION_NODE ? 64 : node.nodeType === COMMENT_NODE ? 128 : 0xffffffff;
     if (!(this.whatToShow & bit) && this.whatToShow !== 0xffffffff) return 3; // FILTER_SKIP
     if (this.filter) {
       const fn = typeof this.filter === 'function' ? this.filter : this.filter.acceptNode;
@@ -2871,8 +2892,12 @@ export class MutationObserver {
 export class Document extends Node {
   #compatMode = 'CSS1Compat';
   #htmlDocument = false;
+  #contentType = 'application/xml';
+  #xmlInterface = false;
+  #implementation;
   #cssTracked = 0;
   static {
+    setXmlDocument = (document, contentType) => { document.#xmlInterface = true; document.#contentType = contentType; };
     isHtmlDocument = (document) => typeof document === 'object' && document !== null && #htmlDocument in document && document.#htmlDocument;
     cssTrackingEnabled = (document) => typeof document === 'object' && document !== null && #cssTracked in document && (document.#cssTracked & 1) !== 0;
     cssFocusStatus = (document) => {
@@ -2919,7 +2944,8 @@ export class Document extends Node {
   get nodeName() { return '#document'; }
   // a document clone is a new document; its children are cloned into it
   __clone(_doc, deep) {
-    const copy = new Document();
+    const copy = this.#xmlInterface ? new XMLDocument(xmlDocumentToken, this.#contentType) : new Document();
+    copy.#contentType = this.#contentType;
     copy.#compatMode = this.#compatMode;
     copy.#htmlDocument = this.#htmlDocument;
     if (deep) copy.__kids = cssNativeArray(cloneKids(this, copy, copy));
@@ -2976,6 +3002,7 @@ export class Document extends Node {
   // Layer 5: (re)point at the SoA buffer; children inflate lazily. Arena reset.
   __load(soa) {
     this.#htmlDocument = true;
+    this.#contentType = 'text/html';
     this.__buf = new Buffer(soa);
     // Older injected parser bindings have no metadata and retain their prior default.
     this.#compatMode = parsedCompatibilityMode(this.__buf.soa);
@@ -2995,10 +3022,10 @@ export class Document extends Node {
     initializeDocumentBase(this);
   }
 
-  get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE && n.localName === 'html') ?? null; }
+  get documentElement() { return this.__children().find((n) => n.nodeType === ELEMENT_NODE) ?? null; }
   get doctype() { return this.__children().find((n) => n.nodeType === DOCUMENT_TYPE_NODE) ?? null; }
-  get head() { const html = this.documentElement; return html ? html.__children().find((n) => n.localName === 'head') ?? null : null; }
-  get body() { const html = this.documentElement; return html ? html.__children().find((n) => n.localName === 'body') ?? null : null; }
+  get head() { const root = this.documentElement; return root ? root.__children().find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && n.localName === 'head') ?? null : null; }
+  get body() { const root = this.documentElement; return root && root.namespaceURI === HTML_NS && root.localName === 'html' ? root.__children().find((n) => n.nodeType === ELEMENT_NODE && n.namespaceURI === HTML_NS && (n.localName === 'body' || n.localName === 'frameset')) ?? null : null; }
   get activeElement() { return focusedInRoot(this.__active, this) || this.body || null; }
   __setActive(el, focused = true) {
     const tracked = (this.#cssTracked & 1) !== 0;
@@ -3022,6 +3049,7 @@ export class Document extends Node {
   createElement(tag, options) {
     const raw = String(tag);
     if (!validLocalName(raw)) throw invalidName(raw);
+    if (!this.#htmlDocument) return newElement(this, raw, nsShort(this.#contentType === 'application/xhtml+xml' ? HTML_NS : null));
     const name = raw.toLowerCase();
     if (this.__ceRegistry === undefined && options === undefined) return new Element(this, name, '');
     return createCustomElement(this, name, isOption(options), true);
@@ -3052,6 +3080,14 @@ export class Document extends Node {
     if (this.#htmlDocument) throw domError('NotSupportedError', 'CDATA is not supported in HTML documents.');
     if (data.includes(']]>')) throw domError('InvalidCharacterError', 'CDATA data contains ]]>.');
     return new CDATASection(cdataToken, this, data);
+  }
+  createProcessingInstruction(target, data) {
+    if (typeof this !== 'object' || this === null || !(#htmlDocument in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2 || typeof target === 'symbol' || typeof data === 'symbol') throw new TypeError('ProcessingInstruction needs target and data');
+    target = `${target}`; data = `${data}`;
+    // DOM-DEVIATION:pi-replacement-character: DOM's XML Name permits U+FFFD, but Chrome 158 rejects it; see docs/evidence/dom-conformance-v0.8.11/xml-pi/README.md.
+    if (!processingInstructionName.test(target) || /[\ud800-\udfff\ufffd]/u.test(target) || data.includes('?>')) throw domError('InvalidCharacterError', 'Invalid processing instruction');
+    return new ProcessingInstruction(processingInstructionToken, this, target, data);
   }
   createComment(data) { return new Comment(this, String(data)); }
   createDocumentFragment() { return new DocumentFragment(this); }
@@ -3097,12 +3133,8 @@ export class Document extends Node {
   get scrollingElement() { return this.documentElement; }
   get fullscreenElement() { return null; }
   get implementation() {
-    const self = this;
-    return {
-      createHTMLDocument(title) { const d = parseDocument(`<!doctype html><html><head><title>${title || ''}</title></head><body></body></html>`); return d; },
-      createDocumentType: (name, pub, sys) => new DocumentType(self, name, pub, sys),
-      hasFeature: () => true,
-    };
+    if (typeof this !== 'object' || this === null || !(#htmlDocument in this)) throw new TypeError('Illegal invocation');
+    return this.#implementation || (this.#implementation = new DOMImplementation(domImplementationToken, this));
   }
 
   // ---- queries ----
@@ -3193,7 +3225,10 @@ export class Document extends Node {
   get visibilityState() { return 'visible'; }
   get hidden() { return false; }
   get readyState() { return 'complete'; }
+  get contentType() { return this.#contentType; }
   get characterSet() { return 'UTF-8'; }
+  get charset() { return this.characterSet; }
+  get inputEncoding() { return this.characterSet; }
   get compatMode() { return this.#compatMode; }
   get __owner() { return this.defaultView; }
 }
@@ -3219,6 +3254,62 @@ Object.assign(METHOD, {
   importNode: Document.prototype.importNode,
   adoptNode: Document.prototype.adoptNode,
 });
+
+const xmlDocumentToken = Symbol('XMLDocument');
+const domImplementationToken = Symbol('DOMImplementation');
+export class XMLDocument extends Document {
+  constructor(...args) {
+    const [token, contentType = 'application/xml'] = args;
+    if (token !== xmlDocumentToken) throw new TypeError('Illegal constructor');
+    super(); setXmlDocument(this, contentType);
+  }
+}
+export class DOMImplementation {
+  #document;
+  constructor(...args) {
+    const [token, document] = args;
+    if (token !== domImplementationToken) throw new TypeError('Illegal constructor');
+    this.#document = document;
+  }
+  createHTMLDocument(title) {
+    if (!(#document in this)) throw new TypeError('Illegal invocation');
+    return parseDocument(`<!doctype html><html><head><title>${title || ''}</title></head><body></body></html>`);
+  }
+  createDocumentType(name, pub, sys) {
+    const owner = this.#document;
+    if (arguments.length < 3) throw new TypeError('createDocumentType requires 3 arguments');
+    if (typeof name === 'symbol') throw new TypeError('Cannot convert Symbol');
+    name = `${name}`;
+    if (typeof pub === 'symbol') throw new TypeError('Cannot convert Symbol');
+    pub = `${pub}`;
+    if (typeof sys === 'symbol') throw new TypeError('Cannot convert Symbol');
+    sys = `${sys}`;
+    if (/[\0>\t\n\f\r ]/.test(name)) throw domError('InvalidCharacterError', 'Invalid doctype name');
+    return new DocumentType(owner, name, pub, sys);
+  }
+  hasFeature() { if (!(#document in this)) throw new TypeError('Illegal invocation'); return true; }
+  createDocument(namespace, qualifiedName, doctype = null) {
+    if (!(#document in this) || arguments.length < 2) throw new TypeError('Invalid createDocument invocation');
+    if (typeof namespace === 'symbol' || typeof qualifiedName === 'symbol') throw new TypeError('Cannot convert Symbol');
+    let ns = namespace == null ? null : `${namespace}`;
+    if (ns === '') ns = null;
+    const name = qualifiedName == null ? '' : `${qualifiedName}`;
+    if (doctype != null && !isDocumentType(doctype)) throw new TypeError('Invalid doctype');
+    if (name) {
+      const {prefix} = splitQualifiedName(name);
+      if (namespaceMismatch(ns, name, prefix)) throw domError('NamespaceError', 'Invalid namespace');
+    }
+    const content = ns === HTML_NS ? 'application/xhtml+xml' : ns === SVG_NS ? 'image/svg+xml' : 'application/xml';
+    const doc = new XMLDocument(xmlDocumentToken, content);
+    if (doctype) doc.appendChild(doctype);
+    if (name) doc.appendChild(doc.createElementNS(ns, name));
+    return doc;
+  }
+}
+
+for (const constructor of [XMLDocument, DOMImplementation, ProcessingInstruction]) {
+  Object.defineProperty(constructor.prototype, Symbol.toStringTag, {value: constructor.name, configurable: true});
+}
 
 // Parse an HTML string into a fresh Document over the immutable SoA buffer.
 export function parseDocument(html) {

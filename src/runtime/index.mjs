@@ -16,9 +16,9 @@ import { unpack } from './buffer.mjs';
 import { getParser, setParserMode, parseBufferForRuntime } from './parser.mjs';
 
 export {
-  ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
-  Node, Text, CDATASection, Comment, DocumentType, Element, SVGElement, MathMLElement, DocumentFragment, ShadowRoot,
-  DOMParser, XMLSerializer, MutationObserver, Document, Event, CustomEvent, parseDocument,
+  ELEMENT_NODE, TEXT_NODE, CDATA_SECTION_NODE, PROCESSING_INSTRUCTION_NODE, COMMENT_NODE, DOCUMENT_NODE, DOCUMENT_TYPE_NODE, DOCUMENT_FRAGMENT_NODE,
+  Node, Text, CDATASection, Comment, ProcessingInstruction, DocumentType, Element, SVGElement, MathMLElement, DocumentFragment, ShadowRoot,
+  DOMParser, XMLSerializer, MutationObserver, Document, XMLDocument, DOMImplementation, Event, CustomEvent, parseDocument,
 } from './dom.mjs';
 
 // Custom element state seam (public API): the state behind `:defined` (custom-elements.mjs),

@@ -337,7 +337,7 @@ test('edge paths: nested upgrades, registries without definitions, fragments, ra
   assert.deepEqual([f.firstElementChild.localName, f.lastElementChild.localName, f.childElementCount], ['a', 'b', 2]);
   // a document that never loaded a buffer (no version yet) still records a state
   const raw = new Document();
-  const el = raw.createElement('x-a');
+  const el = raw.createElementNS('http://www.w3.org/1999/xhtml', 'x-a');
   assert.equal(raw.__version, undefined);
   assert.equal(setCustomElementState(el, 'custom'), true);
   assert.ok(raw.__version > 0); // a fresh value of the process-wide version counter
