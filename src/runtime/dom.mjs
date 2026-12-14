@@ -453,6 +453,10 @@ export class Node extends EventTarget {
   appendChild(node) { return this.insertBefore(node, null); }
 
   insertBefore(node, ref) {
+    if (this.#cssNative === undefined && isCharacterData(this)) {
+      if (arguments.length < 2 || !cssNativeNodeBrand(node) || (ref != null && !cssNativeNodeBrand(ref))) throw new TypeError('Expected Node');
+      throw domError('HierarchyRequestError', 'CharacterData cannot have children.');
+    }
     if (insertNeedsReactions(this, node)) return withReactions(METHOD.insertBefore, this, [node, ref]);
     // DOM "pre-insert": check the reference child before touching the tree, and a node
     // inserted before itself goes before its next sibling (miaskiewicz/turbo-dom#34)
