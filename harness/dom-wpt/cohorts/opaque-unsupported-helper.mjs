@@ -6,8 +6,11 @@ export const SOURCE = 'dom/ranges/tentative/OpaqueRange-unsupported-elements.htm
 export const SOURCE_BLOB = '49c93be44d607c4345f4ebdb151f057a669d871e';
 export const HELPER = 'html/resources/common.js';
 export const HELPER_BLOB = 'a1822115fe5fda22c6165cf0e467d12abf71ae76';
+export function isReviewedSource(file, source) {
+  return file === SOURCE && gitBlobHash(source) === SOURCE_BLOB;
+}
 export function isReviewedHelper(file, source, helper, helperSource, variant = `/${file}`) {
-  return file === SOURCE && variant === `/${SOURCE}` && helper === HELPER && gitBlobHash(source) === SOURCE_BLOB && gitBlobHash(helperSource) === HELPER_BLOB;
+  return isReviewedSource(file, source) && variant === `/${SOURCE}` && helper === HELPER && gitBlobHash(helperSource) === HELPER_BLOB;
 }
 export const CASES = Object.freeze([Object.freeze({
   path:SOURCE,

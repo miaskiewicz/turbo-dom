@@ -1,3 +1,4 @@
+import { SOURCE as OPAQUE_HELPER_SOURCE, HELPER as OPAQUE_HELPER, isReviewedSource, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 import { OPAQUE_HEADLESS_OUTPUT_CASES } from './cohorts/opaque-range-document.mjs';
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
@@ -7,6 +8,7 @@ import { createEnvironment } from '../../src/runtime/index.mjs';
 const [rootArg, file] = process.argv.slice(2);
 const root = realpathSync(rootArg);
 const source = readFileSync(resolve(root, file), 'utf8');
+if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, source)) throw new Error('unreviewed fixture bytes');
 const env = createEnvironment(source);
 const sandbox = {};
 for (const key of env.globalKeys) {
@@ -43,6 +45,7 @@ for (const [, attrs, inline] of scripts) {
     if (!path.startsWith(root + sep)) throw new Error('script outside WPT root');
     name = path;
     script = readFileSync(path, 'utf8');
+    if (file === OPAQUE_HELPER_SOURCE && relative === OPAQUE_HELPER && !isReviewedHelper(file, source, relative, script)) throw new Error('unreviewed helper bytes');
   }
   vm.runInContext(script, context, { filename: name, timeout: 5000 });
   if (!callbacksAdded && typeof context.add_result_callback === 'function') {

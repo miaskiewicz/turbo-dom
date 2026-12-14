@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { documentScripts } from './browser-env-document.mjs';
 import { assertSynchronousSource } from './generated-window.mjs';
 import { RANGE_CLASSIC_CASES, CLASSIC_ADAPTED_CASES } from './cohorts/range-classic.mjs';
-import { isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
+import { SOURCE as OPAQUE_HELPER_SOURCE, isReviewedSource, isReviewedHelper } from './cohorts/opaque-unsupported-helper.mjs';
 
 function within(root, item) {
   const path = realpathSync(resolve(root, item));
@@ -20,6 +20,7 @@ function cli([rootArg, file, executable]) {
   if (!rootArg || !file || !executable) throw new Error('usage: ranges-classic-worker WPT_ROOT SOURCE CLASSIC_PROBE');
   if (!RANGE_CLASSIC_CASES.includes(file)) { process.stdout.write(JSON.stringify({ file, outcome:'unsupported', reason:'unreviewed fixture', results:[], complete:null })); return; }
   const root = realpathSync(rootArg), html = readFileSync(within(root, file), 'utf8'), scripts = [];
+  if (file === OPAQUE_HELPER_SOURCE && !isReviewedSource(file, html)) { process.stdout.write(JSON.stringify({file, outcome:'unsupported', reason:'unreviewed fixture bytes', results:[], complete:null})); return; }
   for (const {source, inline} of documentScripts(html)) {
     if (source === '/resources/testharnessreport.js') continue;
     const item = !source ? null : source.startsWith('/') ? source.slice(1) : join(dirname(file), source);

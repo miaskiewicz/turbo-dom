@@ -16,3 +16,26 @@ test('only the exact fixture and helper blobs bypass host checks', {skip:!proces
   assert.ok(RANGE_CLASSIC_CASES.includes(SOURCE));
   assert.deepEqual(CASES[0].support,{npm:'reviewed',browserEnv:'reviewed',chrome:'reviewed'});
 });
+
+test('each worker rejects changed fixture bytes before execution', {skip:!process.env.WPT_TEST_ROOT}, async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, rmSync }=await import('node:fs');
+  const { tmpdir }=await import('node:os');
+  const { spawnSync }=await import('node:child_process');
+  const { fileURLToPath }=await import('node:url');
+  const root=mkdtempSync(join(tmpdir(),'wpt-opaque-pinned-'));
+  try {
+    mkdirSync(join(root,'dom/ranges/tentative'),{recursive:true});mkdirSync(join(root,'html/resources'),{recursive:true});mkdirSync(join(root,'resources'),{recursive:true});
+    writeFileSync(join(root,'resources/testharness.js'),readFileSync(join(process.env.WPT_TEST_ROOT,'resources/testharness.js')));
+    writeFileSync(join(root,SOURCE),readFileSync(join(process.env.WPT_TEST_ROOT,SOURCE),'utf8')+' ');
+    writeFileSync(join(root,HELPER),readFileSync(join(process.env.WPT_TEST_ROOT,HELPER)));
+    const run=(name,args)=>spawnSync(process.execPath,[fileURLToPath(new URL(`../${name}`,import.meta.url)),...args],{encoding:'utf8'});
+    const npm=run('worker.mjs',[root,SOURCE]);assert.notEqual(npm.status,0);assert.match(npm.stderr,/unreviewed fixture/);
+    const native=run('ranges-classic-worker.mjs',[root,SOURCE,'unused']);assert.equal(JSON.parse(native.stdout).outcome,'unsupported');
+    const chrome=run('chrome-worker.mjs',[root,SOURCE,'unused','/tmp']);assert.notEqual(chrome.status,0);assert.match(chrome.stderr,/unreviewed fixture or helper/);
+    writeFileSync(join(root,SOURCE),readFileSync(join(process.env.WPT_TEST_ROOT,SOURCE)));
+    writeFileSync(join(root,HELPER),readFileSync(join(process.env.WPT_TEST_ROOT,HELPER),'utf8')+' ');
+    const npmHelper=run('worker.mjs',[root,SOURCE]);assert.notEqual(npmHelper.status,0);assert.match(npmHelper.stderr,/unreviewed helper/);
+    const nativeHelper=run('ranges-classic-worker.mjs',[root,SOURCE,'unused']);assert.equal(JSON.parse(nativeHelper.stdout).outcome,'unsupported');
+    const chromeHelper=run('chrome-worker.mjs',[root,SOURCE,'unused','/tmp']);assert.notEqual(chromeHelper.status,0);assert.match(chromeHelper.stderr,/unreviewed fixture or helper/);
+  } finally {rmSync(root,{recursive:true,force:true});}
+});
