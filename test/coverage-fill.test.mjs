@@ -519,20 +519,14 @@ test('Element.requestFullscreen resolves; toDataURL is the empty data URL', asyn
   assert.equal(document.createElement('canvas').toDataURL(), 'data:,');
 });
 
-test('namespaced attr-node shims: getAttributeNodeNS / setAttributeNodeNS', () => {
-  const { document } = fresh();
-  const el = document.createElement('div');
-  el.setAttribute('foo', 'bar');
+test('namespaced attr nodes use namespace and local name', () => {
+  const { document } = fresh(), el = document.createElement('div');
+  el.setAttributeNS('http://x', 'p:foo', 'bar');
   const node = el.getAttributeNodeNS('http://x', 'foo');
-  assert.equal(node.name, 'foo');
-  assert.equal(node.value, 'bar');
-  // setAttributeNodeNS delegates to setAttributeNode (returns prev or null)
-  const prev = el.setAttributeNodeNS({ name: 'foo', value: 'baz' });
-  assert.equal(prev.value, 'bar');
-  assert.equal(el.getAttribute('foo'), 'baz');
-  const none = el.setAttributeNodeNS({ name: 'new', value: '1' });
-  assert.equal(none, null);
-  assert.equal(el.getAttribute('new'), '1');
+  assert.equal(node.name, 'p:foo'); assert.equal(node.value, 'bar');
+  const replacement = document.createAttributeNS('http://x', 'q:foo'); replacement.value = 'baz';
+  assert.equal(el.setAttributeNodeNS(replacement), node);
+  assert.equal(el.getAttributeNS('http://x', 'foo'), 'baz');
 });
 
 // ====================================================================
@@ -2388,7 +2382,7 @@ test('SVG element tagName keeps case; attributes expose xlink namespace', () => 
   document.body.innerHTML = '<svg><use xlink:href="#a"></use></svg>';
   const use = document.querySelector('use');
   assert.equal(use.tagName, 'use'); // svg ns → not uppercased
-  const xlinkAttr = [...use.attributes].find((a) => a.name === 'href' && a.prefix === 'xlink');
+  const xlinkAttr = [...use.attributes].find((a) => a.name === 'xlink:href' && a.prefix === 'xlink');
   assert.ok(xlinkAttr);
   assert.equal(xlinkAttr.namespaceURI, 'http://www.w3.org/1999/xlink');
 });

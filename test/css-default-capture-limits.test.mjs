@@ -287,3 +287,12 @@ test('detached focus requires same-owner native ancestry and cannot forge connec
   assert.throws(()=>createDefaultCssCapture().capture(document,policy),expected);
  }
 });
+
+test('native capture refuses namespaced attribute rows',()=>{
+ const {document}=environment(),element=document.getElementById('x'),capture=createDefaultCssCapture();
+ capture.capture(document,policy);
+ element.setAttributeNS('urn:test','class','a');
+ assert.throws(()=>capture.capture(document,policy),/namespaced attribute/);
+ element.removeAttributeNS('urn:test','class');
+ assert.doesNotThrow(()=>capture.capture(document,policy));
+});

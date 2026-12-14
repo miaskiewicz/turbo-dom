@@ -400,10 +400,10 @@ export function removedNode(node) {
 }
 
 // An attribute of `el` changed (`oldValue` null when it was added).
-export function attributeChanged(el, name, oldValue) {
+export function attributeChanged(el, name, oldValue, namespace = null) {
   const def = el.__ce === CUSTOM ? el.__ceDef : undefined;
   if (def === undefined || def.attributeChangedCallback === undefined || !def.observed.includes(name)) return;
-  enqueueCallback(el, def, 'attributeChangedCallback', [name, oldValue, el.getAttribute(name), null]);
+  enqueueCallback(el, def, 'attributeChangedCallback', [name, oldValue, el.getAttributeNS(namespace, name), namespace]);
 }
 
 // `node` was adopted from `oldDocument`: adoptedCallback for custom elements.

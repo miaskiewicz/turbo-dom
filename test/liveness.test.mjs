@@ -169,8 +169,8 @@ test('Element.attributes is a live NamedNodeMap (React 19 releaseSingletonInstan
   el.setAttribute('y', '2');
   assert.equal(map.removeNamedItemNS(null, 'y').name, 'y');
   assert.equal(el.hasAttribute('y'), false);
-  map.setNamedItem({ name: 'z', value: '9' });
-  map.setNamedItemNS({ name: 'w', value: '8' });
+  const z = document.createAttribute('z'); z.value = '9'; map.setNamedItem(z);
+  const w = document.createAttribute('w'); w.value = '8'; map.setNamedItemNS(w);
   assert.equal(el.getAttribute('z'), '9');
   assert.equal(el.getAttribute('w'), '8');
   assert.equal(String(el.attributes), '[object NamedNodeMap]');
