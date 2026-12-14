@@ -6,7 +6,15 @@ export const XML_DEPENDENCY_SHA256=Object.freeze({
   ed2:'461d5c71cc6076dc16aebbfd2d3c506481df5a74f43631d82372a6ffdc239d69',
   xmlns:'ff14ffa3a2cdfdd1b6077c4a8443dc949f53d5bb56de5ed89d4dbc5d9fdf08f7',
 });
+export const NPM_XML_HELPERS=Object.freeze({
+ 'dom/nodes/Document-createCDATASection-xhtml.xhtml':Object.freeze({path:'dom/nodes/Document-createComment-createTextNode.js',sha256:'5debcf101d2ac1078017de05437ed1f6201148686b827f7982eb6a72cd124167'}),
+ 'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml':Object.freeze({path:'dom/nodes/Document-createProcessingInstruction.js',sha256:'6fa1cd8c8cf172ff86e130138b8be634d54c53c53bce3bd7135b542007279a65'}),
+});
 export const NPM_XML_CASES=Object.freeze([
+ 'dom/nodes/Document-constructor-xml.xml',
+ 'dom/nodes/getElementsByClassName-10.xml',
+ 'dom/nodes/Document-createCDATASection-xhtml.xhtml',
+ 'dom/nodes/Document-createProcessingInstruction-xhtml.xhtml',
  'dom/nodes/Element-childElement-null-xhtml.xhtml',
  'dom/nodes/Element-childElementCount-dynamic-add-xhtml.xhtml',
  'dom/nodes/Element-childElementCount-dynamic-remove-xhtml.xhtml',
