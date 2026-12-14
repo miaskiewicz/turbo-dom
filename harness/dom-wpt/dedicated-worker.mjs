@@ -11,6 +11,7 @@ import { validChromeAsyncHelper } from './chrome-async-nodes.mjs';
 
 // These async sources were reviewed for a real Chrome dedicated worker only.
 export const WORKER_EXTRA_ASYNC_BLOBS = Object.freeze({
+  'dom/observable/tentative/observable-toArray.any.js': '582bc67453ecbe03d39759f17d661485f5b688d3',
   'dom/observable/tentative/observable-takeUntil.any.js': 'c71f92e276a0f0bb6fbc1753eaad2a1bc21f92d3',
   'dom/observable/tentative/observable-some.any.js': 'b692610df329c601d38b3407eac1b242b62f9b05',
   'dom/observable/tentative/observable-forEach.any.js': 'd0948b295e8d11018b0a83a2148e7e182c891606',
