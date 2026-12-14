@@ -1,9 +1,10 @@
 //! Apply declarations selected by an embedder against its actual tree scopes.
 use super::{
-    collect_presentational, expand_logical_candidates, expand_quad_candidates, has_inset_variable,
-    inherit, is_border_property, mark_author_border, mark_inset_variable, origin_rank,
-    pick_winners, resolve_computed_reverts, resolve_paragraph_style, sync_logical_box_values,
-    Attrs, Cand, Subject,
+    collect_presentational, expand_logical_candidates, expand_quad_candidates,
+    has_column_flex_variable, has_inset_variable, inherit, is_border_property, mark_author_border,
+    mark_column_flex_variable, mark_inset_variable, origin_rank, pick_winners,
+    resolve_computed_reverts, resolve_paragraph_style, sync_logical_box_values, Attrs, Cand,
+    Subject,
 };
 use super::{ComputedStyle, Declaration};
 use crate::tag::Attr;
@@ -156,6 +157,7 @@ fn resolve_layered_matched_style_impl(
         })
         .collect();
     let inset_variable = has_inset_variable(&candidates, parent);
+    let flex_variable = has_column_flex_variable(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
@@ -165,9 +167,12 @@ fn resolve_layered_matched_style_impl(
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_inset_variable(
-        mark_author_border(sync_logical_box_values(style), author_border),
-        inset_variable,
+    let style = mark_column_flex_variable(
+        mark_inset_variable(
+            mark_author_border(sync_logical_box_values(style), author_border),
+            inset_variable,
+        ),
+        flex_variable,
     );
     if declarations
         .iter()
@@ -220,6 +225,7 @@ fn resolve_matched_style_impl(
     });
     let candidates = matched_candidates(declarations);
     let inset_variable = has_inset_variable(&candidates, parent);
+    let flex_variable = has_column_flex_variable(&candidates, parent);
     let candidates = resolve_computed_reverts(
         expand_logical_candidates(expand_quad_candidates(candidates, parent), parent),
         parent,
@@ -229,9 +235,12 @@ fn resolve_matched_style_impl(
     } else {
         inherit(pick_winners(candidates), parent)
     };
-    let style = mark_inset_variable(
-        mark_author_border(sync_logical_box_values(style), author_border),
-        inset_variable,
+    let style = mark_column_flex_variable(
+        mark_inset_variable(
+            mark_author_border(sync_logical_box_values(style), author_border),
+            inset_variable,
+        ),
+        flex_variable,
     );
     if declarations.iter().any(presented_context) {
         style.with_stacking_context()
@@ -875,6 +884,48 @@ mod paragraph_origin_tests {
                 );
                 assert!(
                     child.get("-internal-relative-inset-variable").is_some(),
+                    "{css}"
+                );
+            }
+        }
+    }
+    #[test]
+    fn flex_variable_provenance_survives_matched_layers_and_inheritance() {
+        let parent = ComputedStyle::default();
+        for css in [
+            "flex-grow:var(--x)",
+            "flex-shrink:var(--x)",
+            "flex-basis:var(--missing,1px)",
+            "flex:var(--x)",
+            "width:var(--x)",
+            "inline-size:var(--x)",
+            "min-block-size:var(--x)",
+            "flex-direction:var(--x)",
+            "align-items:var(--x)",
+        ] {
+            let raw = declarations(CascadeOrigin::Author, css);
+            let layered: Vec<_> = raw
+                .iter()
+                .cloned()
+                .map(|matched| LayeredMatchedDeclaration {
+                    matched,
+                    layer: Some(0),
+                })
+                .collect();
+            for style in [
+                resolve_matched_style(&parent, &raw),
+                resolve_layered_matched_style(&parent, &layered),
+            ] {
+                assert!(
+                    style.get("-internal-column-flex-variable").is_some(),
+                    "{css}"
+                );
+                let child = resolve_matched_style(
+                    &style,
+                    &declarations(CascadeOrigin::Author, "flex-grow:inherit"),
+                );
+                assert!(
+                    child.get("-internal-column-flex-variable").is_some(),
                     "{css}"
                 );
             }

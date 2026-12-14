@@ -685,7 +685,13 @@ fn column_flex_fixed_geometry_requires_proof_and_matches_chrome() {
         )
     );
     assert_eq!(oracle["cases"][0]["rects"][0][3], 50);
-    assert_eq!(oracle["cases"][6]["rects"][0][3], 80);
+    let pseudo = oracle["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["pseudo"] == true)
+        .unwrap();
+    assert_eq!(pseudo["rects"][0][3], 80);
     for case in oracle["cases"].as_array().unwrap() {
         if case["pseudo"] == true {
             continue;
@@ -864,4 +870,121 @@ fn column_proof_does_not_change_item_without_fixed_child() {
         metrics::element_geometry(&before, owner).unwrap().bounds,
         metrics::element_geometry(&after, owner).unwrap().bounds
     );
+}
+
+#[test]
+fn column_flex_variable_and_malformed_factors_remain_guarded() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    for (css, parent_style, item_style) in [
+        ("", "", "--x:1\u{a0};flex-grow:var(--x)"),
+        ("#owner { --x:1px\u{a0}; flex-basis:var(--x) }", "", ""),
+        ("", "--x:1\u{a0};flex-grow:var(--x)", "flex-grow:inherit"),
+        ("", "", "flex-grow:var(--missing,1)"),
+        ("", "", "flex-grow:1\u{a0}"),
+        ("", "", "flex-shrink:1\x0b"),
+        ("", "", "flex-basis:auto\u{a0}"),
+        ("", "", "flex-grow:1."),
+    ] {
+        let html = format!("<body style='{parent_style}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div id='owner' style='width:100px;height:80px;transform:translate(1px,0px);{item_style}'><div style='position:fixed;width:20px;height:10px'></div></div></div></body>");
+        let tree = Tree::parse(&html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, css, 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(result.is_err(), "{css} {parent_style} {item_style}");
+    }
+}
+
+#[test]
+fn column_flex_nested_in_flex_or_grid_remains_guarded() {
+    use crate::live::{LiveOptions, LiveStyle, LiveTree, OriginRules};
+    use crate::{Diagnostics, FontRegistry, ImageCtx, NoImages};
+    use turbo_dom::{Handle, Tree};
+    for outer in ["display:flex;width:80px", "display:grid;width:80px"] {
+        let html = format!("<body><div style='{outer}'><div style='display:flex;flex-direction:column;width:150px;height:50px'><div style='width:100px;height:80px;transform:translate(1px,0px)'><div style='position:fixed;left:50%;top:50%;width:20%;height:50%'></div></div></div></div></body>");
+        let tree = Tree::parse(&html);
+        let children = testing::light_children(&tree);
+        let capture = testing::capture_light(&tree, &children);
+        let matched = testing::prematch(&tree, "", 200.0);
+        let origins: Vec<_> = matched
+            .iter()
+            .map(|(origin, rules)| OriginRules {
+                origin: *origin,
+                rules: rules.iter().map(Some).collect(),
+            })
+            .collect();
+        let provider = |h: Handle| children.get(&h).map_or(&[][..], Vec::as_slice);
+        let style = LiveStyle {
+            tree: LiveTree {
+                tree: &tree,
+                document: testing::DOCUMENT,
+                children: &provider,
+            },
+            origins: &origins,
+            scope_depth: &|_| Ok(0),
+            inline_override: &|_| None,
+            inline_declarations: &|text| Ok(crate::style::parse_declarations(text)),
+        };
+        let fonts = FontRegistry::new();
+        let images = ImageCtx {
+            resolver: &NoImages,
+            body_height: None,
+        };
+        let inputs = crate::layout_snapshot::SnapshotInputs {
+            width: 200.0,
+            height: 200.0,
+            fonts: &fonts,
+            images: &images,
+        };
+        let result = crate::live::snapshot_with_stacking_contexts_no_generated_content(
+            &style,
+            &capture,
+            &LiveOptions { layout_scale: 1.0 },
+            &[],
+            |_| Ok(()),
+            &inputs,
+            &mut Diagnostics::default(),
+        );
+        assert!(result.is_err(), "{outer}");
+    }
 }
