@@ -204,15 +204,9 @@ fn measure(
     let mixed = can_split_mixed_direction(text, direction)
         && !single_script
         && can_split_mixed_ltr(text, options.shaping);
-    let hebrew = matches!(direction, "ltr" | "rtl")
-        && options.letter_spacing == 0.0
-        && options.word_spacing == 0.0
-        && can_split_hebrew(text);
+    let hebrew =
+        matches!(direction, "ltr" | "rtl") && options.word_spacing == 0.0 && can_split_hebrew(text);
     let bidi = matches!(direction, "ltr" | "rtl")
-        && (options.letter_spacing == 0.0
-            || !text
-                .chars()
-                .any(|ch| ('\u{05d0}'..='\u{05ea}').contains(&ch)))
         && options.word_spacing == 0.0
         && (!(text.contains(' ') || text.chars().any(|ch| ch.is_ascii_digit()))
             || options.shaping != CanvasShaping::WholeRun)
