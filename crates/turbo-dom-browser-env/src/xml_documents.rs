@@ -1422,23 +1422,10 @@ pub(crate) fn set_markup(
         );
         return true;
     };
-    if !outer {
-        range_live::replacing_children(scope, node);
+    if outer {
+        dom_mutations::insert(scope, context, &nodes, Some(node), &[node]);
+    } else {
+        dom_mutations::replace_children_snapshot(scope, node, &nodes);
     }
-    with_tree_mut(|tree| {
-        if outer {
-            for child in nodes {
-                tree.insert_before(context, child, Some(node));
-            }
-            tree.remove_child(context, node);
-        } else {
-            for child in tree.children(node) {
-                tree.remove_child(node, child);
-            }
-            for child in nodes {
-                tree.append_child(node, child);
-            }
-        }
-    });
     true
 }
