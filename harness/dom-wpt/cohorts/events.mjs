@@ -308,6 +308,7 @@ const generatedWindow = new Map([
 // These exact fixtures were read and need frame or origin support the adapters
 // cannot model. Unlike an unreviewed source, this is an explicit veto.
 const unsafeSources = new Map([
+  ['dom/events/event-src-element-nullable.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'reviewed' }],
   ['dom/abort/reason-constructor.html', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unreviewed' }],
   ['dom/events/EventListener-addEventListener.sub.window.js', { npm: 'unsupported', browserEnv: 'unsupported', chrome: 'unsupported' }],
 ]);
@@ -323,7 +324,8 @@ function classify(path) {
     chrome: shared || npmDocument.has(path) || chromeDocument.has(path) || sharedDocument.has(path) || browserOnlyDocument.has(path) ? 'reviewed' : absent,
   });
   let reason;
-  if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
+  if (path === 'dom/events/event-src-element-nullable.html') reason = 'Listener invocation and assertion delivery are unverified on local hosts.';
+  else if (npmRealmSensitive.has(path)) reason = 'Synchronous single-document fixture; npm adapter must reconcile VM and host exception realms.';
   else if (shared) reason = 'Synchronous single-document test; uses testharness and declared local scripts.';
   else if (npm) reason = 'Synchronous event fixture; authored markup precedes test scripts.';
   else if (sharedDocument.has(path)) reason = 'Synchronous document and detached-node fixture without Window identity dependencies.';

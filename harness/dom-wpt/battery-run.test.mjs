@@ -412,3 +412,9 @@ test('CustomEvent fixture requires synthetic assertion evidence on both hosts', 
   const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/CustomEvent.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
   for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:host},engine,file),'complete');}
 });
+
+
+test('old srcElement listener results are rejected on both local engines', async () => {
+  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/events/event-src-element-nullable.html',row={file,complete:{status:0},results:[{name:'a',status:0}]};
+  for(const engine of ['npm','browserEnv']){assert.equal(checkedBatteryOutcome(row,engine,file),'harness-error');assert.equal(checkedBatteryOutcome({...row,windowHost:{model:'anything'}},engine,file),'harness-error');}
+});

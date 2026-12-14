@@ -267,3 +267,8 @@ test('wheel sentinel outcomes are provisional', () => {
 test('CustomEvent synthetic assertion evidence gates provisional outcomes', () => {
   const file='dom/events/CustomEvent.html';for(const [engine,host] of [['npm',{model:'split-vm-global-real-window',customSentinel:'captured-wpt-failure'}],['browserEnv',{model:'custom-event-sentinel',assertion:'captured-wpt-failure'}]]){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');a.reports[0].windowHost=host;for(const status of [0,1]){a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');}}
 });
+
+
+test('old srcElement listener reports are uncomparable for both local engines', () => {
+  const file='dom/events/event-src-element-nullable.html';for(const engine of ['npm','browserEnv']){const [a,b]=pair();a.engine=engine;for(const report of [a,b]){report.reports[0].file=file;report.reports[0].variant='/'+file;}assert.equal(compareBattery(a,b).variants[0].reason,'missing split-Window host evidence');}
+});

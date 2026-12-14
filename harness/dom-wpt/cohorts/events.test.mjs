@@ -73,3 +73,18 @@ test('only reviewed generated Window variants are admitted', () => {
   assert.equal(find('dom/events/Event-dispatch-target-moved.html').support.browserEnv, 'reviewed');
   assert.equal(find('dom/events/Event-dispatch-order-at-target.html').support.browserEnv, 'reviewed');
 });
+
+
+test('srcElement listener fixture is held for both local engines', () => {
+  const row=CASES.find(x=>x.path==='dom/events/event-src-element-nullable.html');
+  assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
+});
+
+
+test('combined cohorts keep held srcElement local routes blocked', async () => {
+  const {readCohorts,plan}=await import('../battery-plan.mjs');const {dispatch}=await import('../dispatch.mjs');const {fileURLToPath}=await import('node:url');
+  const file='dom/events/event-src-element-nullable.html',cohorts=await readCohorts(fileURLToPath(new URL('.',import.meta.url)));
+  const [row]=plan([{path:file,type:'testharness',variants:[{url:'/'+file}]}],cohorts);
+  assert.deepEqual(row.support,{npm:'unsupported',browserEnv:'unsupported',chrome:'reviewed'});
+  assert.equal(dispatch(row,'npm',{}),null);assert.equal(dispatch(row,'browserEnv',{documentProbe:'probe'}),null);
+});
