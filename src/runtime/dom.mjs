@@ -806,17 +806,172 @@ const processingInstructionToken = Symbol('ProcessingInstruction');
 // XML Name per https://www.w3.org/TR/xml/#NT-Name; the U+FFFD exception is
 // deliberately shared with Chrome 158.0.8127.88 (see the deviation registry).
 const processingInstructionName = /^[:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}][:A-Z_a-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u02ff\u0370-\u037d\u037f-\u1fff\u200c-\u200d\u2070-\u218f\u2c00-\u2fef\u3001-\udfff\uf900-\ufdcf\ufdf0-\ufffd\u{10000}-\u{effff}\-\.0-9\u00b7\u0300-\u036f\u203f-\u2040]*$/u;
+// Captured intrinsics keep page prototype edits out of pseudo-attribute parsing.
+const piApply = Reflect.apply, piExec = RegExp.prototype.exec;
+const piCodePointAt = String.prototype.codePointAt, piIndexOf = String.prototype.indexOf, piSlice = String.prototype.slice;
+const piFromCodePoint = String.fromCodePoint;
+const piDefine = Object.defineProperty;
+function piAppend(array, value) { piDefine(array, array.length, { value, writable: true, enumerable: true, configurable: true }); }
+function piRemove(array, index) { for (let i = index; i + 1 < array.length; i++) array[i] = array[i + 1]; array.length--; }
+const piHasOwn = Object.hasOwn, piSet = Set, piSetHas = Set.prototype.has, piSetAdd = Set.prototype.add, piParseInt = parseInt;
+const piCall = (fn, receiver, ...args) => piApply(fn, receiver, args);
+let rehomeProcessingInstruction;
+// Parse the entire XML PseudoAtts production, or return no attributes.
+const pseudoName = new RegExp(processingInstructionName.source.slice(1, -1), 'uy');
+const pseudoSpace = c => c === ' ' || c === '\t' || c === '\n' || c === '\r';
+function pseudoValue(raw) {
+  let value = '';
+  for (let i = 0; i < raw.length;) {
+    const cp = piCall(piCodePointAt, raw, i);
+    if (!(cp === 9 || cp === 10 || cp === 13 || (cp >= 32 && cp <= 0xd7ff) || (cp >= 0xe000 && cp <= 0xfffd) || (cp >= 0x10000 && cp <= 0x10ffff)) || cp === 60) return null;
+    if (cp !== 38) { value += cp === 9 || cp === 10 || cp === 13 ? ' ' : piFromCodePoint(cp); i += cp > 0xffff ? 2 : 1; continue; }
+    const end = piCall(piIndexOf, raw, ';', i + 1);
+    if (end < 0) return null;
+    const ref = piCall(piSlice, raw, i + 1, end);
+    const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+    if (piHasOwn(entities, ref)) value += entities[ref];
+    else {
+      const digits = piCall(piExec, /^#([0-9]+)$/, ref) || piCall(piExec, /^#x([0-9a-fA-F]+)$/, ref);
+      if (!digits) return null;
+      const n = piParseInt(digits[1], ref[1] === 'x' ? 16 : 10);
+      if (!(n === 9 || n === 10 || n === 13 || (n >= 32 && n <= 0xd7ff) || (n >= 0xe000 && n <= 0xfffd) || (n >= 0x10000 && n <= 0x10ffff))) return null;
+      value += piFromCodePoint(n);
+    }
+    i = end + 1;
+  }
+  return value;
+}
+function parsePseudoAttributes(data) {
+  if (piCall(piExec, /[\ud800-\udfff]/u, data) !== null) return [];
+  const attrs = [], names = new piSet();
+  let i = 0;
+  while (pseudoSpace(data[i])) i++;
+  while (i < data.length) {
+    // DOM-DEVIATION:pi-attribute-trailing-markup: Chrome accepts a terminating > or />.
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return attrs;
+    pseudoName.lastIndex = i;
+    const match = piCall(piExec, pseudoName, data);
+    if (!match || piCall(piSetHas, names, match[0])) return [];
+    const name = match[0]; piCall(piSetAdd, names, name); i = pseudoName.lastIndex;
+    while (pseudoSpace(data[i])) i++;
+    if (data[i++] !== '=') return [];
+    while (pseudoSpace(data[i])) i++;
+    const quote = data[i++];
+    if (quote !== '"' && quote !== "'") return [];
+    const end = piCall(piIndexOf, data, quote, i);
+    if (end < 0) return [];
+    const value = pseudoValue(piCall(piSlice, data, i, end));
+    if (value === null) return [];
+    piAppend(attrs, [name, value]); i = end + 1;
+    if (data[i] === '>' || (data[i] === '/' && data[i + 1] === '>')) return attrs;
+    if (i < data.length && !pseudoSpace(data[i])) return [];
+    while (pseudoSpace(data[i])) i++;
+  }
+  return attrs;
+}
+function serializePseudoAttributes(attrs, xml) {
+  let out = '';
+  for (let i = 0; i < attrs.length; i++) {
+    if (i) out += ' ';
+    out += `${attrs[i][0]}="`;
+    const value = attrs[i][1];
+    for (let j = 0; j < value.length; j++) {
+      const c = value[j];
+      if (c === '&') out += '&amp;';
+      else if (c === '<') out += '&lt;';
+      else if (c === '>') out += '&gt;';
+      else if (c === '"') out += '&quot;';
+      else if (xml && c === '\t') out += '&#9;';
+      else if (xml && c === '\n') out += '&#10;';
+      else if (xml && c === '\r') out += '&#13;';
+      else if (!xml && c === '\u00a0') out += '&nbsp;';
+      else out += c;
+    }
+    out += '"';
+  }
+  return out;
+}
+function pseudoAttributeName(name) {
+  if (!name || piCall(piExec, /[\0\t\n\f\r />=]/, name) !== null) throw domError('InvalidCharacterError', 'Invalid attribute name');
+}
 export class ProcessingInstruction extends CharacterData {
   #target;
+  #owner;
+  #attrs = null;
+  static { rehomeProcessingInstruction = (node, doc) => { if (#target in node) node.#owner = doc; }; }
   constructor(...args) {
     const [token, ownerDocument, target, data] = args;
     if (token !== processingInstructionToken) throw new TypeError('Illegal constructor');
-    super(ownerDocument, data); this.#target = target;
+    super(ownerDocument, data); this.#target = target; this.#owner = ownerDocument;
   }
   get target() { return this.#target; }
   get nodeType() { return PROCESSING_INSTRUCTION_NODE; }
   get nodeName() { return this.#target; }
+  __replace(offset, count, value) { this.#attrs = null; super.__replace(offset, count, value); }
+  #attributes() { return this.#attrs ??= parsePseudoAttributes(this._data); }
+  // DOM-DEVIATION:pi-attribute-range: Chrome leaves Range boundaries unchanged.
+  #write(attrs) {
+    const old = this._data;
+    this._data = serializePseudoAttributes(attrs, !isHtmlDocument(this.#owner));
+    this.#attrs = attrs;
+    notifyMutation(this, 'characterData', null, null, null, null, old, null, null, this.#owner);
+  }
+  hasAttributes() { return this.#attributes().length !== 0; }
+  getAttributeNames() {
+    const attrs = this.#attributes(), names = [];
+    for (let i = 0; i < attrs.length; i++) piAppend(names, attrs[i][0]);
+    return names;
+  }
+  getAttribute(name) {
+    if (!(#target in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Name required');
+    name = `${name}`;
+    const attrs = this.#attributes();
+    for (let i = 0; i < attrs.length; i++) if (attrs[i][0] === name) return attrs[i][1];
+    return null;
+  }
+  hasAttribute(name) {
+    if (!(#target in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Name required');
+    name = `${name}`;
+    const attrs = this.#attributes();
+    for (let i = 0; i < attrs.length; i++) if (attrs[i][0] === name) return true;
+    return false;
+  }
+  setAttribute(name, value) {
+    if (!(#target in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 2) throw new TypeError('Name and value required');
+    name = `${name}`; value = `${value}`; pseudoAttributeName(name);
+    const attrs = this.#attributes();
+    let i = 0; while (i < attrs.length && attrs[i][0] !== name) i++;
+    if (i < attrs.length) attrs[i][1] = value; else piAppend(attrs, [name, value]);
+    this.#write(attrs);
+  }
+  removeAttribute(name) {
+    if (!(#target in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Name required');
+    name = `${name}`;
+    const attrs = this.#attributes();
+    let i = 0; while (i < attrs.length && attrs[i][0] !== name) i++;
+    if (i === attrs.length) i = -1;
+    if (i >= 0) { piRemove(attrs, i); this.#write(attrs); }
+  }
+  // DOM-DEVIATION:pi-toggle-return: Chrome returns undefined.
+  toggleAttribute(name, force = undefined) {
+    if (!(#target in this)) throw new TypeError('Illegal invocation');
+    if (arguments.length < 1) throw new TypeError('Name required');
+    name = `${name}`; pseudoAttributeName(name);
+    const attrs = this.#attributes();
+    let i = 0; while (i < attrs.length && attrs[i][0] !== name) i++;
+    if (i === attrs.length) i = -1;
+    if (i < 0 && (force === undefined || !!force)) { piAppend(attrs, [name, '']); this.#write(attrs); }
+    else if (i >= 0 && (force === undefined || !force)) { piRemove(attrs, i); this.#write(attrs); }
+  }
   __clone(doc) { return new ProcessingInstruction(processingInstructionToken, doc, this.#target, this._data); }
+}
+
+for (const name of ['hasAttributes', 'getAttributeNames', 'getAttribute', 'hasAttribute', 'setAttribute', 'removeAttribute', 'toggleAttribute']) {
+  Object.defineProperty(ProcessingInstruction.prototype, name, { enumerable: true });
 }
 
 export class DocumentType extends Node {
@@ -3229,7 +3384,8 @@ function documentBaseShadowOwnerChanged(node, doc) {
   if (cssOriginApply(documentBaseMapGet, documentBaseShadowRoots, [node])) cssOriginApply(cssOriginAdd, documentBaseShadowDocuments, [doc]);
 }
 function rehomeAttributeOwners(node, doc) {
-  if (node.nodeType !== ELEMENT_NODE || node.__attrs === undefined) return;
+  if (node.nodeType !== ELEMENT_NODE) { if (node.nodeType === PROCESSING_INSTRUCTION_NODE) rehomeProcessingInstruction(node, doc); return; }
+  if (node.__attrs === undefined) return;
   for (const source of node.__attrs) {
     const attr = attributeSnapshotCache.get(source);
     if (attr) attr.ownerDocument = doc;
@@ -3289,8 +3445,8 @@ const EMPTY_NODES = []; // shared read-only addedNodes/removedNodes for empty re
 // the common case (no MutationObservers — most test files) allocates NOTHING: it
 // only bumps __version and returns. The MutationRecord object + its node arrays
 // are built solely when an observer is actually registered.
-function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null) {
-  const doc = target.ownerDocument;
+function notifyMutation(target, type, added, removed, nextSibling, attributeName, oldValue, previousSibling = null, attributeNamespace = null, ownerOverride = null) {
+  const doc = ownerOverride ?? target.ownerDocument;
   if (!doc) return;
   // bump the DOM version on every structural/attribute mutation — invalidates
   // the document's getElementsBy* caches. Unconditional (independent of observers).

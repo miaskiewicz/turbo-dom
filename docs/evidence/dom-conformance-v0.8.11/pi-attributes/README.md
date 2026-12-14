@@ -19,3 +19,5 @@ The [XML pseudo-attribute parsing grammar](https://www.w3.org/TR/xml-stylesheet/
 ## Remaining Chrome ordering gap
 
 A provisional native document-host run against the frozen WPT inputs matched all 755 Chrome statuses for `processing-instruction-attributes.html` and all 21 for `processing-instruction-attributes-greater-than.html`. For `processing-instruction-attributes-clone-and-range.html`, 128 of 136 statuses matched. Eight remain different: after cloning or reparsing modified data, Chrome can enumerate names in a different order from their source order. The implementation currently retains source order. These results do not establish full Chrome parity; the host suppresses test report drawing and all native outcomes remain provisional.
+
+The npm runtime also follows the three pinned Chrome PI deviations. Its direct controls, method descriptors and remaining parser and clone-order gaps are recorded in [the npm PI evidence](../npm-pi-attributes/README.md).
