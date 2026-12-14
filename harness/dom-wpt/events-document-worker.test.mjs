@@ -119,7 +119,7 @@ test('non-callable listener fixture requires exact reviewed bytes', async () => 
 test('error restoration fixture requires exact reviewed bytes', async () => {
   const { validReviewedEvent } = await import('./events-document-worker.mjs');
   const file='dom/events/window-event-restored-after-throwing-onerror.html';
-  assert.ok(!EVENT_DOCUMENT_CASES.includes(file));
+  assert.ok(EVENT_DOCUMENT_CASES.includes(file));
   assert.equal(validReviewedEvent(file, {[file]:'30bf27ef66f64e8a518abb41e192a60ea83e3b2f05cb7674e625b3254a8859eb'}), true);
   assert.equal(validReviewedEvent(file, {[file]:'wrong'}), false);
 });
