@@ -137,7 +137,7 @@ fn css_path_decodes_css_strings_and_rejects_non_path_values() {
 #[test]
 fn cubic_length_admission_and_work_are_bounded() {
     let good = "M0 0 C0 100 100 100 100 0";
-    assert!(certified_path_curves(good, &parse(good)));
+    assert!(certified_path_curves(good, &parse(good), false));
     assert!(normalize_path_numbers("M0 0 C1e-2 0 1 1 2 0").is_some());
     assert!(normalize_path_numbers("M0 0 C1e-1000 0 1 1 2 0").is_none());
     for input in [
@@ -151,12 +151,12 @@ fn cubic_length_admission_and_work_are_bounded() {
     assert!(normalize_path_numbers(&"1e-40 ".repeat(60_000)).is_none());
     assert!(normalize_path_numbers("M0 0 A50 50 0 01100 0").is_some());
     let relative = "m0 0 c0 100 100 100 100 0 s100 -100 100 0";
-    assert!(certified_path_curves(relative, &parse(relative)));
+    assert!(certified_path_curves(relative, &parse(relative), false));
     let quadratic = normalize_path_numbers("M0 0 Q1 1 2 0").unwrap();
     let normalized = parse_with_float_inputs(&quadratic, true).unwrap();
-    assert!(certified_path_curves(&quadratic, &normalized));
+    assert!(certified_path_curves(&quadratic, &normalized, false));
     for input in ["M0 0 C0 100001 1 1 2 0"] {
-        assert!(!certified_path_curves(input, &parse(input)));
+        assert!(!certified_path_curves(input, &parse(input), false));
     }
     let mut source = String::from("M0 0");
     for _ in 0..2000 {
@@ -187,4 +187,17 @@ fn arc_query_uses_prior_measurement_on_unverified_platforms() {
     query.op = 0;
     query.is_path = true;
     assert_eq!(measure(source, query), vec![parse(source).perimeter(1e-6)]);
+}
+
+#[test]
+fn float_curve_bounds_reject_multiple_contours() {
+    let one = parse("M0 0 Q50 100 100 0");
+    let bounds = float_curve_bounds(&one).unwrap();
+    assert_eq!(
+        (bounds.x0, bounds.y0, bounds.x1, bounds.y1),
+        (0.0, 0.0, 100.0, 50.0)
+    );
+    assert!(float_curve_bounds(&parse("M0 0 Q50 100 100 0 M200 200")).is_none());
+    assert!(float_curve_bounds(&parse("M0 0")).is_none());
+    assert_eq!(enclosing_extent(-1.0, 1.0), 2.0);
 }

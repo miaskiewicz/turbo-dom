@@ -1862,3 +1862,30 @@ fn svg_simple_text_count_fails_closed_for_foreign_object() {
     })()"#);
     assert_eq!(actual,serde_json::json!(0));
 }
+
+#[test]
+fn svg_curve_bbox_matches_pinned_chrome_realms() {
+    use sha2::Digest;
+    let control: serde_json::Value =
+        serde_json::from_str(include_str!("svg_curve_bbox_chrome158.json")).unwrap();
+    assert_eq!(
+        format!(
+            "{:x}",
+            sha2::Sha256::digest(include_bytes!("svg_curve_bbox_probe.js"))
+        ),
+        control["probeSha256"]
+    );
+    let actual = surface_probe_result(include_str!("svg_curve_bbox_probe.js"));
+    assert_eq!(actual.as_array().unwrap().len(), control["result"].as_array().unwrap().len());
+    let diffs: Vec<_> = actual
+        .as_array()
+        .unwrap()
+        .iter()
+        .zip(control["result"].as_array().unwrap())
+        .enumerate()
+        .filter(|(_, (a, b))| a != b)
+        .take(4)
+        .collect();
+    assert!(diffs.is_empty(), "bbox mismatch cases: {diffs:?}");
+}
+

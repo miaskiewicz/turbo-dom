@@ -1245,12 +1245,19 @@
 			}
 			node = node === root ? null : next;
 		}
+		function enclosingSpan(low, high) {
+			const size = fround(high - low);
+			if (fround(low + size) >= high) return size;
+			const step = max(abs(size) * 2 ** -24, 2 ** -150) * 1.0000001;
+			const next = fround(size + step);
+			return finite(next) ? next : size;
+		}
 		return have
 			? svgValue(rectPrototype, [
 					left,
 					top,
-					fround(right - left),
-					fround(bottom - top),
+					enclosingSpan(left, right),
+					enclosingSpan(top, bottom),
 				])
 			: ns.makeSVGRect();
 	}

@@ -148,6 +148,14 @@ fn parse(source: &str) -> BezPath {
 }
 
 fn parse_with_float_inputs(source: &str, float_inputs: bool) -> Option<BezPath> {
+    parse_with_float_mode(source, float_inputs, true)
+}
+
+fn parse_with_float_mode(
+    source: &str,
+    float_inputs: bool,
+    convert_quadratic: bool,
+) -> Option<BezPath> {
     use svgtypes::PathSegment::*;
     let mut path = BezPath::new();
     let mut current = Point::ZERO;
@@ -219,7 +227,7 @@ fn parse_with_float_inputs(source: &str, float_inputs: bool) -> Option<BezPath> 
             Quadratic { abs, x1, y1, x, y } => {
                 next_control = position(x1, y1, abs);
                 let end = position(x, y, abs);
-                if float_inputs {
+                if float_inputs && convert_quadratic {
                     (quadratic_as_cubic(current, next_control, end), 2)
                 } else {
                     (PathEl::QuadTo(next_control, end), 2)
@@ -236,7 +244,7 @@ fn parse_with_float_inputs(source: &str, float_inputs: bool) -> Option<BezPath> 
                     current
                 };
                 let end = position(x, y, abs);
-                if float_inputs {
+                if float_inputs && convert_quadratic {
                     (quadratic_as_cubic(current, next_control, end), 2)
                 } else {
                     (PathEl::QuadTo(next_control, end), 2)
@@ -622,7 +630,7 @@ fn normalize_path_numbers(source: &str) -> Option<String> {
     Some(output)
 }
 
-fn certified_path_curves(source: &str, path: &BezPath) -> bool {
+fn certified_path_curves(source: &str, path: &BezPath, allow_quadratic: bool) -> bool {
     use svgtypes::PathSegment::*;
     fn safe(values: &[f64]) -> bool {
         values.iter().all(|v| v.is_finite() && v.abs() <= 100_000.0)
@@ -680,8 +688,143 @@ fn certified_path_curves(source: &str, path: &BezPath) -> bool {
             PathEl::MoveTo(p) | PathEl::LineTo(p) => safe(&[p.x, p.y]),
             PathEl::CurveTo(a, b, c) => safe(&[a.x, a.y, b.x, b.y, c.x, c.y]),
             PathEl::ClosePath => true,
-            PathEl::QuadTo(_, _) => false,
+            PathEl::QuadTo(a, b) => allow_quadratic && safe(&[a.x, a.y, b.x, b.y]),
         })
+}
+
+fn enclosing_extent(low: f32, high: f32) -> f32 {
+    let size = high - low;
+    if size.abs() < f32::MIN_POSITIVE {
+        return 0.0;
+    }
+    if low + size != high && size.is_finite() && size < f32::MAX {
+        f32::from_bits(size.to_bits() + 1)
+    } else {
+        size
+    }
+}
+
+// Float extrema mirror the pinned Skia tight-bounds behavior.
+// See https://skia.googlesource.com/skia/+/3279352fdf1fbbd01a6dd024a52d3f178a6d5f07/src/core/SkGeometry.cpp
+fn float_cubic_bounds(start: Point, first: Point, second: Point, end: Point) -> kurbo::Rect {
+    let p = [
+        [start.x as f32, start.y as f32],
+        [first.x as f32, first.y as f32],
+        [second.x as f32, second.y as f32],
+        [end.x as f32, end.y as f32],
+    ];
+    let mut low = [p[0][0].min(p[3][0]), p[0][1].min(p[3][1])];
+    let mut high = [p[0][0].max(p[3][0]), p[0][1].max(p[3][1])];
+    for axis in 0..2 {
+        let (a, b, c, d) = (p[0][axis], p[1][axis], p[2][axis], p[3][axis]);
+        let qa = d - a + 3.0 * (b - c);
+        let qb = 2.0 * (a - b - b + c);
+        let qc = b - a;
+        let mut roots = [f32::NAN; 2];
+        if qa == 0.0 {
+            if qb != 0.0 {
+                roots[0] = -qc / qb;
+            }
+        } else {
+            let disc = f64::from(qb) * f64::from(qb) - 4.0 * f64::from(qa) * f64::from(qc);
+            if disc >= 0.0 {
+                let root = disc.sqrt() as f32;
+                let q = if qb < 0.0 {
+                    -(qb - root) * 0.5
+                } else {
+                    -(qb + root) * 0.5
+                };
+                roots[0] = q / qa;
+                roots[1] = qc / q;
+            }
+        }
+        for t in roots {
+            if !(t > 0.0 && t < 1.0) {
+                continue;
+            }
+            for k in 0..2 {
+                let (a, b, c, d) = (p[0][k], p[1][k], p[2][k], p[3][k]);
+                let ca = d + 3.0 * (b - c) - a;
+                let cb = 3.0 * (c - 2.0 * b + a);
+                let cc = 3.0 * (b - a);
+                let value = ((ca * t + cb) * t + cc) * t + a;
+                low[k] = low[k].min(value);
+                high[k] = high[k].max(value);
+            }
+        }
+    }
+    kurbo::Rect::new(
+        f64::from(low[0]),
+        f64::from(low[1]),
+        f64::from(high[0]),
+        f64::from(high[1]),
+    )
+}
+
+fn float_quad_bounds(start: Point, control: Point, end: Point) -> kurbo::Rect {
+    let p = [
+        [start.x as f32, start.y as f32],
+        [control.x as f32, control.y as f32],
+        [end.x as f32, end.y as f32],
+    ];
+    let mut low = [p[0][0].min(p[2][0]), p[0][1].min(p[2][1])];
+    let mut high = [p[0][0].max(p[2][0]), p[0][1].max(p[2][1])];
+    for axis in 0..2 {
+        let (a, b, c) = (p[0][axis], p[1][axis], p[2][axis]);
+        let numerator = a - b;
+        let denominator = (a - b) + (c - b);
+        if denominator == 0.0 {
+            continue;
+        }
+        let t = numerator / denominator;
+        if !(t > 0.0 && t < 1.0) {
+            continue;
+        }
+        for k in 0..2 {
+            let (a, b, c) = (p[0][k], p[1][k], p[2][k]);
+            let ca = c - 2.0 * b + a;
+            let cb = 2.0 * (b - a);
+            let value = (ca * t + cb) * t + a;
+            low[k] = low[k].min(value);
+            high[k] = high[k].max(value);
+        }
+    }
+    kurbo::Rect::new(
+        f64::from(low[0]),
+        f64::from(low[1]),
+        f64::from(high[0]),
+        f64::from(high[1]),
+    )
+}
+
+fn float_curve_bounds(path: &BezPath) -> Option<kurbo::Rect> {
+    let mut elements = path.iter();
+    let PathEl::MoveTo(start) = elements.next()? else {
+        return None;
+    };
+    let mut current = start;
+    let mut bounds = kurbo::Rect::from_points(start, start);
+    let mut drawn = false;
+    for element in elements {
+        let (piece, end) = match element {
+            PathEl::MoveTo(_) => return None,
+            PathEl::LineTo(end) => (kurbo::Rect::from_points(current, end), end),
+            PathEl::QuadTo(control, end) => (float_quad_bounds(current, control, end), end),
+            PathEl::CurveTo(first, second, end) => {
+                (float_cubic_bounds(current, first, second, end), end)
+            }
+            PathEl::ClosePath => (kurbo::Rect::from_points(current, start), start),
+        };
+        bounds = kurbo::Rect::new(
+            bounds.x0.min(piece.x0),
+            bounds.y0.min(piece.y0),
+            bounds.x1.max(piece.x1),
+            bounds.y1.max(piece.y1),
+        );
+        current = end;
+        drawn = true;
+    }
+    drawn.then_some(bounds)
 }
 
 struct Query<'a> {
@@ -737,13 +880,17 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
     }
     let width = f64::from(width as f32).max(0.0).min(f64::from(f32::MAX));
     let has_arc = source.bytes().any(|b| b == b'A' || b == b'a');
+    let measurement = op == 0 || op == 1;
+    let bounding = op == 4 || op == 5;
     let candidate = if is_path
-        && (op == 0 || op == 1)
-        && (cfg!(all(target_os = "macos", target_arch = "aarch64")) || !has_arc)
+        && (measurement || bounding)
+        && (!has_arc || (measurement && cfg!(all(target_os = "macos", target_arch = "aarch64"))))
     {
         normalize_path_numbers(source).and_then(|normalized| {
-            let path = parse_with_float_inputs(&normalized, true)?;
-            certified_path_curves(&normalized, &path).then_some(path)
+            let path = parse_with_float_mode(&normalized, true, measurement)?;
+            (certified_path_curves(&normalized, &path, bounding)
+                && (!bounding || float_curve_bounds(&path).is_some()))
+            .then_some(path)
         })
     } else {
         None
@@ -799,11 +946,30 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             vec![f64::from(inside || on_edge(&path, point))]
         }
         4 => {
-            let bounds = path.bounding_box();
-            vec![bounds.x0, bounds.y0, bounds.width(), bounds.height()]
+            let bounds = if use_cubic {
+                float_curve_bounds(&path).unwrap()
+            } else {
+                path.bounding_box()
+            };
+            if use_cubic {
+                vec![
+                    bounds.x0,
+                    bounds.y0,
+                    f64::from(enclosing_extent(bounds.x0 as f32, bounds.x1 as f32)),
+                    f64::from(enclosing_extent(bounds.y0 as f32, bounds.y1 as f32)),
+                ]
+            } else {
+                vec![bounds.x0, bounds.y0, bounds.width(), bounds.height()]
+            }
         }
         5 => {
-            let mut bounds = path.segments().next().map(|_| path.bounding_box());
+            let mut bounds = path.segments().next().map(|_| {
+                if use_cubic {
+                    float_curve_bounds(&path).unwrap()
+                } else {
+                    path.bounding_box()
+                }
+            });
             let mut start = None;
             let mut last_move = None;
             let mut has_draw = false;
@@ -836,7 +1002,19 @@ fn measure(source: &str, query: Query<'_>) -> Vec<f64> {
             }
             bounds.map_or_else(
                 || vec![0.0, 0.0, 0.0, 0.0, 0.0],
-                |bounds| vec![bounds.x0, bounds.y0, bounds.width(), bounds.height(), 1.0],
+                |bounds| {
+                    if use_cubic {
+                        vec![
+                            bounds.x0,
+                            bounds.y0,
+                            f64::from(enclosing_extent(bounds.x0 as f32, bounds.x1 as f32)),
+                            f64::from(enclosing_extent(bounds.y0 as f32, bounds.y1 as f32)),
+                            1.0,
+                        ]
+                    } else {
+                        vec![bounds.x0, bounds.y0, bounds.width(), bounds.height(), 1.0]
+                    }
+                },
             )
         }
         _ if width <= 0.0 => vec![f64::from(on_edge(&path, point))],
