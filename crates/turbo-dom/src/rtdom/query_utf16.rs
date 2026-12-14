@@ -567,6 +567,7 @@ fn invalid_item(item: &[u16], relative: bool) -> bool {
 fn parse_type_selector(source: &[u16], index: &mut usize, compound: &mut Compound) {
     let start = *index;
     let tag = ident(source, index);
+    compound.has_type = *index > start;
     if let Some((namespace, name)) = namespaced_type(&source[start..*index]) {
         compound.namespace = namespace;
         compound.tag = name;
@@ -703,7 +704,8 @@ impl Tree {
     ) -> std::rc::Rc<[Handle]> {
         let selectors = dom_list(source);
         // `:scope` is the element the query is called on (the document element otherwise)
-        let scope = (self.node_type(root) == NodeType::Element).then_some(root);
+        let scope = (self.node_type(root) == NodeType::Element || self.shadow_host(root).is_some())
+            .then_some(root);
         let mut result = Vec::new();
         let mut stack = Vec::new();
         self.for_each_light_child(root, |child| stack.push(child));

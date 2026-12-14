@@ -82,3 +82,36 @@ fn fragment_query_native_is_private_and_cross_realm_after_snapshot() {
     reset();
     clear_interface_records(isolate);
 }
+
+#[test]
+fn plain_shadow_host_query_matches_chrome158() {
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope, isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_with_html_checked(scope, "<body></body>");
+    assert!(eval_bool(
+        scope,
+        r#"(() => {
+      const host = document.createElement('section'); host.className='foo'; document.body.append(host);
+      host.innerHTML = '<article id=light></article>';
+      const shadow = host.attachShadow({mode:'open'}); shadow.innerHTML = '<article><b></b></article>';
+      const article = shadow.querySelector('article'), b = shadow.querySelector('b');
+      return shadow.querySelector(':host') === null && shadow.querySelector(':host > article') === article &&
+        shadow.querySelector(':host article') === article && shadow.querySelector(':host > article > b') === b &&
+        shadow.querySelector(':is(:host) > article') === article && shadow.querySelector('section > article') === null &&
+        shadow.querySelector('body :host > article') === null && shadow.querySelector(':scope > article') === null &&
+        !host.matches(':host') && document.querySelector(':host > article') === null &&
+        shadow.querySelectorAll(':host > article').length === 1 &&
+        shadow.querySelector(':host.foo > article') === null &&
+        shadow.querySelector('*:host > article') === null &&
+        shadow.querySelector(':is(*:host) > article') === null &&
+        shadow.querySelector('*:is(:host) > article') === article &&
+        shadow.querySelector(':is(:host#missing, .foo) > article') === null &&
+        shadow.querySelector(':where(:host#missing, .foo) > article') === null &&
+        shadow.querySelector(':is(:host#missing, :host) > article') === article;
+    })()"#
+    ));
+    reset();
+}

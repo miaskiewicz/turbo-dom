@@ -231,6 +231,7 @@ fn split_type_selector(raw: &str) -> (TypeNamespace, Option<String>) {
 
 #[derive(Debug, Clone, Default)]
 struct Compound {
+    has_type: bool,
     tag: Option<String>, // None or "*" = any
     namespace: TypeNamespace,
     id: Option<String>,
@@ -916,6 +917,7 @@ fn parse_compound_tokens(toks: &[Token], i: &mut usize) -> Compound {
     // optional leading type selector (with an optional `*|` / `|` namespace prefix)
     if let Some(Token::Ident(s)) = toks.get(*i) {
         (c.namespace, c.tag) = split_type_selector(s);
+        c.has_type = true;
         *i += 1;
     }
     while let Some(tok) = toks.get(*i) {
@@ -1546,6 +1548,10 @@ pub trait Navigator {
     /// The local name used by type selectors; `None` means no
     /// type selector matches `h`.
     fn type_name(&self, h: Handle) -> Option<&str>;
+    /// Host of the queried shadow root, if this is a shadow-root query.
+    fn query_shadow_host(&self) -> Option<(Handle, Handle)> {
+        None
+    }
     /// `:root`.
     fn is_root(&self, h: Handle) -> bool;
     /// `:scope`: without a scoping element (document queries, stylesheets) it is `:root`.
@@ -1601,6 +1607,12 @@ impl Navigator for ScopedNavigator<'_> {
     }
     fn type_name(&self, h: Handle) -> Option<&str> {
         self.live.type_name(h)
+    }
+    fn query_shadow_host(&self) -> Option<(Handle, Handle)> {
+        self.live
+            .tree()
+            .shadow_host(self.scope)
+            .map(|host| (self.scope, host))
     }
     fn is_root(&self, h: Handle) -> bool {
         self.live.is_root(h)
@@ -2147,7 +2159,11 @@ fn matches_pseudo<N: Navigator + ?Sized>(nav: &N, h: Handle, p: &Pseudo) -> bool
         Pseudo::Hover => tree.is_hover(h),
         Pseudo::Lang(range) => cascade::lang_matches(tree, h, range),
         Pseudo::Dir(rtl) => rtl.is_some_and(|rtl| cascade::is_rtl(tree, h) == rtl),
-        Pseudo::Unknown(_) => false,
+        Pseudo::Unknown(pseudo) => {
+            pseudo.arg.is_none()
+                && pseudo.name.eq_ignore_ascii_case("host")
+                && nav.query_shadow_host().is_some_and(|(_, host)| host == h)
+        }
     }
 }
 
@@ -2171,14 +2187,43 @@ fn matches_complex<N: Navigator + ?Sized>(nav: &N, h: Handle, cx: &Complex) -> b
     matches_chain(nav, h, cx, cx.rest.len(), None)
 }
 
-/// Match the chain prefix ending at position `k` against element `h`. The
-/// combinator in `rest[k-1]` connects position `k` to position `k-1`
-/// (see `parse_complex`); position 0 (the head) has no combinator.
-///
-/// `scope` supports `:has()`: when `Some((comb, el))`, the LEFTMOST compound must,
-/// in addition to matching, relate to the scope element `el` by `comb` — so a
-/// relative selector's head is anchored to the `:has()` subject. `None` (plain
-/// matching) means the leftmost compound stands alone.
+fn compound_can_match_shadow_host(compound: &Compound) -> bool {
+    // Outside `:host(...)`, Chrome does not expose host classes, IDs, or
+    // other host predicates to a shadow-root query. Admit only pure `:host`
+    // or an `:is()`/`:where()` branch that itself is pure `:host`.
+    if compound.tag.is_some()
+        || compound.id.is_some()
+        || !compound.classes.is_empty()
+        || !compound.attrs.is_empty()
+        || compound.pseudos.len() != 1
+    {
+        return false;
+    }
+    match &compound.pseudos[0] {
+        Pseudo::Unknown(pseudo) => {
+            !compound.has_type && pseudo.arg.is_none() && pseudo.name.eq_ignore_ascii_case("host")
+        }
+        Pseudo::Is(list) | Pseudo::Where(list) => {
+            compound.namespace == TypeNamespace::Default
+                && list.iter().any(|selector| {
+                    selector.rest.is_empty() && compound_can_match_shadow_host(&selector.first)
+                })
+        }
+        _ => false,
+    }
+}
+
+/// Cross the shadow boundary only when the next compound explicitly refers to
+/// `:host`. Other selectors cannot use the host as an ordinary ancestor.
+fn shadow_host_for<N: Navigator + ?Sized>(
+    nav: &N,
+    node: Handle,
+    compound: &Compound,
+) -> Option<Handle> {
+    let (root, host) = nav.query_shadow_host()?;
+    (node == root && compound_can_match_shadow_host(compound)).then_some(host)
+}
+
 fn matches_ancestor_chain<N: Navigator + ?Sized>(
     nav: &N,
     h: Handle,
@@ -2190,6 +2235,9 @@ fn matches_ancestor_chain<N: Navigator + ?Sized>(
     while let Some(a) = anc {
         if matches_chain(nav, a, cx, k, scope) {
             return true;
+        }
+        if let Some(host) = shadow_host_for(nav, a, compound_at(cx, k)) {
+            return matches_chain(nav, host, cx, k, scope);
         }
         anc = nav.parent(a);
     }
@@ -2213,6 +2261,14 @@ fn matches_sibling_chain<N: Navigator + ?Sized>(
     false
 }
 
+/// Match the chain prefix ending at position `k` against element `h`. The
+/// combinator in `rest[k-1]` connects position `k` to position `k-1`
+/// (see `parse_complex`); position 0 (the head) has no combinator.
+///
+/// `scope` supports `:has()`: when `Some((comb, el))`, the LEFTMOST compound must,
+/// in addition to matching, relate to the scope element `el` by `comb` — so a
+/// relative selector's head is anchored to the `:has()` subject. `None` (plain
+/// matching) means the leftmost compound stands alone.
 fn matches_chain<N: Navigator + ?Sized>(
     nav: &N,
     h: Handle,
@@ -2223,6 +2279,9 @@ fn matches_chain<N: Navigator + ?Sized>(
     if !matches_compound(nav, h, compound_at(cx, k)) {
         return false;
     }
+    if k > 0 && nav.query_shadow_host().is_some_and(|(_, host)| host == h) {
+        return false;
+    }
     if k == 0 {
         return match scope {
             None => true,
@@ -2230,9 +2289,11 @@ fn matches_chain<N: Navigator + ?Sized>(
         };
     }
     match cx.rest[k - 1].0 {
-        Combinator::Child => nav
-            .parent(h)
-            .is_some_and(|p| matches_chain(nav, p, cx, k - 1, scope)),
+        Combinator::Child => nav.parent(h).is_some_and(|p| {
+            matches_chain(nav, p, cx, k - 1, scope)
+                || shadow_host_for(nav, p, compound_at(cx, k - 1))
+                    .is_some_and(|host| matches_chain(nav, host, cx, k - 1, scope))
+        }),
         Combinator::Descendant => matches_ancestor_chain(nav, h, cx, k - 1, scope),
         Combinator::Adjacent => nav
             .previous_element_sibling(h)
