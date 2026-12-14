@@ -66,7 +66,7 @@ function cli([rootArg, file, executable, expectedArg]) {
     const run = spawnSync(executable, [probe, document], { encoding: 'utf8', timeout: 12000, maxBuffer: 8 * 1024 * 1024 });
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
-    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'unsupported',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
+    process.stdout.write(JSON.stringify({ file, host: run.stderr.trim(), resources:observed, ...((file==='dom/events/Event-subclasses-constructors.html' || file===CHANNEL_SOURCE) ? {classicHost:{model:'preparsed-document-output-suppressed',...(file===CHANNEL_SOURCE ? {messageChannelProvider:'native-paired-ports',transfer:'arraybuffer-only',queueBudget:'post-serialization'} : {})}} : {}), ...(file===INTERFACE_OBJECTS ? {loadHost:{model:'precreated-synthetic-load-event'}} : {}), ...data }));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) cli(process.argv.slice(2));

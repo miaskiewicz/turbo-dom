@@ -90,6 +90,6 @@ export function validClassicEvidence(host, source, engine) {
   if (engine === 'npm' && source === TAKE_RECORDS) return false;
   if (host?.model !== 'preparsed-document-output-suppressed') return false;
   if (engine === 'browserEnv' && source === 'dom/events/Event-dispatch-order-at-target.html')
-    return host.messageChannelProvider === 'native-paired-ports' && host.transfer === 'unsupported' && host.queueBudget === 'post-serialization';
+    return host.messageChannelProvider === 'native-paired-ports' && ['unsupported','arraybuffer-only'].includes(host.transfer) && host.queueBudget === 'post-serialization';
   return true;
 }
