@@ -4,7 +4,7 @@ import { CHROME_ASYNC_NODES, chromeAsyncNode, validChromeAsyncHelper } from './c
 import { generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
 import { unsupportedCapability } from './battery-run.mjs';
 
-test('async admission is exact and Chrome-only', () => {
+test('async admission is exact and rejects changed sources', () => {
   const file = Object.keys(CHROME_ASYNC_NODES)[0], variant = '/' + file.replace(/\.js$/, '.html');
   const source = 'promise_test(async () => {});';
   assert.equal(chromeAsyncNode(file, variant, source), false);

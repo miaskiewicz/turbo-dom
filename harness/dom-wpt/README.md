@@ -339,3 +339,9 @@ the runtime Window and checks `document.defaultView`, but its VM global is a
 separate object. Both passing and failing results need confirmation. Reports
 require the `split-vm-global-real-window` host evidence and keep these results
 out of ordinary pass/fail totals and covered-variant counts.
+
+Three exact generated MutationObserver fixtures run on the native virtual-clock
+host. Their assertions use detached nodes and V8 microtask checkpoints, followed
+by zero-delay task boundaries. No frame, network or elapsed-time behavior is
+modeled. Both passing and failing results remain provisional until confirmed
+with a real browser task host; they do not count as trusted runtime coverage.
