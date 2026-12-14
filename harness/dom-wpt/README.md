@@ -438,3 +438,5 @@ remain provisional.
 
 The npm window composed-path and stopImmediatePropagation hosts first verify
 that listener throws reach the test harness. They reject the run if they do not.
+
+The native shadow-removal Range query route pre-parses the fixture, supplies a synthetic `document.location` and dispatches `load` after scripts. Both query variants are exact pinned inputs. Its results are provisional classic-host evidence and do not establish native navigation, location or parser timing.

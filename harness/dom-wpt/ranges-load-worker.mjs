@@ -22,7 +22,7 @@ export const RANGE_LOAD_CASES = Object.freeze([
   'dom/ranges/Range-intersectsNode-2.html',
 ]);
 
-export function makeRangeProbe(scripts) {
+export function makeRangeProbe(scripts, {suppressOutput=false} = {}) {
   return `(async()=>{
     globalThis.__wptTasks=[];
     globalThis.setTimeout=(fn,delay)=>{if(!delay)__wptTasks.push(fn);return 1};
@@ -39,7 +39,7 @@ export function makeRangeProbe(scripts) {
         break;
       }
       if(i===0){
-        setup({explicit_done:true});
+        setup({explicit_done:true${suppressOutput ? ',output:false' : ''}});
         add_result_callback(t=>__wptResults.push({name:t.name,status:t.status,message:t.message}));
         add_completion_callback((_,s)=>__wptComplete={status:s.status,message:s.message});
       }

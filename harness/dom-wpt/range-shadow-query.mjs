@@ -6,3 +6,8 @@ export function isShadowQuery(file, variant) { return file === SOURCE && VARIANT
 export function allowedShadowRequest(file, variant, path, search) {
   return isShadowQuery(file, variant) && path === `/${SOURCE}` && search === new URL(variant, 'http://wpt.invalid').search;
 }
+
+// Native query results require explicit proof of the synthetic location model.
+export function validShadowQueryEvidence(engine,row) {
+  return engine !== 'browserEnv' || row.file !== SOURCE || (isShadowQuery(row.file,row.variant) && row.queryHost?.model === 'synthetic-location-search' && row.queryHost?.variant === row.variant);
+}

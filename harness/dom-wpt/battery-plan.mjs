@@ -21,6 +21,7 @@ export function provisionalHost(engine, route) {
   if (route.script === 'events-synchronous-async-worker.mjs' && route.args?.[0] === DOMCONTENT_SOURCE) return 'synthetic-dom-content-loaded';
   if (route.script === 'events-document-worker.mjs' && route.args?.[0] === INTERFACE_OBJECTS) return 'precreated-load-event';
   if (route.script === 'frame-realm-document.mjs') return 'staged-frame';
+  if (route.script === 'range-shadow-native-worker.mjs') return 'preparsed-classic-document';
   if (route.script === 'ranges-classic-worker.mjs') return 'preparsed-classic-document';
   if (route.script === 'observer-authored-async-worker.mjs' || route.script === 'browser-env-async.mjs' || route.script === 'abort-any-window.mjs') return 'virtual-clock';
   return null;

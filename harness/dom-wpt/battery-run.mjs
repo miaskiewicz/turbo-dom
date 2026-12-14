@@ -1,3 +1,4 @@
+import { isShadowQuery } from './range-shadow-query.mjs';
 import { expectsPrecreatedLoad, validPrecreatedLoad } from './cohorts/interface-objects.mjs';
 import { WORKER_EXTRA_ASYNC_BLOBS } from './dedicated-worker.mjs';
 import { HISTORICAL_MUTATION, isObserverAuthored, isObserverHelper } from './cohorts/observer-authored-async.mjs';
@@ -75,7 +76,7 @@ export function checkedBatteryOutcome(result, engine, source) {
 }
 
 export function workerRequiresResources(script) {
-  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs'].includes(script);
+  return ['worker.mjs','nodes-npm-authored-worker.mjs','chrome-worker.mjs','nodes-document-worker.mjs','events-document-worker.mjs','browser-env-document.mjs','browser-env-generated.mjs','browser-env-worker.mjs','nodes-generated-worker.mjs','ranges-load-worker.mjs','range-shadow-native-worker.mjs','xml-browser-env-worker.mjs','xml-chrome-worker.mjs','generated-chrome-worker.mjs','events-synchronous-async-worker.mjs','browser-env-async.mjs'].includes(script);
 }
 
 export function prepareBatteryReport(result, engine, row, resources, enforceResources = false) {
@@ -88,13 +89,15 @@ export function prepareBatteryReport(result, engine, row, resources, enforceReso
     && Object.keys(resources).every(name => observed[name] === resources[name]);
   const classic = expectsClassicHost(engine, row.source);
   const missingClassic = classic && !validClassicEvidence(result.classicHost);
+  const missingQuery = engine === 'browserEnv' && isShadowQuery(row.source,row.url) && (result.queryHost?.model !== 'synthetic-location-search' || result.queryHost?.variant !== row.url);
   const frame = engine === 'browserEnv' && Object.hasOwn(FRAME_BLOBS, row.source);
   const resourceMismatch = !['unsupported','timeout'].includes(outcome) && (expectedVirtual || classic || frame || enforceResources) && !sameResources;
-  if (missingClassic && outcome === 'complete') outcome = 'harness-error';
+  if ((missingClassic || missingQuery) && outcome === 'complete') outcome = 'harness-error';
   if (resourceMismatch) outcome = 'harness-error';
   return { ...result, file:row.source, variant:row.url, type:row.type, resources, outcome,
     ...(resourceMismatch ? {reason:expectedVirtual ? 'virtual worker resource mismatch' : frame ? 'frame worker resource mismatch' : classic ? 'classic worker resource mismatch' : 'worker resource mismatch', resourceMismatch:true, observedResources:observed ?? null} : {}),
     ...(missingClassic && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing classic host evidence'} : {}),
+    ...(missingQuery && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing exact query host evidence'} : {}),
     ...(missingClock && outcome === 'harness-error' ? {reason:'missing virtual clock evidence'} : {}),
     ...(missingLoad && outcome === 'harness-error' && !resourceMismatch ? {reason:'missing precreated load-event evidence'} : {}) };
 }
