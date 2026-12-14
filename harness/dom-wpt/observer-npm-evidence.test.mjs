@@ -48,3 +48,13 @@ test('observer timeout retains earlier subtests and provisional evidence', {skip
   assert.equal(run.status,0,run.stderr);const result=JSON.parse(run.stdout);
   assert.equal(result.outcome,'timeout');assert.equal(result.complete,null);assert.ok(result.results.some(row=>row.name==='first'&&row.status===0));assert.equal(validWindowHost('npm',result),false);
 });
+
+test('full cohort plan holds npm observer variants', async()=>{
+  const {readCohorts,plan}=await import('./battery-plan.mjs');
+  const cohorts=await readCohorts(new URL('./cohorts',import.meta.url).pathname);
+  for(const path of NPM_OBSERVER_ASYNC){
+    const url='/'+path.replace(/\.js$/,'.html');
+    const [row]=plan([{path,variants:[{url,type:'testharness'}]}],cohorts);
+    assert.equal(row.support.npm,'unsupported');
+  }
+});

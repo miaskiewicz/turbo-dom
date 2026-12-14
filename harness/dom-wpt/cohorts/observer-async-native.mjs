@@ -8,6 +8,7 @@ export const OBSERVER_ASYNC_NATIVE = Object.freeze([
 ]);
 export const CASES = Object.freeze(OBSERVER_ASYNC_NATIVE.map(path => ({
   path,
-  support:{npm:NPM_OBSERVER_ASYNC.includes(path)?'reviewed':'unreviewed',browserEnv:'reviewed',chrome:'unreviewed'},
+  support:{npm:NPM_OBSERVER_ASYNC.includes(path)?'unsupported':'unreviewed',browserEnv:'reviewed',chrome:'unreviewed'},
+  variants:NPM_OBSERVER_ASYNC.includes(path) ? [{url:'/'+path.replace(/\.js$/,'.html'),support:{npm:'unsupported',browserEnv:'unreviewed',chrome:'unreviewed'},reason:'npm observer sentinel must prove the intended callback assertion.'}] : [],
   reason:'Exact observer test; native virtual timers and npm split-Window/Node microtasks remain provisional.',
 })));
