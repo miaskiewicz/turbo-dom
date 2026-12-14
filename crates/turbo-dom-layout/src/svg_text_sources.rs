@@ -52,6 +52,7 @@ pub struct SvgTextSimpleCharacter {
 #[derive(Debug, Clone, PartialEq)]
 pub struct SvgTextSimpleGeometry {
     pub length: f64,
+    pub bbox: [f64; 4],
     pub characters: Vec<SvgTextSimpleCharacter>,
 }
 
@@ -203,8 +204,36 @@ impl SvgTextSourceMap {
                 extent_height: f64::from(metrics.ascent + metrics.descent),
             });
         }
+        let bbox = if let (Some(first), Some(last)) = (characters.first(), characters.last()) {
+            let ink = face.canvas_text_metrics(&self.text, size);
+            if ![ink.ink_left, ink.ink_right, ink.ink_ascent, ink.ink_descent]
+                .into_iter()
+                .all(f32::is_finite)
+            {
+                return Ok(None);
+            }
+            let left = x.min(x - ink.ink_left);
+            let right = (last.end_x as f32).max(x + ink.ink_right);
+            let top = (first.extent_y as f32).min(y - ink.ink_ascent);
+            let bottom = ((first.extent_y + first.extent_height) as f32).max(y + ink.ink_descent);
+            if ![left, right, top, bottom, right - left, bottom - top]
+                .into_iter()
+                .all(f32::is_finite)
+            {
+                return Ok(None);
+            }
+            [
+                f64::from(left),
+                f64::from(top),
+                f64::from(right - left),
+                f64::from(bottom - top),
+            ]
+        } else {
+            [0.0; 4]
+        };
         Ok(Some(SvgTextSimpleGeometry {
             length: ((cursor - origin) * 64.0).ceil() / 64.0,
+            bbox,
             characters,
         }))
     }
@@ -494,6 +523,23 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn simple_geometry_bbox_includes_glyph_ink() {
+        let font = include_bytes!("../assets/fonts/liberation-serif/LiberationSerif-Regular.ttf");
+        let face = FontFace::from_web_font_bytes(font.to_vec(), "Probe", 400, false).unwrap();
+        let units = "j".encode_utf16().collect::<Vec<_>>();
+        let source = SvgTextSourceMap::new(&[SvgTextSource {
+            id: SourceId(9),
+            units: &units,
+        }])
+        .unwrap();
+        let run = source
+            .simple_geometry(&face, 20.0, 10.0, 30.0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(run.bbox, [9.423828125, 12.0, 6.138671875, 22.2578125]);
     }
 
     #[test]
