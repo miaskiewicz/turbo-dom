@@ -30,6 +30,17 @@
 	const axisSwap = read();
 	rect.setAttribute("transform", "matrix(0 -2 3 0 5 7)");
 	const signedSwap = read();
+	const turns = [];
+	for (const value of [
+		"rotate(90)",
+		"rotate(-90)",
+		"rotate(180)",
+		"rotate(270)",
+		"rotate(360)",
+	]) {
+		rect.setAttribute("transform", value);
+		turns.push(read());
+	}
 	rect.setAttribute("transform", "scale(2 3)");
 	rect.style.transform = "none";
 	const cssOverride = read();
@@ -65,6 +76,7 @@
 		nestedTransform,
 		axisSwap,
 		signedSwap,
+		turns,
 		cssOverride,
 		zeroScale,
 		swappedPath,
