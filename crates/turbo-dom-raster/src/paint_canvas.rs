@@ -93,7 +93,7 @@ pub(crate) fn replay_rgba(
 }
 
 // Most scaled, rotated or fractional patterns differ from Chrome. A nearest
-// positive integer pattern scales up to 16 are supported with nearest sampling.
+// positive integer scales up to 16 and right angles use nearest sampling.
 fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     #[derive(Clone, Copy)]
     struct PatternState {
@@ -176,7 +176,18 @@ fn check_pattern_transform(
     };
     let normal = supported_pattern_matrix(pattern) && supported_pattern_matrix(ctm.then(pattern).0);
     let scaled = !smoothing && integer_scale(pattern) && integer_scale(ctm.then(pattern).0);
-    if !supported_pattern_matrix(ctm.0) || !(normal || scaled) {
+    let orthogonal = |[a, b, c, d, e, f]: [f32; 6]| {
+        ((a == 0.0 && d == 0.0 && ((b == 1.0 && c == -1.0) || (b == -1.0 && c == 1.0)))
+            || (a == -1.0 && b == 0.0 && c == 0.0 && d == -1.0))
+            && e.is_finite()
+            && f.is_finite()
+            && e.fract() == 0.0
+            && f.fract() == 0.0
+            && e.abs() <= 1_048_576.0
+            && f.abs() <= 1_048_576.0
+    };
+    let rotated = !smoothing && orthogonal(pattern) && orthogonal(ctm.then(pattern).0);
+    if !supported_pattern_matrix(ctm.0) || !(normal || scaled || rotated) {
         return Err("canvas pattern transform is unsupported".into());
     }
     Ok(())
@@ -644,6 +655,15 @@ mod tests {
 
     #[test]
     fn scaled_and_fractional_patterns_fail_closed() {
+        let smooth_rotation = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[0,1,-1,0,0,0],"smoothing":true}});
+        assert!(
+            crate::canvas_ops_rgba(
+                1,
+                1,
+                &serde_json::json!([["fillRect", [0, 0, 1, 1], smooth_rotation]]).to_string()
+            )
+            .is_err()
+        );
         let smooth = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"repeat","transform":[2,0,0,2,0,0],"smoothing":true}});
         assert!(
             crate::canvas_ops_rgba(
@@ -656,6 +676,8 @@ mod tests {
         for transform in [
             [17.0, 0.0, 0.0, 17.0, 0.0, 0.0],
             [-2.0, 0.0, 0.0, 2.0, 0.0, 0.0],
+            [-1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 1.0, -0.5, 0.0, 0.0, 0.0],
             [1.0, 0.0, 0.0, 1.0, 0.5, 0.0],
             [1.0, 0.0, 0.0, 1.0, 16_777_217.0, 0.0],
         ] {
