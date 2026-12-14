@@ -138,7 +138,7 @@ CSSNestedDeclarations, CSSKeyframeRule, CSSPageRule and CSSMarginRule. Their
 setters validate the receiver, then look up its current `style` property and
 forward the raw value to `cssText`. The control also checks invalid receivers,
 throwing getters and proxies, readonly targets and a poisoned `Reflect.set`.
-CSSFontFaceRule has no style setter in the same Chrome control.
+CSSFontFaceRule has no style setter in a separate pinned Chrome control.
 
 Separate fresh-instance checks cover both ImageData pixel formats: the unorm8
 instance has a configurable own `data` value; float16 inherits its getter. For
