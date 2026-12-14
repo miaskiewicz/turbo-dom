@@ -7,8 +7,8 @@
 //! [`Op`] stream, CSS-colour/font parsing, and affine [`Matrix`], so the two agree
 //! on *what* to draw and differ only in *how* the pixels are produced.
 
-use turbo_dom_layout::text::{FontFace, FontRegistry};
 use turbo_dom_layout::Rgba;
+use turbo_dom_layout::text::{FontFace, FontRegistry};
 
 /// One normalized canvas draw/state op. Coordinates stay in canvas user space;
 /// each backend folds the current [`Matrix`] in when it emits geometry. Unknown
@@ -167,6 +167,15 @@ pub(crate) fn parse_ops(ops_json: &str) -> Result<Vec<Op>, String> {
         });
     if has_pattern {
         for tuple in entries.iter().filter_map(serde_json::Value::as_array) {
+            if let Some(alpha) = tuple.get(7).and_then(serde_json::Value::as_f64) {
+                let clamped = alpha.clamp(0.0, 1.0);
+                if clamped != 0.0
+                    && clamped != 1.0
+                    && ((clamped as f32) == 0.0 || (clamped as f32) == 1.0)
+                {
+                    return Err("canvas pattern global alpha precision is unsupported".into());
+                }
+            }
             let name = match tuple.first().and_then(serde_json::Value::as_str) {
                 Some(name @ ("translate" | "scale" | "rotate" | "transform" | "setTransform")) => {
                     name
@@ -987,7 +996,7 @@ mod tests {
         let c = parse_css_color("rgba(10, 20, 30, 0.5)").unwrap();
         assert_eq!((c.r, c.g, c.b), (10, 20, 30));
         assert_eq!(c.a, 128); // round(0.5 * 255)
-                              // CSS4 percentage alpha — must map N% → N/100, not reject.
+        // CSS4 percentage alpha — must map N% → N/100, not reject.
         let p = parse_css_color("rgba(10, 20, 30, 50%)").unwrap();
         assert_eq!(p.a, 128);
         // Space/slash CSS4 form: `rgb(r g b / a)`.

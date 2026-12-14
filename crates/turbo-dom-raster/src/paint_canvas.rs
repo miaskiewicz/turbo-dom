@@ -7,8 +7,8 @@
 //! ([`crate::paint_canvas_gpu`]) paints the same op stream on the real GPU.
 
 use tiny_skia::{BlendMode, FillRule, Paint, PathBuilder, Pixmap, Stroke, Transform};
-use turbo_dom_layout::text::FontRegistry;
 use turbo_dom_layout::Rgba;
+use turbo_dom_layout::text::FontRegistry;
 
 #[cfg(all(target_os = "macos", feature = "coretext"))]
 use crate::canvas_ops::State;
@@ -98,6 +98,7 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     #[derive(Clone, Copy)]
     struct PatternState {
         ctm: Matrix,
+        alpha: f32,
         fill: Option<[f32; 6]>,
         stroke: Option<[f32; 6]>,
     }
@@ -109,6 +110,7 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     }
     let mut state = PatternState {
         ctm: Matrix::identity(),
+        alpha: 1.0,
         fill: None,
         stroke: None,
     };
@@ -127,15 +129,16 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
             Op::Transform(m) => state.ctm = state.ctm.then(*m),
             Op::SetTransform(m) => state.ctm = Matrix(*m),
             Op::ResetTransform => state.ctm = Matrix::identity(),
+            Op::GlobalAlpha(alpha) => state.alpha = *alpha,
             Op::FillStyle(_) => state.fill = None,
             Op::StrokeStyle(_) => state.stroke = None,
             Op::FillPattern(p) => state.fill = Some(p.transform),
             Op::StrokePattern(p) => state.stroke = Some(p.transform),
             Op::FillRect(..) | Op::Fill | Op::FillText { .. } => {
-                check_pattern_transform(state.ctm, state.fill)?
+                check_pattern_transform(state.ctm, state.fill, state.alpha)?
             }
             Op::StrokeRect(..) | Op::Stroke | Op::StrokeText { .. } => {
-                check_pattern_transform(state.ctm, state.stroke)?
+                check_pattern_transform(state.ctm, state.stroke, state.alpha)?
             }
             _ => {}
         }
@@ -146,10 +149,17 @@ fn validate_pattern_transforms(ops: &[Op]) -> Result<(), String> {
     Ok(())
 }
 
-fn check_pattern_transform(ctm: Matrix, pattern: Option<[f32; 6]>) -> Result<(), String> {
+fn check_pattern_transform(
+    ctm: Matrix,
+    pattern: Option<[f32; 6]>,
+    alpha: f32,
+) -> Result<(), String> {
     let Some(pattern) = pattern else {
         return Ok(());
     };
+    if alpha != 0.0 && alpha != 1.0 {
+        return Err("canvas pattern global alpha is unsupported".into());
+    }
     if !supported_pattern_matrix(ctm.0)
         || !supported_pattern_matrix(pattern)
         || !supported_pattern_matrix(ctm.then(pattern).0)
@@ -477,7 +487,50 @@ mod tests {
     }
 
     #[test]
-    fn pattern_translation_alpha_and_style_switch() {
+    fn pattern_fractional_alpha_is_rejected_without_affecting_solid_draws() {
+        let pattern = serde_json::json!({"__canvasPattern": {"width":1,"height":1,"rgba":[65,187,19,114],"repetition":"repeat","transform":[1,0,0,1,0,0]}});
+        for alpha in [0.5, 0.9999999999999999, 1e-50] {
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 1, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                alpha,
+                "source-over"
+            ]])
+            .to_string();
+            let result = crate::canvas_ops_rgba(1, 1, &log);
+            assert!(
+                result
+                    .as_ref()
+                    .is_err_and(|e| e.contains("pattern global alpha")),
+                "alpha={alpha:?} log={log} result={result:?}"
+            );
+        }
+        for alpha in [0.0, 1.0] {
+            let log = serde_json::json!([[
+                "fillRect",
+                [0, 0, 1, 1],
+                pattern,
+                "#000",
+                "10px sans-serif",
+                "alphabetic",
+                "start",
+                alpha,
+                "source-over"
+            ]])
+            .to_string();
+            assert!(crate::canvas_ops_rgba(1, 1, &log).is_ok());
+        }
+        let solid = r##"[["fillRect",[0,0,1,1],"#f00","#000","10px sans-serif","alphabetic","start",0.5,"source-over"]]"##;
+        assert!(crate::canvas_ops_rgba(1, 1, solid).is_ok());
+    }
+
+    #[test]
+    fn pattern_translation_and_style_switch() {
         let pattern = serde_json::json!({"__canvasPattern": {"width":1,"height":1,"rgba":[255,0,0,255],"repetition":"no-repeat","transform":[1,0,0,1,1,0]}});
         let log = serde_json::json!([
             [
@@ -488,7 +541,7 @@ mod tests {
                 "10px sans-serif",
                 "alphabetic",
                 "start",
-                0.5,
+                1,
                 "source-over"
             ],
             [
@@ -506,7 +559,7 @@ mod tests {
         .to_string();
         assert_eq!(
             crate::canvas_ops_rgba(3, 1, &log).unwrap(),
-            [0, 0, 0, 0, 255, 0, 0, 128, 0, 0, 255, 255]
+            [0, 0, 0, 0, 255, 0, 0, 255, 0, 0, 255, 255]
         );
     }
 
@@ -559,9 +612,11 @@ mod tests {
             "source-over"
         ]])
         .to_string();
-        assert!(crate::canvas_ops_rgba(4, 1, &log)
-            .unwrap_err()
-            .contains("pattern transform is unsupported"));
+        assert!(
+            crate::canvas_ops_rgba(4, 1, &log)
+                .unwrap_err()
+                .contains("pattern transform is unsupported")
+        );
     }
 
     #[test]
@@ -600,9 +655,11 @@ mod tests {
             ["fillRect", [0, 0, 1, 1], pattern]
         ])
         .to_string();
-        assert!(crate::canvas_ops_rgba(1, 1, &log)
-            .unwrap_err()
-            .contains("pattern transform precision"));
+        assert!(
+            crate::canvas_ops_rgba(1, 1, &log)
+                .unwrap_err()
+                .contains("pattern transform precision")
+        );
         let pattern = serde_json::json!({"__canvasPattern":{"width":1,"height":1,"rgba":[0,0,0,255],"repetition":"repeat","transform":[1,0,0,1,-0.0,-0.0]}});
         let cancelled = serde_json::json!([
             ["translate", [1048576, 0]],
@@ -620,6 +677,39 @@ mod tests {
         assert_eq!(
             crate::canvas_ops_rgba(1, 1, &negative_zero).unwrap(),
             [0, 0, 0, 255]
+        );
+    }
+
+    #[test]
+    fn pattern_alpha_guard_tracks_save_and_restore() {
+        let pattern = Pattern {
+            width: 1,
+            height: 1,
+            rgba: vec![65, 187, 19, 114].into(),
+            repeat_x: true,
+            repeat_y: true,
+            smoothing: false,
+            transform: [1., 0., 0., 1., 0., 0.],
+        };
+        let restored = [
+            Op::FillPattern(pattern.clone()),
+            Op::Save,
+            Op::GlobalAlpha(0.5),
+            Op::Restore,
+            Op::FillRect(0., 0., 1., 1.),
+        ];
+        assert!(super::replay_rgba(1, 1, &restored, crate::canvas_ops::bundled_fonts()).is_ok());
+        let active = [
+            Op::FillPattern(pattern),
+            Op::Save,
+            Op::GlobalAlpha(0.5),
+            Op::FillRect(0., 0., 1., 1.),
+            Op::Restore,
+        ];
+        assert!(
+            super::replay_rgba(1, 1, &active, crate::canvas_ops::bundled_fonts())
+                .unwrap_err()
+                .contains("pattern global alpha")
         );
     }
 
@@ -652,13 +742,15 @@ mod tests {
             Op::Restore,
             Op::FillRect(0., 0., 1., 1.),
         ];
-        assert!(super::replay_rgba(
-            2,
-            2,
-            &discarded_fractional,
-            crate::canvas_ops::bundled_fonts()
-        )
-        .is_err());
+        assert!(
+            super::replay_rgba(
+                2,
+                2,
+                &discarded_fractional,
+                crate::canvas_ops::bundled_fonts()
+            )
+            .is_err()
+        );
         let good = [
             Op::FillPattern(p),
             Op::Save,
@@ -705,12 +797,16 @@ mod tests {
             ["fillRect", [0, 0, 1, 1]]
         ])
         .to_string();
-        assert!(super::super::canvas_ops_rgba(4096, 4096, &log)
-            .unwrap_err()
-            .contains("pattern mask work budget"));
-        assert!(super::super::canvas_ops_png(4096, 4096, &log)
-            .unwrap_err()
-            .contains("pattern mask work budget"));
+        assert!(
+            super::super::canvas_ops_rgba(4096, 4096, &log)
+                .unwrap_err()
+                .contains("pattern mask work budget")
+        );
+        assert!(
+            super::super::canvas_ops_png(4096, 4096, &log)
+                .unwrap_err()
+                .contains("pattern mask work budget")
+        );
         assert!(super::super::canvas_ops_rgba(10, 10, &log).is_ok());
     }
 

@@ -188,7 +188,8 @@ fn shot(html: &str) -> Result<Vec<u8>, String> {
   Recorded `CanvasPattern` pixels also use software replay. Pattern transforms and each
   canvas transform operation must be identity with integer translation within
   ±1,048,576 pixels, including operations later reset. Lossy, scaled, rotated, fractional
-  and larger transforms return an error. Pattern sources are capped at 4 MiB,
+  and larger transforms return an error. Pattern draws with fractional global alpha
+  also return an error because blending can differ from Chrome. Pattern sources are capped at 4 MiB,
   logs at 16 MiB of pattern data, and tile and mask work at 64 million pixels each.
   Other pattern sampling remains unsupported. Colours go
   through turbo-dom's `rtdom::color::parse_color`. `measure_text` measures a text run (width, height) with the bundled or system faces;
