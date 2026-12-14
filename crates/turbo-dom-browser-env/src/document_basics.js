@@ -1,5 +1,6 @@
 (function () {
   const g = globalThis;
+  const ReadonlyTypeError = g.TypeError;
   const ns = __tsNs;
   const native = g.__documentBasicsNative;
   delete g.__documentBasicsNative;
@@ -215,13 +216,17 @@
       return names;
     };
     // A supported index or name: the operation's answer.
-    const supportedAnswer = (operation,indexed,key,rows) => {
+    const rejectReadonlyWrite = throws => {
+      if (throws) throw new ReadonlyTypeError('Cannot write a readonly collection property');
+      return true;
+    };
+    const supportedAnswer = (operation,indexed,key,rows,throws) => {
       const found = indexed && Number(key)<rows.length ? rows[Number(key)] : namedLookup(rows, key);
       if (operation === 'get') return found;
       if (operation === 'has') return true;
       if (operation === 'descriptor') return { value: found, writable: indexed && !!(options&&options.setIndex), enumerable: indexed || !!(options&&options.namedEnumerable), configurable: true };
       if (operation === 'delete') return false;
-      if (writes(operation)) return true;
+      if (writes(operation)) return rejectReadonlyWrite(throws);
       return undefined;
     };
     // Collection-wide lookups (indices, keys) short-circuit the supported-key test.
@@ -231,12 +236,12 @@
       return undefined;
     };
     // An indexed setter (HTMLOptionsCollection) owns every index, supported or not, and runs
-    // BEFORE list(). readonlyIndices runs AFTER list() but still returns true without a lookup.
+    // BEFORE list(). Readonly indices reject writes after list() is read.
     // A define also carries V8's should-throw mode (Object.defineProperty vs Reflect.defineProperty).
     const indexedWriteShortCircuit = (indexed, operation, key, value, throws, phase) => {
-      if (!indexed || !options || !writes(operation)) return undefined;
-      if (phase === 'before' && options.setIndex) return { done: options.setIndex(Number(key), value, operation === 'define', throws === true) };
-      if (phase === 'after' && options.readonlyIndices) return { done: true };
+      if (!indexed || !writes(operation)) return undefined;
+      if (phase === 'before' && options && options.setIndex) return { done: options.setIndex(Number(key), value, operation === 'define', throws === true) };
+      if (phase === 'after' && !(options && options.setIndex)) return { done: rejectReadonlyWrite(throws) };
       return undefined;
     };
     const object = ns.makeNamedObject(proto, function (operation, key, value, throws) {
@@ -250,7 +255,7 @@
       if (operation === 'indices' || operation === 'keys') return wholeCollectionAnswer(operation, rows, hiddenNames);
       const supported = supportedKey(indexed,key,rows,operation,hiddenNames);
       if (!supported) return undefined;
-      return supportedAnswer(operation,indexed,key,rows);
+      return supportedAnswer(operation,indexed,key,rows,throws);
     }, true);
     setRecord(object,{kind:options?options.kind:namedProperties?'HTMLCollection':'NodeList',read:list});
     return object;

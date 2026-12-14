@@ -1132,4 +1132,33 @@ mod tests {
         })()"#,
         );
     }
+    #[test]
+    fn readonly_collection_writes_match_chrome_strict_and_reflect_modes() {
+        check_script(
+            r#"(()=>{
+          document.body.innerHTML='<div id="root"><i id="named"></i></div><form><input name="field"></form><select><option></option></select>';
+          const root=document.getElementById('root'), lists=[root.children,root.childNodes,root.querySelectorAll('i'),document.querySelector('form').elements];
+          for(const list of lists){
+            for(const key of ['0','9','4294967294']){
+              const before=list[key];
+              list[key]='loose';if(list[key]!==before)throw Error('loose index '+key);
+              let denied=false;try{(function(){'use strict';list[key]='strict'})()}catch(e){denied=e instanceof TypeError}if(!denied)throw Error('strict index '+key);
+              if(!Reflect.set(list,key,'reflect')||list[key]!==before)throw Error('reflect index '+key);
+              denied=false;try{Object.defineProperty(list,key,{value:'defined'})}catch(e){denied=e instanceof TypeError}if(!denied)throw Error('define index '+key);
+              if(!Reflect.defineProperty(list,key,{value:'defined'})||list[key]!==before)throw Error('reflect define '+key);
+            }
+            list['4294967295']='own';if(list['4294967295']!=='own')throw Error('ordinary key');
+          }
+          const html=root.children,original=html.named;
+          let denied=false;try{(function(){'use strict';html.named='x'})()}catch(e){denied=e instanceof TypeError}if(!denied||html.named!==original)throw Error('named strict');
+          if(!Reflect.set(html,'named','x')||html.named!==original)throw Error('named reflect');
+          html.future='own';const child=document.createElement('i');child.id='future';root.append(child);
+          if(html.future!=='own'||html.namedItem('future')!==child)throw Error('expando remains');
+          const options=document.querySelector('select').options;options[0]=new Option('changed');if(options[0].text!=='changed')throw Error('options setter');
+          const RealTypeError=TypeError;let touched=false;globalThis.TypeError=function(){touched=true};
+          try{let caught;try{(function(){'use strict';html[0]=1})()}catch(e){caught=e}if(!(caught instanceof RealTypeError)||touched)throw Error('patched TypeError');}finally{globalThis.TypeError=RealTypeError}
+          return true;
+        })()"#,
+        );
+    }
 }
