@@ -78,3 +78,16 @@ and this directory's `frozen-common-5afb.json` with `--frozen-selection`. The
 runner rejects changed or missing pairs before executing a battery. The guard
 does not certify resource contents or host semantics; those still require the
 fresh preflight and controls above.
+
+## Audit updates after the freeze
+
+At `3b1272d7`, `observable-event-target.window.js` is held on npm and
+browser-env. A broken subscriber that never calls its callback made its passive
+subtest pass on both local hosts. The hold rejects old pass and failure reports.
+The frozen 401-pair digest stays unchanged; a full run must wait for an
+exact-source delivery and assertion guard or another faithful host fix.
+
+A separate negative control found that `NodeList-Iterable.html` can report all
+eight subtests passing when a five-entry NodeList iterator yields no values.
+The local-host hold and an iteration proof are in progress. Do not treat this
+historical preflight entry as certified.
