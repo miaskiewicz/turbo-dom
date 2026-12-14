@@ -1,10 +1,10 @@
+import { snapshotResources } from './resource-snapshot.mjs';
 // Bounded virtual-timer adapter for exact, reviewed generated Window tests.
 // This models ordered timer tasks and microtask checkpoints, not wall-clock time,
 // networking, frames, navigation, rendering, or uncaught timer error events.
-import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve, sep } from 'node:path';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { assertSynchronousSource, generatedWindow, UnsupportedGeneratedTest } from './generated-window.mjs';
@@ -43,16 +43,16 @@ export function makeAsyncProbe(scripts) {
   })()`;
 }
 
-function within(root, item) {
-  const path = realpathSync(resolve(root, item));
-  if (!path.startsWith(root + sep)) throw new Error('resource outside WPT root');
-  return path;
-}
-
-function cli([rootArg, file, variant, executable]) {
+function cli([rootArg, file, variant, executable, expectedArg]) {
   if (!rootArg || !file || !variant || !executable) throw new Error('usage: browser-env-async.mjs WPT_ROOT SOURCE VARIANT_URL ASYNC_PROBE');
-  const root = realpathSync(rootArg);
-  const sourceBytes = readFileSync(within(root, file));
+  let snapshot;
+  try { snapshot = snapshotResources(rootArg, file, JSON.parse(expectedArg)); }
+  catch (error) {
+    process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:`resource snapshot: ${error.message}`,resourceMismatch:true,observedResources:error.observedResources ?? {},resources:error.observedResources ?? {},results:[],complete:null}));
+    return;
+  }
+  const {frozen,observed} = snapshot;
+  const sourceBytes = frozen.get('/'+file);
   const source = sourceBytes.toString('utf8');
   let plan;
   try {
@@ -63,10 +63,11 @@ function cli([rootArg, file, variant, executable]) {
     process.stdout.write(JSON.stringify({ file, variant, outcome:'unsupported', reason:error.message, results:[], complete:null }));
     return;
   }
-  const resourceBytes = new Map();
-  for (const resource of plan.resources) {
-    resourceBytes.set(resource, resource === `/${file}` ? sourceBytes : readFileSync(within(root, resource.slice(1))));
+  if (JSON.stringify([...new Set(plan.resources)].sort()) !== JSON.stringify([...frozen.keys()].sort())) {
+    process.stdout.write(JSON.stringify({file,variant,outcome:'harness-error',reason:'async resource closure mismatch',resourceMismatch:true,observedResources:observed,resources:observed,results:[],complete:null}));
+    return;
   }
+  const resourceBytes = frozen;
   if (chromeAsyncNode(file, variant, source) && plan.resources.some(resource => resource !== `/${file}` && !validChromeAsyncHelper(resource, resourceBytes.get(resource)))) {
     process.stdout.write(JSON.stringify({file, variant, outcome:'unsupported', reason:'reviewed observer async helper changed', results:[], complete:null})); return;
   }
@@ -75,13 +76,13 @@ function cli([rootArg, file, variant, executable]) {
     catch (error) { process.stdout.write(JSON.stringify({file, variant, outcome:'unsupported', reason:error.message, results:[], complete:null})); return; }
   }
   const scripts = [resourceBytes.get('/resources/testharness.js').toString('utf8'), ...plan.resources.slice(2).map(item=>resourceBytes.get(item).toString('utf8'))];
-  const resources = Object.fromEntries([...resourceBytes].map(([path, bytes]) => [path.slice(1), createHash('sha256').update(bytes).digest('hex')]));
+  const resources = observed;
   const dir = mkdtempSync(join(tmpdir(), 'turbo-dom-wpt-async-'));
   try {
     const probe = join(dir, 'probe.js');
     writeFileSync(probe, makeAsyncProbe(scripts));
     const run = spawnSync(executable, [probe], {encoding:'utf8',timeout:12000,maxBuffer:8*1024*1024});
-    if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, variant, outcome:'timeout', reason:'native async probe timed out', results:[], complete:null})); return; }
+    if (run.error?.code === 'ETIMEDOUT') { process.stdout.write(JSON.stringify({file, variant, outcome:'timeout', reason:'native async probe timed out', resources, results:[], complete:null})); return; }
     if (run.error || run.status !== 0) throw new Error(run.error?.message || run.stderr || `exit ${run.status}`);
     const data = JSON.parse(run.stdout);
     process.stdout.write(JSON.stringify({file, variant, host:run.stderr.trim(), clock:'virtual', resources, ...data}));
