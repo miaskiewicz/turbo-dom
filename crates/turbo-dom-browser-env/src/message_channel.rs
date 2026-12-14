@@ -1,7 +1,8 @@
 //! Message ports backed by a host task scheduler and V8 structured clone.
 //!
-//! ArrayBuffer and MessagePort transfers are supported. Queued transferred
-//! ports cannot move across realms; other transferables are unsupported.
+//! ArrayBuffer and MessagePort transfers are supported. Cross-realm port
+//! graphs have depth, message and byte limits; repeated or cyclic port graphs
+//! and other transferables are unsupported.
 //! Hosts must capture their scheduler to deliver queued messages. The 4 MiB
 //! queue limit is checked after V8 serialization and does not bound temporary
 //! serialization memory.
@@ -662,21 +663,21 @@ mod realm_tests {
             .to_rust_string_lossy(catch)
     }
     #[test]
-    fn cross_realm_transfer_rejects_queued_and_delivers_empty_ports() {
+    fn nested_queued_port_moves_into_receiving_realm() {
         super::super::tests::init_v8();
         let isolate = &mut super::super::tests::new_isolate();
         v8::scope!(let scope,isolate);
         let parent = v8::Context::new(scope, Default::default());
         let scope = &mut v8::ContextScope::new(scope, parent);
         install_with_html(scope, "<!doctype html><body>");
-        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();globalThis.nested=new MessageChannel();p.port2.postMessage(0,[nested.port1]);globalThis.q=new MessageChannel();globalThis.buffer=new ArrayBuffer(4)");
+        run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.p=new MessageChannel();globalThis.old=[];p.port1.onmessage=e=>old.push(e.data);globalThis.nested=new MessageChannel();p.port2.postMessage(nested.port1,[nested.port1]);nested.port2.postMessage('inner');globalThis.buffer=new ArrayBuffer(4)");
         capture_popover_scheduler(scope);
         let child = v8::Context::new(scope, Default::default());
         child.set_security_token(parent.get_security_token(scope));
         let send = {
             let scope = &mut v8::ContextScope::new(scope, child);
             install_independent_html(scope, "<!doctype html><body>");
-            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{const port=e.ports[0];out.push([port instanceof MessagePort,e.data===port]);port.onmessage=e=>out.push(e.data)};");
+            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{const port=e.ports[0];out.push([port instanceof MessagePort,e.data===port]);port.onmessage=e=>{const nested=e.ports[0];out.push([nested instanceof MessagePort,e.data===nested]);nested.onmessage=e=>out.push(e.data)}};");
             capture_popover_scheduler(scope);
             let g = child.global(scope);
             let k = v8::String::new(scope, "c").unwrap();
@@ -689,22 +690,99 @@ mod realm_tests {
         let key = v8::String::new(scope, "send").unwrap();
         let v = v8::Local::new(scope, &send);
         global.set(scope, key.into(), v);
-        assert_eq!(eval(scope,"(()=>{let error;try{send.postMessage({p:p.port1},[p.port1,buffer])}catch(e){error=e.name}send.postMessage(q.port1,[q.port1]);return JSON.stringify([error,buffer.byteLength])})()"),r#"["NotSupportedError",4]"#);
+        assert_eq!(
+            eval(
+                scope,
+                "send.postMessage(p.port1,[p.port1,buffer]);buffer.byteLength"
+            ),
+            "0"
+        );
+        assert_eq!(
+            eval(
+                scope,
+                "while(tasks.length)tasks.shift()();JSON.stringify(old)"
+            ),
+            "[]"
+        );
         {
             let scope = &mut v8::ContextScope::new(scope, child);
             assert_eq!(
-                eval(scope, "tasks.shift()();JSON.stringify(out)"),
-                "[[true,true]]"
+                eval(
+                    scope,
+                    "while(tasks.length)tasks.shift()();JSON.stringify(out)"
+                ),
+                r#"[[true,true],[true,true],"inner"]"#
             );
         }
-        eval(scope, "q.port2.postMessage('live');'ok'");
+        reset();
+    }
+    #[test]
+    fn nested_peer_pair_keeps_identity_and_entanglement() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(scope,"globalThis.p=new MessageChannel();globalThis.pair=new MessageChannel();p.port2.postMessage({a:pair.port1,b:pair.port2},[pair.port1,pair.port2])");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let send = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><body>");
+            run_js(scope,"globalThis.tasks=[];globalThis.setTimeout=f=>tasks.push(f);globalThis.c=new MessageChannel();globalThis.out=[];c.port1.onmessage=e=>{e.ports[0].onmessage=e=>{out.push([e.data.a===e.ports[0],e.data.b===e.ports[1],e.ports[0] instanceof MessagePort]);e.ports[0].onmessage=e=>out.push(e.data);e.ports[1].postMessage('pair')}}");
+            capture_popover_scheduler(scope);
+            let g = child.global(scope);
+            let k = v8::String::new(scope, "c").unwrap();
+            let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
+            let k = v8::String::new(scope, "port2").unwrap();
+            let send = c.get(scope, k.into()).unwrap();
+            v8::Global::new(scope, send)
+        };
+        let global = parent.global(scope);
+        let key = v8::String::new(scope, "send").unwrap();
+        let v = v8::Local::new(scope, &send);
+        global.set(scope, key.into(), v);
+        eval(scope, "send.postMessage(p.port1,[p.port1]);'ok'");
         {
             let scope = &mut v8::ContextScope::new(scope, child);
             assert_eq!(
-                eval(scope, "tasks.shift()();JSON.stringify(out)"),
-                r#"[[true,true],"live"]"#
+                eval(
+                    scope,
+                    "while(tasks.length)tasks.shift()();JSON.stringify(out)"
+                ),
+                r#"[[true,true,true],"pair"]"#
             );
         }
+        reset();
+    }
+    #[test]
+    fn nested_port_depth_failure_is_atomic() {
+        super::super::tests::init_v8();
+        let isolate = &mut super::super::tests::new_isolate();
+        v8::scope!(let scope,isolate);
+        let parent = v8::Context::new(scope, Default::default());
+        let scope = &mut v8::ContextScope::new(scope, parent);
+        install_with_html(scope, "<!doctype html><body>");
+        run_js(scope,"globalThis.chain=Array.from({length:35},()=>new MessageChannel());for(let i=33;i>=0;i--)chain[i].port2.postMessage(chain[i+1].port1,[chain[i+1].port1]);globalThis.buffer=new ArrayBuffer(4);globalThis.local=new MessageChannel()");
+        let child = v8::Context::new(scope, Default::default());
+        child.set_security_token(parent.get_security_token(scope));
+        let send = {
+            let scope = &mut v8::ContextScope::new(scope, child);
+            install_independent_html(scope, "<!doctype html><body>");
+            run_js(scope, "globalThis.c=new MessageChannel()");
+            let g = child.global(scope);
+            let k = v8::String::new(scope, "c").unwrap();
+            let c = g.get(scope, k.into()).unwrap().to_object(scope).unwrap();
+            let k = v8::String::new(scope, "port2").unwrap();
+            let send = c.get(scope, k.into()).unwrap();
+            v8::Global::new(scope, send)
+        };
+        let global = parent.global(scope);
+        let key = v8::String::new(scope, "send").unwrap();
+        let v = v8::Local::new(scope, &send);
+        global.set(scope, key.into(), v);
+        assert_eq!(eval(scope,"(()=>{let error;try{send.postMessage(0,[chain[0].port1,buffer])}catch(e){error=e.name}local.port2.postMessage(0,[chain[0].port1]);return JSON.stringify([error,buffer.byteLength])})()"),r#"["NotSupportedError",4]"#);
         reset();
     }
     #[test]

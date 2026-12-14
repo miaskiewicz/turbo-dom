@@ -6,7 +6,7 @@
     clone=g.__messageChannelClone, Base=ns.eventTargetConstructor,
     MessageEventType=g.MessageEvent, Exception=ns.DOMException,
     define=Object.defineProperty, getDescriptor=Object.getOwnPropertyDescriptor, setPrototype=Object.setPrototypeOf, apply=Reflect.apply, TypeErrorValue=TypeError, RangeErrorValue=RangeError, iterator=Symbol.iterator,
-    setAdd=Set.prototype.add, setDelete=Set.prototype.delete, setEach=Set.prototype.forEach, setClear=Set.prototype.clear,
+    SetValue=Set, setHas=Set.prototype.has, setAdd=Set.prototype.add, setDelete=Set.prototype.delete, setEach=Set.prototype.forEach, setClear=Set.prototype.clear,
     isArray=Array.isArray;
   delete g.__messageChannelSchedule;delete g.__messageChannelDispatch;
   delete g.__messageChannelRecord;delete g.__messageChannelClone;delete g.__messageChannelSameRealm;
@@ -44,26 +44,34 @@
       const other=s.peer;
       const admit=size=>{if(other&&!other.closed&&(other.count>=4096||other.bytes+size>4194304))throw new RangeErrorValue('MessagePort queue exceeds the serialized budget');};
       const commit=(before,after)=>{
-        const plans=[];setPrototype(plans,null);let copiedBytes=0;
-        for(let i=0;i<before.length;i++){
-          const old=record(before[i]);if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');
-          let plan=null;
-          if(old.head&&!sameRealm(before[i],after[i])){
-            plan={__proto__:null,head:null,tail:null,bytes:0};
-            for(let item=old.head;item;item=item.next){
-              if(item.ports.length)throw new Exception('Queued transferred ports cannot move across realms','NotSupportedError');
-              const empty=[];setPrototype(empty,null);let copy;
-              try{copy=clone(item.value,after[i],empty,()=>{},after[i],()=>{});}catch(error){throw new Exception('Queued value cannot move across realms','NotSupportedError');}
-              copiedBytes+=copy.bytes;if(copiedBytes>4194304)throw new RangeErrorValue('Queued transfer exceeds the copy budget');
-              const node={__proto__:null,value:copy.value,ports:copy.ports,bytes:copy.bytes,next:null};
-              if(plan.tail)plan.tail.next=node;else plan.head=node;plan.tail=node;plan.bytes+=copy.bytes;
+        const plans=[],seen=new SetValue();setPrototype(plans,null);let copiedBytes=0,copiedMessages=0;
+        function prepare(sources,targets,depth){
+          if(depth>32)throw new Exception('Port transfer graph exceeds depth budget','NotSupportedError');
+          const first=plans.length;
+          for(let i=0;i<sources.length;i++){
+            const old=record(sources[i]),next=record(targets[i]);
+            if(!old||old.kind!=='port'||old.moved)throw new Exception('Invalid transferred port','DataCloneError');
+            if(apply(setHas,seen,[old.port])||plans.length>=4096)throw new Exception('Port transfer graph is repeated or too large','NotSupportedError');
+            apply(setAdd,seen,[old.port]);plans[plans.length]={__proto__:null,old,next,source:sources[i],target:targets[i],queue:null};
+          }
+          for(let i=0;i<sources.length;i++){
+            const entry=plans[first+i],old=entry.old;
+            if(old.head&&!sameRealm(entry.source,entry.target)){
+              const queue={__proto__:null,head:null,tail:null,bytes:0};entry.queue=queue;
+              for(let item=old.head;item;item=item.next){
+                if(++copiedMessages>4096)throw new RangeErrorValue('Queued transfer exceeds the message budget');
+                const copy=clone(item.value,entry.target,item.ports,()=>{},entry.target,(a,b)=>prepare(a,b,depth+1));
+                copiedBytes+=copy.bytes;if(copiedBytes>4194304)throw new RangeErrorValue('Queued transfer exceeds the copy budget');
+                const node={__proto__:null,value:copy.value,ports:copy.ports,bytes:copy.bytes,next:null};
+                if(queue.tail)queue.tail.next=node;else queue.head=node;queue.tail=node;queue.bytes+=copy.bytes;
+              }
             }
           }
-          plans[i]=plan;
         }
-        for(let i=0;i<before.length;i++){
-          const old=record(before[i]),next=record(after[i]),plan=plans[i];old.cancel();
-          next.peer=old.peer;next.head=plan?plan.head:old.head;next.tail=plan?plan.tail:old.tail;next.bytes=plan?plan.bytes:old.bytes;next.count=old.count;next.closed=old.closed;
+        prepare(before,after,0);
+        for(let i=0;i<plans.length;i++){
+          const entry=plans[i],old=entry.old,next=entry.next,queue=entry.queue;old.cancel();
+          next.peer=old.peer;next.head=queue?queue.head:old.head;next.tail=queue?queue.tail:old.tail;next.bytes=queue?queue.bytes:old.bytes;next.count=old.count;next.closed=old.closed;
           if(next.peer)next.peer.peer=next;
           old.moved=true;old.closed=true;old.peer=null;old.head=old.tail=null;old.bytes=old.count=0;
         }
