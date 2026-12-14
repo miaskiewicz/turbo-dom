@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NODE_NPM_AUTHORED_BLOBS } from './cohorts/nodes-npm-authored.mjs';
+import { NODE_NPM_AUTHORED_BLOBS, NODE_NPM_AUTHORED_HELPERS } from './cohorts/nodes-npm-authored.mjs';
 
 const HARNESS_BLOBS = Object.freeze({
   'resources/testharness.js':'7a108d7cfa98ac413ddb38f82fd509fb2037dfcc25ccf466567520cbb6bdf1fa',
@@ -18,7 +18,9 @@ function resource(root, name) {
 export function reviewed(rootArg, file) {
   try {
     const root = realpathSync(rootArg), expected = NODE_NPM_AUTHORED_BLOBS[file];
+    const helper = NODE_NPM_AUTHORED_HELPERS[file];
     return !!expected && digest(resource(root,file)) === expected &&
+      (!helper || digest(resource(root,helper.path)) === helper.sha256) &&
       Object.entries(HARNESS_BLOBS).every(([name, hash]) => digest(resource(root,name)) === hash);
   } catch { return false; }
 }
