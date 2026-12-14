@@ -2500,8 +2500,8 @@ export class DOMParser {
 // XMLSerializer — serializes a node back to markup.
 export class XMLSerializer {
   serializeToString(node) {
-    if (node.nodeType === DOCUMENT_NODE || node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node);
-    return serializeOuter(node);
+    if (node.nodeType === DOCUMENT_NODE || node.nodeType === DOCUMENT_FRAGMENT_NODE) return serializeInner(node, true);
+    return serializeOuter(node, true);
   }
 }
 
