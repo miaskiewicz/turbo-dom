@@ -1999,3 +1999,54 @@ fn native_top_layer_membership_bounds_ancestry_work() {
         );
     });
 }
+
+#[test]
+fn restricted_top_layer_candidates_are_structural_only_and_bounded() {
+    use crate::host_internals as host;
+    with_page(
+        "<!doctype html><dialog id=d><div id=p popover=manual></div></dialog>",
+        |scope| {
+            let document = object(scope, "document");
+            let candidates = host::restricted_top_layer_candidates(scope, document).unwrap();
+            assert_eq!(candidates.len(), 5);
+            DOM.with(|state| {
+                state
+                    .borrow_mut()
+                    .as_mut()
+                    .unwrap()
+                    .view_transitions
+                    .active
+                    .push((candidates[0], Vec::new()))
+            });
+            assert!(host::restricted_top_layer_candidates(scope, document).is_none());
+            DOM.with(|state| {
+                state
+                    .borrow_mut()
+                    .as_mut()
+                    .unwrap()
+                    .view_transitions
+                    .active
+                    .clear()
+            });
+            eval(
+                scope,
+                "let s=document.createElement('style');document.head.appendChild(s)",
+            );
+            assert!(host::restricted_top_layer_candidates(scope, document).is_none());
+            eval(scope, "document.querySelector('style').remove();document.querySelector('#p').attachShadow({mode:'closed'})");
+            assert!(host::restricted_top_layer_candidates(scope, document).is_none());
+        },
+    );
+    with_page("<!doctype html><div is=x-thing></div>", |scope| {
+        let document = object(scope, "document");
+        assert!(host::restricted_top_layer_candidates(scope, document).is_none());
+    });
+    with_page("<!doctype html><div></div>", |scope| {
+        let document = object(scope, "document");
+        eval(
+            scope,
+            "for(let i=0;i<130;i++)document.body.appendChild(document.createElement('span'))",
+        );
+        assert!(host::restricted_top_layer_candidates(scope, document).is_none());
+    });
+}

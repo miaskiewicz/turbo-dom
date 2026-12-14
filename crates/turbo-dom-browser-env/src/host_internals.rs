@@ -488,6 +488,73 @@ pub fn top_layer_membership(
     })
 }
 
+/// Candidate elements for a narrow top-layer proof. This is only a structural
+/// filter: callers must separately reject authored/adopted CSS, active effects,
+/// pending overlay transitions and unavailable source joins. No guest code runs.
+/// The result is absent for a retired document, untracked producer, unsupported
+/// element, shadow root or a document larger than 128 nodes.
+pub fn restricted_top_layer_candidates(
+    scope: &mut v8::PinScope,
+    document: v8::Local<v8::Object>,
+) -> Option<Vec<Handle>> {
+    if scope.is_execution_terminating()
+        || tagged_owner(scope, document) != Some(Some(current_document_id()))
+    {
+        return None;
+    }
+    let root = binding_handle_of(scope, document)?;
+    DOM.with(|state| {
+        let state = state.borrow();
+        let state = state.as_ref()?;
+        if !state.browsing_context
+            || !state.popover.host_ready()
+            || !state.view_transitions.ready
+            || !state.view_transitions.active.is_empty()
+            || state.activation.host_has_open_picker()
+            || !state.tree.is_live(root)
+            || root != state.tree.root()
+            || state.tree.node_type_id(root) != 9
+        {
+            return None;
+        }
+        let tree = &state.tree;
+        let mut pending = vec![root];
+        let mut elements = Vec::new();
+        let mut visited = 0usize;
+        while let Some(node) = pending.pop() {
+            visited += 1;
+            if visited > 128 || !tree.is_live(node) || tree.shadow_root(node).is_some() {
+                return None;
+            }
+            match tree.node_type_id(node) {
+                1 => {
+                    if tree.namespace_uri(node) != Some("http://www.w3.org/1999/xhtml")
+                        || !matches!(
+                            tree.local_name(node),
+                            Some("html" | "head" | "body" | "div" | "span" | "dialog")
+                        )
+                        || tree.get_attribute(node, "is").is_some()
+                    {
+                        return None;
+                    }
+                    elements.push(node);
+                }
+                3 | 8 | 9 | 10 => {}
+                _ => return None,
+            }
+            let mut child = tree.first_child(node);
+            while let Some(current) = child {
+                if visited + pending.len() >= 128 {
+                    return None;
+                }
+                pending.push(current);
+                child = tree.next_sibling(current);
+            }
+        }
+        Some(elements)
+    })
+}
+
 /// The native hover chain currently committed for `document`'s physical document, as live
 /// node wrappers (turbo-dom#597). Host inspection only; reads no guest getters. `None` when
 /// the document is unavailable/retired.
