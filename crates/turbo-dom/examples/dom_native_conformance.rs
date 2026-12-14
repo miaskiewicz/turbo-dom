@@ -616,6 +616,29 @@ fn adjacent_text_mutations() -> Value {
     json!({"first":t.node_value_utf16(first),"second":t.node_value_utf16(second),"adjacent":t.next_sibling(first)==Some(second),"old_values":events.iter().map(|e|e.old_value.clone()).collect::<Vec<_>>(),"targets":events.iter().map(|e|e.event.record.target()==first).collect::<Vec<_>>()})
 }
 
+fn detached_scope_selectors() -> Value {
+    let mut t = Tree::parse("<main><section id=scope class=x><p id=a class=x></p><p id=b class=x></p><i><p id=c class=x></p></i></section><p id=outside class=x></p></main>");
+    let main=t.query_selector("main").unwrap();let scope=t.get_element_by_id("scope").unwrap();let a=t.get_element_by_id("a").unwrap();let b=t.get_element_by_id("b").unwrap();
+    let selector=":scope > .x".encode_utf16().collect::<Vec<_>>();
+    let before=ids(&t,&t.query_selector_all_from_units(scope,&selector));
+    t.remove_child(main,scope);
+    let document_after=ids(&t,&t.query_selector_all(".x"));
+    let detached=ids(&t,&t.query_selector_all_from_units(scope,&selector));
+    let matches=t.matches(a,"section > p.x");let closest=t.closest(a,"section")==Some(scope);
+    t.insert_before(scope,b,Some(a));
+    let reordered=ids(&t,&t.query_selector_all_from_units(scope,&selector));
+    json!({"before":before,"document_after":document_after,"detached":detached,"matches":matches,"closest":closest,"reordered":reordered,"root_excluded":!t.query_selector_all_from_units(scope,&".x".encode_utf16().collect::<Vec<_>>()).contains(&scope)})
+}
+
+fn selector_static_order() -> Value {
+    let mut t=Tree::parse("<main><p id=a class=x></p><i id=b class=x></i><p id=c></p></main>");
+    let root=t.query_selector("main").unwrap();let a=t.get_element_by_id("a").unwrap();let b=t.get_element_by_id("b").unwrap();let c=t.get_element_by_id("c").unwrap();
+    let old=t.query_selector_all("p, .x, #a");let before=ids(&t,&old);
+    t.insert_before(root,c,Some(a));t.remove_child(root,b);
+    let after=ids(&t,&t.query_selector_all("p, .x, #a"));
+    json!({"before":before,"after":after,"snapshot_after":ids(&t,&old),"snapshot_identity":[old[0]==a,old[1]==b,old[2]==c],"removed_detached":t.parent(b).is_none()})
+}
+
 fn main() {
     // Case IDs and spec links are emitted with every observation.
     let cases = vec![
@@ -664,6 +687,8 @@ fn main() {
         Case{id:"dom-self-insert-records",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"count":2,"order":["a","b","c"],"targets":[true,true],"removed":true,"added":true,"neighbors":[true,true,true,true]}),run:self_insert_records},
         Case{id:"dom-attr-ns-prefix-identity",spec:"https://dom.spec.whatwg.org/#dom-element-setattributens",expected:json!({"updated":{"same":true,"name":"p:flag","prefix":"p","value":"two","old":"two","fresh":null},"detached":true,"new_identity":true,"new_name":"q:flag","old_value":"two"}),run:attribute_namespace_prefix_identity},
         Case{id:"dom-attr-empty-namespace",spec:"https://dom.spec.whatwg.org/#dom-element-setattributens",expected:json!({"same":true,"value":"two","removed":true,"detached":true,"detached_value":"two"}),run:attribute_empty_namespace},
+        Case{id:"dom-detached-scope-selectors",spec:"https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",expected:json!({"before":["a","b"],"document_after":["outside"],"detached":["a","b"],"matches":true,"closest":true,"reordered":["b","a"],"root_excluded":true}),run:detached_scope_selectors},
+        Case{id:"dom-selector-static-order",spec:"https://dom.spec.whatwg.org/#dom-parentnode-queryselectorall",expected:json!({"before":["a","b","c"],"after":["c","a"],"snapshot_after":["a","b","c"],"snapshot_identity":[true,true,true],"removed_detached":true}),run:selector_static_order},
     ];
     let self_test = std::env::args().skip(1).any(|s| s == "--self-test");
     let selected = if self_test { &cases[..1] } else { &cases[..] };
@@ -713,6 +738,8 @@ fn main() {
         "Self-insertion records and sibling context",
         "Namespaced attribute prefix and identity",
         "Empty namespace normalizes to null",
+        "Detached scoped selector results and reordering",
+        "Selector result order and static identity",
     ];
     let rows: Vec<_>=selected.iter().enumerate().map(|(index,case)| {
         let actual=catch_unwind(AssertUnwindSafe(case.run));
