@@ -1,6 +1,7 @@
 //! An injective, tokenizer-local transport for UTF-16 DOM strings. Only the
 //! scalar tokenizer sees escapes: native nodes immediately store original units.
 use super::unit_tokenizer::{BufferQueue, Tokenizer, TokenizerOpts, PROCESSING_INSTRUCTION};
+use super::Anchor;
 use super::{
     core, DoctypeData, DomString, Handle, Namespace, NewNode, NodeType, ProcessingInstructionData,
     Tree,
@@ -501,14 +502,24 @@ impl Tree {
         core::discard_node(fragment);
     }
     pub fn insert_adjacent_html_utf16(&mut self, node: Handle, position: &str, units: &[u16]) {
+        let position = position.to_ascii_lowercase();
+        if !matches!(
+            position.as_str(),
+            "beforebegin" | "afterbegin" | "beforeend" | "afterend"
+        ) || (matches!(position.as_str(), "beforebegin" | "afterend")
+            && self
+                .parent(node)
+                .is_none_or(|parent| self.node_type(parent) == NodeType::Document))
+        {
+            return;
+        }
         if let Some(source) = String::from_utf16(units)
             .ok()
             .filter(|_| !units.contains(&0xfeff) && !self.needs_instruction_tokenizer(units))
         {
-            self.insert_adjacent_html(node, position, &source);
+            self.insert_adjacent_html(node, &position, &source);
             return;
         }
-        let position = position.to_ascii_lowercase();
         let context = if matches!(position.as_str(), "beforebegin" | "afterend") {
             self.parent(node).unwrap_or(node)
         } else {
@@ -531,15 +542,10 @@ impl Tree {
             "afterend" => self.after(node, &children),
             "afterbegin" => {
                 let first = self.first_child(node);
-                for child in children {
-                    self.insert_before(node, child, first);
-                }
+                self.insert_nodes(node, &children, Anchor::Before(first), Vec::new());
             }
-            _ => {
-                for child in children {
-                    self.append_child(node, child);
-                }
-            }
+            "beforeend" => self.insert_nodes(node, &children, Anchor::Before(None), Vec::new()),
+            _ => unreachable!("position validated above"),
         }
         core::discard_node(fragment);
     }

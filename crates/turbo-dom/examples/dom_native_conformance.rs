@@ -618,24 +618,33 @@ fn adjacent_text_mutations() -> Value {
 
 fn detached_scope_selectors() -> Value {
     let mut t = Tree::parse("<main><section id=scope class=x><p id=a class=x></p><p id=b class=x></p><i><p id=c class=x></p></i></section><p id=outside class=x></p></main>");
-    let main=t.query_selector("main").unwrap();let scope=t.get_element_by_id("scope").unwrap();let a=t.get_element_by_id("a").unwrap();let b=t.get_element_by_id("b").unwrap();
-    let selector=":scope > .x".encode_utf16().collect::<Vec<_>>();
-    let before=ids(&t,&t.query_selector_all_from_units(scope,&selector));
-    t.remove_child(main,scope);
-    let document_after=ids(&t,&t.query_selector_all(".x"));
-    let detached=ids(&t,&t.query_selector_all_from_units(scope,&selector));
-    let matches=t.matches(a,"section > p.x");let closest=t.closest(a,"section")==Some(scope);
-    t.insert_before(scope,b,Some(a));
-    let reordered=ids(&t,&t.query_selector_all_from_units(scope,&selector));
+    let main = t.query_selector("main").unwrap();
+    let scope = t.get_element_by_id("scope").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let selector = ":scope > .x".encode_utf16().collect::<Vec<_>>();
+    let before = ids(&t, &t.query_selector_all_from_units(scope, &selector));
+    t.remove_child(main, scope);
+    let document_after = ids(&t, &t.query_selector_all(".x"));
+    let detached = ids(&t, &t.query_selector_all_from_units(scope, &selector));
+    let matches = t.matches(a, "section > p.x");
+    let closest = t.closest(a, "section") == Some(scope);
+    t.insert_before(scope, b, Some(a));
+    let reordered = ids(&t, &t.query_selector_all_from_units(scope, &selector));
     json!({"before":before,"document_after":document_after,"detached":detached,"matches":matches,"closest":closest,"reordered":reordered,"root_excluded":!t.query_selector_all_from_units(scope,&".x".encode_utf16().collect::<Vec<_>>()).contains(&scope)})
 }
 
 fn selector_static_order() -> Value {
-    let mut t=Tree::parse("<main><p id=a class=x></p><i id=b class=x></i><p id=c></p></main>");
-    let root=t.query_selector("main").unwrap();let a=t.get_element_by_id("a").unwrap();let b=t.get_element_by_id("b").unwrap();let c=t.get_element_by_id("c").unwrap();
-    let old=t.query_selector_all("p, .x, #a");let before=ids(&t,&old);
-    t.insert_before(root,c,Some(a));t.remove_child(root,b);
-    let after=ids(&t,&t.query_selector_all("p, .x, #a"));
+    let mut t = Tree::parse("<main><p id=a class=x></p><i id=b class=x></i><p id=c></p></main>");
+    let root = t.query_selector("main").unwrap();
+    let a = t.get_element_by_id("a").unwrap();
+    let b = t.get_element_by_id("b").unwrap();
+    let c = t.get_element_by_id("c").unwrap();
+    let old = t.query_selector_all("p, .x, #a");
+    let before = ids(&t, &old);
+    t.insert_before(root, c, Some(a));
+    t.remove_child(root, b);
+    let after = ids(&t, &t.query_selector_all("p, .x, #a"));
     json!({"before":before,"after":after,"snapshot_after":ids(&t,&old),"snapshot_identity":[old[0]==a,old[1]==b,old[2]==c],"removed_detached":t.parent(b).is_none()})
 }
 
@@ -685,22 +694,78 @@ fn character_text_content_identity() -> Value {
 }
 
 fn element_namespace_move() -> Value {
-    let mut t=Tree::parse("<main></main><aside></aside>");
-    let main=t.query_selector("main").unwrap();let aside=t.query_selector("aside").unwrap();
-    let cases=[(None,"MiXeD"),(Some("http://www.w3.org/1999/xhtml"),"p:MiXeD"),(Some("http://www.w3.org/2000/svg"),"s:MiXeD"),(Some("urn:custom"),"c:MiXeD")];
-    let nodes=cases.iter().map(|(ns,name)|t.create_element_namespace(*ns,name)).collect::<Vec<_>>();
-    for &node in &nodes {t.append_child(main,node);}
-    let row=|t:&Tree,node|json!([t.namespace_uri(node),t.local_name(node),t.prefix(node),t.qualified_name(node),t.tag_name(node)]);
-    let before=nodes.iter().map(|&node|row(&t,node)).collect::<Vec<_>>();
-    for &node in &nodes {t.append_child(aside,node);}
+    let mut t = Tree::parse("<main></main><aside></aside>");
+    let main = t.query_selector("main").unwrap();
+    let aside = t.query_selector("aside").unwrap();
+    let cases = [
+        (None, "MiXeD"),
+        (Some("http://www.w3.org/1999/xhtml"), "p:MiXeD"),
+        (Some("http://www.w3.org/2000/svg"), "s:MiXeD"),
+        (Some("urn:custom"), "c:MiXeD"),
+    ];
+    let nodes = cases
+        .iter()
+        .map(|(ns, name)| t.create_element_namespace(*ns, name))
+        .collect::<Vec<_>>();
+    for &node in &nodes {
+        t.append_child(main, node);
+    }
+    let row = |t: &Tree, node| {
+        json!([
+            t.namespace_uri(node),
+            t.local_name(node),
+            t.prefix(node),
+            t.qualified_name(node),
+            t.tag_name(node)
+        ])
+    };
+    let before = nodes.iter().map(|&node| row(&t, node)).collect::<Vec<_>>();
+    for &node in &nodes {
+        t.append_child(aside, node);
+    }
     json!({"before":before,"after":nodes.iter().map(|&node|row(&t,node)).collect::<Vec<_>>(),"parents":nodes.iter().map(|&node|t.parent(node)==Some(aside)).collect::<Vec<_>>(),"main_empty":t.children(main).is_empty()})
 }
 
 fn element_namespace_lone_units() -> Value {
-    let mut t=Tree::parse("<main></main>");let root=t.query_selector("main").unwrap();
-    let namespace=[117,114,110,58,0xd800];let qualified="p:Node".encode_utf16().collect::<Vec<_>>();
-    let node=t.create_element_namespace_units(Some(&namespace),&qualified);t.append_child(root,node);
+    let mut t = Tree::parse("<main></main>");
+    let root = t.query_selector("main").unwrap();
+    let namespace = [117, 114, 110, 58, 0xd800];
+    let qualified = "p:Node".encode_utf16().collect::<Vec<_>>();
+    let node = t.create_element_namespace_units(Some(&namespace), &qualified);
+    t.append_child(root, node);
     json!({"namespace":t.namespace_uri_utf16(node),"local":t.local_name_utf16(node),"prefix":t.prefix_utf16(node),"qualified":t.qualified_name_utf16(node),"tag":t.tag_name_utf16(node),"attached":t.parent(node)==Some(root)})
+}
+
+fn adjacent_html_positions() -> Value {
+    let mut t = Tree::parse("<main><section id=target><i id=old></i></section></main>");
+    let root = t.query_selector("main").unwrap();
+    let target = t.get_element_by_id("target").unwrap();
+    for (pos, html) in [
+        ("BEFOREBEGIN", "<b id=before></b>"),
+        ("afterbegin", "<b id=start></b>"),
+        ("beforeend", "<b id=end></b>"),
+        ("AFTEREND", "<b id=after></b>"),
+        ("invalid", "<b id=bad></b>"),
+    ] {
+        t.insert_adjacent_html(target, pos, html);
+    }
+    let html = t.query_selector("html").unwrap();
+    t.insert_adjacent_html(html, "beforebegin", "<i id=bad_doc></i>");
+    t.insert_adjacent_html(html, "afterend", "<i id=bad_doc></i>");
+    json!({"outer":ids(&t,&t.children(root)),"inner":ids(&t,&t.children(target)),"invalid_absent":t.get_element_by_id("bad").is_none(),"document_stable":t.parent(html)==Some(t.root())&&t.get_element_by_id("bad_doc").is_none()})
+}
+fn adjacent_html_utf16_records() -> Value {
+    let mut t = Tree::parse("<main><i id=end></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let end = t.get_element_by_id("end").unwrap();
+    let units = [
+        60, 98, 62, 0xd800, 60, 47, 98, 62, 60, 117, 62, 89, 60, 47, 117, 62,
+    ];
+    t.start_recording();
+    t.insert_adjacent_html_utf16(root, "afterbegin", &units);
+    let children = t.children(root);
+    let events = t.take_mutation_events();
+    json!({"count":events.len(),"children":children.len(),"text":children.first().map(|&n|t.text_content_utf16(n)),"batch":events.first().is_some_and(|e|e.record.target()==root&&e.record.added()==&children[..children.len().min(2)]&&e.previous_sibling.is_none()&&e.next_sibling==Some(end)),"tail":children.last()==Some(&end)})
 }
 
 fn main() {
@@ -726,6 +791,8 @@ fn main() {
         Case{id:"dom-mutation-record-order",spec:"https://dom.spec.whatwg.org/#concept-node-remove",expected:json!({"count":2,"remove_target":true,"removed":true,"previous":true,"next":true,"insert_target":true,"added":true}),run:mutation_records},
         Case{id:"dom-insertion-matrix",spec:"https://dom.spec.whatwg.org/#concept-node-pre-insert",expected:json!({"sequences":64,"failures":[]}),run:insertion_matrix},
         Case{id:"html-escaping-matrix",spec:"https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments",expected:json!({"values":10,"failures":[]}),run:escaping_matrix},
+        Case{id:"html-adjacent-positions",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"outer":["before","target","after"],"inner":["start","old","end"],"invalid_absent":true,"document_stable":true}),run:adjacent_html_positions},
+        Case{id:"html-adjacent-utf16-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"count":1,"children":3,"text":[55296],"batch":true,"tail":true}),run:adjacent_html_utf16_records},
         Case{id:"dom-split-text-record-order",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"head":[65,55357],"tail":[56832,66],"adjacent":true,"count":2,"character_first":true,"insert_second":true}),run:split_text_record_order},
         Case{id:"dom-adjacent-text-mutations",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"first":[66,67,56320],"second":[90],"adjacent":true,"old_values":[[55296,65,56320],[55296,66,67,56320]],"targets":[true,true]}),run:adjacent_text_mutations},
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
@@ -783,6 +850,8 @@ fn main() {
         "Removal and insertion mutation records",
         "Sixty-four insertion sequences and identity checks",
         "Ten text and attribute escaping controls",
+        "Adjacent HTML insertion positions",
+        "Adjacent HTML UTF-16 mutation batch",
         "Split inside surrogate pair records",
         "Adjacent text mutation isolation",
         "CharacterData substring boundaries",

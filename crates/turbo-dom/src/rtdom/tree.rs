@@ -1465,7 +1465,9 @@ impl Tree {
             .native_attributes(owner)
             .into_iter()
             .find(|record| record.ns == data.ns && record.local == data.local);
-        let old = old_record.as_ref().map(|record| record.legacy.value.to_string());
+        let old = old_record
+            .as_ref()
+            .map(|record| record.legacy.value.to_string());
         // setAttributeNS changes an existing value without renaming its Attr.
         let mut preserved;
         let data = if preserve_name {
@@ -2850,6 +2852,16 @@ impl Tree {
     /// beforeend/afterbegin, else the parent's) and insert the resulting nodes at `position`.
     pub fn insert_adjacent_html(&mut self, h: Handle, position: &str, html: &str) {
         let pos = position.to_ascii_lowercase();
+        if !matches!(
+            pos.as_str(),
+            "beforebegin" | "afterbegin" | "beforeend" | "afterend"
+        ) || (matches!(pos.as_str(), "beforebegin" | "afterend")
+            && self
+                .parent(h)
+                .is_none_or(|parent| self.node_type(parent) == NodeType::Document))
+        {
+            return;
+        }
         let ctx_h = match pos.as_str() {
             "beforebegin" | "afterend" => self.parent(h).unwrap_or(h),
             _ => h,
@@ -2863,7 +2875,8 @@ impl Tree {
                 let first = self.first_child(h);
                 self.insert_nodes(h, &kids, Anchor::Before(first), Vec::new());
             }
-            _ => self.insert_nodes(h, &kids, Anchor::Before(None), Vec::new()), // beforeend (default)
+            "beforeend" => self.insert_nodes(h, &kids, Anchor::Before(None), Vec::new()),
+            _ => unreachable!("position validated above"),
         }
         core::discard_node(frag);
     }
@@ -4369,6 +4382,92 @@ mod tests {
             .find(|&h| tree.local_name(h) == Some("template"))
             .unwrap();
         assert_eq!(tree.text_content(tpl), "");
+    }
+
+    #[test]
+    fn adjacent_html_rejects_bad_positions_without_mutation_or_allocation() {
+        let mut tree = t("<main><i id=x></i></main>");
+        let x = tree.get_element_by_id("x").unwrap();
+        let detached = tree.create_element("div");
+        let document_element = tree.query_selector("html").unwrap();
+        let watermark = tree.allocated_handle_limit();
+        tree.start_recording();
+        tree.insert_adjacent_html(x, "bad", "<b>wrong</b>");
+        tree.insert_adjacent_html(detached, "beforebegin", "<b>wrong</b>");
+        tree.insert_adjacent_html(detached, "afterend", "<b>wrong</b>");
+        tree.insert_adjacent_html(document_element, "beforebegin", "<b>wrong</b>");
+        tree.insert_adjacent_html(document_element, "afterend", "<b>wrong</b>");
+        let units = [60, 98, 62, 0xd800, 60, 47, 98, 62];
+        tree.insert_adjacent_html_utf16(x, "bad", &units);
+        tree.insert_adjacent_html_utf16(detached, "beforebegin", &units);
+        tree.insert_adjacent_html_utf16(detached, "afterend", &units);
+        tree.insert_adjacent_html_utf16(document_element, "beforebegin", &units);
+        tree.insert_adjacent_html_utf16(document_element, "afterend", &units);
+        assert_eq!(tree.allocated_handle_limit(), watermark);
+        assert!(tree.children(x).is_empty());
+        assert!(tree.children(detached).is_empty());
+        assert!(tree.take_mutation_events().is_empty());
+    }
+
+    #[test]
+    fn adjacent_html_utf16_batches_inserted_children() {
+        let mut tree = t("<main><i id=end></i></main>");
+        let root = tree.query_selector("main").unwrap();
+        let end = tree.get_element_by_id("end").unwrap();
+        let units = [
+            60, 98, 62, 0xd800, 60, 47, 98, 62, 60, 117, 62, 89, 60, 47, 117, 62,
+        ];
+        tree.start_recording();
+        tree.insert_adjacent_html_utf16(root, "afterbegin", &units);
+        let children = tree.children(root);
+        let events = tree.take_mutation_events();
+        assert_eq!(children.len(), 3);
+        assert_eq!(children[2], end);
+        assert_eq!(tree.text_content_utf16(children[0]), vec![0xd800]);
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].record.added(), &children[..2]);
+        assert_eq!(events[0].previous_sibling, None);
+        assert_eq!(events[0].next_sibling, Some(end));
+    }
+
+    #[test]
+    fn adjacent_html_utf16_batches_all_four_positions() {
+        let units = [
+            60, 98, 62, 0xd800, 60, 47, 98, 62, 60, 117, 62, 89, 60, 47, 117, 62,
+        ];
+        for position in ["afterbegin", "beforeend", "beforebegin", "afterend"] {
+            let mut tree = t("<main><i id=end></i></main>");
+            let root = tree.query_selector("main").unwrap();
+            let end = tree.get_element_by_id("end").unwrap();
+            let target = if matches!(position, "beforebegin" | "afterend") {
+                end
+            } else {
+                root
+            };
+            tree.start_recording();
+            tree.insert_adjacent_html_utf16(target, position, &units);
+            let children = tree.children(root);
+            let events = tree.take_mutation_events();
+            let prepend = matches!(position, "afterbegin" | "beforebegin");
+            let added = if prepend {
+                &children[..2]
+            } else {
+                &children[1..]
+            };
+            assert_eq!(events.len(), 1, "{position}");
+            assert_eq!(events[0].record.added(), added, "{position}");
+            assert_eq!(
+                events[0].previous_sibling,
+                if prepend { None } else { Some(end) },
+                "{position}"
+            );
+            assert_eq!(
+                events[0].next_sibling,
+                if prepend { Some(end) } else { None },
+                "{position}"
+            );
+            assert_eq!(tree.text_content_utf16(added[0]), vec![0xd800]);
+        }
     }
 
     #[test]
