@@ -9433,6 +9433,25 @@ fn parse_css_string_mode(
             }
             true
         }
+        "counter-name" | "counter-prelude" => {
+            let parsed = if mode == "counter-name" {
+                cssom_parser::parse_counter_style_name(source)
+            } else {
+                cssom_parser::parse_counter_style_prelude(source)
+            };
+            if let Some((name, serialized)) = parsed {
+                if let (Some(name), Some(serialized)) = (
+                    v8::String::new(scope, &name),
+                    v8::String::new(scope, &serialized),
+                ) {
+                    rv.set(
+                        v8::Array::new_with_elements(scope, &[name.into(), serialized.into()])
+                            .into(),
+                    );
+                }
+            }
+            true
+        }
         "counter-descriptor" => {
             // Source is `name\0value`, with the name supplied by trusted JS.
             if let Some((name, value)) = source.split_once('\0') {

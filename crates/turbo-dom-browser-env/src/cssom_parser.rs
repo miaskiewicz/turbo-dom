@@ -475,6 +475,44 @@ fn reserved_counter_style(name: &str) -> bool {
     .any(|reserved| name.eq_ignore_ascii_case(reserved))
 }
 
+/// Parse an exact counter-style name, returning its DOM value and CSS spelling.
+pub(crate) fn parse_counter_style_name(source: &str) -> Option<(String, String)> {
+    let mut input = cssparser::ParserInput::new(source);
+    let mut parser = cssparser::Parser::new(&mut input);
+    let name = match parser
+        .next_including_whitespace_and_comments()
+        .ok()?
+        .clone()
+    {
+        cssparser::Token::Ident(name) => name.to_string(),
+        _ => return None,
+    };
+    if parser.next_including_whitespace_and_comments().is_ok() || reserved_counter_style(&name) {
+        return None;
+    }
+    let mut serialized = String::new();
+    cssparser::serialize_identifier(&name, &mut serialized).ok()?;
+    Some((name, serialized))
+}
+
+/// Parse an at-rule prelude while retaining escaped and non-ASCII names.
+pub(crate) fn parse_counter_style_prelude(source: &str) -> Option<(String, String)> {
+    let mut input = cssparser::ParserInput::new(source);
+    let mut parser = cssparser::Parser::new(&mut input);
+    match parser.next().ok()?.clone() {
+        cssparser::Token::AtKeyword(name) if name.eq_ignore_ascii_case("counter-style") => {}
+        _ => return None,
+    }
+    let name = parser.expect_ident_cloned().ok()?.to_string();
+    parser.expect_exhausted().ok()?;
+    if reserved_counter_style(&name) {
+        return None;
+    }
+    let mut serialized = String::new();
+    cssparser::serialize_identifier(&name, &mut serialized).ok()?;
+    Some((name, serialized))
+}
+
 /// `@layer a , b ;` -> `@layer a, b;` (Chrome's CSSLayerStatementRule.cssText).
 fn layer_names(prelude: &str) -> Option<String> {
     let mut source = ParserInput::new(prelude);
@@ -943,6 +981,17 @@ impl<'i> AtRuleParser<'i> for CssParser {
         name: CowRcStr<'i>,
         input: &mut Parser<'i, 't>,
     ) -> Result<Self::Prelude, ParseError<'i, ()>> {
+        if name.eq_ignore_ascii_case("counter-style") {
+            let ident = input.expect_ident_cloned()?.to_string();
+            input.expect_exhausted()?;
+            if reserved_counter_style(&ident) {
+                return Err(input.new_custom_error(()));
+            }
+            let mut serialized = String::new();
+            cssparser::serialize_identifier(&ident, &mut serialized)
+                .map_err(|_| input.new_custom_error(()))?;
+            return Ok((name.to_ascii_lowercase(), serialized));
+        }
         Ok((name.to_ascii_lowercase(), consume(input)))
     }
     fn rule_without_block(

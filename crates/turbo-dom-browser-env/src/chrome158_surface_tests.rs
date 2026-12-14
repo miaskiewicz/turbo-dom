@@ -847,19 +847,41 @@ fn counter_symbols_setter_validates_grammar_and_system() {
 
 #[test]
 fn counter_css_text_tracks_validated_live_descriptors() {
-    tests::init_v8();let isolate=&mut tests::new_isolate();
-    v8::scope!(let scope,isolate);let context=v8::Context::new(scope,Default::default());let scope=&mut v8::ContextScope::new(scope,context);
-    install_independent_html(scope,"<!doctype html><body></body>");
+    tests::init_v8();
+    let isolate = &mut tests::new_isolate();
+    v8::scope!(let scope,isolate);
+    let context = v8::Context::new(scope, Default::default());
+    let scope = &mut v8::ContextScope::new(scope, context);
+    install_independent_html(scope, "<!doctype html><body></body>");
     v8::tc_scope!(let scope,scope);
-    run_js(scope,r#"
+    run_js(
+        scope,
+        r#"
       const style=document.createElement('style');document.head.append(style);
       style.textContent='@counter-style example { suffix:"s"; symbols:"a" "b"; system:cyclic; suffix:bogus invalid; additive-symbols:3 "a",1 "b" }';
       const r=style.sheet.cssRules[0];
       if(r.cssText!=='@counter-style example { system: cyclic; symbols: "a" "b"; additive-symbols: 3 "a", 1 "b"; suffix: "s"; }')throw Error(r.cssText);
       r.prefix='"x"';r.symbols='"z"';r.suffix='"a" "b"';
       if(r.cssText!=='@counter-style example { system: cyclic; symbols: "z"; additive-symbols: 3 "a", 1 "b"; prefix: "x"; suffix: "s"; }')throw Error(r.cssText);
-    "#);
-    branch_coverage::save(scope);reset();
+      for(const value of ['none','inherit','a b','a#b','1a','', 'decimal',' foo ']){r.name=value;if(r.name!=='example'||!r.cssText.startsWith('@counter-style example '))throw Error(value)}
+      for(const [input,name,serialized] of [['\\31 a','1a','\\31 a'],['a\\ b','a b','a\\ b'],['\\61 b','ab','ab'],['FOO','FOO','FOO']]){
+        r.name=input;if(r.name!==name||!r.cssText.startsWith('@counter-style '+serialized+' '))throw Error(input+': '+r.name+' '+r.cssText);
+      }
+      for(const [input,name,serialized] of [['\u00a0a','\u00a0a','\u00a0a'],['a\u00a0','a\u00a0','a\u00a0'],['\\31 a','1a','\\31 a'],['a\\ b','a b','a\\ b']]){
+        style.textContent='@counter-style '+input+' {system:cyclic;symbols:"a"}';const current=style.sheet.cssRules[0];
+        if(!current||current.name!==name||!current.cssText.startsWith('@counter-style '+serialized+' '))throw Error('initial '+input);
+      }
+      for(const input of ['none','decimal','a b']){style.textContent='@counter-style '+input+' {system:cyclic;symbols:"a"}';if(style.sheet.cssRules.length)throw Error('invalid initial '+input)}
+      for(const prefix of ['div {} ','div {} /*lead*/ ','@layer x; ']){
+        style.textContent=prefix+'@counter-style a\u00a0 {system:cyclic;symbols:"a"}';const current=style.sheet.cssRules[1];
+        if(!current||current.name!=='a\u00a0'||!current.cssText.startsWith('@counter-style a\u00a0 '))throw Error('leading '+prefix);
+      }
+      style.textContent='div {} @counter-style a\\  {system:cyclic;symbols:"a"}';
+      if(style.sheet.cssRules[1].name!=='a '||!style.sheet.cssRules[1].cssText.startsWith('@counter-style a\\  '))throw Error('escaped trailing space');
+    "#,
+    );
+    branch_coverage::save(scope);
+    reset();
 }
 
 #[test]

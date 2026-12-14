@@ -3805,7 +3805,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if (out.commas && c === ',') { var step = cssPreludeComma(text, i); out.val = $c.replace(out.val, /\s*$/, '') + step.insert; return step.skipTo; }
     out.val += c; return i;
   }
-  function cssPrelude(text,commas){
+  function cssPrelude(text,commas,keepWhitespace){
     var state = { quote:'', escaped:false, comment:false };
     var out = { val:'', commas:commas };
     for (var i = 0; i < text.length; i++) {
@@ -3814,7 +3814,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       if (state.quote) { out.val += c; cssPartsQuoteStep(state, c); continue; }
       i = cssPreludeStepNeutral(state, text, i, c, next, out);
     }
-    return $c.trim(out.val);
+    return keepWhitespace?out.val:$c.trim(out.val);
   }
   var declarationRecords=cssMap('declaration'),inlineDeclarations=cssMap('inlineDeclaration'),cssPropertyCache=new Map();
   function declarationRecord(style){var record=$c.get(declarationRecords,style);if(!record)throw new TypeError('Illegal invocation');if(record.owner){var text=$c.call(appliedInlineRead,record.owner);if(text!==record.source){record.source=text;parseDeclaration(record,text);}}if(record.refresh){var fresh=$c.get(declarationRecords,record.refresh());if(fresh){record.values=fresh.values;record.names=fresh.names;record.fontState=fresh.fontState;record.defaultsOf=fresh.defaultsOf;record.defaultsParent=fresh.defaultsParent;record.effectCustomSource=fresh.effectCustomSource;record.smilValues=fresh.smilValues;record.svgTransformAuthored=fresh.svgTransformAuthored;}}return record;}
@@ -4142,7 +4142,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   function counterStyleText(record){
     var names=['system','symbols','additive-symbols','negative','prefix','suffix','pad','range','fallback','speak-as'],parts=[];$O.setPrototypeOf(parts,null);
     for(var i=0;i<names.length;i++){var name=names[i];if($O.hasOwn(record.descriptors.map,name))$c.push(parts,name+': '+record.descriptors.map[name]+';');}
-    return '@counter-style '+record.counterName+' {'+(parts.length?' '+$c.join(parts,' ')+' ':' ')+'}';
+    return '@counter-style '+record.counterNameText+' {'+(parts.length?' '+$c.join(parts,' ')+' ':' ')+'}';
   }
   function counterStyleSet(record,name,value){
     var d=record.descriptors;value=$c.trim(value);var index=$c.indexOf(d.order,name);
@@ -4174,7 +4174,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     }
     if(index<0)$c.push(d.order,name);d.map[name]=value;
   }
-  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){atRuleRecord(this,'counter-style').counterName=cssString(value);});
+  cssRuleMember('CSSCounterStyleRule','name',function(){return atRuleRecord(this,'counter-style').counterName;},function(value){var record=atRuleRecord(this,'counter-style'),parsed=cssNativeParse(cssString(value),'counter-name');if(parsed){record.counterName=parsed[0];record.counterNameText=parsed[1];}});
   $c.forEach($O.keys(counterDescriptors),function(prop){cssRuleMember('CSSCounterStyleRule',prop,function(){var map=atRuleRecord(this,'counter-style').descriptors.map;return $O.hasOwn(map,counterDescriptors[prop])?map[counterDescriptors[prop]]:'';},function(value){counterStyleSet(atRuleRecord(this,'counter-style'),counterDescriptors[prop],cssString(value));});});
   var cssRuleConstants={STYLE_RULE:1,CHARSET_RULE:2,IMPORT_RULE:3,MEDIA_RULE:4,FONT_FACE_RULE:5,PAGE_RULE:6,KEYFRAMES_RULE:7,KEYFRAME_RULE:8,MARGIN_RULE:9,NAMESPACE_RULE:10,COUNTER_STYLE_RULE:11,SUPPORTS_RULE:12,FONT_FEATURE_VALUES_RULE:14};
   $c.forEach($O.keys(cssRuleConstants),function(name){$c.forEach([g.CSSRule,g.CSSRule.prototype],function(owner){$O.defineProperty(owner,name,{value:cssRuleConstants[name],enumerable:true,configurable:true});});});
@@ -4251,7 +4251,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
       return '& '+trimmed;
     }),', ');
   }
-  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue','importLayer','importSupports'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
+  function finishCssRule(rule){var record={__proto__:null};$c.forEach(['type','parentRule','parentStyleSheet','cssText','selectorText','href','media','styleSheet','prelude','grouping','kind','$orderOfPrint','atRule','keyText','namespaceURI','prefix','counterName','counterNameText','descriptors','keyframesName','keyframesKeyword','marginName','propertyName','syntax','inherits','initialValue','importLayer','importSupports'],function(name){if($O.hasOwn(rule,name)){record[name]=rule[name];delete rule[name];}});if(rule.style){record.style=rule.style;delete rule.style;}if(rule.cssRules){record.cssRules=rule.cssRules;delete rule.cssRules;}$c.set(cssRuleStates,rule,record);var kind=record.kind&&groupingInterfaces[record.kind];var at=record.atRule&&atRuleInterfaces[record.atRule];var proto=kind?g[kind].prototype:at?g[at].prototype:record.kind==='nested-declarations'?g.CSSNestedDeclarations.prototype:record.type===1?g.CSSStyleRule.prototype:record.type===3?g.CSSImportRule.prototype:g.CSSRule.prototype;$O.setPrototypeOf(rule,proto);return rule;}
   // A rule object about to be finished keeps its type/parentRule on the proxy itself;
   // a finished rule carries them in its record. Walk via whichever is present.
   // Build a style rule from its head and body (CSS Nesting splits it into decls + rules).
@@ -4275,7 +4275,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
     if(rule.type===5){rule.atRule='font-face';rule.style=cssDeclaration(body,null,rule,false,true);return;}
     if(rule.type===7)return fillKeyframesRule(rule,head,body,sheet);
     if(rule.type===6)return fillPageRule(rule,head,body,sheet);
-    if(rule.type===11){rule.atRule='counter-style';rule.counterName=$c.trim($c.replace(head,/^@counter-style\s*/i,''));rule.descriptors=parseCounterStyleDescriptors(body);return;}
+    if(rule.type===11){rule.atRule='counter-style';var counterName=cssNativeParse(head,'counter-prelude');rule.counterName=counterName?counterName[0]:'';rule.counterNameText=counterName?counterName[1]:'';rule.descriptors=parseCounterStyleDescriptors(body);return;}
     if($c.test(/^@property\b/i,head))return fillPropertyRule(rule,head,body);
     if($c.test(/^@view-transition\b/i,head))return;
     rule.cssRules = parent && rule.grouping && hasStyleRuleAncestor(parent) ? parseNestedGroupBody(body,sheet,rule) : parseCssRules(body,sheet,rule,true);
@@ -4423,7 +4423,7 @@ Object.defineProperty(__ns.DOMException,Symbol.hasInstance,{value:function(value
   }
   // A `head { body }` block: an at-rule or a style rule.
   function cssPushBlockRule(out,text,start,open,close,sheet,parent){
-    var head=cssPrelude($c.slice(text,start,open),false),body=$c.slice(text,open+1,close);
+    var rawHead=cssPrelude($c.slice(text,start,open),false,true),leftTrimmed=$c.replace(rawHead,/^[\t\n\f\r ]+/,''),head=$c.test(/^@counter-style(?:[\t\n\f\r ]|\/\*)/i,leftTrimmed)?leftTrimmed:$c.trim(rawHead),body=$c.slice(text,open+1,close);
     if(!head)return;
     var rule={parentStyleSheet:sheet,parentRule:parent||null};
     if(head[0]==='@')fillAtRule(rule,head,body,sheet,parent);
