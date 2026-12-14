@@ -16,6 +16,7 @@ const NPM_CHROME_ONLY = new Set([
   'dom/ranges/tentative/OpaqueRange-disconnect.html',
   'dom/ranges/tentative/OpaqueRange-programmatic-updates.html',
 ]);
+export const OPAQUE_BROWSER_ENV_CASES = Object.freeze(OPAQUE_RANGE_CASES.filter(path => !NPM_CHROME_ONLY.has(path)));
 export const CASES = Object.freeze(OPAQUE_RANGE_CASES.map(path => Object.freeze({
   path,
   support: Object.freeze({ npm:'reviewed', browserEnv:NPM_CHROME_ONLY.has(path) ? 'unreviewed' : 'reviewed', chrome:'reviewed' }),
