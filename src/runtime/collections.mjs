@@ -3,7 +3,11 @@
 
 function stringKeyMethod(key, getArray, extra, tag) {
   if (key === 'length') return getArray().length;
-  if (key === 'item') return (i) => getArray()[i] ?? null;
+  if (key === 'item') return function item(i) {
+    if (arguments.length === 0) throw new TypeError('item requires an index');
+    const index = i >>> 0;
+    return getArray()[index] ?? null;
+  };
   if (key === 'forEach') return (cb, thisArg) => getArray().forEach(cb, thisArg);
   if (key === 'entries') return () => getArray().entries();
   if (key === 'keys') return () => getArray().keys();
