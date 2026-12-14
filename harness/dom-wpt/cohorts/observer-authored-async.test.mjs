@@ -12,11 +12,11 @@ test('authored observer routes require exact fixture and virtual evidence', () =
     assert.equal(isObserverHelper(row.path,url,Buffer.from('changed'),OBSERVER_HELPER,Buffer.from('changed')),false);
     const [normal,query]=plan([{path:row.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}], CASES);
     const route=dispatch(normal,'browserEnv',{asyncProbe:'/probe'});
+    if(row.path===HISTORICAL_MUTATION) { assert.equal(route,null); assert.equal(dispatch(normal,'npm',{}),null); continue; }
     assert.equal(route.script,'observer-authored-async-worker.mjs');
     assert.equal(provisionalHost('browserEnv',route),'virtual-clock');
     assert.equal(dispatch(query,'browserEnv',{asyncProbe:'/probe'}),null);
     if(row.path===TAKE_RECORDS) assert.equal(dispatch(normal,'npm',{}).script,'take-records-npm-worker.mjs');
-    else if(row.path===HISTORICAL_MUTATION) { const npm=dispatch(normal,'npm',{});assert.equal(npm.script,'npm-window-event-worker.mjs');assert.equal(provisionalHost('npm',npm),'split-window');assert.equal(dispatch(query,'npm',{}),null); }
     else assert.equal(dispatch(normal,'npm',{}),null);
     assert.equal(expectsVirtualClock('browserEnv',row.path),true);
     assert.equal(validVirtualClock('browserEnv',{file:row.path}),false);
@@ -26,7 +26,7 @@ test('authored observer routes require exact fixture and virtual evidence', () =
   assert.equal(unsupportedCapability('async_test(()=>{})'),'asynchronous behavior');
 });
 
-test('historical mutation event fixture is exact and virtual on native', {skip:!process.env.WPT_ROOT}, async () => {
+test('historical mutation event fixture remains pinned while local routes are held', {skip:!process.env.WPT_ROOT}, async () => {
   const { readFileSync }=await import('node:fs');
   const { loadOfficialManifest }=await import('../official-manifest.mjs');
   const { preflightResource }=await import('../battery-run.mjs');

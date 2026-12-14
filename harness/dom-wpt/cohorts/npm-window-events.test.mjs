@@ -9,14 +9,16 @@ import { EVENT_WINDOW_BLOBS, INIT_EVENT_SOURCE, HISTORICAL_MUTATION_SOURCE, hist
 import { provisionalHost, plan } from '../battery-plan.mjs';
 import { dispatch } from '../dispatch.mjs';
 import { CASES as EVENTS } from './events.mjs';
+import { heldListener } from '../listener-held.mjs';
 const root=process.env.WPT_TEST_ROOT;
 test('only reviewed variants select the provisional Window host',()=>{
-  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
-  assert.equal(cases.length,21);
+  const cases=EVENTS.filter(x=>x.path!==INIT_EVENT_SOURCE && x.path!==HISTORICAL_MUTATION_SOURCE && !heldListener('npm',x.path) && x.path!=='dom/events/Event-dispatch-order.html' && x.path!=='dom/events/window-event-restored-after-throwing-onerror.html' && x.path!=='dom/events/window-composed-path.html' && Object.hasOwn(EVENT_WINDOW_BLOBS,x.path));
+  assert.ok(cases.length>0);
   for(const entry of cases) {
     const url='/'+entry.path;
     const [normal,query]=plan([{path:entry.path,type:'testharness',variants:[{url},{url:url+'?x=1'}]}],[entry]);
     const worker=dispatch(normal,'npm',{});
+    assert.ok(worker,entry.path);
     assert.equal(worker.script,'npm-window-event-worker.mjs');
     assert.equal(provisionalHost('npm',worker),'split-window');
     assert.equal(dispatch(query,'npm',{}),null);
