@@ -995,9 +995,10 @@
 		}
 		return true;
 	}
-	function localCTM(element) {
+	function localCTM(element, full = false, raw = false) {
 		ctmReceiver(element);
-		if (!ctmHasBox(element)) return ns.makeSVGMatrix();
+		if (!ctmHasBox(element))
+			return raw ? [1, 0, 0, 1, 0, 0] : ns.makeSVGMatrix();
 		let node = element,
 			result = [1, 0, 0, 1, 0, 0],
 			depth = 0;
@@ -1049,13 +1050,16 @@
 				}
 				result = matrixProduct(parsed, result);
 			}
-			if (name === "svg" && (node !== element || !svgRoot(node))) break;
+			if (!full && name === "svg" && (node !== element || !svgRoot(node)))
+				break;
 			node = apply(parent, node, []);
 		}
+		if (raw) return result;
 		const output = ns.makeSVGMatrix();
 		for (let i = 0; i < 6; i++) apply(matrixSetters[i], output, [result[i]]);
 		return output;
 	}
+	ns.svgScreenLocalMatrix = (element) => localCTM(element, true, true);
 	const oldScreenCTM = SVGGraphicsElement.prototype.getScreenCTM;
 	define(SVGGraphicsElement.prototype, "getScreenCTM", {
 		value: make(
@@ -1066,6 +1070,7 @@
 				if (typeof provider !== "function")
 					return apply(oldScreenCTM, this, []);
 				const values = provider(this);
+				if (values === undefined) return apply(oldScreenCTM, this, []);
 				if (!values || typeof values !== "object")
 					throw new Exception(
 						"SVG screen geometry unavailable",
