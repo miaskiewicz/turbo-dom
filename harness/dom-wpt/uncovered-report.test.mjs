@@ -324,3 +324,14 @@ test('inert image result stays uncovered on both engines', async () => {
   const host={model:'inert-image-document',imageHost:'unavailable'};for(const engine of ['npm','browserEnv']){const missing=engine==='npm'?run(item,{...item,windowHost:host}):run({...item,windowHost:host},item);assert.equal(missing.records.find(x=>x.engine===engine).category,'runtime-unverified');}
   for(const status of [0,1]){const adapted={...item,windowHost:host,results:[{name:'a',status}]};for(const record of run(adapted,adapted).records)assert.equal(record.category,'runtime-window-host-needs-confirmation');}
 });
+
+test('old npm takeRecords report remains unverified', async () => {
+  const {applyRuntimeReports}=await import('./uncovered-report.mjs');const {WPT_REVISION}=await import('./official-manifest.mjs');
+  const source='dom/nodes/MutationObserver-takeRecords.html',url='/'+source,resources={[source]:'a'.repeat(64),'resources/testharness.js':'b'.repeat(64)};
+  const item={file:source,variant:url,type:'testharness',outcome:'complete',complete:{status:0},resources,results:[{name:'case',status:0}]};
+  const make=(engine,reports)=>({engine,scope:'dom',revision:WPT_REVISION,implementation:'x',sourceState:{trackedDiffSha256:'d'.repeat(64)},binaryHashes:engine==='chrome'?{chrome:'61c256bd09e73a6a17198764d8c1965b58bc8de140c264f4175e798a087f2d97'}:{},reports});
+  const expected=new Map(['browserEnv','npm','chrome'].map(engine=>[`${engine}\0${source}\0${url}`,resources]));
+  assert.equal(expected.has(`npm\0${source}\0${url}`),true);
+  const result=applyRuntimeReports({records:[]},[{source,url,type:'testharness'}],{browserEnv:make('browserEnv',[]),npm:make('npm',[{...item,classicHost:{model:'preparsed-document-output-suppressed'}}]),chrome:make('chrome',[item])},expected);
+  assert.equal(result.records.find(row=>row.engine==='npm').category,'runtime-unverified');
+});
