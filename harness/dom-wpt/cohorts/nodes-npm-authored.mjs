@@ -4,6 +4,7 @@ export const NODE_NPM_AUTHORED_BLOBS = Object.freeze({
   'dom/nodes/Document-createAttribute.html':'bcf1e33813119383e76b42ef3e8736e9a68aca40caab72fb36d3c9baf82bb9b5',
   'dom/nodes/Document-createCDATASection.html':'41adebac1679cfddbe6564e5c76519e82e0f6c747e8354e82871e0c741c7ab6f',
   'dom/nodes/Node-cloneNode.html':'0789489cf7d5eac64925f8a0fe02c8a06827c08b189d165a362ea4f11d1de6cb',
+  'dom/nodes/name-validation.html':'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627',
   'dom/nodes/Node-cloneNode-document-with-doctype.html':'85184ec3ba652cfedb4575bf701259f4f6006b2840d5656cd220a0267f6719f5',
   'dom/nodes/rootNode.html':'60411f94bcb3f5da7eb283409bab895ac19d9ecfebb4c062fdae8cb4734898ba',
   'dom/nodes/DocumentType-remove.html':'85c800bf2bd6eab0849db20b214e479ecb46e03ad7145b4a1d269dfe980b3083',

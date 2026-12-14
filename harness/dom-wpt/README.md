@@ -377,6 +377,6 @@ The pinned `Document-cloneNode-base-url-xml.window.js` source has an inert
 only changes scanning. Chrome 158 fails the XHTML clone subtest, so that subtest
 cannot serve as a passing parity control.
 
-The native name-validation fixture disables WPT report drawing for speed. Its
+The native and npm name-validation hosts disable WPT report drawing for speed. Its
 exact source does not inspect the report or document tree. The result records
 `outputSuppressed`; original tests and resource bytes remain unchanged.
