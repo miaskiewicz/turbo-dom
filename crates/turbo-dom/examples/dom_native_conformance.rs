@@ -4,6 +4,7 @@
 use serde_json::{json, Value};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use turbo_dom::rtdom::serialize::{serialize_inner, serialize_outer};
+use turbo_dom::rtdom::tree::NodeType;
 use turbo_dom::{Handle, Tree};
 
 struct Case {
@@ -602,6 +603,20 @@ fn split_text_record_order() -> Value {
     let events = t.take_mutation_events_utf16();
     json!({"head":t.node_value_utf16(text),"tail":t.node_value_utf16(tail),"adjacent":t.next_sibling(text)==Some(tail)&&t.next_sibling(tail)==Some(end),"count":events.len(),"character_first":events.first().is_some_and(|e|e.event.record.target()==text&&e.old_value.as_deref()==Some(&[65,55357,56832,66])),"insert_second":events.get(1).is_some_and(|e|e.event.record.target()==root&&e.event.record.added()==[tail]&&e.event.previous_sibling==Some(text)&&e.event.next_sibling==Some(end))})
 }
+fn cdata_split_records() -> Value {
+    let mut t = Tree::parse("<main><i id=end></i></main>");
+    let root = t.query_selector("main").unwrap();
+    let end = t.get_element_by_id("end").unwrap();
+    let cdata = t.create_cdata_section_utf16(&[65, 55357, 56832, 66]);
+    t.insert_before(root, cdata, Some(end));
+    t.start_recording();
+    let tail = t.split_text_utf16(cdata, 2);
+    let events = t.take_mutation_events_utf16();
+    let detached = t.create_cdata_section_utf16(&[55296, 66]);
+    let detached_tail = t.split_text_utf16(detached, 0);
+    json!({"types":[t.node_type(cdata)==NodeType::CDataSection,t.node_type(tail)==NodeType::CDataSection,t.node_type(detached_tail)==NodeType::CDataSection],"head":t.node_value_utf16(cdata),"tail":t.node_value_utf16(tail),"detached":t.node_value_utf16(detached_tail),"adjacent":t.next_sibling(cdata)==Some(tail)&&t.next_sibling(tail)==Some(end),"detached_parent":t.parent(detached_tail).is_none(),"count":events.len(),"character_first":events.first().is_some_and(|e|e.event.record.target()==cdata&&e.old_value.as_deref()==Some(&[65,55357,56832,66])),"insert_second":events.get(1).is_some_and(|e|e.event.record.target()==root&&e.event.record.added()==[tail]&&e.event.previous_sibling==Some(cdata)&&e.event.next_sibling==Some(end))})
+}
+
 fn adjacent_text_mutations() -> Value {
     let mut t = Tree::parse("<main></main>");
     let root = t.query_selector("main").unwrap();
@@ -914,6 +929,7 @@ fn main() {
         Case{id:"html-adjacent-utf16-records",spec:"https://html.spec.whatwg.org/multipage/dynamic-markup-insertion.html#dom-element-insertadjacenthtml",expected:json!({"count":1,"children":3,"text":[55296],"batch":true,"tail":true}),run:adjacent_html_utf16_records},
         Case{id:"dom-toggle-attribute-case-records",spec:"https://dom.spec.whatwg.org/#dom-element-toggleattribute",expected:json!({"results":[false,true,true,false,false],"names":["hidden","hidden","hidden"],"old_values":["seed",null,""],"targets":[true,true,true],"foreign":[true,true,false],"xml":[true,true,false]}),run:toggle_attribute_case_and_records},
         Case{id:"dom-pi-node-value",spec:"https://dom.spec.whatwg.org/#dom-node-nodevalue",expected:json!({"value":[110,101,119],"target":"pi","same_parent":true,"child_count":1,"count":1,"record_target":true,"old":[55296,65]}),run:processing_instruction_node_value},
+        Case{id:"dom-cdata-split-records",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"types":[true,true,true],"head":[65,55357],"tail":[56832,66],"detached":[55296,66],"adjacent":true,"detached_parent":true,"count":2,"character_first":true,"insert_second":true}),run:cdata_split_records},
         Case{id:"dom-split-text-record-order",spec:"https://dom.spec.whatwg.org/#concept-text-split",expected:json!({"head":[65,55357],"tail":[56832,66],"adjacent":true,"count":2,"character_first":true,"insert_second":true}),run:split_text_record_order},
         Case{id:"dom-adjacent-text-mutations",spec:"https://dom.spec.whatwg.org/#concept-cd-replace",expected:json!({"first":[66,67,56320],"second":[90],"adjacent":true,"old_values":[[55296,65,56320],[55296,66,67,56320]],"targets":[true,true]}),run:adjacent_text_mutations},
         Case{id:"dom-characterdata-boundaries",spec:"https://dom.spec.whatwg.org/#dom-characterdata-substringdata",expected:json!({"empty_at_start":[],"empty_at_end":[],"tail_clamped":[56832,66],"single_surrogate":[55357],"unchanged":[65,55357,56832,66]}),run:character_data_boundaries},
@@ -978,6 +994,7 @@ fn main() {
         "Adjacent HTML UTF-16 mutation batch",
         "HTML toggleAttribute case and records",
         "Processing instruction nodeValue and records",
+        "CDATA split type, units and records",
         "Split inside surrogate pair records",
         "Adjacent text mutation isolation",
         "CharacterData substring boundaries",
