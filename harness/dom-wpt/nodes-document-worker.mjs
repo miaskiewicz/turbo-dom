@@ -86,6 +86,8 @@ const allowed = new Set(NODE_DOCUMENT_CASES);
 const CREATE_DOCTYPE = 'dom/nodes/DOMImplementation-createDocumentType.html';
 const CREATE_DOCTYPE_SHA256 = '291e775adc4ad5e93701c5f576ed4ce7eb71a434926dc4caddad4269e7f72a98';
 export function validCreateDoctype(file, resources) { return file !== CREATE_DOCTYPE || resources[file] === CREATE_DOCTYPE_SHA256; }
+const XPATH_NULLABLE = 'dom/xpath-result-single-node-value-nullable.html';
+export function validXpathNullable(file, resources) { return file !== XPATH_NULLABLE || resources[file] === '42825cc0f89e425517f75a4509ff88e843c1911d753adcd06f2bc013ba21a5ed'; }
 const NAME_VALIDATION = 'dom/nodes/name-validation.html';
 const NAME_VALIDATION_SHA256 = 'aed845c7d41d7bc2ac11a1a4aa0dc7f9e30f160ece39533d3a1ff7768ad65627';
 export function validNameValidation(file, resources) { return file !== NAME_VALIDATION || resources[file] === NAME_VALIDATION_SHA256; }
@@ -104,6 +106,7 @@ function cli([rootArg, file, executable, expectedArg]) {
   }
   const {frozen,observed} = snapshot;
   if (!validNpmCase(file, observed)) { unsupported(file, 'case fixture or helper bytes changed'); return; }
+  if (!validXpathNullable(file, observed)) { unsupported(file, 'XPath fixture bytes changed'); return; }
   if (!validNameValidation(file, observed)) { unsupported(file, 'name validation fixture bytes changed'); return; }
   if (!validCreateDoctype(file, observed)) { unsupported(file, 'doctype fixture bytes changed'); return; }
   if (!validCreateDocument(file, observed)) { unsupported(file, 'document fixture or helper bytes changed'); return; }

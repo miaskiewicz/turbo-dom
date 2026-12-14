@@ -145,3 +145,11 @@ test('document creation suppression requires fixture and helper bytes', async ()
   assert.equal(validCreateDocument(file, {...resources, [file]:'wrong'}), false);
   assert.equal(validCreateDocument(file, {...resources, [helper]:'wrong'}), false);
 });
+
+
+test('nullable XPath fixture requires reviewed bytes', async () => {
+  const { validXpathNullable } = await import('./nodes-document-worker.mjs');
+  const file = 'dom/xpath-result-single-node-value-nullable.html';
+  assert.equal(validXpathNullable(file, {[file]:'42825cc0f89e425517f75a4509ff88e843c1911d753adcd06f2bc013ba21a5ed'}), true);
+  assert.equal(validXpathNullable(file, {[file]:'wrong'}), false);
+});
