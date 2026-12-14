@@ -527,3 +527,13 @@ test('held observable passive old results cannot be accepted', async()=>{
  const {checkedBatteryOutcome}=await import('./battery-run.mjs');const file='dom/observable/tentative/observable-event-target.window.js';
  for(const engine of ['npm','browserEnv']) for(const status of [0,1]) assert.equal(checkedBatteryOutcome({file,complete:{status:0},results:[{name:'passive',status}]},engine,file),'harness-error');
 });
+
+test('guarded observable passive totals remain provisional', async()=>{
+ const {prepareBatteryReport,summarizeBatteryReports}=await import('./battery-run.mjs');const {OBSERVABLE_PASSIVE_SOURCE:source,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
+ const row={source,url:'/'+source.replace(/\.js$/,'.html'),type:'testharness'},result={file:source,complete:{status:0},results:[{name:'pass',status:0},{name:'fail',status:1}],resources:{[source]:'same'}};
+ for(const engine of ['npm','browserEnv']){
+  assert.equal(prepareBatteryReport(result,engine,row,result.resources).outcome,'harness-error');
+  assert.equal(prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion:'bad'}},engine,row,result.resources).outcome,'harness-error');
+  const valid=prepareBatteryReport({...result,windowHost:{model:'observable-passive-guard',assertion}},engine,row,result.resources);assert.equal(valid.outcome,'complete');const totals=summarizeBatteryReports([row],[valid],engine);assert.equal(totals.pass,0);assert.equal(totals.fail,0);assert.equal(totals.windowHostPass,1);assert.equal(totals.windowHostFail,1);
+ }
+});

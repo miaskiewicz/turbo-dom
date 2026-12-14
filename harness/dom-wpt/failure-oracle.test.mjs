@@ -269,3 +269,12 @@ test('held observable passive failure remains unverified on both hosts',()=>{
   a.totals={fail:1};const f=failureOracle(a,b).failures[0];assert.equal(f.attribution,'window-host-evidence-missing');assert.equal(f.controlState,'candidate-incomplete');
  }
 });
+
+test('guarded observable passive failure needs exact marker and stays provisional',async()=>{
+ const {OBSERVABLE_PASSIVE_SOURCE:file,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
+ for(const engine of ['npm','browserEnv']){
+  const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');battery.reports[0].resources={[file]:'a'.repeat(64)};}a.totals={fail:0,windowHostFail:1};
+  for(const windowHost of [undefined,{model:'observable-passive-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-evidence-missing');}
+  a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(failureOracle(a,b).failures[0].attribution,'window-host-needs-confirmation');
+ }
+});

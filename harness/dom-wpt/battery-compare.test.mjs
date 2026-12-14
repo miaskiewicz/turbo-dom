@@ -372,3 +372,12 @@ test('held observable passive old results cannot be compared', () => {
     a.reports[0].results[0].status=status;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');
   }
 });
+
+test('guarded observable passive comparison needs exact marker and remains provisional',async()=>{
+ const {OBSERVABLE_PASSIVE_SOURCE:file,OBSERVABLE_PASSIVE_GUARD:assertion}=await import('./observable-passive-guard.mjs');
+ for(const engine of ['npm','browserEnv'])for(const status of [0,1]){
+  const [a,b]=pair();a.engine=engine;for(const battery of [a,b]){battery.reports[0].file=file;battery.reports[0].variant='/'+file.replace(/\.js$/,'.html');}a.reports[0].results[0].status=status;
+  for(const windowHost of [undefined,{model:'observable-passive-guard',assertion:'bad'}]){a.reports[0].windowHost=windowHost;assert.equal(compareBattery(a,b).variants[0].outcome,'uncomparable');}
+  a.reports[0].windowHost={model:'observable-passive-guard',assertion};assert.equal(compareBattery(a,b).subtests[0].outcome,'window-host-needs-confirmation');
+ }
+});
